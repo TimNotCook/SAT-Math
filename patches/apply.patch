@@ -1,0 +1,132 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index 74fe2af..01c0342 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -1142,7 +1142,7 @@
+       return;
+     }
+     if (!SB || !SB.available()) { setError('登录模块未加载，请刷新页面重试。'); return; }
+-    var sent = false;
++    var sent = false, rateLimited = false;
+     try {
+       setBusy(true); setError('');
+       otpEmail = email;
+@@ -1152,10 +1152,14 @@
+       startOtpCooldown(loginMode);
+       renderBody(); // 重绘会把状态栏重置成「未登录」，所以提示必须写在它之后
+       setStatus(trTpl('已发送到 {email}，点邮件里的登录按钮即可完成登录。链接只能用一次，请尽快点击（也可以在垃圾箱里找一下）。', { email: email }), 'ok');
+-    } catch (e) { setError(friendlyError(e)); }
++    } catch (e) {
++      setError(friendlyError(e));
++      rateLimited = e && e.code === 'auth/too-many-requests';
++    }
+     finally {
+       setBusy(false); syncOtpSendBtn();
+       if (sent) setTimeout(function () { if (ui && ui.email) ui.email.focus(); }, 0);
++      if (rateLimited) startOtpCooldown(loginMode);
+     }
+   }
+ 
+@@ -1172,17 +1176,19 @@
+       return;
+     }
+     if (!SB || !SB.sendRecovery) { setError('登录模块未加载，请刷新页面重试。'); return; }
+-    var ok = false;
++    var ok = false, limited = false;
+     try {
+       setBusy(true); setError('');
+       pwdEmail = email;
+       await SB.sendRecovery(email);
+       startOtpCooldown(loginMode);   // 60 秒内不许连点，否则会被服务端按频率挡回来
+       ok = true;
+-    } catch (e) { setError(friendlyError(e)); }
+-    /* 顺序不能反：未登录时 renderBody 会把状态栏重置成「未登录」，
+-       成功提示必须写在重绘之后，否则用户点完什么都看不到。 */
++    } catch (e) {
++      setError(friendlyError(e));
++      limited = e && e.code === 'auth/too-many-requests';
++    }
+     finally { setBusy(false); renderBody(); }
++    if (limited) startOtpCooldown(loginMode);
+     if (ok) {
+       setStatus(trTpl('重置链接已发到 {email}，点邮件里的按钮就回到这里设新密码（垃圾箱也翻一下）。', { email: email }), 'ok');
+       setTimeout(function () { if (ui && ui.email) ui.email.focus(); }, 0);
+@@ -1224,7 +1230,7 @@
+       return;
+     }
+     if (!SB || !SB.codeReady || !SB.codeReady()) { setError('验证码通道尚未启用，请用密码或邮件链接登录。'); return; }
+-    var sent = false;
++    var sent = false, rateLimited = false;
+     try {
+       setBusy(true); setError('');
+       await SB.sendEmailCode(email);
+@@ -1236,13 +1242,20 @@
+       startOtpCooldown(loginMode);
+       renderBody(); // 重绘会把状态栏重置成「未登录」，所以提示必须写在它之后
+       setStatus(trTpl('验证码已发到 {email}，收 6 位数字填到下面；没收到先翻垃圾箱。', { email: email }), 'ok');
+-    } catch (e) { setError(friendlyError(e)); }
++    } catch (e) {
++      setError(friendlyError(e));
++      rateLimited = e && e.code === 'auth/too-many-requests';
++    }
+     finally {
+       setBusy(false); syncCodeBtn();
+       if (sent) setTimeout(function () {
+         if (ui && ui.code) ui.code.focus();
+         else if (ui && ui.email) ui.email.focus();
+       }, 0);
++      else if (rateLimited) {
++        startOtpCooldown(loginMode);
++        setTimeout(function () { if (ui && ui.email) ui.email.focus(); }, 0);
++      }
+     }
+   }
+ 
+@@ -1254,22 +1267,33 @@
+        会让 verifyOtp 去校验一个从没收到码的地址，用户只看到“验证码错误”。 */
+     if (otpEmail && email !== otpEmail) {
+       setError(trTpl('验证码已发到 {email}；要换邮箱请重新获取。', { email: otpEmail }));
++      if (ui && ui.email) { ui.email.focus(); try { ui.email.select(); } catch (e) { /* 忽略 */ } }
++      return;
++    }
++    if (code.length !== 6) {
++      setError('请输入邮件里的 6 位数字验证码。');
++      if (ui && ui.code) ui.code.focus();
+       return;
+     }
+-    if (code.length !== 6) { setError('请输入邮件里的 6 位数字验证码。'); return; }
+     if (!SB || !SB.verifyOtp) { setError('登录模块未加载，请刷新页面重试。'); return; }
++    var failed = false;
+     try {
+       setBusy(true); setError('');
+       await SB.verifyOtp(otpEmail || email, code);
+       loginSuccess('登录成功，正在读取你的学习档案…');
+     } catch (e) {
+-      /* 验证码走的是 /verify，不是邮件链接；不能把「验证码过期」说成
+-         「登录邮件失效」，否则用户会去重发一封根本不需要的邮件。 */
++      failed = true;
+       var codeMsg = e && e.code === 'auth/invalid-code'
+         ? '验证码不对或已过期，请重新获取。' : friendlyError(e);
+       setError(codeMsg);
+     }
+-    finally { setBusy(false); renderBody(); }
++    finally {
++      setBusy(false); renderBody();
++      if (failed) setTimeout(function () {
++        if (ui && ui.code) { ui.code.focus(); try { ui.code.select(); } catch (e) { /* 忽略 */ } }
++        else if (ui && ui.email) ui.email.focus();
++      }, 0);
++    }
+   }
+ 
+   async function saveNickname(name) {
+@@ -1840,7 +1864,8 @@
+       b.appendChild(emCode.box);
+       /* 换邮箱后旧码失效，也不再等旧地址的冷却。 */
+       emCode.input.addEventListener('input', function () {
+-        otpEmail = '';
++        /* 只清本地冷却和“已发”提示，不清 otpEmail：改了邮箱但没重发码时，
++           doVerifyCode 还要靠它认出“码发给的是旧地址”，给明确的重发提示。 */
+         codeSent = false;
+         otpCooldowns.code = 0;
+         syncOtpSendBtn();
