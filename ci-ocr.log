@@ -39,16 +39,15 @@ No containers need to be restarted.
 No user sessions are running outdated binaries.
 
 No VM guests are running outdated hypervisor (qemu) binaries on this host.
-error: repository lacks the necessary blob to perform 3-way merge.
-Falling back to direct application...
+Applied patch to 'image-import.js' cleanly.
 语言包已是裁剪版（1337561 字节），跳过
-asset version: 880779d73916
+asset version: ee3826ca42d7
 updated files : ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html', 'sw.js']
-sw cache       : satmath-880779d73916
-page versions : index.html=880779d73916 | exam.html=880779d73916 | drill.html=880779d73916 | wrong.html=880779d73916 | jiangyi.html=880779d73916 | history.html=880779d73916
-PASS 五页资源版本一致：880779d73916
-✔ 语言包是裁剪版（<2MB），且体积与代码里登记的字节数一致 (1.26491ms)
-✔ 引擎总字节数与各文件登记值自洽 (0.436638ms)
+sw cache       : satmath-ee3826ca42d7
+page versions : index.html=ee3826ca42d7 | exam.html=ee3826ca42d7 | drill.html=ee3826ca42d7 | wrong.html=ee3826ca42d7 | jiangyi.html=ee3826ca42d7 | history.html=ee3826ca42d7
+PASS 五页资源版本一致：ee3826ca42d7
+✔ 语言包是裁剪版（<2MB），且体积与代码里登记的字节数一致 (5.006878ms)
+✔ 引擎总字节数与各文件登记值自洽 (0.551352ms)
 ℹ tests 2
 ℹ suites 0
 ℹ pass 2
@@ -56,4 +55,4 @@ PASS 五页资源版本一致：880779d73916
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 49.207874
+ℹ duration_ms 84.576459
