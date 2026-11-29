@@ -199,11 +199,11 @@
       var parts = String(val).split(/[,;]/).map(function (p) { return p.trim(); });
       els.jyAnswerArea.innerHTML = '<div class="jy-grid jy-grid-multi">' +
         q.values.map(function (_, i) {
-          var lbl = i === 0 ? '第一空' : (i === 1 ? '第二空' : '第' + (i + 1) + '空');
+          var lbl = isEn() ? ('Blank ' + (i + 1)) : (i === 0 ? '第一空' : (i === 1 ? '第二空' : '第' + (i + 1) + '空'));
           return '<span class="jy-grid-label">' + lbl + '</span>' +
             '<input class="jyGridInput" data-box="' + i + '" type="text" inputmode="decimal" ' +
-            'aria-label="' + lbl + '" placeholder="填写答案" value="' + esc(parts[i] || '') + '">';
-        }).join('') + '<button class="btn primary" type="button" id="jyGridSet">确定</button></div>';
+            'aria-label="' + lbl + '" placeholder="' + TT('填写答案', 'Enter answer') + '" value="' + esc(parts[i] || '') + '">';
+        }).join('') + '<button class="btn primary" type="button" id="jyGridSet">' + TT('确定', 'Submit') + '</button></div>';
       var boxes = els.jyAnswerArea.querySelectorAll('.jyGridInput');
       function commitMulti() {
         var v = [].slice.call(boxes).map(function (n) { return n.value.trim(); }).join(', ');
