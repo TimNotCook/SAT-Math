@@ -2094,3 +2094,8 @@ body.shell-wrong .wrong-toolbar .small.muted:not(#importFeedback){display:none!i
 @media(min-width:361px) and (max-width:480px){
   .site-rail .rail-break{display:block;flex-basis:100%;height:0}
 }
+
+/* 320 图片识别面板的登录状态只有 184px 宽，「云端账号：未登录（用离线识别）」
+   会断成「…用离线识 / 别）」，「别）」孤零零占一行。balance 让两行宽度接近，
+   读起来是「未登录 / （用离线识别）」；390 仍是一行。 */
+html body .imgimp-login-state{text-wrap:balance}
