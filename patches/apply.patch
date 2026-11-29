@@ -45,4 +45,5 @@ index 15f93cb..f535632 100644
 +  assert.match(onState, /afterP\.then\(reapply, reapply\)/,
 +    '档案初始化会覆盖“存储不可写”警告，没在落定后补回');
    assert.match(cloud, /return cleared;/, 'signOut 没返回清除结果');
-   assert.match(acct, /浏览器拒绝清除缓存；刷新后可能仍处于登录状态/);
+   assert.match(acct, /浏览器拒绝清除登录缓存；刷新后可能仍处于登录状态/, '退出失败仍报已退出');
+ });
