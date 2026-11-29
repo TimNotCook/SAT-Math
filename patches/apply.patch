@@ -1,0 +1,44 @@
+diff --git a/tools/canary.mjs b/tools/canary.mjs
+index 2e34d8f..2ceffac 100644
+--- a/tools/canary.mjs
++++ b/tools/canary.mjs
+@@ -22,6 +22,7 @@ const JSON_ONLY = process.argv.includes('--json');
+ 
+ const checks = [];
+ const warnings = [];
++let liveVersion = '';
+ 
+ function record(name, ok, detail) {
+   checks.push({ name, ok: !!ok, detail: String(detail || '') });
+@@ -80,6 +81,13 @@ async function checkRelease() {
+           if (!/^[0-9a-f]{40}$/.test(String(j.commit || ''))) last = 'commit 不是 40 位 SHA';
+           else if (!j.builtAt || Number.isNaN(Date.parse(j.builtAt))) last = 'builtAt 缺失/非法';
+           else if (EXPECTED_SHA && String(j.commit).toLowerCase() !== EXPECTED_SHA) {
++            /* Pages 并发发布时会出现「站点已经是新版、release.json 还是上一版」的
++               中间态。只要线上 version.json 和清单里的 version 不一致，说明这份
++               清单已经过期，不能当成部署失败；版本一致才证明线上真是旧版本。 */
++            if (liveVersion && j.version && String(j.version) !== liveVersion) {
++              return warn('release.json', '发布清单还是 ' + String(j.short || j.commit.slice(0, 7))
++                + '；线上版本已是 ' + liveVersion + '，以 version.json 为准');
++            }
+             last = '线上 ' + String(j.commit).slice(0, 7) + '，预期 ' + EXPECTED_SHA.slice(0, 7);
+           } else {
+             return record('release.json', true, String(j.short || j.commit.slice(0, 7)) + ' @ ' + j.builtAt);
+@@ -105,7 +113,8 @@ async function checkVersion() {
+     let j;
+     try { j = JSON.parse(r.text); } catch (e) { return record('version.json', false, '不是合法 JSON'); }
+     if (!j.v) return record('version.json', false, '缺少 v');
+-    return record('version.json', true, String(j.v));
++    liveVersion = String(j.v);
++    return record('version.json', true, liveVersion);
+   } catch (e) {
+     return record('version.json', false, '请求失败: ' + (e && e.message || e));
+   }
+@@ -159,8 +168,8 @@ async function notify(text) {
+ 
+ const PAGES = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html'];
+ await Promise.all(PAGES.map(checkPage));
+-await checkRelease();
+ await checkVersion();
++await checkRelease();
+ await checkAuth();
