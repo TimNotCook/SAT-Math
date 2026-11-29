@@ -622,12 +622,14 @@
        清空抽查模式才有的“组卷范围”面板，避免泄漏到模考开场页。 */
     if (OFFICIAL) { host.innerHTML = ''; return; }
     const flags = specialFlags();
+    /* 「U1 专项练习」是仓库里的编号；显式双语拼，别指望词块替换去猜。 */
+    const chipEN = EN_LANG();
     const rows = UNITS.map(u => {
       const n = BANK.filter(q => q.unit === u.id && C.isSpecialQuestion(q)).length;
       if (!n) return '';
       return '<label class="exam-special-chip' + (flags[u.id] ? ' on' : '') + '">' +
         '<input type="checkbox" data-special-unit="' + u.id + '"' + (flags[u.id] ? ' checked' : '') + '>' +
-        '<span>U' + u.id + ' 专项练习</span></label>';
+        '<span>' + (chipEN ? 'Unit ' + u.id + ' · Targeted Practice' : '单元 ' + u.id + ' · 专项练习') + '</span></label>';
     }).filter(Boolean).join('');
     host.innerHTML = '<section class="exam-special-panel">' +
       '<div class="exam-special-head">组卷范围</div>' +
@@ -1347,7 +1349,8 @@
       ? (OFFICIAL
           ? 'Raw score ' + rawTxt + ' · Adaptive path: ' + (est.path === 'easy' ? 'easier' : 'harder')
           : '原始分 raw ' + rawTxt + ' · 参考路径 ' + (est.path === 'easy' ? 'easier' : 'harder'))
-      : (EN ? correct + ' of ' + total + ' correct · ' + pct + '% accuracy' : '答对 ' + correct + ' / ' + total + ' 题 · 正确率 ' + pct + '%');
+      /* 大数字和统计表里已经有正确率了，副标题再报一遍只是噪音：只留题数。 */
+      : (EN ? correct + ' of ' + total + ' correct' : '答对 ' + correct + ' / ' + total + ' 题');
     const avg = total ? Math.round(elapsed / total) : 0;
     /* seconds 可能是布尔/Infinity/对象：Number(true) 会变成 1 秒，
        Infinity 会把「最长单题」算成 Infinity。统一走 safeNum。 */
@@ -1400,7 +1403,7 @@
         ? 'Missed ' + (safeNum(p.wrong) || 0) + ' of ' + (safeNum(p.total) || 0) + (p.rate != null ? ' (' + Math.round((safeNum(p.rate) || 0) * 100) + '% missed)' : '')
         : safeText(p.reason);
       const action = EN
-        ? (p.type === 'unit' ? 'Redo these missed questions first, then review the topics below in order' : 'Targeted practice on this topic')
+        ? (p.type === 'unit' ? 'Redo these missed questions first, then review the topics below in order' : 'Targeted Practice on this topic')
         : safeText(p.action);
       return `<div class="prio-item">
       <div style="flex:1"><b>${esc(nm)}</b> <span class="tiny muted">${p.type === 'unit' ? T('单元', 'Unit') : T('知识点', 'Skill')}</span>
