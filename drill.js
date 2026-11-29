@@ -127,7 +127,7 @@
   function renderPicker(container, units, active, onPick, statFn) {
     container.innerHTML = units.map(function (u) {
       return '<button type="button" class="drill-unit-button' + (u === active ? ' on' : '') +
-        '" data-unit="' + u + '"><b>Unit ' + u + '</b><span>' + esc(A.unit(u).cn || '') + '</span></button>';
+        '" data-unit="' + u + '"><b>' + (document.documentElement.getAttribute('data-lang') !== 'en' ? '单元 ' : 'Unit ') + u + '</b><span>' + esc(A.unit(u).cn || '') + '</span></button>';
     }).join('');
     container.querySelectorAll('[data-unit]').forEach(function (b) {
       b.addEventListener('click', function () { onPick(+b.dataset.unit); });
@@ -237,11 +237,14 @@
         return A.UNIT_OF(s) === u && !A.isLegacy(s);
       });
       if (!members.length) return;
-      var head = 'Unit ' + u + ' · ' + (A.unit(u).cn || '');
+      /* 中文界面原来跟着写「Unit 1 · 代数核心」，一半英文一半中文；
+         英文界面仍旧写 Unit（单元名由词块表换成英文）。 */
+      var headCN = document.documentElement.getAttribute('data-lang') !== 'en';
+      var head = (headCN ? '单元 ' : 'Unit ') + u + ' · ' + (A.unit(u).cn || '');
       if (topicMode) {
         var gn = A.specialGroupNode ? A.specialGroupNode(u) : null;
         head = gn && /^Unit\s*\d/.test(gn.cn || '') ? gn.cn
-          : ('Unit ' + u + ' · ' + ((gn && gn.cn) || '专项练习'));
+          : ((headCN ? '单元 ' : 'Unit ') + u + ' · ' + ((gn && gn.cn) || '专项练习'));
       }
       html += '<div class="tile-group"><h2 class="drill-group-h">' + esc(head) + '</h2><div class="tile-grid">' + rowsHtml(members) + '</div></div>';
     });
