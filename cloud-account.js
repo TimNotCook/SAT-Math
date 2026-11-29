@@ -1354,18 +1354,28 @@
 
   function onState(u) {
     var was = user;
+    var afterP = null;
     user = u || null;
     if (user) {
       setError('');   // 登录成功后别把上一次的“密码不对”留在档案块上方
       needConfirm = false;
       if (ui) ui.btn.setAttribute('data-on', '1');
-      if (!was || was.uid !== user.uid) afterSignIn();
+      if (!was || was.uid !== user.uid) afterP = afterSignIn();
       else renderBody();
       openRecoveryOnce();
       /* 邮件链接登录不经过 loginSuccess()，隐私模式下会话写不进
          localStorage 时这里必须给一句警告，否则用户刷新一次就莫名退出。 */
       if (SB && SB.sessionWriteFailed && SB.sessionWriteFailed()) {
-        setStatus('登录成功，但浏览器存储不可写；刷新后需要重新登录。', 'warn');
+        var storageWarn = '登录成功，但浏览器存储不可写；刷新后需要重新登录。';
+        setStatus(storageWarn, 'warn');
+        /* afterSignIn 是异步的，档案读取/合并结束后会再写状态，可能把这句
+           警告盖掉；等它落定后再按真实存储状态补一次。 */
+        if (afterP && typeof afterP.then === 'function') {
+          var reapply = function () {
+            if (SB && SB.sessionWriteFailed && SB.sessionWriteFailed()) setStatus(storageWarn, 'warn');
+          };
+          afterP.then(reapply, reapply);
+        }
       }
     } else {
       nickname = '';
