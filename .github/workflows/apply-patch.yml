@@ -21,17 +21,7 @@ jobs:
             python3 tools/build_engine_pack.py
             SIZE=$(stat -c%s vendor/tesseract/eng.traineddata.gz)
           fi
-          SIZE="$SIZE" python3 - <<'PY'
-import os, re
-size = int(os.environ['SIZE'])
-p = 'image-import.js'
-s = open(p, encoding='utf-8').read()
-s = re.sub(r"\['vendor/tesseract/eng\.traineddata\.gz', \d+\]",
-           "['vendor/tesseract/eng.traineddata.gz', %d]" % size, s)
-s = re.sub(r"var ENGINE_TOTAL = 3938657 \+ \d+ \+ 123724 \+ 66995",
-           "var ENGINE_TOTAL = 3938657 + %d + 123724 + 66995" % size, s)
-open(p, 'w', encoding='utf-8').write(s)
-PY
+          python3 tools/fix_engine_size.py "$SIZE"
       - name: 重刷资源版本
         run: python3 bump_assets.py
       - name: 全量测试
