@@ -80,11 +80,24 @@ const runOne = (file) => new Promise((res) => {
 const results = [];
 let failed = 0;
 for (const f of files) {
-  const r = await runOne(f);
+  /* 高负载/残留 Chrome 会让某一项在「页面还没渲染完」时被断言，报出一批
+     与产品无关的假红（实测：并行开探针时 calc_small 报缺面板、junk 直接崩、
+     flows 12/16、jiangyi_quiz 超时；四项单独跑全绿）。失败先冷却重跑一次，
+     仍红才算真红——重跑不会掩盖真 bug，只会把「环境噪声」筛掉。 */
+  let r = await runOne(f);
+  let retried = false;
+  if (r.code !== 0) {
+    sweepChrome();
+    await sleep(5000);
+    const r2 = await runOne(f);
+    retried = true;
+    r = r2.code === 0 ? { ...r2, retried: true } : { ...r2, retried: true, firstCode: r.code, firstTail: r.tail };
+  }
   results.push(r);
   const ok = r.code === 0;
   if (!ok) failed++;
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${f}  ${Math.round(r.ms / 1000)}s  ${ok ? '' : '『' + r.tail + '』'}`);
+  const note = retried ? (ok ? '  (重跑通过，首次为环境假红)' : `  (重跑仍红；首次 ${String(r.firstCode).slice(0, 12)}：${(r.firstTail || '').slice(0, 60)})`) : '';
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${f}  ${Math.round(r.ms / 1000)}s  ${ok ? '' : '『' + r.tail + '』'}${note}`);
   sweepChrome();
   await sleep(COOLDOWN);
 }
