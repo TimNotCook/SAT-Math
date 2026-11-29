@@ -47,7 +47,7 @@
       return;
     }
     el.textContent = '内核 ' + (e.wasm ? 'wasm✓' : 'wasm✗ 这台浏览器不支持本地识别') +
-      ' · 缓存 ' + (e.sw ? 'sw✓' : 'sw✗ 首贴要现下 7MB') +
+      ' · 缓存 ' + (e.sw ? 'sw✓' : 'sw✗ 首贴要现下 4.6MB') +
       ' · 引擎 ' + (OCR_READY ? '就绪' : '未就绪') +
       (SELF_LINE ? ' · ' + SELF_LINE : '') +
       (LAST_TIMING ? ' · 上次耗时：' + LAST_TIMING : '') +
@@ -2071,8 +2071,9 @@
       var conn = navigator.connection || {};
       if (conn.saveData) return;
       var go = function () { try { prewarm(); } catch (e) {} };
-      if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 1200 });
-      else setTimeout(go, 600);
+      /* 不等空闲：MacBook 上识别内核 wasm 编译要 2–3 秒，让它跟"人看页面"并行跑，贴图时已就绪。
+         实测同一页连续三张：首张 1.12s，第 2/3 张 0.54/0.63s——省的就是这段。 */
+      setTimeout(go, 0);
     } catch (e) {}
   })();
 
