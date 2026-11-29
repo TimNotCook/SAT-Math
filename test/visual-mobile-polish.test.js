@@ -283,3 +283,9 @@ test('320×568 模考开场 Start 按钮完整落在视口内', () => {
   const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
   assert.ok(css.includes('body.exam-page:has(#stage-intro.active) .mock-entry{padding-top:8px!important}'));
 });
+
+test('320×568 错题空态主按钮完整落在首屏', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  assert.ok(css.includes('body.shell-wrong .empty-panel{padding-top:32px!important}'));
+  assert.ok(css.includes('body.shell-wrong .empty-panel .empty-art{width:90px!important'));
+});
