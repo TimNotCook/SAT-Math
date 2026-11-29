@@ -343,7 +343,36 @@
     });
     return rows;
   }
+  /* resultNoRecord —— 带着 ?result=1&sec=… 进来、但本机根本没有这次练习的任何记录
+     （换了设备、清过缓存、从旧书签/别人分享的链接进）时，不能把整卷当成「全部未作答」
+     算出一张 0% 的成绩单——那看起来像是考砸了，实际是记录不在本机。
+     这种情况明确说明并给回头路。只有「开过卷、只是没答」才走正常 0% 统计。 */
+  function renderResultNoRecord(sec, en) {
+    els.resultTitle.textContent = A.sectionLabel(sec) + ' · ' + (en ? 'Section result' : '板块结果');
+    els.resultLead.textContent = en
+      ? 'No record of this practice on this device — it may have been cleared, or done on another device.'
+      : '这台设备上没有这次练习的记录（可能换过设备或清过缓存），所以没有成绩可看。';
+    els.resultAccuracy.textContent = '—';
+    els.resultFraction.textContent = en ? 'No record' : '无记录';
+    els.resultRight.textContent = '—';
+    els.resultWrong.textContent = '—';
+    els.resultBlank.textContent = '—';
+    els.resultTotal.textContent = '—';
+    els.resultNotice.hidden = true;
+    els.resultList.innerHTML = '<div class="empty-panel"><p>' +
+      (en ? 'You can start this section from question 1.' : '可以从第 1 题重新做一遍这一节。') +
+      '</p></div>';
+    els.resultPracticeLink.href = A.secUrl(sec, 1);
+    var backN = document.querySelector('#resultView .drill-result-actions .btn.primary');
+    if (backN) backN.href = boardUrl(sec);
+    setExit(boardUrl(sec), true);
+    document.title = PAGE_TITLE + ' · ' + (en ? 'No record' : '无记录') + ' · ' + A.sectionLabel(sec);
+    showView('result');
+    window.scrollTo(0, 0);
+  }
   function renderResult(sec) {
+    var en0 = document.documentElement.getAttribute('data-lang') === 'en';
+    if (!A.secState(sec, false)) { renderResultNoRecord(sec, en0); return; }
     var rows = gradeSection(sec), total = rows.length;
     var right = rows.filter(function (r) { return r.correct; }).length;
     var wrong = rows.filter(function (r) { return r.answered && !r.correct; }).length;
