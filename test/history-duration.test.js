@@ -31,10 +31,13 @@ test('英文界面不足一分钟不夹中文「秒」', () => {
   assert.equal(fmtDurEn(0), '0 sec');
 });
 
-test('整分钟及以上仍按分钟/小时', () => {
-  assert.equal(fmtDur(60), '1 min');
-  assert.equal(fmtDur(125), '2 min');
-  assert.equal(fmtDur(7200), '2 h 0 min');
+test('整分钟及以上按界面语言显示分钟/小时', () => {
+  assert.equal(fmtDur(60), '1 分');
+  assert.equal(fmtDur(125), '2 分');
+  assert.equal(fmtDur(7200), '2 小时 0 分');
+  assert.equal(fmtDurEn(60), '1 min');
+  assert.equal(fmtDurEn(125), '2 min');
+  assert.equal(fmtDurEn(7200), '2 h 0 min');
 });
 
 test('缺失或不合法的时间仍是破折号', () => {
@@ -45,4 +48,8 @@ test('缺失或不合法的时间仍是破折号', () => {
 
 test('讲义复习记录不印「用时 0 秒」——它本来就没有计时', () => {
   assert.ok(/modeOf\(rec\) === 'jiangyi' \? '' : '<span>用时/.test(src), '讲义记录仍会印用时');
+});
+
+test('中文界面异常单元号不再硬拼英文 Unit', () => {
+  assert.ok(src.includes(": (isEn() ? ' · Unit ' + unit : ' · ' + unit)"));
 });

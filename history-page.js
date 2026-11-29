@@ -127,7 +127,10 @@
        看起来像没计时。 */
     if (n < 60) return Math.round(n) + (isEn() ? ' sec' : ' 秒');
     var m = Math.floor(n / 60);
-    return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min';
+    if (m >= 60) return isEn()
+      ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min'
+      : Math.floor(m / 60) + ' 小时 ' + (m % 60) + ' 分';
+    return isEn() ? m + ' min' : m + ' 分';
   }
   var MODE_NAME = { mock: '模考', quiz: '单元抽查', jiangyi: '讲义' };
 
@@ -202,7 +205,8 @@
         4: ['几何与三角', 'Geometry & Trigonometry']
       };
       var nm = names[unit];
-      return '单元抽查' + (nm ? ' · ' + (isEn() ? nm[1] : nm[0]) : ' · Unit ' + unit);
+      return '单元抽查' + (nm ? ' · ' + (isEn() ? nm[1] : nm[0])
+        : (isEn() ? ' · Unit ' + unit : ' · ' + unit));
     }
     /* 未交卷的模考只发到第一模块（22 题），写「全卷 22 题」会误导成整卷只有 22 题。 */
     if (abandonedRecord(rec)) return '官方模考 · 未交卷';
