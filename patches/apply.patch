@@ -1,0 +1,38 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index 412e186..e68e718 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -938,7 +938,10 @@
+   function syncOtpSendBtn() {
+     if (!ui || !ui.otpSendBtn) return;
+     ui.otpSendBtn.disabled = busy || otpCoolLeft() > 0;
+-    ui.otpSendBtn.textContent = sendBtnLabel();
++    /* 三种模式共用这一个按钮；以前一律写 sendBtnLabel()，验证码模式发完
++       码按钮会变成「发送登录邮件」，用户以为跳错页面。 */
++    ui.otpSendBtn.textContent = loginMode === 'code' ? codeBtnLabel()
++      : loginMode === 'reset' ? resetBtnLabel() : sendBtnLabel();
+   }
+   function confirmBtnLabel() {
+     return confirmCooldown > 0
+@@ -979,9 +982,9 @@
+ 
+   async function doSetPassword(pw, pw2) {
+     if (busy) return;   // 按钮禁用后回车仍能触发，防重复登录/重复发信
+-    if (!pw || pw.length < 8) { setError('密码至少 8 位。'); return; }
+-    if (pwBytes(pw) > 72) { setError('密码太长了，请删短一点再试（中文和表情占的空间更多）。'); return; }
+-    if (pw2 !== undefined && pw !== pw2) { setError('两次输入的新密码不一致，请重新确认。'); return; }
++    if (!pw || pw.length < 8) { setError('密码至少 8 位。'); if (ui && ui.pw) ui.pw.focus(); return; }
++    if (pwBytes(pw) > 72) { setError('密码太长了，请删短一点再试（中文和表情占的空间更多）。'); if (ui && ui.pw) ui.pw.focus(); return; }
++    if (pw2 !== undefined && pw !== pw2) { setError('两次输入的新密码不一致，请重新确认。'); if (ui && ui.pw2) ui.pw2.focus(); return; }
+     if (!SB || !SB.setPassword) { setError('登录模块未加载，请刷新页面重试。'); return; }
+     var ok = false;
+     try {
+@@ -1693,6 +1696,8 @@
+         var pw2Field = field('确认新密码', 'password', '再输一次', 'new-password');
+         pwField.input.maxLength = 72;
+         pw2Field.input.maxLength = 72;
++        ui.pw = pwField.input;
++        ui.pw2 = pw2Field.input;
+         b.appendChild(pwField.box);
+         b.appendChild(pw2Field.box);
+         var pwRow = el('div', 'td-acct-actions');
