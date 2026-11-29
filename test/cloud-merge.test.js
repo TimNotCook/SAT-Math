@@ -112,12 +112,28 @@ test('本机会话更新时保留本机整份（不被旧云端会话覆盖）',
   assert.deepStrictEqual(JSON.parse(out.tdsat_exam_suite_session_v1), localSess);
 });
 
-test('显式存档按 savedAt 整份取新，不被逐字段合并', () => {
-  const localSave = { producer: 'tdsat-bluebook', version: 1, savedAt: 900, position: { sec: '1.1', n: 1 }, sections: { '1.1': { answers: { q1: { v: 'L', ts: 900 } } } } };
-  const cloudSave = { producer: 'tdsat-bluebook', version: 1, savedAt: 1500, position: { sec: '2.1', n: 3 }, sections: { '2.1': { answers: { q2: { v: 'C', ts: 1500 } } } } };
+test('练习进度按小节合并：两台设备各做的节都要留下', () => {
+  /* 旧实现把 tdsat_progress_save_v1 当「一锅端」整份取 savedAt 更新的那份：
+     A 设备做了 1.1、B 设备后做了 2.1，B 一保存云端就只剩 2.1，A 的题凭空消失。 */
+  const localSave = { producer: 'tdsat-bluebook', version: 1, savedAt: 900, position: { sec: '1.1', n: 1 }, sections: { '1.1': { answers: { q1: { v: 'L', correct: true, ts: 900 } } } }, summary: { total: 20, answered: 1, unanswered: 19, correct: 1, percent: 100 } };
+  const cloudSave = { producer: 'tdsat-bluebook', version: 1, savedAt: 1500, position: { sec: '2.1', n: 3 }, sections: { '2.1': { answers: { q2: { v: 'C', correct: false, ts: 1500 } } } }, summary: { total: 20, answered: 1, unanswered: 19, correct: 0, percent: 0 } };
   const { M } = boot({ tdsat_progress_save_v1: JSON.stringify(localSave) });
-  const out = M.mergeLocalWithCloud({ tdsat_progress_save_v1: JSON.stringify(cloudSave) });
-  assert.deepStrictEqual(JSON.parse(out.tdsat_progress_save_v1), cloudSave);
+  const out = JSON.parse(M.mergeLocalWithCloud({ tdsat_progress_save_v1: JSON.stringify(cloudSave) }).tdsat_progress_save_v1);
+  assert.deepStrictEqual(Object.keys(out.sections).sort(), ['1.1', '2.1'], '有一节被整份覆盖掉了');
+  assert.deepStrictEqual(out.sections['1.1'].answers.q1, { v: 'L', correct: true, ts: 900 });
+  assert.deepStrictEqual(out.position, { sec: '2.1', n: 3 }, '界面位置应跟更新的那份');
+  assert.strictEqual(out.savedAt, 1500);
+  assert.deepStrictEqual(out.summary, { total: 20, answered: 2, unanswered: 18, correct: 1, percent: 50 }, 'summary 没按并集重算');
+});
+
+test('同一小节同一题：ts 新的答案胜出，旧的另一题保留', () => {
+  const localSave = { savedAt: 900, sections: { '1.1': { answers: { q1: { v: 'L', ts: 900 }, q9: { v: 'A', ts: 900 } }, wrongLog: { q1: { v: 'L', ts: 900 } } } } };
+  const cloudSave = { savedAt: 1500, sections: { '1.1': { answers: { q1: { v: 'C', ts: 1500 } }, wrongLog: { q1: { v: 'C', ts: 1500 } } } } };
+  const { M } = boot({ tdsat_progress_save_v1: JSON.stringify(localSave) });
+  const out = JSON.parse(M.mergeLocalWithCloud({ tdsat_progress_save_v1: JSON.stringify(cloudSave) }).tdsat_progress_save_v1);
+  assert.deepStrictEqual(out.sections['1.1'].answers.q1, { v: 'C', ts: 1500 });
+  assert.deepStrictEqual(out.sections['1.1'].answers.q9, { v: 'A', ts: 900 }, '同节里另一题被丢了');
+  assert.deepStrictEqual(out.sections['1.1'].wrongLog.q1, { v: 'C', ts: 1500 });
 });
 
 test('档案载荷是数组/字符串时不执行整份替换，不误清本机进度', () => {

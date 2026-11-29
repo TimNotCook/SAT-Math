@@ -493,12 +493,68 @@
     var lt = Number(lo[stampKey]) || 0, ct = Number(co[stampKey]) || 0;
     return ct > lt ? cloudRaw : localRaw;   // 平手取本机，和深合并的本地优先一致
   }
+  /* 练习进度（tdsat_progress_save_v1）按「小节」拆开合：两台设备各做了什么小节
+     都要留下。旧实现把它当「一锅端」整份取 savedAt 更新的那份，B 设备后保存
+     一次就把 A 刚做的另一个小节整段冲掉（实测云端真的只剩 B 那一节）。
+     answers / wrongLog 里每条作答都有 ts，按 ts 取新；cursor 之类的界面位置
+     跟更新的那份走；summary 按并集重算。 */
+  function mergeTsMap(a, b) {
+    var x = isPlainObj(a) ? a : {}, y = isPlainObj(b) ? b : {}, out = {};
+    Object.keys(Object.assign({}, x, y)).forEach(function (uid) {
+      var ea = x[uid], eb = y[uid];
+      if (ea === undefined) { out[uid] = eb; return; }
+      if (eb === undefined) { out[uid] = ea; return; }
+      var ta = isPlainObj(ea) ? (Number(ea.ts) || 0) : 0;
+      var tb = isPlainObj(eb) ? (Number(eb.ts) || 0) : 0;
+      out[uid] = tb > ta ? eb : ea;
+    });
+    return out;
+  }
+  function mergeProgressRaw(localRaw, cloudRaw) {
+    var lo = null, co = null;
+    try { lo = JSON.parse(localRaw); } catch (e) {}
+    try { co = JSON.parse(cloudRaw); } catch (e) {}
+    if (!isPlainObj(lo) || !isPlainObj(co)) return pickAtomic(localRaw, cloudRaw, 'savedAt');
+    var base = (Number(co.savedAt) || 0) >= (Number(lo.savedAt) || 0) ? co : lo;
+    var out = JSON.parse(JSON.stringify(base));
+    var ls = isPlainObj(lo.sections) ? lo.sections : {};
+    var cs = isPlainObj(co.sections) ? co.sections : {};
+    var secs = {};
+    Object.keys(Object.assign({}, ls, cs)).forEach(function (sec) {
+      var a = ls[sec], c = cs[sec];
+      if (!isPlainObj(a)) { secs[sec] = c; return; }
+      if (!isPlainObj(c)) { secs[sec] = a; return; }
+      var put = JSON.parse(JSON.stringify((Number(c.savedAt) || 0) >= (Number(a.savedAt) || 0) ? c : a));
+      put.answers = mergeTsMap(a.answers, c.answers);
+      put.wrongLog = mergeTsMap(a.wrongLog, c.wrongLog);
+      put.marks = mergeTsMap(a.marks, c.marks);
+      secs[sec] = put;
+    });
+    out.sections = secs;
+    if (isPlainObj(out.summary)) {
+      var total = Number(out.summary.total) || 0, answered = 0, correct = 0;
+      Object.keys(secs).forEach(function (sec) {
+        var ans = isPlainObj(secs[sec] && secs[sec].answers) ? secs[sec].answers : {};
+        Object.keys(ans).forEach(function (uid) { answered++; if (ans[uid] && ans[uid].correct) correct++; });
+      });
+      out.summary = {
+        total: total,
+        answered: answered,
+        unanswered: Math.max(total - answered, 0),
+        correct: correct,
+        percent: answered ? Math.round(correct * 100 / answered) : 0,
+      };
+    }
+    out.savedAt = Math.max(Number(lo.savedAt) || 0, Number(co.savedAt) || 0) || out.savedAt;
+    return JSON.stringify(out);
+  }
   function mergeLocalWithCloud(cloudPayload) {
     var local = snapshot() || {};
     var out = canon(cloudPayload);
     Object.keys(local).forEach(function (k) {
       if (!(k in out)) { out[k] = local[k]; return; }
       if (out[k] === local[k]) return;
+      if (k === 'tdsat_progress_save_v1') { out[k] = mergeProgressRaw(local[k], out[k]); return; }
       if (ATOMIC_KEYS[k]) { out[k] = pickAtomic(local[k], out[k], ATOMIC_KEYS[k]); return; }
       try {
         var lo = JSON.parse(local[k]), co = JSON.parse(out[k]);
@@ -2096,18 +2152,55 @@
     }, 6000);
   }
 
+  /* 另一台设备刚做完题、这台一直开着没动：以前只有刷新/本机再动才会拉。
+     页面重新获得焦点或空闲轮询时对一次云端，把别的设备的增量并进来。 */
+  var lastPull = 0, pulling = false;
+  async function pullCloudIfChanged(force) {
+    var A = auth();
+    if (!user || !A || saving || busy || pushTimer || pulling) return;
+    if (!force && Date.now() - lastPull < 45000) return;
+    /* 本机还有没推上去的改动时不拉：合并后立刻可能被本机推送盖掉，也容易打架。 */
+    if (localHash() !== prof.lastSynced) return;
+    /* 正在考试（本机有未结束的模考会话）时不拉：合并会把别台设备的会话并进
+       localStorage，刷新后可能换成本机没做过的卷。 */
+    try {
+      var liveExam = JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1') || 'null');
+      if (liveExam && liveExam.stage === 'answer' && (+liveExam.endsAt || 0) > Date.now()) return;
+    } catch (eExam) {}
+    lastPull = Date.now();
+    pulling = true;
+    try {
+      var arch = await A.getArchive();
+      var cloud = canon(arch && arch.payload);
+      if (!cloud || !Object.keys(cloud).length) return;
+      if (hashOf(cloud) === prof.lastSynced) return;
+      var merged = mergeLocalWithCloud(cloud);
+      if (hashOf(merged) === localHash()) { prof.lastSynced = hashOf(merged); saveProf(); return; }
+      if (!applyArchive(merged)) return;
+      /* 只在本机与云端完全一致时才记成已同步；否则留待下一次推送把本机独有的部分带上去。 */
+      if (hashOf(merged) === hashOf(cloud)) { prof.lastSynced = hashOf(cloud); saveProf(); }
+    } catch (ePull2) {
+      /* 拉取失败不提示：下一次焦点/轮询会再试。 */
+      /* 拉取失败不打扰用户：下一次焦点/轮询会再试。 */
+    } finally {
+      pulling = false;
+    }
+  }
+
   function startAutoSave() {
     setInterval(async function () {
       if (!user || !auth() || saving || busy) return;
-      if (localHash() === prof.lastSynced) return;
+      if (localHash() === prof.lastSynced) { pullCloudIfChanged(); return; }
       var ok = await silentPush();
       if (ok) setStatus('进度已自动保存', 'ok');
     }, 10000);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState !== 'hidden' || !user || !auth() || saving) return;
+      if (document.visibilityState === 'visible') { pullCloudIfChanged(true); return; }
+      if (!user || !auth() || saving) return;
       if (localHash() === prof.lastSynced) return;
       silentPush();
     });
+    window.addEventListener('focus', function () { pullCloudIfChanged(true); });
     window.addEventListener('pagehide', function () {
       if (!user || !auth() || saving) return;
       if (localHash() === prof.lastSynced) return;
