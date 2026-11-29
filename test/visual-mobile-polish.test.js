@@ -338,7 +338,7 @@ test('320 模考原始分与自适应路径分块，不把 easier 甩成孤词',
 test('320 成绩报告多答案药丸按内容增高，标签与答案不拆行', () => {
   const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
   const src = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
-  assert.ok(css.includes('html body .rev-chip{height:auto!important;min-height:30px!important;flex-shrink:0!important}'));
+  assert.ok(css.includes('html body .rev-chip{height:auto!important;min-height:30px!important;flex-shrink:0!important;padding:0 9px!important;gap:6px!important}'));
   assert.ok(css.includes('html body .rev-chip-label,html body .rev-chip i{white-space:nowrap}'));
   assert.ok(src.includes('<span class="rev-chip-label">'));
 });
@@ -356,4 +356,10 @@ test('桌面成绩页 Wrong 计数列放宽并禁止拆行', () => {
   assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 168px 84px!important'));
   assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 100px 84px!important'));
   assert.ok(css.includes('.kp-row .pct{font-size:12px!important;color:#7b8798!important;text-align:right!important;white-space:nowrap!important'));
+});
+
+test('320 分数标签与多答案胶囊收进 214px 内容列', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  assert.ok(css.includes('#stage-result #resScoreLabel{font-size:11.5px!important}'));
+  assert.ok(css.includes('html body .rev-chip{height:auto!important;min-height:30px!important;flex-shrink:0!important;padding:0 9px!important;gap:6px!important}'));
 });
