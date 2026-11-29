@@ -224,6 +224,16 @@
                          : (0.35 * tr + 0.15 * gr) / 0.5;
       var ratio = Math.min(1, toks.length / Math.max(1, x.toks.length));
       var partS = part * (0.8 + 0.2 * ratio);
+      /* 开头逐字对得上，是截断/糊图里最硬的证据：OCR 只拍到题干前半段时，
+         "前 40 个字和题库逐字相同"几乎只可能出现在同一道题上。按开头连续相同的比例
+         给一点点加分，专门救截断工况。权重是扫出来的：0.05 太轻（自动导入 102 道）、
+         0.15 过头（106 道但导错 2 道、评测直接红），0.10 是拐点——102 道、导错 0。 */
+      var pref = 0;
+      if (n.length >= 20) {
+        var head = n.slice(0, 40), xhead = x.n.slice(0, 40), same = 0;
+        while (same < head.length && same < xhead.length && head.charAt(same) === xhead.charAt(same)) same++;
+        pref = same / head.length;
+      }
       var cs = 0;
       if (hasC) {
         var xHasC = (x.cnums.length > 0) || (x.ctoks.length > 1);
@@ -236,9 +246,9 @@
       /* 截断容错项权重。0.8 是扫出来的最优：截断题干 top1 +23pt、门禁误导归零；
          留 window.TD_MATCH_TUNE 只为以后 A/B，正常页面不用管它。 */
       var pmix = 0.8;
-      var base = Math.max(stemS, partS * pmix);
+      var base = Math.max(stemS, partS * pmix) + 0.10 * pref;
       return { id: x.id, no: x.no, sec: x.sec, stem: x.stem, ns: ns, ts: ts, gs: gs, cs: cs,
-        full: stemS, part: partS,
+        full: stemS, part: partS, pre: pref,
         score: hasC ? base * 0.8 + cs * 0.2 : base };
     });
     scored.sort(function (a, b) { return b.score - a.score; });
