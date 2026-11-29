@@ -1,0 +1,21 @@
+diff --git a/tools/release-manifest.mjs b/tools/release-manifest.mjs
+index 3acce4d..c6e6914 100644
+--- a/tools/release-manifest.mjs
++++ b/tools/release-manifest.mjs
+@@ -9,8 +9,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
+ import { resolve } from 'node:path';
+ 
+ const root = resolve(import.meta.dirname, '..');
+-const sha = String(process.env.GITHUB_SHA || '').trim()
+-  || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
++/* 以实际 checkout 的 HEAD 为准。push 事件里的 GITHUB_SHA 是触发提交，
++   分支如果在这之后又前进，构建树已经是新提交、清单却还写旧 SHA，
++   canary 就会把「内容已更新」误判成「部署没跟上」。 */
++let sha = '';
++try {
++  sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
++} catch (e) { /* 没有 git 的构建环境再退回事件 SHA */ }
++sha = sha || String(process.env.GITHUB_SHA || '').trim();
+ const version = JSON.parse(readFileSync(resolve(root, 'version.json'), 'utf8'));
+ const out = {
+   commit: sha,
