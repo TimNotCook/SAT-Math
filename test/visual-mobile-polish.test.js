@@ -210,3 +210,11 @@ test('320 交卷确认按钮竖排等宽，不再右对齐参差两行', () => {
   assert.match(app, /@media\(max-width:360px\)\{[\s\S]*?#stage-submit \.exam-submit-actions\{flex-direction:column!important;align-items:stretch!important/);
   assert.match(app, /#stage-submit \.exam-submit-actions \.btn\{width:100%!important/);
 });
+
+test('390 全站导航在第三个导航项后换行，不劈开「模考/模考记录」', () => {
+  for (const page of ['drill.html', 'exam.html', 'wrong.html', 'history.html', 'jiangyi.html']) {
+    const html = readFileSync(resolve(ROOT, page), 'utf8');
+    assert.ok(html.includes('rail-break'), page + ' 缺 rail-break');
+  }
+  assert.match(app, /\.site-rail \.rail-break\{display:none\}[\s\S]*?@media\(min-width:361px\) and \(max-width:480px\)\{[\s\S]*?\.site-rail \.rail-break\{display:block;flex-basis:100%;height:0\}/);
+});

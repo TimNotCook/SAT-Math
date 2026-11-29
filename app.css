@@ -2086,3 +2086,11 @@ body.shell-wrong .wrong-toolbar .small.muted:not(#importFeedback){display:none!i
   html body.exam-page #stage-submit .exam-submit-actions{flex-direction:column!important;align-items:stretch!important;gap:8px!important}
   html body.exam-page #stage-submit .exam-submit-actions .btn{width:100%!important;justify-content:center}
 }
+
+/* 390 的全站导航原本排成「SAT Prep 真题 单元 错题 模考 / 模考记录 设置」，
+   把「模考」和「模考记录」劈成两行。361–480px 在第三个导航项后强制换行，
+   变成「品牌 真题 单元 / 错题 模考 模考记录 设置」，320 与桌面不受影响。 */
+.site-rail .rail-break{display:none}
+@media(min-width:361px) and (max-width:480px){
+  .site-rail .rail-break{display:block;flex-basis:100%;height:0}
+}
