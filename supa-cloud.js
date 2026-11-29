@@ -412,6 +412,13 @@
     return { email: s, phone: false };
   }
 
+  /* 邮箱大小写不敏感：注册/登录已经统一小写；重发确认信、登录邮件、
+     重置邮件、验证码也必须用同一个地址，否则部分后端实现会把
+     「Tim@Example.com」和「tim@example.com」当两个账号。 */
+  function mailOf(id) {
+    return id.phone ? id.email : String(id.email || '').trim().toLowerCase();
+  }
+
   async function signUpPassword(email, password, name) {
     var id = idToEmail(email);
     var mail = id.email;
@@ -537,9 +544,10 @@
   async function sendRecovery(email) {
     var id = idToEmail(email);
     if (id.phone) throw errOf(400, { msg: '这个账号是手机号，收不到重置邮件。' });
-    if (!validEmail(id.email)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再发送重置链接。' });
+    var mail = mailOf(id);
+    if (!validEmail(mail)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再发送重置链接。' });
     rejectInternalMail(id);
-    var body = { email: id.email };
+    var body = { email: mail };
     var path = '/auth/v1/recover';
     if (SITE_URL) {
       var redirectTo = SITE_URL + '/';
@@ -573,7 +581,7 @@
      垃圾箱；没有这个入口，账号就卡在“未确认”状态进不去。 */
   async function resendConfirmation(email) {
     var id = idToEmail(email);
-    var mail = id.email;
+    var mail = mailOf(id);
     if (id.phone) throw errOf(400, { msg: '这个账号是手机号，收不到确认邮件。' });
     if (!validEmail(mail)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再重发。' });
     rejectInternalMail(id);
@@ -596,7 +604,7 @@
   // 当前后端默认邮件模板回的是 magic link（点链接回站带 hash 会话），不是数字码。
   async function sendOtp(email) {
     var id = idToEmail(email);
-    var mail = id.email;
+    var mail = mailOf(id);
     /* 手机号折出来的 p86…@p.satmath.app 只是账号标识，那个域名收不到信；
        在这里挡住，否则会假装发出、用户永远等不到邮件。 */
     if (id.phone) throw errOf(400, { msg: '手机号请用密码登录，登录邮件只发到邮箱。' });
@@ -636,7 +644,7 @@
   async function sendEmailCode(email) {
     var id = idToEmail(email);
     if (id.phone) throw errOf(400, { msg: '手机号请用密码登录，验证码只发到邮箱。' });
-    var mail = id.email;
+    var mail = mailOf(id);
     if (!validEmail(mail)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再获取验证码。' });
     rejectInternalMail(id);
     var body = { email: mail, create_user: true };
@@ -660,7 +668,7 @@
   async function verifyOtp(email, code) {
     var id = idToEmail(email);
     if (id.phone) throw errOf(400, { msg: '手机号请用密码登录，验证码只发到邮箱。' });
-    var mail = id.email;
+    var mail = mailOf(id);
     var token = String(code || '').trim();
     if (!validEmail(mail)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再发送登录邮件。' });
     rejectInternalMail(id);
