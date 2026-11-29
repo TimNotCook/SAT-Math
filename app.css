@@ -2159,3 +2159,7 @@ html body .hist-empty .he-t{text-wrap:balance}
   html[lang="en"] body.shell-wrong .empty-panel{padding-top:8px!important}
   html[lang="en"] body.shell-wrong .empty-panel .empty-art{display:none!important}
 }
+
+@media(max-width:360px){
+  html body.shell-wrong .empty-panel h2{font-size:19px!important}
+}
