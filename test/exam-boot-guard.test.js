@@ -1,0 +1,25 @@
+/* test/exam-boot-guard.test.js — 守住「题库加载失败兜底」不被并发改动冲掉
+ *
+ * 背景：exam.html 里那段「保险：核心脚本」兜底曾经修好上线过一次，
+ * 之后被别的分支整体重写 exam.html 时抹掉了（线上真的回退成 Start 点不动的死页）。
+ * 纯样式/文案改动不应该动这段逻辑，所以把它固化成断言，谁删谁 CI 红。
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const html = readFileSync(resolve(ROOT, 'exam.html'), 'utf8');
+
+test('exam.html 保留题库加载失败兜底', () => {
+  assert.match(html, /bootCheck/, 'bootCheck 体检函数不见了');
+  assert.match(html, /TD_BANK/, '兜底应检查 TD_BANK.questions 是否为空');
+  assert.match(html, /tdsat_boot_retry_v1/, '单次自动重载的 sessionStorage 标记不见了');
+  assert.match(html, /Reload/, 'Start 在兜底态应换成 Reload');
+  /* 12s 独立复查：load 事件在弱网下可能永不触发，必须还有定时复查 */
+  assert.match(html, /setTimeout\([\s\S]{0,80}?bootCheck[\s\S]{0,40}?12000\)/, '12 秒定时复查不见了');
+  /* 正常态要清标记，否则下一次真故障不会自动重试（key 是变量，匹配 removeItem 调用即可） */
+  assert.match(html, /removeItem\(/, '正常态清除重试标记的逻辑不见了');
+});

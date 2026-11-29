@@ -283,29 +283,46 @@
   <script src="exam.js?v=0957dec98e32" defer></script>
   <script src="cloud-config.js?v=0957dec98e32" defer></script><script src="supa-cloud.js?v=0957dec98e32" defer></script>
   <script src="cloud-account.js?v=0957dec98e32" defer></script>
-  <script>/* 保险：核心脚本（grade-core / exam-core / exam.js）任一没跑完，页面会变成「Start 点不动」的死页。
-     这里在 load 后做一次体检：缺 grade-core 就先自动重载一次（只用 sessionStorage 记一次，防死循环）；
-     仍缺就明确提示 + 按钮换成 Reload，不装作正常。 */
-  window.addEventListener('load', function () {
+  <script>/* 保险：核心脚本（grade-core / exam-core / exam.js）任一没跑完，页面会变成「Start 点不动」的死页；
+     题库（data/questions.js，747KB）在弱网下单独失败时更糟：exam.js 里 TD_BANK 为空直接崩，
+     Start 照样能点、点了毫无反应，用户只看到一张「正常」的开场页。
+     这里做一次体检：缺任何一块就先自动重载一次（只用 sessionStorage 记一次，防死循环）；
+     仍缺就明确提示 + 按钮换成 Reload，不装作正常。弱网下 load 可能永远不触发，12 秒再独立复查一次。 */
+  window.addEventListener('load', function () { bootCheck(); });
+  setTimeout(function () { bootCheck(); }, 12000);
+  function bootCheck() {
     var key = 'tdsat_boot_retry_v1';
     var hasCore = !!window.__TD_EXAM__, hasGrade = !!window.TDGrade;
-    if (hasCore && hasGrade) { try { sessionStorage.removeItem(key); } catch (e) {} return; }
-    if ((!hasCore || !hasGrade) && !sessionStorage.getItem(key)) {
+    var hasBank = !!(window.TD_BANK && window.TD_BANK.questions && window.TD_BANK.questions.length);
+    if (hasCore && hasGrade && hasBank) { try { sessionStorage.removeItem(key); } catch (e) {} return; }
+    if (!sessionStorage.getItem(key)) {
       try { sessionStorage.setItem(key, '1'); } catch (e) {}
       location.reload();
       return;
     }
+    var en = true;
+    try { en = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
     var btn = document.getElementById('btnStart');
     if (btn) { btn.textContent = 'Reload'; btn.disabled = false; btn.onclick = function () { location.reload(); }; }
     var note = document.getElementById('introNotice');
     if (note) {
       note.hidden = false;
-      note.textContent = hasCore
-        ? 'The grader did not load. Tap Reload to try again.'
-        : 'This page could not finish loading. Tap Reload to try again.';
+      if (!hasCore && !hasGrade && !hasBank) {
+        note.textContent = en
+          ? 'This page could not finish loading. Tap Reload to try again.'
+          : '这个页面没有加载完整。点 Reload 重试。';
+      } else if (!hasBank) {
+        note.textContent = en
+          ? 'The question bank did not load (network dropped or cache is incomplete). Tap Reload to try again.'
+          : '题库没有加载成功（网络中断或缓存不完整）。点 Reload 重试。';
+      } else {
+        note.textContent = en
+          ? 'The grader did not load. Tap Reload to try again.'
+          : '判分脚本没有加载完成。点 Reload 重试。';
+      }
     }
-    try { console.error('[exam] core scripts did not finish loading', { hasCore: hasCore, hasGrade: hasGrade }); } catch (e) {}
-  });
+    try { console.error('[exam] boot check failed', { hasCore: hasCore, hasGrade: hasGrade, hasBank: hasBank }); } catch (e) {}
+  }
   </script>
 </body>
 </html>
