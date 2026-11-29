@@ -825,9 +825,9 @@
     ['vendor/tesseract/tesseract.min.js', 123724],
     ['vendor/tesseract/worker.min.js', 66995],
     ['vendor/tesseract/tesseract-core-simd-lstm.wasm.js', 3938657],
-    ['vendor/tesseract/eng.traineddata.gz', 2952873]
+    ['vendor/tesseract/eng.traineddata.gz', 1337561]
   ];
-  var ENGINE_TOTAL = 3938657 + 2952873 + 123724 + 66995;
+  var ENGINE_TOTAL = 3938657 + 1337561 + 123724 + 66995;
 
   function prefetchEngine(onProgress) {
     var ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;
