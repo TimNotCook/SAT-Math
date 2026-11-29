@@ -99,6 +99,14 @@ test('失效/已用登录链接回跳会留下可展示的提示，不再静默�
   assert.match(acct.slice(acct.indexOf('function onState'), acct.indexOf('function buildUI')), /openAuthNoticeOnce\(\)/);
 });
 
+test('确认链接/重置链接失效时别说成普通登录链接', () => {
+  const src = cloud.slice(cloud.indexOf('function authNoticeText'), cloud.indexOf('function scrubHash'));
+  const notice = new Function('return ' + src.replace(/^function authNoticeText/m, 'function authNoticeText') + '; return authNoticeText;')();
+  assert.match(notice('Email link is invalid or has expired', 'signup'), /确认链接/, '注册确认链接说成了登录链接');
+  assert.match(notice('Email link is invalid or has expired', 'recovery'), /重置密码链接/, '重置链接说成了登录链接');
+  assert.match(notice('Email link is invalid or has expired', 'magiclink'), /登录链接/);
+});
+
 test('内部手机号伪邮箱不能当普通邮箱注册/登录，避免抢注占号', () => {
   assert.match(cloud, /p\.satmath\.app/, '没识别内部伪邮箱域名');
   assert.match(cloud, /function rejectInternalMail/, '没有统一拦截口');
