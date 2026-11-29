@@ -2117,3 +2117,7 @@ html[data-theme="dark"] #imgimpSearch::placeholder{color:#a8a8ad!important;opaci
 /* 邮箱验证码提示在 320/390 会断在「1 小 / 时」或「垃圾 / 箱」中间；
    两句各自成行，320 两行 192/168px，390 不再出现末行只有三个字。 */
 html body .td-acct-note .td-acct-note-line{display:block}
+
+/* 320 模考记录空态说明在 206px 卡里断成 189/189/41，末行只有「这里。」三个字。
+   balance 把三行摊成 149/135/135，390 两行 216/203，不再有孤零零的尾行。 */
+html body .hist-empty .he-d{text-wrap:balance}
