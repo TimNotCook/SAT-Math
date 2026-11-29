@@ -1863,7 +1863,14 @@
     var signUp = el('button', 'td-acct-btn2 td-acct-btn--wide', '注册新账号');
     signUp.type = 'button'; signUp.setAttribute('data-busy', '1');
     signUp.setAttribute('data-neutral', '1');
-    signUp.onclick = function () { pwdEmail = readEmail() || pwdEmail; loginMode = 'signup'; setError(''); renderBody(); };
+    signUp.onclick = function () {
+      /* 注册只收邮箱。登录框里填的是手机号时不能把它塞进注册邮箱框，
+         否则用户点「注册新账号」第一眼就被告知“邮箱格式不正确”。 */
+      var typed = readEmail();
+      pwdEmail = looksLikeEmail(typed) ? typed
+        : (looksLikeEmail(pwdEmail) ? pwdEmail : '');
+      loginMode = 'signup'; setError(''); renderBody();
+    };
     actions.appendChild(signUp);
     b.appendChild(actions);
 
