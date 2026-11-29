@@ -368,3 +368,10 @@ test('320 结果页两枚答案胶囊统一竖排', () => {
   const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
   assert.ok(css.includes('html body .rev-ans{flex-direction:column!important;align-items:flex-start!important;gap:6px!important}'));
 });
+test('901–1100 成绩页头部：标题与按钮上下排，副标题不再被按钮挤断', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  assert.match(css, /@media \(min-width:901px\) and \(max-width:1100px\)\{[\s\S]{0,320}#stage-result \.exam-stage-head\{flex-direction:column!important\}/,
+    '缺少 901–1100 成绩页头部堆叠规则');
+  assert.match(css, /#stage-result \.exam-stage-head \.exam-button-row\{flex-direction:row!important;margin-top:14px!important\}/,
+    '动作按钮应回横排并带 14px 间距');
+});

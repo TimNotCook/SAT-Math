@@ -1347,3 +1347,9 @@ Q30 的正确答案是 `2 or 6 or 9`，在 320 结果页里药丸固定 30px 高
 复现：中文界面从真题页点「模考」，`exam.html?mode=mock` 内联脚本把 `html lang` 直接设成 `en`，cloud-account 又调 `TDI18n.force('en')`，侧栏五条导航被 `enNav()` 翻成英文；同时 `body.exam-page:has(#stage-intro.active) .td-acct-btn{display:none}` 把设置按钮整块藏掉，设置面板无法打开。
 
 修复口径：**只让模考试题区走英文 Bluebook 文案，站点导航与设置跟随用户界面语言**。移除模考页的 `documentElement.lang="en"`、`enNav()` 及其 MutationObserver、`TDI18n.force('en')`；设置按钮文案按 `TDI18n.get()` 出「设置 / Settings」；模考单元名改用 `EN_LANG()`，仍出英文；删除模考开场隐藏设置按钮的规则。320/390 实测：点模考后侧栏保持「真题练习/单元抽查/错题回顾/模考/模考记录/设置」，Settings 可见可开；试题区标题、Directions、Submit、题干仍英文；英文偏好用户导航仍全英文。全量 904/0。
+
+## 第 236 条：901–1100 成绩页头部把副标题挤断（2026-11-29）
+
+实测 901/1024×768、800/900：有侧栏时头部仍用「标题左、两个动作按钮右」的横排，标题块只剩约 500px，`Submitted manually · Answers locked · Module 2 path: easier` 在「Module 2 path」中间断成两行，按钮又高低错位。768 以下本来已竖排，所以问题只出现在 901–1100 这一档。
+
+修复：仅这一档把 `#stage-result .exam-stage-head` 改为纵向，动作按钮回横排并加 14px 上间距。1024 实测副标题恢复单行 25px 高，按钮一行 40px，头部 173px；卡片下移 39px 仍在视口内，无横向溢出。全量 911/0。
