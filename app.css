@@ -2128,3 +2128,14 @@ html body .hist-empty .he-d{text-wrap:balance}
 @media(max-height:640px){
   body.exam-page:has(#stage-intro.active) .mock-entry{padding-top:8px!important}
 }
+
+/* 320×568 错题空态：标题 → 图片识别入口 → 空态卡三层留白把「开始真题练习」
+   推到 y=569，首屏完全看不到主按钮。矮屏收紧页头/工具条/卡片上内距并略缩
+   装饰图，按钮上移到 515–561（390 为 518–564），首屏完整露出。 */
+@media(max-height:640px){
+  html body.shell-wrong .wrap{padding-top:36px!important}
+  body.shell-wrong .page-head{margin-bottom:8px!important}
+  body.shell-wrong .wrong-toolbar{margin-bottom:8px!important}
+  body.shell-wrong .empty-panel{padding-top:32px!important}
+  body.shell-wrong .empty-panel .empty-art{width:90px!important;height:auto!important;margin-bottom:2px!important}
+}
