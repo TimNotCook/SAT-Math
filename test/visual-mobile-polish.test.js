@@ -126,3 +126,9 @@ test('窄屏错题卡答案对照单列，不被蓝皮书 1fr 1fr!important 压�
   assert.match(bluebook, /@media\(max-width:760px\)\{\s*\.answer-compare\{grid-template-columns:1fr!important\}/);
   assert.match(bluebook, /\.wrong-card\{padding:18px!important\}/);
 });
+test('抽查成绩页副标题不再重复正确率，组卷范围不带 U 编号', () => {
+  /* 大数字与统计表已各报一次正确率，副标题第三遍只是噪音。 */
+  assert.ok(!/correct · ' \+ pct \+ '% accuracy/.test(examjs), '副标题只留题数，不再拼百分比');
+  assert.ok(!/'U' \+ u\.id \+ ' 专项练习/.test(examjs), '组卷范围不要再印 U1 编号');
+  assert.match(examjs, /chipEN \? 'Unit ' \+ u\.id \+ ' · Targeted Practice'/);
+});
