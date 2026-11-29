@@ -72,6 +72,9 @@ test('会话写盘失败能告警，退出失败不只说已退出', () => {
   assert.match(cloud, /sessionWriteFailed: function \(\)/, '没有暴露 sessionWriteFailed');
   assert.match(acct, /SB\.sessionWriteFailed/, '登录成功没检查会话是否落盘');
   assert.match(acct, /浏览器存储不可写；刷新后需要重新登录/, '会话没落盘仍报普通成功');
+  const onState = acct.slice(acct.indexOf('function onState'), acct.indexOf('function buildUI'));
+  assert.match(onState, /afterP\.then\(reapply, reapply\)/,
+    '档案初始化会覆盖“存储不可写”警告，没在落定后补回');
   assert.match(cloud, /return cleared;/, 'signOut 没返回清除结果');
   assert.match(acct, /浏览器拒绝清除登录缓存；刷新后可能仍处于登录状态/, '退出失败仍报已退出');
 });
