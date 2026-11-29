@@ -39,6 +39,21 @@ for (const page of PAGES) {
   if (dup.length) fail(`${page} 重复 id：${dup.join(', ')}`);
 }
 for (const [f, s] of tokens) if (s.size > 1) fail(`${f} 的 ?v= 不一致：${[...s].join(' / ')}`);
+
+/* ---------- 1b. 版本清单覆盖：带 ?v= 的每个 js 都必须进 bump_assets.py ----------
+   项目吃过两次「文件改了但页面拿到旧缓存」的亏（supa-cloud.js 建了页面拿不到）。
+   机制是 bump_assets.py 把被引用文件的内容摘要写进 ?v=，浏览器与 SW 都按 URL 缓存：
+   某个 js 被 html 引用却不在 HASH_FILES / BUMP 里，改它版本号不动、缓存永不失效。 */
+const bumpPy = fs.readFileSync(path.join(ROOT, 'bump_assets.py'), 'utf8');
+const namesOf = (src) => [...String(src).matchAll(/'([^']+)'/g)].map((x) => x[1]);
+const bumped = new Set(namesOf((bumpPy.match(/BUMP = \[([\s\S]*?)\]/) || [])[1]));
+const hashed = new Set(namesOf((bumpPy.match(/HASH_FILES = \[([\s\S]*?)\]/) || [])[1]));
+const referencedJs = [...tokens.keys()].filter((f) => f.endsWith('.js'));
+const notBumped = referencedJs.filter((f) => !bumped.has(f));
+if (notBumped.length) fail(`这些 js 带 ?v= 但没进 bump_assets.py 的 BUMP（改了不换版本）：${notBumped.join(', ')}`);
+const notHashed = referencedJs.filter((f) => !hashed.has(f));
+if (notHashed.length) fail(`这些 js 带 ?v= 但没进 HASH_FILES（改了不换版本）：${notHashed.join(', ')}`);
+if (!notBumped.length && !notHashed.length) notes.push(`?v= 引用的 ${referencedJs.length} 个 js 都在版本清单里`);
 const token = [...new Set([...tokens.values()].flatMap((s) => [...s]))];
 if (token.length !== 1) fail(`全站 ?v= 不唯一：${token.join(' / ')}`);
 else notes.push(`?v= 统一为 ${token[0]}`);
