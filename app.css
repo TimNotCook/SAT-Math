@@ -1344,7 +1344,7 @@ body.shell-history .hist-list>.hist-empty{border:1px solid #e6ebf3!important;bac
   padding:44px 32px!important;box-shadow:0 1px 2px rgba(15,23,42,.04)!important;display:flex!important;flex-direction:column!important;
   align-items:center!important;gap:10px!important;text-align:center!important}
 body.shell-history .hist-list>.hist-empty .he-t{font-size:20px!important;font-weight:700!important;color:#12233f!important;line-height:1.3}
-body.shell-history .hist-list>.hist-empty .he-d{font-size:13.5px!important;color:#7b8798!important;line-height:1.7;max-width:46ch;margin:0}
+body.shell-history .hist-list>.hist-empty .he-d{font-size:13.5px!important;color:#66788f!important;line-height:1.7;max-width:46ch;margin:0}
 body.shell-history .hist-list>.hist-empty .btn{margin-top:10px!important}
 
 /* ---- 侧栏尾部（返回 + 设置）与导航项同节奏 ---- */
@@ -2121,6 +2121,7 @@ html body .td-acct-note .td-acct-note-line{display:block}
 /* 320 模考记录空态说明在 206px 卡里断成 189/189/41，末行只有「这里。」三个字。
    balance 把三行摊成 149/135/135，390 两行 216/203，不再有孤零零的尾行。 */
 html body .hist-empty .he-d{text-wrap:balance}
+html body .hist-empty .he-t{text-wrap:balance}
 
 /* 320×568 模考开场：主卡里的 Start 按钮底边 574，比视口低 6px，
    首屏只看到按钮主体、圆角下沿被切。矮屏把开场顶部留白从 20 收到 8，
