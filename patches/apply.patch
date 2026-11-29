@@ -71,7 +71,7 @@ index 0000000..e475595
 +new Function('window', fs.readFileSync(path.join(__dirname, '..', 'i18n.js'), 'utf8'))(win);
 +const t = win.__i18nT;
 +
-+const CJK = s => /[\\u4e00-\\u9fff]/.test(s);
++const CJK = s => /[\u4e00-\u9fff]/.test(s);
 +
 +/* 讲义页四个板块（JY1…JY4）在数据里声明的小节名 */
 +const SECTIONS = [
@@ -143,7 +143,7 @@ index 0000000..c8c7945
 +const win = {};
 +new Function('window', fs.readFileSync(path.join(__dirname, '..', 'i18n.js'), 'utf8'))(win);
 +const t = win.__i18nT;
-+const CJK = s => /[\\u4e00-\\u9fff]/.test(s);
++const CJK = s => /[\u4e00-\u9fff]/.test(s);
 +
 +test('错题页统计行：知识点名与编号拼串要翻完整', () => {
 +  const cases = [
