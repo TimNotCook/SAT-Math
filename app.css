@@ -1842,7 +1842,12 @@ html body #toast#toast{width:max-content;max-width:min(560px,calc(100vw - 32px))
 @media (max-width:700px){
   html body.exam-page #stage-result .kp-row{grid-template-columns:minmax(0,1fr) auto!important;
     grid-template-areas:"nm nm" "bar pct"!important;row-gap:7px!important;column-gap:12px!important;padding:12px 0!important}
-  html body.exam-page #stage-result .kp-row>.nm{grid-area:nm!important;white-space:normal!important;line-height:1.35}
+  /* 窄屏虽然放开了 white-space，但长单词本身不会断：「Geometry & Trigonometry」
+     里 Trigonometry 一个词就 85px，280 档名字列只有 77px，overflow:hidden 会把它
+     截成「Geometr…」——等于读不到单元名。允许在单词内部折行（anywhere），并且
+     把 1188 行那套 ellipsis 收口撤掉，宁可多一行也不要在 280 上只剩省略号。 */
+  html body.exam-page #stage-result .kp-row>.nm{grid-area:nm!important;white-space:normal!important;line-height:1.35;
+    overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important}
   html body.exam-page #stage-result .kp-row>.bar{grid-area:bar!important;width:100%!important}
   html body.exam-page #stage-result .kp-row>.pct{grid-area:pct!important;white-space:nowrap!important}
 }
