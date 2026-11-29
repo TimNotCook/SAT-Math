@@ -116,3 +116,8 @@ test('错题空态不留下空统计格的整块空白', () => {
 test('320 错题四个单元统计卡排成两列，不竖着占两屏', () => {
   assert.match(app, /body\.shell-wrong \.wrong-overview\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}/);
 });
+
+test('320 错题筛选条三列两行，不排成三行', () => {
+  assert.match(app, /body\.shell-wrong \.unit-filter\{display:grid!important;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+  assert.match(app, /body\.shell-wrong \.filter-btn\{font-size:12px!important;padding:7px 4px!important/);
+});
