@@ -164,6 +164,11 @@ test('窄屏提示条贴顶通栏，不压计时和题工具条', () => {
   assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast#toast\{top:8px!important;left:8px!important;right:8px!important;width:auto!important;/);
 });
 
+test('答题页题号占位不留英文初始值（中文界面读屏会念到）', () => {
+  const html = readFileSync(resolve(ROOT, 'exam.html'), 'utf8');
+  assert.ok(!/Question 1 of 22/.test(html), 'exam.html 仍写死英文题号');
+});
+
 test('设置面板两个开关都声明 role=switch 与 aria-checked', () => {
   /* 开关是 <button>，只有 data-on 时读屏软件念不出「开/关」。 */
   assert.ok(accjs.split("setAttribute('role', 'switch')").length >= 3, '开关没有 role=switch');
