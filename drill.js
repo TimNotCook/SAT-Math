@@ -792,10 +792,18 @@
       gridInput.classList.toggle('is-invalid', !!warn);
     }
     gridInput.addEventListener('input', function (event) {
-      var v = capGrid(event.target.value);
-      if (v !== event.target.value) event.target.value = v;
+      var raw = event.target.value;
+      var v = capGrid(raw);
+      if (v !== raw) event.target.value = v;
       A.setAnswer(section, q.id, v.trim());
       refreshGridFeedback();
+      /* 5 格截断/剔字不能静默：输入框里看到的是自己打的，存进去的却少了几个字符，
+         学生只会在判分时发现「明明写对了却算错」。没有格式错误时补一条说明。 */
+      if (v !== raw && gridWarn.hidden) {
+        gridWarn.hidden = false;
+        gridWarn.textContent = '答题卡只有 5 格（负号单独占一格），多出来的字符没有记进去；% $ 逗号这类符号也不能输入';
+        gridInput.classList.add('is-invalid');
+      }
       setSaved();
     });
     refreshGridFeedback();

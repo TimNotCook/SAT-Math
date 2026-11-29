@@ -972,9 +972,16 @@
       };
       boxes.forEach(n => n.addEventListener('input', event => {
         if (isLocked(cur().uid)) return;
-        const v = capBox(event.target.value);
-        if (v !== event.target.value) event.target.value = v;
+        const raw = event.target.value;
+        const v = capBox(raw);
+        if (v !== raw) event.target.value = v;
         commitMulti();
+        if (v !== raw && gridWarnM.hidden) {
+          gridWarnM.hidden = false;
+          gridWarnM.textContent = OFFICIAL
+            ? 'Each box holds 5 characters (a minus sign takes one). Extra characters were dropped.'
+            : '每一空只有 5 格（负号单独占一格），多出来的字符没有记进去';
+        }
       }));
     } else {
       area.innerHTML = '<div class="drill-gridin"><label for="gridAnswer">' +
@@ -1002,9 +1009,18 @@
       };
       gridInput.addEventListener('input', event => {
         if (isLocked(cur().uid)) return;
-        const v = capGrid(event.target.value);
-        if (v !== event.target.value) event.target.value = v;
+        const raw = event.target.value;
+        const v = capGrid(raw);
+        if (v !== raw) event.target.value = v;
         curA().v = v; persist(); renderNavigator(); refreshGridFeedback();
+        /* 同 drill：超 5 格被截断必须说一声，否则学生看到的内容与实际记录不一致 */
+        if (v !== raw && gridWarn.hidden) {
+          gridWarn.hidden = false;
+          gridWarn.textContent = OFFICIAL
+            ? 'The answer box holds 5 characters (a minus sign takes one). Extra characters were dropped — no %, $, commas or units.'
+            : '答题卡只有 5 格（负号单独占一格），多出来的字符没有记进去；% $ 逗号这类符号也不能输入';
+          gridInput.classList.add('is-invalid');
+        }
       });
       refreshGridFeedback();
     }
