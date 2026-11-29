@@ -191,7 +191,8 @@ test('记录页单元抽查标题用单元名，不露内部编号 U1', () => {
 test('抽查相关页面的单元编号统一写「单元 N」，不再写「第 N 单元」', () => {
   /* 同一站里分组标题、顶部标签都是「单元 1」，抽查介绍页和成绩页却写「第 1 单元」。 */
   assert.ok(!/\u7b2c ' \+ QUIZ_UNIT \+ ' 单元/.test(examjs), '仍有「第 N 单元」写法');
-  assert.match(examjs, /kicker.textContent = '单元 ' \+ QUIZ_UNIT;/);
+  assert.match(examjs, /kicker.textContent = \(EN_LANG\(\) \? 'Unit ' : '单元 '\) \+ QUIZ_UNIT;/);
+  assert.ok(!/kicker.textContent = '单元 ' \+ QUIZ_UNIT;/.test(examjs), '抽查介绍页 kicker 英文模式又显示中文「单元 N」');
   assert.match(examjs, /modeName\(MODE\) \+ ' · 单元 ' \+ QUIZ_UNIT\)/);
   assert.match(examjs, /'单元抽查 · 单元 ' \+ QUIZ_UNIT \+ ' · '/);
 });
