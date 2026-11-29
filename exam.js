@@ -732,7 +732,7 @@
           '<span class="quiz-fact"><b>' + fmt(S.durationSec * 1000) + '</b>限时</span>';
       }
       const kicker = $('introKicker');
-      if (kicker) { kicker.hidden = false; kicker.textContent = '单元 ' + QUIZ_UNIT; }
+      if (kicker) { kicker.hidden = false; kicker.textContent = (EN_LANG() ? 'Unit ' : '单元 ') + QUIZ_UNIT; }
       if (quizTitle) quizTitle.hidden = true;
       const uu = UNITS.find(u => u.id === QUIZ_UNIT) || { cn: '' };
       if (kicker && kicker.parentNode) {
