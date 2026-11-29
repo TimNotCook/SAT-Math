@@ -261,3 +261,14 @@ test('模考记录空态说明使用 balance，320 不再只剩「这里。」�
   const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
   assert.ok(css.includes('html body .hist-empty .he-d{text-wrap:balance}'));
 });
+
+test('账号模块的验证码健康探测不再调用未定义的 relayBase', () => {
+  const cloud = readFileSync(resolve(ROOT, 'supa-cloud.js'), 'utf8');
+  assert.ok(!cloud.includes('relayBase()'), '未定义的 relayBase() 会让整个账号模块初始化崩溃');
+  assert.ok(cloud.includes('otpCode === true'), '验证码入口仍要受 otpCode 开关约束');
+});
+
+test('账号面板在 568px 矮屏改用 dvh，注册表单底部不再切掉「返回登录」', () => {
+  const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
+  assert.ok(acct.includes('max-height:calc(100dvh - 4px)'));
+});
