@@ -97,7 +97,7 @@
   function unitName(raw) {
     const k = String(raw || '').replace(/[^0-9]/g, '');
     if (!k) return '';
-    return (document.documentElement.getAttribute('data-lang') === 'en' ? UNIT_EN : UNIT_CN)[k] || '';
+    return (EN_LANG() ? UNIT_EN : UNIT_CN)[k] || '';
   }
   document.querySelectorAll('.exam-modules a').forEach(a => {
     const on = a.dataset.module === MODE;

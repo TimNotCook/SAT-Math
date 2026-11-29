@@ -66,28 +66,29 @@ test('模考页：Start 在脚本绑好前必须禁用，绑好后与兜底 Relo
   assert.match(html, /btn\.textContent = 'Reload'; btn\.disabled = false/, '兜底变 Reload 时必须解禁');
 });
 
-/* 模考屏语言：侧栏在开场页可见（模考开场页 v2）后，五屏里不许再露中文导航。
-   2026-11-27 两次踩坑：4267128 打开侧栏 → 24 字中文；2d9fa4b 重写答题台时把 enNav 整段覆盖回退。 */
-test('模考屏：is-mock 分支必须有 enNav，且覆盖侧栏五条中文', () => {
+/* 模考屏语言：试题区按 Bluebook 全英文，但站点侧栏与设置继续跟用户语言。
+   2026-11-29 用户实测：点「模考」整站变英文、设置入口消失；这里锁住修复口径。 */
+test('模考屏：试题区英文，站点侧栏保持用户语言且设置入口可见', () => {
   const html = read('exam.html');
-  assert.ok(/function enNav\(\)/.test(html), 'exam.html 的 is-mock 分支必须保留 enNav()');
-  assert.ok(/MutationObserver\(function\(\)\{enChoices\(\);enNav\(\);\}\)/.test(html),
-    'enNav 必须挂进 MutationObserver，侧栏异步渲染也能改到');
-  const rail = ['真题练习', '单元抽查', '错题回顾', '模考记录', '模考'];
-  for (const zh of rail) assert.ok(html.includes(`'${zh}':'`), `侧栏文案 ${zh} 必须在映射表里`);
-  assert.ok(html.includes("'← 返回真题练习':'← Back to Practice'"), 'rail-back 也要英文化');
-  assert.ok(html.includes("rail.setAttribute('aria-label','Site navigation')"), '侧栏 aria-label 也要英文');
+  const css = read('app.css');
+  assert.ok(!/function enNav\(/.test(html), '不得再把侧栏五条中文翻成英文');
+  assert.ok(!/MutationObserver\(function\(\)\{enChoices\(\);enNav\(\);\}\)/.test(html),
+    'enNav 不能挂进 MutationObserver');
+  assert.ok(html.includes('<a href="drill.html">真题练习</a>'), '侧栏中文必须保留');
+  assert.ok(html.includes('data-en="Practice Test"'), '试题区标题仍要英文');
+  assert.ok(!/body\.exam-page:has\(#stage-intro\.active\) \.td-acct-btn\{display:none/.test(css),
+    '模考开场不许再藏设置按钮');
 });
 
-/* 模考屏 100% 英文（docs/UI-COPY.md v1.2）不只管页内文案：浏览器标签标题会出现在
-   任务切换器、分享卡片上，html lang 决定屏幕阅读器用哪种音读。两者原本都留在中文。 */
-test('模考屏：is-mock 分支要把标题和 lang 一起切成英文', () => {
+/* 模考只切试题文案，不切整页 lang：否则设置面板和读屏会被一起拉成英文。 */
+test('模考屏：不再把整页 lang 切成英文', () => {
   const html = read('exam.html');
   assert.ok(html.includes('document.title="SAT Math Prep · Practice Test"'),
-    '模考模式必须改英文标题，别让「抽查与模考」露出标签页');
-  assert.ok(/document\.documentElement\.lang="en"/.test(html), '模考模式必须把 html lang 切成 en');
-  // 抽查模式（mode=quiz）走同一页但不进 is-mock，标题应仍是中文
+    '模考模式仍要有英文标签页标题');
+  assert.ok(!/document\.documentElement\.lang="en"/.test(html), '模考模式不得改整页 lang');
   assert.ok(/<title>SAT Math Prep · 抽查与模考<\/title>/.test(html), '抽查模式的中文标题要保留');
+  const js = read('exam.js');
+  assert.match(js, /return \(EN_LANG\(\) \? UNIT_EN : UNIT_CN\)/, '模考单元名仍要按 EN_LANG 出英文');
 });
 
 /* 开场页三个参数（题数 / 时长 / 模块）里，模块那格必须按「当前在第几个模块」显示。

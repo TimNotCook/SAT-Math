@@ -822,7 +822,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{margin-block:0!importan
    ③ 页头右侧动作区固定一行，窄屏按钮换行不叠字
    ===================================================================== */
 .mock-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
-body.exam-page:has(#stage-intro.active) .td-acct-btn{display:none!important}
+/* 模考开场也保留设置入口：只让模考试题区走英文，不把站点设置一并藏掉。 */
 .mock-main-card{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
   gap:16px!important;min-height:104px!important;padding:20px 24px!important}
 .mock-main-card .btn{align-self:center!important;min-width:168px!important;min-height:48px!important;font-size:15px!important}
