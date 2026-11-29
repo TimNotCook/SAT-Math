@@ -1,0 +1,14 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index 136aeba..60d2751 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -1097,6 +1097,9 @@
+         /* 注册请求本身已经发了一封确认信，刚跳回登录页不该再让人立刻重发一封；
+            先按 60 秒冷却显示，收不到再点。 */
+         if (e.code === 'auth/email-confirm-required') startConfirmCooldown();
++        /* renderBody 会整块重建表单，原按钮被移走，焦点掉回 body。
++           切回登录页后把焦点送回邮箱框，键盘用户不用从头 Tab。 */
++        setTimeout(function () { if (ui && ui.email) ui.email.focus(); }, 0);
+       }
+     }
+     finally { setBusy(false); renderBody(); }
