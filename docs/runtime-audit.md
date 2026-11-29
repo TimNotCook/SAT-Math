@@ -1321,3 +1321,7 @@ startedAt: 1000, stage: "answer", finished: true, result: {score:1}   ← 阶段
 ## 第 229 条：320 模考报告多答案格把「Correct answer / 2 or 6 or 9」挤成两行溢出药丸（2026-11-29）
 
 Q30 的正确答案是 `2 or 6 or 9`，在 320 结果页里药丸固定 30px 高，`Correct answer` 被拆成 `Correct / answer`，答案拆成 `2 or 6 or` / `9`，文字直接溢出胶囊，和上下卡片对不齐。修复：标签包成 `.rev-chip-label`；≤360px 允许药丸 `height:auto`、`min-height:30px`、`flex-shrink:0`，标签与答案 `white-space:nowrap`，整颗药丸换到下一行。实测 320/390 药丸 192×30，一行显示完整「Correct answer 2 or 6 or 9」；全量 897/0。
+
+## 第 230 条：320 模考成绩页「Units to Prioritize」名字只占 138px，进度条与 Wrong 计数叠在一起（2026-11-29）
+
+真实模考成绩页的单元薄弱行在 320 下仍套着「名字 1fr + 进度条 168px + 计数 74px」三列，卡内只有 214px：名字被挤在 138px 里折成两三行，进度条和 `Wrong 15/15` 落在同一行互相压住，右侧计数被裁掉，整行高 462px。修复：≤360px 把 `.kp-row` 改成可换行 flex——名字占满整行、进度条 `flex:1`、计数保持 `auto`；实测每行 scrollWidth 214 = 卡宽，名字不再被挤，进度条 128px，`Wrong 15/15` 完整落在右侧，四行总高从 462 降到 372。390/1440 原网格不变；全量 898/0。
