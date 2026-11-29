@@ -1372,7 +1372,9 @@
            警告盖掉；等它落定后再按真实存储状态补一次。 */
         if (afterP && typeof afterP.then === 'function') {
           var reapply = function () {
-            if (SB && SB.sessionWriteFailed && SB.sessionWriteFailed()) setStatus(storageWarn, 'warn');
+            /* 档案初始化可能比会话过期慢：这时 user 已经清空，不能再把
+               “登录成功”的警告补回登录页。 */
+            if (user && SB && SB.sessionWriteFailed && SB.sessionWriteFailed()) setStatus(storageWarn, 'warn');
           };
           afterP.then(reapply, reapply);
         }
