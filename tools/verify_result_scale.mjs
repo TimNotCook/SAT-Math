@@ -1,0 +1,121 @@
+/* 成绩报告页在 320 / 360 / 390 / 414 四档都不许溢出或裁字。
+   2026-11-29 上游连着两次改这块（副标题按「日期 / 状态」分块、单元薄弱行名字整行），
+   分块布局最容易在窄屏把状态行挤出去。这里把成绩页走到真实状态（开考 → 时钟快进 →
+   自动交卷 → stage-result），再逐档量：整页横向溢出、页内元素超右边界、resSub 自身裁切。 */
+import { spawn } from 'node:child_process';
+import { CHROME, HEADLESS_ARGS, tempProfile } from './lib/chrome.mjs';
+import { startStaticServer } from './lib/serve.mjs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, '..');
+const args = process.argv.slice(2);
+const argVal = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
+const HAS_BASE = args.includes('--base');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let BASE = argVal('--base', '');
+let server = null;
+if (!HAS_BASE) {
+  const srv = await startStaticServer(ROOT, { mark: '.verify-result-scale-marker' });
+  BASE = srv.base;
+  server = srv;
+}
+BASE = BASE.replace(/\/+$/, '');
+
+const PORT = 9400 + Math.floor(Math.random() * 60);
+const chrome = spawn(CHROME, [...HEADLESS_ARGS, `--remote-debugging-port=${PORT}`,
+  `--user-data-dir=${tempProfile('vrs-')}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const cleanup = () => {
+  try { chrome.kill('SIGKILL'); } catch {}
+  try { if (server && server.close) server.close(); } catch {}
+};
+process.on('exit', cleanup);
+
+let ws, msgId = 0;
+const pending = new Map();
+async function connect() {
+  for (let i = 0; i < 100; i++) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+      const page = list.find((x) => x.type === 'page');
+      if (page) {
+        ws = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((res) => { ws.onopen = res; });
+        ws.onmessage = (e) => {
+          const m = JSON.parse(e.data);
+          if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+        };
+        return;
+      }
+    } catch {}
+    await sleep(250);
+  }
+  throw new Error('CDP 连不上');
+}
+const send = (method, params = {}) => new Promise((res) => {
+  const id = ++msgId; pending.set(id, res);
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }))?.result?.result?.value;
+const vp = (w, h) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+
+const results = [];
+const check = (name, ok, detail) => { results.push({ name, ok: !!ok }); console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (detail ? '  [' + detail + ']' : '')); };
+
+await connect();
+await send('Page.enable');
+await send('Runtime.enable');
+const jsErrors = [];
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(e.data);
+  if (m.method === 'Runtime.exceptionThrown') jsErrors.push(m.params.exceptionDetails.text || 'ex');
+});
+
+await vp(390, 760);
+await send('Page.navigate', { url: `${BASE}/exam.html?mode=mock` });
+await sleep(3600);
+await ev(`document.getElementById('btnStart').click()`);
+await sleep(2400);
+/* 时钟快进到总时间之后 → 自动交卷 → 成绩页 */
+await ev(`(function(){var o=Date.now;var d=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'{}');
+  Date.now=function(){return o()+Math.max(0,(d.endsAt-o())+2000)}})()`);
+await sleep(6500);
+const reached = await ev(`!!(document.getElementById('stage-result') && !document.getElementById('stage-result').hidden)`);
+check('时钟到点后落到成绩报告页（前提）', reached === true, String(reached));
+
+const probe = `(function(){
+  var d=document.documentElement;
+  var bad=[];
+  document.querySelectorAll('#stage-result *').forEach(function(el){
+    var r=el.getBoundingClientRect(); var cs=getComputedStyle(el);
+    if(el.children.length===0 && (el.textContent||'').trim() && el.scrollWidth>el.clientWidth+1 && cs.overflow!=='visible')
+      bad.push((el.id||el.className||el.tagName)+' 裁 '+el.scrollWidth+'>'+el.clientWidth);
+    if(r.width>2 && r.right>innerWidth+1 && el.offsetParent!==null)
+      bad.push((el.id||el.className||el.tagName)+' 溢 '+Math.round(r.right));
+  });
+  var sub=document.getElementById('resSub');
+  var sep=document.querySelector('#resSub .res-sub-sep');
+  return {
+    vw:innerWidth, sw:Math.max(d.scrollWidth, document.body.scrollWidth),
+    bad:bad.slice(0,6),
+    sub: sub ? { sw:sub.scrollWidth, cw:sub.clientWidth } : null,
+    sepVis: sep ? getComputedStyle(sep).display : 'none'
+  };})()`;
+
+for (const [w, h] of [[320, 568], [360, 640], [390, 760], [414, 896]]) {
+  await vp(w, h);
+  await sleep(900);
+  const r = await ev(probe);
+  check(`${w}×${h} 成绩页无横向溢出`, r && r.sw <= r.vw + 1, `${r?.sw}/${r?.vw}`);
+  check(`${w}×${h} 成绩页无裁字/越界元素`, r && r.bad.length === 0, JSON.stringify(r?.bad));
+  check(`${w}×${h} 副标题不裁（日期与状态都在）`, r && r.sub && r.sub.sw <= r.sub.cw + 1, JSON.stringify(r?.sub));
+}
+
+check('全程无 JS 异常', jsErrors.length === 0, jsErrors.join(' | '));
+
+const passed = results.filter((r) => r.ok).length;
+console.log(`\n${passed}/${results.length} 通过`);
+cleanup();
+process.exit(passed === results.length ? 0 : 1);
