@@ -148,7 +148,9 @@ test('「第 N / M 题」这类拼接计数在英文模式下要翻（讲义题�
   assert.strictEqual(i18n.t('5 / 9 题答对'), '5 of 9 correct');
   assert.strictEqual(i18n.t('答对 3 / 5 题 · 正确率 60%'), '3 of 5 correct · 60% accuracy');
   /* 讲义面包屑是一整串，' › ' 不参与 ' · ' 拆分，也要单独覆盖 */
-  assert.strictEqual(i18n.t('讲义复习 › U1'), 'Lecture Review › U1');
+  assert.strictEqual(i18n.t('讲义复习 › 单元 1'), 'Lecture Review › Unit 1');
+  assert.strictEqual(i18n.t('代数 · 单元 1'), 'Algebra · Unit 1');
+  assert.strictEqual(i18n.t('讲义复习 › U1'), 'Lecture Review › Unit 1');
   /* 旧的单题号仍走原来的规则，不能被新规则抢走 */
   assert.strictEqual(i18n.t('第 1 题'), 'Question 1');
   assert.strictEqual(i18n.t('第 3 空'), 'Blank 3');

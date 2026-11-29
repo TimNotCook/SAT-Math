@@ -80,8 +80,8 @@
   function openBoard(id) {
     boardId = id; section = null;
     var b = J.board(id), st = J.boardStats(id);
-    els.jyCrumb.textContent = '讲义复习 › U' + b.unit;
-    els.jyBoardTitle.textContent = b.cn + ' · Unit ' + b.unit;
+    els.jyCrumb.textContent = '讲义复习 › 单元 ' + b.unit;
+    els.jyBoardTitle.textContent = b.cn + ' · 单元 ' + b.unit;
     els.jyBoardLead.textContent = '';
     els.jyBoardLead.hidden = true;
     var secs = J.sectionsOf(id);
