@@ -27,15 +27,11 @@ test('supa-cloud 暴露 codeReady / sendEmailCode，且 codeReady 依赖开关',
   assert.match(SUPABASE, /codeReady\s*:\s*codeReady/, '要导出 codeReady');
 });
 
-test('发码走站长发信中继，中继地址从 site_cfg 现读', () => {
+test('发码走 Supabase 函数网关，不直连隧道域名', () => {
   const fn = SUPABASE.slice(SUPABASE.indexOf('async function sendEmailCode'), SUPABASE.indexOf('async function verifyOtp'));
-  const base = SUPABASE.slice(SUPABASE.indexOf('function relayBase'), SUPABASE.indexOf('function relayMsg'));
-  assert.match(base, /\/rest\/v1\/rpc\/otp_relay_url/, '中继地址必须从 site_cfg 读，不写死');
-  assert.ok(base.indexOf('https:') >= 0, '只认 https 的中继地址');
-  assert.match(fn, /relayBase\(\)/, '发码前先取中继地址');
-  assert.match(fn, /base\s*\+\s*'\/otp'/, '发码端点在中继上');
-  assert.match(fn, /body\.ok\s*!==\s*true/, '中继回 ok 才算发出去');
-  assert.doesNotMatch(fn, /\/auth\/v1\/otp/, '不许再走默认邮件通道（正文里没有码）');
+  assert.match(fn, /BASE\s*\+\s*'\/functions\/v1\/otp'/, '发码端点要在 supabase.co 自己的域名上');
+  assert.doesNotMatch(fn, /trycloudflare/, '不许把隧道域名写进前端');
+  assert.match(fn, /body\.ok\s*!==\s*true/, '网关回 ok 才算发出去');
 });
 
 test('验证码校验只认 6 位数字', () => {
