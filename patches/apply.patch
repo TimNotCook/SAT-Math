@@ -58,3 +58,4 @@ index 0000000..3ef8c18
 +  assert.strictEqual(t('划掉选项 A'), 'Cross out choice A');
 +  assert.strictEqual(t('取消划掉选项 A'), 'Restore choice A');
 +});
++
