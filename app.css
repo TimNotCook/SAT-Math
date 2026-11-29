@@ -1189,7 +1189,7 @@ html body.exam-page #stage-result .kp-row .nm{font-size:12.8px!important;color:#
   overflow:hidden!important;text-overflow:ellipsis!important;max-width:none!important}
 html body.exam-page #stage-result .kp-row .bar{height:8px!important;border-radius:999px!important;background:#eff3f9!important;overflow:hidden!important;display:block!important}
 html body.exam-page #stage-result .kp-row .bar i{display:block!important;height:8px!important;border-radius:999px!important}
-html body.exam-page #stage-result .kp-row .pct{font-size:12px!important;color:#7b8798!important;text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums}
+html body.exam-page #stage-result .kp-row .pct{font-size:12px!important;color:#7b8798!important;text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums;width:84px!important;min-width:84px!important}
 html body.exam-page:not(.is-mock) #stage-result .res-grid{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
 html body.exam-page #stage-result .score-num small{font-size:20px!important;font-weight:700!important;color:#1d4ed8!important;margin-left:2px}
 html body.exam-page #stage-result .kp-row .bar i{background:#f0a3a3!important}
