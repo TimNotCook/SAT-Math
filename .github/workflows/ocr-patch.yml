@@ -47,11 +47,23 @@ jobs:
         run: |
           git add -A
           git status --short | tee -a ci-ocr.log
-          git commit -m "chore(ocr-patch): 应用补丁 / 裁语言包 / 重刷资源版本" 2>&1 | tee -a ci-ocr.log
-          git push
+          git commit -m "chore(ocr-patch): 应用补丁 / 裁语言包 / 重刷资源版本" 2>&1 | tee -a ci-ocr.log || true
+          # main 上随时有别人在推，裸 push 基本必被拒（Run 3/4 失败的真因）。
+          # 并发当常态：pull --rebase（冲突取我们这版）+ 重试 6 次。
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase --autostash -X ours -q 2>&1 | tee -a ci-ocr.log || true
+            if git push 2>&1 | tee -a ci-ocr.log; then echo "PUSHED attempt $i" | tee -a ci-ocr.log; exit 0; fi
+            sleep 6
+          done
+          echo "push 6 次全被拒" | tee -a ci-ocr.log; exit 1
       - name: 失败也把日志提交上来
         if: failure() || cancelled()
         run: |
           git add -f ci-ocr.log
           git commit -m "chore(ocr-patch): CI 失败日志" || true
-          git push || true
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash -X ours -q || true
+            git push && exit 0
+            sleep 6
+          done
+          exit 1
