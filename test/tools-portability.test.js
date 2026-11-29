@@ -104,3 +104,16 @@ test('lib/serve.mjs 用 node:http、随机端口并回读 marker 自证', () => 
   assert.match(src, /server\.listen\(0,/);
   assert.match(src, /export async function startStaticServer/);
 });
+
+test('回归脚本截图默认不写进被 git 跟踪的 docs/ui-shots', () => {
+  /* 2026-11-29 实撞：verify_all 跑完 docs/ui-shots 下三张 png 变成已修改，
+     工作区一直脏，git rebase 直接被「You have unstaged changes」挡下。
+     回归产物属于本次运行，默认写 .verify-out/（已 ignore）；要更新冻结基线
+     必须显式 --out docs/ui-shots 再提交，避免「跑一次就脏一次」。 */
+  const bad = [];
+  for (const f of readdirSync('tools').filter((x) => x.endsWith('.mjs'))) {
+    const src = readFileSync(join('tools', f), 'utf8');
+    if (/OUT\s*=\s*[^;]*docs\//.test(src)) bad.push(f);
+  }
+  assert.deepEqual(bad, [], '这些脚本默认把截图写进仓库目录：' + bad.join(', '));
+});

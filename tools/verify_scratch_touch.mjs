@@ -25,7 +25,7 @@ const flag = n => { const i = args.indexOf(n); return i < 0 ? null : args[i + 1]
 let BASE = flag('--base') || process.env.BASE || '';
 let localServer = null;
 if (!BASE) { localServer = await startStaticServer(ROOT, { mark: '.verify_scratch_touch-marker' }); BASE = localServer.base; }
-const OUT = flag('--out') || 'docs/ui-shots';
+const OUT = flag('--out') || '.verify-out';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const failures = [];
