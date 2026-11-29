@@ -265,16 +265,24 @@
   function prioRows(report) {
     var prio = asArr(asObj(report).priority).filter(isDetail);
     if (!prio.length) return '<div class="hist-empty">暂无补强建议。</div>';
-    return '<div class="hist-prio">' + prio.slice(0, 5).map(function (p) {
-      var ids = asArr(p && p.wrongIds).map(txt).filter(Boolean);
-      /* 这里原来会跟着印「→ Drill this skill; questions to redo: TD-13-05」和
-         「（错题：TD-13-05、TD-12-02…）」——同一串内部题号出现两三遍，句子还长。
-         一块只留「补什么」和「为什么」两句，指向哪里由上面的错题卡负责。 */
+    /* 一份报告里同一知识点可能出现两次（不同题号各推一条），列表会并排印出
+       两个一模一样的「1.1 线性方程与函数图像」，看着像页面出 bug。先去重再截 5 条。 */
+    var seen = {}, rows = [];
+    prio.forEach(function (p) {
       /* 知识点名后面常被上游拼上「· Question 12」/「· 第 12 题」——那是内部题号，
          跟「错几条」没关系，留着只是噪音。 */
       var nm = txt(p.name).replace(/\s*[·•]\s*(Question\s*\d+|第\s*\d+\s*题)\s*$/i, '');
-      return '<div class="hist-prio-row"><b>' + esc(nm || '—') + '</b>' +
-        '<small>' + esc(trimReason(txt(p.reason))) + '</small></div>';
+      var key = (nm || '—').replace(/\s+/g, ' ').toLowerCase();
+      if (seen[key]) return;
+      seen[key] = 1;
+      rows.push({ p: p, nm: nm });
+    });
+    /* 这里原来会跟着印「→ Drill this skill; questions to redo: TD-13-05」和
+       「（错题：TD-13-05、TD-12-02…）」——同一串内部题号出现两三遍，句子还长。
+       一块只留「补什么」和「为什么」两句，指向哪里由上面的错题卡负责。 */
+    return '<div class="hist-prio">' + rows.slice(0, 5).map(function (row) {
+      return '<div class="hist-prio-row"><b>' + esc(row.nm || '—') + '</b>' +
+        '<small>' + esc(trimReason(txt(row.p.reason))) + '</small></div>';
     }).join('') + '</div>';
   }
 
