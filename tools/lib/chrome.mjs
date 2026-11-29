@@ -35,7 +35,20 @@ if (!hit) {
 }
 
 export const CHROME = hit;
-export const HEADLESS_ARGS = ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'];
+/* headless 不等于「桌面」：没有鼠标硬件时 Chromium 对外报 (hover:none)+(pointer:none)。
+ * 2026-11-28 实测：从启动起就是 1280×900、一次 touch emulation 都不开，
+ * matchMedia('(hover:none)') 仍为 true。于是 app.css / bluebook.css 里所有
+ * `@media (hover:none),(pointer:coarse)` 的触屏分支在全站验收里被无条件命中——
+ * 桌面断言（✕ 常态隐藏、成绩页 CTA 42px、题单 tab 34px）就都成了假红，
+ * 而真机桌面明明走桌面分支。这两个媒体特性 CDP 改不了
+ * （Emulation.setEmulatedMedia 只覆盖 prefers-* 系列，塞 hover/pointer 进去无效），
+ * 只能靠启动参数把指针能力谎报成「有鼠标的桌面」：
+ *   primaryHoverType=2 (Hover) + primaryPointerType=4 (Fine)
+ * 需要触屏语义的验收段自己开 touch emulation 即可（那时 pointer:coarse 会重新命中）。 */
+export const DESKTOP_POINTER_ARGS = [
+  '--blink-settings=primaryHoverType=2,primaryPointerType=4,availableHoverTypes=2,availablePointerTypes=4',
+];
+export const HEADLESS_ARGS = ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', ...DESKTOP_POINTER_ARGS];
 
 /* ---------- 临时浏览器 profile：必须自清理 ----------
  *

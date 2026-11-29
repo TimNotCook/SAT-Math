@@ -20,7 +20,7 @@
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
-import { CHROME, tempProfile } from './lib/chrome.mjs';
+import { CHROME, HEADLESS_ARGS, tempProfile } from './lib/chrome.mjs';
 import { startStaticServer } from './lib/serve.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -33,8 +33,11 @@ let server = null;
 if (!BASE) { server = await startStaticServer(ROOT, { mark: '.verify-crossout-touch' }); BASE = server.base; }
 
 const CDP = 9500 + Math.floor(Math.random() * 100);
-const proc = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-  `--remote-debugging-port=${CDP}`, `--user-data-dir=${tempProfile('vct-')}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+/* 桌面段（B）要靠 HEADLESS_ARGS 里的 desktop 指针参数：headless 默认报 (hover:none)，
+ * 触屏分支会无条件命中，✕ 常态就成了 opacity:1（假红）。A 段不受影响，touch emulation
+ * 会把 pointer:coarse 打开，CSS 的 OR 条件照样命中。 */
+const proc = spawn(CHROME, [...HEADLESS_ARGS, `--remote-debugging-port=${CDP}`,
+  `--user-data-dir=${tempProfile('vct-')}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
 const cleanup = () => { try { proc.kill('SIGKILL'); } catch (e) {} if (server) { try { server.stop(); } catch (e) {} } };
 process.on('exit', cleanup);
 for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${CDP}/json/version`)).ok) break; } catch (e) {} await sleep(250); }
