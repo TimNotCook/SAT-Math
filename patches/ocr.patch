@@ -1,0 +1,25 @@
+diff --git a/image-import.js b/image-import.js
+index 5406594..fda42eb 100644
+--- a/image-import.js
++++ b/image-import.js
+@@ -47,7 +47,7 @@
+       return;
+     }
+     el.textContent = '内核 ' + (e.wasm ? 'wasm✓' : 'wasm✗ 这台浏览器不支持本地识别') +
+-      ' · 缓存 ' + (e.sw ? 'sw✓' : 'sw✗ 首贴要现下 4.6MB') +
++      ' · 缓存 ' + (e.sw ? 'sw✓' : 'sw✗ 首贴要现下 2.9MB') +
+       ' · 引擎 ' + (OCR_READY ? '就绪' : '未就绪') +
+       (SELF_LINE ? ' · ' + SELF_LINE : '') +
+       (LAST_TIMING ? ' · 上次耗时：' + LAST_TIMING : '') +
+@@ -825,9 +825,9 @@
+     ['vendor/tesseract/tesseract.min.js', 123724],
+     ['vendor/tesseract/worker.min.js', 66995],
+     ['vendor/tesseract/tesseract-core-simd-lstm.wasm.js', 3938657],
+-    ['vendor/tesseract/eng.traineddata.gz', 2952873]
++    ['vendor/tesseract/eng.traineddata.gz', 1337547]
+   ];
+-  var ENGINE_TOTAL = 3938657 + 2952873 + 123724 + 66995;
++  var ENGINE_TOTAL = 3938657 + 1337547 + 123724 + 66995;
+ 
+   function prefetchEngine(onProgress) {
+     var ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;

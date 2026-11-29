@@ -2,10 +2,12 @@ name: ocr-patch
 # 与 apply-patch.yml 并行的独立通道：apply.patch 是多人共用的单一入口，
 # 并发写入时会被互相覆盖（实测我的补丁被别人的覆盖、CI 应用了对方那份）。
 # OCR/识别相关的改动固定走 patches/ocr.patch，只发我自己写的补丁。
+# 补丁应用后顺手把语言包裁成“只留 LSTM 部件”的版本（词典占原包 71%，识别几乎不受影响），
+# 首装下载从 4.6MB 降到 2.9MB。裁剪脚本幂等：已经是裁剪版就跳过。
 on:
   push:
     branches: [ main ]
-    paths: [ 'patches/ocr.patch' ]
+    paths: [ 'patches/ocr.patch', 'tools/build_engine_pack.py' ]
 permissions:
   contents: write
   actions: write
@@ -16,14 +18,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: 装 tesseract（裁剪语言包要用 combine_tessdata）
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
       - name: 应用 OCR 补丁
+        if: hashFiles('patches/ocr.patch') != ''
         run: |
           git config user.name satmath-bot
           git config user.email bot@satmath.local
           git apply --index --3way patches/ocr.patch || git apply --index --recount patches/ocr.patch
           git rm -f patches/ocr.patch
+      - name: 裁剪语言包
+        run: python3 tools/build_engine_pack.py
+      - name: 重刷资源版本并自检
+        run: |
           python3 bump_assets.py
           node --check image-import.js
+          node --test test/engine-pack.test.js
+      - name: 提交
+        run: |
           git add -A
-          git commit -m "chore(ocr-patch): 应用补丁并重刷资源版本"
-          git push
+          git diff --cached --quiet && echo "没有变化，跳过提交" || {
+            git commit -m "chore(ocr-patch): 应用补丁 / 裁语言包 / 重刷资源版本"
+            git push
+          }
