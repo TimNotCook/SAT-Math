@@ -519,6 +519,13 @@ body.shell-wrong #wrongHero:empty{display:none!important}
 body.shell-wrong .wrong-toolbar{padding:16px 18px!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;background:var(--paper)!important;box-shadow:var(--shadow-1);margin-bottom:14px!important}
 body.shell-wrong .wrong-toolbar .unit-filter{display:flex;flex-wrap:wrap;gap:8px}
 
+@media(max-width:360px){
+  /* 320 的筛选条只有 194px，两枚 chip 就换行，五个筛选项要占三行。
+     三列网格 + 12px 字/4px 内边距后，「全部错题」也能落在一格，变成 3+2 两行。 */
+  body.shell-wrong .unit-filter{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+  body.shell-wrong .filter-btn{font-size:12px!important;padding:7px 4px!important;text-align:center!important;white-space:nowrap!important}
+}
+
 @media(max-width:999px){
   body.shell-drill .drill-board-nav{grid-template-columns:1fr!important}
   body.shell-drill .drill-board-panel,
