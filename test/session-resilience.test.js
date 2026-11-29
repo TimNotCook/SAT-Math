@@ -147,3 +147,22 @@ test('别的标签页续期成功后，本页的 refreshDead 必须复位', asyn
   /* 不走内部 token：用真实读档案接口验证「有票却判失效」不会再发生。 */
   await SB.getArchive();
 });
+
+test('会话中途失效：API 报 401 时界面必须同步退出，而不是继续显示已登录', async () => {
+  const { SB, store } = load(async (url) => {
+    if (String(url).includes('/auth/v1/token')) return makeRes(400, { msg: 'Invalid Refresh Token' });
+    if (String(url).includes('/auth/v1/user')) return makeRes(200, seed('uid-7', 0).user);
+    if (String(url).includes('/rest/v1/progress')) return makeRes(401, { msg: 'invalid JWT' });
+    return makeRes(404, {});
+  }, seed('uid-7', 1500));
+
+  let got = 'unset';
+  SB.onState(u => { got = u; });
+  await sleep(50);
+  assert.ok(got && got.uid === 'uid-7', '启动时还在登录态');
+
+  await sleep(1600);
+  await assert.rejects(() => SB.getArchive(), e => e.status === 401);
+  assert.equal(store[SESSION_KEY], undefined, 'refresh 被拒后本地会话必须清掉');
+  assert.equal(got, null, '界面必须同步退出，不能继续显示已登录');
+});

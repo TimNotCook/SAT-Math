@@ -294,8 +294,11 @@
   function boot() {
     if (booted) return booted;
     booted = (async function () {
-      consumeHashSession();
-      session = loadSession();
+      /* 邮件链接回跳时 token 在 hash 里，不依赖 localStorage 恢复。隐私模式
+         下 saveSession 会失败，但内存里的 session 仍可完成当前页登录；这里
+         不能马上用 loadSession() 把刚接住的会话覆盖成 null。 */
+      var fromHash = consumeHashSession();
+      session = fromHash ? session : loadSession();
       if (!session) { emit(); return; }
       session = await ensureFresh(false);
       if (!session) { emit(); return; }
@@ -327,7 +330,13 @@
   async function token() {
     await boot();
     session = await ensureFresh(needsRefresh());
-    if (!session) throw errOf(401, { msg: '登录状态已失效，请重新登录。' });
+    if (!session) {
+      /* ensureFresh 只清本地会话，不会主动通知界面；如果这里不 emit，
+         用户会停在「已登录」的面板里，每次操作都收到“登录状态已失效”，
+         直到手动刷新页面才回到登录页。 */
+      emit();
+      throw errOf(401, { msg: '登录状态已失效，请重新登录。' });
+    }
     return session.access;
   }
 

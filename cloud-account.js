@@ -1289,6 +1289,11 @@
       if (!was || was.uid !== user.uid) afterSignIn();
       else renderBody();
       openRecoveryOnce();
+      /* 邮件链接登录不经过 loginSuccess()，隐私模式下会话写不进
+         localStorage 时这里必须给一句警告，否则用户刷新一次就莫名退出。 */
+      if (SB && SB.sessionWriteFailed && SB.sessionWriteFailed()) {
+        setStatus('登录成功，但浏览器存储不可写；刷新后需要重新登录。', 'warn');
+      }
     } else {
       nickname = '';
       if (ui) ui.btn.setAttribute('data-on', '0');
