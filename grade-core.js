@@ -111,23 +111,12 @@
     if (entry == null) return false;
     var x = parseNum(entry);
     if (x == null) return false;
-    return acceptedValues(q).some(function (a) {
-      if (!(sameExact(a, x) || sameTol(a, x))) return false;
-      /* 循环小数必须「填满格」：2/3 接受 .666 / .6667，不接受 .66 / .67。
-         判据：标准答案本身是无限小数时，学生写成小数至少要 3 位。有限小数
-         （.0625、1.8）和分数写法（2/3）不受这条限制。 */
-      var keyText = String(a);
-      if (keyText.length <= 12 || Math.abs(a) % 1 === 0) return true;
-      var dm = /^-?\d*\.(\d+)$/.exec(entry);
-      if (!dm) return true;
-      if (dm[1].length >= 3) return true;
-      /* 5 格装不下 3 位小数时，CB 接受「填满格」的舍入写法：
-         14 2/3 → 14.67（5 格）、10 1/3 → 10.33（5 格）。少一位就判错
-         会把这些题变成只能写分数才对的陷阱题，与 1% 容差的本意冲突。
-         `.66` 这种没填满格的偷懒写法仍然判错。 */
-      var maxLen = entry.charAt(0) === '-' ? 6 : 5;
-      return entry.length >= maxLen;
-    });
+    /* 只认数值一致性：exact 或 1% 容差内即判对。
+       旧实现额外要求循环小数的答案「至少 3 位小数」，把 .67（对 2/3，差
+       0.0033 落在 0.0067 的 1% 频带内）、.03（对 1/33）、.69（对 20/29）
+       这些 CB 官方接受的写法判成错，学生明明在容差内却被记进错题本。
+       容差本身就是官方口径，位数的粗细不该再叠一层过滤。 */
+    return acceptedValues(q).some(function (a) { return sameExact(a, x) || sameTol(a, x); });
   }
 
   window.TDGrade = {
