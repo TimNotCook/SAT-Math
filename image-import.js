@@ -644,13 +644,62 @@
             else merged.push(b);
           });
           blocks = merged;
-          if (blocks.length < 2 || blocks.length > 8) return res([{ url: dataUrl }]);
+          var inkAll = function () {
+            var ix0 = cw, iy0 = ch, ix1 = -1, iy1 = -1, jj;
+            for (y = 0; y < ch; y += 2) {
+              for (x = 0; x < cw; x += 2) {
+                jj = (y * cw + x) * 4;
+                if (px[jj] < 205 || px[jj + 1] < 205 || px[jj + 2] < 205) {
+                  if (x < ix0) ix0 = x; if (x > ix1) ix1 = x;
+                  if (y < iy0) iy0 = y; if (y > iy1) iy1 = y;
+                }
+              }
+            }
+            return ix1 < 0 ? null : [ix0, iy0, ix1, iy1];
+          };
+          /* 单块（一整页只有一道题 / 手机单拍一题）同样裁边：先把纵横白边一起裁掉，
+             再交给识别。省的是像素，不是精度。 */
+          var tightAll = function () {
+            var rect = inkAll();
+            if (!rect) return dataUrl;
+            var sx = Math.max(0, Math.floor(rect[0] / sc) - 6), sy = Math.max(0, Math.floor(rect[1] / sc) - 6);
+            var ex = Math.min(W, Math.ceil(rect[2] / sc) + 6), ey = Math.min(H, Math.ceil(rect[3] / sc) + 6);
+            var ww = ex - sx, hh2 = ey - sy;
+            if (ww < 200 || hh2 < 80) return dataUrl;   // 太小说明版式异常，别裁
+            var c3 = document.createElement('canvas'); c3.width = ww; c3.height = hh2;
+            var x3 = c3.getContext('2d'); x3.fillStyle = '#fff'; x3.fillRect(0, 0, ww, hh2);
+            x3.drawImage(img, sx, sy, ww, hh2, 0, 0, ww, hh2);
+            return c3.toDataURL('image/jpeg', 0.85);
+          };
+          if (blocks.length < 2 || blocks.length > 8) return res([{ url: tightAll(), thumb: null }]);
+          /* 横向裁边：手机拍的照片左右常有一大截桌面/纸边，识别引擎对整幅宽做版面分析，
+             白边不省时间还拖慢（像素越多越慢）。这里按每块的实际墨迹左右边界裁掉白边，
+             只留 1.5% 余量。文本本身一个像素不动，所以精度不受影响。 */
+          var inkRect = function (b) {
+            var ix0 = cw, ix1 = -1, ii;
+            for (var yy = Math.max(0, b[0]); yy <= Math.min(ch - 1, b[1]); yy += 3) {
+              for (var xx = 0; xx < cw; xx += 2) {
+                ii = (yy * cw + xx) * 4;
+                if (px[ii] < 205 || px[ii + 1] < 205 || px[ii + 2] < 205) { if (xx < ix0) ix0 = xx; if (xx > ix1) ix1 = xx; }
+              }
+            }
+            if (ix1 < 0) return null;
+            var pad = Math.round(cw * 0.015) + 4;
+            return [Math.max(0, ix0 - pad), Math.min(cw - 1, ix1 + pad)];
+          };
           var out = blocks.map(function (b) {
             var y0 = Math.max(0, Math.round(b[0] / sc) - 8), y1 = Math.min(H, Math.round(b[1] / sc) + 8);
             var hh = y1 - y0; if (hh < 30) return null;
-            var c2 = document.createElement('canvas'); c2.width = W; c2.height = hh;
-            var x2 = c2.getContext('2d'); x2.fillStyle = '#fff'; x2.fillRect(0, 0, W, hh);
-            x2.drawImage(img, 0, y0, W, hh, 0, 0, W, hh);
+            var rc = inkRect(b);
+            var sx = 0, sw = W;
+            if (rc) {
+              var px0 = Math.floor(rc[0] / sc), px1 = Math.ceil(rc[1] / sc);
+              // 裁得太狠（<40% 宽）说明是异常版式，宁可整宽交回去
+              if (px1 - px0 > W * 0.4) { sx = Math.max(0, px0); sw = Math.min(W - sx, px1 - px0); }
+            }
+            var c2 = document.createElement('canvas'); c2.width = sw; c2.height = hh;
+            var x2 = c2.getContext('2d'); x2.fillStyle = '#fff'; x2.fillRect(0, 0, sw, hh);
+            x2.drawImage(img, sx, y0, sw, hh, 0, 0, sw, hh);
             return { url: c2.toDataURL('image/jpeg', 0.85), thumb: c2.toDataURL('image/jpeg', 0.5) };
           }).filter(Boolean);
           res(out.length >= 2 ? out : [{ url: dataUrl }]);
