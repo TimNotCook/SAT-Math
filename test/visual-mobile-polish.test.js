@@ -325,3 +325,20 @@ test('375/390 交卷确认按钮等宽竖排，矮屏卡片不顶出视口', () 
   assert.ok(css.includes('@media(max-height:640px) and (min-width:361px) and (max-width:399px){'));
   assert.ok(css.includes('html body.exam-page #stage-submit .exam-submit-main{margin-top:16px!important;padding-bottom:20px!important}'));
 });
+
+test('320 模考原始分与自适应路径分块，不把 easier 甩成孤词', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const src = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
+  assert.ok(css.includes('html body .res-path-sep{display:none!important}'));
+  assert.ok(css.includes('html body .res-path-adaptive{display:block}'));
+  assert.ok(src.includes("rawSpan.className = 'res-path-raw'"));
+  assert.ok(src.includes("adaptiveSpan.className = 'res-path-adaptive'"));
+});
+
+test('320 成绩报告多答案药丸按内容增高，标签与答案不拆行', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const src = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
+  assert.ok(css.includes('html body .rev-chip{height:auto!important;min-height:30px!important;flex-shrink:0!important}'));
+  assert.ok(css.includes('html body .rev-chip-label,html body .rev-chip i{white-space:nowrap}'));
+  assert.ok(src.includes('<span class="rev-chip-label">'));
+});

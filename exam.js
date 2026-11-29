@@ -1375,12 +1375,27 @@
     $('resScore').innerHTML = isMock
       ? (scaled == null ? '—' : scaled) + '<small> / 800</small>'
       : pct + '<small>%</small>';
-    $('resPath').textContent = isMock
-      ? (OFFICIAL
-          ? 'Raw score ' + rawTxt + ' · Adaptive path: ' + (est.path === 'easy' ? 'easier' : 'harder')
-          : '原始分 raw ' + rawTxt + ' · 参考路径 ' + (est.path === 'easy' ? 'easier' : 'harder'))
+    const resPath = $('resPath');
+    if (isMock) {
+      /* 320 下整串「Raw score 0 / 44 · Adaptive path: easier」会把 easier
+         单独甩到第二行；原始分与路径各自成块，窄屏从短语边界换行。 */
+      const rawLabel = (OFFICIAL ? 'Raw score ' : '原始分 raw ') + rawTxt;
+      const adaptiveLabel = (OFFICIAL ? 'Adaptive path: ' : '参考路径 ') + (est.path === 'easy' ? 'easier' : 'harder');
+      resPath.textContent = '';
+      const rawSpan = document.createElement('span');
+      rawSpan.className = 'res-path-raw';
+      rawSpan.textContent = rawLabel;
+      const pathSep = document.createElement('span');
+      pathSep.className = 'res-path-sep';
+      pathSep.textContent = ' · ';
+      const adaptiveSpan = document.createElement('span');
+      adaptiveSpan.className = 'res-path-adaptive';
+      adaptiveSpan.textContent = adaptiveLabel;
+      resPath.append(rawSpan, pathSep, adaptiveSpan);
+    } else {
       /* 大数字和统计表里已经有正确率了，副标题再报一遍只是噪音：只留题数。 */
-      : (EN ? correct + ' of ' + total + ' correct' : '答对 ' + correct + ' / ' + total + ' 题');
+      resPath.textContent = EN ? correct + ' of ' + total + ' correct' : '答对 ' + correct + ' / ' + total + ' 题';
+    }
     const avg = total ? Math.round(elapsed / total) : 0;
     /* seconds 可能是布尔/Infinity/对象：Number(true) 会变成 1 秒，
        Infinity 会把「最长单题」算成 Infinity。统一走 safeNum。 */
@@ -1496,8 +1511,8 @@
         </div>
         <div class="rev-line2">${EN ? 'Time ' : '用时 '}${fmt(dSeconds * 1000)}${crossed.length ? (EN ? ' · Crossed out ' : ' · 已划掉 ') + crossed.join(', ') : ''}</div>
         <div class="rev-ans">
-          <span class="rev-chip no">${EN ? 'Your answer' : '你的答案'}<i>${esc(tidyNum(dGiven) || '—')}</i></span>
-          <span class="rev-chip ok">${EN ? 'Correct answer' : '正确答案'}<i>${esc(tidyNum(dAnswer) || '—')}</i></span>
+          <span class="rev-chip no"><span class="rev-chip-label">${EN ? 'Your answer' : '你的答案'}</span><i>${esc(tidyNum(dGiven) || '—')}</i></span>
+          <span class="rev-chip ok"><span class="rev-chip-label">${EN ? 'Correct answer' : '正确答案'}</span><i>${esc(tidyNum(dAnswer) || '—')}</i></span>
         </div>
         ${causeHtml}</div></div>`;
     }).join('') || `<div class="small muted">${EN ? 'No incorrect answers' : '无错题'}</div>`;

@@ -2168,4 +2168,10 @@ html body .hist-empty .he-t{text-wrap:balance}
   html body.shell-wrong .empty-panel h2{font-size:19px!important}
   html body .res-sub-sep{display:none!important}
   html body .res-sub-state{display:block}
+  html body .res-path-sep{display:none!important}
+  html body .res-path-adaptive{display:block}
+  /* 多答案格如「2 or 6 or 9」会把固定 30px 药丸挤成两行、文字溢出胶囊：
+     窄屏允许药丸按内容增高，标签和答案各自不拆行，整颗换到下一行。 */
+  html body .rev-chip{height:auto!important;min-height:30px!important;flex-shrink:0!important}
+  html body .rev-chip-label,html body .rev-chip i{white-space:nowrap}
 }
