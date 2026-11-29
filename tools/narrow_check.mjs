@@ -9,7 +9,7 @@ import path from 'path';
 import { CHROME, tempProfile } from './lib/chrome.mjs';
 
 const BASE = process.argv[2] || 'https://timnotcook.github.io/SAT-Math';
-const OUT = process.argv[3] || 'docs/ui-shots';
+const OUT = process.argv[3] || '.verify-out';
 const WIDTHS = (process.env.WIDTHS || '655,390').split(',').map(Number).filter(Boolean);
 const PORT = 9580 + Math.floor(Math.random() * 80);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
