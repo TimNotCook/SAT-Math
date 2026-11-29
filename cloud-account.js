@@ -1961,6 +1961,10 @@
     sw.type = 'button';
     sw.setAttribute('data-on', prefs.compact ? '1' : '0');
     sw.setAttribute('aria-label', '紧凑模式');
+    /* 开关是 button，读屏软件靠 role=switch + aria-checked 才知道它「开/关」，
+       只有 data-on 属性对外不可见。 */
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', prefs.compact ? 'true' : 'false');
     sw.onclick = function () { prefs.compact = !prefs.compact; savePrefs(); renderBody(); };
     r2.appendChild(sw); b.appendChild(r2);
 
@@ -1994,6 +1998,8 @@
     sw.type = 'button';
     sw.setAttribute('data-on', prefs.calcUnit ? '1' : '0');
     sw.setAttribute('aria-label', '单元练习计算器');
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', prefs.calcUnit ? 'true' : 'false');
     sw.onclick = function () {
       prefs.calcUnit = !prefs.calcUnit;
       savePrefs();
