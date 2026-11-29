@@ -78,6 +78,14 @@ await send('Page.navigate', { url: `${BASE}/exam.html?mode=mock` });
 await sleep(3600);
 await ev(`document.getElementById('btnStart').click()`);
 await sleep(2400);
+/* 先答 8 题（每题点第一个选项，多数会错）：成绩页的薄弱点行（.kp-row）只有答错过才出现，
+   而 390 那 12px 裁切正是发生在 .kp-row 的计数上。空卷交上去等于没测到。 */
+for (let i = 0; i < 8; i++) {
+  await ev(`(function(){var b=document.querySelector('#answerArea .drill-choice');if(b)b.click()})()`);
+  await sleep(320);
+  if (await ev(`!!document.getElementById('btnNext')`)) await ev(`document.getElementById('btnNext').click()`);
+  await sleep(420);
+}
 /* 时钟快进到总时间之后 → 自动交卷 → 成绩页 */
 await ev(`(function(){var o=Date.now;var d=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'{}');
   Date.now=function(){return o()+Math.max(0,(d.endsAt-o())+2000)}})()`);
@@ -96,12 +104,17 @@ const probe = `(function(){
       bad.push((el.id||el.className||el.tagName)+' 溢 '+Math.round(r.right));
   });
   var sub=document.getElementById('resSub');
-  var sep=document.querySelector('#resSub .res-sub-sep');
+  var kp=document.querySelectorAll('#stage-result .kp-row');
+  var kpBad=[];
+  kp.forEach(function(row){
+    var pct=row.querySelector('.pct');
+    if(pct && pct.scrollWidth>pct.clientWidth+1) kpBad.push((pct.textContent||'').trim());
+  });
   return {
     vw:innerWidth, sw:Math.max(d.scrollWidth, document.body.scrollWidth),
     bad:bad.slice(0,6),
     sub: sub ? { sw:sub.scrollWidth, cw:sub.clientWidth } : null,
-    sepVis: sep ? getComputedStyle(sep).display : 'none'
+    kpN: kp.length, kpBad: kpBad.slice(0,4)
   };})()`;
 
 for (const [w, h] of [[320, 568], [360, 640], [390, 760], [414, 896]]) {
@@ -111,6 +124,8 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 760], [414, 896]]) {
   check(`${w}×${h} 成绩页无横向溢出`, r && r.sw <= r.vw + 1, `${r?.sw}/${r?.vw}`);
   check(`${w}×${h} 成绩页无裁字/越界元素`, r && r.bad.length === 0, JSON.stringify(r?.bad));
   check(`${w}×${h} 副标题不裁（日期与状态都在）`, r && r.sub && r.sub.sw <= r.sub.cw + 1, JSON.stringify(r?.sub));
+  check(`${w}×${h} 薄弱行计数不被裁（Wrong n/m 完整）`, r && r.kpN > 0 && r.kpBad.length === 0,
+    `kp=${r?.kpN} 裁=${JSON.stringify(r?.kpBad)}`);
 }
 
 check('全程无 JS 异常', jsErrors.length === 0, jsErrors.join(' | '));
