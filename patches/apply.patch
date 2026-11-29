@@ -1,0 +1,33 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index faca376..4969cf2 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -1012,16 +1012,27 @@
+     if (!email) { setError('请先填写邮箱或手机号。'); if (ui && ui.email) ui.email.focus(); return; }
+     if (!pw) { setError('请输入密码。'); if (ui && ui.pw) ui.pw.focus(); return; }
+     if (!SB || !SB.available()) { setError('登录模块未加载，请刷新页面重试。'); return; }
++    var failed = false;
+     try {
+       setBusy(true); setError(''); needConfirm = false;
+       pwdEmail = email;
+       await SB.signInPassword(email, pw);
+       loginSuccess('登录成功，正在读取你的学习档案…');
+     } catch (e) {
++      failed = true;
+       setError(friendlyError(e, email));
+       if (e && (e.code === 'auth/email-not-confirmed' || e.code === 'auth/email-confirm-required')) needConfirm = true;
+     }
+-    finally { setBusy(false); renderBody(); }
++    finally {
++      setBusy(false); renderBody();
++      /* renderBody 重建表单后焦点会掉回 body：密码错时把光标送回密码框，
++         邮箱未确认时直接落到「重发确认信」按钮，键盘用户不用从头 Tab。 */
++      if (failed) setTimeout(function () {
++        if (needConfirm && ui && ui.resendConfirmBtn) ui.resendConfirmBtn.focus();
++        else if (needConfirm && ui && ui.email) ui.email.focus();
++        else if (ui && ui.pw) { ui.pw.focus(); try { ui.pw.select(); } catch (e) { /* 选中失败不影响输入 */ } }
++      }, 0);
++    }
+   }
+ 
+   async function doResendConfirm() {
