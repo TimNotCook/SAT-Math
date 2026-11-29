@@ -635,12 +635,19 @@
     '知识点概念未掌握': 'Concept not mastered',
     '条件转化失误': 'Condition handling error',
     '时间分配': 'time management',
+    '图形暂缺': 'Figure unavailable',
+    '图形或公式选项': 'Figure or formula choice',
   };
 
   /* 带数字的句子：模板字符串拼出来的是一个整体文本节点，靠模式匹配 */
   var PATS = [
     [/^划掉选项 ([A-E])$/, 'Cross out choice $1'],
     [/^取消划掉选项 ([A-E])$/, 'Restore choice $1'],
+    /* 选项图的 alt/title（choice-figures.js）与划掉按钮的 aria-label（crossout.js）
+       是「选项 A」「选项 A（只读）」这种半句中文，整串字典匹配不到，只能走模式。 */
+    [/^选项 ([A-E]) 已划掉（只读）$/, 'Choice $1 crossed out (read only)'],
+    [/^选项 ([A-E])（只读）$/, 'Choice $1 (read only)'],
+    [/^选项 ([A-E])$/, 'Choice $1'],
     [/^← 返回(.+)$/, '← Back to $1'],
     [/^返回(.+)$/, 'Back to $1'],
     [/(.+) · 第 (\d+) 题$/, '$1 · Question $2'],
