@@ -1,0 +1,39 @@
+diff --git a/cloud-account.js b/cloud-account.js
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -1317,6 +1317,9 @@
+   }
+   async function doSignOut() {
+     setBusy(true);
++    /* 退出前要先把本机进度跟云端对账、推上去，再清会话，这几步串起来能到好几秒。
++       先写一句「正在退出登录…」，否则用户点完只看到按钮变灰、状态还写着已登录。 */
++    setStatus('正在退出登录…', 'plain');
+     var cleared = true;
+     /* 登出前先跟云端对一次账：本机可能停在旧状态，直接 silentPush 整份本机
+        会把另一台设备刚做的题冲掉。先按 ts 合并，再推合并结果。 */
+diff --git a/i18n.js b/i18n.js
+--- a/i18n.js
++++ b/i18n.js
+@@ -505,6 +505,7 @@
+     '请先登录。': 'Please sign in first.',
+     '请先登录': 'Please sign in first.',
+     '请输入邮件里的 6 位数字验证码。': 'Enter the 6-digit code from the email.',
++    '正在退出登录…': 'Signing out…',
+     '正在发送验证码…': 'Sending the code…',
+     '验证码通道暂时不可用，请改用邮件登录链接。': 'Email codes are unavailable right now. Use the email sign-in link instead.',
+     '验证码没发出去，请稍后重试。': 'The code did not go out. Try again in a moment.',
+diff --git a/test/otp-code-ui.test.js b/test/otp-code-ui.test.js
+--- a/test/otp-code-ui.test.js
++++ b/test/otp-code-ui.test.js
+@@ -74,3 +74,11 @@
+   assert.match(verify, /重新获取/, '改了邮箱要提示重新获取');
+   assert.match(verify, /verifyOtp\(otpEmail \|\| email/, '校验必须用发码时的邮箱');
+ });
++
++test('退出登录先给「正在退出」反馈，别让按钮变灰后界面还写着已登录', () => {
++  const CA = require('fs').readFileSync(require('path').join(__dirname, '..', 'cloud-account.js'), 'utf8');
++  const fn = CA.slice(CA.indexOf('async function doSignOut'), CA.indexOf('async function doSignOut') + 400);
++  assert.match(fn, /正在退出登录/, 'doSignOut 开头就要写进行中文案');
++  const I18N = require('fs').readFileSync(require('path').join(__dirname, '..', 'i18n.js'), 'utf8');
++  assert.match(I18N, /'正在退出登录…': 'Signing out…'/, '英文界面要有对应词条');
++});
