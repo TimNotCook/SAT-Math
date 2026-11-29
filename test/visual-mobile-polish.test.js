@@ -17,6 +17,7 @@ const scratch = readFileSync(resolve(ROOT, 'scratch-pad.js'), 'utf8');
 const drilljs = readFileSync(resolve(ROOT, 'drill.js'), 'utf8');
 const bluebook = readFileSync(resolve(ROOT, 'bluebook.css'), 'utf8');
 const histjs = readFileSync(resolve(ROOT, 'history-page.js'), 'utf8');
+const wrongjs = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
 
 test('讲义四列收紧内边距/字号，长板块名不再省略', () => {
   assert.match(app, /@media\(min-width:1000px\)\{/);
@@ -160,6 +161,11 @@ test('390 错题筛选条拉满面板宽度，不再挤在左边', () => {
 });
 test('窄屏提示条贴顶通栏，不压计时和题工具条', () => {
   assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast#toast\{top:8px!important;left:8px!important;right:8px!important;width:auto!important;/);
+});
+
+test('错题页单元标签走中英分流，中文界面不再出现 UNIT 1', () => {
+  assert.ok(!/'>UNIT '|'UNIT ' \+ u\.id/.test(wrongjs), '错题页仍写死 UNIT N');
+  assert.ok(wrongjs.split("TT('单元 ','Unit ')").length >= 4, '三处单元标签没有都走 TT() 分流');
 });
 
 test('记录页单元抽查标题用单元名，不露内部编号 U1', () => {
