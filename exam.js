@@ -564,7 +564,8 @@
       $('clockBox').classList.toggle('warn', modLeft <= 5 * 60 * 1000);
       $('tbTotal').textContent = MODE === 'mock'
         ? 'Section 2 of 2 · Math · Module ' + S.module + ' of 2'
-        : 'Unit ' + QUIZ_UNIT + ' · ' + fmt(Math.max(0, now - S.startedAt)) + ' elapsed';
+        : ((EN_LANG() ? 'Unit ' + QUIZ_UNIT + ' · ' : '单元 ' + QUIZ_UNIT + ' · ')
+            + fmt(Math.max(0, now - S.startedAt)) + (EN_LANG() ? ' elapsed' : ' 已用'));
       const warn = modLeft <= 5 * 60 * 1000 && modLeft > 0;
       $('btnHideTimer').disabled = warn;              // official: timer cannot be hidden in the last 5 minutes
       if (warn && !tick.warned) {
@@ -802,7 +803,7 @@
     renderSpecialOptions();
     $('clockText').textContent = fmt((official ? O.secondsPerModule : S.durationSec) * 1000);
     $('clockLabel').textContent = T('剩余时间', 'Time Remaining');
-    $('tbTotal').textContent = official ? 'Section 2 of 2 · Math' : 'Unit ' + QUIZ_UNIT;
+    $('tbTotal').textContent = official ? 'Section 2 of 2 · Math' : (EN_LANG() ? 'Unit ' + QUIZ_UNIT : '单元 ' + QUIZ_UNIT);
     paintBankPill();
   }
 
