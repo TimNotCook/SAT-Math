@@ -905,6 +905,16 @@
       ENGINE_LAST_ERR = '';
       // 单题截图是"一整块文字"，按单块版面分析比默认的全页分析准
       try { w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); } catch (e) { console.warn('设置识别参数失败', e); }
+      /* 第一次 recognize 比后面每次多花 ~200–400ms（内核首次跑一遍模型/JIT），
+         实测整页三块的首块 413ms、第二三块只有 170/201ms。这里趁预热顺手认一行
+         废图，把这笔"开机费"提前付掉——结果直接丢掉，不写任何地方。
+         直接调 w.recognize（不经过 acquireWorker），所以不会把用户贴图挤到第二个内核去。 */
+      try {
+        var wc = document.createElement('canvas'); wc.width = 400; wc.height = 96;
+        var wx = wc.getContext('2d'); wx.fillStyle = '#fff'; wx.fillRect(0, 0, 400, 96);
+        wx.fillStyle = '#111'; wx.font = '30px serif'; wx.fillText('12 + 34 = 46', 12, 58);
+        w.recognize(wc.toDataURL('image/png')).then(function () {}, function () {});
+      } catch (e2) { console.warn('预热首帧识别失败', e2); }
       return w;
     }).catch(function (e) {
       OCR_WARM = null; OCR_READY = false;
