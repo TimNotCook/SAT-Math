@@ -1,0 +1,57 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index 770a3f6..3f34d3d 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -1024,6 +1024,7 @@
+   async function doResendConfirm() {
+     if (busy) return;
+     var email = readEmail();
++    var rateLimited = false;
+     if (!email) { setError('请先填写邮箱。'); if (ui && ui.email) ui.email.focus(); return; }
+     if (!SB || !SB.resendConfirmation) { setError('登录模块未加载，请刷新页面重试。'); return; }
+     try {
+@@ -1032,8 +1033,14 @@
+       startConfirmCooldown();
+       renderBody();
+       setStatus(trTpl('确认邮件已重新发送到 {email}；几分钟内没收到就翻一下垃圾箱。', { email: email }), 'ok');
+-    } catch (e) { setError(friendlyError(e, email)); }
++    } catch (e) {
++      setError(friendlyError(e, email));
++      rateLimited = e && e.code === 'auth/too-many-requests';
++    }
+     finally { setBusy(false); syncConfirmBtn(); }
++    /* 服务端已经按频率挡住了：本地也立刻进冷却，不然用户会以为按钮没反应
++       继续连点，只会继续撞 429。 */
++    if (rateLimited) startConfirmCooldown();
+   }
+   async function doSignUpPwd() {
+@@ -1087,6 +1094,9 @@
+            用户输密码就能进，不必再找返回键。 */
+         pwdEmail = email; loginMode = 'password';
+         needConfirm = (e.code === 'auth/email-confirm-required');
++        /* 注册请求本身已经发了一封确认信，刚跳回登录页不该再让人立刻重发一封；
++           先按 60 秒冷却显示，收不到再点。 */
++        if (e.code === 'auth/email-confirm-required') startConfirmCooldown();
+       }
+     }
+     finally { setBusy(false); renderBody(); }
+diff --git a/test/login-errors.test.js b/test/login-errors.test.js
+index b5795d5..e917890 100644
+--- a/test/login-errors.test.js
++++ b/test/login-errors.test.js
+@@ -107,6 +107,17 @@ test('确认链接/重置链接失效时别说成普通登录链接', () => {
+   assert.match(notice('Email link is invalid or has expired', 'magiclink'), /登录链接/);
+ });
+ 
++test('注册确认信刚发出就进冷却，重发撞 429 也进冷却', () => {
++  const signup = acct.slice(acct.indexOf('async function doSignUpPwd'), acct.indexOf('async function doSendLink'));
++  assert.match(signup, /auth\/email-confirm-required.*startConfirmCooldown\(\)/s,
++    '注册确认信发出后没进冷却，用户会马上再点一次');
++  const resend = acct.slice(acct.indexOf('async function doResendConfirm'), acct.indexOf('async function doSignUpPwd'));
++  assert.match(resend, /rateLimited = e && e\.code === 'auth\/too-many-requests'/,
++    '429 没被识别');
++  assert.match(resend, /if \(rateLimited\) startConfirmCooldown\(\)/,
++    '重发撞 429 后按钮仍可继续点');
++});
++
+ test('内部手机号伪邮箱不能当普通邮箱注册/登录，避免抢注占号', () => {
