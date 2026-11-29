@@ -1,0 +1,29 @@
+name: ocr-patch
+# 与 apply-patch.yml 并行的独立通道：apply.patch 是多人共用的单一入口，
+# 并发写入时会被互相覆盖（实测我的补丁被别人的覆盖、CI 应用了对方那份）。
+# OCR/识别相关的改动固定走 patches/ocr.patch，只发我自己写的补丁。
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'patches/ocr.patch' ]
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 应用 OCR 补丁
+        run: |
+          git config user.name satmath-bot
+          git config user.email bot@satmath.local
+          git apply --index --3way patches/ocr.patch || git apply --index --recount patches/ocr.patch
+          git rm -f patches/ocr.patch
+          python3 bump_assets.py
+          node --check image-import.js
+          git add -A
+          git commit -m "chore(ocr-patch): 应用补丁并重刷资源版本"
+          git push
