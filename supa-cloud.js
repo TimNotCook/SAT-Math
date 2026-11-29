@@ -645,10 +645,11 @@
     var c = window.TD_CLOUD_CONFIG && window.TD_CLOUD_CONFIG.supabase;
     if (!(c && c.otpCode === true && available())) return;
     codeProbeStarted = true;
-    relayBase().then(function (base) {
-      return withTimeout(fetch(base + '/', { method: 'GET', cache: 'no-store' }), 6000, '')
-        .then(function (r) { codeRelayOk = r.status !== 403 && r.status < 500; });
-    }).catch(function () { codeRelayOk = false; });
+    /* 验证码已改走 Supabase 函数网关，不能再找 relayBase（那个函数已删）。
+       GET 网关得到 405/404 都说明链路在，403/5xx/断网才判不可用。 */
+    withTimeout(fetch(BASE + '/functions/v1/otp', { method: 'GET', cache: 'no-store' }), 6000, '')
+      .then(function (r) { codeRelayOk = r.status !== 403 && r.status < 500; })
+      .catch(function () { codeRelayOk = false; });
   }
 
   /* 码从哪来：Supabase Edge Function 网关（/functions/v1/otp）把请求转给站长发信中继。
