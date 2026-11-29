@@ -32,10 +32,15 @@
        数值不变、不影响官方 5 格语义；"123456" 这种真超格仍然拒绝。 */
     var max = s.charAt(0) === '-' ? 6 : 5;
     if (s.length > max) {
-      if (s.indexOf('.') < 0) return null;
-      var trimmed = s.replace(/0+$/, '').replace(/\.$/, '');
-      if (trimmed === s || trimmed.length === 0) return null;
-      s = trimmed;
+      if (s.indexOf('.') >= 0) {
+        var trimmed = s.replace(/0+$/, '').replace(/\.$/, '');
+        if (trimmed !== s && trimmed.length > 0) s = trimmed;
+      }
+      /* 「0.0625」比官方写法「.0625」多一个前导 0：数值一样，别判错。 */
+      if (s.length > max) {
+        var noLead = s.replace(/^(-?)0(\.\d+)$/, '$1$2');
+        if (noLead !== s) s = noLead;
+      }
       if (s.length > max) return null;
     }
     return s;
@@ -107,7 +112,15 @@
     var x = parseNum(entry);
     if (x == null) return false;
     return acceptedValues(q).some(function (a) {
-      return sameExact(a, x) || sameTol(a, x);
+      if (!(sameExact(a, x) || sameTol(a, x))) return false;
+      /* 循环小数必须「填满格」：2/3 接受 .666 / .6667，不接受 .66 / .67。
+         判据：标准答案本身是无限小数时，学生写成小数至少要 3 位。有限小数
+         （.0625、1.8）和分数写法（2/3）不受这条限制。 */
+      var keyText = String(a);
+      if (keyText.length <= 12 || Math.abs(a) % 1 === 0) return true;
+      var dm = /^-?\d*\.(\d+)$/.exec(entry);
+      if (!dm) return true;
+      return dm[1].length >= 3;
     });
   }
 
