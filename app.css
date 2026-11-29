@@ -2139,3 +2139,12 @@ html body .hist-empty .he-d{text-wrap:balance}
   body.shell-wrong .empty-panel{padding-top:32px!important}
   body.shell-wrong .empty-panel .empty-art{width:90px!important;height:auto!important;margin-bottom:2px!important}
 }
+
+/* 320/390×568 英文记录空态：标题折两行、说明四行，把「Take a mock test」
+   压到 y=572/589，首屏完全看不到。矮屏压缩页头间距与空态卡内距、略缩装饰图，
+   按钮上移到 503–549 / 519–565，中英文都完整露出。 */
+@media(max-height:640px){
+  html body.shell-history .drill-select-hero{margin-bottom:6px!important}
+  html body.shell-history .hist-list>.hist-empty{padding:14px 20px!important}
+  html body.shell-history .hist-list>.hist-empty .empty-art{width:82px!important;height:auto!important}
+}
