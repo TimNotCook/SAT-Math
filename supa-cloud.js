@@ -163,8 +163,17 @@
   /* 邮件链接回调：解析 location.hash 里的 access_token / refresh_token / expires_in，
      落本地会话后清掉 hash，避免 token 留在地址栏。hash 里不带 user 对象，
      user 由 boot() 随后用 access_token 调 /auth/v1/user 补全。 */
-  function authNoticeText(raw) {
+  function authNoticeText(raw, kind) {
     var m = String(raw || '').toLowerCase();
+    var k = String(kind || '').toLowerCase();
+    /* 同一个错误文案会出现在注册确认、重置密码、普通登录三种链接上；
+       全说成「登录链接」会让注册用户去重发一封不存在的登录邮件。 */
+    if (k === 'signup') {
+      return '邮箱确认链接已失效或已被使用。回登录页输入这个邮箱并登录，提示未确认时点「没收到确认邮件？」重发。';
+    }
+    if (k === 'recovery') {
+      return '重置密码链接已失效或已被使用，请回登录页点「忘记密码？」重新发送。';
+    }
     if (m.indexOf('expired') >= 0 || m.indexOf('invalid') >= 0) return '登录链接已失效或已被使用，请重新发送登录邮件。';
     if (m.indexOf('access_denied') >= 0 || m.indexOf('cancel') >= 0) return '登录链接已被取消，请重新发送登录邮件。';
     return '登录链接没有完成，请重新发送登录邮件。';
@@ -195,7 +204,7 @@
       try { bp = new URLSearchParams(hash.slice(1)); } catch (e) { bp = null; }
       if (bp) {
         var raw = bp.get('error_description') || bp.get('error') || '';
-        try { sessionStorage.setItem(AUTH_NOTICE_KEY, authNoticeText(raw)); } catch (e) { /* 存储不可写就算了 */ }
+        try { sessionStorage.setItem(AUTH_NOTICE_KEY, authNoticeText(raw, bp.get('type') || '')); } catch (e) { /* 存储不可写就算了 */ }
         scrubHash();
       }
       return false;

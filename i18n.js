@@ -517,6 +517,10 @@
     '登录已失效，需要重新登录': 'Your session has expired. Please sign in again.',
     '登录链接已失效或已被使用，请重新发送登录邮件。':
       'That sign-in link has expired or was already used. Send a new one.',
+    '邮箱确认链接已失效或已被使用。回登录页输入这个邮箱并登录，提示未确认时点「没收到确认邮件？」重发。':
+      'This email confirmation link has expired or was already used. Go back to sign in with this email; if it says unconfirmed, tap “Resend confirmation email”.',
+    '重置密码链接已失效或已被使用，请回登录页点「忘记密码？」重新发送。':
+      'This password reset link has expired or was already used. Go back to sign in and choose “Forgot password?” to send a new one.',
     '登录链接已被取消，请重新发送登录邮件。': 'The sign-in link was cancelled. Send a new one.',
     '登录链接没有完成，请重新发送登录邮件。': 'The sign-in link did not complete. Send a new one.',
     '续期暂时失败，保留登录状态稍后重试':
