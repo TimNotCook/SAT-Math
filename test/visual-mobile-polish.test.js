@@ -218,3 +218,7 @@ test('390 全站导航在第三个导航项后换行，不劈开「模考/模考
   }
   assert.match(app, /\.site-rail \.rail-break\{display:none\}[\s\S]*?@media\(min-width:361px\) and \(max-width:480px\)\{[\s\S]*?\.site-rail \.rail-break\{display:block;flex-basis:100%;height:0\}/);
 });
+
+test('320 图片识别登录状态用 balance，避免「别）」孤字成行', () => {
+  assert.match(app, /html body \.imgimp-login-state\{text-wrap:balance\}/);
+});
