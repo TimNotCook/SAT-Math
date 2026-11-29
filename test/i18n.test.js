@@ -165,6 +165,11 @@ test('英文模式下错题页错因标题与「继续这卷」不能留中文',
     'Concept error · 2.3 Quadratic Functions');
   assert.strictEqual(i18n.t('计算或公式应用错误 · 1.2 Solving Linear Equations'),
     'Calculation or formula error · 1.2 Solving Linear Equations');
+  /* 题库知识点名是中文时（1.1 x 截距（填空）），错因标题和薄弱点也不能留中文 */
+  assert.strictEqual(i18n.t('计算或公式应用错误 · 1.1 x 截距（填空）'),
+    'Calculation or formula error · 1.1 x-intercept (fill-in)');
+  assert.strictEqual(i18n.t('薄弱点：1.1 x 截距（填空）'),
+    'Weak spot: 1.1 x-intercept (fill-in)');
   assert.strictEqual(i18n.t('方程形式判断错误 · 2.1 Exponents'),
     'Equation form error · 2.1 Exponents');
   /* 不带 topic 的固定标题走整串字典 */

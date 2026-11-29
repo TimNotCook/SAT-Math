@@ -943,6 +943,8 @@
     /* 错题页标题与统计行是「Weak spot: 1.1 由参数判断直线图像」这种拼串，
        这两条只在 EN 精确表里，整句命中不了 → 补进词块表。 */
     '由参数判断直线图像': 'Identify a line graph from its parameters',
+    'x 截距（填空）': 'x-intercept (fill-in)',
+    'x 截距': 'x-intercept',
     '概念判断错误': 'Concept error',
     '真题练习': 'Practice',
   };
