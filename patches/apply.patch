@@ -109,7 +109,7 @@ index 311a4e6..71d8d8d 100644
      });
 +    if (!r.ok || !r.body || r.body.ok !== true) {
 +      var m = r.body && (r.body.err || r.body.error);
-+      throw errOf(502, { msg: relayMsg(m) });
++      throw errOf(r.ok ? 502 : 502, { msg: relayMsg(m) });
 +    }
      return true;
 @@ -665,4 +692,4 @@
@@ -119,3 +119,81 @@ index 311a4e6..71d8d8d 100644
 +  // 6 位数字验证码换会话：码是中继投递的官方 email_otp，这里只负责兑换。
 +  // 码错/过期后端回 otp_expired，errOf 会翻成 auth/invalid-code。
    async function verifyOtp(email, code) {
+diff --git a/test/otp-code-ui.test.js b/test/otp-code-ui.test.js
+index bcf6125..75d6ead 100644
+--- a/test/otp-code-ui.test.js
++++ b/test/otp-code-ui.test.js
+@@ -1,7 +1,6 @@
+ 'use strict';
+-/* 邮箱验证码通道的「开关式」实现：
+- * Supabase 免费版用自带邮件服务时禁止改模板（entitlement_required），正文里没有
+- * {{ .Token }}，邮件只有链接。所以验证码入口必须被 cloud-config.js 的
+- * supabase.otpCode 开关挡住：开关没开，面板一个字都不出现，避免假按钮。
+- * 配好自定义 SMTP + 模板之后把开关改成 true，UI 与接口即可直接生效。
++/* 邮箱验证码通道：码不再依赖 Supabase 默认邮件模板（免费版禁止改模板，
++ * 正文里没有 {{ .Token }}），改由站长发信中继投递官方 email_otp。
++ * 「开关式」保留：cloud-config.js 的 supabase.otpCode 为真才露入口；
++ * 中继读不到时 sendEmailCode 会明确报错，不做点了收不到码的假按钮。
+  */
+@@ -17,4 +16,5 @@ const ACCOUNT = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
+ 
+-test('配置里验证码开关默认关闭', () => {
+-  assert.match(CONFIG, /otpCode\s*:\s*false/, '默认必须是 false：模板没配好之前不能露入口');
++test('配置里验证码开关已打开，且靠中继发码兜底', () => {
++  assert.match(CONFIG, /otpCode\s*:\s*true/, '中继发码已就绪，入口要打开');
++  assert.match(CONFIG, /中继/, '配置要写明码由中继投递');
+ });
+@@ -29,7 +29,11 @@ test('supa-cloud 暴露 codeReady / sendEmailCode，且 codeReady 依赖开关',
+ 
+-test('发码走 /auth/v1/otp，且带 redirect_to 兼容 query string', () => {
++test('发码走站长发信中继，中继地址从 site_cfg 现读', () => {
+   const fn = SUPABASE.slice(SUPABASE.indexOf('async function sendEmailCode'), SUPABASE.indexOf('async function verifyOtp'));
+-  assert.match(fn, /\/auth\/v1\/otp/, '发码端点');
+-  assert.match(fn, /redirect_to/, '回跳地址');
+-  assert.match(fn, /create_user: true/, '首次输入邮箱要自动建档');
++  const base = SUPABASE.slice(SUPABASE.indexOf('function relayBase'), SUPABASE.indexOf('function relayMsg'));
++  assert.match(base, /\/rest\/v1\/rpc\/otp_relay_url/, '中继地址必须从 site_cfg 读，不写死');
++  assert.ok(base.indexOf('https:') >= 0, '只认 https 的中继地址');
++  assert.match(fn, /relayBase\(\)/, '发码前先取中继地址');
++  assert.match(fn, /base\s*\+\s*'\/otp'/, '发码端点在中继上');
++  assert.match(fn, /body\.ok\s*!==\s*true/, '中继回 ok 才算发出去');
++  assert.doesNotMatch(fn, /\/auth\/v1\/otp/, '不许再走默认邮件通道（正文里没有码）');
+ });
+diff --git a/test/otp-login.test.js b/test/otp-login.test.js
+index 2eacb47..4998d1e 100644
+--- a/test/otp-login.test.js
++++ b/test/otp-login.test.js
+@@ -266 +266,33 @@ describe('会话本地恢复', () => {
+ });
++
++describe('sendEmailCode：码从中继来，不靠默认邮件模板', () => {
++  test('先读 otp_relay_url，再 POST 中继 /otp，成功返回 true', async () => {
++    const calls = [];
++    const { SB } = loadModule(async (url, opts) => {
++      calls.push({ url, method: opts.method, body: opts.body });
++      if (url.includes('/rest/v1/rpc/otp_relay_url')) return makeRes(200, 'https://relay.example.com/');
++      return makeRes(200, { ok: true, via: 'mx/starttls' });
++    });
++    const r = await SB.sendEmailCode('Newbie@Example.com');
++    assert.equal(r, true);
++    assert.ok(calls[0].url.includes('/rest/v1/rpc/otp_relay_url'), '先取中继地址');
++    assert.equal(calls[1].url, 'https://relay.example.com/otp', '地址末尾斜杠要削掉');
++    assert.equal(JSON.parse(calls[1].body).email, 'newbie@example.com');
++  });
++
++  test('中继说发不出去 → 抛可读错误，不改写成成功', async () => {
++    const { SB } = loadModule(async (url) => {
++      if (url.includes('/rpc/')) return makeRes(200, 'https://relay.example.com');
++      return makeRes(502, { ok: false, err: 'smtp:mx timeout' });
++    });
++    await assert.rejects(() => SB.sendEmailCode('newbie@example.com'), e => /验证码没发出去/.test(e.message) && e.status === 502);
++  });
++
++  test('中继地址读不到 → 明确让用户改用邮件登录链接', async () => {
++    const { SB } = loadModule(async (url) => {
++      if (url.includes('/rpc/')) return makeRes(200, null);
++      return makeRes(200, { ok: true });
++    });
++    await assert.rejects(() => SB.sendEmailCode('newbie@example.com'), e => /改用邮件登录链接/.test(e.message));
++  });
++});
