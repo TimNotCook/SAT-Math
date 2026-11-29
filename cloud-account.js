@@ -1535,7 +1535,7 @@
       '.td-acct-status[data-kind="ok"]{background:var(--ok-soft,#e7f6ee);color:var(--ok,#157a52)}',
       '.td-acct-status[data-kind="warn"]{background:var(--warn-soft,#fbf3e2);color:var(--warn,#b07a12)}',
       '.td-acct-err{font-size:12.5px;padding:8px 10px;border-radius:6px;background:var(--bad-soft,#fdecea);',
-      'color:var(--bad,#c0392b);margin-bottom:12px;line-height:1.5}',
+      'color:var(--bad,#c0392b);margin-bottom:12px;line-height:1.5;text-wrap:balance}',
       '.td-acct-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}',
       '.td-acct-field label{font-size:12.5px;color:var(--sub,#51648a)}',
       '.td-acct-input{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line-strong,#bcd0e8);',
@@ -1796,8 +1796,11 @@
       backReset.type = 'button';
       backReset.onclick = function () { loginMode = 'password'; setError(''); renderBody(); };
       b.appendChild(backReset);
-      b.appendChild(el('p', 'td-acct-note',
-        '重置链接只发到邮箱。手机号账号没有短信重置；如果还处于登录状态，请在设置里改密码。'));
+      var resetNote = el('p', 'td-acct-note', '');
+      resetNote.appendChild(el('span', 'td-acct-note-line', '重置链接只发到邮箱。'));
+      resetNote.appendChild(el('span', 'td-acct-note-line', '手机号账号没有短信重置；'));
+      resetNote.appendChild(el('span', 'td-acct-note-line', '如果还处于登录状态，请在设置里改密码。'));
+      b.appendChild(resetNote);
       return;
     }
 
@@ -1827,8 +1830,10 @@
       back.type = 'button';
       back.onclick = function () { loginMode = 'password'; setError(''); renderBody(); };
       b.appendChild(back);
-      b.appendChild(el('p', 'td-acct-note',
-        '邮件里的按钮只能用一次，几分钟内有效；收不到就去垃圾箱翻一下。'));
+      var linkNote = el('p', 'td-acct-note', '');
+      linkNote.appendChild(el('span', 'td-acct-note-line', '邮件里的按钮只能用一次，几分钟内有效；'));
+      linkNote.appendChild(el('span', 'td-acct-note-line', '收不到就去垃圾箱翻一下。'));
+      b.appendChild(linkNote);
       return;
     }
 

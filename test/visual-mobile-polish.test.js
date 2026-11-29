@@ -238,3 +238,21 @@ test('邮箱验证码提示按分号拆成两行，不再劈开「小时」或�
   assert.ok(acct.includes("el('span', 'td-acct-note-line', '收不到先去垃圾箱翻一下。')"));
   assert.match(app, /\.td-acct-note \.td-acct-note-line\{display:block\}/);
 });
+
+test('邮箱链接登录提示同样按分号拆两行，390 不再「垃圾/箱」断开', () => {
+  const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
+  assert.ok(acct.includes("el('span', 'td-acct-note-line', '邮件里的按钮只能用一次，几分钟内有效；')"));
+  assert.ok(acct.includes("el('span', 'td-acct-note-line', '收不到就去垃圾箱翻一下。')"));
+});
+
+test('重置密码提示按三句分行，320 不再只剩「密码。」孤行', () => {
+  const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
+  assert.ok(acct.includes("el('span', 'td-acct-note-line', '重置链接只发到邮箱。')"));
+  assert.ok(acct.includes("el('span', 'td-acct-note-line', '手机号账号没有短信重置；')"));
+  assert.ok(acct.includes("el('span', 'td-acct-note-line', '如果还处于登录状态，请在设置里改密码。')"));
+});
+
+test('账户错误条使用 balance，320 长错误不再只剩「改密码。」孤行', () => {
+  const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
+  assert.ok(acct.includes('margin-bottom:12px;line-height:1.5;text-wrap:balance'));
+});
