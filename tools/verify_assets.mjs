@@ -58,6 +58,16 @@ const token = [...new Set([...tokens.values()].flatMap((s) => [...s]))];
 if (token.length !== 1) fail(`全站 ?v= 不唯一：${token.join(' / ')}`);
 else notes.push(`?v= 统一为 ${token[0]}`);
 
+/* version.json 是给外部的「现在是哪一版」自检口，sw.js 的 VERSION 也跟它比。
+   2026-11-29 真事故：bump 之后只提交了一部分文件，仓库里 version.json 还是旧值
+   015d7d128508，页面 ?v= 与 sw.js 已是 eb80e6862d68 —— 线上自检口直接撒谎。 */
+try {
+  const vj = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
+  if (token[0] && String(vj.v || '') !== token[0]) {
+    fail(`version.json v=${vj.v || '(空)'} 与页面 ?v=${token[0]} 不一致（多半是 bump 后没提交 version.json）`);
+  } else if (token[0]) notes.push(`version.json = ${token[0]}`);
+} catch (e) { fail('version.json 读不出 JSON：' + e.message); }
+
 /* ---------- 3. Service Worker 版本 ---------- */
 const swPath = path.join(ROOT, 'sw.js');
 if (!fs.existsSync(swPath)) fail('sw.js 不存在');
