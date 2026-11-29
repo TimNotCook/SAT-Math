@@ -45,7 +45,11 @@ index e035caa..6c4e147 100644
          scrubHash();
        }
        return false;
-@@ -99,6 +99,14 @@ test('失效/已用登录链接回跳会留下可展示的提示，不再静默停在首页', () => {
+diff --git a/test/login-errors.test.js b/test/login-errors.test.js
+index 72b9b05..b5795d5 100644
+--- a/test/login-errors.test.js
++++ b/test/login-errors.test.js
+@@ -99,6 +99,14 @@ test('失效/已用登录链接回跳会留下可展示的提示，不再静默
    assert.match(acct.slice(acct.indexOf('function onState'), acct.indexOf('function buildUI')), /openAuthNoticeOnce\(\)/);
  });
  
