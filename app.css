@@ -2148,3 +2148,13 @@ html body .hist-empty .he-d{text-wrap:balance}
   html body.shell-history .hist-list>.hist-empty{padding:14px 20px!important}
   html body.shell-history .hist-list>.hist-empty .empty-art{width:82px!important;height:auto!important}
 }
+
+/* 320/390×568 英文错题空态：标题两行 + 返回链接换行 + 三行说明，把
+   「Start Practice」推到 y=660，首屏完全看不到。矮屏英文页收紧页头
+   换行间距、空态卡上内距，并隐藏装饰图（中文仍保留），按钮上移到
+   511–557 / 517–563，首屏完整露出。 */
+@media(max-height:640px){
+  html[lang="en"] body.shell-wrong .page-head{gap:4px!important;padding-bottom:6px!important;margin-bottom:4px!important}
+  html[lang="en"] body.shell-wrong .empty-panel{padding-top:8px!important}
+  html[lang="en"] body.shell-wrong .empty-panel .empty-art{display:none!important}
+}
