@@ -1,0 +1,95 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index 4969cf2..4b75348 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -1039,6 +1039,7 @@
+     if (busy) return;
+     var email = readEmail();
+     var rateLimited = false;
++    var sent = false;
+     if (!email) { setError('请先填写邮箱。'); if (ui && ui.email) ui.email.focus(); return; }
+     if (!looksLikeEmail(email)) {
+       setError('邮箱格式不正确，请检查后再重发。');
+@@ -1050,13 +1051,18 @@
+       setBusy(true); setError('');
+       await SB.resendConfirmation(email);
+       startConfirmCooldown();
++      sent = true;
+       renderBody();
+       setStatus(trTpl('确认邮件已重新发送到 {email}；几分钟内没收到就翻一下垃圾箱。', { email: email }), 'ok');
+     } catch (e) {
+       setError(friendlyError(e, email));
+       rateLimited = e && e.code === 'auth/too-many-requests';
+     }
+-    finally { setBusy(false); syncConfirmBtn(); }
++    finally {
++      setBusy(false); syncConfirmBtn();
++      /* 重绘后按钮被换成冷却态，焦点会掉到 body；送回邮箱框，键盘用户知道邮件发给了谁。 */
++      if (sent) setTimeout(function () { if (ui && ui.email) ui.email.focus(); }, 0);
++    }
+     /* 服务端已经按频率挡住了：本地也立刻进冷却，不然用户会以为按钮没反应
+        继续连点，只会继续撞 429。 */
+     if (rateLimited) startConfirmCooldown();
+@@ -1136,16 +1142,21 @@
+       return;
+     }
+     if (!SB || !SB.available()) { setError('登录模块未加载，请刷新页面重试。'); return; }
++    var sent = false;
+     try {
+       setBusy(true); setError('');
+       otpEmail = email;
+       await (SB.sendMagicLink || SB.sendOtp)(email);
+       otpSent = true;
++      sent = true;
+       startOtpCooldown(loginMode);
+       renderBody(); // 重绘会把状态栏重置成「未登录」，所以提示必须写在它之后
+       setStatus(trTpl('已发送到 {email}，点邮件里的登录按钮即可完成登录。链接只能用一次，请尽快点击（也可以在垃圾箱里找一下）。', { email: email }), 'ok');
+     } catch (e) { setError(friendlyError(e)); }
+-    finally { setBusy(false); syncOtpSendBtn(); }
++    finally {
++      setBusy(false); syncOtpSendBtn();
++      if (sent) setTimeout(function () { if (ui && ui.email) ui.email.focus(); }, 0);
++    }
+   }
+ 
+   /* ---------- 登录动作（重置密码） ---------- */
+@@ -1172,7 +1183,10 @@
+     /* 顺序不能反：未登录时 renderBody 会把状态栏重置成「未登录」，
+        成功提示必须写在重绘之后，否则用户点完什么都看不到。 */
+     finally { setBusy(false); renderBody(); }
+-    if (ok) setStatus(trTpl('重置链接已发到 {email}，点邮件里的按钮就回到这里设新密码（垃圾箱也翻一下）。', { email: email }), 'ok');
++    if (ok) {
++      setStatus(trTpl('重置链接已发到 {email}，点邮件里的按钮就回到这里设新密码（垃圾箱也翻一下）。', { email: email }), 'ok');
++      setTimeout(function () { if (ui && ui.email) ui.email.focus(); }, 0);
++    }
+   }
+ 
+   /* ---------- 登录动作（邮箱验证码） ---------- */
+@@ -1210,6 +1224,7 @@
+       return;
+     }
+     if (!SB || !SB.codeReady || !SB.codeReady()) { setError('验证码通道尚未启用，请用密码或邮件链接登录。'); return; }
++    var sent = false;
+     try {
+       setBusy(true); setError('');
+       await SB.sendEmailCode(email);
+@@ -1217,11 +1232,18 @@
+          一次限流失败误当成已发到新邮箱。 */
+       otpEmail = email;
+       codeSent = true;
++      sent = true;
+       startOtpCooldown(loginMode);
+       renderBody(); // 重绘会把状态栏重置成「未登录」，所以提示必须写在它之后
+       setStatus(trTpl('验证码已发到 {email}，收 6 位数字填到下面；没收到先翻垃圾箱。', { email: email }), 'ok');
+     } catch (e) { setError(friendlyError(e)); }
+-    finally { setBusy(false); syncCodeBtn(); }
++    finally {
++      setBusy(false); syncCodeBtn();
++      if (sent) setTimeout(function () {
++        if (ui && ui.code) ui.code.focus();
++        else if (ui && ui.email) ui.email.focus();
++      }, 0);
++    }
+   }
+ 
+   async function doVerifyCode() {
