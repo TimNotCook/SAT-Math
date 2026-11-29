@@ -2198,6 +2198,19 @@
     }
   }
 
+  /* 验证码入口是「探活回来才敢露」的：面板先开、探活后到，这里补一次重画。 */
+  document.addEventListener('tdsupa-code-relay', function (ev) {
+    if (!ev || !ev.detail || ev.detail.ok !== true) return;
+    if (!ui || activeTab !== 'account' || loginMode !== 'password') return;
+    var panel = ui.body && ui.body.parentNode;
+    if (!panel || !panel.querySelectorAll) return;
+    var links = panel.querySelectorAll('.td-acct-linkbtn');
+    for (var i = 0; i < links.length; i++) {
+      if (links[i].textContent.indexOf('验证码') >= 0) return;
+    }
+    renderBody();
+  });
+
   function mountButton(btn) {
     function vis(el) { return !!el && el.getClientRects().length > 0; }
     function host() {
