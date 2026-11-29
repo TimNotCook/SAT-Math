@@ -121,3 +121,8 @@ test('320 错题筛选条三列两行，不排成三行', () => {
   assert.match(app, /body\.shell-wrong \.unit-filter\{display:grid!important;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
   assert.match(app, /body\.shell-wrong \.filter-btn\{font-size:12px!important;padding:7px 4px!important/);
 });
+
+test('窄屏错题卡答案对照单列，不被蓝皮书 1fr 1fr!important 压回两栏', () => {
+  assert.match(bluebook, /@media\(max-width:760px\)\{\s*\.answer-compare\{grid-template-columns:1fr!important\}/);
+  assert.match(bluebook, /\.wrong-card\{padding:18px!important\}/);
+});

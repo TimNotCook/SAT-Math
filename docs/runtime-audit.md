@@ -1169,3 +1169,7 @@ startedAt: 1000, stage: "answer", finished: true, result: {score:1}   ← 阶段
 ## 第 196 条：320 错题筛选条三行才放得下五个选项（2026-11-29）
 
 320 的筛选区只有 194px，`全部错题` / `UNIT 1` 两枚就占满一行，五个选项排成 2+2+1 三行，光筛选条就 124px。窄屏改成三列网格、12px 字、4px 内边距后，`全部错题` 也能落进 56px 一格，变成 3+2 两行，筛选条高度降到 75px，列表提前约 50px 出现。验证：320 筛选条两行、五枚 chip 无溢出；全量 800/0。
+
+## 第 197 条：320 错题卡「你的答案 / 正确答案」被压成两栏窄条（2026-11-29）
+
+`app.css` 在 `<=760px` 本已把 `.answer-compare` 改成单列，但 `bluebook.css` 末尾的玻璃拟态重置用 `grid-template-columns:1fr 1fr!important` 覆盖回来。320 卡片内宽只有 184px，两栏各约 76px，整句选项被拆成每行一个词，单张卡拉到 1379px。修复：在 bluebook 同层补 `<=760px` 的 `.answer-compare{grid-template-columns:1fr!important}` 与 `.wrong-card{padding:18px!important}`，卡片回到单列通读，内宽也从 184 增到 194。验证：320 首卡从 1379px 缩到约 700px，答案框不再逐词断行；全量 801/0。

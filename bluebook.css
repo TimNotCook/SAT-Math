@@ -1300,3 +1300,11 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   /* 讲义复习页的「上一题/下一题」也是主按钮，实测 40px */
   .btn.primary{min-height:44px!important}
 }
+
+/* 错题卡在窄屏：底部这套蓝皮书重置用 1fr 1fr!important 把 app.css 的单列规则压掉了，
+   320 每栏只剩 ~76px，整句选项被拆成每行一个词，一张卡能拉到 1300px。
+   在同一层用 !important 覆盖回单列，窄屏一栏通读。 */
+@media(max-width:760px){
+  .answer-compare{grid-template-columns:1fr!important}
+  .wrong-card{padding:18px!important}
+}
