@@ -301,3 +301,9 @@ test('320×568 英文错题空态主按钮完整落在首屏', () => {
   assert.ok(css.includes('html[lang="en"] body.shell-wrong .empty-panel{padding-top:8px!important}'));
   assert.ok(css.includes('html[lang="en"] body.shell-wrong .empty-panel .empty-art{display:none!important}'));
 });
+
+test('320 设置项标签与控件纵向排列，不被挤成窄列', () => {
+  const src = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
+  assert.ok(src.includes('.td-set-row{flex-direction:column;align-items:flex-start;gap:8px}'));
+  assert.ok(src.includes('.td-set-row>div:first-child{width:100%}'));
+});
