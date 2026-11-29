@@ -1233,6 +1233,9 @@
     var sent = false, rateLimited = false;
     try {
       setBusy(true); setError('');
+      /* 发码是「函数 → 中继 → 对端 MX」三段跳，冷启动时要好几秒。
+         先写一句进行中，别让用户盯着一个不动的界面以为没点上。 */
+      setStatus('正在发送验证码…', 'plain');
       await SB.sendEmailCode(email);
       /* 发送成功后才记“码发给谁”；失败时保留上一个有效地址，避免把
          一次限流失败误当成已发到新邮箱。 */

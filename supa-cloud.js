@@ -651,27 +651,15 @@
     }).catch(function () { codeRelayOk = false; });
   }
 
-  /* 码从哪来：站长发信中继。Supabase 免费版默认邮件正文里拿不到 {{ .Token }}，
-     改模板又被套餐门禁挡着；所以 6 位码交给中继去生成并投递——中继用 service
-     key 调 Admin generateLink 拿到官方 email_otp，再用自有 SMTP 直投收件域。
-     用户手里那 6 位就是 GoTrue 的 OTP，verifyOtp 照旧走 /auth/v1/verify。 */
-  function relayBase() {
-    return raw('/rest/v1/rpc/otp_relay_url', {
-      method: 'POST',
-      headers: authHeaders(null),
-      body: '{}',
-      timeout: 12000
-    }).then(function (v) {
-      if (typeof v === 'string' && /^https:\/\//.test(v)) return v.replace(/\/+$/, '');
-      throw errOf(0, { msg: '验证码通道暂时不可用，请改用邮件登录链接。' });
-    });
-  }
-
-  /* 中继把技术错误（account:422 / gen:401 / smtp:...）也回成 err 字段，
-     这里翻成用户能看懂的话，不把内部细节漏到界面上。 */
+  /* 码从哪来：Supabase Edge Function 网关（/functions/v1/otp）把请求转给站长发信中继。
+     中继用 service key 调 Admin generateLink 拿官方 email_otp，再用自有 SMTP 直投收件域。
+     走函数而不直连中继的原因：浏览器只跟 *.supabase.co 说话，页面 CSP 的 connect-src
+     不用为每次都会变的隧道域名开口子（踩过：直连被 CSP 拦掉，界面只报「网络异常」）；
+     顺便把中继地址留在服务端，前端拿不到隧道入口。 */
   function relayMsg(raw) {
     var s = String(raw || '');
-    if (/请等|太多次|一小时后/.test(s)) return s;
+    if (/暂时不可用|没回话/.test(s)) return '验证码通道暂时不可用，请改用邮件登录链接。';
+    if (/邮箱格式/.test(s)) return '邮箱格式不正确，请检查后再获取验证码。';
     return '验证码没发出去，请稍后重试。';
   }
 
@@ -681,10 +669,9 @@
     var mail = mailOf(id);
     if (!validEmail(mail)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再获取验证码。' });
     rejectInternalMail(id);
-    var base = await relayBase();
-    var r = await withTimeout(fetch(base + '/otp', {
+    var r = await withTimeout(fetch(BASE + '/functions/v1/otp', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(null),
       body: JSON.stringify({ email: mail })
     }).then(function (res) {
       return res.text().then(function (txt) {
@@ -692,13 +679,12 @@
         try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = null; }
         return { ok: res.ok, body: body };
       });
-    }), 20000, '网络较慢：验证码没发出去，请重试。').catch(function (e) {
+    }), 25000, '网络较慢：验证码没发出去，请重试。').catch(function (e) {
       if (e && e.status) throw e;
       throw errOf(0, { msg: '连不上发信通道，请检查网络后重试。' });
     });
     if (!r.ok || !r.body || r.body.ok !== true) {
-      var m = r.body && (r.body.err || r.body.error);
-      throw errOf(r.ok ? 502 : 502, { msg: relayMsg(m) });
+      throw errOf(502, { msg: relayMsg(r.body && r.body.err) });
     }
     return true;
   }

@@ -505,6 +505,7 @@
     '请先登录。': 'Please sign in first.',
     '请先登录': 'Please sign in first.',
     '请输入邮件里的 6 位数字验证码。': 'Enter the 6-digit code from the email.',
+    '正在发送验证码…': 'Sending the code…',
     '验证码通道暂时不可用，请改用邮件登录链接。': 'Email codes are unavailable right now. Use the email sign-in link instead.',
     '验证码没发出去，请稍后重试。': 'The code did not go out. Try again in a moment.',
     '网络较慢：验证码没发出去，请重试。': 'The connection is slow, so the code did not go out. Try again.',

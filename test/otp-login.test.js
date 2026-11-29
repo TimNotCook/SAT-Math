@@ -265,34 +265,28 @@ describe('会话本地恢复', () => {
   });
 });
 
-describe('sendEmailCode：码从中继来，不靠默认邮件模板', () => {
-  test('先读 otp_relay_url，再 POST 中继 /otp，成功返回 true', async () => {
+describe('sendEmailCode：码走函数网关，不靠默认邮件模板', () => {
+  test('POST /functions/v1/otp，body 带 email，成功返回 true', async () => {
     const calls = [];
     const { SB } = loadModule(async (url, opts) => {
-      calls.push({ url, method: opts.method, body: opts.body });
-      if (url.includes('/rest/v1/rpc/otp_relay_url')) return makeRes(200, 'https://relay.example.com/');
+      calls.push({ url, method: opts.method, body: opts.body, headers: opts.headers });
       return makeRes(200, { ok: true, via: 'mx/starttls' });
     });
     const r = await SB.sendEmailCode('Newbie@Example.com');
     assert.equal(r, true);
-    assert.ok(calls[0].url.includes('/rest/v1/rpc/otp_relay_url'), '先取中继地址');
-    assert.equal(calls[1].url, 'https://relay.example.com/otp', '地址末尾斜杠要削掉');
-    assert.equal(JSON.parse(calls[1].body).email, 'newbie@example.com');
+    assert.equal(calls.length, 1, '只打一次网关，不该再自己找中继地址');
+    assert.match(calls[0].url, /\/functions\/v1\/otp$/, '端点必须是函数网关');
+    assert.equal(JSON.parse(calls[0].body).email, 'newbie@example.com');
+    assert.equal(calls[0].headers.apikey, 'test-anon-key');
   });
 
-  test('中继说发不出去 → 抛可读错误，不改写成成功', async () => {
-    const { SB } = loadModule(async (url) => {
-      if (url.includes('/rpc/')) return makeRes(200, 'https://relay.example.com');
-      return makeRes(502, { ok: false, err: 'smtp:mx timeout' });
-    });
+  test('网关说发不出去 → 抛可读错误，不改写成成功', async () => {
+    const { SB } = loadModule(async () => makeRes(502, { ok: false, err: 'smtp:mx timeout' }));
     await assert.rejects(() => SB.sendEmailCode('newbie@example.com'), e => /验证码没发出去/.test(e.message) && e.status === 502);
   });
 
-  test('中继地址读不到 → 明确让用户改用邮件登录链接', async () => {
-    const { SB } = loadModule(async (url) => {
-      if (url.includes('/rpc/')) return makeRes(200, null);
-      return makeRes(200, { ok: true });
-    });
+  test('网关说通道不可用 → 提示改用邮件登录链接', async () => {
+    const { SB } = loadModule(async () => makeRes(503, { ok: false, err: '验证码通道暂时不可用。' }));
     await assert.rejects(() => SB.sendEmailCode('newbie@example.com'), e => /改用邮件登录链接/.test(e.message));
   });
 });
