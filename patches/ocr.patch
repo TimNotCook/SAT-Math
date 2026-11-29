@@ -1,0 +1,24 @@
+diff --git a/image-import.js b/image-import.js
+index 62d35a3..4d1de57 100644
+--- a/image-import.js
++++ b/image-import.js
+@@ -1070,7 +1070,18 @@
+ 
+   function engineWarmInBackground() {
+     if (OCR_READY || OCR_WARM) return;
+-    var go = function () { warmOcr(function (msg) { status(msg); }).catch(function () {}); };
++    var go = function () {
++      warmOcr(function (msg) { status(msg); }).catch(function () {});
++      /* 顺手把第二内核也建起来：整页多块时两条 lane 并行，首贴不用干等第二个内核。
++         实测整页三块：不预热 1.16–1.20s，预热后 0.97–1.06s（每条 lane 都受同一颗 CPU 限制，
++         所以在 4 核机器上只有这一档收益，别指望翻倍）。只在"不限流量、内存够"的设备上做：
++         saveData 或者 deviceMemory < 2GB 的手机不建，宁可慢一点也别把内存吃爆。 */
++      try {
++        var conn = navigator.connection || {};
++        var mem = navigator.deviceMemory;
++        if (!conn.saveData && (!mem || mem >= 2)) setTimeout(function () { warmOcr2(function () {}).catch(function () {}); }, 0);
++      } catch (e2) {}
++    };
+     /* 不再等"浏览器空闲"（最多 4 秒）：调用方本来就是"可以开始了"才调到的。
+        wasm 编译在 Worker 里跑，抢不到主线程。 */
+     setTimeout(go, 0);
