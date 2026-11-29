@@ -363,3 +363,8 @@ test('320 分数标签与多答案胶囊收进 214px 内容列', () => {
   assert.ok(css.includes('#stage-result #resScoreLabel{font-size:11.5px!important}'));
   assert.ok(css.includes('html body .rev-chip{height:auto!important;min-height:30px!important;flex-shrink:0!important;padding:0 9px!important;gap:6px!important}'));
 });
+
+test('320 结果页两枚答案胶囊统一竖排', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  assert.ok(css.includes('html body .rev-ans{flex-direction:column!important;align-items:flex-start!important;gap:6px!important}'));
+});
