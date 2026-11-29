@@ -146,3 +146,10 @@ test('首页分组标题在中文界面写「单元 N」，不写 Unit N', () =>
   assert.match(drilljs, /' · ' \+ \(A\.unit\(u\)\.cn/);
   assert.ok(!/var head = 'Unit ' \+ u/.test(drilljs), '中文界面不能再硬拼 Unit');
 });
+
+test('抽查答题页顶部标签在中文界面写「单元 N · 已用」', () => {
+  /* 原来是「Unit 1 · 00:13 elapsed」，中文界面整条是英文。 */
+  assert.match(examjs, /EN_LANG\(\) \? 'Unit ' \+ QUIZ_UNIT \+ ' · ' : '单元 ' \+ QUIZ_UNIT \+ ' · '/);
+  assert.match(examjs, /EN_LANG\(\) \? ' elapsed' : ' 已用'/);
+  assert.match(examjs, /EN_LANG\(\) \? 'Unit ' \+ QUIZ_UNIT : '单元 ' \+ QUIZ_UNIT/);
+});
