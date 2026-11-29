@@ -1280,6 +1280,10 @@
     if (!ui || !SB || !SB.takeAuthNotice) return;
     var notice = SB.takeAuthNotice();
     if (!notice) return;
+    /* 失效的是确认信就回登录页并露出「重发确认信」；失效的是重置信就直接
+       开重置表单。否则用户会被留在注册页，看着一句“回登录页”却找不到入口。 */
+    if (/^邮箱确认链接/.test(notice)) { loginMode = 'password'; needConfirm = true; }
+    else if (/^重置密码链接/.test(notice)) { loginMode = 'reset'; }
     /* 和普通打开走同一条路：不然邮件链接失效时只把层显示出来，焦点还留在
        body 上，背景也照样能滚。 */
     openPanel('account');
