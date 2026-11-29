@@ -643,6 +643,7 @@
     [/^Resume · (.+) 第 (\d+) 题$/, 'Resume · $1 Question $2'],
     [/^错题（(\d+)）$/, 'Wrong answers ($1)'],
     [/^第 (\d+) 单元$/, 'Unit $1'],
+    [/^([^·]+) · 单元 (\d+)$/, '$1 · Unit $2'],
     [/^第 (\d+) 题$/, 'Question $1'],
     [/^第 (\d+) 题，/, 'Question $1, '],
     [/^ · 第 (\d+) 题$/, ' · Question $1'],
@@ -656,7 +657,7 @@
     [/^(\d+) \/ (\d+) 题答对$/, '$1 of $2 correct'],
     [/^答对 (\d+) \/ (\d+) 题 · 正确率 (\d+)%$/, '$1 of $2 correct · $3% accuracy'],
     /* 讲义面包屑是 "讲义复习 › U1" 一整串，' › ' 不参与 ' · ' 拆分，同上。 */
-    [/^讲义复习 › U(\d+)$/, 'Lecture Review › U$1'],
+    [/^讲义复习 › (?:U|单元 )(\d+)$/, 'Lecture Review › Unit $1'],
     [/^显示 (\d+) 道 · 含历史错题与已订正记录$/, 'Showing $1 · includes past and corrected items'],
     /* 题库来源字段是「练习册 P54」这种拼装串，英文模式下只换前缀 */
     [/^练习册 (.+)$/, 'Workbook $1'],

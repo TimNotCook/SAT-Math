@@ -168,3 +168,13 @@ test('抽查相关页面的单元编号统一写「单元 N」，不再写「第
   assert.match(examjs, /modeName\(MODE\) \+ ' · 单元 ' \+ QUIZ_UNIT\)/);
   assert.match(examjs, /'单元抽查 · 单元 ' \+ QUIZ_UNIT \+ ' · '/);
 });
+
+test('小节卡片名称不重复左上角编号（4.5 / 4.5 圆（练习册））', () => {
+  assert.match(readFileSync(resolve(ROOT, 'drill.js'), 'utf8'), /if \(cd && name\.indexOf\(cd \+ ' '\) === 0\) name = name\.slice\(cd\.length \+ 1\)/);
+});
+
+test('讲义单元标题中英不混排：中文界面「代数 · 单元 1」，不再 Unit', () => {
+  const jy = readFileSync(resolve(ROOT, 'jiangyi-page.js'), 'utf8');
+  assert.match(jy, /jyBoardTitle\.textContent = b\.cn \+ ' · 单元 ' \+ b\.unit/);
+  assert.match(jy, /jyCrumb\.textContent = '讲义复习 › 单元 ' \+ b\.unit/);
+});

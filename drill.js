@@ -155,6 +155,10 @@
     var state = done ? 'is-done' : (st.answered ? 'is-active' : 'is-new');
     var tier = tileTier(st.total);
     var name = A.SECTION_CN[s] || s;
+    /* 4.5.TD 的目录名本身写成「4.5 圆（练习册）」，卡片左上又已经单独印 4.5，
+       不剥前缀就会看到「4.5 / 4.5 圆（练习册）」两遍。只剥与 code 完全相同的前缀。 */
+    var cd = codeOf(s);
+    if (cd && name.indexOf(cd + ' ') === 0) name = name.slice(cd.length + 1);
     if (!st.total) {
       return '<div class="tile-section drill-section-row ' + tier + ' is-empty" data-empty="1" aria-disabled="true">' +
         '<span class="tile-code">' + esc(codeOf(s)) + '</span>' +
