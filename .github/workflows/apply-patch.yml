@@ -13,6 +13,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: 应用补丁
         run: git apply --index --3way patches/apply.patch || git apply --index --recount patches/apply.patch
+      - name: 裁剪识别语言包并同步登记字节数
+        run: |
+          SIZE=$(stat -c%s vendor/tesseract/eng.traineddata.gz)
+          if [ "$SIZE" -ge 2000000 ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+            python3 tools/build_engine_pack.py
+            SIZE=$(stat -c%s vendor/tesseract/eng.traineddata.gz)
+          fi
+          SIZE="$SIZE" python3 - <<'PY'
+import os, re
+size = int(os.environ['SIZE'])
+p = 'image-import.js'
+s = open(p, encoding='utf-8').read()
+s = re.sub(r"\['vendor/tesseract/eng\.traineddata\.gz', \d+\]",
+           "['vendor/tesseract/eng.traineddata.gz', %d]" % size, s)
+s = re.sub(r"var ENGINE_TOTAL = 3938657 \+ \d+ \+ 123724 \+ 66995",
+           "var ENGINE_TOTAL = 3938657 + %d + 123724 + 66995" % size, s)
+open(p, 'w', encoding='utf-8').write(s)
+PY
       - name: 重刷资源版本
         run: python3 bump_assets.py
       - name: 全量测试
