@@ -16,6 +16,7 @@ const examjs = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
 const scratch = readFileSync(resolve(ROOT, 'scratch-pad.js'), 'utf8');
 const drilljs = readFileSync(resolve(ROOT, 'drill.js'), 'utf8');
 const bluebook = readFileSync(resolve(ROOT, 'bluebook.css'), 'utf8');
+const histjs = readFileSync(resolve(ROOT, 'history-page.js'), 'utf8');
 
 test('讲义四列收紧内边距/字号，长板块名不再省略', () => {
   assert.match(app, /@media\(min-width:1000px\)\{/);
@@ -159,6 +160,13 @@ test('390 错题筛选条拉满面板宽度，不再挤在左边', () => {
 });
 test('窄屏提示条贴顶通栏，不压计时和题工具条', () => {
   assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast#toast\{top:8px!important;left:8px!important;right:8px!important;width:auto!important;/);
+});
+
+test('记录页单元抽查标题用单元名，不露内部编号 U1', () => {
+  /* 「单元抽查 · U1」里的 U1 是仓库内部单元号，学生看不懂；改成「单元抽查 · 代数核心」。 */
+  assert.ok(!/' · U' \+ unit/.test(histjs), '记录页仍在拼 U 编号');
+  assert.match(histjs, /'单元抽查' \+ \(nm/);
+  assert.match(histjs, /\['\u4ee3\u6570\u6838\u5fc3', 'Heart of Algebra'\]/);
 });
 
 test('抽查相关页面的单元编号统一写「单元 N」，不再写「第 N 单元」', () => {

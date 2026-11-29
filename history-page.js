@@ -191,7 +191,19 @@
        只读 unit 会让标题永远只剩「单元抽查」，看不出是哪个单元。 */
     var unit = txt(rec.unit) || txt(rec.unitId);
     if (mode === 'jiangyi') return '讲义复习' + (board ? ' · ' + board : '') + (section ? ' · ' + section : '');
-    if (mode === 'quiz') return '单元抽查' + (unit ? ' · U' + unit : '');
+    if (mode === 'quiz') {
+      if (!unit) return '单元抽查';
+      /* 「U1」是仓库内部单元号，不该出现在学生眼前。用单元名代替，
+         和做题页/成绩页的「单元 1 · 代数核心」保持一致；单元号异常时才退回 Unit N。 */
+      var names = {
+        1: ['代数核心', 'Heart of Algebra'],
+        2: ['问题解决与数据分析', 'Problem Solving & Data Analysis'],
+        3: ['高等数学', 'Advanced Math'],
+        4: ['几何与三角', 'Geometry & Trigonometry']
+      };
+      var nm = names[unit];
+      return '单元抽查' + (nm ? ' · ' + (isEn() ? nm[1] : nm[0]) : ' · Unit ' + unit);
+    }
     /* 未交卷的模考只发到第一模块（22 题），写「全卷 22 题」会误导成整卷只有 22 题。 */
     if (abandonedRecord(rec)) return '官方模考 · 未交卷';
     /* scoreParts 永远返回数字，原来的 `total == null` 兜底是死代码：云端只存
