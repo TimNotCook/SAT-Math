@@ -1301,3 +1301,7 @@ startedAt: 1000, stage: "answer", finished: true, result: {score:1}   ← 阶段
 ## 第 224 条：上游把冲突标记提交进五个页面，本站已清理（2026-11-29）
 
 222 推送时 rebase 到 `6f336257`，发现远程的 `index.html`、`exam.html`、`drill.html`、`wrong.html`、`history.html`、`jiangyi.html`、`sw.js` 都带着 `<<<<<<< / ======= / >>>>>>>` 冲突块（两个不同的 `app.css?v=` 行），线上会直接解析失败。处理：生成页改用上一版干净内容，重新 `bump_assets.py` 统一 token，222 提交同时清掉 194 行冲突标记；线上逐文件核对首行冲突标记为 0，版本 `a44021831849`，i18n 的 `x 截距` 修复已生效。
+
+## 第 225 条：OTP 探活提交再次把冲突标记带进主干（2026-11-29）
+
+拉取 OTP 探活改 OPTIONS 的 `5cfbdf80` 后，`index/exam/drill/wrong/history/jiangyi/sw.js` 又各自带一组 `<<<<<<< HEAD` 和两个不同的 `?v=`，全量测试里 `preflight / sw.js 可解析 / 静态自检` 共 5 条红。处理：生成页回退到 225 之前的干净内容，保留 `supa-cloud.js` 的 OPTIONS 改动，重新 bump 到 `2ad8c87ebded`；提交后 HEAD 快照不再含冲突标记。全量 893/0。
