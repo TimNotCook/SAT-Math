@@ -12,7 +12,11 @@
    导航请求 network-first 失败时（弱网/VPN 抖动）会整站回退到旧版页面。
    升版触发 activate 全量清缓存，旧构建自愈。 */
 var ENGINE_CACHE = 'satmath-engine-v1';   /* 识别引擎单独一个缓存，升版不清，避免每次部署都重下 6.8MB */
+<<<<<<< HEAD
 var VERSION = 'satmath-5412cf1ada54';
+=======
+var VERSION = 'satmath-92d4071e96ca';
+>>>>>>> 0a90ea47 (fix(otp): 发码探活改用 OPTIONS，控制台不再每次刷 405 红字)
 
 /* 从本 SW 自身路径推导站点基路径（兼容 GitHub Pages 子路径，如 /SAT-Math/） */
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');

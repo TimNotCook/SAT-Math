@@ -647,7 +647,10 @@
     codeProbeStarted = true;
     /* 验证码已改走 Supabase 函数网关，不能再找 relayBase（那个函数已删）。
        GET 网关得到 405/404 都说明链路在，403/5xx/断网才判不可用。 */
-    withTimeout(fetch(BASE + '/functions/v1/otp', { method: 'GET', cache: 'no-store' }), 6000, '')
+    /* 探测用 OPTIONS：函数网关对 OPTIONS 回 200 "ok"，GET/HEAD 会回 405。
+       405 虽然也算「链路在」，但 4xx 会在控制台留一条红字，每次打开页面都刷一次；
+       OPTIONS 200 既能判存活，又不污染控制台。 */
+    withTimeout(fetch(BASE + '/functions/v1/otp', { method: 'OPTIONS', cache: 'no-store' }), 6000, '')
       .then(function (r) {
         codeRelayOk = r.status !== 403 && r.status < 500;
         /* 探活是异步的，面板十有八九先画好了，那会儿入口按 fail-closed 被省掉。
