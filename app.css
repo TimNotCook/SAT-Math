@@ -2099,3 +2099,17 @@ body.shell-wrong .wrong-toolbar .small.muted:not(#importFeedback){display:none!i
    会断成「…用离线识 / 别）」，「别）」孤零零占一行。balance 让两行宽度接近，
    读起来是「未登录 / （用离线识别）」；390 仍是一行。 */
 html body .imgimp-login-state{text-wrap:balance}
+
+/* 320 图片识别结果行：固定 64px 缩略图 + 12px 内边距把右侧文字只剩 80px，
+   「第 1 张 识别中」被挤成上下两行，「正在识别…」也断成「正在识 / 别…」。
+   320 收窄缩略图到 48px、内边距 8px，文字列回到 112px，标签和状态同一行。 */
+@media(max-width:360px){
+  html body .imgimp-row{grid-template-columns:48px minmax(0,1fr)!important;gap:8px!important;padding:8px!important}
+  html body .imgimp-thumb img{width:48px!important;max-height:88px!important}
+}
+
+/* 暗色图片识别面板：两个输入框沿用浏览器默认 placeholder #757575，
+   落在 #1c1c1e/#3b3b3b 上对比度约 2:1，提示几乎看不见。用和账号面板
+   一致的 #a8a8ad，正文仍保持白色。 */
+html[data-theme="dark"] #imgimpText::placeholder,
+html[data-theme="dark"] #imgimpSearch::placeholder{color:#a8a8ad!important;opacity:1}

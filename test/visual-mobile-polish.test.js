@@ -222,3 +222,12 @@ test('390 全站导航在第三个导航项后换行，不劈开「模考/模考
 test('320 图片识别登录状态用 balance，避免「别）」孤字成行', () => {
   assert.match(app, /html body \.imgimp-login-state\{text-wrap:balance\}/);
 });
+
+test('320 图片识别结果行文字列不小于 112px，标签/状态不折行', () => {
+  assert.match(app, /@media\(max-width:360px\)\{[\s\S]*?\.imgimp-row\{grid-template-columns:48px minmax\(0,1fr\)!important;gap:8px!important;padding:8px!important\}/);
+  assert.match(app, /\.imgimp-thumb img\{width:48px!important;max-height:88px!important\}/);
+});
+
+test('暗色图片识别两个输入框的 placeholder 提到 #a8a8ad', () => {
+  assert.match(app, /html\[data-theme="dark"\] #imgimpText::placeholder,[\s\S]*?html\[data-theme="dark"\] #imgimpSearch::placeholder\{color:#a8a8ad!important;opacity:1\}/);
+});
