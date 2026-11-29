@@ -321,7 +321,7 @@ test('重发确认邮件：POST /auth/v1/resend，type=signup，手机号本地�
     calls.push({ url: String(url), body: JSON.parse(opts.body || '{}') });
     return makeRes(200, {});
   });
-  await SB.resendConfirmation('tim@example.com');
+  await SB.resendConfirmation('Tim@Example.COM');
   const r = calls.find(c => c.url.includes('/auth/v1/resend'));
   assert.ok(r, '没走 resend 端点');
   assert.equal(r.body.type, 'signup');

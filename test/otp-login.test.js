@@ -73,7 +73,7 @@ describe('sendOtp：发码请求形状', () => {
     const otp = calls.find(c => c.url.includes('/auth/v1/otp'));
     assert.ok(otp, '必须发出 otp 请求');
     assert.equal(otp.method, 'POST');
-    assert.equal(otp.body.email, 'Newbie@Example.com');
+    assert.equal(otp.body.email, 'newbie@example.com', '登录邮件也没统一小写');
     assert.equal(otp.body.create_user, true);
     assert.equal(otp.headers.apikey, 'test-anon-key');
     /* redirect_to 必须同时进 body 与 query string：实测后端只认 query。 */
