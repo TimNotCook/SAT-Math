@@ -409,6 +409,9 @@
     var pw = String(password || '');
     if (!id.phone && !validEmail(mail)) throw errOf(400, { msg: '邮箱或手机号格式不正确，请检查后再试。' });
     rejectInternalMail(id);
+    /* 邮箱大小写不敏感：GoTrue 存储时可能统一小写，客户端也统一，
+       避免「Tim@Example.com」和「tim@example.com」在界面/日志里像两个账号。 */
+    if (!id.phone) mail = mail.toLowerCase();
     /* 手机号注册没有短信验证：谁都能输入任意号码占号，真正号码主人之后
        反而注册不了、也找不回密码。这不是正常软件该有的注册入口；在接入
        短信验证前只保留已有手机号账号的登录。 */
@@ -421,7 +424,15 @@
     if (pwErr) throw errOf(400, { msg: pwErr });
     var body = { email: mail, password: pw };
     if (name) body.data = { display_name: String(name).slice(0, 24) };
-    var r = await raw('/auth/v1/signup', {
+    var signupPath = '/auth/v1/signup';
+    /* 开了邮箱确认后，确认链接必须回到站点子路径；只靠后台 Site URL
+       很容易落到域名根、丢掉 /SAT-Math/，用户点了链接也接不到本站会话。 */
+    if (SITE_URL) {
+      var signupRedirect = SITE_URL + '/';
+      body.redirect_to = signupRedirect;
+      signupPath += '?redirect_to=' + encodeURIComponent(signupRedirect);
+    }
+    var r = await raw(signupPath, {
       method: 'POST', headers: authHeaders(null), body: JSON.stringify(body), timeout: 25000
     });
     if (!r || !r.access_token) {
@@ -456,6 +467,9 @@
     var pw = String(password || '');
     if (!id.phone && !validEmail(mail)) throw errOf(400, { msg: '邮箱或手机号格式不正确，请检查后再试。' });
     rejectInternalMail(id);
+    /* 邮箱大小写不敏感：GoTrue 存储时可能统一小写，客户端也统一，
+       避免「Tim@Example.com」和「tim@example.com」在界面/日志里像两个账号。 */
+    if (!id.phone) mail = mail.toLowerCase();
     if (!pw) throw errOf(400, { msg: '请输入密码。' });
     var r = await raw('/auth/v1/token?grant_type=password', {
       method: 'POST', headers: authHeaders(null),
@@ -554,9 +568,17 @@
     if (id.phone) throw errOf(400, { msg: '这个账号是手机号，收不到确认邮件。' });
     if (!validEmail(mail)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再重发。' });
     rejectInternalMail(id);
-    await raw('/auth/v1/resend', {
+    var resendPath = '/auth/v1/resend';
+    var resendBody = { type: 'signup', email: mail };
+    /* 重发确认信同样要指定回跳；否则第一次注册能回站、重发却回域名根。 */
+    if (SITE_URL) {
+      var resendRedirect = SITE_URL + '/';
+      resendBody.redirect_to = resendRedirect;
+      resendPath += '?redirect_to=' + encodeURIComponent(resendRedirect);
+    }
+    await raw(resendPath, {
       method: 'POST', headers: authHeaders(null),
-      body: JSON.stringify({ type: 'signup', email: mail }), timeout: 20000
+      body: JSON.stringify(resendBody), timeout: 20000
     });
     return true;
   }
