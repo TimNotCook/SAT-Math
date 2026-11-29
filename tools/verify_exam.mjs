@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+/* tools/verify_exam.mjs — 模考页端到端冒烟（只动浏览器 localStorage，不写仓库文件）
+ *
+ * 为什么补这一项：exam 页此前零 e2e 覆盖，只有 `node --check` 语法检查。
+ * 第 30 批的教训——并发会话整体重写 exam.html 把题库加载失败的兜底抹掉，
+ * 线上退化成「Start 点不动的死页」，而验收全绿，因为没人真点过 Start。
+ *
+ * 覆盖：
+ *   1. 无 ?mode= 进入 → 按设计落到 drill.html（防有人删掉 redirect 变白页）
+ *   2. ?mode=mock → Start 可见可点 → 进第 1 题（题号格式 + 选项已渲染）
+ *   3. 点选项 → 该选项 aria-checked=true（模考页选中态用 aria-checked，不是 aria-pressed）
+ *   4. Next → 题号推进
+ *   5. 交卷 → 确认 → 进 Module 2（题号回到第 1 题，成绩页还没出现）
+ *   6. Module 2 再答一题 → 交卷 → 成绩页出现且分数文本非空
+ *   7. 全程无 JS 异常；390 宽下列表页无横向溢出
+ *
+ * 用法：
+ *   node tools/verify_exam.mjs
+ *   node tools/verify_exam.mjs --base https://timnotcook.github.io/SAT-Math
+ *   CHROME_BIN=/usr/bin/chromium node tools/verify_exam.mjs
+ */
+import { spawn } from 'child_process';
+import { mkdirSync, writeFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, resolve, join } from 'path';
+import { CHROME, HEADLESS_ARGS, tempProfile } from './lib/chrome.mjs';
+import { startStaticServer } from './lib/serve.mjs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, '..');
+const args = process.argv.slice(2);
+const argVal = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
+const HAS_BASE = args.includes('--base');
+const OUT = resolve(argVal('--out', '/tmp/exam-proof'));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let BASE = argVal('--base', '');
+let server = null;
+if (!HAS_BASE) {
+  const srv = await startStaticServer(ROOT, { mark: '.verify-exam-marker' });
+  BASE = srv.base;
+  server = srv;
+}
+BASE = BASE.replace(/\/+$/, '');
+
+mkdirSync(OUT, { recursive: true });
+
+const CDP_PORT = 9400 + Math.floor(Math.random() * 60);
+const proc = spawn(CHROME, [...HEADLESS_ARGS, `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${tempProfile('vex-')}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const cleanup = () => { try { proc.kill('SIGKILL'); } catch (e) {} };
+process.on('exit', cleanup);
+
+let up = false;
+for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`)).ok) { up = true; break; } } catch (e) {} await sleep(250); }
+if (!up) { console.log('FAIL  Chrome 没起来'); cleanup(); process.exit(1); }
+
+const tabs = await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`)).json();
+const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl);
+await new Promise((r) => ws.addEventListener('open', r));
+let mid = 0; const pending = new Map(); const errors = [];
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(e.data);
+  if (m.method === 'Runtime.exceptionThrown') errors.push(String(m.params.exceptionDetails.exception?.description || '').slice(0, 120));
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value || a.description).join(' ').slice(0, 120));
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); }
+});
+const send = (method, params = {}) => new Promise((r) => { const i = ++mid; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); setTimeout(() => { if (pending.has(i)) { pending.delete(i); r({}); } }, 25000); });
+const ev = async (x) => (await send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true })).result?.value;
+
+const results = [];
+const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail: String(detail) });
+
+await send('Page.enable');
+await send('Runtime.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 2, mobile: true });
+
+const goto = async (url, readyExpr = 'document.readyState', extra = 1800) => {
+  await send('Page.navigate', { url });
+  for (let i = 0; i < 120; i++) {
+    await sleep(120);
+    const r = await ev(readyExpr);
+    if (r === 'complete' || r === true) break;
+  }
+  await sleep(extra);
+};
+
+/* ---------- 1. 无 mode 参数：按设计落回 drill ---------- */
+await goto(`${BASE}/exam.html`);
+await sleep(800);
+const noMode = await ev(`location.pathname.split('/').pop()`);
+check('exam.html 无 mode 参数时落回 drill.html（不是白页）', noMode === 'drill.html', `landed=${noMode}`);
+
+/* ---------- 2. 正式开考 ---------- */
+await goto(`${BASE}/exam.html?mode=mock`);
+const startInfo = await ev(`(function(){
+  var b=document.getElementById('btnStart');
+  if(!b) return {ok:false, why:'no btnStart'};
+  var r=b.getBoundingClientRect();
+  return {ok:!!b.getClientRects().length && r.width>40 && r.height>20, txt:(b.textContent||'').trim(), w:Math.round(r.width), h:Math.round(r.height)};
+})()`);
+check('模考入口 Start 可见可点', startInfo?.ok, JSON.stringify(startInfo));
+
+await ev(`document.getElementById('btnStart').click()`);
+await sleep(2500);
+const q1 = await ev(`(function(){
+  var p=document.getElementById('questionPosition');
+  var n=document.querySelectorAll('#answerArea .drill-choice').length;
+  return {txt:(p&&p.textContent||'').trim(), n:n, m:/Question\\s+1\\s+of\\s+(\\d+)/.test((p&&p.textContent||''))};
+})()`);
+check('点 Start 进入第 1 题且选项已渲染', q1?.m === true && q1?.n >= 2, JSON.stringify(q1));
+
+/* ---------- 3. 选中态 ---------- */
+await ev(`(function(){var b=document.querySelector('#answerArea .drill-choice');if(b)b.click();})()`);
+await sleep(500);
+const picked = await ev(`document.querySelectorAll('#answerArea .drill-choice[aria-checked="true"]').length`);
+check('点选项后该选项标记为已选（aria-checked=true）', picked === 1, `ariaChecked=${picked}`);
+
+/* ---------- 4. 题号推进 ---------- */
+const before = q1?.txt;
+await ev(`document.getElementById('btnNext').click()`);
+await sleep(600);
+const after = await ev(`(document.getElementById('questionPosition')||{}).textContent`);
+check('Next 后题号推进到第 2 题', /Question\s+2\b/.test(after || '') && after !== before, `${before} → ${after}`);
+
+/* ---------- 5. 交卷 → Module 2 ---------- */
+await ev(`document.getElementById('btnSubmit').click()`);
+await sleep(1200);
+await ev(`document.getElementById('btnSubConfirm').click()`);
+await sleep(2500);
+const m2 = await ev(`(function(){
+  var p=document.getElementById('questionPosition');
+  var score=document.getElementById('resScore');
+  return {pos:(p&&p.textContent||'').trim(), scoreShown:!!(score&&score.getClientRects().length)};
+})()`);
+check('第一模块交卷后进入 Module 2（回到第 1 题、成绩页尚未出现）', /Question\s+1\b/.test(m2?.pos || '') && m2?.scoreShown === false, JSON.stringify(m2));
+
+/* ---------- 6. Module 2 交卷 → 成绩页 ---------- */
+await ev(`(function(){var b=document.querySelector('#answerArea .drill-choice');if(b)b.click();})()`);
+await sleep(400);
+await ev(`document.getElementById('btnSubmit').click()`);
+await sleep(1200);
+await ev(`document.getElementById('btnSubConfirm').click()`);
+await sleep(3000);
+const res = await ev(`(function(){
+  var s=document.getElementById('resScore');
+  var t=document.getElementById('resTitle');
+  var body=(document.body.innerText||'').replace(/\\s+/g,' ');
+  return {
+    scoreShown:!!(s&&s.getClientRects().length),
+    score:(s&&(s.textContent||'').trim())||'',
+    title:(t&&(t.textContent||'').trim())||'',
+    submitted:/Submitted|已交卷/.test(body),
+    ovf:document.documentElement.scrollWidth-innerWidth
+  };
+})()`);
+check('两模块交卷后成绩页出现且分数非空', res?.scoreShown === true && res?.score !== '', JSON.stringify(res));
+check('成绩页有明确的交卷状态文案', res?.submitted === true, `body.hasSubmitted=${res?.submitted}`);
+check('成绩页 390 宽无横向溢出', (res?.ovf ?? 1) <= 1, `ovf=${res?.ovf}`);
+
+/* ---------- 7. 异常 ---------- */
+check('全程无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+const passed = results.filter((r) => r.ok).length;
+writeFileSync(join(OUT, 'exam.json'), JSON.stringify(results, null, 1));
+for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? '  [' + r.detail + ']' : ''}`);
+console.log(`\n${passed}/${results.length} 通过`);
+cleanup();
+if (server) server.stop();
+process.exit(passed === results.length ? 0 : 1);
