@@ -2066,3 +2066,15 @@ body.shell-wrong .wrong-toolbar .small.muted:not(#importFeedback){display:none!i
 @media(max-width:360px){
   html body .tile-grid>.tile-section.drill-section-row .tile-name{font-size:14px!important;line-height:1.35!important}
 }
+
+/* 390 错题统计卡内宽 107px，「问题解决与数据分析」在 12.5px 下正好差几像素，
+   会断成「问题解决与数据分 / 析」——末行只剩一个「析」字。12px 收一点字距后
+   四张卡都能单行；320 仍会两行，加 text-wrap:balance 让两行长度均匀。 */
+@media(max-width:400px){
+  body.shell-wrong .unit-stat small{font-size:12px!important;letter-spacing:-.02em!important;text-wrap:balance}
+}
+@media(max-width:360px){
+  /* 320「问题解决与数据分析」要两行，上面两张统计卡 130px、下面两张 109px，
+     同一组卡片出现两种高度。统一垫到 130，四张一样高。 */
+  body.shell-wrong .unit-stat{min-height:130px!important}
+}
