@@ -636,6 +636,7 @@
     '条件转化失误': 'Condition handling error',
     '时间分配': 'time management',
     '图形暂缺': 'Figure unavailable',
+    '圆': 'Circles',
     '图形或公式选项': 'Figure or formula choice',
   };
 
@@ -664,6 +665,8 @@
        这里按模式翻，和 exam.js 里 OFFICIAL 分支的 "Question N of M" 保持同一口径。 */
     [/^第 (\d+) \/ (\d+) 题$/, 'Question $1 of $2'],
     [/^第 (\d+) \/ (\d+) 空$/, 'Blank $1 of $2'],
+    [/^([1-4]\.\d+) 圆(?= |·|$)/, '$1 Circles'],
+    [/^Weak spot: 综合$/, 'Weak spot: Mixed'],
     [/^答对 (\d+) \/ (\d+) 题$/, '$1 of $2 correct'],
     [/^(\d+) \/ (\d+) 题答对$/, '$1 of $2 correct'],
     [/^答对 (\d+) \/ (\d+) 题 · 正确率 (\d+)%$/, '$1 of $2 correct · $3% accuracy'],
@@ -902,6 +905,29 @@
     '专项练习': 'Targeted Practice',
     '薄弱点：': 'Weak spot: ',
     '讲义题目正在补充，稍后再来。': 'Lecture questions are still being added, check back later.',
+    /* 讲义页（jiangyi.html）用的是教材目录里的小节名，跟练习页的 20 个板块名
+       不完全同形（「散点图与表格图像」vs「散点图与统计图表」），页脚
+       「2.2 散点图与表格图像 · p45 #1」整串靠词块表翻，缺一条就整行留中文。 */
+    '比率、比例、百分比与单位换算': 'Ratios, Proportions, Percentages, and Unit Conversion',
+    '散点图与表格图像': 'Scatterplots and Table Graphs',
+    '数据分析：集中趋势与离散程度': 'Data Analysis: Center and Spread',
+    '调查、观察性研究与实验': 'Surveys, Observational Studies, and Experiments',
+    '样本统计推断与误差范围': 'Sample Inference and Margin of Error',
+    '等价表达式：因式分解与分离': 'Equivalent Expressions: Factoring and Isolating',
+    '运算：指数与根式、有理式、多项式': 'Operations: Exponents, Radicals, Rationals, and Polynomials',
+    '求解：二次、根式、分式方程与非线性方程组': 'Solving: Quadratic, Radical, and Rational Equations and Nonlinear Systems',
+    '图像：二次、指数与多项式函数': 'Graphs: Quadratic, Exponential, and Polynomial Functions',
+    '非线性函数的建立与解读': 'Modeling and Interpreting Nonlinear Functions',
+    '三角形、全等与相似': 'Triangles, Congruence, and Similarity',
+    /* 词块表是无边界替换，单字「圆」绝不能进表：会把「单位圆」拆成「单位Circles」。
+       只补它出现过的完整说法，4.5 那一行的小节名另用 PATS 收（见 PATS 末尾）。 */
+    '与单位圆': 'and the Unit Circle',
+    '单位圆': 'Unit Circle',
+    '圆的方程': 'Equation of a Circle',
+    /* 错题页标题与统计行是「Weak spot: 1.1 由参数判断直线图像」这种拼串，
+       这两条只在 EN 精确表里，整句命中不了 → 补进词块表。 */
+    '由参数判断直线图像': 'Identify a line graph from its parameters',
+    '概念判断错误': 'Concept error',
     '真题练习': 'Practice',
   };
   var PKEYS = Object.keys(PHRASES).map(function (k) { return [k, PHRASES[k]]; })
