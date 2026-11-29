@@ -993,8 +993,9 @@
   function engineWarmInBackground() {
     if (OCR_READY || OCR_WARM) return;
     var go = function () { warmOcr(function (msg) { status(msg); }).catch(function () {}); };
-    if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 4000 });
-    else setTimeout(go, 2500);
+    /* 不再等"浏览器空闲"（最多 4 秒）：调用方本来就是"可以开始了"才调到的。
+       wasm 编译在 Worker 里跑，抢不到主线程。 */
+    setTimeout(go, 0);
   }
 
   /* 选项行解析：真实卷面上题干下面一定跟着 A) B) C) D) 四个选项。
@@ -2167,8 +2168,8 @@
   function on(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
   on('btnImgImport', 'click', function () { window.TD_IMG_IMPORT.open(); });
   /* 打开错题页就悄悄把识别引擎备好，别等用户贴图才开始下载 */
-  if (window.requestIdleCallback) window.requestIdleCallback(prewarm, { timeout: 3000 });
-  else setTimeout(prewarm, 1500);
+  /* 进错题页就备：不等空闲（页面自己还要加载图表/云端状态，空闲窗口常等到 3 秒后）。 */
+  setTimeout(prewarm, 0);
   on('imgImportClose', 'click', window.TD_IMG_IMPORT.close);
   on('fileImgImport', 'change', function (e) { acceptFiles(e.target.files); e.target.value = ''; });
   on('btnImgRetry', 'click', function () { window.TD_IMG_IMPORT.retryFailed(); });
