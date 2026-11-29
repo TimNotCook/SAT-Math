@@ -180,6 +180,12 @@ body.drill-nav-open{overflow:hidden}
 .drill-context-section{color:var(--bb-context-text);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drill-context-link{color:var(--bb-context-text);font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .drill-result{width:min(860px,calc(100% - 48px));margin:0 auto;padding:52px 0 96px}
+/* 大屏（侧栏固定 216 之后）结果页原来是一条 860 的窄长条居中于整个窗口，
+   左边让出侧栏 + 两侧各 240 空白，看起来像内容被挤到右侧、左边空了一大块。
+   这里贴住内容区左缘并放宽，把空白收回到一列。 */
+@media(min-width:1000px){
+  body.site-shell .drill-result{width:min(1120px,calc(100% - 48px));margin-left:0;margin-right:auto}
+}
 .drill-result h1{margin:0 0 10px;font-size:clamp(28px,3vw,36px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .drill-result-notice{display:flex;align-items:center;gap:12px;margin:0 0 28px;padding:14px 18px;border:1px solid var(--warn-line);border-left:3px solid var(--warn);border-radius:var(--radius-sm);background:var(--warn-soft);color:var(--ink);font-size:13px;box-shadow:var(--shadow-1)}
 .drill-result-notice[hidden]{display:none!important}
@@ -259,6 +265,10 @@ body.bb-modal-open{overflow:hidden}
 .td-figure--missing{padding:26px 18px;color:var(--bb-faint, #8294b4);font-style:italic;font-size:13px}
 .td-figure--svg{padding:16px 18px 14px}
 .td-figsvg{display:block;width:100%;height:auto}
+/* Belt and braces: some hand-authored figures are injected as bare <svg>
+   (older specs) — keep every direct vector child inside the card so it can
+   never be clipped by a narrow or zoomed viewport. */
+.td-figure--svg>svg{display:block;width:100%;height:auto;max-width:100%;margin:0 auto}
 .drill-choice-text sup, .answer-compare sup{font-size:.72em;line-height:0;vertical-align:super;font-variant-numeric:tabular-nums}
 .td-line-toggle{display:inline-block;margin-top:16px;padding:8px 15px;font:inherit;font-size:13px;font-weight:600;color:var(--bb-accent);background:var(--paper);border:1px solid var(--blue-line);border-radius:var(--radius-sm);cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
 .td-line-toggle:hover{background:var(--bb-accent-soft);border-color:var(--bb-accent)}
