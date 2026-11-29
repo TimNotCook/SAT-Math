@@ -1,0 +1,39 @@
+diff --git a/image-import.js b/image-import.js
+index 098bdc6..4d738b5 100644
+--- a/image-import.js
++++ b/image-import.js
+@@ -115,7 +115,12 @@
+         var core = t.replace(/[^a-z|]/g, '');   /* "IO," / "lO." 这种带标点的也认 */
+         if (core === 'l' || core === '|') return '1';
+         if (core === 'o') return '0';
+-        if (core === 's') return '5';
++        /* 以前这里还有一条 core === 's' → 5。那是为了救"OCR 把 5 认成 s"，
++           但代价太大：几何题里"lines r and s."这种单字母变量太常见，会被当成数字 5，
++           凭空给题库和 OCR 两侧都加一个 5。正常情况下两侧都有、抵消；
++           可 OCR 一旦把 s. 和下一句黏成 s.If，查询侧就丢了那个 5，
++           指纹 3 比 2 对不上，明明认对了却被门禁打回人工（实测 R04-061）。
++           所以只保留 l→1、o→0（这两个字母不会单独当变量），s 不再折成 5。 */
+         if (core === 'io' || core === 'lo') return '10';
+         return t;
+       }
+@@ -509,6 +514,20 @@
+            按最长边一缩，宽度只剩 400px，字全糊成一团——这正是"整页截图认不出"的元凶。
+            高度放到 12000 再兜一次，避免离谱图把内存撑爆。 */
+         var MAXW = 2600, MAXH = 18000, W = img.width, H = img.height;
++        /* 不需要缩放、体积也不大时，别重编 JPEG：解一次码再编一次要白烧 150–200ms
++           （整页 2400×3200 实测）。直接把原图字节转成 dataURL 交出去——像素原封不动，
++           识别只会更准。缩略图还是要画，但只画 360 宽的小画布。 */
++        if (W <= MAXW && H <= MAXH && (!file.size || file.size <= 3500000)) {
++          var tv0 = document.createElement('canvas'), tw0 = Math.min(360, W);
++          tv0.width = tw0; tv0.height = Math.max(1, Math.round(H * tw0 / W));
++          tv0.getContext('2d').drawImage(img, 0, 0, tv0.width, tv0.height);
++          var th0 = tv0.toDataURL('image/jpeg', 0.55);
++          var fr = new FileReader();
++          fr.onload = function () { res({ url: fr.result, thumb: th0, w: W, h: H }); };
++          fr.onerror = function () { res({ url: img.src, thumb: th0, w: W, h: H }); };
++          fr.readAsDataURL(file);
++          return;
++        }
+         var sc = Math.min(1, MAXW / W);
+         if (H * sc > MAXH) sc = MAXH / H;
+         W = Math.max(1, Math.round(W * sc)); H = Math.max(1, Math.round(H * sc));
