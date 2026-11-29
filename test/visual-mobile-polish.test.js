@@ -231,3 +231,10 @@ test('320 图片识别结果行文字列不小于 112px，标签/状态不折行
 test('暗色图片识别两个输入框的 placeholder 提到 #a8a8ad', () => {
   assert.match(app, /html\[data-theme="dark"\] #imgimpText::placeholder,[\s\S]*?html\[data-theme="dark"\] #imgimpSearch::placeholder\{color:#a8a8ad!important;opacity:1\}/);
 });
+
+test('邮箱验证码提示按分号拆成两行，不再劈开「小时」或「垃圾箱」', () => {
+  const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
+  assert.ok(acct.includes("el('span', 'td-acct-note-line', '验证码就在邮件正文里，有效期 1 小时；')"));
+  assert.ok(acct.includes("el('span', 'td-acct-note-line', '收不到先去垃圾箱翻一下。')"));
+  assert.match(app, /\.td-acct-note \.td-acct-note-line\{display:block\}/);
+});
