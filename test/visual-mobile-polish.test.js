@@ -343,8 +343,9 @@ test('320 成绩报告多答案药丸按内容增高，标签与答案不拆行'
   assert.ok(src.includes('<span class="rev-chip-label">'));
 });
 
-test('320 成绩页单元薄弱行名字整行、进度条与计数不重叠', () => {
+test('320/390 成绩页单元薄弱行名字整行、进度条与计数不重叠', () => {
   const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  assert.ok(css.includes('@media (max-width:700px){\n  html body.exam-page #stage-result .kp-row{display:flex!important'));
   assert.ok(css.includes('html body.exam-page #stage-result .kp-row{display:flex!important;flex-wrap:wrap!important;gap:6px 10px!important}'));
   assert.ok(css.includes('html body.exam-page #stage-result .kp-row>.nm{flex:0 0 100%!important;width:100%!important}'));
   assert.ok(css.includes('html body.exam-page #stage-result .kp-row>.pct{flex:0 0 auto!important;width:auto!important;min-width:0!important}'));
