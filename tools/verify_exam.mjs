@@ -157,7 +157,44 @@ check('两模块交卷后成绩页出现且分数非空', res?.scoreShown === tr
 check('成绩页有明确的交卷状态文案', res?.submitted === true, `body.hasSubmitted=${res?.submitted}`);
 check('成绩页 390 宽无横向溢出', (res?.ovf ?? 1) <= 1, `ovf=${res?.ovf}`);
 
-/* ---------- 7. 异常 ---------- */
+/* ---------- 7. 单元抽查分支（?mode=quiz）：和模考走的是两套渲染/文案 ---------- */
+await goto(`${BASE}/exam.html?mode=quiz&unit=2`);
+const quizIntro = await ev(`(function(){
+  var b=document.getElementById('btnStart');
+  return {btn:(b&&b.textContent||'').trim(), vis:!!(b&&b.getClientRects().length),
+    ctx:(document.getElementById('contextTitle')||{}).textContent};
+})()`);
+check('单元抽查入口可见（按钮=开始抽测、上下文=单元抽查）',
+  quizIntro?.vis === true && /抽测|Start/i.test(quizIntro?.btn || '') && quizIntro?.ctx === '单元抽查',
+  JSON.stringify(quizIntro));
+
+await ev(`document.getElementById('btnStart').click()`);
+await sleep(2500);
+const quizQ1 = await ev(`(function(){
+  var p=document.getElementById('questionPosition');
+  return {pos:(p&&p.textContent||'').trim(), n:document.querySelectorAll('#answerArea .drill-choice').length};
+})()`);
+check('抽查进第 1 题（中文题号）且选项已渲染',
+  /第\s*1\s*\/\s*\d+/.test(quizQ1?.pos || '') && (quizQ1?.n ?? 0) >= 2, JSON.stringify(quizQ1));
+
+await ev(`(function(){var b=document.querySelector('#answerArea .drill-choice');if(b)b.click();})()`);
+await sleep(400);
+const quizPicked = await ev(`document.querySelectorAll('#answerArea .drill-choice[aria-checked="true"]').length`);
+check('抽查选中态可用（aria-checked=true）', quizPicked === 1, `ariaChecked=${quizPicked}`);
+
+await ev(`document.getElementById('btnSubmit').click()`);
+await sleep(1200);
+await ev(`document.getElementById('btnSubConfirm').click()`);
+await sleep(3000);
+const quizRes = await ev(`(function(){
+  var s=document.getElementById('resScore');
+  return {scoreShown:!!(s&&s.getClientRects().length), score:(s&&(s.textContent||'').trim())||'',
+    ovf:document.documentElement.scrollWidth-innerWidth};
+})()`);
+check('抽查交卷后成绩页出现且分数非空', quizRes?.scoreShown === true && quizRes?.score !== '', JSON.stringify(quizRes));
+check('抽查成绩页 390 宽无横向溢出', (quizRes?.ovf ?? 1) <= 1, `ovf=${quizRes?.ovf}`);
+
+/* ---------- 8. 异常 ---------- */
 check('全程无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 
 const passed = results.filter((r) => r.ok).length;
