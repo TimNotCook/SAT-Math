@@ -2,8 +2,8 @@
    1) 账号登录 / 进度同步：Supabase（window.TD_CLOUD_CONFIG.supabase），
       现役登录通道：① 邮箱 + 密码；② 手机号 + 密码（内部邮箱形如 p<国家码+号码>@p.satmath.app（例 p8619931920276@p.satmath.app），
       走同一套 Supabase 邮箱后端，不需要 Phone provider / 短信凭据）；③ 邮件登录链接；
-      ④ 忘记密码的邮件重置链接。6 位数字码仍被 Supabase 免费版默认邮件服务的模板门禁卡住，
-      只有配好自定义 SMTP（模板里放 {{ .Token }}）并把 otpCode 打开才会出现入口。
+      ④ 忘记密码的邮件重置链接；⑤ 邮箱 6 位验证码（码由站长发信中继投递，
+      见 supa-cloud.js 的 relayBase / sendEmailCode，不依赖 Supabase 邮件模板）。
       填了 Project URL 与 anon public key 即启用。
    2) 图片识别导入（image-import.js）走应用已开通的云端视觉模型（WorkBuddy Cloud SDK，
       publishableKey 无权限，服务端按 Origin 授权，仅 timnotcook.github.io 可用，
@@ -16,11 +16,12 @@ window.TD_CLOUD_CONFIG = {
     /* magic link 回跳地址：/otp 请求显式带上 redirect_to，避免后端回退到后台
        Site URL（站点根 timnotcook.github.io）把 /SAT-Math/ 路径段丢掉。 */
     siteUrl: 'https://timnotcook.github.io/SAT-Math/',
-    /* 邮箱验证码开关：Supabase 免费版用自带邮件服务时禁止改模板，正文里没有
-       {{ .Token }}，邮件里只有链接。只有把项目配好自定义 SMTP（模板加进
-       {{ .Token }}、码长设 6）之后，这里才能改成 true；为 false 时面板不出现
-       任何验证码入口，避免出现「点了收不到码」的假按钮。 */
-    otpCode: false
+    /* 邮箱验证码开关：已打开。Supabase 免费版禁止改默认邮件模板，正文里取不到
+       {{ .Token }}，所以 6 位码改由站长发信中继生成并投递（中继拿 Admin
+       generateLink 的官方 email_otp，再用自有 SMTP 直投收件域）。中继地址不写死，
+       前端每次发码先读 site_cfg 里的 otp_relay（隧道重启换域名不用改代码）；
+       读不到时按不可用处理，提示用户改用邮件登录链接。 */
+    otpCode: true
   },
   /* 以下三项仅用于图片识别 VLM（image-import.js），不是登录通道。 */
   endpoint: 'https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host',
