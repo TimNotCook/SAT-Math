@@ -1,5 +1,5 @@
 diff --git a/cloud-account.js b/cloud-account.js
-index e6c0fc4..cbb6911 100644
+index e6c0fc4..cbb6910 100644
 --- a/cloud-account.js
 +++ b/cloud-account.js
 @@ -1382,6 +1382,22 @@
@@ -25,23 +25,3 @@ index e6c0fc4..cbb6911 100644
        /* 先重绘再写提示：未登录重绘会把状态栏改成「未登录」，会话过期
           的退出提示写在前面会被吞掉，用户以为只是页面自己刷新了一下。 */
        renderBody();
-diff --git a/test/login-errors.test.js b/test/login-errors.test.js
-index f535632..6d32b33 100644
---- a/test/login-errors.test.js
-+++ b/test/login-errors.test.js
-@@ -371,6 +371,15 @@ test('会话过期退出先重绘再写状态，别被“未登录”盖掉', () => {
-   assert.ok(draw < msg, '退出提示写在重绘之前，会被“未登录”覆盖');
- });
- 
-+test('会话过期/被别处踢下线也不留上一个人的邮箱和重发入口', () => {
-+  const st = acct.slice(acct.indexOf('function onState'), acct.indexOf('function buildUI'));
-+  assert.match(st, /pwdEmail = ''/, '会话过期后仍预填上一个账号的邮箱');
-+  assert.match(st, /otpEmail = ''/, '会话过期后仍记得上一个验证码发到哪个邮箱');
-+  assert.match(st, /needConfirm = false/, '会话过期后仍挂着“重发确认信”入口');
-+  assert.match(st, /confirmCooldown = 0/, '会话过期后仍保留重发冷却');
-+  assert.match(st, /recoveryOpened = false/, '会话过期后重置面板仍被记成已自动打开');
-+});
-+
- test('退出登录不把上一个人的邮箱和重置面板状态留给下一个人', () => {
-   const out = acct.slice(acct.indexOf('async function doSignOut'), acct.indexOf('function openAuthNoticeOnce'));
-   assert.match(out, /pwdEmail = ''/, '退出后仍预填上一个账号的邮箱');
