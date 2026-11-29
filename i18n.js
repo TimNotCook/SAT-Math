@@ -426,6 +426,10 @@
     '改用邮箱 / 手机号 + 密码登录': 'Use email / phone + password',
     '邮件里的按钮只能用一次，几分钟内有效；收不到就去垃圾箱翻一下。':
       'The button in the email works once and expires in a few minutes; check spam if it does not arrive.',
+    '邮件里的按钮只能用一次，几分钟内有效；':
+      'The button in the email works once and expires in a few minutes;',
+    '收不到就去垃圾箱翻一下。':
+      'check spam if it does not arrive.',
     '邮箱验证码': 'Email code',
     '验证码': 'Code',
     '邮件里的 6 位数字': '6-digit code from the email',
@@ -451,6 +455,8 @@
     '注册完直接登录。': 'You are signed in right after signing up.',
     '重置链接只发到邮箱。手机号账号没有短信重置；如果还处于登录状态，请在设置里改密码。':
       'Reset links go to email only. Phone accounts can change the password after signing in.',
+    '手机号账号没有短信重置；': 'Phone accounts cannot reset by SMS;',
+    '如果还处于登录状态，请在设置里改密码。': 'If signed in, change it in Settings.',
 
     '改用邮箱链接登录': 'Use email link instead',
     '改用邮箱验证码登录': 'Use email code instead',
