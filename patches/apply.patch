@@ -1,0 +1,118 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index 94ad707..4640893 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -1289,6 +1289,11 @@
+       if (!was || was.uid !== user.uid) afterSignIn();
+       else renderBody();
+       openRecoveryOnce();
++      /* 邮件链接登录不经过 loginSuccess()，隐私模式下会话写不进
++         localStorage 时这里必须给一句警告，否则用户刷新一次就莫名退出。 */
++      if (SB && SB.sessionWriteFailed && SB.sessionWriteFailed()) {
++        setStatus('登录成功，但浏览器存储不可写；刷新后需要重新登录。', 'warn');
++      }
+     } else {
+       nickname = '';
+       if (ui) ui.btn.setAttribute('data-on', '0');
+diff --git a/supa-cloud.js b/supa-cloud.js
+index b7994eb..90e4eda 100644
+--- a/supa-cloud.js
++++ b/supa-cloud.js
+@@ -294,8 +294,11 @@
+   function boot() {
+     if (booted) return booted;
+     booted = (async function () {
+-      consumeHashSession();
+-      session = loadSession();
++      /* 邮件链接回跳时 token 在 hash 里，不依赖 localStorage 恢复。隐私模式
++         下 saveSession 会失败，但内存里的 session 仍可完成当前页登录；这里
++         不能马上用 loadSession() 把刚接住的会话覆盖成 null。 */
++      var fromHash = consumeHashSession();
++      session = fromHash ? session : loadSession();
+       if (!session) { emit(); return; }
+       session = await ensureFresh(false);
+       if (!session) { emit(); return; }
+@@ -327,7 +330,13 @@
+   async function token() {
+     await boot();
+     session = await ensureFresh(needsRefresh());
+-    if (!session) throw errOf(401, { msg: '登录状态已失效，请重新登录。' });
++    if (!session) {
++      /* ensureFresh 只清本地会话，不会主动通知界面；如果这里不 emit，
++         用户会停在「已登录」的面板里，每次操作都收到“登录状态已失效”，
++         直到手动刷新页面才回到登录页。 */
++      emit();
++      throw errOf(401, { msg: '登录状态已失效，请重新登录。' });
++    }
+     return session.access;
+   }
+ 
+diff --git a/test/otp-login.test.js b/test/otp-login.test.js
+index 200b5e0..2a3082c 100644
+--- a/test/otp-login.test.js
++++ b/test/otp-login.test.js
+@@ -162,7 +162,7 @@ describe('magic link 回调：hash 会话接住', () => {
+       setInterval: function () { return 0; },
+       addEventListener: function () {},
+       URLSearchParams,
+-      localStorage: {
++      localStorage: opts.localStorage || {
+         getItem: k => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
+         setItem: (k, v) => { store[k] = String(v); },
+         removeItem: k => { delete store[k]; }
+@@ -219,6 +219,28 @@ describe('magic link 回调：hash 会话接住', () => {
+     assert.equal(store[SESSION_KEY], undefined);
+     assert.equal(cleared.length, 0);
+   });
++
++  test('隐私模式写不进 localStorage：hash 里的会话仍能完成当前页登录', async () => {
++    const hash = '#access_token=tk-private&refresh_token=rt-private&expires_in=3600&type=magiclink';
++    const { SB, store } = loadHashModule(hash, async (url) => {
++      if (url.endsWith('/auth/v1/user')) return makeRes(200, { id: 'uid-private', email: 'p@example.com' });
++      return makeRes(404, {});
++    }, {
++      localStorage: {
++        getItem: () => null,
++        setItem: () => { throw new Error('QuotaExceededError'); },
++        removeItem: () => {}
++      }
++    });
++
++    let got = null;
++    SB.onState(u => { got = u; });
++    await new Promise(r => setTimeout(r, 40));
++
++    assert.ok(got && got.uid === 'uid-private', '会话在内存里，不该被 loadSession() 覆盖成 null');
++    assert.equal(SB.sessionWriteFailed(), true, '应记录存储不可写，供界面提示');
++    assert.equal(store[SESSION_KEY], undefined);
++  });
+ });
+ 
+ describe('会话本地恢复', () => {
+diff --git a/test/session-resilience.test.js b/test/session-resilience.test.js
+index 11eab7e..7784d21 100644
+--- a/test/session-resilience.test.js
++++ b/test/session-resilience.test.js
+@@ -147,3 +147,22 @@ test('别的标签页续期成功后，本页的 refreshDead 必须复位', asyn
+   /* 不走内部 token：用真实读档案接口验证「有票却判失效」不会再发生。 */
+   await SB.getArchive();
+ });
++
++test('会话中途失效：API 报 401 时界面必须同步退出，而不是继续显示已登录', async () => {
++  const { SB, store } = load(async (url) => {
++    if (String(url).includes('/auth/v1/token')) return makeRes(400, { msg: 'Invalid Refresh Token' });
++    if (String(url).includes('/auth/v1/user')) return makeRes(200, seed('uid-7', 0).user);
++    if (String(url).includes('/rest/v1/progress')) return makeRes(401, { msg: 'invalid JWT' });
++    return makeRes(404, {});
++  }, seed('uid-7', 1500));
++
++  let got = 'unset';
++  SB.onState(u => { got = u; });
++  await sleep(50);
++  assert.ok(got && got.uid === 'uid-7', '启动时还在登录态');
++
++  await sleep(1600);
++  await assert.rejects(() => SB.getArchive(), e => e.status === 401);
++  assert.equal(store[SESSION_KEY], undefined, 'refresh 被拒后本地会话必须清掉');
++  assert.equal(got, null, '界面必须同步退出，不能继续显示已登录');
++});
