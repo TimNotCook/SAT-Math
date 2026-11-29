@@ -1173,3 +1173,7 @@ startedAt: 1000, stage: "answer", finished: true, result: {score:1}   ← 阶段
 ## 第 197 条：320 错题卡「你的答案 / 正确答案」被压成两栏窄条（2026-11-29）
 
 `app.css` 在 `<=760px` 本已把 `.answer-compare` 改成单列，但 `bluebook.css` 末尾的玻璃拟态重置用 `grid-template-columns:1fr 1fr!important` 覆盖回来。320 卡片内宽只有 184px，两栏各约 76px，整句选项被拆成每行一个词，单张卡拉到 1379px。修复：在 bluebook 同层补 `<=760px` 的 `.answer-compare{grid-template-columns:1fr!important}` 与 `.wrong-card{padding:18px!important}`，卡片回到单列通读，内宽也从 184 增到 194。验证：320 首卡从 1379px 缩到约 700px，答案框不再逐词断行；全量 801/0。
+
+## 第 198 条：320 优先补强条目把「1 道错题」拆成两行（2026-11-29）
+
+弱项条目原先把题数直接拼在文本里，320 一条 `1.5 由图像反推不等式 · 1 道错题` 会断成「… · 1 / 道错题」，每条占两行，面板高 264px。修复：题数包进 `em{white-space:nowrap}`，窄屏字号收到 12.5px，条目恢复单行；两条弱项时面板高度从 264 降到 167。验证：320 条目单行、无 `1 / 道错题` 断法；全量 802/0。

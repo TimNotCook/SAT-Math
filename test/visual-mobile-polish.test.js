@@ -132,3 +132,9 @@ test('抽查成绩页副标题不再重复正确率，组卷范围不带 U 编�
   assert.ok(!/'U' \+ u\.id \+ ' 专项练习/.test(examjs), '组卷范围不要再印 U1 编号');
   assert.match(examjs, /chipEN \? 'Unit ' \+ u\.id \+ ' · Targeted Practice'/);
 });
+
+test('320 优先补强条目：题数用 em 包住，不拆成「1 / 道错题」', () => {
+  const wrongjs = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
+  assert.match(wrongjs, /class="weak-topic".*<em>'\+w\.n\+TT\(' 道错题',' missed'\)/);
+  assert.match(app, /\.weak-topic em\{font-style:normal;white-space:nowrap\}/);
+});

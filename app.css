@@ -344,7 +344,7 @@ table.tbl tr:last-child td{border-bottom:none}
 .weak-panel{border:1px solid var(--blue-line);background:var(--blue-soft);padding:18px 20px;margin-bottom:24px;border-radius:var(--radius-lg)}
 .weak-panel h2{font-size:14px;margin:0 0 10px;color:var(--navy)}
 .weak-panel p{margin:0 0 8px;display:flex;gap:16px;flex-wrap:wrap}
-.weak-panel small{color:var(--sub)}.weak-topic{font-size:13px}.weak-topic b{color:var(--blue)}
+.weak-panel small{color:var(--sub)}.weak-topic{font-size:13px}.weak-topic em{font-style:normal;white-space:nowrap}.weak-topic b{color:var(--blue)}
 .wrong-unit{margin:28px 0}.wrong-unit>h2{font-size:17px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
 .wrong-unit>h2 span{font-size:12px;color:var(--sub);font-weight:500;white-space:nowrap;flex:none;margin-left:12px}
 .wrong-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);padding:22px 24px;margin-bottom:14px;box-shadow:var(--shadow-1)}
@@ -522,6 +522,7 @@ body.shell-wrong .wrong-toolbar .unit-filter{display:flex;flex-wrap:wrap;gap:8px
 @media(max-width:360px){
   /* 320 的筛选条只有 194px，两枚 chip 就换行，五个筛选项要占三行。
      三列网格 + 12px 字/4px 内边距后，「全部错题」也能落在一格，变成 3+2 两行。 */
+  body.shell-wrong .weak-topic{font-size:12.5px!important;line-height:1.5!important}
   body.shell-wrong .unit-filter{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
   body.shell-wrong .filter-btn{font-size:12px!important;padding:7px 4px!important;text-align:center!important;white-space:nowrap!important}
 }
