@@ -350,3 +350,10 @@ test('320/390 成绩页单元薄弱行名字整行、进度条与计数不重叠
   assert.ok(css.includes('html body.exam-page #stage-result .kp-row>.nm{flex:0 0 100%!important;width:100%!important}'));
   assert.ok(css.includes('html body.exam-page #stage-result .kp-row>.pct{flex:0 0 auto!important;width:auto!important;min-width:0!important}'));
 });
+
+test('桌面成绩页 Wrong 计数列放宽并禁止拆行', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 168px 84px!important'));
+  assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 100px 84px!important'));
+  assert.ok(css.includes('.kp-row .pct{font-size:12px!important;color:#7b8798!important;text-align:right!important;white-space:nowrap!important'));
+});
