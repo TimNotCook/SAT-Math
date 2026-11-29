@@ -1024,6 +1024,7 @@
   async function doResendConfirm() {
     if (busy) return;
     var email = readEmail();
+    var rateLimited = false;
     if (!email) { setError('请先填写邮箱。'); if (ui && ui.email) ui.email.focus(); return; }
     if (!SB || !SB.resendConfirmation) { setError('登录模块未加载，请刷新页面重试。'); return; }
     try {
@@ -1032,8 +1033,14 @@
       startConfirmCooldown();
       renderBody();
       setStatus(trTpl('确认邮件已重新发送到 {email}；几分钟内没收到就翻一下垃圾箱。', { email: email }), 'ok');
-    } catch (e) { setError(friendlyError(e, email)); }
+    } catch (e) {
+      setError(friendlyError(e, email));
+      rateLimited = e && e.code === 'auth/too-many-requests';
+    }
     finally { setBusy(false); syncConfirmBtn(); }
+    /* 服务端已经按频率挡住了：本地也立刻进冷却，不然用户会以为按钮没反应
+       继续连点，只会继续撞 429。 */
+    if (rateLimited) startConfirmCooldown();
   }
   async function doSignUpPwd() {
     if (busy) return;   // 按钮禁用后回车仍能触发，防重复登录/重复发信
@@ -1087,6 +1094,9 @@
            用户输密码就能进，不必再找返回键。 */
         pwdEmail = email; loginMode = 'password';
         needConfirm = (e.code === 'auth/email-confirm-required');
+        /* 注册请求本身已经发了一封确认信，刚跳回登录页不该再让人立刻重发一封；
+           先按 60 秒冷却显示，收不到再点。 */
+        if (e.code === 'auth/email-confirm-required') startConfirmCooldown();
       }
     }
     finally { setBusy(false); renderBody(); }

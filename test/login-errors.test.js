@@ -107,6 +107,17 @@ test('确认链接/重置链接失效时别说成普通登录链接', () => {
   assert.match(notice('Email link is invalid or has expired', 'magiclink'), /登录链接/);
 });
 
+test('注册确认信刚发出就进冷却，重发撞 429 也进冷却', () => {
+  const signup = acct.slice(acct.indexOf('async function doSignUpPwd'), acct.indexOf('async function doSendLink'));
+  assert.match(signup, /auth\/email-confirm-required.*startConfirmCooldown\(\)/s,
+    '注册确认信发出后没进冷却，用户会马上再点一次');
+  const resend = acct.slice(acct.indexOf('async function doResendConfirm'), acct.indexOf('async function doSignUpPwd'));
+  assert.match(resend, /rateLimited = e && e\.code === 'auth\/too-many-requests'/,
+    '429 没被识别');
+  assert.match(resend, /if \(rateLimited\) startConfirmCooldown\(\)/,
+    '重发撞 429 后按钮仍可继续点');
+});
+
 test('内部手机号伪邮箱不能当普通邮箱注册/登录，避免抢注占号', () => {
   assert.match(cloud, /p\.satmath\.app/, '没识别内部伪邮箱域名');
   assert.match(cloud, /function rejectInternalMail/, '没有统一拦截口');
