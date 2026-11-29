@@ -272,3 +272,9 @@ test('账号面板在 568px 矮屏改用 dvh，注册表单底部不再切掉「
   const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
   assert.ok(acct.includes('max-height:calc(100dvh - 4px)'));
 });
+
+test('568px 矮屏压缩账号面板留白，英文注册底部不再被切掉', () => {
+  const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
+  assert.ok(acct.includes('@media(max-height:640px)'));
+  assert.ok(acct.includes('.td-acct-input{padding:7px 9px}'));
+});
