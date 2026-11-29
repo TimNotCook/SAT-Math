@@ -1183,13 +1183,13 @@ html body.exam-page .exam-special-chip{position:static!important}
 html body.exam-page .exam-special-chip span{white-space:nowrap!important}
 
 /* 成绩页：抽查只有单单元，两栏会空一半，改成整幅宽卡；知识点名不截断 */
-html body.exam-page #stage-result .kp-row{display:grid!important;grid-template-columns:minmax(0,1fr) 168px 74px!important;
+html body.exam-page #stage-result .kp-row{display:grid!important;grid-template-columns:minmax(0,1fr) 168px 84px!important;
   align-items:center!important;gap:16px!important;padding:10px 0!important}
 html body.exam-page #stage-result .kp-row .nm{font-size:12.8px!important;color:#12233f!important;white-space:nowrap!important;
   overflow:hidden!important;text-overflow:ellipsis!important;max-width:none!important}
 html body.exam-page #stage-result .kp-row .bar{height:8px!important;border-radius:999px!important;background:#eff3f9!important;overflow:hidden!important;display:block!important}
 html body.exam-page #stage-result .kp-row .bar i{display:block!important;height:8px!important;border-radius:999px!important}
-html body.exam-page #stage-result .kp-row .pct{font-size:12px!important;color:#7b8798!important;text-align:right!important;font-variant-numeric:tabular-nums}
+html body.exam-page #stage-result .kp-row .pct{font-size:12px!important;color:#7b8798!important;text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums}
 html body.exam-page:not(.is-mock) #stage-result .res-grid{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
 html body.exam-page #stage-result .score-num small{font-size:20px!important;font-weight:700!important;color:#1d4ed8!important;margin-left:2px}
 html body.exam-page #stage-result .kp-row .bar i{background:#f0a3a3!important}
@@ -1843,7 +1843,7 @@ html body #toast#toast{width:max-content;max-width:min(560px,calc(100vw - 32px))
 /* 701–1100 之间仍是「名字 + 168 进度条 + 74 百分比」三列，卡内约 460px，
    名字只剩 185–192px，英文长单元名（203px）照样被截尾。把进度条收到 100px。 */
 @media (max-width:1100px){
-  html body.exam-page #stage-result .kp-row{grid-template-columns:minmax(0,1fr) 100px 74px!important}
+  html body.exam-page #stage-result .kp-row{grid-template-columns:minmax(0,1fr) 100px 84px!important}
 }
 /* 成绩页知识点行在 390/320 被锁成「名字 1fr + 进度条 168px + 百分比 74px」三列，
    卡内只有约 270px，名字那列被挤到 4px，单元名只剩一个省略号（截图实测 cw=4）。
