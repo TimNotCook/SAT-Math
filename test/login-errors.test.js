@@ -96,6 +96,8 @@ test('失效/已用登录链接回跳会留下可展示的提示，不再静默�
   const acctNotice = acct.slice(acct.indexOf('function openAuthNoticeOnce'), acct.indexOf('function openRecoveryOnce'));
   assert.match(acctNotice, /takeAuthNotice/);
   assert.match(acctNotice, /setError\(notice\)/, '拿到提示却没显示');
+  assert.match(acctNotice, /needConfirm = true/, '确认信失效后没露出重发入口');
+  assert.match(acctNotice, /loginMode = 'reset'/, '重置链接失效后没开重置表单');
   assert.match(acct.slice(acct.indexOf('function onState'), acct.indexOf('function buildUI')), /openAuthNoticeOnce\(\)/);
 });
 
