@@ -162,7 +162,7 @@ describe('magic link 回调：hash 会话接住', () => {
       setInterval: function () { return 0; },
       addEventListener: function () {},
       URLSearchParams,
-      localStorage: {
+      localStorage: opts.localStorage || {
         getItem: k => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
         setItem: (k, v) => { store[k] = String(v); },
         removeItem: k => { delete store[k]; }
@@ -218,6 +218,28 @@ describe('magic link 回调：hash 会话接住', () => {
     await new Promise(r => setTimeout(r, 30));
     assert.equal(store[SESSION_KEY], undefined);
     assert.equal(cleared.length, 0);
+  });
+
+  test('隐私模式写不进 localStorage：hash 里的会话仍能完成当前页登录', async () => {
+    const hash = '#access_token=tk-private&refresh_token=rt-private&expires_in=3600&type=magiclink';
+    const { SB, store } = loadHashModule(hash, async (url) => {
+      if (url.endsWith('/auth/v1/user')) return makeRes(200, { id: 'uid-private', email: 'p@example.com' });
+      return makeRes(404, {});
+    }, {
+      localStorage: {
+        getItem: () => null,
+        setItem: () => { throw new Error('QuotaExceededError'); },
+        removeItem: () => {}
+      }
+    });
+
+    let got = null;
+    SB.onState(u => { got = u; });
+    await new Promise(r => setTimeout(r, 40));
+
+    assert.ok(got && got.uid === 'uid-private', '会话在内存里，不该被 loadSession() 覆盖成 null');
+    assert.equal(SB.sessionWriteFailed(), true, '应记录存储不可写，供界面提示');
+    assert.equal(store[SESSION_KEY], undefined);
   });
 });
 
