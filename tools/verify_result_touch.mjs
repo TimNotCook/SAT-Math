@@ -69,15 +69,22 @@ async function toResult(ctx, w, h, dark) {
     s.startedAt=Date.now()-3600000;s.endsAt=Date.now()-1000;s.moduleEndsAt=Date.now()-1000;s.stage='answer';
     localStorage.setItem(k,JSON.stringify(s));return true})()`);
   await goto(ctx, `${BASE}/exam.html?mode=mock`);
-  await ctx.ev(`document.getElementById('btnStart')&&document.getElementById('btnStart').click()`);
-  let arrived = false;
-  for (let i = 0; i < 120; i++) {
-    arrived = await ctx.ev(`!!(document.getElementById('stage-result')&&!document.getElementById('stage-result').hidden)`);
-    if (arrived) break;
-    await sleep(200);
+  /* 续考页有时还没挂好事件就点，按钮点了没反应；先等 __TD_EXAM__ 就绪，
+     点完再轮询，仍不到就重进一次（只在验收器里兜底，不改产品）。 */
+  const waitArrived = async () => {
+    for (let i = 0; i < 80; i++) {
+      if (await ctx.ev(`!!(document.getElementById('stage-result')&&!document.getElementById('stage-result').hidden)`)) return true;
+      await sleep(200);
+    }
+    return false;
+  };
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < 40; i++) { if (await ctx.ev(`!!window.__TD_EXAM__ && !!document.getElementById('btnStart')`)) break; await sleep(150); }
+    await ctx.ev(`document.getElementById('btnStart')&&document.getElementById('btnStart').click()`);
+    if (await waitArrived()) { await sleep(600); return true; }
+    if (round === 0) await goto(ctx, `${BASE}/exam.html?mode=mock`);
   }
-  await sleep(600);
-  return arrived;
+  return false;
 }
 
 const READ = `(()=>{
