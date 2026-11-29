@@ -354,3 +354,9 @@ test('退出登录不把上一个人的邮箱和重置面板状态留给下一�
   assert.match(out, /recoveryOpened = false/, '退出后重置面板仍被记成已自动打开');
   assert.match(out, /sessionStorage\.removeItem\('tdsat_recovery_opened'\)/, '退出后没清重置面板的会话标记');
 });
+
+test('手机号登录失败后点注册，不能把手机号塞进注册邮箱框', () => {
+  const entry = acct.slice(acct.indexOf('signUp.onclick'), acct.indexOf('actions.appendChild(signUp)'));
+  assert.match(entry, /looksLikeEmail\(typed\)/, '注册入口没校验邮箱，手机号会原样进邮箱框');
+  assert.ok(!/readEmail\(\) \|\| pwdEmail/.test(entry), '仍会把手机号当邮箱预填');
+});
