@@ -157,3 +157,6 @@ test('抽查答题页顶部标签在中文界面写「单元 N · 已用」', ()
 test('390 错题筛选条拉满面板宽度，不再挤在左边', () => {
   assert.match(app, /@media\(max-width:400px\)\{[\s\S]*?body\.shell-wrong \.unit-filter\{[^}]*width:100%!important\}/);
 });
+test('窄屏提示条贴顶通栏，不压计时和题工具条', () => {
+  assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast#toast\{top:8px!important;left:8px!important;right:8px!important;width:auto!important;/);
+});
