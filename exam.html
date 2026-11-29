@@ -28,7 +28,7 @@
 </aside>
   <script>/* 模考屏一律英文：隐藏站内导航与题库胶囊，退出按钮改英文；练习/抽查模式不受影响 */
   (function(){var mock=/[?&]mode=mock/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");
-  document.title="SAT Math Prep · Practice Test";document.documentElement.lang="en";
+  document.title="SAT Math Prep · Practice Test";
   document.addEventListener("DOMContentLoaded",function(){var x=document.getElementById("btnExamExit");if(x){x.textContent="Exit";x.title="Exit the test and return";}
     Array.prototype.forEach.call(document.querySelectorAll("[data-en]"),function(el){el.textContent=el.getAttribute("data-en");});
     Array.prototype.forEach.call(document.querySelectorAll("[data-en-aria]"),function(el){el.setAttribute("aria-label",el.getAttribute("data-en-aria"));});
@@ -39,19 +39,8 @@
       Array.prototype.forEach.call(document.querySelectorAll('.drill-choice-missing'),function(p){
         if(p.textContent.indexOf('选项缺失')>=0) p.textContent="Options unavailable: the choices for this question could not be read from the source, so it cannot be answered.";});
     }
-    /* 侧栏是静态中文的，模考屏要整条换成英文；rail-back 与 aria-label 一起换 */
-    function enNav(){
-      var rail=document.querySelector('.site-rail'); if(!rail) return;
-      var map={'真题练习':'Practice','单元抽查':'Unit Quizzes','错题回顾':'Missed Questions',
-        '模考记录':'Test History','模考':'Mock Test','设置':'Settings','← 返回真题练习':'← Back to Practice'};
-      Array.prototype.forEach.call(rail.querySelectorAll('a,nav a,li,.rail-item'),function(el){
-        var t=(el.textContent||'').trim();
-        if(map[t]) el.textContent=map[t];
-      });
-      rail.setAttribute('aria-label','Site navigation');
-    }
-    enNav();
-    new MutationObserver(function(){enChoices();enNav();}).observe(document.body,{childList:true,subtree:true});});})();</script>
+    /* 模考只把试题区切成英文；站点导航跟随用户语言，不在点开模考时把整站翻译掉。 */
+    new MutationObserver(function(){enChoices();}).observe(document.body,{childList:true,subtree:true});});})();</script>
   <script>/* 侧栏高亮跟着模式走：抽查落在「单元抽查」，模考落在「模考」——别让抽查页高亮假模考 */
   (function(){var q=/[?&]mode=quiz/.test(location.search);var want=q?'单元抽查':'模考';var rail=document.querySelector('.site-rail');if(!rail)return;
     Array.prototype.forEach.call(rail.querySelectorAll('a'),function(a){if((a.textContent||'').trim()===want)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});})();</script>

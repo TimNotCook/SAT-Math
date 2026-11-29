@@ -200,10 +200,9 @@
   // 设置齿轮图标（内联 SVG，无需外部图标字体）
   function setBtnIcon(btn) {
     if (!btn) return;
-    /* 模考五屏一律英文（docs/UI-COPY.md v1.2）：入口跟 Bluebook 一样叫 Settings。
-       is-mock 由 exam.html 内联脚本打在 body 上；cloud-account 是 defer，读得到。 */
-    var isMock = !!(document.body && document.body.classList.contains('is-mock'));
-    var label = isMock ? 'Settings' : '设置';
+    /* 入口文字跟用户选择的界面语言走：模考正文英文，但站点设置不该被一起换语言。 */
+    var label = '设置';
+    try { if (window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en') label = 'Settings'; } catch (e) {}
     // Bluebook 顶栏风格：细线描边图标 + 文字标签（同 Reference / 退出）。
     btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" ' +
       'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" ' +
@@ -2434,12 +2433,8 @@
 
   function boot() {
     loadProf();
-    /* 模考页是英文 Bluebook 界面（exam.html 里把 lang 直接设成 en），
-       设置面板跟着英文，不然同一个屏幕上「Settings」配一屏中文。 */
-    var mockPage = !!(document.body && document.body.classList.contains('is-mock'));
-    if (mockPage && window.TDI18n && window.TDI18n.force) {
-      try { window.TDI18n.force('en'); } catch (e) { console.warn('模考页强制英文失败', e); }
-    }
+    /* 模考只让试题区走英文 Bluebook 口径；站点导航和设置面板继续跟用户界面语言，
+       避免点一下「模考」就把整站语言改掉。 */
     exposeNotify();
     var btn = buildUI();
     mountButton(btn);

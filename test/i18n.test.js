@@ -115,11 +115,11 @@ test('i18n 支持「只这一页强制英文」，且不写用户偏好', () => 
   assert.ok(seg.indexOf('localStorage.setItem') < 0, 'force 不能写 localStorage，否则会把全站语言改掉');
 });
 
-test('模考页把设置面板拉成英文，不再「Settings 配一屏中文」', () => {
+test('模考页不再强制整站英文，设置入口跟随用户语言', () => {
   const acct = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
-  const seg = acct.slice(acct.indexOf('function boot()'));
-  assert.match(seg, /is-mock/, 'boot 里没判断模考页');
-  assert.match(seg, /TDI18n\.force\('en'\)/, '模考页没强制英文');
+  const seg = acct.slice(acct.indexOf('function boot()'), acct.indexOf('function boot()') + 700);
+  assert.ok(!/TDI18n\.force\('en'\)/.test(seg), 'boot 里还在强制模考整站英文');
+  assert.match(acct, /TDI18n\.get\(\) === 'en'/, '设置按钮文字没跟界面语言');
 });
 
 test('「关于」页不印题库题量，且整句按语言出', () => {
