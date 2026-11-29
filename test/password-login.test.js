@@ -59,7 +59,7 @@ function sessionBody(uid) {
 }
 
 describe('注册：密码通道不经过邮件', () => {
-  test('POST /auth/v1/signup，body 只有邮箱和密码，返回会话落 localStorage', async () => {
+  test('POST /auth/v1/signup，带邮箱密码和回跳地址，返回会话落 localStorage', async () => {
     const calls = [];
     const { SB, store } = loadModule(async (url, opts) => {
       calls.push({ url, method: opts.method, body: JSON.parse(opts.body || '{}') });
@@ -72,6 +72,10 @@ describe('注册：密码通道不经过邮件', () => {
     assert.equal(call.method, 'POST');
     assert.equal(call.body.email, 'tim@example.com');
     assert.equal(call.body.password, 'satmath123');
+    assert.equal(call.body.redirect_to, 'https://example.com/SAT-Math/',
+      '注册确认信必须回到子路径，不能只靠后台 Site URL');
+    assert.match(call.url, /redirect_to=https%3A%2F%2Fexample\.com%2FSAT-Math%2F/,
+      'GoTrue 实测从 query string 读 redirect_to');
     assert.ok(!calls.some(c => c.url.includes('/auth/v1/otp')), '密码注册不该发任何邮件');
 
     const saved = JSON.parse(store[SESSION_KEY]);
@@ -85,6 +89,16 @@ describe('注册：密码通道不经过邮件', () => {
     const { SB } = loadModule(async (url) => { calls.push(url); return makeRes(200, sessionBody('x')); });
     await assert.rejects(() => SB.signUpPassword('tim@example.com', '1234567'), e => e.status === 400);
     assert.equal(calls.length, 0);
+  });
+
+  test('邮箱大小写统一成小写，避免同一个邮箱出现两个账号', async () => {
+    const calls = [];
+    const { SB } = loadModule(async (url, opts) => {
+      calls.push({ url: String(url), body: JSON.parse(opts.body || '{}') });
+      return makeRes(200, sessionBody('uid-case'));
+    });
+    await SB.signUpPassword('Tim@Example.COM', 'satmath123');
+    assert.equal(calls[0].body.email, 'tim@example.com');
   });
 
   test('邮箱格式不对 → 400，且不发请求', async () => {
@@ -308,12 +322,14 @@ test('重发确认邮件：POST /auth/v1/resend，type=signup，手机号本地�
     return makeRes(200, {});
   });
   await SB.resendConfirmation('tim@example.com');
-  const r = calls.find(c => c.url.endsWith('/auth/v1/resend'));
+  const r = calls.find(c => c.url.includes('/auth/v1/resend'));
   assert.ok(r, '没走 resend 端点');
   assert.equal(r.body.type, 'signup');
   assert.equal(r.body.email, 'tim@example.com');
+  assert.equal(r.body.redirect_to, 'https://example.com/SAT-Math/');
+  assert.match(r.url, /redirect_to=https%3A%2F%2Fexample\.com%2FSAT-Math%2F/);
   await assert.rejects(() => SB.resendConfirmation('13800138000'), e => e.status === 400);
-  assert.equal(calls.filter(c => c.url.endsWith('/auth/v1/resend')).length, 1, '手机号不该重发确认邮件');
+  assert.equal(calls.filter(c => c.url.includes('/auth/v1/resend')).length, 1, '手机号不该重发确认邮件');
 });
 
 test('密码上限按 72 字节算：25 个汉字（75 字节）不能注册，72 个 ASCII 可以', async () => {
