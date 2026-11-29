@@ -2121,3 +2121,10 @@ html body .td-acct-note .td-acct-note-line{display:block}
 /* 320 模考记录空态说明在 206px 卡里断成 189/189/41，末行只有「这里。」三个字。
    balance 把三行摊成 149/135/135，390 两行 216/203，不再有孤零零的尾行。 */
 html body .hist-empty .he-d{text-wrap:balance}
+
+/* 320×568 模考开场：主卡里的 Start 按钮底边 574，比视口低 6px，
+   首屏只看到按钮主体、圆角下沿被切。矮屏把开场顶部留白从 20 收到 8，
+   按钮完整落在 562，仍保留 6px 呼吸。667 以上不触发。 */
+@media(max-height:640px){
+  body.exam-page:has(#stage-intro.active) .mock-entry{padding-top:8px!important}
+}
