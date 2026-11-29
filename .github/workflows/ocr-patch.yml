@@ -45,6 +45,8 @@ jobs:
           node --test test/engine-pack.test.js 2>&1 | tee -a ci-ocr.log
       - name: 提交（含日志）
         run: |
+          # 清掉两条历史垃圾：oci.tmp（早前把 diff 当文件推上去）、ci-ocr.log（日志文件本身）
+          git rm -f --ignore-unmatch oci.tmp ci-ocr.log || true
           git add -A
           git status --short | tee -a ci-ocr.log
           git commit -m "chore(ocr-patch): 应用补丁 / 裁语言包 / 重刷资源版本" 2>&1 | tee -a ci-ocr.log || true
