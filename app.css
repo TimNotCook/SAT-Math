@@ -2162,4 +2162,6 @@ html body .hist-empty .he-t{text-wrap:balance}
 
 @media(max-width:360px){
   html body.shell-wrong .empty-panel h2{font-size:19px!important}
+  html body .res-sub-sep{display:none!important}
+  html body .res-sub-state{display:block}
 }

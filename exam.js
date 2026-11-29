@@ -1344,12 +1344,25 @@
       : (dateRaw && !Number.isFinite(dateNum) ? new Date(dateRaw) : null);
     const dateTxt = !dateObj || isNaN(dateObj.getTime()) ? '—' : dateObj.toLocaleString(EN ? 'en-US' : 'zh-CN');
     $('resTitle').textContent = MODE === 'mock' ? 'Score Report' : (EN ? 'Practice Report' : modeTxt + ' · 成绩报告');
-    $('resSub').textContent = dateTxt + ' · ' +
-      (EN
-        ? ((isTrueFlag(r.auto) ? 'Auto-submitted when time expired' : 'Submitted manually') + ' · Answers locked' +
-           (MODE === 'mock' ? ' · Module 2 path: ' + (r.path === 'hard' ? 'harder' : r.path === 'easy' ? 'easier' : 'not reached') : ''))
-        : ((isTrueFlag(r.auto) ? '计时归零自动交卷' : '手动交卷') + ' · 答案已锁定' +
-           (MODE === 'mock' ? ' · Module 2 路径：' + (r.path === 'hard' ? 'harder' : r.path === 'easy' ? 'easier' : '未进入') : '')));
+    const statusTxt = EN
+      ? ((isTrueFlag(r.auto) ? 'Auto-submitted when time expired' : 'Submitted manually') + ' · Answers locked' +
+         (MODE === 'mock' ? ' · Module 2 path: ' + (r.path === 'hard' ? 'harder' : r.path === 'easy' ? 'easier' : 'not reached') : ''))
+      : ((isTrueFlag(r.auto) ? '计时归零自动交卷' : '手动交卷') + ' · 答案已锁定' +
+         (MODE === 'mock' ? ' · Module 2 路径：' + (r.path === 'hard' ? 'harder' : r.path === 'easy' ? 'easier' : '未进入') : ''));
+    /* 320 下整串日期+状态会在「手 / 动交卷」中间断行：日期与状态各自成块，
+       中间分隔点只在 361px 以上显示，窄屏两行都从短语边界开始。 */
+    const resSub = $('resSub');
+    resSub.textContent = '';
+    const dateSpan = document.createElement('span');
+    dateSpan.className = 'res-sub-date';
+    dateSpan.textContent = dateTxt;
+    const sepSpan = document.createElement('span');
+    sepSpan.className = 'res-sub-sep';
+    sepSpan.textContent = ' · ';
+    const stateSpan = document.createElement('span');
+    stateSpan.className = 'res-sub-state';
+    stateSpan.textContent = statusTxt;
+    resSub.append(dateSpan, sepSpan, stateSpan);
     /* 只有模考换算 200–800 分；单元抽测只展示正确率，不出分、不折成 44 题。 */
     const isMock = MODE === 'mock';
     /* 原始分上限固定 44（模考和非模考都折算到 44 题）。旧记录/云端乱写

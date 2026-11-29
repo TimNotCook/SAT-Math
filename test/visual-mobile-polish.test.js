@@ -309,3 +309,12 @@ test('320 设置项标签与控件纵向排列，不被挤成窄列', () => {
   assert.ok(src.includes('.td-set-row{flex-direction:column;align-items:flex-start;gap:8px}'));
   assert.ok(src.includes('.td-set-row>div:first-child{width:100%}'));
 });
+
+test('320 成绩报告副标题按日期与状态分块，不在短语中间断行', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const src = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
+  assert.ok(css.includes('html body .res-sub-sep{display:none!important}'));
+  assert.ok(css.includes('html body .res-sub-state{display:block}'));
+  assert.ok(src.includes("dateSpan.className = 'res-sub-date'"));
+  assert.ok(src.includes("stateSpan.className = 'res-sub-state'"));
+});
