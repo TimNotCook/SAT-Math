@@ -115,6 +115,25 @@ await sleep(500);
 const picked = await ev(`document.querySelectorAll('#answerArea .drill-choice[aria-checked="true"]').length`);
 check('点选项后该选项标记为已选（aria-checked=true）', picked === 1, `ariaChecked=${picked}`);
 
+/* ---------- 3b. Mark for Review（Bluebook 核心交互） ---------- */
+await ev(`document.getElementById('btnMark').click()`);
+await sleep(500);
+const marked = await ev(`(function(){
+  var b=document.getElementById('btnMark');
+  return {pressed:b.getAttribute('aria-pressed'), label:(document.getElementById('markLabel')||{}).textContent,
+    cells:document.querySelectorAll('.is-marked').length};
+})()`);
+check('点 Mark for Review 后按钮点亮、答题卡同步标记',
+  marked?.pressed === 'true' && /Marked/.test(marked?.label || '') && (marked?.cells || 0) >= 1,
+  JSON.stringify(marked));
+
+await ev(`document.getElementById('btnMark').click()`);
+await sleep(500);
+const unmarked = await ev(`(function(){var b=document.getElementById('btnMark');
+  return {pressed:b.getAttribute('aria-pressed'), label:(document.getElementById('markLabel')||{}).textContent};})()`);
+check('再点一次可取消标记（回到 Mark for Review）',
+  unmarked?.pressed === 'false' && /^Mark for Review/.test(unmarked?.label || ''), JSON.stringify(unmarked));
+
 /* ---------- 4. 题号推进 ---------- */
 const before = q1?.txt;
 await ev(`document.getElementById('btnNext').click()`);

@@ -99,6 +99,13 @@ for (let k = 0; k < 3; k++) {
 const qBefore = await ev(qnum);
 check('答 3 题后停在第 4 题', qBefore === 4, `q=${qBefore}`);
 
+/* 2b. 标记这一题（并确认落盘），刷新后必须还在——标记丢了学生就找不回要复查的题 */
+await ev(`document.getElementById('btnMark').click()`);
+await sleep(600);
+const markBefore = await ev(`(function(){var b=document.getElementById('btnMark');
+  return {pressed:b.getAttribute('aria-pressed'), label:(document.getElementById('markLabel')||{}).textContent};})()`);
+check('刷新前已标记当前题', markBefore?.pressed === 'true', JSON.stringify(markBefore));
+
 /* 3-4. 刷新 → 继续 */
 await send('Page.reload', {});
 await sleep(5000);
@@ -112,6 +119,10 @@ await ev(`document.getElementById('btnStart').click()`);
 await sleep(2200);
 const qAfter = await ev(qnum);
 check('点继续回到刷新前那一题', qAfter === 4, `q=${qAfter}`);
+
+const markAfter = await ev(`(function(){var b=document.getElementById('btnMark');
+  return {pressed:b.getAttribute('aria-pressed'), label:(document.getElementById('markLabel')||{}).textContent};})()`);
+check('刷新续卷后 Mark for Review 状态保留', markAfter?.pressed === 'true', JSON.stringify(markAfter));
 
 /* 5. 计时器累计 */
 const clockAfter = await ev(clock);
