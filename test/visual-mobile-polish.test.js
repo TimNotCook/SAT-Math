@@ -318,3 +318,10 @@ test('320 成绩报告副标题按日期与状态分块，不在短语中间断�
   assert.ok(src.includes("dateSpan.className = 'res-sub-date'"));
   assert.ok(src.includes("stateSpan.className = 'res-sub-state'"));
 });
+
+test('375/390 交卷确认按钮等宽竖排，矮屏卡片不顶出视口', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  assert.ok(css.includes('@media(max-width:400px){'));
+  assert.ok(css.includes('@media(max-height:640px) and (min-width:361px) and (max-width:399px){'));
+  assert.ok(css.includes('html body.exam-page #stage-submit .exam-submit-main{margin-top:16px!important;padding-bottom:20px!important}'));
+});

@@ -2080,11 +2080,15 @@ body.shell-wrong .wrong-toolbar .small.muted:not(#importFeedback){display:none!i
   body.shell-wrong .unit-stat{min-height:130px!important}
 }
 
-/* 320 交卷确认：两个动作并排需要 297px，卡内只有 230px，会折成「右对齐的
-   两行」——上窄下宽、左边参差。窄屏改成两根等宽竖排，返回在上、确认在下。 */
-@media(max-width:360px){
+/* 320/375/390 交卷确认：两个动作并排需要 326px，390 卡内只有 318px，会折成
+   右对齐的两行——上窄下宽、左边参差；400 及以下统一两根等宽竖排。375/390
+   矮屏还会把卡片底边顶出 568px 视口，361–399 再收 14px。 */
+@media(max-width:400px){
   html body.exam-page #stage-submit .exam-submit-actions{flex-direction:column!important;align-items:stretch!important;gap:8px!important}
   html body.exam-page #stage-submit .exam-submit-actions .btn{width:100%!important;justify-content:center}
+}
+@media(max-height:640px) and (min-width:361px) and (max-width:399px){
+  html body.exam-page #stage-submit .exam-submit-main{margin-top:16px!important;padding-bottom:20px!important}
 }
 
 /* 390 的全站导航原本排成「SAT Prep 真题 单元 错题 模考 / 模考记录 设置」，
