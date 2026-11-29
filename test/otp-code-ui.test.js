@@ -74,3 +74,11 @@ test('验证码只认发送时的邮箱，改了邮箱明确提示重发', () =>
   assert.match(verify, /重新获取/, '改了邮箱要提示重新获取');
   assert.match(verify, /verifyOtp\(otpEmail \|\| email/, '校验必须用发码时的邮箱');
 });
+
+test('退出登录先给「正在退出」反馈，别让按钮变灰后界面还写着已登录', () => {
+  const CA = require('fs').readFileSync(require('path').join(__dirname, '..', 'cloud-account.js'), 'utf8');
+  const fn = CA.slice(CA.indexOf('async function doSignOut'), CA.indexOf('async function doSignOut') + 400);
+  assert.match(fn, /正在退出登录/, 'doSignOut 开头就要写进行中文案');
+  const I18N = require('fs').readFileSync(require('path').join(__dirname, '..', 'i18n.js'), 'utf8');
+  assert.match(I18N, /'正在退出登录…': 'Signing out…'/, '英文界面要有对应词条');
+});
