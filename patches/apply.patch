@@ -99,4 +99,3 @@ index 0000000..e475595
 +  assert.strictEqual(t('单位圆'), 'Unit Circle');
 +  assert.strictEqual(t('圆的方程'), 'Equation of a Circle');
 +});
-+
