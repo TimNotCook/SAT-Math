@@ -1,0 +1,117 @@
+diff --git a/supa-cloud.js b/supa-cloud.js
+index 90e4eda..e035caa 100644
+--- a/supa-cloud.js
++++ b/supa-cloud.js
+@@ -409,6 +409,9 @@
+     var pw = String(password || '');
+     if (!id.phone && !validEmail(mail)) throw errOf(400, { msg: '邮箱或手机号格式不正确，请检查后再试。' });
+     rejectInternalMail(id);
++    /* 邮箱大小写不敏感：GoTrue 存储时可能统一小写，客户端也统一，
++       避免「Tim@Example.com」和「tim@example.com」在界面/日志里像两个账号。 */
++    if (!id.phone) mail = mail.toLowerCase();
+     /* 手机号注册没有短信验证：谁都能输入任意号码占号，真正号码主人之后
+        反而注册不了、也找不回密码。这不是正常软件该有的注册入口；在接入
+        短信验证前只保留已有手机号账号的登录。 */
+@@ -421,7 +424,15 @@
+     if (pwErr) throw errOf(400, { msg: pwErr });
+     var body = { email: mail, password: pw };
+     if (name) body.data = { display_name: String(name).slice(0, 24) };
+-    var r = await raw('/auth/v1/signup', {
++    var signupPath = '/auth/v1/signup';
++    /* 开了邮箱确认后，确认链接必须回到站点子路径；只靠后台 Site URL
++       很容易落到域名根、丢掉 /SAT-Math/，用户点了链接也接不到本站会话。 */
++    if (SITE_URL) {
++      var signupRedirect = SITE_URL + '/';
++      body.redirect_to = signupRedirect;
++      signupPath += '?redirect_to=' + encodeURIComponent(signupRedirect);
++    }
++    var r = await raw(signupPath, {
+       method: 'POST', headers: authHeaders(null), body: JSON.stringify(body), timeout: 25000
+     });
+     if (!r || !r.access_token) {
+@@ -456,6 +467,9 @@
+     var pw = String(password || '');
+     if (!id.phone && !validEmail(mail)) throw errOf(400, { msg: '邮箱或手机号格式不正确，请检查后再试。' });
+     rejectInternalMail(id);
++    /* 邮箱大小写不敏感：GoTrue 存储时可能统一小写，客户端也统一，
++       避免「Tim@Example.com」和「tim@example.com」在界面/日志里像两个账号。 */
++    if (!id.phone) mail = mail.toLowerCase();
+     if (!pw) throw errOf(400, { msg: '请输入密码。' });
+     var r = await raw('/auth/v1/token?grant_type=password', {
+       method: 'POST', headers: authHeaders(null),
+@@ -554,9 +568,17 @@
+     if (id.phone) throw errOf(400, { msg: '这个账号是手机号，收不到确认邮件。' });
+     if (!validEmail(mail)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再重发。' });
+     rejectInternalMail(id);
+-    await raw('/auth/v1/resend', {
++    var resendPath = '/auth/v1/resend';
++    var resendBody = { type: 'signup', email: mail };
++    /* 重发确认信同样要指定回跳；否则第一次注册能回站、重发却回域名根。 */
++    if (SITE_URL) {
++      var resendRedirect = SITE_URL + '/';
++      resendBody.redirect_to = resendRedirect;
++      resendPath += '?redirect_to=' + encodeURIComponent(resendRedirect);
++    }
++    await raw(resendPath, {
+       method: 'POST', headers: authHeaders(null),
+-      body: JSON.stringify({ type: 'signup', email: mail }), timeout: 20000
++      body: JSON.stringify(resendBody), timeout: 20000
+     });
+     return true;
+   }
+diff --git a/test/password-login.test.js b/test/password-login.test.js
+index 67d973f..d9d5fd6 100644
+--- a/test/password-login.test.js
++++ b/test/password-login.test.js
+@@ -59,7 +59,7 @@ function sessionBody(uid) {
+ }
+ 
+ describe('注册：密码通道不经过邮件', () => {
+-  test('POST /auth/v1/signup，body 只有邮箱和密码，返回会话落 localStorage', async () => {
++  test('POST /auth/v1/signup，带邮箱密码和回跳地址，返回会话落 localStorage', async () => {
+     const calls = [];
+     const { SB, store } = loadModule(async (url, opts) => {
+       calls.push({ url, method: opts.method, body: JSON.parse(opts.body || '{}') });
+@@ -72,6 +72,10 @@ describe('注册：密码通道不经过邮件', () => {
+     assert.equal(call.method, 'POST');
+     assert.equal(call.body.email, 'tim@example.com');
+     assert.equal(call.body.password, 'satmath123');
++    assert.equal(call.body.redirect_to, 'https://example.com/SAT-Math/',
++      '注册确认信必须回到子路径，不能只靠后台 Site URL');
++    assert.match(call.url, /redirect_to=https%3A%2F%2Fexample\.com%2FSAT-Math%2F/,
++      'GoTrue 实测从 query string 读 redirect_to');
+     assert.ok(!calls.some(c => c.url.includes('/auth/v1/otp')), '密码注册不该发任何邮件');
+ 
+     const saved = JSON.parse(store[SESSION_KEY]);
+@@ -87,6 +91,16 @@ describe('注册：密码通道不经过邮件', () => {
+     assert.equal(calls.length, 0);
+   });
+ 
++  test('邮箱大小写统一成小写，避免同一个邮箱出现两个账号', async () => {
++    const calls = [];
++    const { SB } = loadModule(async (url, opts) => {
++      calls.push({ url: String(url), body: JSON.parse(opts.body || '{}') });
++      return makeRes(200, sessionBody('uid-case'));
++    });
++    await SB.signUpPassword('Tim@Example.COM', 'satmath123');
++    assert.equal(calls[0].body.email, 'tim@example.com');
++  });
++
+   test('邮箱格式不对 → 400，且不发请求', async () => {
+     const calls = [];
+     const { SB } = loadModule(async (url) => { calls.push(url); return makeRes(200, sessionBody('x')); });
+@@ -308,12 +322,14 @@ test('重发确认邮件：POST /auth/v1/resend，type=signup，手机号本地
+     return makeRes(200, {});
+   });
+   await SB.resendConfirmation('tim@example.com');
+-  const r = calls.find(c => c.url.endsWith('/auth/v1/resend'));
++  const r = calls.find(c => c.url.includes('/auth/v1/resend'));
+   assert.ok(r, '没走 resend 端点');
+   assert.equal(r.body.type, 'signup');
+   assert.equal(r.body.email, 'tim@example.com');
++  assert.equal(r.body.redirect_to, 'https://example.com/SAT-Math/');
++  assert.match(r.url, /redirect_to=https%3A%2F%2Fexample\.com%2FSAT-Math%2F/);
+   await assert.rejects(() => SB.resendConfirmation('13800138000'), e => e.status === 400);
+-  assert.equal(calls.filter(c => c.url.endsWith('/auth/v1/resend')).length, 1, '手机号不该重发确认邮件');
++  assert.equal(calls.filter(c => c.url.includes('/auth/v1/resend')).length, 1, '手机号不该重发确认邮件');
+ });
