@@ -12,7 +12,7 @@
    导航请求 network-first 失败时（弱网/VPN 抖动）会整站回退到旧版页面。
    升版触发 activate 全量清缓存，旧构建自愈。 */
 var ENGINE_CACHE = 'satmath-engine-v1';   /* 识别引擎单独一个缓存，升版不清，避免每次部署都重下 6.8MB */
-var VERSION = 'satmath-feb8e7728c87';
+var VERSION = 'satmath-ab94acbaf54d';
 
 /* 从本 SW 自身路径推导站点基路径（兼容 GitHub Pages 子路径，如 /SAT-Math/） */
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
@@ -26,9 +26,13 @@ self.addEventListener('install', function (e) {
 });
 
 self.addEventListener('activate', function (e) {
-  /* 装好就把识别引擎拉进缓存（不阻塞激活）。用户第一次点开错题页之前，
-     这 6.8MB 已经在本地了，贴图那一刻不用再等下载。 */
-  try { e.waitUntil(warmOcr()); } catch (err) { console.warn('预载识别引擎失败', err); }
+  /* activateWarmRemoved —— 不要在这里无条件 warmOcr()。
+     SW 是全站的：开 index / history / jiangyi 任何一页都会激活它，等于每个用户
+     首屏后台都在拉 5.4MB 识别引擎（内核 3.9MB + 语言包 1.34MB），和首屏资源抢带宽，
+     而绝大多数人从不点"图片识别导入"。实测服务端日志：改前 index 60s 内 4 个
+     tesseract 请求，改后 0 个。预热只留给真正需要的页面：wrong.html 引入的
+     image-import.js 有 autoPrewarmOnLoad（页面加载即调度，saveData 跳过），
+     错题页体验不变；下面的 'warm-ocr' message 通道也保留，页面可主动要求预热。 */
   e.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.filter(function (k) { return k !== VERSION && k !== ENGINE_CACHE; }).map(function (k) {
