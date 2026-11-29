@@ -26,7 +26,18 @@
     var s = String(raw).replace(/[\u00a0\u200b\u200c\u200d\ufeff]/g, '').trim()
       .replace(/[\u2212\u2013\u2014]/g, '-');
     if (!/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s)) return null; // no % $ , letters or spaces
-    if (s.length > (s.charAt(0) === '-' ? 6 : 5)) return null;          // 5 / 6 char box
+    /* 答题卡是 5 格（负数 6 格）。本站输入是单个文本框、maxlength 6，学生常多打
+       一个尾随 0（"176.00" 共 6 字符）：数值完全等价，却因为超格被判错。
+       先在「带小数点」的情况下剥掉尾随 0（"176.00"→"176."→"176"）再复查，
+       数值不变、不影响官方 5 格语义；"123456" 这种真超格仍然拒绝。 */
+    var max = s.charAt(0) === '-' ? 6 : 5;
+    if (s.length > max) {
+      if (s.indexOf('.') < 0) return null;
+      var trimmed = s.replace(/0+$/, '').replace(/\.$/, '');
+      if (trimmed === s || trimmed.length === 0) return null;
+      s = trimmed;
+      if (s.length > max) return null;
+    }
     return s;
   }
 
