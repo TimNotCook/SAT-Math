@@ -120,7 +120,13 @@
       if (keyText.length <= 12 || Math.abs(a) % 1 === 0) return true;
       var dm = /^-?\d*\.(\d+)$/.exec(entry);
       if (!dm) return true;
-      return dm[1].length >= 3;
+      if (dm[1].length >= 3) return true;
+      /* 5 格装不下 3 位小数时，CB 接受「填满格」的舍入写法：
+         14 2/3 → 14.67（5 格）、10 1/3 → 10.33（5 格）。少一位就判错
+         会把这些题变成只能写分数才对的陷阱题，与 1% 容差的本意冲突。
+         `.66` 这种没填满格的偷懒写法仍然判错。 */
+      var maxLen = entry.charAt(0) === '-' ? 6 : 5;
+      return entry.length >= maxLen;
     });
   }
 
