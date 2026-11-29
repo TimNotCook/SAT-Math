@@ -278,6 +278,7 @@ test('568px 矮屏压缩账号面板留白，英文注册底部不再被切掉',
   const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
   assert.ok(acct.includes('@media(max-height:640px)'));
   assert.ok(acct.includes('.td-acct-input{padding:7px 9px}'));
+  assert.ok(acct.includes('@media(max-height:640px) and (max-width:340px)'));
 });
 
 test('320×568 模考开场 Start 按钮完整落在视口内', () => {

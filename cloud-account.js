@@ -1649,6 +1649,13 @@
       '.td-acct-field{margin-bottom:8px}',
       '.td-acct-input{padding:7px 9px}',
       '.td-acct-actions{margin-bottom:8px}',
+      '}',
+      /* 320×568 英文验证码内容 574px，比面板高 12px，需要在面板内滚动；
+         只对 340 以下再收 12px，中文和 390 宽不受影响。 */
+      '@media(max-height:640px) and (max-width:340px){',
+      '.td-acct-panel{padding:10px}',
+      '.td-acct-head{margin-bottom:6px}',
+      '.td-acct-status{margin-bottom:6px}',
       '}'
     ].join('');
     document.head.appendChild(css);
