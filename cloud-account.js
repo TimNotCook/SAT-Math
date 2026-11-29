@@ -1632,7 +1632,20 @@
       'padding:8px 10px!important;font-size:13px!important}}',
       /* 做题视图顶栏版：跟 Reference / 退出 同一排的幽灵按钮 */
       '.drill-context-right .td-acct-btn.ctx-settings{padding:6px 8px!important;margin:0 2px 0 0!important}',
-      '@media(max-width:640px){.td-acct-btn{font-size:12px;padding:5px 9px}}'
+      '@media(max-width:640px){.td-acct-btn{font-size:12px;padding:5px 9px}}',
+      /* 568px 矮屏：英文注册面板比中文高出约 57px，底部「Back to sign in」
+         和说明会被切掉。只压缩留白，不改字号：面板内边距、标题/页签/状态/
+         字段间距和各输入框上下内边距一起收，英文 320/390 都能完整放下。 */
+      '@media(max-height:640px){',
+      '.td-acct-panel{padding:14px}',
+      '.td-acct-head{margin-bottom:8px}',
+      '.td-set-tabs{margin-bottom:10px}',
+      '.td-set-tab{padding:5px 6px}',
+      '.td-acct-status{margin-bottom:8px}',
+      '.td-acct-field{margin-bottom:8px}',
+      '.td-acct-input{padding:7px 9px}',
+      '.td-acct-actions{margin-bottom:8px}',
+      '}'
     ].join('');
     document.head.appendChild(css);
 
