@@ -83,3 +83,10 @@ test('记录展开后的空状态左对齐，不横跨卡片居中', () => {
   assert.ok(css.includes('body.shell-history .hist-body .hist-empty'), '缺 hist-body 作用域');
   assert.ok(css.includes('text-align:left!important'), '展开空状态仍会居中');
 });
+
+test('补强建议同名知识点只出现一次，不并排印两行 1.1', () => {
+  const s = read('history-page.js');
+  assert.match(s, /var seen = \{\}, rows = \[\];/);
+  assert.match(s, /if \(seen\[key\]\) return;/);
+  assert.match(s, /rows\.slice\(0, 5\)/);
+});
