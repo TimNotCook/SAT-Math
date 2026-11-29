@@ -1875,8 +1875,10 @@
       backPwd.type = 'button';
       backPwd.onclick = function () { loginMode = 'password'; setError(''); renderBody(); };
       b.appendChild(backPwd);
-      b.appendChild(el('p', 'td-acct-note',
-        '验证码就在邮件正文里，有效期 1 小时；收不到先去垃圾箱翻一下。'));
+      var otpNote = el('p', 'td-acct-note', '');
+      otpNote.appendChild(el('span', 'td-acct-note-line', '验证码就在邮件正文里，有效期 1 小时；'));
+      otpNote.appendChild(el('span', 'td-acct-note-line', '收不到先去垃圾箱翻一下。'));
+      b.appendChild(otpNote);
       return;
     }
 

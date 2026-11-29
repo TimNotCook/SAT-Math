@@ -431,6 +431,10 @@
     '邮件里的 6 位数字': '6-digit code from the email',
     '验证码就在邮件正文里，有效期 1 小时；收不到先去垃圾箱翻一下。':
       'The code is in the email body and is valid for 1 hour; check spam first.',
+    '验证码就在邮件正文里，有效期 1 小时；':
+      'The code is in the email body and is valid for 1 hour;',
+    '收不到先去垃圾箱翻一下。':
+      'check spam if it does not arrive.',
     '邮箱或手机号': 'Email or phone',
     '邮箱 / 手机号 + 密码': 'Email / phone + password',
     '密码': 'Password',
