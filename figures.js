@@ -794,7 +794,13 @@
      complete <svg>…</svg> string; we just wrap it in the figure container. */
   function rawSvg(o) {
     o = o || {};
-    return wrap(o.svg || '');
+    /* Hand-authored <svg> strings carry no width/height and no class: the
+       browser then falls back to the 300x150 default box, so a 440-wide
+       viewBox overflows any narrow container and gets clipped by its wrapper.
+       Tag it with .td-figsvg so the shared rule keeps it inside the card. */
+    var svg = String(o.svg || '');
+    if (!/^<svg[^>]*class=/.test(svg)) svg = svg.replace(/^<svg /, '<svg class="td-figsvg" ');
+    return wrap(svg);
   }
 
   /* Two mini-charts side by side — the book often prints data set A and data
