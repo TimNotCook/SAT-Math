@@ -1743,11 +1743,12 @@ html body .kp-row:first-child{border-top:0!important}
   text-align:center;line-height:1.55;font-size:13px;border-radius:12px}
 
 @media(max-width:760px){
-  /* 窄屏顶部是两排导航 + 计时条 + 题工具条，top:78px 会横跨导航和计时条，
-     正好压住剩余时间和「隐藏」。改成贴顶的通栏提示条：只暂时盖住导航，
-     计时和公式/计算器/检查/交卷都露出来。 */
-  #toast#toast{top:8px!important;left:8px!important;right:8px!important;width:auto!important;
-    transform:none!important;max-width:none!important;border-radius:12px}
+  /* 窄屏顶部是两排导航 + 计时条 + 题工具条，没有一条空行能放提示：贴顶会盖导航，
+     放 78px 会压计时和隐藏。改成底部 snackbar：浮在固定底栏上方 24px，
+     宽度只包住文字，最多盖住一道选项的一部分，导航/计时/工具条全部可见。 */
+  #toast#toast{top:auto!important;bottom:calc(env(safe-area-inset-bottom, 0px) + 88px)!important;
+    left:50%!important;right:auto!important;width:max-content!important;
+    transform:translateX(-50%)!important;max-width:calc(100% - 24px)!important;border-radius:12px}
 }
 
 /* ---- 磁贴内部节奏：编号 → 标题 → 状态，间距 8/自动顶底，不再随文字长度漂 ---- */
@@ -2077,4 +2078,11 @@ body.shell-wrong .wrong-toolbar .small.muted:not(#importFeedback){display:none!i
   /* 320「问题解决与数据分析」要两行，上面两张统计卡 130px、下面两张 109px，
      同一组卡片出现两种高度。统一垫到 130，四张一样高。 */
   body.shell-wrong .unit-stat{min-height:130px!important}
+}
+
+/* 320 交卷确认：两个动作并排需要 297px，卡内只有 230px，会折成「右对齐的
+   两行」——上窄下宽、左边参差。窄屏改成两根等宽竖排，返回在上、确认在下。 */
+@media(max-width:360px){
+  html body.exam-page #stage-submit .exam-submit-actions{flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+  html body.exam-page #stage-submit .exam-submit-actions .btn{width:100%!important;justify-content:center}
 }

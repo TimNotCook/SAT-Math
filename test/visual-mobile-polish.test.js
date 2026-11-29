@@ -160,8 +160,9 @@ test('抽查答题页顶部标签在中文界面写「单元 N · 已用」', ()
 test('390 错题筛选条拉满面板宽度，不再挤在左边', () => {
   assert.match(app, /@media\(max-width:400px\)\{[\s\S]*?body\.shell-wrong \.unit-filter\{[^}]*width:100%!important\}/);
 });
-test('窄屏提示条贴顶通栏，不压计时和题工具条', () => {
-  assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast#toast\{top:8px!important;left:8px!important;right:8px!important;width:auto!important;/);
+test('窄屏提示条改成底部 snackbar，不盖导航/计时/工具条', () => {
+  assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;/);
+  assert.match(app, /#toast#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;[\s\S]*?left:50%!important;right:auto!important;width:max-content!important;/);
 });
 
 test('答题页题号占位不留英文初始值（中文界面读屏会念到）', () => {
@@ -203,4 +204,9 @@ test('讲义单元标题中英不混排：中文界面「代数 · 单元 1」�
   const jy = readFileSync(resolve(ROOT, 'jiangyi-page.js'), 'utf8');
   assert.match(jy, /jyBoardTitle\.textContent = b\.cn \+ ' · 单元 ' \+ b\.unit/);
   assert.match(jy, /jyCrumb\.textContent = '讲义复习 › 单元 ' \+ b\.unit/);
+});
+
+test('320 交卷确认按钮竖排等宽，不再右对齐参差两行', () => {
+  assert.match(app, /@media\(max-width:360px\)\{[\s\S]*?#stage-submit \.exam-submit-actions\{flex-direction:column!important;align-items:stretch!important/);
+  assert.match(app, /#stage-submit \.exam-submit-actions \.btn\{width:100%!important/);
 });
