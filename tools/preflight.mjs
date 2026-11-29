@@ -43,7 +43,10 @@ for (const f of files) {
   if (!src.trim()) { problems.push(`${f}: 空文件（0 内容）`); continue; }
   const marker = src.split('\n').find((l) => /^(<<<<<<<|=======|>>>>>>>)/.test(l));
   if (marker) problems.push(`${f}: Git 冲突标记残留「${marker.slice(0, 12)}」`);
-  const tmp = join(tmpdir(), 'preflight-' + f.replace(/\//g, '_'));
+  /* 文件名带 pid：两个 preflight 并行（本机手动跑 + push hook，或两条并发会话同时推）
+     会写到同一个 preflight-<file>，先跑完的那个 unlink 掉它的临时文件，另一个的
+     node --check 就报 Cannot find module，把好好的推送挡下来。 */
+  const tmp = join(tmpdir(), 'preflight-' + process.pid + '-' + f.replace(/[\/\\]/g, '_'));
   try {
     writeFileSync(tmp, src);
     execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' });
