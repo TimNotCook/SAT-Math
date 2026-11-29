@@ -41,13 +41,13 @@ No user sessions are running outdated binaries.
 No VM guests are running outdated hypervisor (qemu) binaries on this host.
 Applied patch to 'image-import.js' cleanly.
 语言包已是裁剪版（1337561 字节），跳过
-asset version: d853f10bfd03
+asset version: 7d1cda4a0343
 updated files : ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html', 'sw.js']
-sw cache       : satmath-d853f10bfd03
-page versions : index.html=d853f10bfd03 | exam.html=d853f10bfd03 | drill.html=d853f10bfd03 | wrong.html=d853f10bfd03 | jiangyi.html=d853f10bfd03 | history.html=d853f10bfd03
-PASS 五页资源版本一致：d853f10bfd03
-✔ 语言包是裁剪版（<2MB），且体积与代码里登记的字节数一致 (2.173539ms)
-✔ 引擎总字节数与各文件登记值自洽 (0.542742ms)
+sw cache       : satmath-7d1cda4a0343
+page versions : index.html=7d1cda4a0343 | exam.html=7d1cda4a0343 | drill.html=7d1cda4a0343 | wrong.html=7d1cda4a0343 | jiangyi.html=7d1cda4a0343 | history.html=7d1cda4a0343
+PASS 五页资源版本一致：7d1cda4a0343
+✔ 语言包是裁剪版（<2MB），且体积与代码里登记的字节数一致 (6.162535ms)
+✔ 引擎总字节数与各文件登记值自洽 (0.527067ms)
 ℹ tests 2
 ℹ suites 0
 ℹ pass 2
@@ -55,4 +55,4 @@ PASS 五页资源版本一致：d853f10bfd03
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 67.805421
+ℹ duration_ms 78.586535

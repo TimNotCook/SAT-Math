@@ -1937,6 +1937,18 @@
     // 切块是异步的，必须等 pages 填好再排队识别（否则循环跑在空数组上，全部记成"识别失败"）
     var chain = prep.then(function () {
     progress(0, pages.length);
+    /* 整页有 3 块以上时才谈得上"排队"：第二块要等第一块认完，白白空着一个内核。
+       第二个内核（OCR_W2）第一次建要下 2.9MB + 编译约 2 秒，所以不能一上来就建
+       （单题贴图会被这 2 秒拖死）。策略：
+       - 这一页 ≥3 块 → 现在就在后台把第二内核建起来（主线程不卡，第一块照常认）；
+       - 下次再贴多块页时，OCR_W2 已就绪 → 奇偶块分两条 lane 并行认，匹配仍串行。 */
+    var wantLane2 = pages.length >= 3;
+    if (wantLane2 && !OCR_W2 && !OCR_W2_WARM) {
+      try { warmOcr2(function () {}).catch(function () {}); } catch (e) { console.warn('第二内核预热失败', e); }
+    }
+    if (wantLane2 && OCR_W2) {
+      pages.forEach(function (p, idx) { if (idx % 2 === 1) p._ocrPre = ocrBest(p.dataUrl, state.model, false); });
+    }
     var c2 = Promise.resolve();
     pages.forEach(function (p, idx) {
       c2 = c2.then(function () {
@@ -1947,7 +1959,9 @@
         status('正在识别第 ' + p.i + ' / ' + pages.length + ' 块…');
         // 多种预处理各认一遍，取"跟题库最对得上"的那一版，不迷信 OCR 自己的置信度
         var tOcr = Date.now();
-        return ocrBest(p.dataUrl, state.model, Date.now() - t0 > 8000).then(function (bestRes) {
+        var bestP = p._ocrPre || ocrBest(p.dataUrl, state.model, Date.now() - t0 > 8000);
+        p._ocrPre = null;
+        return bestP.then(function (bestRes) {
             var ocr = bestRes.ocr;
             if (bestRes.url) p.dataUrl = bestRes.url;
             p.ocr = ocr;
