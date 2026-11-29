@@ -289,3 +289,9 @@ test('320×568 错题空态主按钮完整落在首屏', () => {
   assert.ok(css.includes('body.shell-wrong .empty-panel{padding-top:32px!important}'));
   assert.ok(css.includes('body.shell-wrong .empty-panel .empty-art{width:90px!important'));
 });
+
+test('320×568 英文记录空态主按钮完整落在首屏', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  assert.ok(css.includes('html body.shell-history .hist-list>.hist-empty{padding:14px 20px!important}'));
+  assert.ok(css.includes('html body.shell-history .hist-list>.hist-empty .empty-art{width:82px!important'));
+});
