@@ -14,6 +14,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const app = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
 const examjs = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
 const scratch = readFileSync(resolve(ROOT, 'scratch-pad.js'), 'utf8');
+const drilljs = readFileSync(resolve(ROOT, 'drill.js'), 'utf8');
 const bluebook = readFileSync(resolve(ROOT, 'bluebook.css'), 'utf8');
 
 test('讲义四列收紧内边距/字号，长板块名不再省略', () => {
@@ -137,4 +138,11 @@ test('320 优先补强条目：题数用 em 包住，不拆成「1 / 道错题�
   const wrongjs = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
   assert.match(wrongjs, /class="weak-topic".*<em>'\+w\.n\+TT\(' 道错题',' missed'\)/);
   assert.match(app, /\.weak-topic em\{font-style:normal;white-space:nowrap\}/);
+});
+
+test('首页分组标题在中文界面写「单元 N」，不写 Unit N', () => {
+  /* 之前中文界面标题是「Unit 1 · 代数核心」，一半英文一半中文。 */
+  assert.match(drilljs, /headCN \? '单元 ' : 'Unit '/);
+  assert.match(drilljs, /' · ' \+ \(A\.unit\(u\)\.cn/);
+  assert.ok(!/var head = 'Unit ' \+ u/.test(drilljs), '中文界面不能再硬拼 Unit');
 });
