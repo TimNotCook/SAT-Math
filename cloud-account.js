@@ -666,6 +666,9 @@
     var archive = null;
     try { archive = await A.getArchive(); }
     catch (e) {
+      /* 续期被服务端拒绝时 token() 会 emit(null)，onState 已经把界面退回
+         登录页；这里再把“读取档案失败”盖上去，用户会以为登录成功但档案坏了。 */
+      if (!user) return;
       setStatus('暂时无法读取你的学习档案，这台设备上的进度不受影响', 'warn');
       renderBody();
       return;
