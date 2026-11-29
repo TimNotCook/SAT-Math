@@ -256,3 +256,8 @@ test('账户错误条使用 balance，320 长错误不再只剩「改密码。�
   const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
   assert.ok(acct.includes('margin-bottom:12px;line-height:1.5;text-wrap:balance'));
 });
+
+test('模考记录空态说明使用 balance，320 不再只剩「这里。」三个字', () => {
+  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  assert.ok(css.includes('html body .hist-empty .he-d{text-wrap:balance}'));
+});
