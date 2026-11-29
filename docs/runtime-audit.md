@@ -1313,3 +1313,11 @@ startedAt: 1000, stage: "answer", finished: true, result: {score:1}   ← 阶段
 ## 第 227 条：390×568 模考「Finish Module 1?」按钮右对齐参差、卡片底边顶出视口（2026-11-29）
 
 模考第一模块交卷确认在 390×568 下，两个按钮需要 326px、卡内只有 318px，折成右对齐两行：上面 `Keep Reviewing` 窄、下面 `Proceed to Module 2` 宽，左边参差；卡片底边到 578px，最后 10px 被视口切掉。修复：把等宽竖排断点从 360 提到 400，375/390/400 全部两根满宽按钮；361–399 的矮屏再把卡片上边距与下内距各收一点（16px / 20px），实测 390 卡底 562px，留 6px，320 原布局不变。验证：本地 320/375/390/400 交卷确认，全量 895/0。
+
+## 第 228 条：320 模考报告把「easier」甩成孤词（2026-11-29）
+
+真实模考成绩页在 320×568 下，`Raw score 0 / 44 · Adaptive path: easier` 排成两行，第二行只剩 `easier`。修复：把原始分与自适应路径拆成 `.res-path-raw` / `.res-path-adaptive` 两块，中间 `·` 单独一个 `.res-path-sep`；≤360px 隐藏分隔点、路径另起一行，320 变成「Raw score 0 / 44」「Adaptive path: easier」两行，390 及以上仍是一行。全量 896/0。
+
+## 第 229 条：320 模考报告多答案格把「Correct answer / 2 or 6 or 9」挤成两行溢出药丸（2026-11-29）
+
+Q30 的正确答案是 `2 or 6 or 9`，在 320 结果页里药丸固定 30px 高，`Correct answer` 被拆成 `Correct / answer`，答案拆成 `2 or 6 or` / `9`，文字直接溢出胶囊，和上下卡片对不齐。修复：标签包成 `.rev-chip-label`；≤360px 允许药丸 `height:auto`、`min-height:30px`、`flex-shrink:0`，标签与答案 `white-space:nowrap`，整颗药丸换到下一行。实测 320/390 药丸 192×30，一行显示完整「Correct answer 2 or 6 or 9」；全量 897/0。
