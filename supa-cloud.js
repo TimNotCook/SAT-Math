@@ -15,10 +15,10 @@
  *      `consumeHashSession()` 在页面加载时取出参数，按 packSession 等价路径落
  *      localStorage，再清掉地址栏 hash。
  *
- * [BLOCKED-BY-EXTERNAL] 数字验证码版本：`verifyOtp(email, code)`（6 位码
- * `POST /auth/v1/verify { type: 'email', token, email }`）代码保留未删，但当前
- * 默认 SMTP 下邮件模板被硬门禁锁死、加不进 `{{ .Token }}`，UI 不接这条路径。
- * 等总监提供自定义 SMTP 凭据、模板挂上 `{{ .Token }}` 后，再把面板切回数字码版本。
+ * 数字验证码版本：`sendEmailCode(email)` 走站长发信中继拿码，`verifyOtp(email, code)`
+ * 照旧 `POST /auth/v1/verify { type: 'email', token, email }` 换会话。之所以绕中继：
+ * Supabase 免费版禁止改默认邮件模板（加不进 `{{ .Token }}`），邮件里只有链接；
+ * 中继用 Admin generateLink 取官方 email_otp（6 位），再自有 SMTP 直投收件域。
  *
  * 会话持久：packSession 结构沿用旧版，localStorage key `tdsat_auth_v1`；
  * 刷新页面、关标签页再开、跨标签页（storage 事件）都能恢复；过期用 refresh_token 续期。
@@ -638,33 +638,60 @@
     return !!(c && c.otpCode === true && available());
   }
 
-  // 发码：和发登录邮件同一个端点，区别只在邮件模板里有没有 {{ .Token }}。
-  // 模板配好后用户收到的正文就是 6 位数字；模板没配好时它只发链接，所以只有在
-  // codeReady() 为真时 UI 才允许调用。
+  /* 码从哪来：站长发信中继。Supabase 免费版默认邮件正文里拿不到 {{ .Token }}，
+     改模板又被套餐门禁挡着；所以 6 位码交给中继去生成并投递——中继用 service
+     key 调 Admin generateLink 拿到官方 email_otp，再用自有 SMTP 直投收件域。
+     用户手里那 6 位就是 GoTrue 的 OTP，verifyOtp 照旧走 /auth/v1/verify。 */
+  function relayBase() {
+    return raw('/rest/v1/rpc/otp_relay_url', {
+      method: 'POST',
+      headers: authHeaders(null),
+      body: '{}',
+      timeout: 12000
+    }).then(function (v) {
+      if (typeof v === 'string' && /^https:\/\//.test(v)) return v.replace(/\/+$/, '');
+      throw errOf(0, { msg: '验证码通道暂时不可用，请改用邮件登录链接。' });
+    });
+  }
+
+  /* 中继把技术错误（account:422 / gen:401 / smtp:...）也回成 err 字段，
+     这里翻成用户能看懂的话，不把内部细节漏到界面上。 */
+  function relayMsg(raw) {
+    var s = String(raw || '');
+    if (/请等|太多次|一小时后/.test(s)) return s;
+    return '验证码没发出去，请稍后重试。';
+  }
+
   async function sendEmailCode(email) {
     var id = idToEmail(email);
     if (id.phone) throw errOf(400, { msg: '手机号请用密码登录，验证码只发到邮箱。' });
     var mail = mailOf(id);
     if (!validEmail(mail)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再获取验证码。' });
     rejectInternalMail(id);
-    var body = { email: mail, create_user: true };
-    var otpPath = '/auth/v1/otp';
-    if (SITE_URL) {
-      var redirectTo = SITE_URL + '/';
-      body.redirect_to = redirectTo;
-      otpPath += '?redirect_to=' + encodeURIComponent(redirectTo);
-    }
-    await raw(otpPath, {
+    var base = await relayBase();
+    var r = await withTimeout(fetch(base + '/otp', {
       method: 'POST',
-      headers: authHeaders(null),
-      body: JSON.stringify(body),
-      timeout: 20000
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: mail })
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        var body = null;
+        try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = null; }
+        return { ok: res.ok, body: body };
+      });
+    }), 20000, '网络较慢：验证码没发出去，请重试。').catch(function (e) {
+      if (e && e.status) throw e;
+      throw errOf(0, { msg: '连不上发信通道，请检查网络后重试。' });
     });
+    if (!r.ok || !r.body || r.body.ok !== true) {
+      var m = r.body && (r.body.err || r.body.error);
+      throw errOf(r.ok ? 502 : 502, { msg: relayMsg(m) });
+    }
     return true;
   }
 
-  // [BLOCKED-BY-EXTERNAL] 6 位数字验证码换会话。当前默认 SMTP 模板加不进
-  // {{ .Token }}，此路径不接 UI；等自定义 SMTP + 模板改造完成后再启用。
+  // 6 位数字验证码换会话：码是中继投递的官方 email_otp，这里只负责兑换。
+  // 码错/过期后端回 otp_expired，errOf 会翻成 auth/invalid-code。
   async function verifyOtp(email, code) {
     var id = idToEmail(email);
     if (id.phone) throw errOf(400, { msg: '手机号请用密码登录，验证码只发到邮箱。' });

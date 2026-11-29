@@ -1,9 +1,8 @@
 'use strict';
-/* 邮箱验证码通道的「开关式」实现：
- * Supabase 免费版用自带邮件服务时禁止改模板（entitlement_required），正文里没有
- * {{ .Token }}，邮件只有链接。所以验证码入口必须被 cloud-config.js 的
- * supabase.otpCode 开关挡住：开关没开，面板一个字都不出现，避免假按钮。
- * 配好自定义 SMTP + 模板之后把开关改成 true，UI 与接口即可直接生效。
+/* 邮箱验证码通道：码不再依赖 Supabase 默认邮件模板（免费版禁止改模板，
+ * 正文里没有 {{ .Token }}），改由站长发信中继投递官方 email_otp。
+ * 「开关式」保留：cloud-config.js 的 supabase.otpCode 为真才露入口；
+ * 中继读不到时 sendEmailCode 会明确报错，不做点了收不到码的假按钮。
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,8 +14,9 @@ const CONFIG = fs.readFileSync(path.join(ROOT, 'cloud-config.js'), 'utf8');
 const SUPABASE = fs.readFileSync(path.join(ROOT, 'supa-cloud.js'), 'utf8');
 const ACCOUNT = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
 
-test('配置里验证码开关默认关闭', () => {
-  assert.match(CONFIG, /otpCode\s*:\s*false/, '默认必须是 false：模板没配好之前不能露入口');
+test('配置里验证码开关已打开，且靠中继发码兜底', () => {
+  assert.match(CONFIG, /otpCode\s*:\s*true/, '中继发码已就绪，入口要打开');
+  assert.match(CONFIG, /中继/, '配置要写明码由中继投递');
 });
 
 test('supa-cloud 暴露 codeReady / sendEmailCode，且 codeReady 依赖开关', () => {
@@ -27,11 +27,15 @@ test('supa-cloud 暴露 codeReady / sendEmailCode，且 codeReady 依赖开关',
   assert.match(SUPABASE, /codeReady\s*:\s*codeReady/, '要导出 codeReady');
 });
 
-test('发码走 /auth/v1/otp，且带 redirect_to 兼容 query string', () => {
+test('发码走站长发信中继，中继地址从 site_cfg 现读', () => {
   const fn = SUPABASE.slice(SUPABASE.indexOf('async function sendEmailCode'), SUPABASE.indexOf('async function verifyOtp'));
-  assert.match(fn, /\/auth\/v1\/otp/, '发码端点');
-  assert.match(fn, /redirect_to/, '回跳地址');
-  assert.match(fn, /create_user: true/, '首次输入邮箱要自动建档');
+  const base = SUPABASE.slice(SUPABASE.indexOf('function relayBase'), SUPABASE.indexOf('function relayMsg'));
+  assert.match(base, /\/rest\/v1\/rpc\/otp_relay_url/, '中继地址必须从 site_cfg 读，不写死');
+  assert.ok(base.indexOf('https:') >= 0, '只认 https 的中继地址');
+  assert.match(fn, /relayBase\(\)/, '发码前先取中继地址');
+  assert.match(fn, /base\s*\+\s*'\/otp'/, '发码端点在中继上');
+  assert.match(fn, /body\.ok\s*!==\s*true/, '中继回 ok 才算发出去');
+  assert.doesNotMatch(fn, /\/auth\/v1\/otp/, '不许再走默认邮件通道（正文里没有码）');
 });
 
 test('验证码校验只认 6 位数字', () => {

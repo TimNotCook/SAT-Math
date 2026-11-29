@@ -495,6 +495,10 @@
     '请先登录。': 'Please sign in first.',
     '请先登录': 'Please sign in first.',
     '请输入邮件里的 6 位数字验证码。': 'Enter the 6-digit code from the email.',
+    '验证码通道暂时不可用，请改用邮件登录链接。': 'Email codes are unavailable right now. Use the email sign-in link instead.',
+    '验证码没发出去，请稍后重试。': 'The code did not go out. Try again in a moment.',
+    '网络较慢：验证码没发出去，请重试。': 'The connection is slow, so the code did not go out. Try again.',
+    '连不上发信通道，请检查网络后重试。': 'Cannot reach the mail service. Check your connection and try again.',
     '验证码通道尚未启用，请用密码或邮件链接登录。':
       'The email-code option is not enabled yet. Use password or email-link sign-in.',
     '手机号请用密码登录，验证码只发到邮箱。':

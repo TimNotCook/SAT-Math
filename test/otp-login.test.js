@@ -264,3 +264,35 @@ describe('会话本地恢复', () => {
     assert.equal(got.email, 'seed@example.com');
   });
 });
+
+describe('sendEmailCode：码从中继来，不靠默认邮件模板', () => {
+  test('先读 otp_relay_url，再 POST 中继 /otp，成功返回 true', async () => {
+    const calls = [];
+    const { SB } = loadModule(async (url, opts) => {
+      calls.push({ url, method: opts.method, body: opts.body });
+      if (url.includes('/rest/v1/rpc/otp_relay_url')) return makeRes(200, 'https://relay.example.com/');
+      return makeRes(200, { ok: true, via: 'mx/starttls' });
+    });
+    const r = await SB.sendEmailCode('Newbie@Example.com');
+    assert.equal(r, true);
+    assert.ok(calls[0].url.includes('/rest/v1/rpc/otp_relay_url'), '先取中继地址');
+    assert.equal(calls[1].url, 'https://relay.example.com/otp', '地址末尾斜杠要削掉');
+    assert.equal(JSON.parse(calls[1].body).email, 'newbie@example.com');
+  });
+
+  test('中继说发不出去 → 抛可读错误，不改写成成功', async () => {
+    const { SB } = loadModule(async (url) => {
+      if (url.includes('/rpc/')) return makeRes(200, 'https://relay.example.com');
+      return makeRes(502, { ok: false, err: 'smtp:mx timeout' });
+    });
+    await assert.rejects(() => SB.sendEmailCode('newbie@example.com'), e => /验证码没发出去/.test(e.message) && e.status === 502);
+  });
+
+  test('中继地址读不到 → 明确让用户改用邮件登录链接', async () => {
+    const { SB } = loadModule(async (url) => {
+      if (url.includes('/rpc/')) return makeRes(200, null);
+      return makeRes(200, { ok: true });
+    });
+    await assert.rejects(() => SB.sendEmailCode('newbie@example.com'), e => /改用邮件登录链接/.test(e.message));
+  });
+});
