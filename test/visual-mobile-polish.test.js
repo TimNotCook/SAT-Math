@@ -17,6 +17,7 @@ const scratch = readFileSync(resolve(ROOT, 'scratch-pad.js'), 'utf8');
 const drilljs = readFileSync(resolve(ROOT, 'drill.js'), 'utf8');
 const bluebook = readFileSync(resolve(ROOT, 'bluebook.css'), 'utf8');
 const histjs = readFileSync(resolve(ROOT, 'history-page.js'), 'utf8');
+const accjs = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
 const wrongjs = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
 
 test('讲义四列收紧内边距/字号，长板块名不再省略', () => {
@@ -161,6 +162,12 @@ test('390 错题筛选条拉满面板宽度，不再挤在左边', () => {
 });
 test('窄屏提示条贴顶通栏，不压计时和题工具条', () => {
   assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast#toast\{top:8px!important;left:8px!important;right:8px!important;width:auto!important;/);
+});
+
+test('设置面板两个开关都声明 role=switch 与 aria-checked', () => {
+  /* 开关是 <button>，只有 data-on 时读屏软件念不出「开/关」。 */
+  assert.ok(accjs.split("setAttribute('role', 'switch')").length >= 3, '开关没有 role=switch');
+  assert.ok(accjs.split("setAttribute('aria-checked',").length >= 3, '开关没有 aria-checked');
 });
 
 test('错题页单元标签走中英分流，中文界面不再出现 UNIT 1', () => {
