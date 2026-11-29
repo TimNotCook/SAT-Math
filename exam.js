@@ -604,7 +604,7 @@
     var narrowTop = !!(window.matchMedia && window.matchMedia('(max-width:520px)').matches);
     $('tbSection').textContent = MODE === 'mock'
       ? (narrowTop ? 'Sec 2 · M' + S.module + ': Math' : 'Section 2, Module ' + S.module + ': Math')
-      : (EN_LANG() ? 'Unit ' + QUIZ_UNIT : '第 ' + QUIZ_UNIT + ' 单元');
+      : (EN_LANG() ? 'Unit ' + QUIZ_UNIT : '单元 ' + QUIZ_UNIT);
   }
   function setStage(name) {
     S.stage = name;
@@ -732,7 +732,7 @@
           '<span class="quiz-fact"><b>' + fmt(S.durationSec * 1000) + '</b>限时</span>';
       }
       const kicker = $('introKicker');
-      if (kicker) { kicker.hidden = false; kicker.textContent = '第 ' + QUIZ_UNIT + ' 单元'; }
+      if (kicker) { kicker.hidden = false; kicker.textContent = '单元 ' + QUIZ_UNIT; }
       if (quizTitle) quizTitle.hidden = true;
       const uu = UNITS.find(u => u.id === QUIZ_UNIT) || { cn: '' };
       if (kicker && kicker.parentNode) {
@@ -879,7 +879,7 @@
     /* progress-rail: 顶栏底部 2px 进度线（样式在 glass.css 的 question-theme 块） */
     (function(){const bar=document.querySelector('.drill-questionbar-inner');if(bar&&total>0)bar.style.setProperty('--q-progress',(pos/total*100).toFixed(2)+'%');})();
     $('footerSection').textContent = MODE === 'mock' ? 'Section 2, Module ' + S.module + ' of 2'
-      : (EN_LANG() ? modeName(MODE) + ' · Unit ' + QUIZ_UNIT : modeName(MODE) + ' · 第 ' + QUIZ_UNIT + ' 单元');
+      : (EN_LANG() ? modeName(MODE) + ' · Unit ' + QUIZ_UNIT : modeName(MODE) + ' · 单元 ' + QUIZ_UNIT);
     $('questionPosition').textContent = EN_LANG() ? ('Question ' + pos + ' of ' + total) : ('第 ' + pos + ' / ' + total + ' 题');
 
     const locked = isLocked(inst.uid), area = $('answerArea');
@@ -1189,7 +1189,7 @@
       ? 'Math · Module 1 of 2'
       : (MODE === 'mock' ? 'Math · Module 2 of 2' : (EN_LANG()
         ? 'Unit Quiz · Unit ' + QUIZ_UNIT + ' · ' + (hi - lo + 1) + ' questions'
-        : '单元抽查 · 第 ' + QUIZ_UNIT + ' 单元 · ' + (hi - lo + 1) + ' 题'));
+        : '单元抽查 · 单元 ' + QUIZ_UNIT + ' · ' + (hi - lo + 1) + ' 题'));
     $('btnSubConfirm').textContent = m1
       ? (OFFICIAL ? 'Proceed to Module 2' : '进入 Module 2')
       : (OFFICIAL ? 'Submit' : '确认交卷并锁定答案');
