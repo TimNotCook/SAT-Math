@@ -194,7 +194,34 @@ const quizRes = await ev(`(function(){
 check('抽查交卷后成绩页出现且分数非空', quizRes?.scoreShown === true && quizRes?.score !== '', JSON.stringify(quizRes));
 check('抽查成绩页 390 宽无横向溢出', (quizRes?.ovf ?? 1) <= 1, `ovf=${quizRes?.ovf}`);
 
-/* ---------- 8. 异常 ---------- */
+/* ---------- 8. 英文界面（防止改文案时只改中文分支） ---------- */
+await goto(`${BASE}/drill.html`);
+await ev(`localStorage.setItem('tdsat_lang','en')`);
+await goto(`${BASE}/drill.html?result=1&sec=1.1`);
+const enEmpty = await ev(`(function(){
+  var t=(document.body.innerText||'').replace(/\\s+/g,' ');
+  return {lang:document.documentElement.getAttribute('data-lang'),
+    enHint:t.indexOf('No record of this practice on this device')>=0,
+    zhLeak:t.indexOf('没有这次练习的记录')>=0};
+})()`);
+check('英文界面下无记录成绩页出英文说明、无中文残留',
+  enEmpty?.lang === 'en' && enEmpty?.enHint === true && enEmpty?.zhLeak === false, JSON.stringify(enEmpty));
+
+await goto(`${BASE}/exam.html?mode=quiz&unit=2`);
+const enQuiz = await ev(`(function(){
+  var c=document.getElementById('contextTitle'), b=document.getElementById('btnStart');
+  return {ctx:(c&&c.textContent||'').trim(), btn:(b&&b.textContent||'').trim()};
+})()`);
+/* 上面刚交过一次抽查，按钮会变成「View score report」——两种都算对，
+   真正要锁的是英文标题不能退回中文「单元抽查」。 */
+check('英文界面下抽查入口是 Unit quiz（按钮非中文）',
+  enQuiz?.ctx === 'Unit quiz' && /Start quiz|View score/i.test(enQuiz?.btn || '') && !/单元|成绩报告/.test(enQuiz?.btn || ''),
+  JSON.stringify(enQuiz));
+
+/* 复位语言，别把英文偏好留给下一个跑这套脚本的人 */
+await ev(`localStorage.setItem('tdsat_lang','zh')`);
+
+/* ---------- 9. 异常 ---------- */
 check('全程无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 
 const passed = results.filter((r) => r.ok).length;
