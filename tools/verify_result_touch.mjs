@@ -12,10 +12,20 @@ import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHROME, HEADLESS_ARGS, tempProfile } from './lib/chrome.mjs';
+import { startStaticServer } from './lib/serve.mjs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+/* 硬超时：自起服务或某个 await 卡住时不要把整条流水线挂死，120 秒打诊断后退出。unref 不影响正常结束。 */
+setTimeout(function () { console.error('[timeout] 验收超过 120s 未结束，疑似服务或 CDP 卡住'); process.exit(2); }, 120000).unref();
 
 const args = process.argv.slice(2);
 const flag = n => { const i = args.indexOf(n); return i < 0 ? null : args[i + 1]; };
-const BASE = flag('--base') || process.env.BASE || 'http://127.0.0.1:8080';
+/* 不再默认连本机 8080：同一台机器并行跑别的 worktree 时会串到别人的仓库，
+   症状是「没落到成绩页（前提失败）」「元素找不到」这类假红。没给 --base 就自己起一个并自证 marker。 */
+let BASE = flag('--base') || process.env.BASE || '';
+let localServer = null;
+if (!BASE) { localServer = await startStaticServer(ROOT, { mark: '.verify_result_touch-marker' }); BASE = localServer.base; }
 const OUT = flag('--out') || 'docs/ui-shots';
 const SK = 'tdsat_exam_suite_session_v1';
 
@@ -167,3 +177,6 @@ await withPage(port, async ctx => {
 console.log('');
 if (failures.length) { console.log(`❌ 不合格 ${failures.length} 项：`); failures.forEach((f, i) => console.log(`   ${i + 1}. ${f}`)); process.exit(1); }
 console.log('✅ 成绩页 CTA 触屏 ≥44、点击不被浮层挡；桌面保持原高度（无 hover 能力的平台仅跳过桌面高度断言，已在输出中标注）');
+
+/* 自起服务是活动的句柄：成功分支如果不关掉，Node 会一直挂着不退（看起来像「卡死」）。 */
+if (localServer) { try { localServer.stop(); } catch (e) {} }
