@@ -1861,6 +1861,16 @@ html body #toast#toast{width:max-content;max-width:min(560px,calc(100vw - 32px))
   html body.exam-page #stage-result .kp-row>.pct{grid-area:pct!important;white-space:nowrap!important}
 }
 
+/* 390 卡内 284px：名字虽已占整行，但 `Wrong 15/15` 仍比 64px 列宽多 12px，
+   右侧被裁成 `Wrong 15/1`。700 以下统一改成 flex：名字整行、进度条可缩、
+   计数按内容宽度靠右，行内不再有固定列宽挤压。 */
+@media (max-width:700px){
+  html body.exam-page #stage-result .kp-row{display:flex!important;flex-wrap:wrap!important;gap:6px 10px!important}
+  html body.exam-page #stage-result .kp-row>.nm{flex:0 0 100%!important;width:100%!important}
+  html body.exam-page #stage-result .kp-row>.bar{flex:1 1 60px!important;width:auto!important;min-width:0!important}
+  html body.exam-page #stage-result .kp-row>.pct{flex:0 0 auto!important;width:auto!important;min-width:0!important}
+}
+
 /* 成绩页两个主按钮实测 40px 高，触屏上偏矮（HIG 44）。只在触屏抬，鼠标不变。 */
 @media (hover:none),(pointer:coarse){
   html body.exam-page #stage-result .exam-button-row .btn{min-height:44px!important}
@@ -2174,10 +2184,4 @@ html body .hist-empty .he-t{text-wrap:balance}
      窄屏允许药丸按内容增高，标签和答案各自不拆行，整颗换到下一行。 */
   html body .rev-chip{height:auto!important;min-height:30px!important;flex-shrink:0!important}
   html body .rev-chip-label,html body .rev-chip i{white-space:nowrap}
-  /* 320 单元薄弱行仍按两列网格排：名字只拿到 138px、进度条和 Wrong 计数叠在
-     同一行并互相压住。窄屏改成「名字整行 + 进度条/计数第二行」的 flex。 */
-  html body.exam-page #stage-result .kp-row{display:flex!important;flex-wrap:wrap!important;gap:6px 10px!important}
-  html body.exam-page #stage-result .kp-row>.nm{flex:0 0 100%!important;width:100%!important}
-  html body.exam-page #stage-result .kp-row>.bar{flex:1 1 60px!important;width:auto!important;min-width:0!important}
-  html body.exam-page #stage-result .kp-row>.pct{flex:0 0 auto!important;width:auto!important;min-width:0!important}
 }
