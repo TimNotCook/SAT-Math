@@ -117,7 +117,7 @@ const probe = `(function(){
     kpN: kp.length, kpBad: kpBad.slice(0,4)
   };})()`;
 
-for (const [w, h] of [[320, 568], [360, 640], [390, 760], [414, 896]]) {
+for (const [w, h] of [[320, 568], [360, 640], [390, 760], [414, 896], [1024, 768], [1280, 800]]) {
   await vp(w, h);
   await sleep(900);
   const r = await ev(probe);
