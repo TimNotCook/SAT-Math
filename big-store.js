@@ -1,0 +1,393 @@
+/* TD SAT Math · BigStore（IndexedDB 大仓库 + localStorage 透明门面）
+ *
+ * 为什么要有它：localStorage 同源只有约 5MB，草稿 JPEG、笔迹、模考历史、
+ * 同步基线一多就写不进去。IndexedDB 按磁盘配额算，通常是几百 MB 到几 GB，
+ * 足够把这些大块数据搬走。
+ *
+ * 做法：页面加载时先把 IndexedDB 里的键读进内存，然后把 window.localStorage
+ * 换成一个同接口的门面。业务代码继续 localStorage.getItem/setItem，完全不用
+ * 改成异步；大键走内存 + IndexedDB，小键（语言、主题等）仍留在原生
+ * localStorage，保证主题/i18n 一进页面就能读到。
+ *
+ * 应用脚本不能在数据读完之前跑，所以本文件同时负责「等仓库就绪后再按原顺序
+ * 注入被 data-td-app 标记的脚本」。这样不需要把每个业务模块改成 Promise。
+ */
+(function (global) {
+  'use strict';
+
+  var DB_NAME = 'tdsat_big_v1';
+  var STORE = 'kv';
+  var META_KEY = '__meta__';
+  var VERSION = 1;
+  var real = null;
+  try { real = global.localStorage; } catch (e) { real = null; }
+
+  /* 只接管真正会撑爆 5MB 的键；语言/主题/设置等小键仍走原生 localStorage，
+     页面一打开就能读到，不闪。 */
+  var BIG_EXACT = {
+    'tdsat_exam_suite_results_v1': 1,
+    'tdsat_exam_suite_abandoned_v1': 1,
+    'tdsat_exam_suite_session_v1': 1,
+    'tdprofile_base_v1': 1,
+    'tdsat_imported_wrong_v1': 1,
+    'tdsat_draft_outbox_v1': 1,
+    'tdsat_draft_cloud_idx_v1': 1,
+    'tdsat_draft_del_v1': 1
+  };
+  var BIG_PREFIX = [
+    'tdsat_scratch_',
+    'tdsat_draft_v1_',
+    'tdsat_draft_vec_v1_',
+    'tdsat_draft_ai_v1_'
+  ];
+  function isBig(k) {
+    if (!k) return false;
+    if (BIG_EXACT[k]) return true;
+    for (var i = 0; i < BIG_PREFIX.length; i++) {
+      if (k.indexOf(BIG_PREFIX[i]) === 0) return true;
+    }
+    return false;
+  }
+
+  var mem = Object.create(null);       // 大键的内存副本（页面只读这里）
+  var readyResolve;
+  var ready = new Promise(function (res) { readyResolve = res; });
+  function finish(v) { bootDone = true; readyResolve(v); }
+  var db = null;
+  var enabled = false;
+  var bootDone = false;
+  var queues = Object.create(null);    // 每个键一条写队列，避免后写先落
+  var pending = Object.create(null);   // 仓库就绪前的写，等 open 完再补
+  var channel = null;
+
+  function tx(mode, fn) {
+    return new Promise(function (resolve, reject) {
+      if (!db) { reject(new Error('IndexedDB 未打开')); return; }
+      var t;
+      try { t = db.transaction(STORE, mode); } catch (e) { reject(e); return; }
+      var store = t.objectStore(STORE);
+      var out;
+      try { out = fn(store); } catch (e) { reject(e); return; }
+      t.oncomplete = function () { resolve(out); };
+      t.onerror = function () { reject(t.error || new Error('IndexedDB 事务失败')); };
+      t.onabort = function () { reject(t.error || new Error('IndexedDB 事务中止')); };
+    });
+  }
+  function putOne(k, v) {
+    return tx('readwrite', function (s) { s.put({ k: k, v: v == null ? null : String(v) }); });
+  }
+  function deleteOne(k) {
+    return tx('readwrite', function (s) { s.delete(k); });
+  }
+  function enqueue(k, v) {
+    if (!enabled) {
+      pending[k] = v;
+      if (bootDone) {
+        /* IDB 打不开（无痕/被禁用）就退回原生 localStorage；能写多少算多少。 */
+        try {
+          if (v == null) real.removeItem(k); else real.setItem(k, v);
+          delete pending[k];
+        } catch (e) { }
+      }
+      return Promise.resolve();
+    }
+    var prev = queues[k] || Promise.resolve();
+    queues[k] = prev.then(function () {
+      return v == null ? deleteOne(k) : putOne(k, v);
+    }).catch(function (e) {
+      /* 写失败不抛给页面：内存里这份还在，下一次写会覆盖重试。 */
+      try { console.warn('BigStore 写入失败', k, e); } catch (e2) { }
+    });
+    return queues[k];
+  }
+
+  function readAll() {
+    return tx('readonly', function (s) {
+      return new Promise(function (resolve, reject) {
+        var req = s.openCursor(), rows = [];
+        req.onsuccess = function () {
+          var c = req.result;
+          if (!c) { resolve(rows); return; }
+          rows.push({ k: c.key, v: c.value && c.value.v });
+          c.continue();
+        };
+        req.onerror = function () { reject(req.error); };
+      });
+    });
+  }
+  function writeMany(rows) {
+    if (!rows.length) return Promise.resolve();
+    return tx('readwrite', function (s) {
+      rows.forEach(function (r) { s.put({ k: r.k, v: r.v == null ? null : String(r.v) }); });
+    });
+  }
+
+  /* 旧数据迁移：第一次启用时把原生 localStorage 里的大键搬进 IndexedDB，
+     事务成功后才删本地副本；失败就继续用 localStorage，不丢数据。 */
+  function migrate() {
+    var rows = [], keys = [];
+    try {
+      for (var i = 0; i < real.length; i++) {
+        var k = real.key(i);
+        if (!k || !isBig(k)) continue;
+        var v = real.getItem(k);
+        if (v == null) continue;
+        rows.push({ k: k, v: v });
+        keys.push(k);
+      }
+    } catch (e) { }
+    return writeMany(rows.concat([{ k: META_KEY, v: '1' }])).then(function () {
+      for (var j = 0; j < keys.length; j++) { try { real.removeItem(keys[j]); } catch (e2) { } }
+    });
+  }
+
+  function open() {
+    return new Promise(function (resolve) {
+      if (!global.indexedDB) { resolve(false); return; }
+      var req;
+      try { req = global.indexedDB.open(DB_NAME, VERSION); } catch (e) { resolve(false); return; }
+      req.onupgradeneeded = function () {
+        var d = req.result;
+        if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'k' });
+      };
+      req.onsuccess = function () { db = req.result; resolve(true); };
+      req.onerror = function () { resolve(false); };
+      req.onblocked = function () { resolve(false); };
+      setTimeout(function () { if (!db) resolve(false); }, 2500);
+    });
+  }
+
+  /* 把同一份数据在不同地方的两份副本合起来，优先保留信息更多的那份。
+     迁移时只可能遇到「本地旧副本 + IDB 已有副本」，成绩按 date 合并，
+     其它大键取更长的字符串（草稿/笔迹越全越长）。 */
+  function mergeValue(k, a, b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    if (a === b) return a;
+    if (k === 'tdsat_exam_suite_results_v1') {
+      try {
+        var aa = JSON.parse(a), bb = JSON.parse(b);
+        if (Array.isArray(aa) && Array.isArray(bb)) {
+          var seen = {}, out = [];
+          aa.concat(bb).forEach(function (x) {
+            var sig = (x && (x.date || x.ts)) ? 'd:' + (x.date || x.ts) : 'j:' + JSON.stringify(x);
+            if (seen[sig]) return;
+            seen[sig] = 1; out.push(x);
+          });
+          out.sort(function (x, y) { return (Number(x && x.date) || 0) - (Number(y && y.date) || 0); });
+          if (out.length > 40) out = out.slice(out.length - 40);
+          return JSON.stringify(out);
+        }
+      } catch (e) { }
+    }
+    return String(b).length >= String(a).length ? b : a;
+  }
+
+  function boot() {
+    return open().then(function (ok) {
+      if (!ok) { enabled = false; finish(false); return false; }
+      return readAll().then(function (rows) {
+        var map = Object.create(null), hasMeta = false;
+        rows.forEach(function (r) {
+          if (r.k === META_KEY) { hasMeta = true; return; }
+          map[r.k] = r.v;
+        });
+        var adds = [];
+        if (!hasMeta) {
+          try {
+            for (var i = 0; i < real.length; i++) {
+              var k = real.key(i);
+              if (!k || !isBig(k)) continue;
+              var v = real.getItem(k);
+              if (v == null) continue;
+              map[k] = map[k] == null ? v : mergeValue(k, map[k], v);
+              adds.push({ k: k, v: map[k] });
+            }
+          } catch (e) { }
+        }
+        return writeMany(adds.concat([{ k: META_KEY, v: '1' }])).then(function () {
+          enabled = true;
+          Object.keys(pending).forEach(function (k) { map[k] = pending[k]; });
+          pending = Object.create(null);
+          /* 成功落进 IDB 后删掉原生副本；没迁移的键保持原样。 */
+          try {
+            var del = [];
+            for (var j = 0; j < real.length; j++) {
+              var kk = real.key(j);
+              if (kk && isBig(kk)) del.push(kk);
+            }
+            del.forEach(function (x) { try { real.removeItem(x); } catch (e3) { } });
+          } catch (e4) { }
+          mem = map;
+          finish(true);
+          /* 请求持久化：浏览器在磁盘紧张时不会优先清掉学习记录和草稿。 */
+          try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { }); } catch (e5) { }
+          return true;
+        });
+      });
+    }).catch(function (e) {
+      try { console.warn('BigStore 启动失败，回退 localStorage', e); } catch (e2) { }
+      enabled = false;
+      finish(false);
+      return false;
+    });
+  }
+
+  /* ---------- localStorage 门面 ---------- */
+  function keys() {
+    var out = [], seen = Object.create(null), i, k;
+    if (real) {
+      try {
+        for (i = 0; i < real.length; i++) {
+          k = real.key(i);
+          if (k && !isBig(k)) { out.push(k); seen[k] = 1; }
+        }
+      } catch (e) { }
+    }
+    for (k in mem) {
+      if (Object.prototype.hasOwnProperty.call(mem, k) && !seen[k]) out.push(k);
+    }
+    return out;
+  }
+  var shim = {
+    getItem: function (k) {
+      k = String(k);
+      if (isBig(k) && Object.prototype.hasOwnProperty.call(mem, k)) return mem[k];
+      try { return real ? real.getItem(k) : null; } catch (e) { return null; }
+    },
+    setItem: function (k, v) {
+      k = String(k); v = String(v);
+      if (!isBig(k)) {
+        try { if (real) real.setItem(k, v); } catch (e) { throw e; }
+        return;
+      }
+      mem[k] = v;
+      if (channel) try { channel.postMessage({ k: k, v: v }); } catch (e) { }
+      enqueue(k, v);
+    },
+    removeItem: function (k) {
+      k = String(k);
+      if (!isBig(k)) { try { if (real) real.removeItem(k); } catch (e) { } return; }
+      delete mem[k];
+      if (channel) try { channel.postMessage({ k: k, v: null }); } catch (e) { }
+      enqueue(k, null);
+    },
+    clear: function () {
+      mem = Object.create(null);
+      try { if (real) real.clear(); } catch (e) { }
+      Object.keys(pending).forEach(function (k) { delete pending[k]; });
+      if (db) tx('readwrite', function (s) { s.clear(); }).catch(function () { });
+    },
+    key: function (i) { var ks = keys(); return i >= 0 && i < ks.length ? ks[i] : null; }
+  };
+  Object.defineProperty(shim, 'length', { get: function () { return keys().length; } });
+
+  function installShim() {
+    try {
+      Object.defineProperty(global, 'localStorage', { configurable: true, get: function () { return shim; } });
+    } catch (e) {
+      /* 个别浏览器不给改 window 属性：退回给原生 Storage 的方法打补丁。 */
+      try {
+        real.getItem = shim.getItem; real.setItem = shim.setItem;
+        real.removeItem = shim.removeItem; real.clear = shim.clear;
+        real.key = shim.key;
+      } catch (e2) { }
+    }
+  }
+
+  /* ---------- 等仓库就绪，再按原顺序加载业务脚本 ---------- */
+  function patchEventTarget(target) {
+    if (!target || !target.addEventListener) return;
+    var orig = target.addEventListener;
+    target.addEventListener = function (type, fn, opts) {
+      /* 数据装载可能晚于 DOMContentLoaded/load；业务脚本这时才注入，
+         它注册的这两个启动回调必须补跑一次，否则页面永远停在骨架。 */
+      if ((type === 'DOMContentLoaded' || type === 'load') &&
+          document.readyState !== 'loading' && typeof fn === 'function') {
+        setTimeout(function () {
+          try { fn.call(target, new Event(type)); } catch (e) { setTimeout(function () { throw e; }, 0); }
+        }, 0);
+        return;
+      }
+      return orig.call(target, type, fn, opts);
+    };
+  }
+
+  function injectApps() {
+    var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]'));
+    var i = 0;
+    patchEventTarget(document);
+    patchEventTarget(global);
+    function next() {
+      if (i >= tags.length) {
+        try { global.dispatchEvent(new Event('td:apps-ready')); } catch (e) { }
+        return;
+      }
+      var tag = tags[i++], s = document.createElement('script');
+      s.src = tag.getAttribute('src');
+      s.async = false;
+      if (tag.getAttribute('crossorigin')) s.crossOrigin = tag.getAttribute('crossorigin');
+      if (tag.getAttribute('integrity')) s.integrity = tag.getAttribute('integrity');
+      s.onload = next;
+      s.onerror = function () {
+        try { console.error('业务脚本加载失败：' + s.src); } catch (e) { }
+        next();
+      };
+      (document.head || document.documentElement).appendChild(s);
+    }
+    next();
+  }
+
+  function start() {
+    installShim();
+    try {
+      if (global.BroadcastChannel) {
+        channel = new BroadcastChannel('tdsat-bigstore');
+        channel.onmessage = function (ev) {
+          var d = ev && ev.data; if (!d || !d.k || !isBig(d.k)) return;
+          if (d.v == null) delete mem[d.k]; else mem[d.k] = String(d.v);
+          try {
+            global.dispatchEvent(new StorageEvent('storage', {
+              key: d.k, newValue: d.v == null ? null : String(d.v), storageArea: shim
+            }));
+          } catch (e) { }
+        };
+      }
+    } catch (e) { channel = null; }
+    ready.then(function () {
+      var go = function () { injectApps(); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+      else go();
+    });
+  }
+
+  global.TD_BIG = {
+    ready: ready,
+    isBig: isBig,
+    enabled: function () { return enabled; },
+    getItem: shim.getItem,
+    setItem: shim.setItem,
+    removeItem: shim.removeItem,
+    flush: function () {
+      return Promise.all(Object.keys(queues).map(function (k) { return queues[k]; }));
+    },
+    realUsage: function () {
+      var total = 0;
+      try {
+        for (var i = 0; i < real.length; i++) {
+          var k = real.key(i); if (!k || isBig(k)) continue;
+          total += k.length + (real.getItem(k) || '').length;
+        }
+      } catch (e) { return -1; }
+      return total;
+    },
+    stats: function () {
+      var big = 0, n = 0;
+      Object.keys(mem).forEach(function (k) { big += k.length + String(mem[k] == null ? '' : mem[k]).length; n++; });
+      return { enabled: enabled, keys: n, bigChars: big, realChars: global.TD_BIG.realUsage() };
+    }
+  };
+
+  boot();
+  start();
+})(window);
