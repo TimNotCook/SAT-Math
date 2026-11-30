@@ -2477,6 +2477,57 @@
       }
     };
     rRec.appendChild(recBtn); b.appendChild(rRec);
+
+    /* 云端备份：答案包单列一条云通道（WorkBuddy Storage），本机那 ~5MB 不再
+       决定答案能存多少；每天另留一份快照，保留最近 12 天。与 Supabase 的账号
+       进度互不依赖——一边被覆盖，另一边还在。 */
+    var cs = null;
+    try { cs = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.status) ? TD_ANSWER_CLOUD.status() : null; } catch (e) { cs = null; }
+    var en = langEn();
+    var cDesc = en
+      ? 'Answers are packed to the cloud after every question — options only, no scratch images, tens of KB. One snapshot per day is kept for 12 days; restore on any device or after clearing browser data.'
+      : '每次答题后自动把答案打包存到云端（只存选项，不含草稿图，几十 KB）；每天另留一份快照，保留最近 12 天。换设备或清掉浏览器数据也能从这里找回。';
+    if (cs && cs.at) {
+      var ct = new Date(cs.at);
+      var pad2 = function (n) { return n < 10 ? '0' + n : '' + n; };
+      var when = pad2(ct.getMonth() + 1) + '-' + pad2(ct.getDate()) + ' ' + pad2(ct.getHours()) + ':' + pad2(ct.getMinutes());
+      if (en) {
+        cDesc = 'Last backup: ' + when + ' · ' + (cs.ok ? Math.max(1, Math.round(cs.bytes / 1024)) + ' KB' : 'failed: ' + (cs.err || 'unknown')) + ' · one snapshot per day, kept 12 days.';
+      } else {
+        cDesc = '上次备份：' + when + ' · ' + (cs.ok ? Math.max(1, Math.round(cs.bytes / 1024)) + ' KB' : '失败：' + (cs.err || '未知原因')) + ' · 每天一份，保留 12 天。';
+      }
+    } else if (cs && cs.err === 'needLogin') {
+      cDesc = en ? 'Not signed in: after signing in, every answer is backed up to the cloud — no more 5 MB limit.'
+        : '还没登录：登录后每次答题会自动把答案备份到云端，不再受本机 5MB 限制。';
+    }
+    var rC = row('云端备份', cDesc);
+    var cB = el('button', 'td-acct-btn2', '立即备份');
+    cB.type = 'button';
+    cB.onclick = function () {
+      if (!window.TD_ANSWER_CLOUD) { cB.textContent = '云端模块未加载'; return; }
+      cB.disabled = true; cB.textContent = en ? 'Backing up…' : '正在备份…';
+      TD_ANSWER_CLOUD.backupNow('manual').then(function (r) {
+        cB.disabled = false;
+        if (r && r.ok) cB.textContent = r.bytes ? (en ? 'Backed up ' + Math.max(1, Math.round(r.bytes / 1024)) + ' KB' : '已备份 ' + Math.max(1, Math.round(r.bytes / 1024)) + ' KB') : (en ? 'Already up to date' : '已是最新');
+        else if (r && r.needLogin) cB.textContent = en ? 'Sign in first' : '请先登录';
+        else if (r && r.empty) cB.textContent = en ? 'No answers yet' : '还没有作答';
+        else cB.textContent = en ? 'Backup failed, try later' : '备份失败，稍后再试';
+      }, function () { cB.disabled = false; cB.textContent = en ? 'Backup failed, try later' : '备份失败，稍后再试'; });
+    };
+    var cR = el('button', 'td-acct-btn2', '从云端恢复');
+    cR.type = 'button';
+    cR.onclick = function () {
+      if (!window.TD_ANSWER_CLOUD) { cR.textContent = '云端模块未加载'; return; }
+      cR.disabled = true; cR.textContent = en ? 'Reading…' : '正在读取…';
+      TD_ANSWER_CLOUD.restore().then(function (r) {
+        cR.disabled = false;
+        if (r && r.ok && r.n) cR.textContent = en ? 'Restored ' + r.n : '补回 ' + r.n + ' 条';
+        else if (r && r.ok) cR.textContent = en ? 'Cloud has nothing newer' : '云端没有更全的一份';
+        else if (r && r.needLogin) cR.textContent = en ? 'Sign in first' : '请先登录';
+        else cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试';
+      }, function () { cR.disabled = false; cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试'; });
+    };
+    rC.appendChild(cB); rC.appendChild(cR); b.appendChild(rC);
   }
 
   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，

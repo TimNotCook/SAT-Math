@@ -21,7 +21,7 @@ HASH_FILES = [
     'grade-core.js', 'app-core.js', 'app-ui.js', 'figures.js', 'exam-core.js', 'analysis.js',
     'exam.js', 'drill.js', 'history-page.js', 'choice-figures.js', 'crossout.js', 'progress-save.js', 'pdf-import.js', 'image-import.js',
     'bluebook-shell.js', 'cloud-config.js', 'cloud-account.js',
-    'supa-cloud.js', 'draft-cloud.js',
+    'supa-cloud.js', 'draft-cloud.js', 'answer-cloud.js',
     'big-store.js',
     'rail-toggle.js', 'storage-guard.js', 'scratch-pad.js', 'wrong-page.js', 'theme.js', 'i18n.js',
     'app.css', 'bluebook.css', 'glass.css',
@@ -42,7 +42,7 @@ BUMP = [
     'grade-core.js', 'app-core.js', 'app-ui.js', 'figures.js', 'exam-core.js', 'analysis.js',
     'exam.js', 'drill.js', 'history-page.js', 'choice-figures.js', 'crossout.js', 'progress-save.js', 'pdf-import.js', 'image-import.js',
     'bluebook-shell.js', 'cloud-config.js', 'cloud-account.js',
-    'supa-cloud.js', 'draft-cloud.js', 'rail-toggle.js', 'storage-guard.js', 'big-store.js', 'scratch-pad.js', 'wrong-page.js', 'theme.js', 'i18n.js', 'app.css', 'bluebook.css', 'glass.css',
+    'supa-cloud.js', 'draft-cloud.js', 'answer-cloud.js', 'rail-toggle.js', 'storage-guard.js', 'big-store.js', 'scratch-pad.js', 'wrong-page.js', 'theme.js', 'i18n.js', 'app.css', 'bluebook.css', 'glass.css',
     'data/jiangyi.js', 'data/jiangyi_figures.js', 'jiangyi-core.js', 'jiangyi-page.js',
     'data/aliases.js',
 ]

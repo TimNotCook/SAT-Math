@@ -1,0 +1,263 @@
+/* 答案云端全量备份（WorkBuddy Cloud Storage）
+ *
+ * 目的：localStorage 只有 ~5MB，草稿图、模考报告一多就写不下；而且浏览器数据
+ * 一清，本机日志/影子/存档槽全没了。这里把「精简答案包」（只含题目 id 与选项，
+ * 一份完整作答通常几十 KB）单独存到云端：
+ *   users/<uid>/satmath/answers/latest.json          每次答题后覆盖（防抖 25 秒）
+ *   users/<uid>/satmath/answers/2026-11-30.json      每天第一份（保留最近 12 天）
+ * 与 Supabase 的账号进度是两条独立通道：一条被旧档覆盖，另一条还在；换设备、
+ * 清浏览器数据，都能从这里「只补空缺」地恢复，绝不动已有答案。
+ *
+ * 未登录 / 未授权云端时不报错，只在设置面板里显示「登录后可云端备份」。
+ */
+(function () {
+  'use strict';
+
+  var CFG = window.TD_CLOUD_CONFIG || {};
+  var PREFIX = 'satmath/answers/';
+  var STATE_KEY = 'tdsat_ans_cloud_state_v1';   // {at, ok, bytes, err}
+  var DAY_KEY = 'tdsat_ans_cloud_day_v1';       // 已上传日期
+  var LAST_KEY = 'tdsat_ans_cloud_last_v1';     // 上次上传的包指纹（跳过重复）
+  var PULL_KEY = 'tdsat_ans_cloud_pull_v1';     // 恢复时的临时落点
+  var KEEP_DAYS = 12;
+  var MAX_BYTES = 2 * 1024 * 1024;
+  var DEBOUNCE = 25000;
+  var SDK_LOCAL = 'vendor/cloud/workbuddy-cloud-sdk.js';
+  var SDK_CDN = 'https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@0.1.4/lib/index.global.js';
+  var SDK_SRI = 'sha384-6yxnkOdsYedUWX/Z+ulluqqMcfvl4EimVdKA7jFGD8P8a6yUWNPqK+du0PSKiGWJ';
+
+  var cloud = null, sdkLoading = null, sessionPromise = null, sessionAt = 0;
+  var timer = null, busy = false, dirty = false;
+
+  function loadSdk(done) {
+    if (cloud) { done(true); return; }
+    if (sdkLoading) { sdkLoading.push(done); return; }
+    if (!CFG.endpoint || !CFG.publishableKey) { done(false); return; }
+    sdkLoading = [done];
+    var settled = false;
+    function finish(ok) {
+      if (settled) return; settled = true;
+      var qs = sdkLoading || []; sdkLoading = null;
+      qs.forEach(function (fn) { try { fn(ok); } catch (e) { } });
+    }
+    function make() {
+      try {
+        cloud = window.WorkBuddyCloud.createWorkBuddyCloud({
+          endpoint: CFG.endpoint, oauthRelayBaseUrl: CFG.oauthRelayBaseUrl, publishableKey: CFG.publishableKey
+        });
+        finish(!!(cloud && cloud.storage && cloud.auth));
+      } catch (e) { finish(false); }
+    }
+    if (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud) { make(); return; }
+    var triedCdn = false;
+    function inject(src, local) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      if (!local) { s.integrity = SDK_SRI; s.crossOrigin = 'anonymous'; }
+      s.onload = function () {
+        if (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud) make();
+        else if (local) inject(SDK_CDN, false);
+        else finish(false);
+      };
+      s.onerror = function () {
+        if (local && !triedCdn) { triedCdn = true; inject(SDK_CDN, false); }
+        else finish(false);
+      };
+      document.head.appendChild(s);
+    }
+    inject(SDK_LOCAL, true);
+    setTimeout(function () { if (!cloud && !settled) finish(false); }, 9000);
+  }
+
+  function sessionUser(s) {
+    var d = s && (s.data || s);
+    if (d && d.session) d = d.session;
+    if (!d && s && s.session) d = s.session;
+    var u = d && (d.user || d);
+    return (u && (u.id || u.uid || u.userId || u.sub)) ? u : null;
+  }
+  function ensureUser() {
+    if (sessionPromise && Date.now() - sessionAt < 300000) return sessionPromise;
+    if (sessionPromise && Date.now() - sessionAt >= 300000) sessionPromise = null;
+    sessionPromise = new Promise(function (resolve) {
+      loadSdk(function (ok) {
+        if (!ok) { resolve(null); return; }
+        Promise.resolve(cloud.auth.getSession()).then(function (r) {
+          var u = sessionUser(r);
+          if (u) { resolve(u); return; }
+          if (r && r.data && cloud.auth.getUser) {
+            Promise.resolve(cloud.auth.getUser()).then(function (r0) {
+              resolve(sessionUser(r0) || null);
+            }).catch(function () { resolve(null); });
+            return;
+          }
+          resolve(null);
+        }).catch(function () { resolve(null); });
+      });
+    }).then(function (u) {
+      if (!u) sessionPromise = null;
+      else sessionAt = Date.now();
+      return u;
+    });
+    return sessionPromise;
+  }
+
+  function bucket() { return cloud.storage.from('runtime'); }
+  function pathOf(uid, name) { return cloud.storage.userPath(uid, PREFIX + name); }
+  function folderOf(uid) { return cloud.storage.userPath(uid, PREFIX.replace(/\/$/, '')); }
+  function today() {
+    var d = new Date();
+    function p(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function readState() {
+    try { var s = JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; }
+  }
+  function writeState(st) {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(st)); } catch (e) { }
+  }
+  function mark(ok, bytes, err) {
+    writeState({ at: Date.now(), ok: !!ok, bytes: Number(bytes) || 0, err: String(err || '') });
+    try { window.dispatchEvent(new CustomEvent('td-answer-cloud')); } catch (e) { }
+  }
+
+  /* 答案包：只含题目 id 与选项的扁平结构，几十 KB，不带任何图片/草稿 */
+  function packText() {
+    var p = null;
+    try { p = (window.TD_APP && TD_APP.answerPack) ? TD_APP.answerPack() : null; } catch (e) { p = null; }
+    if (!p || !p.sec || !Object.keys(p.sec).length) return '';
+    var text = JSON.stringify(p);
+    return text.length > MAX_BYTES ? '' : text;
+  }
+
+  function uploadLatest(uid, text) {
+    var path = pathOf(uid, 'latest.json');
+    return Promise.resolve(bucket().upload(path, new Blob([text], { type: 'application/json' }), { upsert: true, contentType: 'application/json' }))
+      .then(function (r) { if (r && r.error) throw r.error; return true; });
+  }
+
+  function uploadDaily(uid, text) {
+    var day;
+    try { day = localStorage.getItem(DAY_KEY) || ''; } catch (e) { day = ''; }
+    var d = today();
+    if (day === d) return Promise.resolve(true);
+    var path = pathOf(uid, d + '.json');
+    return Promise.resolve(bucket().upload(path, new Blob([text], { type: 'application/json' }), { upsert: true, contentType: 'application/json' }))
+      .then(function (r) {
+        if (r && r.error) throw r.error;
+        try { localStorage.setItem(DAY_KEY, d); } catch (e) { }
+        return pruneDays(uid);
+      });
+  }
+
+  /* 只保留最近 KEEP_DAYS 份日期快照：云空间有限，旧的一天一份足够回滚 */
+  function pruneDays(uid) {
+    return Promise.resolve(bucket().list(folderOf(uid))).then(function (r) {
+      var arr = (r && r.data) || [];
+      if (!Array.isArray(arr)) return true;
+      var names = arr
+        .map(function (x) { return String((x && x.name) || ''); })
+        .filter(function (n) { return /^\d{4}-\d{2}-\d{2}\.json$/.test(n); })
+        .sort();
+      var doomed = names.slice(0, Math.max(0, names.length - KEEP_DAYS));
+      if (!doomed.length) return true;
+      return Promise.resolve(bucket().remove(doomed.map(function (n) { return pathOf(uid, n); })))
+        .then(function (r2) { return !(r2 && r2.error); }, function () { return false; });
+    }, function () { return true; });
+  }
+
+  function fingerprint(text) {
+    var i, h = 0;
+    for (i = 0; i < text.length; i += 1) { h = (h * 31 + text.charCodeAt(i)) | 0; }
+    return String(text.length) + ':' + h;
+  }
+
+  function backupNow(reason) {
+    if (busy) { dirty = true; return Promise.resolve({ ok: false, busy: true }); }
+    var text = packText();
+    if (!text) return Promise.resolve({ ok: false, empty: true });
+    busy = true;
+    return ensureUser().then(function (u) {
+      if (!u || !u.id) { busy = false; mark(false, 0, 'needLogin'); return { ok: false, needLogin: true }; }
+      var fp = fingerprint(text);
+      var prev = '';
+      try { prev = localStorage.getItem(LAST_KEY) || ''; } catch (e) { }
+      if (prev === fp && reason !== 'manual') { busy = false; return { ok: true, skipped: true }; }
+      return uploadLatest(u.id, text).then(function () {
+        try { localStorage.setItem(LAST_KEY, fp); } catch (e) { }
+        return uploadDaily(u.id, text).then(function () {
+          busy = false;
+          dirty = false;
+          mark(true, text.length, '');
+          return { ok: true, bytes: text.length };
+        }, function (e2) {
+          /* 日快照失败不影响最新包已经存好 */
+          busy = false; mark(true, text.length, '');
+          return { ok: true, bytes: text.length, daily: false };
+        });
+      }).catch(function (e) {
+        busy = false;
+        var msg = (e && (e.message || e.error_description || e.statusCode)) || '上传失败';
+        mark(false, 0, String(msg).slice(0, 80));
+        return { ok: false, err: String(msg) };
+      });
+    });
+  }
+
+  function noteSave() {
+    dirty = true;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () {
+      timer = null;
+      if (dirty) backupNow('auto');
+    }, DEBOUNCE);
+  }
+
+  /* 从云端 latest 恢复：只补空缺，已有答案一个不动 */
+  function restore() {
+    return ensureUser().then(function (u) {
+      if (!u || !u.id) return { ok: false, needLogin: true };
+      var path = pathOf(u.id, 'latest.json');
+      return Promise.resolve(bucket().download(path)).then(function (r) {
+        if (r && r.error) throw r.error;
+        var blob = r && r.data;
+        if (!blob) throw new Error('云端没有备份');
+        if (typeof blob.text === 'function') return blob.text();
+        return new Promise(function (resolve, reject) {
+          var fr = new FileReader();
+          fr.onload = function () { resolve(String(fr.result || '')); };
+          fr.onerror = function () { reject(new Error('读取云端备份失败')); };
+          fr.readAsText(blob);
+        });
+      }).then(function (text) {
+        var obj;
+        try { obj = JSON.parse(text); } catch (e) { return { ok: false, err: '云端备份格式损坏' }; }
+        try { localStorage.setItem(PULL_KEY, JSON.stringify(obj)); } catch (e) { return { ok: false, err: '本机存储写不进临时备份' }; }
+        var n = 0;
+        try { n = (window.TD_APP && TD_APP.recoverFromArchive) ? TD_APP.recoverFromArchive(PULL_KEY) : 0; } catch (e2) { n = 0; }
+        try { localStorage.removeItem(PULL_KEY); } catch (e3) { }
+        if (n) {
+          try { if (window.TD_APP && TD_APP.save) TD_APP.save(); } catch (e4) { }
+        }
+        return { ok: true, n: n, savedAt: Number(obj && obj.t) || 0 };
+      }).catch(function (e) {
+        return { ok: false, err: String((e && (e.message || e)) || '云端读取失败').slice(0, 80) };
+      });
+    });
+  }
+
+  function status() {
+    var s = readState();
+    return { at: Number(s.at) || 0, ok: !!s.ok, bytes: Number(s.bytes) || 0, err: String(s.err || '') };
+  }
+
+  window.TD_ANSWER_CLOUD = {
+    noteSave: noteSave,
+    backupNow: backupNow,
+    restore: restore,
+    status: status,
+    PREFIX: PREFIX,
+    KEEP_DAYS: KEEP_DAYS
+  };
+})();
