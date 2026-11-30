@@ -386,7 +386,7 @@ function importedGroupHtml(){
      var cv=document.createElement('canvas');cv.width=480;cv.height=760;var cx=cv.getContext('2d');
      cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
      arr.forEach(function(st){
-       if(!st||!st.pts||!st.pts.length)return;
+       if(!st||st.tool==='eraser'||!st.pts||!st.pts.length)return;
        var w=st.tool==='marker'?16:(st.sizeIdx===0?2:st.sizeIdx===2?6:4);
        cx.strokeStyle=st.color||'#1f2328';cx.globalAlpha=st.tool==='marker'?0.28:1;
        cx.lineWidth=w;cx.lineJoin='round';cx.lineCap='round';cx.beginPath();
