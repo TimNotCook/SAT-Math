@@ -29,6 +29,12 @@
           .then(function (j) {
             busy = false;
             if (!j || !j.v || j.v === token) return;
+            /* 本机存储满时作答只活在内存里（writeDisk 写盘失败）。这时候自动刷新
+               等于把这些题静默抹掉——宁可晚点更新，也不能吃掉刚做的答案。 */
+            if (window.TD_APP && TD_APP.hasPending && TD_APP.hasPending()) {
+              setTimeout(check, 15000);
+              return;
+            }
             try { sessionStorage.setItem('td_ver_reload_at', String(Date.now())); } catch (e) {}
             location.reload();
           })
@@ -261,6 +267,14 @@
     var prevBase = BASE, ok = true;
     try { localStorage.setItem(KEY, JSON.stringify(st)); }
     catch (e) { ok = false; console.warn('保存做题进度失败', e); }
+    /* 答题记录写不进去，十有八九是本机存储被草稿图/矢量占满（5MB 上限）。
+       先清掉旧草稿腾空间再写一次；还不行就弹提示，别让用户以为题白做了。 */
+    if (!ok) {
+      try { if (window.TD_TrimDrafts) window.TD_TrimDrafts(4); } catch (e2) { }
+      try { localStorage.setItem(KEY, JSON.stringify(st)); ok = true; }
+      catch (e3) { ok = false; console.warn('清草稿后仍写不进答案', e3); }
+      if (!ok) try { storageWarn(); } catch (e4) { }
+    }
     if (ok) {
       if (window.TDSync) try { window.TDSync.notify(KEY); } catch (e) { console.warn('同步通知未生效', e); }
       syncFromDisk(st);
@@ -383,11 +397,37 @@
   }
 
   syncFromDisk(diskState());
+  /* 启动体检：占用过高先瘦身，避免下一次答题正好撞在配额上。 */
+  if (typeof setTimeout === 'function') setTimeout(function () {
+    try {
+      var used = 0, k;
+      for (var i = 0; i < localStorage.length; i++) { k = localStorage.key(i); used += (localStorage.getItem(k) || '').length; }
+      if (used > 4.2 * 1024 * 1024 && window.TD_TrimDrafts) {
+        window.TD_TrimDrafts(3);
+        storageWarn('本机存储接近上限，已自动清理旧草稿。答题记录不受影响。');
+      }
+    } catch (e) { }
+  }, 1200);
   window.addEventListener('storage', function (e) {
     if (e && e.key && e.key !== KEY) return;
     syncFromDisk(diskState());
   });
 
+  function storageWarn(msg) {
+    try {
+      if (typeof document === 'undefined' || !document.body) return;
+      var old = document.getElementById('tdStorageWarn');
+      if (old) old.parentNode.removeChild(old);
+      var d = document.createElement('div');
+      d.id = 'tdStorageWarn';
+      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#8a1f1f;color:#fff;' +
+        'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
+        'box-shadow:0 6px 24px rgba(0,0,0,.25)';
+      d.textContent = msg || '本机存储已满，刚做的题暂时只存在内存里（先别刷新）。清理旧草稿后会自动重试保存。';
+      document.body.appendChild(d);
+      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 14000);
+    } catch (e) { }
+  }
   /* ---------- grading：唯一实现在 grade-core.js（window.TDGrade），本 core 与 exam-core.js 共用 ---------- */
   /* 历史上这里是与 exam-core.js 手工同步的拷贝，容差分母基准曾分叉（2026-11 合一）。 */
   var gridEntry = window.TDGrade.gridEntry,
@@ -600,6 +640,7 @@
     isSpecialSection: isSpecialSection, specialSections: specialSections, specialGroup: specialGroup,
     specialGroupNode: specialGroupNode,
     resolveSec: resolveSec, sectionAliases: SECTION_ALIAS, aliasMap: ALIAS,
-    secStateDisk: secStateDisk
+    secStateDisk: secStateDisk,
+    hasPending: function () { try { return JSON.stringify(S) !== BASE; } catch (e) { return false; } }
   };
 })();
