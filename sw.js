@@ -12,7 +12,11 @@
    导航请求 network-first 失败时（弱网/VPN 抖动）会整站回退到旧版页面。
    升版触发 activate 全量清缓存，旧构建自愈。 */
 var ENGINE_CACHE = 'satmath-engine-v1';   /* 识别引擎单独一个缓存，升版不清，避免每次部署都重下 6.8MB */
-var VERSION = 'satmath-9302c0a2216c';
+var VERSION = 'satmath-bfadc93fd789';
+/* 弱网首字延迟（2026-11-30 iPad 白屏事故）：原来导航请求只有「成功 / 失败」两条路，
+   代理或 VPN 下 fetch 会挂几十秒不 reject，缓存里明明有整页却只能干等 → 纯白屏。
+   现在：有缓存的最多等 NAV_TIMEOUT 就先拿缓存顶上，后台那次 fetch 不影响——它回来照样写进缓存。 */
+var NAV_TIMEOUT = 3500;
 
 /* 从本 SW 自身路径推导站点基路径（兼容 GitHub Pages 子路径，如 /SAT-Math/） */
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
@@ -130,16 +134,25 @@ self.addEventListener('fetch', function (e) {
 });
 
 function networkFirst(req, fallback) {
-  return fetch(req).then(function (res) {
+  var net = fetch(req).then(function (res) {
     var copy = res.clone();
     caches.open(VERSION).then(function (c) { c.put(req, copy); });
     return res;
-  }).catch(function () {
-    return caches.match(req).then(function (m) {
-      return m || (fallback ? caches.match(fallback) : null);
-    }).then(function (m) {
-      return m || offlineNotice();
-    });
+  });
+  var cached = caches.match(req).then(function (m) {
+    return m || (fallback ? caches.match(fallback) : null);
+  });
+  /* 两种收敛：网络先回来就用网络；NAV_TIMEOUT 内没回来但缓存有货，就先给缓存。
+     缓存是空的（首次访问）时超时那一支不会 settle，等于老老实实等网络。 */
+  return Promise.race([
+    net,
+    new Promise(function (resolve) {
+      setTimeout(function () {
+        cached.then(function (m) { if (m) resolve(m); });
+      }, NAV_TIMEOUT);
+    })
+  ]).catch(function () {
+    return cached.then(function (m) { return m || offlineNotice(); });
   });
 }
 
