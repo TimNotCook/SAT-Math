@@ -375,6 +375,12 @@ html[data-lang="en"] .cause-box .fix::before{content:'How to improve: '}
 .draft-review-head b{font-size:13px;color:var(--ink)}
 .draft-review.is-pending{border-color:#ecd9b3;background:#fffdf8}
 .draft-review.is-pending .draft-review-head span{color:#9a6a12;font-weight:600}
+.draft-review.typed .draft-typed{margin:10px 0 8px;border:1px solid var(--line);border-radius:9px;background:#fff;max-height:132px;overflow:auto}
+.draft-review.typed.expanded .draft-typed{max-height:min(70vh,620px)}
+.draft-typed-lines{margin:0;padding:10px 12px 10px 38px;font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#111827}
+.draft-typed-lines li{padding:1px 0;word-break:break-word}
+.draft-typed-lines li span{white-space:pre-wrap}
+.draft-review.typed .draft-typed-lines li::marker{color:#94a3b8}
 .draft-slot.is-loading{color:var(--sub)}
 .draft-slot.is-loading span{display:inline-flex;align-items:center;gap:7px}
 .draft-slot.is-loading span::before{content:'';width:9px;height:9px;border-radius:50%;border:2px solid #c9d8ee;border-top-color:#4d84ff;animation:draftSpin .8s linear infinite}

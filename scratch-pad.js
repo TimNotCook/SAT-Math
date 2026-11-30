@@ -996,9 +996,15 @@
       try { var a = JSON.parse(localStorage.getItem('tdsat_draft_index_v1')); return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.id === id; })[0] || null; }
       catch (e) { return null; }
     },
-    capture: function () { if (PAD && PAD.capture) PAD.capture(); },
+    capture: function () {
+      if (window.TypedScratch && TypedScratch.capture) { TypedScratch.capture(); return; }
+      if (PAD && PAD.capture) PAD.capture();
+    },
     attach: function (button) {
       if (!button) return null;
+      /* 2026-11-30：草稿改成打字模式。手写图再清晰，也挡不住指数/负号被 OCR 读错；
+         打字草稿把原文直接给模型，才能精确到“第几行、哪一步”。 */
+      if (window.TypedScratch && TypedScratch.attach) return TypedScratch.attach(button);
       if (!PAD) PAD = create();
       if (button.dataset.scratchBound === '1') return PAD;
       /* 页面自带的旧草稿板会给同一颗按钮绑监听：克隆一份替换，只保留本模块的监听 */
@@ -1015,8 +1021,11 @@
       return PAD;
     },
     get instance() { return PAD; },
-    close: function () { if (PAD) PAD.close(); },
-    isOpen: function () { return !!(PAD && PAD.isOpen()); }
+    close: function () {
+      if (window.TypedScratch && TypedScratch.close) { TypedScratch.close(); return; }
+      if (PAD) PAD.close();
+    },
+    isOpen: function () { return !!(window.TypedScratch ? TypedScratch.isOpen() : (PAD && PAD.isOpen())); }
   };
   global.ScratchPad = ScratchPad;
 
