@@ -1856,6 +1856,9 @@
       '.td-acct-primary:disabled{opacity:.55!important;box-shadow:none!important}',
       '.td-acct-linkbtn{display:block;margin:10px 0 0;padding:0;border:0;background:transparent;color:#2563eb;font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer}',
       '.td-acct-linkbtn:hover{text-decoration:underline}',
+      /* 次要动作（从云端恢复）：不上底色，避免一屏四五个蓝色胶囊堆在一起 */
+      '.td-acct-link{background:none;border:0;padding:4px 6px;color:#2563eb;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}',
+      '.td-acct-link:hover{text-decoration:underline}',
       '.td-otp-row{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}',
       '.td-otp-row .td-acct-field{flex:1;margin-bottom:0}',
       '.td-otp-send{white-space:nowrap;height:36px;padding:0 12px;font-size:13px}',
@@ -2523,7 +2526,7 @@
         else cB.textContent = en ? 'Backup failed, try later' : '备份失败，稍后再试';
       }, function () { cB.disabled = false; cB.textContent = en ? 'Backup failed, try later' : '备份失败，稍后再试'; });
     };
-    var cR = el('button', 'td-acct-btn2', '从云端恢复');
+    var cR = el('button', 'td-acct-link', '从云端恢复');
     cR.type = 'button';
     cR.onclick = function () {
       if (!window.TD_ANSWER_CLOUD) { cR.textContent = '云端模块未加载'; return; }
