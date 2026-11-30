@@ -1,0 +1,23 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index 2696165..f1f520f 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -2641,14 +2641,15 @@
+       var pk = (window.TD_APP && TD_APP.answerPack) ? JSON.stringify(TD_APP.answerPack()) : '';
+       packKB = Math.max(0, Math.round(pk.length / 1024));
+     } catch (ePack) { packKB = 0; }
+-    var capMB = 1000, avgKB = 45;
++    /* 45 KB 是拍脑袋，73 KB 是全题库做满的实测值：宁可低估容量，也不吹。 */
++    var capMB = 1000, avgKB = 75;
+     var capPeople = Math.floor((capMB * 1024) / Math.max(1, avgKB));
+     var capTxt = capPeople >= 10000
+       ? (en ? (Math.round(capPeople / 1000) + ',000') : ((Math.round(capPeople / 1000) / 10) + ' 万'))
+       : String(capPeople);
+     b.appendChild(row(en ? 'Cloud capacity' : '云端容量', en
+-      ? 'This account holds ' + packKB + ' KB. The free plan is 1000 MB — enough for about ' + capTxt + ' people\'s full answer sheets (45 KB each). Answers are small text; the old 5 MB ceiling only ever capped drafts on this device.'
+-      : '这个账号已存 ' + packKB + ' KB。云端免费额度 1000 MB，按每人约 45 KB 估算，能放下约 ' + capTxt + '人的完整作答。答案是小文本，原来那个 5MB 只限制本机草稿，不限制云端。'));
++      ? 'This account holds ' + packKB + ' KB. The free plan is 1000 MB — enough for about ' + capTxt + ' people with every question answered (75 KB each, measured). Answers are small text; the old 5 MB ceiling only ever capped drafts on this device.'
++      : '这个账号已存 ' + packKB + ' KB。云端免费额度 1000 MB，按「做满全题库」约 75 KB/人（实测 73 KB）估算，能放下约 ' + capTxt + '人的完整作答。答案是小文本，原来那个 5MB 只限制本机草稿，不限制云端。'));
+   }
+ 
+   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，
