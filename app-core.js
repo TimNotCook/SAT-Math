@@ -410,7 +410,7 @@
            之后订正/清空作答都不会把「曾经错过」抹掉，错题回顾据此保留已订正记录。 */
         if (!correctNow) {
           st.wrongLog = st.wrongLog || {};
-          st.wrongLog[qid] = { v: String(v), ts: Date.now() };
+          if (!st.wrongLog[qid] || !String((st.wrongLog[qid]||{}).v || '').trim()) st.wrongLog[qid] = { v: String(v), ts: Date.now() };
         }
         st.answers[qid] = { v: String(v), correct: correctNow, ts: Date.now() };
       }
