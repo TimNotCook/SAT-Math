@@ -10,7 +10,7 @@ jobs:
   apply:
     runs-on: ubuntu-latest
     env:
-      PATCH_URL: https://aka.doubaocdn.com/s/E7QkYlUuUU
+      PATCH_URL: https://aka.doubaocdn.com/s/ZejE6JVhcQ
     steps:
       - uses: actions/checkout@v4
       - name: 取补丁
@@ -20,7 +20,8 @@ jobs:
           head -2 /tmp/owner.patch
           grep -q '^diff --git' /tmp/owner.patch
       - name: 应用补丁
-        run: git apply --index --3way /tmp/owner.patch || git apply --index --3way --recount /tmp/owner.patch
+        run: |
+          git apply --index --3way /tmp/owner.patch || git apply --index --3way --recount /tmp/owner.patch || { patch -p1 -l --forward < /tmp/owner.patch && git add -A; }
       - name: 重刷资源版本
         run: python3 bump_assets.py
       - name: 全量测试
@@ -37,7 +38,7 @@ jobs:
           git stash -u || true
           git checkout -B ci-log origin/main
           { echo "rc=$(cat /tmp/rc 2>/dev/null)"; sed -n '1,120p' /tmp/t.log; } > ci-log.txt
-          git add ci-log.txt && git commit -m "ci-log: owner 归属戳补丁测试未通过"
+          git add ci-log.txt && git commit -m "ci-log: owner 归属补丁测试未通过"
           git push -f origin ci-log
           exit 1
       - name: 提交并重试推送
@@ -66,8 +67,7 @@ jobs:
           {
             echo "--- owner patch diagnose"
             ls -l /tmp/owner.patch 2>&1 || true
-            curl -sSL -A "Mozilla/5.0 (X11; Linux x86_64)" -o /tmp/probe.bin -w "probe_http=%{http_code} probe_size=%{size_download}\n" "$PATCH_URL" 2>&1 || echo "probe curl failed"
-            sha256sum /tmp/probe.bin 2>/dev/null || true
+            sha256sum /tmp/owner.patch 2>/dev/null || true
             git status --short | head -20
           } > /tmp/diag.txt 2>&1
           git config user.name "satmath-bot"
