@@ -306,7 +306,9 @@
   var ANON_KEY = 'tdsat_anon_acct_v1';
   var ANON_STATE = 'tdsat_anon_state_v1';
   var ANON_DELAY = 40000;
-  var ANON_RETRY = 24 * 60 * 60 * 1000;
+  /* 失败只退避半小时：24 小时太长——一次网络抖动就整天没有云端账号，
+     而每次打开页面本来也只试一次，不会刷请求。 */
+  var ANON_RETRY = 30 * 60 * 1000;
 
   function rnd(n) {
     var abc = 'abcdefghijkmnpqrstuvwxyz23456789', s = '', i;
@@ -336,12 +338,16 @@
     if (!st.ok && st.at && Date.now() - Number(st.at) < ANON_RETRY) return Promise.resolve({ ok: false, throttled: true });
     var acc = null;
     try { acc = JSON.parse(localStorage.getItem(ANON_KEY) || 'null'); } catch (e) { }
-    var p;
+    var p, failMsg = '';
+    var fail = function (e) {
+      failMsg = String((e && (e.code || e.message || e.error_description)) || e || '未知原因').slice(0, 60);
+      return false;
+    };
     if (acc && acc.email && acc.pass) {
-      p = Promise.resolve(S.signInPassword(acc.email, acc.pass)).then(function () { return true; }, function () { return false; });
+      p = Promise.resolve(S.signInPassword(acc.email, acc.pass)).then(function () { return true; }, fail);
     } else {
       acc = { email: 'anon.' + rnd(14) + '@example.com', pass: 'Td' + rnd(18) + '9x', at: Date.now() };
-      p = Promise.resolve(S.signUpPassword(acc.email, acc.pass, '云端备份')).then(function () { return true; }, function () { return false; });
+      p = Promise.resolve(S.signUpPassword(acc.email, acc.pass, '云端备份')).then(function () { return true; }, fail);
     }
     return p.then(function (ok) {
       try {
@@ -350,10 +356,10 @@
           localStorage.setItem(ANON_STATE, JSON.stringify({ at: Date.now(), ok: true, email: acc.email }));
           if (window.TDSync && TDSync.notify) TDSync.notify('tdsat_app_v1');
         } else {
-          localStorage.setItem(ANON_STATE, JSON.stringify({ at: Date.now(), ok: false }));
+          localStorage.setItem(ANON_STATE, JSON.stringify({ at: Date.now(), ok: false, err: failMsg }));
         }
       } catch (e) { }
-      return { ok: ok };
+      return { ok: ok, err: ok ? '' : failMsg };
     });
   }
 
