@@ -12,7 +12,7 @@
    导航请求 network-first 失败时（弱网/VPN 抖动）会整站回退到旧版页面。
    升版触发 activate 全量清缓存，旧构建自愈。 */
 var ENGINE_CACHE = 'satmath-engine-v1';   /* 识别引擎单独一个缓存，升版不清，避免每次部署都重下 6.8MB */
-var VERSION = 'satmath-e41a0c51352f';
+var VERSION = 'satmath-2c39b7b6e203';
 /* 弱网首字延迟（2026-11-30 iPad 白屏事故）：原来导航请求只有「成功 / 失败」两条路，
    代理或 VPN 下 fetch 会挂几十秒不 reject，缓存里明明有整页却只能干等 → 纯白屏。
    现在：有缓存的最多等 NAV_TIMEOUT 就先拿缓存顶上，后台那次 fetch 不影响——它回来照样写进缓存。 */

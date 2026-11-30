@@ -154,3 +154,27 @@ test('影子快照只增不减：作答变少时不覆盖更全的一份', () =>
   const kept = JSON.parse(store.tdsat_ans_shadow_v1);
   assert.equal(Object.keys(kept.sec[SEC]).length, 5, '变少时影子被覆盖，最全的一份丢了');
 });
+
+/* 主状态整节空掉、连存档槽也没有时，错题本里的作答也算真答案：
+   items 带 matchSec/matchId/given，能直接补回那一节。 */
+test('整节丢失时从错题本补回作答', () => {
+  const wb = { items: [{ key: 'i:U1-01', matchId: 'U1-01', matchSec: SEC, given: 'B', importedAt: 7 }] };
+  const { A } = boot({
+    tdsat_app_v1: JSON.stringify({ sections: { [SEC]: { answers: {}, marks: {}, cursor: 0 } } }),
+    tdsat_imported_wrong_v1: JSON.stringify(wb),
+  });
+  const st = A.secState(SEC, false);
+  assert.ok(st.answers['U1-01'] && st.answers['U1-01'].v === 'B', '错题本里的作答没有补回');
+  assert.equal(st.answers['U1-01'].correct, false, '错题本里的题应当按答错恢复');
+});
+
+/* 模考留档 detail 里有 section/id/given：交过卷的答案不能因为一次配额故障就消失。 */
+test('整节丢失时从模考留档补回作答', () => {
+  const rs = [{ date: 9, detail: [{ id: 'U1-02', section: SEC, given: 'D', correct: true }] }];
+  const { A } = boot({
+    tdsat_app_v1: JSON.stringify({ sections: { [SEC]: { answers: {}, marks: {}, cursor: 0 } } }),
+    tdsat_exam_suite_results_v1: JSON.stringify(rs),
+  });
+  const st = A.secState(SEC, false);
+  assert.ok(st.answers['U1-02'] && st.answers['U1-02'].v === 'D', '模考留档里的作答没有补回');
+});

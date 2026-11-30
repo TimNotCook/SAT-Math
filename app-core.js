@@ -731,6 +731,39 @@
         if (got) { live[sid] = got; healed += got; }
       });
     });
+    /* 第三、四类来源：错题本（matchSec/matchId/given）与模考留档
+       （detail 里 section/id/given）。格式不同，按同一口径「只补空节」合入。 */
+    try {
+      var wb = JSON.parse(localStorage.getItem('tdsat_imported_wrong_v1') || 'null');
+      var items = wb && Array.isArray(wb.items) ? wb.items : [];
+      items.forEach(function (x) {
+        var sid = resolveSec(x && x.matchSec) || (x && x.matchSec);
+        if (!sid || !CATALOG[sid] || live[sid] > 0) return;
+        var q = String((x && x.matchId) || ''), v = x && String(x.given == null ? '' : x.given).trim();
+        if (!q || !v) return;
+        var st = secIn(D, sid, true);
+        if (st.answers[q] && String(st.answers[q].v == null ? '' : st.answers[q].v).trim()) return;
+        st.answers[q] = { v: v, correct: false, ts: Number(x.importedAt) || Date.now(), importSrc: 'wrongbook' };
+        live[sid] = (live[sid] || 0) + 1; healed++;
+      });
+    } catch (e6) { }
+    try {
+      var rs = JSON.parse(localStorage.getItem('tdsat_exam_suite_results_v1') || '[]');
+      if (!Array.isArray(rs)) rs = [];
+      rs.forEach(function (r) {
+        if (!r || r.void || !Array.isArray(r.detail)) return;
+        r.detail.forEach(function (d) {
+          var sid = resolveSec(d && d.section) || (d && d.section);
+          if (!sid || !CATALOG[sid] || live[sid] > 0) return;
+          var q = String((d && d.id) || ''), v = d && String(d.given == null ? '' : d.given).trim();
+          if (!q || !v) return;
+          var st = secIn(D, sid, true);
+          if (st.answers[q] && String(st.answers[q].v == null ? '' : st.answers[q].v).trim()) return;
+          st.answers[q] = { v: v, correct: !!d.correct, ts: Number(r.date) || Date.now(), importSrc: 'exam' };
+          live[sid] = (live[sid] || 0) + 1; healed++;
+        });
+      });
+    } catch (e7) { }
     if (healed) {
       try { writeDisk(D); } catch (e4) { }
       try { console.info('自动找回被配额吃掉的作答：' + healed + ' 条'); } catch (e5) { }
