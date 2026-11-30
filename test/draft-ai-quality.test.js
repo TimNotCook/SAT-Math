@@ -47,4 +47,6 @@ test('诊断卡展示正确解法、逐行验算证据、错因边界和下一�
   assert.match(wp, /dai-limits/);
   assert.match(wp, /dai-next/);
   assert.match(wp, /两轮复核/);
+  assert.match(wp, /c\.v!==2/);
+  assert.match(wp, /JSON\.stringify\(\{v:2,ts:/);
 });
