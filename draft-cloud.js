@@ -204,12 +204,44 @@
     return writeOutbox(ob);
   }
   function dropOutbox(qid) { var ob = readOutbox(); delete ob[qid]; writeOutbox(ob); }
+  /* 一题在本机可能留好几份副本：JPEG 本体、矢量笔画、AI 解析缓存、
+     草稿板按题存的 tdsat_scratch_<页>_<题>。JPEG 一旦进了云端，这些副本
+     就只是白占那 5MB 配额 —— 云端有原图，本机留指针（index）就够。 */
+  function localCopyKeys(qid) {
+    var out = ['tdsat_draft_v1_' + qid, 'tdsat_draft_vec_v1_' + qid, 'tdsat_draft_ai_v1_' + qid];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (k.indexOf('tdsat_scratch_') === 0 && k.slice(-(qid.length + 1)) === '_' + qid) out.push(k);
+      }
+    } catch (e) { }
+    return out;
+  }
   function clearLocalLegacy(qid) {
     try {
-      localStorage.removeItem('tdsat_draft_v1_' + qid);
+      localCopyKeys(qid).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
       var a = JSON.parse(localStorage.getItem('tdsat_draft_index_v1') || '[]');
       if (Array.isArray(a)) localStorage.setItem('tdsat_draft_index_v1', JSON.stringify(a.filter(function (x) { return x && x.id !== qid; })));
     } catch (e) { }
+  }
+  /* 一次性把「已经在云端」的题的本地副本全清掉：不删云端、不删答题记录。
+     没登录就直接返回 needLogin，别让用户以为清了其实没清。 */
+  function dropLocalCopies() {
+    return ensureSession().then(function (u) {
+      if (!u) return { needLogin: true, cleared: 0, freed: 0 };
+      var ix = readIndex(), ids = Object.keys(ix), cleared = 0, freed = 0;
+      ids.forEach(function (id) {
+        if (!(ix[id] && ix[id].path)) return;
+        localCopyKeys(id).forEach(function (k) {
+          try {
+            var v = localStorage.getItem(k);
+            if (v == null) return;
+            freed += v.length; localStorage.removeItem(k); cleared++;
+          } catch (e) { }
+        });
+      });
+      return { needLogin: false, drafts: ids.length, cleared: cleared, freed: freed };
+    }).catch(function () { return { needLogin: true, cleared: 0, freed: 0 }; });
   }
 
   function uploadOne(qid) {
@@ -361,6 +393,7 @@
       });
     },
     flush: function () { return flush(); },
+    dropLocalCopies: dropLocalCopies,
     _prefix: PREFIX, _test: { parseName: parseName, safeFile: safeFile }
   };
   function refresh(uid) {
