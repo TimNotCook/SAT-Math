@@ -854,6 +854,7 @@
   }
   function renderQuestion() {
     const inst = cur(), q = curQ(), a = curA(), [lo, hi] = range();
+    window.TD_CURRENT_QID = q.id;   /* 草稿快照按题目 id 归档，错题页才能对上 */
     const pos = S.idx - lo + 1, total = hi - lo + 1;   // 合法会话的区间由 sessionRange 保证非空
     /* 注意：这里不能叫 T —— 模块级 T(zh,en) 是文案选择器，同名会把 776 行的
        T(...) 调用变成「对象不可调用」，模考里凡是带 line-answer 开关的题直接崩。 */

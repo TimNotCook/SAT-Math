@@ -2208,6 +2208,70 @@
     } catch (e) {}
   })();
 
+  /* ---------------- 错题草稿分析 ----------------
+     和图片导入共用同一套 Cloud SDK / 会话 / 视觉模型链：不另造一套登录，
+     也不把密钥写进静态站。草稿图 + 题干 + 学生答案喂给视觉模型，要求它
+     按「识别出的步骤 → 第一处错误 → 原因 → 改进动作」返回结构化 JSON。 */
+  function analyzeDraft(opts) {
+    opts = opts || {};
+    var lang = opts.lang === 'en' ? 'en' : 'zh';
+    var system = 'You are an SAT Math tutor reviewing a student\'s handwritten scratch work. ' +
+      'The image is a whiteboard-style snapshot of what the student actually wrote while solving one question. ' +
+      'Read the handwriting conservatively: transcribe only what is visibly written; never invent a step. ' +
+      'Then diagnose the FIRST substantive error in the work, explain the misconception behind it, and give concrete fixes. ' +
+      'If the scratch work is too sparse or unreadable to locate a specific error, say that plainly and judge whether the student skipped setup/steps. ' +
+      'Output ONLY a JSON object, no prose, no markdown. Language of every string: ' +
+      (lang === 'en' ? 'English.' : 'Simplified Chinese.') + ' ' +
+      'Schema: {"recognized":"<transcribed work, LaTeX in $...$ where useful>",' +
+      '"steps":[{"step":"<what they did>","verdict":"ok|first_error|unclear"}],' +
+      '"first_error":"<the first wrong step, or empty if none visible>",' +
+      '"why":"<why it is wrong / what concept was missed>",' +
+      '"fixes":["<specific action>","<specific action>","<specific action>"],' +
+      '"confidence":0.0-1.0}';
+    var payload = 'Question stem: ' + (opts.stem || '(unavailable)') + '\n' +
+      'Correct answer: ' + (opts.correct || '(unavailable)') + '\n' +
+      'Student answer: ' + (opts.given || '(blank)') + '\n' +
+      'Topic: ' + (opts.topic || '(unknown)') + '\n' +
+      (opts.meta ? 'Draft stats: ' + opts.meta + '\n' : '') +
+      'Analyze the attached scratch snapshot. Return the JSON object only.';
+    var messages = [
+      { role: 'system', content: system },
+      { role: 'user', content: [
+        { type: 'text', text: payload },
+        { type: 'image_url', image_url: { url: opts.image } }
+      ] }
+    ];
+    return new Promise(function (res, rej) {
+      loadSdk(function (ok) {
+        if (!ok) { rej(new Error('云端服务暂不可用，请稍后重试')); return; }
+        ensureCloudSession(function (signedIn) {
+          if (!signedIn) { rej(sessionRequired()); return; }
+          var chain = MODEL_CHAIN.slice(), i = 0;
+          function next() {
+            if (i >= chain.length) { rej(new Error('分析服务暂时不可用，请稍后重试')); return; }
+            var model = chain[i++];
+            callModelOnce(messages, model, function (o) {
+              return !!(o && (o.first_error !== undefined || o.why || o.recognized));
+            }).then(function (o) {
+              /* fixes 必须是数组：模型偶尔返回一段字符串，这里统一成数组，UI 不崩 */
+              if (typeof o.fixes === 'string') o.fixes = [o.fixes];
+              if (!Array.isArray(o.fixes)) o.fixes = [];
+              if (!Array.isArray(o.steps)) o.steps = [];
+              res({ data: o, model: model });
+            }).catch(function (e) {
+              /* 额度/登录/网络错误不靠换模型硬救，交给上层显示原因 */
+              var code = errCode(e);
+              if (code === 'cloud_login_required' || code === 'quota_exhausted' || code === 'quota_insufficient') { rej(e); return; }
+              setTimeout(next, 150);
+            });
+          }
+          next();
+        });
+      });
+    });
+  }
+  window.TD_DRAFT_AI = { analyze: analyzeDraft, describeError: errText };
+
   window.TD_IMG_IMPORT = {
     open: function () {
       $('imgImportPanel').hidden = false; $('btnImgImport').setAttribute('aria-expanded', 'true');

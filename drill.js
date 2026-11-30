@@ -721,6 +721,7 @@
 
   function renderAnswers() {
     var q = currentQuestion(), text = textFor(q), st = stateFor(section, false);
+    window.TD_CURRENT_QID = q.id;   /* 草稿快照按题目 id 归档，错题页才能对上 */
     var answer = st.answers[q.id], current = answer ? answer.v : '';
     els.answers.innerHTML = '';
     if (q.type === 'mcq') {
