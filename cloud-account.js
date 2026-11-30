@@ -713,7 +713,13 @@
     saving = true;
     try {
       var snap = snapshot();
-      if (!snap) return false;
+      /* 本机 5MB 配额写满时快照可能读不出来：这不是网络失败，必须单独说清楚，
+         否则用户只会看到“云端保存失败”，不知道要导出/清理本机空间。 */
+      if (!snap) {
+        window.__tdCloudLastError = { status: 0, code: 'LOCAL_SNAPSHOT_EMPTY', message: '本机快照读取失败（可能是存储配额已满）', at: Date.now() };
+        scheduleCloudRetry();
+        return false;
+      }
       /* 两台设备同时在线（手机+电脑）时，各自整份覆盖云端会互相冲掉：A 刚做
          的第 5 题会被 B 那份没刷新过的快照盖掉。推之前先拉一次云端，变了就
          按 ts 合进来再推——代价是每次保存多一个 GET，换"另一台设备的题不丢"。
@@ -758,19 +764,92 @@
     }
   }
   /* 云端没写成功必须让用户看见：否则页面一切正常，答案却没上云。 */
+  var syncBaseTitle = '';
+  function syncTitle(bad) {
+    try {
+      if (!syncBaseTitle) syncBaseTitle = String(document.title || 'SAT Math').replace(/^⚠ 未同步 · /, '');
+      document.title = (bad ? '⚠ 未同步 · ' : '') + syncBaseTitle;
+    } catch (e) { }
+  }
+  function cloudErrReason(err) {
+    var status = Number(err && err.status) || 0;
+    var msg = String((err && err.message) || '');
+    if (!status && /Failed to fetch|Load failed|NetworkError|ERR_CONNECTION|network error/i.test(msg)) {
+      return '浏览器到云端的连接被中断（代理 / VPN / 安全 DNS / 扩展拦截）';
+    }
+    if (status === 401) return '登录凭证已失效，需要重新登录一次';
+    if (status === 403) return '云端拒绝了这次写入（账号权限或 RLS 异常）';
+    if (status >= 500) return '云端服务暂时不可用（' + status + '）';
+    if (status) return '服务端返回 ' + status + (err && err.code ? '（' + err.code + '）' : '');
+    return (err && err.code) ? String(err.code) : '网络未连通';
+  }
+  /* 一键导出本机全部作答，不进云端也能落盘。用于本机 5MB 配额紧张或云端被
+     代理拦截时先保住数据；导出的 JSON 可以原样导回，不依赖登录。 */
+  function exportLocalBackup() {
+    try {
+      var out = { app: 'SAT-Math', exportedAt: new Date().toISOString(), keys: {} };
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('tdsat_') === 0 && k !== 'tdsat_auth_v1') out.keys[k] = localStorage.getItem(k);
+      }
+      var blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
+      var a = document.createElement('a');
+      var d = new Date();
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      a.href = URL.createObjectURL(blob);
+      a.download = 'SAT-Math-本机备份-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); try { a.parentNode.removeChild(a); } catch (e) { } }, 3000);
+    } catch (e) { console.warn('导出本机备份失败', e); }
+  }
+  /* 浏览器到云端到底通不通：用不需要登录的两个地址分别测。
+     两条结果放在提示条里，用户不用开控制台也能看到真正的断点。 */
+  function runCloudDiag(box) {
+    function probe(url, opt) {
+      return new Promise(function (resolve) {
+        var t = setTimeout(function () { resolve({ ok: false, msg: '超时' }); }, 9000);
+        fetch(url, Object.assign({ cache: 'no-store', mode: 'cors' }, opt || {})).then(function (r) {
+          clearTimeout(t); resolve({ ok: true, status: r.status });
+        }).catch(function (e) {
+          clearTimeout(t); resolve({ ok: false, msg: String((e && e.message) || e || '连接失败') });
+        });
+      });
+    }
+    box.textContent = '正在诊断…';
+    var cfg = (window.TD_CLOUD_CONFIG && TD_CLOUD_CONFIG.supabase) || {};
+    Promise.all([
+      probe((cfg.url || '') + '/auth/v1/health', { headers: { apikey: cfg.anonKey || '' } }),
+      probe('https://timnotcook.github.io/SAT-Math/version.json?diag=' + Date.now())
+    ]).then(function (r) {
+      var sb = r[0], gh = r[1];
+      var line = 'Supabase：' + (sb.ok ? '可达（' + sb.status + '）' : '失败（' + sb.msg + '）') +
+        ' ｜ 本站：' + (gh.ok ? '可达' : '失败（' + gh.msg + '）');
+      var advice = '';
+      if (!sb.ok && gh.ok) advice = '判断：代理 / VPN / 安全 DNS / 浏览器扩展只掐断了 Supabase。请把 supabase.co 设为直连，或暂时关闭代理扩展；也可先用 Safari 打开本站。';
+      else if (!sb.ok && !gh.ok) advice = '判断：这台机器整体断网。连上网络后会在后台自动补传。';
+      else if (sb.ok) advice = '判断：网络可达，问题在登录态。请点「重新登录」后再试。';
+      box.textContent = line + '。' + advice;
+    });
+  }
   function cloudFailWarn() {
     try {
       if (typeof document === 'undefined' || !document.body) return;
+      syncTitle(true);
       if (document.getElementById('tdCloudFail')) return;
       var err = window.__tdCloudLastError || {};
-      var reason = err.status ? ('服务端返回 ' + err.status) : (err.code ? String(err.code) : '网络未连通');
+      var reason = cloudErrReason(err);
       var d = document.createElement('div');
       d.id = 'tdCloudFail';
       d.setAttribute('role', 'alert');
       d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:#8a1f1f;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
-      d.innerHTML = '<div>云端保存失败：刚做的答案还没上云（检查登录是否过期或网络），本机已保留，恢复后会自动重试。</div>' +
+      d.innerHTML = '<div>云端保存失败：刚做的答案还没上云，本机已保留，后台正在自动重试。</div>' +
         '<div style="margin-top:4px;font-size:12px;opacity:.82" id="tdCloudFailWhy"></div>' +
-        '<button id="tdCloudRetry" style="margin-top:8px;border:0;border-radius:8px;background:#fff;color:#8a1f1f;font:600 12px inherit;padding:7px 12px;cursor:pointer">立即重试</button>';
+        '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button id="tdCloudRetry" style="border:0;border-radius:8px;background:#fff;color:#8a1f1f;font:600 12px inherit;padding:7px 12px;cursor:pointer">立即重试</button>' +
+        '<button id="tdCloudDiag" style="border:1px solid rgba(255,255,255,.55);border-radius:8px;background:transparent;color:#fff;font:600 12px inherit;padding:6px 11px;cursor:pointer">网络诊断</button>' +
+        '<button id="tdCloudExport" style="border:1px solid rgba(255,255,255,.55);border-radius:8px;background:transparent;color:#fff;font:600 12px inherit;padding:6px 11px;cursor:pointer">导出本机备份</button>' +
+        '</div>' +
+        '<div id="tdCloudDiagOut" style="margin-top:6px;font-size:12px;opacity:.9;line-height:1.5"></div>';
       d.querySelector('#tdCloudFailWhy').textContent = '原因：' + reason;
       document.body.appendChild(d);
       d.querySelector('#tdCloudRetry').addEventListener('click', async function () {
@@ -780,12 +859,17 @@
         if (ok) {
           try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { }
           setStatus('进度已自动保存', 'ok');
+          syncTitle(false);
           cloudRetryDelay = 0;
         } else {
           b.disabled = false; b.textContent = '立即重试';
-          cloudFailWarn();
+          d.querySelector('#tdCloudFailWhy').textContent = '原因：' + cloudErrReason(window.__tdCloudLastError || {});
         }
       });
+      d.querySelector('#tdCloudDiag').addEventListener('click', function () {
+        runCloudDiag(d.querySelector('#tdCloudDiagOut'));
+      });
+      d.querySelector('#tdCloudExport').addEventListener('click', exportLocalBackup);
     } catch (e) { }
   }
   /* 失败后不能等下一次「有新答案」才重试：用户可能刚做完最后一题就停手，
@@ -802,6 +886,7 @@
         var d = document.getElementById('tdCloudFail');
         try { if (d && d.parentNode) d.parentNode.removeChild(d); } catch (e) { }
         setStatus('云端已恢复同步', 'ok');
+        syncTitle(false);
         return;
       }
       scheduleCloudRetry();
@@ -817,6 +902,7 @@
       setStatus(ok ? '进度已自动保存' : '暂时无法保存进度，正在自动重试', ok ? 'ok' : 'warn');
       if (ok) {
         cloudRetryDelay = 0;
+        syncTitle(false);
         var old = document.getElementById('tdCloudFail');
         try { if (old && old.parentNode) old.parentNode.removeChild(old); } catch (e) { }
       } else {
