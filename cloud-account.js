@@ -690,6 +690,22 @@
       if (pendingSave) { pendingSave = false; schedulePush(); }
     }
   }
+  /* 云端没写成功必须让用户看见：否则页面一切正常，答案却没上云。 */
+  function cloudFailWarn() {
+    try {
+      if (typeof document === 'undefined' || !document.body) return;
+      var last = Number(window.__tdCloudFailAt || 0);
+      if (Date.now() - last < 30000) return;
+      window.__tdCloudFailAt = Date.now();
+      if (document.getElementById('tdCloudFail')) return;
+      var d = document.createElement('div');
+      d.id = 'tdCloudFail';
+      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:#8a1f1f;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+      d.textContent = '云端保存失败：刚做的答案还没上云（检查登录是否过期或网络），本机已保留，恢复后会自动重试。';
+      document.body.appendChild(d);
+      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 15000);
+    } catch (e) { }
+  }
   function schedulePush() {
     if (!user || !auth()) return;
     if (pushTimer) clearTimeout(pushTimer);
@@ -698,6 +714,7 @@
       if (!user || localHash() === prof.lastSynced) return;
       var ok = await silentPush();
       setStatus(ok ? '进度已自动保存' : '暂时无法保存进度，联网后会自动重试', ok ? 'ok' : 'warn');
+      if (!ok) cloudFailWarn();
     }, 300);
   }
   /* 立刻推一次：切后台/关页面时不再等 300ms 的防抖，减少刚做完就关页面的丢失。 */
