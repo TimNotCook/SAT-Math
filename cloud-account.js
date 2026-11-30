@@ -2199,6 +2199,23 @@
       renderBody();
     };
     r0.appendChild(sw); b.appendChild(r0);
+
+    /* 本机存储：答题记录、草稿、缓存共用浏览器给的 ~5MB。写满时 writeDisk 会
+       自动清草稿再试，但用户看不到、也没法马上腾空间。这里给一个手动入口，
+       按「最旧优先」清掉可再生草稿（TD_TrimDrafts(0)），答题记录一条不动。 */
+    var r1 = row('本机存储', '答题记录与草稿共用这台设备的存储空间。写满时系统会自动清理最旧的草稿，也可以现在手动清一次；答题记录不会被清。');
+    var clean = el('button', 'td-acct-btn2', '清理本机空间');
+    clean.type = 'button';
+    clean.onclick = function () {
+      var before = 0;
+      try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); before += (localStorage.getItem(k) || '').length; } } catch (e) {}
+      try { if (window.TD_TrimDrafts) window.TD_TrimDrafts(0); } catch (e) { console.warn('清理本机空间失败', e); }
+      var after = 0;
+      try { for (var j = 0; j < localStorage.length; j++) { var k2 = localStorage.key(j); after += (localStorage.getItem(k2) || '').length; } } catch (e) {}
+      var freed = Math.max(0, before - after);
+      clean.textContent = freed > 0 ? '清理完成' : '暂时没有可清理的草稿';
+    };
+    r1.appendChild(clean); b.appendChild(r1);
   }
 
   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，
