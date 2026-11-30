@@ -291,6 +291,95 @@
     });
     return out;
   }
+  /* 单题钉子：每题一格，写进原生 localStorage（不走 IndexedDB 大仓库）。
+     为什么单独来一套：主状态是一整包，写它要过 IndexedDB 的异步事务；
+     用户答完最后一题立刻刷新/关页面，事务没提交，整包就没落盘——
+     手机端最常见的「刚填的答案没了」正是这么来的。一格一条、几十字节、
+     同步写、写完就在盘上，刷新也带不走。 */
+  var PIN_PREFIX = 'tdpin_@@';
+  var PIN_DEAD = '#DEL#';
+  var pinCache = null;
+  function pinKeys() {
+    var ks = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (k.indexOf(PIN_PREFIX) === 0) ks.push(k);
+      }
+    } catch (e) { }
+    return ks;
+  }
+  function pinInit() {
+    if (pinCache) return;
+    pinCache = Object.create(null);
+    pinKeys().forEach(function (k) {
+      try { pinCache[k] = localStorage.getItem(k) || ''; } catch (e) { }
+    });
+  }
+  function pinTomb(sid, qid) {
+    var k = PIN_PREFIX + sid + '@@' + qid, pack = PIN_DEAD + '|' + Date.now();
+    pinInit();
+    pinCache[k] = pack;
+    try { localStorage.setItem(k, pack); } catch (e) { }
+  }
+  /* 只增不删：把当前全部作答钉一遍，值或时间变了才写。 */
+  function pinSync(st) {
+    pinInit();
+    var secs = (st && st.sections) || {};
+    Object.keys(secs).forEach(function (sid) {
+      var ans = (secs[sid] || {}).answers || {};
+      Object.keys(ans).forEach(function (qid) {
+        var a = ans[qid], v = a && typeof a === 'object' ? a.v : a;
+        if (v == null || !String(v).trim()) return;
+        var k = PIN_PREFIX + sid + '@@' + qid;
+        var pack = String(v) + '|' + (Number(a && typeof a === 'object' ? a.ts : 0) || 0);
+        if (pinCache[k] === pack) return;
+        pinCache[k] = pack;
+        try { localStorage.setItem(k, pack); } catch (e) { }
+      });
+    });
+  }
+  /* 启动补回发生在 isCorrect 赋值之前（它由 grade-core 在更后面注入）：
+     直接调会 TypeError，把整个循环打断、只补回第一条。这里先看有没有可用判分器。 */
+  function gradeOf(q, v) {
+    try {
+      var g = (typeof isCorrect === 'function') ? isCorrect : (window.TDGrade && window.TDGrade.isCorrect);
+      return g ? !!g(q, v) : false;
+    } catch (e) { return false; }
+  }
+  /* 找回：主状态缺这条、或主状态那条比钉子更旧，才用钉子；墓碑一律跳过。 */
+  function pinMerge() {
+    var D = diskState(), n = 0;
+    pinKeys().forEach(function (k) {
+      var raw = '';
+      try { raw = localStorage.getItem(k) || ''; } catch (e) { return; }
+      if (!raw) return;
+      var body = k.slice(PIN_PREFIX.length), sep = body.indexOf('@@');
+      if (sep <= 0) return;
+      var sid = body.slice(0, sep), qid = body.slice(sep + 2);
+      if (!CATALOG[sid]) return;
+      var bar = raw.lastIndexOf('|');
+      var v = bar > 0 ? raw.slice(0, bar) : raw;
+      var ts = Number(raw.slice(bar + 1)) || 0;
+      if (v === PIN_DEAD || !String(v).trim()) return;
+      var st = secIn(D, sid, true);
+      var cur = st.answers[qid];
+      var has = cur && String((cur && cur.v == null ? '' : cur.v) || '').trim();
+      var curTs = Number(cur && cur.ts) || 0;
+      if (has && curTs >= ts) return;
+      var q = null;
+      try { q = (CATALOG[sid] || []).find(function (x) { return x.id === qid; }); } catch (e) { q = null; }
+      st.answers[qid] = { v: String(v), correct: q ? gradeOf(q, v) : false, ts: ts || Date.now() };
+      n++;
+    });
+    if (n) {
+      writeDisk(D);
+      try { syncFromDisk(D); } catch (eSync) { }
+      console.info('已从单题钉子补回 ' + n + ' 条作答');
+    }
+    return n;
+  }
+
   function journalWrite(st) {
     try { localStorage.setItem(JKEY, JSON.stringify(journalOf(st))); } catch (e) { }
   }
@@ -380,6 +469,8 @@
     try { localStorage.setItem(SHADOW_KEY, JSON.stringify({ t: shadowAt, sec: cur })); } catch (e) { }
   }
   function writeDisk(st) {
+    /* 先钉单题（同步落盘），再写整包（异步大仓库）：顺序反了就等于把最后一题押在事务上。 */
+    try { pinSync(st); } catch (ePin) { }
     var prevBase = BASE, ok = true, raw;
     /* 每次落盘前先看水位：接近 5MB 就先做无损压缩/清可再生成缓存。
        以前只在写失败后清草稿，旧模考记录和同步基线照样占着，清完还是写不进。 */
@@ -616,7 +707,13 @@
         n++;
       });
     });
-    if (n) { writeDisk(D); console.info('已从存档补回 ' + n + ' 条作答'); }
+    if (n) {
+      writeDisk(D);
+      /* 只写盘不改内存：用户点完「找回」看到的还是空白，等于白点一次。
+         写完盘马上把内存状态对齐，页面立刻能看到补回来的答案。 */
+      try { syncFromDisk(D); } catch (eSync) { }
+      console.info('已从存档补回 ' + n + ' 条作答');
+    }
     return n;
   }
   /* 一键找回：本机日志 → 存档槽 → 云端侧备份（cloud-account.js 每次拉云时留的上一版）。
@@ -629,12 +726,14 @@
     /* 时间点快照：从新到旧逐份补空缺，停下时已经是「能补齐的最全组合」。 */
     var d = 0;
     snapKeys().forEach(function (k) { d += recoverFromArchive(k); });
-    var total = s + a + b + c + d;
+    var e = 0;
+    try { e = pinMerge(); } catch (ePin) { }
+    var total = s + a + b + c + d + e;
     if (total) {
-      try { console.info('答案找回：影子 ' + s + ' / 日志 ' + a + ' / 存档 ' + b + ' / 云端备份 ' + c + ' / 时间点 ' + d); } catch (e) { }
+      try { console.info('答案找回：影子 ' + s + ' / 日志 ' + a + ' / 存档 ' + b + ' / 云端备份 ' + c + ' / 时间点 ' + d + ' / 单题 ' + e); } catch (e) { }
       showRecovered(total);
     }
-    return { shadow: s, journal: a, archive: b, cloud: c, timing: d, total: total };
+    return { shadow: s, journal: a, archive: b, cloud: c, timing: d, pin: e, total: total };
   }
   /* 主状态里「有效的」作答条数（旧版裸值也算）。 */
   function countAnswers(st) {
@@ -723,9 +822,12 @@
   /* 启动即自动补回：日志是每次写盘同步生成的，语义与主状态一致，补它不会
      「复活」用户已经取消的作答。存档槽/云端备份只在显式 recoverAll() 里用：
      它们是更早的快照，自动跑会把用户后来刻意清掉的答案又翻出来。 */
-  try {
+  try { bootRecover(); } catch (e0) { console.warn('启动找回答案失败', e0); }
+  function bootRecover() {
+    var bootPinned = 0;
+    try { bootPinned = pinMerge(); } catch (ePin) { }
     var bootRepaired = repairFromJournal();
-    if (bootRepaired) showRecovered(bootRepaired);
+    if (bootPinned + bootRepaired) showRecovered(bootPinned + bootRepaired);
     else if (typeof setTimeout === 'function') setTimeout(function () {
       try {
         var hinted = 0;
@@ -739,7 +841,7 @@
         }
       } catch (e) { }
     }, 1500);
-  } catch (e) { console.warn('启动找回答案失败', e); }
+  }
   /* 启动体检前先把「整节被配额吃空」的板块救回来：写盘失败时主状态那一节会
      变成空对象，日志里也只有增量。这里扫一遍本机所有带 sections 的快照，
      只对当前一条答案都没有的板块做只补不减的合并——不覆盖任何已有作答。
@@ -960,7 +1062,7 @@
     var q = (CATALOG[id] || []).find(function (x) { return x.id === qid; });
     if (!q) return null;
     return mutateSection(id, function (st, D) {
-      if (v == null || String(v).trim() === '') delete st.answers[qid];
+      if (v == null || String(v).trim() === '') { delete st.answers[qid]; try { pinTomb(id, qid); } catch (eTomb) { } }
       else {
         var correctNow = isCorrect(q, v);
         /* 错题台账：答错的那一刻落到 st.wrongLog（只增不删），
