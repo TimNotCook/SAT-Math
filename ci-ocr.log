@@ -39,20 +39,7 @@ No containers need to be restarted.
 No user sessions are running outdated binaries.
 
 No VM guests are running outdated hypervisor (qemu) binaries on this host.
-Applied patch to 'cloud-account.js' cleanly.
-语言包已是裁剪版（1337561 字节），跳过
-asset version: c3f02c38346d
-updated files : ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html', 'sw.js']
-sw cache       : satmath-c3f02c38346d
-page versions : index.html=c3f02c38346d | exam.html=c3f02c38346d | drill.html=c3f02c38346d | wrong.html=c3f02c38346d | jiangyi.html=c3f02c38346d | history.html=c3f02c38346d
-PASS 五页资源版本一致：c3f02c38346d
-✔ 语言包是裁剪版（<2MB），且体积与代码里登记的字节数一致 (1.335517ms)
-✔ 引擎总字节数与各文件登记值自洽 (0.358441ms)
-ℹ tests 2
-ℹ suites 0
-ℹ pass 2
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 49.831346
+error: corrupt patch at patches/ocr.patch:60
+error: patch failed: cloud-account.js:2736
+error: cloud-account.js: patch does not apply
+error: corrupt patch at patches/ocr.patch:60
