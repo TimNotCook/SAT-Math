@@ -292,7 +292,7 @@ test('账号分支的推送结果必须被检查，失败不能把指纹记成�
   assert.match(SRC, /var mergedPushed = await silentPush\(\);[\s\S]*?if \(!mergedPushed\)/, '并集回传失败仍会被当已同步');
   /* 新账号分支现在会把"游客增量"当起点（applyArchive(guestAdd || {})）；
      无增量时等号同旧语义：清档失败必须退出，不能把 A 的进度推给 B。 */
-  assert.match(SRC, /if \(!applyArchive\(guestAdd \|\| \{\}\)\)/, '新账号清档失败没有退出，存在跨账号推送风险');
+  assert.match(SRC, /if \(!applyArchive\(guestAdd \|\| \{\}, \{ repair: false \}\)\)/, '新账号清档失败没有退出，存在跨账号推送风险');
 });
 
 test('切号前的草稿保存必须检查返回值，写失败不能继续清掉 A 的本机进度', () => {
