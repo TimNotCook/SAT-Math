@@ -1,4 +1,4 @@
-/* 答案云端全量备份（WorkBuddy Cloud Storage）
+/* 答案云端全量备份（WorkBuddy Cloud Storage + Supabase 匿名兜底）
  *
  * 目的：localStorage 只有 ~5MB，草稿图、模考报告一多就写不下；而且浏览器数据
  * 一清，本机日志/影子/存档槽全没了。这里把「精简答案包」（只含题目 id 与选项，
@@ -275,6 +275,67 @@
     } catch (e) { }
   }
 
+  /* 未登录兜底：自动建一个匿名账号
+     场景：绝大多数人不注册，「登录后可备份」就等于一个永远不亮的开关；
+     本机 5MB 一满、或者随手清个浏览器数据，答案照样没。
+     做法：页面稳定 40 秒后，若还没登录、本机也已经有过作答，就用 Supabase
+     的免确认注册建一个匿名账号（随机邮箱 + 随机密码，密码只存本机），
+     拿到会话后自动走现有账号同步通道。用户自己注册后，同步会把本机状态
+     推到新账号，答案不会因为匿名账号变孤儿。 */
+  var ANON_KEY = 'tdsat_anon_acct_v1';
+  var ANON_STATE = 'tdsat_anon_state_v1';
+  var ANON_DELAY = 40000;
+  var ANON_RETRY = 24 * 60 * 60 * 1000;
+
+  function rnd(n) {
+    var abc = 'abcdefghijkmnpqrstuvwxyz23456789', s = '', i;
+    for (i = 0; i < n; i += 1) s += abc.charAt(Math.floor(Math.random() * abc.length));
+    return s;
+  }
+  function hasSession() {
+    try {
+      var a = JSON.parse(localStorage.getItem('tdsat_auth_v1') || 'null');
+      if (!a || !a.access) return false;
+      var exp = Number(a.expiresAt) || 0;
+      return !exp || exp > Date.now() - 60000;
+    } catch (e) { return false; }
+  }
+  function anonState() {
+    try { return JSON.parse(localStorage.getItem(ANON_STATE) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function anonBoot() {
+    if (hasSession()) return Promise.resolve({ ok: false, hasAccount: true });
+    var S = window.TDSUPA || window.TDSupa;
+    if (!S || !S.signUpPassword || !S.signInPassword) return Promise.resolve({ ok: false, noSdk: true });
+    var A = window.TD_APP, n = 0;
+    try { n = (A && A.countAnswers) ? A.countAnswers(A.state) : 0; } catch (e) { n = 0; }
+    if (!n) return Promise.resolve({ ok: false, empty: true });
+    var st = anonState();
+    if (!st.ok && st.at && Date.now() - Number(st.at) < ANON_RETRY) return Promise.resolve({ ok: false, throttled: true });
+    var acc = null;
+    try { acc = JSON.parse(localStorage.getItem(ANON_KEY) || 'null'); } catch (e) { }
+    var p;
+    if (acc && acc.email && acc.pass) {
+      p = Promise.resolve(S.signInPassword(acc.email, acc.pass)).then(function () { return true; }, function () { return false; });
+    } else {
+      acc = { email: 'anon.' + rnd(14) + '@example.com', pass: 'Td' + rnd(18) + '9x', at: Date.now() };
+      p = Promise.resolve(S.signUpPassword(acc.email, acc.pass, '云端备份')).then(function () { return true; }, function () { return false; });
+    }
+    return p.then(function (ok) {
+      try {
+        if (ok) {
+          localStorage.setItem(ANON_KEY, JSON.stringify(acc));
+          localStorage.setItem(ANON_STATE, JSON.stringify({ at: Date.now(), ok: true, email: acc.email }));
+          if (window.TDSync && TDSync.notify) TDSync.notify('tdsat_app_v1');
+        } else {
+          localStorage.setItem(ANON_STATE, JSON.stringify({ at: Date.now(), ok: false }));
+        }
+      } catch (e) { }
+      return { ok: ok };
+    });
+  }
+
   window.TD_ANSWER_CLOUD = {
     noteSave: noteSave,
     backupNow: backupNow,
@@ -282,7 +343,10 @@
     status: status,
     PREFIX: PREFIX,
     KEEP_DAYS: KEEP_DAYS,
-    hookTriggers: hookTriggers
+    hookTriggers: hookTriggers,
+    anonBoot: anonBoot,
+    anonState: anonState
   };
   hookTriggers();
+  try { setTimeout(anonBoot, ANON_DELAY); } catch (e) { }
 })();
