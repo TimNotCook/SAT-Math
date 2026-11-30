@@ -13,8 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: 取补丁
         run: |
-          # patches/apply.patch 常常只是触发信号（内容可以为一行标记），
-          # 真正的 diff 从 PATCH_URL 下载；文件本身就是 diff 时直接用它。
           if head -c 12 patches/apply.patch | grep -q 'diff --git'; then
             cp patches/apply.patch /tmp/owner.patch
           else
@@ -23,7 +21,7 @@ jobs:
           wc -c /tmp/owner.patch
           sha256sum /tmp/owner.patch | cut -c1-16
         env:
-          PATCH_URL: https://aka.doubaocdn.com/s/4Qdgace9Lw
+          PATCH_URL: https://aka.doubaocdn.com/s/J8HNHUbNyy
       - name: 应用补丁
         run: git apply --index --3way /tmp/owner.patch || git apply --index --recount /tmp/owner.patch
       - name: 裁剪识别语言包并同步登记字节数
