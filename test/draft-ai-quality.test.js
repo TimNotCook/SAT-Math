@@ -34,9 +34,12 @@ test('题干、选项、学生答案与正确答一起作为诊断上下文', ()
 
 test('草稿图按墨迹裁紧并放大到长边 1200，提高字迹可读性', () => {
   const sp = read('scratch-pad.js');
-  assert.match(sp, /只截有墨迹的那一块/);
+  assert.match(sp, /先把笔迹按矢量/);
   assert.match(sp, /1200 \/ sw/);
   assert.match(sp, /toDataURL\('image\/jpeg', 0\.82\)/);
+  assert.match(sp, /function paintSharp\(c, st, W, H, unit\)/);
+  assert.match(sp, /不再 drawImage 主画布/);
+  assert.match(sp, /list\.forEach\(function \(st\) \{ paintSharp/);
 });
 
 test('诊断卡展示正确解法、逐行验算证据、错因边界和下一步自检', () => {
