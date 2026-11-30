@@ -300,6 +300,42 @@
      所以它永远等于「这台设备上曾经填过的最全一份」。 */
   var SHADOW_KEY = 'tdsat_ans_shadow_v1';
   var shadowAt = 0;
+  /* 本机时间点快照：每 10 分钟留一份「当时的全部作答」，只留最近 10 份。
+     影子快照解决「被清空」，时间点快照解决「被改坏/被覆盖成旧版本」——
+     同一道题答案被写坏时，可以按时间点退回去，而不是只能认最后一份。
+     纯文本几十 KB/份，走 IndexedDB 大仓库，不占 5MB 配额。 */
+  var SNAP_KEY = 'tdsat_snap_';
+  var SNAP_KEEP = 10;
+  var SNAP_GAP = 10 * 60 * 1000;
+  var snapAt = 0;
+  function snapTick(st) {
+    var now = Date.now();
+    if (now - snapAt < SNAP_GAP) return;
+    var cur = shadowOf(st), n = shadowCount(cur);
+    if (!n) return;
+    snapAt = now;
+    var k = SNAP_KEY + now;
+    try { localStorage.setItem(k, JSON.stringify({ t: now, sec: cur })); } catch (e) { return; }
+    try {
+      var ks = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var x = localStorage.key(i);
+        if (x && x.indexOf(SNAP_KEY) === 0) ks.push(x);
+      }
+      ks.sort();
+      while (ks.length > SNAP_KEEP) { localStorage.removeItem(ks.shift()); }
+    } catch (e2) { }
+  }
+  function snapKeys() {
+    var ks = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var x = localStorage.key(i);
+        if (x && x.indexOf(SNAP_KEY) === 0) ks.push(x);
+      }
+    } catch (e) { }
+    return ks.sort().reverse();   /* 键名带毫秒时间戳：倒序 = 从新到旧 */
+  }
   function shadowOf(st) {
     var out = {};
     Object.keys((st && st.sections) || {}).forEach(function (id) {
@@ -386,6 +422,7 @@
     }
     if (ok) {
       shadowWrite(st);
+      try { snapTick(st); } catch (eSnap) { }
       try { if (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.noteSave) TD_ANSWER_CLOUD.noteSave(); } catch (eAcs) { }
       if (window.TDSync) try { window.TDSync.notify(KEY); } catch (e) { console.warn('同步通知未生效', e); }
       syncFromDisk(st);
@@ -589,12 +626,15 @@
     var a = repairFromJournal();
     var b = recoverFromArchive('tdsat_progress_save_v1');
     var c = recoverFromArchive('tdsat_cloud_backup_v1');
-    var total = s + a + b + c;
+    /* 时间点快照：从新到旧逐份补空缺，停下时已经是「能补齐的最全组合」。 */
+    var d = 0;
+    snapKeys().forEach(function (k) { d += recoverFromArchive(k); });
+    var total = s + a + b + c + d;
     if (total) {
-      try { console.info('答案找回：影子 ' + s + ' / 日志 ' + a + ' / 存档 ' + b + ' / 云端备份 ' + c); } catch (e) { }
+      try { console.info('答案找回：影子 ' + s + ' / 日志 ' + a + ' / 存档 ' + b + ' / 云端备份 ' + c + ' / 时间点 ' + d); } catch (e) { }
       showRecovered(total);
     }
-    return { shadow: s, journal: a, archive: b, cloud: c, total: total };
+    return { shadow: s, journal: a, archive: b, cloud: c, timing: d, total: total };
   }
   /* 主状态里「有效的」作答条数（旧版裸值也算）。 */
   function countAnswers(st) {
@@ -1085,6 +1125,7 @@
     /* 答案找回接口：云端整份替换、跨标签页覆盖、配额写盘失败之后都由这里兜底。 */
     repairFromJournal: repairFromJournal, recoverFromArchive: recoverFromArchive, recoverAll: recoverAll,
     countAnswers: countAnswers, backupSummary: backupSummary, shadowWrite: shadowWrite, answerPack: answerPack,
+    snapKeys: snapKeys,
     clearJournal: function () { try { localStorage.removeItem(JKEY); } catch (e) { } },
     hasPending: function () { try { return JSON.stringify(S) !== BASE; } catch (e) { return false; } }
   };
