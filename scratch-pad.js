@@ -68,6 +68,8 @@
   /* 钢笔三档粗细（CSS 像素）；荧光笔三档 */
   var PEN_WIDTHS = [2, 4, 6];
   var MARKER_WIDTHS = [12, 20, 30];
+  /* 橡皮三档（CSS 像素）。像素级擦除，宽度就是擦掉的直径。 */
+  var ERASER_WIDTHS = [14, 22, 34];
   var SIZE_DOTS = [4, 7, 10];
 
   function svg(inner) {
@@ -93,7 +95,7 @@
   }
 
   function create() {
-    var layer, canvas, ctx, toolbar, hint;
+    var layer, canvas, ctx, toolbar, hint, base, bctx;
     var open = false, hand = false, active = null;
     var tool = 'pen';
     var ink = { pen: PENS[0], marker: MARKERS[0] };
@@ -107,7 +109,7 @@
     var EN = MOCK || EXAM_SCREEN || langEn;
     var T = function (zh, en) { return EN ? en : zh; };
     var TOOL = function (zh, en) { return EN ? en : zh; };
-    var widthIdx = { pen: 1, marker: 1 };      // 默认中档
+    var widthIdx = { pen: 1, marker: 1, eraser: 1 };      // 默认中档
     var store = {}, key = '', undoStack = [], redoStack = [];
     var self, timer = null;
     var penPointerAt = 0;          // 最近一次电子笔 PointerEvent 时间戳
@@ -123,7 +125,7 @@
       '<div class="mist-toolbar">' +
         '<button type="button" data-tool="pen" class="on" title="' + T('钢笔', 'Pen') + '">' + ICONS.pen + '</button>' +
         '<button type="button" data-tool="marker" title="' + T('荧光笔', 'Highlighter') + '">' + ICONS.marker + '</button>' +
-        '<button type="button" data-tool="eraser" title="' + T('橡皮（整笔擦除）', 'Eraser') + '">' + ICONS.eraser + '</button>' +
+        '<button type="button" data-tool="eraser" title="' + T('橡皮（擦除笔迹）', 'Eraser') + '">' + ICONS.eraser + '</button>' +
         '<span class="mist-sep"></span>' +
         '<button type="button" class="mist-sw" data-color="0" title="颜色 1"></button>' +
         '<button type="button" class="mist-sw" data-color="1" title="颜色 2"></button>' +
@@ -145,6 +147,11 @@
     document.body.appendChild(layer);
     canvas = layer.querySelector('.mist-canvas');
     ctx = canvas.getContext('2d');
+    /* 双缓冲：已落笔的墨迹烘在离屏 base 上，屏幕上每帧只 drawImage 一次再画
+       正在写的这一笔。原来每次 pointermove 都 clearRect + 重绘全部笔画，
+       笔迹一多就掉帧——这是「不丝滑」的第一个原因。 */
+    base = document.createElement('canvas');
+    bctx = base.getContext('2d');
     toolbar = layer.querySelector('.mist-toolbar');
     hint = layer.querySelector('.mist-hint');
 
@@ -158,27 +165,35 @@
 
     /* ---------- 两条输入路径共用的笔画操作 ---------- */
     function baseWidth(t, sizeIdx) {
-      var arr = t === 'marker' ? MARKER_WIDTHS : PEN_WIDTHS;
+      var arr = t === 'marker' ? MARKER_WIDTHS : (t === 'eraser' ? ERASER_WIDTHS : PEN_WIDTHS);
       return arr[sizeIdx != null ? sizeIdx : 1];
     }
+    function idxOf(t) { return t === 'marker' ? 'marker' : (t === 'eraser' ? 'eraser' : 'pen'); }
     function penPressure(e) {
       var p = (e && typeof e.pressure === 'number' && e.pressure > 0) ? e.pressure : 0.5;
       return 0.4 + p * 1.2;   // 0.5 -> 1.0；轻写细、重写粗
     }
     function beginStroke(x, y, p) {
       active = { tool: tool, color: tool === 'marker' ? ink.marker : ink.pen,
-                 sizeIdx: widthIdx[tool === 'marker' ? 'marker' : 'pen'], pts: [[x, y, p]] };
+                 sizeIdx: widthIdx[idxOf(tool)], pts: [[x, y, p]] };
       lastSmoothed = { x: x, y: y };
     }
     function extendStroke(x, y, p) {
       if (!active) return;
-      // 一阶低通滤波：笔迹跟手但抖动被抹掉
-      var fx = lastSmoothed ? lastSmoothed.x + (x - lastSmoothed.x) * 0.5 : x;
-      var fy = lastSmoothed ? lastSmoothed.y + (y - lastSmoothed.y) * 0.5 : y;
+      /* 跟手优先：原来固定 0.5 的一阶低通，笔尖每帧只走到实际位移的一半，
+         快速书写时肉眼可见「笔在后面追」。改成自适应——正常速度轻微平滑，
+         快速移动直接跟手（GoodNotes 这类的手感就是快笔不打折）。 */
+      var px0 = lastSmoothed ? lastSmoothed.x * window.innerWidth : x * window.innerWidth;
+      var py0 = lastSmoothed ? lastSmoothed.y * window.innerHeight : y * window.innerHeight;
+      var dPx = Math.sqrt((x * window.innerWidth - px0) * (x * window.innerWidth - px0) +
+                          (y * window.innerHeight - py0) * (y * window.innerHeight - py0));
+      var k = dPx > 7 ? 1 : (dPx > 2.5 ? 0.82 : 0.7);
+      var fx = lastSmoothed ? lastSmoothed.x + (x - lastSmoothed.x) * k : x;
+      var fy = lastSmoothed ? lastSmoothed.y + (y - lastSmoothed.y) * k : y;
       lastSmoothed = { x: fx, y: fy };   // 必须先更新，否则慢速笔画会被"饿死"
       var last = active.pts[active.pts.length - 1];
       var dx = (fx - last[0]) * window.innerWidth, dy = (fy - last[1]) * window.innerHeight;
-      if (dx * dx + dy * dy < 1.6) return;   // <1.3px 的抖动点丢掉
+      if (dx * dx + dy * dy < 0.36) return;   // <0.6px 的抖动点丢掉（原 1.3px 会丢真笔迹）
       active.pts.push([fx, fy, p]);
       scheduleRender();
     }
@@ -191,7 +206,7 @@
         lastSmoothed = null;
       }
       syncUI();
-      scheduleRender();
+      rebuild();
       persist();
       scheduleCapture();
     }
@@ -210,14 +225,14 @@
       e.preventDefault();
       penPointerAt = Date.now();
       try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (ex) { console.warn('指针捕获未生效', ex); }
-      if (tool === 'eraser') { eraseAt(e.clientX, e.clientY); return; }
+      /* 橡皮也走同一套笔画采集：每个擦除点落成一条 destination-out 笔画，
+         只擦过的地方（不是整笔消失），撤销/重做/持久化都与笔迹同构。 */
       beginStroke((e.clientX) / window.innerWidth, (e.clientY) / window.innerHeight, penPressure(e));
     });
     canvas.addEventListener('pointermove', function (e) {
       if (!open || hand || !isDraw(e)) return;
       e.preventDefault();
       penPointerAt = Date.now();
-      if (tool === 'eraser') { eraseAt(e.clientX, e.clientY); return; }
       if (!active) return;
       var evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
       for (var i = 0; i < evs.length; i++) {
@@ -231,7 +246,18 @@
       penPointerAt = Date.now();
       finishStroke();
     });
-    canvas.addEventListener('pointercancel', function () { active = null; lastSmoothed = null; });
+    canvas.addEventListener('pointercancel', function () {
+      /* 系统抢走指针（来电、手势）时保留已经画出的部分，别整笔丢弃 */
+      if (active) finishStroke(); else { active = null; lastSmoothed = null; }
+    });
+    /* Chrome/Edge 支持原始指针事件，采样率高于 pointermove（合成后按帧合并）；
+       有了它笔迹更密、曲线更顺。Safari 没有这个事件，自动忽略。 */
+    if ('onpointerrawupdate' in window) {
+      canvas.addEventListener('pointerrawupdate', function (e) {
+        if (!open || hand || !isDraw(e) || !active) return;
+        extendStroke(e.clientX / window.innerWidth, e.clientY / window.innerHeight, penPressure(e));
+      });
+    }
 
     /* ---------- 兜底路径：WebKit 手掌在屏时电子笔 PointerEvent 被吞
        （WebKit bug 269535），改用 stylus TouchEvent 补画；
@@ -266,7 +292,6 @@
         if (!s) { s = { fallback: false, started: Date.now() }; touchSessions[t.identifier] = s; }
         if (Date.now() - penPointerAt < 500) continue;   // PointerEvent 正常，交给主路径
         s.fallback = true;
-        if (tool === 'eraser') { eraseAt(t.clientX, t.clientY); continue; }
         if (!active) beginStroke(t.clientX / window.innerWidth, t.clientY / window.innerHeight, touchPressure(t));
         else extendStroke(t.clientX / window.innerWidth, t.clientY / window.innerHeight, touchPressure(t));
       }
@@ -282,10 +307,8 @@
         if (s) delete touchSessions[t.identifier];
         if (pointerWorking) continue;
         if (s && !s.fallback) {
-          // 轻点（无 move）且 PointerEvent 被吞：补一个单点笔画
-          if (tool !== 'eraser') {
-            beginStroke(t.clientX / window.innerWidth, t.clientY / window.innerHeight, touchPressure(t));
-          }
+          // 轻点（无 move）且 PointerEvent 被吞：补一个单点笔画（橡皮轻点也补）
+          beginStroke(t.clientX / window.innerWidth, t.clientY / window.innerHeight, touchPressure(t));
         }
         if (active) finishStroke();
       }
@@ -305,8 +328,7 @@
       if (b.dataset.redo) { redo(); return; }
       if (b.dataset.hand) { setHand(!hand); return; }
       if (b.dataset.size != null) {
-        if (tool === 'eraser') setTool('pen');
-        widthIdx[tool === 'marker' ? 'marker' : 'pen'] = +b.dataset.size;
+        widthIdx[idxOf(tool)] = +b.dataset.size;
         syncUI();
         return;
       }
@@ -320,7 +342,7 @@
       if (b.dataset.tool) { setTool(b.dataset.tool); return; }
     });
 
-    window.addEventListener('resize', function () { sizeCanvas(); scheduleRender(); });
+    window.addEventListener('resize', function () { sizeCanvas(); rebuild(); });
     document.addEventListener('keydown', function (e) {
       if (!open) return;
       if (e.key === 'Escape') { close(); return; }
@@ -488,20 +510,21 @@
       Array.prototype.forEach.call(toolbar.querySelectorAll('[data-size]'), function (x) {
         var i = +x.dataset.size;
         x.style.setProperty('--d', SIZE_DOTS[i] + 'px');
-        x.classList.toggle('on', !hand && tool !== 'eraser' && i === widthIdx[tool === 'marker' ? 'marker' : 'pen']);
+        x.classList.toggle('on', !hand && i === widthIdx[idxOf(tool)]);
       });
       Array.prototype.forEach.call(toolbar.querySelectorAll('[data-undo]'), function (x) { x.disabled = !undoStack.length; });
       Array.prototype.forEach.call(toolbar.querySelectorAll('[data-redo]'), function (x) { x.disabled = !redoStack.length; });
     }
 
-    /* ---------- 渲染：一笔画（midpoint 平滑）+ 压感笔锋 ---------- */
+    /* ---------- 渲染：一笔画（midpoint 平滑）+ 压感笔锋 + 像素橡皮 ---------- */
     var canvasRect = { left: 0, top: 0, width: 1, height: 1 };   // 缓存画布位置，避免渲染时反复强制布局
     function widthCss(st, pt) {
+      if (st.tool === 'eraser') return baseWidth('eraser', st.sizeIdx);
       var w = baseWidth(st.tool, st.sizeIdx != null ? st.sizeIdx : 1);
       if (st.tool === 'marker') return w;
       return w * (pt && pt[2] ? pt[2] : 1);
     }
-    function strokeOutline(st) {
+    function strokeOutline(c, st) {
       var pts = st.pts;
       var sx = canvas.width / canvasRect.width, sy = canvas.height / canvasRect.height;
       if (!sx || !sy) return;
@@ -515,91 +538,124 @@
         left.push([p[0] * canvas.width + nx, p[1] * canvas.height + ny]);
         right.push([p[0] * canvas.width - nx, p[1] * canvas.height - ny]);
       }
-      ctx.beginPath();
-      ctx.moveTo(left[0][0], left[0][1]);
-      for (var j = 1; j < left.length; j++) ctx.lineTo(left[j][0], left[j][1]);
-      for (var k = right.length - 1; k >= 0; k--) ctx.lineTo(right[k][0], right[k][1]);
-      ctx.closePath();
-      ctx.fillStyle = st.color;
-      ctx.globalAlpha = st.tool === 'marker' ? 0.28 : 1;
-      ctx.fill();
+      c.beginPath();
+      c.moveTo(left[0][0], left[0][1]);
+      for (var j = 1; j < left.length; j++) c.lineTo(left[j][0], left[j][1]);
+      for (var k = right.length - 1; k >= 0; k--) c.lineTo(right[k][0], right[k][1]);
+      c.closePath();
+      c.fillStyle = st.color;
+      c.globalAlpha = st.tool === 'marker' ? 0.28 : 1;
+      c.fill();
       // 端头圆点，保证轻点也出墨、端点圆润
-      ctx.beginPath();
+      c.beginPath();
       var r = widthCss(st, pts[0]) * sx / 2;
-      ctx.arc(pts[0][0] * canvas.width, pts[0][1] * canvas.height, Math.max(r, 0.6), 0, Math.PI * 2);
-      ctx.fill();
+      c.arc(pts[0][0] * canvas.width, pts[0][1] * canvas.height, Math.max(r, 0.6), 0, Math.PI * 2);
+      c.fill();
       var pe = pts[pts.length - 1];
-      ctx.beginPath();
-      ctx.arc(pe[0] * canvas.width, pe[1] * canvas.height, Math.max(widthCss(st, pe) * sx / 2, 0.6), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      c.beginPath();
+      c.arc(pe[0] * canvas.width, pe[1] * canvas.height, Math.max(widthCss(st, pe) * sx / 2, 0.6), 0, Math.PI * 2);
+      c.fill();
+      c.globalAlpha = 1;
     }
-    function strokeSmoothPath(st) {
+    function strokeSmoothPath(c, st) {
       var pts = st.pts;
       var sx = canvas.width / canvasRect.width, sy = canvas.height / canvasRect.height;
       if (!sx || !sy) return;
-      ctx.beginPath();
-      ctx.strokeStyle = st.color;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.lineWidth = baseWidth(st.tool, st.sizeIdx != null ? st.sizeIdx : 1) * sx;
+      c.beginPath();
+      c.strokeStyle = st.color;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.lineWidth = baseWidth(st.tool, st.sizeIdx != null ? st.sizeIdx : 1) * sx;
       if (pts.length === 1) {
-        ctx.fillStyle = st.color;
-        ctx.globalAlpha = st.tool === 'marker' ? 0.28 : 1;
-        ctx.arc(pts[0][0] * canvas.width, pts[0][1] * canvas.height, baseWidth(st.tool, st.sizeIdx != null ? st.sizeIdx : 1) * sx / 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
+        c.fillStyle = st.color;
+        c.globalAlpha = st.tool === 'marker' ? 0.28 : 1;
+        c.arc(pts[0][0] * canvas.width, pts[0][1] * canvas.height, baseWidth(st.tool, st.sizeIdx != null ? st.sizeIdx : 1) * sx / 2, 0, Math.PI * 2);
+        c.fill();
+        c.globalAlpha = 1;
         return;
       }
-      ctx.globalAlpha = st.tool === 'marker' ? 0.28 : 1;
-      ctx.moveTo(pts[0][0] * canvas.width, pts[0][1] * canvas.height);
+      c.globalAlpha = st.tool === 'marker' ? 0.28 : 1;
+      c.moveTo(pts[0][0] * canvas.width, pts[0][1] * canvas.height);
       for (var i = 1; i < pts.length - 1; i++) {
         var mx = (pts[i][0] + pts[i + 1][0]) / 2 * canvas.width, my = (pts[i][1] + pts[i + 1][1]) / 2 * canvas.height;
-        ctx.quadraticCurveTo(pts[i][0] * canvas.width, pts[i][1] * canvas.height, mx, my);
+        c.quadraticCurveTo(pts[i][0] * canvas.width, pts[i][1] * canvas.height, mx, my);
       }
       var last = pts[pts.length - 1];
-      ctx.lineTo(last[0] * canvas.width, last[1] * canvas.height);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      c.lineTo(last[0] * canvas.width, last[1] * canvas.height);
+      c.stroke();
+      c.globalAlpha = 1;
     }
-    function paint(st) {
-      ctx.globalCompositeOperation = 'source-over';
-      if (st.tool === 'marker') strokeSmoothPath(st);   // 荧光笔用平滑笔画，保持透明高亮
-      else strokeOutline(st);                            // 钢笔用可变宽度轮廓，带笔锋
+    /* 橡皮：像素级擦除（destination-out），不是「点到哪整笔消失」。
+       擦过的地方把已画的墨迹扣掉、露出下面页面，路径圆头圆角与手指/笔的轨迹一致。
+       擦除笔本身也是一条 stroke，所以撤销、重做、按题落盘全部自动成立。 */
+    function strokeErase(c, st) {
+      var pts = st.pts;
+      var sx = canvas.width / canvasRect.width, sy = canvas.height / canvasRect.height;
+      if (!sx || !sy) return;
+      var w = baseWidth('eraser', st.sizeIdx) * sx;
+      c.globalCompositeOperation = 'destination-out';
+      c.strokeStyle = 'rgba(0,0,0,1)';
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.lineWidth = w;
+      if (pts.length === 1) {
+        c.beginPath();
+        c.arc(pts[0][0] * canvas.width, pts[0][1] * canvas.height, w / 2, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(0,0,0,1)';
+        c.fill();
+      } else {
+        c.beginPath();
+        c.moveTo(pts[0][0] * canvas.width, pts[0][1] * canvas.height);
+        for (var i = 1; i < pts.length - 1; i++) {
+          var mx = (pts[i][0] + pts[i + 1][0]) / 2 * canvas.width, my = (pts[i][1] + pts[i + 1][1]) / 2 * canvas.height;
+          c.quadraticCurveTo(pts[i][0] * canvas.width, pts[i][1] * canvas.height, mx, my);
+        }
+        var last = pts[pts.length - 1];
+        c.lineTo(last[0] * canvas.width, last[1] * canvas.height);
+        c.stroke();
+      }
+      c.globalCompositeOperation = 'source-over';
+    }
+    function paintOn(c, st) {
+      if (!st || !st.pts || !st.pts.length) return;
+      if (st.tool === 'eraser') { strokeErase(c, st); return; }
+      if (st.tool === 'marker') { strokeSmoothPath(c, st); return; }   // 荧光笔用平滑笔画，保持透明高亮
+      strokeOutline(c, st);                                            // 钢笔用可变宽度轮廓，带笔锋
     }
     function render() {
       if (!ctx) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      var list = strokes();
-      for (var i = 0; i < list.length; i++) paint(list[i]);
-      if (active) paint(active);
+      if (base.width === canvas.width && base.height === canvas.height) {
+        ctx.drawImage(base, 0, 0);
+      } else {
+        /* base 尺寸还没跟上（首帧/刚改窗口）：直接画一遍，别空屏 */
+        var list = strokes();
+        for (var i = 0; i < list.length; i++) paintOn(ctx, list[i]);
+      }
+      if (active) paintOn(ctx, active);
     }
+    function rebuildBase() {
+      if (!bctx) return;
+      bctx.setTransform(1, 0, 0, 1, 0, 0);
+      bctx.clearRect(0, 0, base.width, base.height);
+      var list = strokes();
+      for (var i = 0; i < list.length; i++) paintOn(bctx, list[i]);
+    }
+    function rebuild() { rebuildBase(); scheduleRender(); }
     function sizeCanvas() {
       dpr = window.devicePixelRatio || 1;
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       canvas.style.width = window.innerWidth + 'px';
       canvas.style.height = window.innerHeight + 'px';
+      /* 离屏 base 与屏幕画布同尺寸同 DPR，drawImage 才能 1:1 拷贝 */
+      base.width = canvas.width;
+      base.height = canvas.height;
+      if (bctx) bctx.setTransform(1, 0, 0, 1, 0, 0);
       var r = canvas.getBoundingClientRect();
       canvasRect = { left: r.left, top: r.top, width: r.width || window.innerWidth, height: r.height || window.innerHeight };
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-    }
-    function eraseAt(clientX, clientY) {
-      var px = clientX / window.innerWidth, py = clientY / window.innerHeight;
-      var list = strokes(), removed = [];
-      for (var i = list.length - 1; i >= 0; i--) {
-        var st = list[i];
-        var tol = Math.max(0.012, baseWidth(st.tool, st.sizeIdx != null ? st.sizeIdx : 1) / Math.min(window.innerWidth, window.innerHeight) * 0.8);
-        for (var j = 0; j < st.pts.length; j++) {
-          var dx = st.pts[j][0] - px, dy = st.pts[j][1] - py;
-          if (Math.sqrt(dx * dx + dy * dy) < tol) { removed.push({ stroke: st, index: i }); list.splice(i, 1); break; }
-        }
-      }
-      if (removed.length) {
-        undoStack.push({ type: 'erase', items: removed });
-        redoStack.length = 0;
-        scheduleRender(); syncUI();
-      }
     }
     function undo() {
       var op = undoStack.pop();
@@ -611,7 +667,7 @@
         op.items.slice().reverse().forEach(function (it) { strokes().splice(it.index, 0, it.stroke); });
       }
       redoStack.push(op);
-      scheduleRender(); syncUI();
+      rebuild(); syncUI();
       persist();
     }
     function redo() {
@@ -626,7 +682,7 @@
         });
       }
       undoStack.push(op);
-      scheduleRender(); syncUI();
+      rebuild(); syncUI();
       persist();
     }
     function clear() {
@@ -634,7 +690,7 @@
       store[key] = [];
       dropDraft(window.TD_CURRENT_QID || '');
       undoStack.length = 0; redoStack.length = 0;
-      scheduleRender(); syncUI();
+      rebuild(); syncUI();
       persist();
     }
     function watchQuestion() {
@@ -649,14 +705,14 @@
         captureQid = window.TD_CURRENT_QID || '';
         loadInto();                      // 载入新题已存的历史草稿（若有）
         undoStack.length = 0; redoStack.length = 0;
-        scheduleRender(); syncUI();
+        rebuild(); syncUI();
       }, 300);
     }
     function openPad() {
       key = currentKey();
       captureQid = window.TD_CURRENT_QID || '';
       loadInto();                       // 载入该题已保存的草稿（刷新/换设备后恢复）
-      sizeCanvas(); render(); syncUI();
+      sizeCanvas(); rebuild(); syncUI();
       layer.classList.add('show');
       document.body.classList.add('scratch-on');
       open = true;
