@@ -1,0 +1,64 @@
+/* 未登录兜底：有作答才建匿名账号，已登录不动，空状态不建。 */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const SRC = fs.readFileSync(path.join(ROOT, 'answer-cloud.js'), 'utf8');
+
+function boot(seed, answers) {
+  const store = Object.assign({}, seed || {});
+  const calls = { signUp: 0, signIn: 0, notify: 0 };
+  const sandbox = {
+    console,
+    localStorage: {
+      getItem: k => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: k => { delete store[k]; },
+    },
+    document: { createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, addEventListener() {} },
+    navigator: { language: 'zh' },
+    CustomEvent: function () {}, Blob: function () {}, FileReader: function () {},
+    setTimeout: () => 0, clearTimeout: () => {},
+    Promise, JSON, Date, Math, Number, String, Object, Array,
+  };
+  sandbox.window = sandbox;
+  sandbox.window.TD_APP = {
+    state: {},
+    countAnswers: () => answers,
+    answerPack: () => ({ v: 1, sec: { L1: { 'U1-01': { v: 'B', c: true } } } }),
+  };
+  sandbox.window.TDSupa = {
+    signUpPassword: () => { calls.signUp += 1; return Promise.resolve({}); },
+    signInPassword: () => { calls.signIn += 1; return Promise.resolve({}); },
+  };
+  sandbox.window.TDSync = { notify: () => { calls.notify += 1; } };
+  vm.createContext(sandbox);
+  vm.runInContext(SRC, sandbox);
+  return { A: sandbox.window.TD_ANSWER_CLOUD, store, calls };
+}
+
+test('有作答且未登录：自动建匿名账号并触发同步', async () => {
+  const { A, store, calls } = boot({}, 2);
+  const r = await A.anonBoot();
+  assert.equal(r.ok, true);
+  assert.equal(calls.signUp, 1, '没有发起注册');
+  assert.ok(store['tdsat_anon_acct_v1'], '匿名凭据没落盘');
+  assert.equal(calls.notify, 1, '建号后没有触发同步');
+});
+
+test('已经登录：不去建匿名账号', async () => {
+  const { A, calls } = boot({ tdsat_auth_v1: JSON.stringify({ access: 'x', expiresAt: Date.now() + 3600000 }) }, 2);
+  const r = await A.anonBoot();
+  assert.equal(r.hasAccount, true);
+  assert.equal(calls.signUp + calls.signIn, 0);
+});
+
+test('本机没有作答：不建空账号', async () => {
+  const { A, calls } = boot({}, 0);
+  const r = await A.anonBoot();
+  assert.equal(r.empty, true);
+  assert.equal(calls.signUp, 0);
+});
