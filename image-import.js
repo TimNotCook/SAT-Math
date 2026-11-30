@@ -2216,9 +2216,10 @@
     opts = opts || {};
     var lang = opts.lang === 'en' ? 'en' : 'zh';
     var system = 'You are an SAT Math tutor reviewing a student\'s handwritten scratch work. ' +
-      'The image is a whiteboard-style snapshot of what the student actually wrote while solving one question. ' +
+      'The image is a snapshot or phone photo of what the student actually wrote while solving one question; it may be cropped, rotated or low-contrast. ' +
       'Read the handwriting conservatively: transcribe only what is visibly written; never invent a step. ' +
-      'Then diagnose the FIRST substantive error in the work, explain the misconception behind it, and give concrete fixes. ' +
+      'Reconstruct the student\'s solution line by line, then diagnose the FIRST substantive error - the earliest step whose math is wrong or whose setup already cannot lead to the correct answer. ' +
+      'Explain the misconception behind that step and give concrete, executable fixes. ' +
       'If the scratch work is too sparse or unreadable to locate a specific error, say that plainly and judge whether the student skipped setup/steps. ' +
       'Output ONLY a JSON object, no prose, no markdown. Language of every string: ' +
       (lang === 'en' ? 'English.' : 'Simplified Chinese.') + ' ' +
@@ -2290,7 +2291,7 @@
     select: select, check: check, importChecked: importChecked,
     selfTest: selfTest, importByText: importByText, inbox: inboxList,
     search: finderSearch, importSingle: importSingle, undoLast: undoLast, _splitBands: splitBands, _recognizeAll: recognizeAll,
-    cloudSignIn: cloudSignIn,
+    cloudSignIn: cloudSignIn, isSignedIn: function () { return ensureSession(); },
     setModel: function (m) { state.model = m; },
     getModel: function () { return state.model; },
     getModelChain: function () { return MODEL_CHAIN.slice(); },
