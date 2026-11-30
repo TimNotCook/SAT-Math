@@ -555,7 +555,7 @@ function importedGroupHtml(){
      h+='<div class="dai-sec"><span>'+TT('步骤拆解','Step-by-step')+'</span><ol class="dai-steps">'+steps.map(function(st){var v=String(st.verdict||'');var mark=v==='first_error'?'✗':(v==='ok'?'✓':'?');return '<li class="'+esc(v)+'"><i>'+mark+'</i><span>'+esc(plainText(st.step))+'</span></li>';}).join('')+'</ol></div>';
    }
    if(d.first_error)h+='<div class="dai-error"><span>'+TT('第一处做错的地方','First wrong step')+(d.error_type?' · '+esc(ETT[d.error_type]||d.error_type):'')+'</span><p>'+esc(plainText(d.first_error))+'</p></div>';
-   else if(d.error_type==='none'||d.verified)h+='<div class="dai-sec dai-ok"><span>'+TT('结论','Verdict')+'</span><p>'+TT('这份可见草稿没有发现算错的步骤。','No invalid step is visible in this scratch work.')+'</p></div>';
+   else if(d.error_type==='none'||d.verified)h+='<div class="dai-sec dai-ok"><span>'+TT('结论','Verdict')+'</span><p>'+TT('可见步骤没有算错；如果最终答案不对，问题多半在没写出来的步骤或抄题。','No visible step is invalid; if the final answer is wrong, the issue is likely a missing step or a misread.')+'</p></div>';
    if(d.why)h+='<div class="dai-sec"><span>'+TT('为什么会错（具体到这一步）','Why it went wrong (at this exact step)')+'</span><p>'+esc(plainText(d.why))+'</p></div>';
    if(fixes.length)h+='<div class="dai-sec dai-fix"><span>'+TT('改进方向（能立刻执行）','What to change (executable now)')+'</span><ul>'+fixes.map(function(f){return '<li>'+esc(plainText(f))+'</li>';}).join('')+'</ul></div>';
    if(d.next_check)h+='<div class="dai-next"><span>'+TT('下次做题前默念一句','Say this before the next question')+'</span><p>'+esc(plainText(d.next_check))+'</p></div>';
