@@ -383,6 +383,7 @@ html[data-lang="en"] .cause-box .fix::before{content:'How to improve: '}
 .draft-shot{display:block;width:100%;margin:10px 0 8px;padding:0;border:1px solid var(--line);border-radius:9px;background:#fff;overflow:hidden;cursor:zoom-in;line-height:0}
 .draft-shot img{display:block;width:100%;max-height:150px;object-fit:contain;object-position:top center}
 .draft-shot canvas{display:block;margin:0 auto}
+.draft-shot img[hidden]{display:none}
 .draft-review.expanded .draft-shot{cursor:zoom-out}
 .draft-review.expanded .draft-shot img{max-height:min(70vh,620px)}
 .draft-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
