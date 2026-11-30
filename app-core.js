@@ -530,6 +530,59 @@
     }
     return { journal: a, archive: b, cloud: c, total: total };
   }
+  /* 主状态里「有效的」作答条数（旧版裸值也算）。 */
+  function countAnswers(st) {
+    var n = 0;
+    Object.keys((st && st.sections) || {}).forEach(function (id) {
+      var a = ((st.sections[id] || {}).answers) || {};
+      Object.keys(a).forEach(function (q) {
+        var x = a[q];
+        if (x && typeof x === 'object' && !Array.isArray(x)) { if (String(x.v == null ? '' : x.v).trim()) n++; }
+        else if (typeof x === 'string' && x.trim()) n++;
+      });
+    });
+    return n;
+  }
+  /* 存档槽 / 云端上一版备份里的作答条数（两种格式都能读）。 */
+  function backupSummary(key) {
+    var raw; try { raw = localStorage.getItem(key); } catch (e) { return 0; }
+    if (!raw) return 0;
+    var d; try { d = JSON.parse(raw); } catch (e) { return 0; }
+    if (d && d.payload && typeof d.payload === 'object') d = d.payload;
+    if (d && typeof d.tdsat_app_v1 === 'string') { try { d = JSON.parse(d.tdsat_app_v1); } catch (e) { return 0; } }
+    return d && d.sections ? countAnswers(d) : 0;
+  }
+  /* 启动时发现「本机还有更完整的备份」，不擅自写数据，只摆一条可点的提示：
+     换账号登录在同一台设备上也会命中，乱补会把别人（或旧账号）的答案串进来。 */
+  function showSalvageHint(n) {
+    try {
+      if (typeof document === 'undefined' || !document.body || !n) return;
+      var old = document.getElementById('tdSalvage');
+      if (old) return;
+      var d = document.createElement('div');
+      d.id = 'tdSalvage';
+      d.setAttribute('role', 'status');
+      d.style.cssText = 'position:fixed;right:12px;top:12px;z-index:9999;background:#fff;color:#0f2744;' +
+        'border:1px solid #dbe6f3;max-width:calc(100vw - 24px);box-sizing:border-box;padding:11px 12px 11px 14px;border-radius:12px;' +
+        'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 10px 28px rgba(15,39,68,.16);' +
+        'display:flex;align-items:center;gap:10px';
+      d.innerHTML = '<span style="flex:1 1 auto">这台设备上还留着一份更完整的备份，比现在多 ' + n + ' 条作答。</span>' +
+        '<button type="button" class="td-salv-go" style="flex:0 0 auto;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:6px 16px;font:inherit;cursor:pointer;white-space:nowrap">找回</button>' +
+        '<button type="button" class="td-salv-x" style="flex:0 0 auto;background:none;border:0;color:#5b7396;font:inherit;cursor:pointer;padding:0 2px" aria-label="关闭提示">×</button>';
+      d.querySelector('.td-salv-x').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
+      d.querySelector('.td-salv-go').addEventListener('click', function () {
+        var r = recoverAll();
+        if (r && r.total) { d.parentNode && d.parentNode.removeChild(d); showRecovered(r.total); }
+        else {
+          d.querySelector('span').textContent = '没有可补回的作答，现在的进度已经是最全的一份。';
+          d.querySelector('.td-salv-go').style.display = 'none';
+          setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 6000);
+        }
+      });
+      document.body.appendChild(d);
+      setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 30000);
+    } catch (e) { /* 提示失败不影响找回 */ }
+  }
   /* 顶部一条可关闭的绿色横幅：告诉用户「刚丢的答案已经补回来了」，
      而不是让答案悄悄回来、用户还在怀疑是不是自己没填。 */
   function showRecovered(n) {
@@ -542,7 +595,7 @@
       d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#14532d;color:#fff;' +
         'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'box-shadow:0 6px 24px rgba(0,0,0,.22)';
-      d.innerHTML = '已为你找回 ' + n + ' 条作答（来自本机备份），刷新前请勿清空浏览器数据。' +
+      d.innerHTML = '已为你找回 ' + n + ' 条作答（来自本机备份）。先别清空浏览器数据，等它同步到云端。' +
         '<button type="button" style="float:right;background:none;border:0;color:#fff;font:inherit;cursor:pointer" ' +
         'aria-label="关闭提示">×</button>';
       d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
@@ -556,6 +609,19 @@
   try {
     var bootRepaired = repairFromJournal();
     if (bootRepaired) showRecovered(bootRepaired);
+    else if (typeof setTimeout === 'function') setTimeout(function () {
+      try {
+        var hinted = 0;
+        try { hinted = Number(localStorage.getItem('tdsat_salv_hint_v1') || 0); } catch (e) { }
+        if (hinted && Date.now() - hinted < 24 * 3600 * 1000) return;
+        var cur = countAnswers(diskState());
+        var best = Math.max(backupSummary('tdsat_progress_save_v1'), backupSummary('tdsat_cloud_backup_v1'));
+        if (best > cur + 2) {
+          try { localStorage.setItem('tdsat_salv_hint_v1', String(Date.now())); } catch (e) { }
+          showSalvageHint(best - cur);
+        }
+      } catch (e) { }
+    }, 1500);
   } catch (e) { console.warn('启动找回答案失败', e); }
   /* 启动体检前先把「整节被配额吃空」的板块救回来：写盘失败时主状态那一节会
      变成空对象，日志里也只有增量。这里扫一遍本机所有带 sections 的快照，
@@ -902,6 +968,7 @@
     secStateDisk: secStateDisk,
     /* 答案找回接口：云端整份替换、跨标签页覆盖、配额写盘失败之后都由这里兜底。 */
     repairFromJournal: repairFromJournal, recoverFromArchive: recoverFromArchive, recoverAll: recoverAll,
+    countAnswers: countAnswers, backupSummary: backupSummary,
     clearJournal: function () { try { localStorage.removeItem(JKEY); } catch (e) { } },
     hasPending: function () { try { return JSON.stringify(S) !== BASE; } catch (e) { return false; } }
   };

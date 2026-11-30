@@ -987,6 +987,9 @@
         /* 切号是故意的清空：repair:false 不把上一个账号的答案补回来，并清掉
            本机答案日志，避免 A 的作答以后被当成 B 的。 */
         try { if (window.TD_APP && TD_APP.clearJournal) TD_APP.clearJournal(); } catch (eClear) { }
+        /* 上一账号的存档槽与云端上一版备份同样属于它，留着会让新账号的「找回」
+           把别人的答案补进来。 */
+        try { localStorage.removeItem('tdsat_cloud_backup_v1'); localStorage.removeItem('tdsat_progress_save_v1'); } catch (eBak) { }
         if (!applyArchive(guestAdd || {}, { repair: false })) {
           try { await A.signOut(); } catch (e) { /* 本地会话已清不掉就只保留本机 */ }
           user = null; nickname = '';
