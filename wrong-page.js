@@ -540,7 +540,10 @@ function importedGroupHtml(){
  }
  document.addEventListener('click',function(e){
    var si=e.target.closest('[data-draft-signin]');
-   if(si){if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.cloudSignIn)TD_IMG_IMPORT.cloudSignIn();else if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.open)TD_IMG_IMPORT.open();return;}
+   if(si){var sb=si.closest('.draft-review');
+     /* 登录会整页跳走，先把「回来要分析哪道题」记下来；回来自动展开并跑完，不用再点一遍 */
+     try{if(sb&&sb.dataset.qid)localStorage.setItem('tdsat_draft_pending_ai',sb.dataset.qid);}catch(err){}
+     if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.cloudSignIn)TD_IMG_IMPORT.cloudSignIn();else if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.open)TD_IMG_IMPORT.open();return;}
    var add=e.target.closest('[data-draft-add]');
    if(add){draftPhotoQid=add.closest('[data-qid]')&&add.closest('[data-qid]').dataset.qid||'';var inp=ensurePhotoInput();inp.value='';inp.click();return;}
    var del=e.target.closest('[data-draft-del]');
@@ -582,6 +585,21 @@ function importedGroupHtml(){
  document.addEventListener('click',function(e){var b=e.target.closest('[data-unit]');if(!b)return;
    activeUnit=+b.dataset.unit;var p=activeUnit?'?unit='+activeUnit:'';history.replaceState(null,'','wrong.html'+p);render();});
  render();
+ /* 登录回来：只恢复用户刚才点过的那道题，不把整页所有草稿都烧一遍模型 */
+ function resumePendingAi(){
+   var qid='';try{qid=localStorage.getItem('tdsat_draft_pending_ai')||'';}catch(e){}
+   if(!qid||!window.TD_IMG_IMPORT||!TD_IMG_IMPORT.isSignedIn)return;
+   TD_IMG_IMPORT.isSignedIn().then(function(yes){
+     if(!yes)return;
+     var box=document.querySelector('.draft-review[data-qid="'+qid.replace(/"/g,'\\"')+'"]');
+     if(!box)return;
+     try{localStorage.removeItem('tdsat_draft_pending_ai');}catch(e){}
+     if(box.querySelector('.draft-ai')&&!box.querySelector('.draft-ai').hidden)return;
+     if(!box.classList.contains('expanded'))box.querySelector('[data-draft-open]').click();
+     box.scrollIntoView({block:'center',behavior:'smooth'});
+   });
+ }
+ setTimeout(resumePendingAi,900);
  /* 慢网兜底：defer 链很长，首屏可能读完题库前就渲染，错题本会先呈现空白。
     load 之后再自检一次，空了就重算一遍，避免学生以为错题被清空。 */
  window.addEventListener('load',function(){
