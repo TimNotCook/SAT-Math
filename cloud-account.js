@@ -2555,6 +2555,30 @@
       }, function () { cR.disabled = false; cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试'; });
     };
     rC.appendChild(cB); rC.appendChild(cR); b.appendChild(rC);
+
+    /* 匿名账号是自动开的，钥匙只存在本机：清一次浏览器数据就等于把云档锁在门外。
+       把钥匙摆到面板上，能截图、能一键复制——这是「换设备也找得回」的唯一凭据。 */
+    var anon = null;
+    try { anon = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonState) ? TD_ANSWER_CLOUD.anonState() : null; } catch (e) { anon = null; }
+    if (anon && anon.ok && anon.email) {
+      var acc2 = null;
+      try { acc2 = JSON.parse(localStorage.getItem('tdsat_anon_acct_v1') || 'null'); } catch (e) { acc2 = null; }
+      var code = (acc2 && acc2.pass) ? (anon.email + ' / ' + acc2.pass) : anon.email;
+      var rK = row(en ? 'Cloud key' : '云端钥匙', (en
+        ? 'A cloud account was created automatically — no signup. Keep this line somewhere safe; it is the only way back if this device is wiped: '
+        : '已自动为你开了云端账号，无需注册。把这一行存下来，换设备或清掉浏览器数据后凭它找回：') + code);
+      var kC = el('button', 'td-acct-link', en ? 'Copy' : '复制');
+      kC.type = 'button';
+      kC.onclick = function () {
+        var done = function (ok) { kC.textContent = ok ? (en ? 'Copied' : '已复制') : (en ? 'Copy failed' : '复制失败'); };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); });
+          } else { done(false); }
+        } catch (e) { done(false); }
+      };
+      rK.appendChild(kC); b.appendChild(rK);
+    }
   }
 
   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，
