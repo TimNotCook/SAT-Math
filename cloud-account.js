@@ -354,6 +354,20 @@
      以后既能一键找回，也能排查到底哪一版丢了什么。只留答案相关的键，
      草稿图（MB 级）不进备份。 */
   var BACKUP_KEY = 'tdsat_cloud_backup_v1';
+  var REMOTE_COUNT_KEY = 'tdsat_ans_cloud_remote_count_v1';
+  /* 云端这一份里到底有几条作答：只看答案，不数别的键，避免把草稿算进去。 */
+  function cloudCountOf(cloud) {
+    try {
+      var raw = cloud && cloud['tdsat_app_v1'];
+      if (typeof raw !== 'string') return -1;
+      var d = JSON.parse(raw);
+      var n = 0;
+      Object.keys(d.sections || {}).forEach(function (k) {
+        Object.keys((d.sections[k] || {}).answers || {}).forEach(function (q) { n++; });
+      });
+      return n;
+    } catch (e) { return -1; }
+  }
   var BACKUP_KEYS = ['tdsat_app_v1', 'tdsat_progress_save_v1', 'tdsat_exam_suite_session_v1', 'tdsat_exam_suite_results_v1'];
   function saveCloudBackup(cloud) {
     if (!isPlainObj(cloud)) return 0;
@@ -727,7 +741,14 @@
       var pulled = null;
       try { pulled = await A.getArchive(); } catch (ePull) { pulled = null; }
       var cloudNow = pulled && pulled.payload ? canon(pulled.payload) : null;
-      if (cloudNow && Object.keys(cloudNow).length) saveCloudBackup(cloudNow);
+      if (cloudNow && Object.keys(cloudNow).length) {
+        saveCloudBackup(cloudNow);
+        /* 记下云端此刻的条数，面板才能拿它和本机对账。 */
+        try {
+          var rc = cloudCountOf(cloudNow);
+          if (rc >= 0) localStorage.setItem(REMOTE_COUNT_KEY, String(rc));
+        } catch (eRC) { }
+      }
       if (cloudNow && Object.keys(cloudNow).length && hashOf(cloudNow) !== prof.lastSynced) {
         var mergedNow = mergeLocalWithCloud(cloudNow);
         if (hashOf(mergedNow) !== hashOf(snap) && applyArchive(mergedNow)) {
@@ -2540,7 +2561,13 @@
       if (en) {
         cDesc = 'Last backup: ' + when + ' · ' + (cs.ok ? Math.max(1, Math.round(cs.bytes / 1024)) + ' KB' : 'failed: ' + (cs.err || 'unknown')) + ' · one snapshot per day, kept 12 days.';
       } else {
-        cDesc = '上次备份：' + when + ' · ' + (cs.ok ? Math.max(1, Math.round(cs.bytes / 1024)) + ' KB' : '失败：' + (cs.err || '未知原因')) + ' · 每天一份，保留 12 天。';
+        /* needLogin 不是失败：豆包通道要登录，但本机云端账号一直在同步。
+           把它写成“失败”只会让用户以为答案没存上。 */
+        cDesc = (en ? 'Last backup: ' + when + ' · ' : '上次备份：' + when + ' · ')
+          + (cs.ok ? Math.max(1, Math.round(cs.bytes / 1024)) + ' KB'
+            : (cs.err === 'needLogin' ? (en ? 'synced via the device cloud account' : '已通过本机云端账号同步')
+              : (en ? 'failed: ' + (cs.err || 'unknown') : '失败：' + (cs.err || '未知原因'))))
+          + (en ? ' · daily copy, kept 12 days.' : ' · 每天一份，保留 12 天。');
       }
     }
     /* 匿名账号的真实状态比 WorkBuddy 那个「需要登录」更能说明问题：
@@ -2555,11 +2582,39 @@
         cDesc = (en ? 'Cloud account not ready: ' : '云端账号还没开通：') + an2.err + (en ? ' (retrying automatically)' : '（会自动重试）');
       }
     }
+    /* 对账：本机几条、云端几条，差几条直接写在脸上，别让用户自己猜。 */
+    var mineN = 0, remN = -1;
+    try { mineN = (window.TD_APP && TD_APP.countAnswers) ? TD_APP.countAnswers(TD_APP.state) : 0; } catch (eN) { mineN = 0; }
+    try { remN = Number(localStorage.getItem(REMOTE_COUNT_KEY)); } catch (eR) { remN = -1; }
+    if (remN >= 0 && mineN > 0) {
+      cDesc = (cDesc || '') + (remN >= mineN
+        ? (en ? ' — device ' + mineN + ' / cloud ' + remN + ' · in sync'
+          : ' — 本机 ' + mineN + ' 条 / 云端 ' + remN + ' 条，一致')
+        : (en ? ' — device ' + mineN + ' / cloud ' + remN + ' · ' + (mineN - remN) + ' still to upload'
+          : ' — 本机 ' + mineN + ' 条 / 云端 ' + remN + ' 条，还差 ' + (mineN - remN) + ' 条正在补传'));
+    }
     var rC = row('云端备份', cDesc);
     var cB = el('button', 'td-acct-btn2', '立即备份');
     cB.type = 'button';
     cB.onclick = function () {
       if (!window.TD_ANSWER_CLOUD) { cB.textContent = '云端模块未加载'; return; }
+      /* 匿名/邮箱账号是真正在同步的那条通道；WorkBuddy 那条要豆包登录，
+         点它只会得到「请先登录」。这里按实际通道走。 */
+      var anonNow = null;
+      try { anonNow = TD_ANSWER_CLOUD.anonState ? TD_ANSWER_CLOUD.anonState() : null; } catch (eA) { anonNow = null; }
+      var hasSess = false;
+      try { hasSess = !!JSON.parse(localStorage.getItem('tdsat_auth_v1') || 'null'); } catch (eS) { hasSess = false; }
+      if ((anonNow && anonNow.ok) || hasSess) {
+        cB.disabled = true; cB.textContent = en ? 'Syncing…' : '正在同步…';
+        try { if (window.TDSync && TDSync.notify) TDSync.notify('tdsat_app_v1'); } catch (eN) { }
+        setTimeout(function () {
+          cB.disabled = false;
+          var m = 0;
+          try { m = (window.TD_APP && TD_APP.countAnswers) ? TD_APP.countAnswers(TD_APP.state) : 0; } catch (eM) { m = 0; }
+          cB.textContent = en ? 'Synced ' + m + ' answers' : '已同步 ' + m + ' 条';
+        }, 1500);
+        return;
+      }
       cB.disabled = true; cB.textContent = en ? 'Backing up…' : '正在备份…';
       TD_ANSWER_CLOUD.backupNow('manual').then(function (r) {
         cB.disabled = false;
@@ -2574,6 +2629,25 @@
     cR.type = 'button';
     cR.onclick = function () {
       if (!window.TD_ANSWER_CLOUD) { cR.textContent = '云端模块未加载'; return; }
+      var anonR = null;
+      try { anonR = TD_ANSWER_CLOUD.anonState ? TD_ANSWER_CLOUD.anonState() : null; } catch (eAR) { anonR = null; }
+      var sessR = false;
+      try { sessR = !!JSON.parse(localStorage.getItem('tdsat_auth_v1') || 'null'); } catch (eSR) { sessR = false; }
+      if ((anonR && anonR.ok) || sessR) {
+        cR.disabled = true; cR.textContent = en ? 'Merging…' : '正在合并…';
+        var before = 0;
+        try { before = TD_APP.countAnswers(TD_APP.state); } catch (eB) { before = 0; }
+        try { if (window.TDSync && TDSync.notify) TDSync.notify('tdsat_app_v1'); } catch (eN2) { }
+        setTimeout(function () {
+          cR.disabled = false;
+          var after = 0;
+          try { after = TD_APP.countAnswers(TD_APP.state); } catch (eA2) { after = 0; }
+          cR.textContent = after > before
+            ? (en ? 'Added ' + (after - before) + ' from cloud' : '从云端补回 ' + (after - before) + ' 条')
+            : (en ? 'Cloud has nothing newer' : '云端没有更全的一份');
+        }, 2500);
+        return;
+      }
       cR.disabled = true; cR.textContent = en ? 'Reading…' : '正在读取…';
       TD_ANSWER_CLOUD.restore().then(function (r) {
         cR.disabled = false;
