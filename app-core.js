@@ -287,6 +287,13 @@
   }
   function writeDisk(st) {
     var prevBase = BASE, ok = true, raw;
+    /* 每次落盘前先看水位：接近 5MB 就先做无损压缩/清可再生成缓存。
+       以前只在写失败后清草稿，旧模考记录和同步基线照样占着，清完还是写不进。 */
+    try {
+      if (window.TD_STORAGE && window.TD_STORAGE.usage && window.TD_STORAGE.usage() > 4.1 * 1024 * 1024) {
+        window.TD_STORAGE.free(3, 12);
+      }
+    } catch (eRoom) { }
     /* 先写独立答案日志（体积远小于主状态），再写主状态；主状态万一被配额/旧快照
        搞坏，日志还能在下次启动时补回来。 */
     journalWrite(st);
@@ -300,12 +307,15 @@
     /* 答题记录写不进去，十有八九是本机存储被草稿图/矢量占满（5MB 上限）。
        先清掉旧草稿腾空间再写一次；还不行就弹提示，别让用户以为题白做了。 */
     if (!ok) {
-      /* 先温和清旧草稿；还写不进就动「可再生的」分析和笔迹缓存，
-         但绝不碰 tdsat_app_v1 / 答案日志 / 进度存档。 */
       /* 一次清一点点常常不够：主状态本身就有体积，别的页面可能正占着配额。
-         逐级加码 温和 → 清草稿 → 全清，每档都真的重试一次写盘。 */
+         逐级加码：先压缩旧成绩/基线并清可再生成缓存 → 清草稿 → 全清，
+         每档都真的重试一次写盘；绝不碰答题记录、日志、导入错题。 */
       var tries = [
-        function () { if (window.TD_EmergencyClean) window.TD_EmergencyClean(1); else if (window.TD_TrimDrafts) window.TD_TrimDrafts(4); },
+        function () {
+          if (window.TD_STORAGE && window.TD_STORAGE.free) window.TD_STORAGE.free(3, 10);
+          else if (window.TD_EmergencyClean) window.TD_EmergencyClean(1);
+          else if (window.TD_TrimDrafts) window.TD_TrimDrafts(4);
+        },
         function () { if (window.TD_TrimDrafts) window.TD_TrimDrafts(2); },
         function () { if (window.TD_TrimDrafts) window.TD_TrimDrafts(0); }
       ];
@@ -465,9 +475,12 @@
       var used = 0, k;
       for (var i = 0; i < localStorage.length; i++) { k = localStorage.key(i); used += (localStorage.getItem(k) || '').length; }
       if (used > 3.9 * 1024 * 1024) {
-        if (window.TD_TrimDrafts) window.TD_TrimDrafts(2);
-        if (used > 4.2 * 1024 * 1024 && window.TD_EmergencyClean) window.TD_EmergencyClean(1);
-        storageWarn('本机存储接近上限，已自动清理旧草稿和分析缓存。答题记录不受影响。');
+        if (window.TD_STORAGE && window.TD_STORAGE.free) window.TD_STORAGE.free(2, 12);
+        else {
+          if (window.TD_TrimDrafts) window.TD_TrimDrafts(2);
+          if (used > 4.2 * 1024 * 1024 && window.TD_EmergencyClean) window.TD_EmergencyClean(1);
+        }
+        storageWarn('本机存储接近上限，已自动清理旧草稿、分析缓存和较早模考缓存。答题记录不受影响。');
       }
     } catch (e) { }
   }, 1200);
@@ -515,7 +528,7 @@
       btn.style.cssText = 'flex:none;background:#fff;color:#8a1f1f;border:0;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer';
       btn.onclick = function () {
         var freed = 0;
-        try { freed = window.TD_EmergencyClean(1) || 0; } catch (e) { }
+        try { freed = (window.TD_STORAGE && window.TD_STORAGE.free ? window.TD_STORAGE.free(1, 10).freed : window.TD_EmergencyClean(1)) || 0; } catch (e) { }
         var ok = false;
         try { ok = save(); } catch (e2) { ok = false; }
         if (ok) {

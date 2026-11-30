@@ -826,7 +826,9 @@
     /* A.save() 现在返回真实写入结果：配额满/无痕下不能再无条件写「已保存」，
        否则用户刷新后答案没了，还会以为落盘成功。走 saveDrill 复用失败提示。 */
     var ok = saveDrill();
-    els.save.textContent = ok ? '已保存到此设备' : '保存失败：本地存储不可写';
+    var narrow = (function () { try { return window.matchMedia('(max-width:420px)').matches; } catch (e) { return false; } })();
+    els.save.textContent = ok ? '已保存到此设备' : (narrow ? '保存失败' : '保存失败：本地存储不可写');
+    els.save.classList.toggle('is-error', !ok);
     els.save.classList.toggle('is-save-error', !ok);
     if (window.TD_SAVE) window.TD_SAVE.autosave();
   }

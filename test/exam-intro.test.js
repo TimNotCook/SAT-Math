@@ -30,8 +30,8 @@ test('记录页：未交卷模考不得标成「全卷 22 题」', () => {
 
 test('成绩落盘失败要提示，不能静默当已保存', () => {
   const js = read('exam.js');
-  assert.match(js, /const save = \(k, v\) => \{[^}]*let ok = true;[\s\S]*?return ok;/, 'save 没有返回写入成败');
-  assert.match(js, /const resultSaved = save\(KEY_RESULTS, all\)/, '成绩保存没有接住返回值');
+  assert.match(js, /const save = \(k, v\) => \{[\s\S]*?return ok;\n  \};/, 'save 没有返回写入成败');
+  assert.match(js, /let resultSaved = save\(KEY_RESULTS, all\)/, '成绩保存没有接住返回值');
   assert.match(js, /if \(!resultSaved\) toast\('成绩保存失败/, '成绩写失败没有可见提示');
 });
 
