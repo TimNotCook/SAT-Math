@@ -386,7 +386,7 @@ function importedGroupHtml(){
    if(d.first_error)h+='<div class="dai-error"><span>'+TT('第一处做错的地方','First wrong step')+'</span><p>'+esc(d.first_error)+'</p></div>';
    if(d.why)h+='<div class="dai-sec"><span>'+TT('为什么会错','Why it went wrong')+'</span><p>'+esc(d.why)+'</p></div>';
    if(fixes.length)h+='<div class="dai-sec dai-fix"><span>'+TT('改进方向','How to improve')+'</span><ul>'+fixes.map(function(f){return '<li>'+esc(f)+'</li>';}).join('')+'</ul></div>';
-   h+='<small class="dai-model">'+TT('视觉模型：','Vision model: ')+esc(model||'')+TT(' · 只分析你本机保存的草稿，不上传题目原图。',' · analyzes only the scratch image saved on this device.')+'</small>';
+   h+='<small class="dai-model">'+TT('视觉模型：','Vision model: ')+esc(model||'')+TT(' · 草稿图只用于本次分析，题目原图不会上传。',' · the scratch image is used only for this review; the question image is never uploaded.')+'</small>';
    return h;
  }
 
@@ -431,6 +431,8 @@ function importedGroupHtml(){
   read:readImport,feedback:feedback,
   refresh:function(){all=collect();render();}};
  document.addEventListener('click',function(e){
+   var si=e.target.closest('[data-draft-signin]');
+   if(si){if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.cloudSignIn)TD_IMG_IMPORT.cloudSignIn();else if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.open)TD_IMG_IMPORT.open();return;}
    var open=e.target.closest('[data-draft-open]');
    if(open){var box=open.closest('.draft-review');if(box){var on=box.classList.toggle('expanded');box.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded',on?'true':'false');});}return;}
    var ai=e.target.closest('[data-draft-ai]');
@@ -449,7 +451,7 @@ function importedGroupHtml(){
    }).catch(function(err){
      var msg=(window.TD_DRAFT_AI.describeError?window.TD_DRAFT_AI.describeError(err):'')||err.message||TT('分析失败，请稍后重试','Analysis failed — try again');
      status.textContent=msg;out.hidden=false;
-     out.innerHTML='<div class="dai-sec dai-offline"><span>'+TT('先看草稿本身','While you are here')+'</span><p>'+TT('AI 内容分析需要登录云端账号（和图片识别同一个账号）。草稿已经保存在本机，随时可以放大查看。','Content-level AI review needs the cloud account (same one used for image import). The draft stays saved on this device and can be viewed any time.')+'</p></div>';
+     out.innerHTML='<div class="dai-sec dai-offline"><span>'+TT('先看草稿本身','While you are here')+'</span><p>'+TT('AI 内容分析需要登录云端账号（和图片识别同一个账号）。草稿已经保存在本机，随时可以放大查看。','Content-level AI review needs the cloud account (same one used for image import). The draft stays saved on this device and can be viewed any time.')+'</p><button type="button" class="btn sm" data-draft-signin="1">'+TT('登录云端账号','Sign in to cloud account')+'</button></div>';
    }).then(function(){ai.disabled=false;});
  });
  document.addEventListener('click',function(e){var b=e.target.closest('[data-unit]');if(!b)return;
