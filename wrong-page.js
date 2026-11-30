@@ -439,20 +439,53 @@ function importedGroupHtml(){
  function draftShotInner(q,d){
    var vec=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(q.id):null;
    if(vec&&vec.strokes&&vec.strokes.length&&vec.strokes.reduce(function(n,x){return n+((x.p&&x.p.length)||0);},0)>1){
-     return '<canvas class="draft-vec" data-draft-vec="'+esc(q.id)+'"></canvas>';
+     return '<canvas class="draft-vec" data-draft-vec="'+esc(q.id)+'"></canvas>'+
+       (d?'<img class="draft-vec-fallback" src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'" hidden>':'');
    }
    return '<img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'">';
  }
- /* 矢量草稿按容器宽度重画；放大/缩小窗口后跟着重画，不会把一张小图硬拉大 */
+ /* 矢量草稿按容器宽度重画；放大/缩小窗口后跟着重画，不会把一张小图硬拉大。
+    稳定性：单个 canvas 画失败只把这一张退回 JPEG 兜底图，绝不连累整页渲染。 */
+ function vecFallback(cv){
+   var img=cv.parentNode&&cv.parentNode.querySelector('.draft-vec-fallback');
+   if(!img){
+     /* 矢量画不出来（数据坏了 / 浏览器不支持）时临时补一张本机 JPEG，别留白框 */
+     try{
+       var d=(window.ScratchPad&&ScratchPad.draftFor)?ScratchPad.draftFor(cv.dataset.draftVec):'';
+       if(d){img=document.createElement('img');img.className='draft-vec-fallback';img.src=d;cv.parentNode.appendChild(img);}
+     }catch(e){}
+   }
+   if(!img)return;
+   try{cv.hidden=true;}catch(e){}
+   try{img.hidden=false;}catch(e){}
+ }
  function paintVecCards(root){
    var list=(root||document).querySelectorAll('canvas[data-draft-vec]');
    if(!list.length)return;
    Array.prototype.forEach.call(list,function(cv){
-     var v=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(cv.dataset.draftVec):null;
-     if(v&&window.ScratchPad&&ScratchPad.paintDraft)ScratchPad.paintDraft(cv,v);
+     if(cv.hidden)return;
+     if(cv.parentNode&&cv.parentNode.clientWidth===0)return; /* 还没布局好，等下一轮 */
+     try{
+       var v=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(cv.dataset.draftVec):null;
+       var ok=v&&window.ScratchPad&&ScratchPad.paintDraft?ScratchPad.paintDraft(cv,v):false;
+       if(!ok)vecFallback(cv);
+     }catch(e){vecFallback(cv);}
    });
  }
- window.addEventListener('resize',function(){paintVecCards(document);});
+ var vecPaintTick=0;
+ function schedulePaint(){
+   if(vecPaintTick)return;
+   vecPaintTick=(window.requestAnimationFrame||function(f){return setTimeout(f,16);})(function(){
+     vecPaintTick=0;paintVecCards(document);
+   });
+ }
+ window.addEventListener('resize',schedulePaint);
+ if(window.ResizeObserver){
+   try{
+     var vecRO=new ResizeObserver(function(){schedulePaint();});
+     vecRO.observe(document.body);
+   }catch(e){}
+ }
  function findDraftSlot(qid){
    var nodes=document.querySelectorAll('.draft-review[data-qid],.draft-slot[data-qid],.draft-add-row[data-qid]');
    for(var i=0;i<nodes.length;i++)if(nodes[i].dataset.qid===qid)return nodes[i];
