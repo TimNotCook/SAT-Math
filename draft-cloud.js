@@ -1,8 +1,7 @@
 /* 草稿云端存储（WorkBuddy Cloud Storage）
    目标：草稿图默认存云端，换设备也能取回，AI 诊断读的也是云端那份；本机只保留
    一条元数据指针和「没登录/断网」时的待上传队列，上传成功立刻删掉本地图。
-   路径固定 users/<uid>/satmath/drafts/<qid>__<ts>__<n>__<pts>__<bbox>__<src>.<ext>，
-   手写图是 .jpg；打字草稿是 .json（存原始文本，AI 不再做 OCR）。
+   路径固定 users/<uid>/satmath/drafts/<qid>__<ts>__<n>__<pts>__<bbox>__<src>.jpg，
    一个用户一个目录，不写公共桶，也不依赖 Supabase 表结构。 */
 (function () {
   'use strict';
@@ -41,19 +40,16 @@
     var b = (meta && meta.bbox) || [0, 0, 0, 0];
     return qidName(qid) + '__' + Number(meta.ts || Date.now()) + '__' + Number(meta.n || 0) +
       '__' + Number(meta.pts || 0) + '__' + b.map(function (x) { return Math.max(0, Math.min(100, Number(x) || 0)); }).join('-') +
-      '__' + (meta.source === 'upload' ? 'u' : (meta.source === 'typed' || meta.kind === 'text' ? 't' : 's')) +
-      (meta.kind === 'text' || meta.source === 'typed' ? '.json' : '.jpg');
+      '__' + (meta.source === 'upload' ? 'u' : 's') + '.jpg';
   }
   function parseName(name) {
-    var raw = String(name || ''), ext = /\.json$/i.test(raw) ? 'json' : 'jpg';
-    var base = raw.replace(/\.(jpg|json)$/i, '');
+    var base = String(name || '').replace(/\.jpg$/, '');
     var p = base.split('__');
     if (p.length < 6) return null;
     var qid = ''; try { qid = decodeURIComponent(p[0]); } catch (e) { qid = p[0]; }
     var b = String(p[4] || '').split('-').map(function (x) { return Number(x) || 0; });
-    var src = p[5] === 'u' ? 'upload' : (p[5] === 't' || ext === 'json' ? 'typed' : 'snapshot');
     return { id: qid, ts: Number(p[1]) || 0, n: Number(p[2]) || 0, pts: Number(p[3]) || 0,
-      bbox: b.length === 4 ? b : [0, 0, 0, 0], source: src, kind: src === 'typed' ? 'text' : 'image',
+      bbox: b.length === 4 ? b : [0, 0, 0, 0], source: p[5] === 'u' ? 'upload' : 'snapshot',
       name: String(name) };
   }
   function sortDesc(a, b) { return (b.ts || 0) - (a.ts || 0); }
@@ -160,16 +156,6 @@
         .map(function (x) { x.path = storagePath(uid, x.name); return x; });
     });
   }
-  function downloadText(path) {
-    return Promise.resolve(bucket().download(path)).then(function (r) {
-      if (r && r.error) throw r.error;
-      var blob = r && r.data;
-      if (!blob) throw new Error('云端草稿不存在');
-      if (typeof blob.text === 'function') return blob.text();
-      return blob.arrayBuffer().then(function (buf) { return new TextDecoder().decode(buf); });
-    });
-  }
-  function textBlob(text) { return new Blob([String(text || '')], { type: 'application/json' }); }
   function downloadData(path) {
     return Promise.resolve(bucket().download(path)).then(function (r) {
       if (r && r.error) throw r.error;
@@ -193,8 +179,7 @@
 
   function metaOf(x) {
     if (!x) return null;
-    return { id: x.id, ts: x.ts, n: x.n, pts: x.pts, bbox: x.bbox, source: x.source,
-      kind: x.kind || (x.source === 'typed' ? 'text' : 'image'), cloud: !!x.path, path: x.path || '' };
+    return { id: x.id, ts: x.ts, n: x.n, pts: x.pts, bbox: x.bbox, source: x.source, cloud: !!x.path, path: x.path || '' };
   }
   function localMeta(qid) {
     var o = readOutbox()[qid] || readIndex()[qid];
@@ -236,9 +221,7 @@
       uid = u.id || u.uid || u.userId || u.sub;
       var meta = item.meta || { id: qid, ts: Date.now(), n: 0, pts: 0, bbox: [0, 0, 0, 0] };
       var name = safeFile(qid, meta), path = storagePath(uid, name);
-      var isText = meta.kind === 'text' || meta.source === 'typed';
-      return Promise.resolve(bucket().upload(path, isText ? textBlob(item.data) : dataBlob(item.data),
-        { upsert: true, contentType: isText ? 'application/json' : 'image/jpeg' })).then(function (r) {
+      return Promise.resolve(bucket().upload(path, dataBlob(item.data), { upsert: true, contentType: 'image/jpeg' })).then(function (r) {
         if (r && r.error) throw r.error;
         /* 上传期间可能又落了一笔更新的草稿：只删本次这一版，别把新图从队列里抹掉 */
         var cur = readOutbox()[qid];
@@ -307,7 +290,7 @@
     },
     get: function (qid, opts) {
       var ob = readOutbox()[qid], ix = readIndex()[qid];
-      var local = ob && ob.data ? { data: ob.data, meta: ob.meta, kind: (ob.meta && ob.meta.kind) || 'image', pending: true } : null;
+      var local = ob && ob.data ? { data: ob.data, meta: ob.meta, pending: true } : null;
       if (local && (!ix || Number(ob.meta && ob.meta.ts || 0) >= Number(ix.meta && ix.meta.ts || 0))) {
         /* 本地队列比云端指针新：先把这份显示出来，同时后台继续补传 */
         schedule(qid, true);
@@ -323,9 +306,7 @@
           var meta = x.meta || x;
           if (!meta.ts && x.ts) meta = x;
           if (x.path && meta && meta.path !== x.path) meta = Object.assign({}, meta, { path: x.path });
-          var kind = x.kind || (meta && meta.kind) || (String(x.name || meta.path || '').slice(-5) === '.json' ? 'text' : 'image');
-          var load = kind === 'text' ? downloadText : downloadData;
-          return load(x.path).then(function (data) { return { data: data, meta: metaOf(meta), kind: kind, pending: false }; });
+          return downloadData(x.path).then(function (data) { return { data: data, meta: metaOf(meta), pending: false }; });
         }
         if (ix && ix.path) {
           return hit({ id: qid, path: ix.path, meta: ix.meta }).catch(function () {
@@ -344,25 +325,6 @@
         var uid = u.id || u.uid || u.userId || u.sub;
         return refresh(uid).then(function (map) { return Object.keys(map).map(function (id) { return map[id]; }); });
       });
-    },
-    putText: function (qid, text, meta, opts) {
-      text = String(text == null ? '' : text).replace(/\r\n?/g, '\n').slice(0, 12000);
-      if (!qid) return Promise.resolve(null);
-      meta = Object.assign({}, meta || {}, { id: qid, kind: 'text', source: 'typed', bbox: [0, 0, 0, 0] });
-      if (!meta.ts) meta.ts = Date.now();
-      meta.n = meta.n || text.split('\n').filter(function (x) { return x.trim(); }).length;
-      meta.pts = meta.pts || text.length;
-      if (!putOutbox(qid, text, meta)) {
-        return Promise.resolve({ pending: true, error: new Error('本机草稿队列已满，登录云端后会自动同步'), meta: meta });
-      }
-      clearAiCache(qid);
-      if (opts && opts.force) {
-        if (timers[qid]) { clearTimeout(timers[qid]); delete timers[qid]; }
-        return uploadOne(qid).then(function (path) { return { pending: !path, path: path || '', meta: meta }; },
-          function (e) { return { pending: true, error: e, meta: meta }; });
-      }
-      schedule(qid, false);
-      return Promise.resolve({ pending: true, meta: meta });
     },
     remove: function (qid) {
       addDel(qid);

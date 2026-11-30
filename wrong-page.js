@@ -419,25 +419,7 @@ function importedGroupHtml(){
      '</span><button type="button" class="link-btn" data-draft-'+(login?'signin':'retry')+'="1">'+
      (login?TT('登录云端账号','Sign in'):TT('重试','Retry'))+'</button></div>';
  }
- function typedDraftCard(q,text,meta,pending){
-   var lines=String(text||'').replace(/\r\n?/g,'\n').split('\n').filter(function(x){return x.trim();});
-   var stat=pending?TT('待上传云端 · '+lines.length+' 行','Waiting to upload · '+lines.length+' lines'):
-     (meta?TT('云端已保存 · '+lines.length+' 行','Saved in the cloud · '+lines.length+' lines'):TT('打字草稿 · 待同步','Typed draft · not synced'));
-   var cache=readAiCache(q.id,meta&&meta.ts);
-   var aiHtml=cache?draftAiHtml(cache.data,cache.model):'';
-   var signin=pending?'<button type="button" class="link-btn" data-draft-signin="1">'+TT('登录后自动上云','Sign in to sync')+'</button>':'';
-   return '<div class="draft-review typed" data-qid="'+esc(q.id)+'" data-draft-kind="text" data-draft-ts="'+esc((meta&&meta.ts)||0)+'">'+
-     '<div class="draft-review-head"><b>'+TT('你当时的草稿（打字）','Your scratch work (typed)')+'</b><span>'+esc(stat)+'</span></div>'+
-     '<div class="draft-typed" data-draft-text="'+esc(text)+'"><ol class="draft-typed-lines">'+
-       lines.map(function(x){return '<li><span>'+esc(x)+'</span></li>';}).join('')+
-     '</ol></div>'+
-     '<div class="draft-tools"><button type="button" class="btn sm" data-draft-open="1" aria-expanded="false">'+TT('展开查看','View steps')+'</button>'+
-     '<button type="button" class="btn sm primary" data-draft-ai="1">'+TT(cache?'重新分析':'AI 分析这份草稿',cache?'Analyze again':'Analyze this work with AI')+'</button>'+
-     '<span class="draft-status" role="status" aria-live="polite"></span>'+signin+'</div>'+
-     '<div class="draft-ai"'+(aiHtml?'':' hidden')+'>'+aiHtml+'</div></div>';
- }
  function draftCard(q,d,meta,pending){
-   if(meta&&(meta.kind==='text'||meta.source==='typed'))return typedDraftCard(q,d,meta,pending);
    var stat=pending?TT('待上传云端 · '+(meta&&meta.n||0)+' 笔','Waiting to upload · '+(meta&&meta.n||0)+' strokes'):
      (meta&&meta.source==='upload'?TT('云端 · 你补传的照片','Cloud · photo you added'):
      (meta?TT('云端已保存 · '+meta.n+' 笔','Saved in the cloud · '+meta.n+' strokes'):TT('旧版草稿 · 待转云端','Earlier draft · moving to cloud')));
@@ -471,13 +453,12 @@ function importedGroupHtml(){
    slot.dataset.draftCloud='1';
    var seq=draftHydrateSeq[q.id]=(draftHydrateSeq[q.id]||0)+1;
    var expanded=slot.classList&&slot.classList.contains('expanded');
-   function paint(data,meta,pending,legacy,kind){
+   function paint(data,meta,pending,legacy){
      if(seq!==draftHydrateSeq[q.id])return;
      var cur=findDraftSlot(q.id);
      if(!cur)return;
      if(!data){cur.outerHTML=draftAddRow(q,legacy?TT('旧版草稿读不出笔迹，补一张当时的草稿照片','The earlier draft has no readable strokes — add a photo'):null);return;}
-     if(kind==='text')cur.outerHTML=typedDraftCard(q,data,meta,pending)+'';
-     else cur.outerHTML=draftCard(q,data,meta,pending)+'';
+     cur.outerHTML=draftCard(q,data,meta,pending)+'';
      var card=findDraftSlot(q.id);
      if(card&&expanded){card.classList.add('expanded');
        card.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded','true');});}
@@ -492,7 +473,7 @@ function importedGroupHtml(){
      return;
    }
    TD_DRAFT_CLOUD.get(q.id).then(function(r){
-     if(r&&r.data){paint(r.data,r.meta,!!r.pending,false,r.kind);return;}
+     if(r&&r.data){paint(r.data,r.meta,!!r.pending,false);return;}
      if(r&&(r.login||r.error)){
        if(seq!==draftHydrateSeq[q.id])return;
        var cur=findDraftSlot(q.id);
@@ -700,17 +681,14 @@ function importedGroupHtml(){
    var box=ai.closest('.draft-review'),status=box&&box.querySelector('.draft-status'),out=box&&box.querySelector('.draft-ai');
    if(!box||ai.disabled)return;
    var q=null;try{q=all.filter(function(it){return it.q.id===box.dataset.qid;})[0]||null;}catch(err){}
-   var typed=box.dataset.draftKind==='text',typedBox=box.querySelector('.draft-typed'),typedText=typedBox?typedBox.getAttribute('data-draft-text')||'':'';
-   var img=box.querySelector('.draft-shot img'),data=typed?'':(img?img.getAttribute('src'):'');
-   if(typed? !typedText.trim() : !data){status.textContent=TT(typed?'草稿文字读取失败':'草稿图片读取失败',typed?'Could not read the typed draft':'Could not read the draft image');return;}
+   var img=box.querySelector('.draft-shot img'),data=img?img.getAttribute('src'):'';
+   if(!data){status.textContent=TT('草稿图片读取失败','Could not read the draft image');return;}
    if(!window.TD_DRAFT_AI){status.textContent=TT('分析模块还没加载好，请刷新后重试','The analysis module is still loading — refresh and try again');return;}
    ai.disabled=true;status.textContent=TT('正在读你的草稿……','Reading your scratch work…');out.hidden=true;
    var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(box.dataset.qid):null;
    var metaText=meta?(meta.n+' strokes / '+meta.pts+' points / bbox '+meta.bbox.join(',')):'';
    var lang=(window.TDI18n&&TDI18n.get&&TDI18n.get()==='en')?'en':'zh';
-   var base={stem:(T[box.dataset.qid]||{}).stem||(q&&q.q.stem)||'',choices:q?choiceLines(q.q):'',hint:q?bankHint(q.q):'',correct:q?answerLabel(q,true):'',given:q?answerLabel(q,false):'',topic:q?topic(q.q):'',meta:metaText,lang:lang,onStage:function(msg){if(msg)status.textContent=msg;}};
-   var job=typed?window.TD_DRAFT_AI.analyzeTyped(Object.assign({},base,{text:typedText})):window.TD_DRAFT_AI.analyze(Object.assign({},base,{image:data}));
-   job.then(function(r){
+   window.TD_DRAFT_AI.analyze({image:data,stem:(T[box.dataset.qid]||{}).stem||(q&&q.q.stem)||'',choices:q?choiceLines(q.q):'',hint:q?bankHint(q.q):'',correct:q?answerLabel(q,true):'',given:q?answerLabel(q,false):'',topic:q?topic(q.q):'',meta:metaText,lang:lang,onStage:function(msg){if(msg)status.textContent=msg;}}).then(function(r){
      status.textContent='';out.hidden=false;out.innerHTML=draftAiHtml(r.data,r.model);
      try{localStorage.setItem('tdsat_draft_ai_v1_'+box.dataset.qid,JSON.stringify({v:2,ts:(meta&&meta.ts)||Date.now(),model:r.model,data:r.data}));}catch(e){}
    }).catch(function(err){
@@ -718,7 +696,7 @@ function importedGroupHtml(){
      var code=err&&err.error&&err.error.code;
      status.textContent=code==='cloud_login_required'?'':msg;out.hidden=false;
      out.innerHTML=code==='cloud_login_required'
-       ? '<div class="dai-sec dai-offline"><span>'+TT('AI 诊断必须先登录云端','Sign in to run the cloud review')+'</span><p>'+(typed?TT('这份诊断不靠本地猜测：步骤原文在云端，登录后由线上模型按行号逐句重算并复核。','This review is not guessed locally: the typed steps are in the cloud, and the online model recomputes and cross-checks every line after you sign in.'):TT('这份诊断不靠本地猜测：草稿在云端，登录后由线上视觉模型逐行读图、验算并复核。','This review is not guessed locally: the draft is in the cloud, and the online vision model reads, recomputes and cross-checks it after you sign in.'))+'</p><button type="button" class="btn sm" data-draft-signin="1">'+TT('登录云端账号','Sign in to cloud account')+'</button></div>'
+       ? '<div class="dai-sec dai-offline"><span>'+TT('AI 诊断必须先登录云端','Sign in to run the cloud review')+'</span><p>'+TT('这份诊断不靠本地猜测：草稿在云端，登录后由线上视觉模型逐行读图、验算并复核。','This review is not guessed locally: the draft is in the cloud, and the online vision model reads, recomputes and cross-checks it after you sign in.')+'</p><button type="button" class="btn sm" data-draft-signin="1">'+TT('登录云端账号','Sign in to cloud account')+'</button></div>'
        : '<div class="dai-sec dai-offline"><span>'+TT('云端诊断没有跑起来','The cloud review did not start')+'</span><p>'+esc(msg)+'</p><p class="dai-note">'+TT('这里不会用本地假分析顶替；确认网络和云端额度后再点一次。','No local fake review will be substituted; check the network and cloud quota, then try again.')+'</p></div>';
    }).then(function(){ai.disabled=false;});
  });
