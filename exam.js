@@ -91,6 +91,14 @@
   /* 文案选择器：官方模考（Bluebook 口径）与英文界面都取英文。
      原来只看 OFFICIAL，英文界面的抽查成绩页会被迫回中文（拼接句 i18n 兜不住）。 */
   const T = (zh, en) => (OFFICIAL || !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en')) ? en : zh;
+  /* 成绩存档只留 UI 真正读的派生报告。wrongDetail 是 detail 的错题子集，
+     weakTopics 与 topics 同源；两者历史页/成绩页都不读，40 份记录能白占近 1MB。 */
+  function compactReport(rep) {
+    const out = Object.assign({}, rep && typeof rep === 'object' && !Array.isArray(rep) ? rep : {});
+    delete out.wrongDetail;
+    delete out.weakTopics;
+    return out;
+  }
   const UNIT_EN = { 1: 'Heart of Algebra', 2: 'Problem Solving & Data Analysis', 3: 'Advanced Math', 4: 'Geometry & Trigonometry' };
   /* 「U2」是仓库里的单元号，学生看不懂；逐题回顾和单元折叠条都换成单元名。 */
   const UNIT_CN = { 1: '代数核心', 2: '问题解决与数据分析', 3: '高等数学', 4: '几何与三角' };
@@ -103,7 +111,25 @@
     const on = a.dataset.module === MODE;
     a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page');
   });
-  const save = (k, v) => { let ok = true; try { localStorage.setItem(k, JSON.stringify(v)); if (window.TDSync) try { window.TDSync.notify(k); } catch (e2) { console.warn('同步通知未生效', e2); } } catch (e) { ok = false; console.warn('保存会话失败', e); } return ok; };
+  const save = (k, v) => {
+    const raw = JSON.stringify(v);
+    const put = () => {
+      localStorage.setItem(k, raw);
+      /* 配额临界时个别浏览器 setItem 不抛错也没落盘：读回比对一次。 */
+      if (localStorage.getItem(k) !== raw) throw new Error('readback mismatch');
+      if (window.TDSync) try { window.TDSync.notify(k); } catch (e2) { console.warn('同步通知未生效', e2); }
+    };
+    let ok = true;
+    try { put(); }
+    catch (e) { ok = false; console.warn('保存会话失败', e); }
+    if (!ok) {
+      /* 先无损压缩历史成绩、再清可再生成的草稿；仍不够时缩旧模考记录/丢同步基线。
+         用户刚做的题不能因为旧缓存占满 5MB 就只活在内存里。 */
+      try { if (window.TD_STORAGE && window.TD_STORAGE.free) window.TD_STORAGE.free(3, 10); } catch (e2) { }
+      try { put(); ok = true; } catch (e3) { ok = false; console.warn('清理缓存后仍写不进', e3); }
+    }
+    return ok;
+  };
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   /* 仓库被写成对象/数组以外的东西时，别让 .forEach 把整页打崩：
      两个存取器把「形状不对」的存档一律降级成空列表/空对象。 */
@@ -1281,11 +1307,14 @@
       date: Date.now(), mode: MODE, unit: QUIZ_UNIT, sub: null,
       module: S.module, path: S.path, auto: !!auto, reason: S.endReason,
       total: detail.length, correct, elapsed, durationSec: S.durationSec,
-      estimate: est, detail, report: rep, plan: S.plan, quizMeta: S.quizMeta ? { summary: S.quizMeta.summary } : null
+      estimate: est, detail, report: compactReport(rep), plan: S.plan, quizMeta: S.quizMeta ? { summary: S.quizMeta.summary } : null
     };
     S.result = result;
     const all = asArr(load(KEY_RESULTS)); all.push(result); if (all.length > 40) all.shift();
-    const resultSaved = save(KEY_RESULTS, all);    // independent store; original state untouched
+    let resultSaved = save(KEY_RESULTS, all);    // independent store; original state untouched
+    /* 极端情况下（旧档案/别的键吃满）先丢最老的几条模考，换这一次成绩落盘；
+       丢的是可舍弃的旧历史，正在交卷的这一份绝不能丢。 */
+    while (!resultSaved && all.length > 6) { all.shift(); resultSaved = save(KEY_RESULTS, all); }
     persist();
     renderResult(); setStage('result'); window.scrollTo(0, 0);
     if (auto) toast(OFFICIAL ? 'Time is up. Your test was submitted automatically and answers are locked.' : '时间归零 · 已自动交卷并锁定答案');
