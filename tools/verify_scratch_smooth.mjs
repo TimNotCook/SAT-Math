@@ -94,7 +94,7 @@ try {
     if (!(await ev(`window.ScratchPad && window.ScratchPad.isOpen()`))) { bad('草稿板未打开'); return; }
 
     /* 慢写：40 个点跨 600px，每点带 ±1px 的「手抖」噪声 */
-    const Y = 420;
+    const Y = 300;   // 避开工具条与题目卡片：这个高度在像素验收里已证明能落笔
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 300, y: Y, button: 'left', buttons: 1, clickCount: 1 });
     for (let i = 1; i <= 40; i++) {
       const jitter = [1, -1, 1, 0, -1, 1, 0, -1][i % 8];   // 确定性噪声，避免随机导致验收不稳定
@@ -104,12 +104,19 @@ try {
     await sleep(500);
 
     const m = await ev(measure(320, 880, Y, 26));
-    if (!m || !m.cols) { bad('没测到墨迹'); return; }
+    if (!m || !m.cols) {
+      const dg = await ev(`window.ScratchPad && window.ScratchPad._dbg()`);
+      const cs = await ev(`(function(){var c=document.querySelector('.mist-canvas');return c?[c.width,c.height,window.innerWidth,window.innerHeight]:null})()`);
+      bad('没测到墨迹 debug=' + JSON.stringify({ strokes: dg && dg.n, open: dg && dg.open, key: dg && dg.key, last: dg && dg.lastStroke && dg.lastStroke.pts && dg.lastStroke.pts.length, canvas: cs }));
+      return;
+    }
 
     if (m.meanJump <= 1.6) ok(`边缘平滑：相邻列上边缘平均跳动 ${m.meanJump.toFixed(2)}px（输入抖动 ±1px，最大 ${m.maxJump}px）`);
     else bad(`边缘还在抖：相邻列上边缘平均跳动 ${m.meanJump.toFixed(2)}px，最大 ${m.maxJump}px`);
 
     const ratio = m.softRatio * 100;
+    if (m.maxJump <= 3) ok(`没有突刺：单列最大边缘跳动 ${m.maxJump}px（>3px 就是肉眼可见的尖刺）`);
+    else bad(`出现突刺：单列最大边缘跳动 ${m.maxJump}px`);
     if (ratio <= 35) ok(`笔迹不虚：半透明像素占 ${ratio.toFixed(1)}%（抗锯齿允许 1px 灰边，不应大面积泛灰）`);
     else bad(`笔迹发虚：半透明像素占 ${ratio.toFixed(1)}%，边缘被洗淡了`);
 

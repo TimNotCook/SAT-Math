@@ -178,8 +178,9 @@
     }
     function idxOf(t) { return t === 'marker' ? 'marker' : (t === 'eraser' ? 'eraser' : 'pen'); }
     function penPressure(e) {
-      var p = (e && typeof e.pressure === 'number' && e.pressure > 0) ? e.pressure : 0.5;
-      return 0.4 + p * 1.2;   // 0.5 -> 1.0；轻写细、重写粗
+      /* 保留原始 0..1 压力，倍率交给 widthCss 统一决定：
+         原来 0.4~1.6 的放大容易让一次接触压出「鼓包」，回弹又细到发虚。 */
+      return (e && typeof e.pressure === 'number' && e.pressure > 0) ? e.pressure : 0.5;
     }
     function beginStroke(x, y, p) {
       active = { tool: tool, color: tool === 'marker' ? ink.marker : ink.pen,
@@ -202,8 +203,8 @@
       var fy = lastSmoothed ? lastSmoothed.y + (y - lastSmoothed.y) * k : y;
       var ps = p;
       if (lastSmoothed && lastSmoothed.p) {
-        ps = lastSmoothed.p * 0.8 + p * 0.2;
-        ps = Math.max(lastSmoothed.p - 0.22, Math.min(lastSmoothed.p + 0.22, ps));   // 单步限幅，粗细不会突跳
+        ps = lastSmoothed.p * 0.85 + p * 0.15;
+        ps = Math.max(lastSmoothed.p - 0.09, Math.min(lastSmoothed.p + 0.09, ps));   // 单步限幅，粗细不会突跳
       }
       lastSmoothed = { x: fx, y: fy, p: ps };   // 必须先更新，否则慢速笔画会被"饿死"
       var last = active.pts[active.pts.length - 1];
@@ -286,8 +287,9 @@
       return out;
     }
     function touchPressure(t) {
-      var p = (t && typeof t.force === 'number' && t.force > 0) ? t.force : 0.5;
-      return 0.4 + p * 1.2;
+      /* 与 penPressure 统一：只交回原始 0..1 的力度，倍率由 widthCss 决定。
+         iPad 的 touch.force 波动本来就大，原来再放大到 0.4~1.6 会让笔迹忽粗忽细（鼓包/尖刺）。 */
+      return (t && typeof t.force === 'number' && t.force > 0) ? t.force : 0.5;
     }
     canvas.addEventListener('touchstart', function (e) {
       if (!open || hand) return;
@@ -568,40 +570,76 @@
       if (st.tool === 'eraser') return baseWidth('eraser', st.sizeIdx);
       var w = baseWidth(st.tool, st.sizeIdx != null ? st.sizeIdx : 1);
       if (st.tool === 'marker') return w;
-      return w * (pt && pt[2] ? pt[2] : 1);
+      /* 压力只贡献 ±25% 的粗细（原来直接相乘，0.4 倍会细成灰线、1.6 倍会鼓成一坨） */
+      var pr = (pt && typeof pt[2] === 'number') ? pt[2] : 0.5;
+      return w * (0.72 + pr * 0.55);
     }
     function strokeOutline(c, st) { stampRange(c, st, 0, st.pts.length - 1, null); }
     /* 钢笔走「圆点盖章」：沿折线每 ~1.4 物理像素盖一个半径插值的圆。
        左右多边形轮廓在老实现里靠中心差分的法线，采样密集时方向噪声会让边缘抖出毛刺
        （看起来就是「发抖/发虚」）；圆点相互重叠，边缘天然平滑，也不会自交泛灰。 */
     function stampRange(c, st, from, to, extra) {
-      var pts = st.pts;
-      from = Math.max(0, from | 0); to = Math.min(pts.length - 1, to | 0);
+      var pts = st.pts, n = pts.length;
+      from = Math.max(0, from | 0); to = Math.min(n - 1, to | 0);
       if (to < from) return;
       var sx = canvas.width / canvasRect.width, sy = canvas.height / canvasRect.height;
       if (!sx || !sy) return;
-      var seq = [];
-      for (var q = from; q <= to; q++) seq.push(pts[q]);
-      if (extra) seq.push(extra);
-      if (!seq.length) return;
+      var W = canvas.width, H = canvas.height;
+
+      /* 三点加权平滑（0.25 / 0.5 / 0.25）。采样本身带 ±1px 抖动，直接连折线会在笔迹
+         边缘留下微观锯齿（「抖」），遇到单个离群点还会甩出一根「突刺」；加权后抖动
+         压到 ±0.25px 以内，离群点也只贡献四分之一。
+         末端点不做平滑，而是用「平滑基准 + 原始增量」推进：既压住抖动，又保持跟手。
+         平滑只依赖 pts，固化段和尾部重算结果完全相同，不会出现接缝漂移。 */
+      function mid(i) {
+        var a = pts[i - 1], b = pts[i], d = pts[i + 1];
+        return [(a[0] + 2 * b[0] + d[0]) / 4, (a[1] + 2 * b[1] + d[1]) / 4];
+      }
+      function posAt(i) {
+        var p = pts[i];
+        if (i <= 0) return [p[0], p[1]];
+        if (i >= n - 1) {
+          var q = pts[n - 2], m = mid(n - 2);
+          return [m[0] + (p[0] - q[0]), m[1] + (p[1] - q[1])];
+        }
+        return mid(i);
+      }
+      function radAt(i) {
+        var r = widthCss(st, pts[i]) * sx / 2;
+        if (i > 0 && i < n - 1) {
+          r = (widthCss(st, pts[i - 1]) + 2 * widthCss(st, pts[i]) + widthCss(st, pts[i + 1])) * sx / 8;
+        } else if (n >= 2) {
+          /* 端点与相邻点取平均，收掉起笔/收笔的「鼓包」 */
+          r = (widthCss(st, pts[Math.max(0, i - 1)]) + widthCss(st, pts[i])) * sx / 4;
+        }
+        return Math.max(r, 0.7);
+      }
+
+      var pos = [], rad = [];
+      for (var q = from; q <= to; q++) { pos.push(posAt(q)); rad.push(radAt(q)); }
+      if (extra) {
+        pos.push([extra[0], extra[1]]);
+        rad.push(rad.length ? rad[rad.length - 1] * 0.92 : 1);
+      }
+      if (!pos.length) return;
       c.fillStyle = st.color;
       c.globalAlpha = st.tool === 'marker' ? 0.28 : 1;
-      var W = canvas.width, H = canvas.height;
       function dot(px, py, r) {
         c.beginPath();
         c.arc(px * W, py * H, Math.max(r, 0.7), 0, Math.PI * 2);
         c.fill();
       }
-      dot(seq[0][0], seq[0][1], widthCss(st, seq[0]) * sx / 2);
-      for (var i = 1; i < seq.length; i++) {
-        var a = seq[i - 1], b = seq[i];
+      dot(pos[0][0], pos[0][1], rad[0]);
+      for (var i = 1; i < pos.length; i++) {
+        var a = pos[i - 1], b = pos[i];
         var dx = (b[0] - a[0]) * W, dy = (b[1] - a[1]) * H;
         var dist = Math.sqrt(dx * dx + dy * dy);
-        var steps = Math.max(1, Math.ceil(dist / 1.1));
-        var wa = widthCss(st, a) * sx / 2, wb = widthCss(st, b) * sx / 2;
+        if (!dist) { dot(b[0], b[1], rad[i]); continue; }
+        /* 盖章间隔 0.9 物理像素：圆与圆重叠量足够，边缘不会出现「扇贝」缺口 */
+        var steps = Math.max(1, Math.ceil(dist / 0.9));
         for (var k = 1; k <= steps; k++) {
           var t = k / steps;
-          dot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, wa + (wb - wa) * t);
+          dot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, rad[i - 1] + (rad[i] - rad[i - 1]) * t);
         }
       }
       c.globalAlpha = 1;
@@ -711,14 +749,13 @@
       if (live.width === canvas.width && live.height === canvas.height) ctx.drawImage(live, 0, 0);
       var n = st.pts.length, extra = null;
       if (n >= 3) {
-        /* 末端预测：按最近两点速度往前补一小段，抵消「事件→屏幕」那一帧的延迟。
-           只补 0.6 个点距，误差下一帧就被真实点盖回。 */
+        /* 末端预测：只补 0.35 个点距，而且位移必须落在「不是手抖、也不是甩笔」的区间。
+           之前补到 0.6 个点距、上限放到 38px，快笔时笔尾会被甩出一小段尖刺（「突刺」）。 */
         var a = st.pts[n - 2], b = st.pts[n - 1];
         var ddx = b[0] - a[0], ddy = b[1] - a[1];
         var dist = Math.sqrt(ddx * ddx + ddy * ddy);
-        /* 慢写时不预测：位移不到 4 物理像素时，补出来的点只会让笔尾来回摆（抖） */
-        if (dist * canvas.width > 4 && dist < 0.03) {
-          var px = b[0] + ddx * 0.6, py = b[1] + ddy * 0.6;
+        if (dist * canvas.width > 4 && dist < 0.012) {
+          var px = b[0] + ddx * 0.35, py = b[1] + ddy * 0.35;
           if (px > 0 && px < 1 && py > 0 && py < 1) extra = [px, py, b[2]];
         }
       }
