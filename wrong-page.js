@@ -285,6 +285,13 @@ function choiceLines(q){
   if(!q||q.type!=='mcq'||!q.choices)return '';
   return ['A','B','C','D'].map(function(L){var t=choiceText(q,L);return t?L+') '+t:'';}).filter(Boolean).join(' | ');
 }
+/* 题库自带的 hint 是这道题真正的解法线索；把它一起给模型，比让模型只看题干
+   自己重新发明一种解法可靠得多。只取短文本，不把整份解析塞进上下文。 */
+function bankHint(q){
+  var e=q?T[q.id]||{}:{},v=e.hint||(q&&q.hint)||e.solution||(q&&q.solution)||'';
+  if(Array.isArray(v))v=v.join('；');
+  return typeof v==='string'?v.slice(0,600):'';
+}
  function analysis(x){
    /* 导入错题是历史 JSON / 云端合并来的：given 可能是对象/数字（旧导入器逐字
       存了原始字段），不能直接 .trim()，否则整页错题本在分析阶段就崩。 */
@@ -681,7 +688,7 @@ function importedGroupHtml(){
    var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(box.dataset.qid):null;
    var metaText=meta?(meta.n+' strokes / '+meta.pts+' points / bbox '+meta.bbox.join(',')):'';
    var lang=(window.TDI18n&&TDI18n.get&&TDI18n.get()==='en')?'en':'zh';
-   window.TD_DRAFT_AI.analyze({image:data,stem:(T[box.dataset.qid]||{}).stem||(q&&q.q.stem)||'',choices:q?choiceLines(q.q):'',correct:q?answerLabel(q,true):'',given:q?answerLabel(q,false):'',topic:q?topic(q.q):'',meta:metaText,lang:lang,onStage:function(msg){if(msg)status.textContent=msg;}}).then(function(r){
+   window.TD_DRAFT_AI.analyze({image:data,stem:(T[box.dataset.qid]||{}).stem||(q&&q.q.stem)||'',choices:q?choiceLines(q.q):'',hint:q?bankHint(q.q):'',correct:q?answerLabel(q,true):'',given:q?answerLabel(q,false):'',topic:q?topic(q.q):'',meta:metaText,lang:lang,onStage:function(msg){if(msg)status.textContent=msg;}}).then(function(r){
      status.textContent='';out.hidden=false;out.innerHTML=draftAiHtml(r.data,r.model);
      try{localStorage.setItem('tdsat_draft_ai_v1_'+box.dataset.qid,JSON.stringify({v:2,ts:(meta&&meta.ts)||Date.now(),model:r.model,data:r.data}));}catch(e){}
    }).catch(function(err){

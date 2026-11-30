@@ -2264,20 +2264,55 @@
       'Correct answer: ' + (opts.correct || '(unavailable)') + '\n' +
       'Student answer: ' + (opts.given || '(blank)') + '\n' +
       'Topic: ' + (opts.topic || '(unknown)') + '\n' +
+      (opts.hint ? 'Reference method from the question bank (trusted, use it to solve): ' + opts.hint + '\n' : '') +
       (opts.meta ? 'Draft stats: ' + opts.meta + '\n' : '');
+  }
+
+  /* 一张整图之外，再把竖长草稿切成 2–3 条带重叠的放大带。
+     视觉模型通常会把整张长图压到固定尺寸；整图里一行字只剩几十像素，
+     切成窄带后同一行占的像素翻几倍，指数、负号和分数线才保得住。 */
+  function draftViews(dataUrl) {
+    return new Promise(function (res) {
+      if (!dataUrl || !/^data:image\//.test(dataUrl)) { res([dataUrl]); return; }
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var W = im.width, H = im.height;
+          if (!W || !H || H < 1100 || H / W < 1.2) { res([dataUrl]); return; }
+          var n = H > 1900 ? 3 : 2, overlap = 0.12;
+          var bandH = Math.ceil(H / n);
+          var views = [dataUrl];
+          for (var i = 0; i < n; i++) {
+            var y0 = Math.max(0, Math.round(i * H / n - H * overlap / 2));
+            var y1 = Math.min(H, Math.round((i + 1) * H / n + H * overlap / 2));
+            var cw = 1200, ch = Math.max(1, Math.round((y1 - y0) * cw / W));
+            var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+            var x = c.getContext('2d');
+            x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch);
+            x.drawImage(im, 0, y0, W, y1 - y0, 0, 0, cw, ch);
+            views.push(c.toDataURL('image/jpeg', 0.86));
+          }
+          res(views);
+        } catch (e) { res([dataUrl]); }
+      };
+      im.onerror = function () { res([dataUrl]); };
+      im.src = dataUrl;
+    });
   }
 
   function draftMessages(opts, audit, first) {
     var user = draftContext(opts) +
-      (audit && first ? 'FIRST-PASS ANALYSIS (may be wrong; verify independently):\n' + JSON.stringify(first) + '\n' : '') +
       'Steps: (1) solve the question yourself; (2) transcribe and audit the attached scratch work line by line; ' +
       '(3) return the required JSON only. Ground every claim in a visible written expression.';
+    var views = (opts._views && opts._views.length) ? opts._views : [opts.image];
+    var parts = [{ type: 'text', text: user }];
+    views.forEach(function (v, i) {
+      parts.push({ type: 'text', text: i === 0 ? 'VIEW 1: the whole scratch sheet.' : 'VIEW ' + (i + 1) + ': zoomed vertical band of the same sheet; use it to disambiguate small symbols.' });
+      parts.push({ type: 'image_url', image_url: { url: v } });
+    });
     return [
       { role: 'system', content: draftSystemPrompt(opts.lang === 'en' ? 'en' : 'zh', !!audit) },
-      { role: 'user', content: [
-        { type: 'text', text: user },
-        { type: 'image_url', image_url: { url: opts.image } }
-      ] }
+      { role: 'user', content: parts }
     ];
   }
 
@@ -2319,10 +2354,28 @@
     return cleanDraft(out);
   }
 
+  function draftHasReadableWork(o) {
+    if (!o) return false;
+    var lines = Array.isArray(o.lines) ? o.lines.filter(function (l) {
+      return l && String(l.written || l.read || '').replace(/[\s\[\]（）()看不清]/g, '').length >= 2;
+    }) : [];
+    var rec = String(o.recognized || '').trim();
+    if (lines.length) return true;
+    /* “无法识别/too blurry”不是分析结果：要求换下一个模型，不能拿它交差 */
+    if (/无法识别|看不清|模糊|too blurry|unable to read|cannot read/i.test(rec) && rec.length < 40) return false;
+    return rec.replace(/[\s\[\]（）()]/g, '').length >= 6;
+  }
+
   function analyzeDraft(opts) {
     opts = opts || {};
     function stage(msg) { try { if (opts.onStage) opts.onStage(msg); } catch (e) {} }
+    var viewsReady = draftViews(opts.image);
     return new Promise(function (res, rej) {
+      viewsReady.then(function (views) {
+        opts._views = views && views.length ? views : [opts.image];
+        start();
+      }, function () { opts._views = [opts.image]; start(); });
+      function start() {
       loadSdk(function (ok) {
         if (!ok) { rej(new Error('云端服务暂不可用，请稍后重试')); return; }
         ensureCloudSession(function (signedIn) {
@@ -2335,7 +2388,7 @@
                 if (i >= chain.length) { fail(new Error(audit ? '复核暂时不可用' : '分析服务暂时不可用，请稍后重试')); return; }
                 var model = chain[i++];
                 callModelOnce(messages, model, function (o) {
-                  return !!(o && (o.first_error !== undefined || o.why || o.recognized || o.lines));
+                  return draftHasReadableWork(o);
                 }).then(function (o) {
                   done({ data: cleanDraft(o), model: model });
                 }).catch(function (e) {
@@ -2380,6 +2433,7 @@
           }).catch(rej);
         });
       });
+      }
     });
   }
   window.TD_DRAFT_AI = { analyze: analyzeDraft, describeError: errText };
