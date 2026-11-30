@@ -430,12 +430,29 @@ function importedGroupHtml(){
    var signin=pending?'<button type="button" class="link-btn" data-draft-signin="1">'+TT('登录后自动上云','Sign in to sync')+'</button>':'';
    return '<div class="draft-review'+(pending?' is-pending':'')+'" data-qid="'+esc(q.id)+'" data-draft-ts="'+esc((meta&&meta.ts)||0)+'">'+
      '<div class="draft-review-head"><b>'+TT('你当时的草稿','Your scratch work at the time')+'</b><span>'+esc(stat)+'</span></div>'+
-     '<button type="button" class="draft-shot" data-draft-open="1" aria-label="'+TT('放大查看草稿','View scratch work larger')+'"><img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'"></button>'+
+     '<button type="button" class="draft-shot" data-draft-open="1" aria-label="'+TT('放大查看草稿','View scratch work larger')+'">'+draftShotInner(q,d)+'</button>'+
      '<div class="draft-tools"><button type="button" class="btn sm" data-draft-open="1">'+TT('放大查看','View larger')+'</button>'+
      '<button type="button" class="btn sm primary" data-draft-ai="1">'+TT(cache?'重新分析':'AI 分析这份草稿',cache?'Analyze again':'Analyze this work with AI')+'</button>'+
      '<span class="draft-status" role="status" aria-live="polite"></span>'+photoTools+signin+'</div>'+
      '<div class="draft-ai"'+(aiHtml?'':' hidden')+'>'+aiHtml+'</div></div>';
  }
+ function draftShotInner(q,d){
+   var vec=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(q.id):null;
+   if(vec&&vec.strokes&&vec.strokes.length&&vec.strokes.reduce(function(n,x){return n+((x.p&&x.p.length)||0);},0)>1){
+     return '<canvas class="draft-vec" data-draft-vec="'+esc(q.id)+'"></canvas>';
+   }
+   return '<img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'">';
+ }
+ /* 矢量草稿按容器宽度重画；放大/缩小窗口后跟着重画，不会把一张小图硬拉大 */
+ function paintVecCards(root){
+   var list=(root||document).querySelectorAll('canvas[data-draft-vec]');
+   if(!list.length)return;
+   Array.prototype.forEach.call(list,function(cv){
+     var v=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(cv.dataset.draftVec):null;
+     if(v&&window.ScratchPad&&ScratchPad.paintDraft)ScratchPad.paintDraft(cv,v);
+   });
+ }
+ window.addEventListener('resize',function(){paintVecCards(document);});
  function findDraftSlot(qid){
    var nodes=document.querySelectorAll('.draft-review[data-qid],.draft-slot[data-qid],.draft-add-row[data-qid]');
    for(var i=0;i<nodes.length;i++)if(nodes[i].dataset.qid===qid)return nodes[i];
@@ -453,6 +470,19 @@ function importedGroupHtml(){
    slot.dataset.draftCloud='1';
    var seq=draftHydrateSeq[q.id]=(draftHydrateSeq[q.id]||0)+1;
    var expanded=slot.classList&&slot.classList.contains('expanded');
+   /* 本机有矢量笔迹就先用它渲染（比 JPEG 清晰），云端图只作跨设备兜底 */
+   var vv=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(q.id):null;
+   if(vv&&vv.strokes&&vv.strokes.length){
+     var vm=(window.ScratchPad.draftMeta&&ScratchPad.draftMeta(q.id))||null;
+     var cur0=findDraftSlot(q.id);
+     if(cur0){
+       cur0.outerHTML=draftCard(q,'',vm||{id:q.id,ts:vv.ts,n:vv.strokes.length,source:'vector'},false)+'';
+       var card0=findDraftSlot(q.id);
+       if(card0&&expanded){card0.classList.add('expanded');}
+       paintVecCards(document);
+     }
+     return;
+   }
    function paint(data,meta,pending,legacy){
      if(seq!==draftHydrateSeq[q.id])return;
      var cur=findDraftSlot(q.id);
@@ -462,6 +492,7 @@ function importedGroupHtml(){
      var card=findDraftSlot(q.id);
      if(card&&expanded){card.classList.add('expanded');
        card.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded','true');});}
+     paintVecCards(document);
    }
    if(!window.TD_DRAFT_CLOUD||!TD_DRAFT_CLOUD.get){
      /* 没加载云模块时保留原来的本机读取，至少功能不消失 */
@@ -588,6 +619,7 @@ function importedGroupHtml(){
        draftBlock(q,x)+
        '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topic(q))+'</span><a class="btn sm" href="'+drillLink(q)+'">'+TT('回到本题重练','Redo this question')+'</a></div></article>';}).join('')+'</section>';});
    document.getElementById('wrongList').innerHTML=html+importedHtml;
+   paintVecCards(document);
  }
  window.TD_IMPORT_WRONG={importData:importData,importText:function(t){return importData(JSON.parse(t));},
   read:readImport,feedback:feedback,
@@ -670,6 +702,7 @@ function importedGroupHtml(){
    if(open){var ob=open.closest('.draft-review'),on=false;
      if(ob){on=ob.classList.toggle('expanded');ob.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded',on?'true':'false');});
        /* 已登录且还没诊断过：展开即自动跑一次，不用再点按钮才动 */
+       setTimeout(function(){paintVecCards(document);},0);
        var ab=ob.querySelector('[data-draft-ai]'),ao=ob.querySelector('.draft-ai');
        if(on&&ab&&!ab.disabled&&(!ao||ao.hidden)&&!readAiCache(ob.dataset.qid)&&window.TD_IMG_IMPORT&&TD_IMG_IMPORT.isSignedIn){
          TD_IMG_IMPORT.isSignedIn().then(function(yes){if(yes)ab.click();});
