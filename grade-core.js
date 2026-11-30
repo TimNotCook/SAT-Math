@@ -105,7 +105,12 @@
 
   function isCorrect(q, v) {
     if (v == null || String(v).trim() === '') return false;
-    if (q.type === 'mcq') return String(v).trim().toUpperCase() === String(q.answer).trim().toUpperCase();
+    /* 选择题不止 'mcq' 一种：图形选择题写作 'mcq-graph'（讲义 8 道四选一图题），
+       原来只认精确的 'mcq'，这些题选对了也掉进数值分支 → gridEntry 解析字母失败 →
+       恒判错。答对的题被记成错题，错题本里就长出一批「不是你做错的题」。 */
+    if (/^mcq/i.test(String(q.type || '')) || (String(q.answer == null ? '' : q.answer).trim().length === 1 &&
+        /^[A-D]$/i.test(String(q.answer).trim()) && !q.values && q.value == null))
+      return String(v).trim().toUpperCase() === String(q.answer).trim().toUpperCase();
     if (q.values && q.values.length > 1) return dualCorrect(q, v);
     var entry = gridEntry(v);
     if (entry == null) return false;

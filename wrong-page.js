@@ -65,6 +65,11 @@
     命中时写入该题所在 section 的 secState.answers，的身份与题库题目完全一致，
     未命中时作为独立「导入错题」记录保存在 IMPORT_KEY，仅在本页展示。 */
  var IMPORT_KEY='tdsat_imported_wrong_v1',IMPORT_MARK='imported_wrong_json_v1';
+ /* 错题本忽略名单（见 collect() 末尾）。键是题目 id，值记一份时间和来源，
+   便于以后排查"这条到底是谁的"。 */
+ var IGNORE_KEY='tdsat_wrong_ignore_v1';
+ function readIgnore(){try{var v=JSON.parse(localStorage.getItem(IGNORE_KEY));return(v&&typeof v==='object'&&!Array.isArray(v))?v:{};}catch(e){return{};}}
+ function writeIgnore(d){try{localStorage.setItem(IGNORE_KEY,JSON.stringify(d));if(window.TDSync)try{window.TDSync.notify(IGNORE_KEY)}catch(e){}return true;}catch(e){return false;}}
  function feedback(msg){var el=document.getElementById('importFeedback');if(el)el.textContent=msg||'';}
  function readImport(){
   try{
@@ -129,7 +134,7 @@ function importData(data){
   if(!Array.isArray(items)||!items.length)throw new Error('JSON 中没有 items 数组');
   var store=readImport();if(!Array.isArray(store.items))store.items=[];
   var idx=bankIndex(),seen={},now=Date.now(),added=0,written=0,readOnly=0,created=0;
-  var pending=[],retried=0;
+  var pending=[],retried=0,localPendingCleared=0;
   /* 旧存档/云端合并可能把 items 写成 [null, ...]：先剔掉非对象条目，
      否则下一次导入在 x.key 处直接 TypeError，整次导入失败。 */
   store.items=store.items.filter(function(x){return x&&typeof x==='object';});
@@ -140,7 +145,9 @@ function importData(data){
     if(x.localPending){
       var ps=A.secState(x.matchSec,false),pc=ps?ps.answers[x.matchId]:null;
       if(x.matchId&&x.matchSec&&!pc){pending.push({sec:x.matchSec,q:x.matchId,v:x.given,rec:x});retried++;}
-      else x.localPending=false;
+      /* 本机其实已经有这条作答（多来自答案日志的启动补救）：把标记摘掉并落盘，
+         否则每次重导同一份 JSON 都会再报一遍「上次没写进去」。 */
+      else if(x.localPending){x.localPending=false;localPendingCleared++;}
     }});
   items.forEach(function(raw){
     var it=normalizeItem(raw),m=matchItem(it,idx);
@@ -272,7 +279,13 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    /* A later correct practice answer marks the historical mistake as corrected. */
    Object.keys(map).forEach(function(id){var x=map[id];A.SECS.some(function(s){var st=A.secState(s,false),a=st&&st.answers[id];
      if(a&&isRight(a.correct)){x.corrected=true;x.current=a.v;return true;}return false;});});
-   return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.q.unit-b.q.unit||b.date-a.date;});
+   /* 「不是我的错题」忽略名单：共享设备/换过账号时，本机台账里会躺着别人的作答，
+     而错题本是按题 id 汇总的，用户没有别的办法把它剥掉。这里给一条不动成绩记录
+     的出口：只把这一条从错题本里隐去（作答、成绩、模考存档一个字节都不改），
+     随时可在页面顶部恢复。名单跟其它 tdsat_* 一样随云端档案走。 */
+   var ign=readIgnore();
+   var list=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.q.unit-b.q.unit||b.date-a.date;});
+   return Object.keys(ign).length?list.filter(function(x){return !ign[x.q.id];}):list;
  }
  function num(s){if(typeof s==='boolean')return null;s=String(s==null?'':s).trim().replace(/[−–]/g,'-').replace(/,/g,'');
    /* 这里必须是行尾锚点，不是字面量 \$；旧写法把 3/4 当格式错误。 */
@@ -321,6 +334,8 @@ function bankHint(q){
    return{title:'选项判断错误 · '+tp,detail:'你选择了 '+g+'，正确答案是 '+correct+'。错因集中在该知识点的条件转换或公式应用；重练时请写出每个条件对应的数学关系。'};
  }
  var REVIEW={1:'回顾等式变形、斜率截距与函数代入。',2:'回顾部分与总体、百分比、比例及单位。',3:'回顾函数结构、方程等价变形与图像关系。',4:'回顾几何公式、三角比、角度弧度和单位。'};
+ /* 错题发生日期：共享设备/换过账号时，用户就是靠这个时间判断「这条是不是我做的」。 */
+ function fmtDate(ts){try{var d=new Date(Number(ts));if(!isFinite(d.getTime()))return'';function pd(n){return(n<10?'0':'')+n;}return d.getFullYear()+'-'+pd(d.getMonth()+1)+'-'+pd(d.getDate());}catch(e){return'';}}
  function answerLabel(x,right){var q=x.q,v;
    /* 0 是合法 grid 答案：q.answer||'' 会把数字 0 吞成空串，正确答案变成「未作答」。 */
    if(right){var raw=q.answer==null?q.value:q.answer;v=raw==null?'':String(raw);}else v=x.given;
@@ -640,18 +655,28 @@ function importedGroupHtml(){
      return'<button class="unit-stat'+(activeUnit===u.id?' on':'')+'" data-unit="'+u.id+'"><span>'+TT('单元 ','Unit ')+u.id+'</span><b>'+n+'</b><small>'+unitName(u)+'</small></button>';}).join('');
    document.getElementById('unitFilter').innerHTML='<button class="filter-btn'+(!activeUnit?' on':'')+'" data-unit="0">'+TT('全部错题','All mistakes')+'</button>'+A.UNITS.map(function(u){return'<button class="filter-btn'+(activeUnit===u.id?' on':'')+'" data-unit="'+u.id+'">'+TT('单元 ','Unit ')+u.id+'</button>';}).join('');
    document.getElementById('resultCount').textContent=TT('显示 '+rows.length+' 道 · 含历史错题与已订正记录','Showing '+rows.length+' · past and corrected records included');
+   /* 隐去提示：悄悄藏数据比不藏更糟，随时给回退入口。 */
+   (function(){
+     var cntEl=document.getElementById('resultCount');if(!cntEl||!cntEl.parentNode)return;
+     var noteEl=document.getElementById('ignoredNote');
+     if(!noteEl){noteEl=document.createElement('span');noteEl.id='ignoredNote';noteEl.style.cssText='margin-left:10px;font-size:12px;color:#6b7280';cntEl.parentNode.appendChild(noteEl);}
+     var n=Object.keys(readIgnore()).length;
+     noteEl.innerHTML=n?('<a href="#" data-ignore-restore="1" style="color:#2563eb">'+TT('已隐去 '+n+' 条 · 全部恢复', n+' hidden · restore all')+'</a>'):'';
+   })();
    document.getElementById('weakPanel').innerHTML=weak.length?'<div><h2>'+TT('优先补强','Focus here')+'</h2><p>'+weak.slice(0,3).map(function(w){return'<span class="weak-topic">'+esc(w.k)+' · <em>'+w.n+TT(' 道错题',' missed')+'</em></span>';}).join('')+'</p><small>'+esc(REVIEW[activeUnit||weak.length&&rows.find(function(x){return topic(x.q)===weak[0].k;}).q.unit]||REVIEW[1])+'</small></div>':'<div><h2>'+TT('薄弱点','Weak spots')+'</h2><p class="muted">'+TT('当前范围没有待订正错题。','Nothing to fix in this range.')+'</p></div>';
    var importedHtml=importedGroupHtml();
    if(!rows.length){document.getElementById('wrongList').innerHTML='<div class="empty-panel"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><rect x="30" y="10" width="52" height="66" rx="11" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M42 30h28M42 41h28M42 52h17" stroke="#dde9f9" stroke-width="1.6"/><circle cx="78" cy="68" r="17" fill="#eaf2ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="m71 68 4.6 4.6L85 63" stroke="#4d84ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>'+(all.length?TT('该单元暂无错题记录','No mistakes in this unit yet'):(importedHtml?'题库里还没有错题':'还没有错题记录'))+'</h2><p>'+(importedHtml?'下面是你导入的错题；做真题或抽查答错的题也会记到这里。':'完成真题练习、单元抽查或模考后，错题会自动汇总到这里。')+'</p><a class="btn primary" href="drill.html">开始真题练习</a></div>'+importedHtml;return;}
    var html='';A.UNITS.forEach(function(u){var list=rows.filter(function(x){return x.q.unit===u.id;});if(!list.length)return;
      html+='<section class="wrong-unit"><h2>'+TT('单元 ','Unit ')+u.id+' · '+esc(u.cn)+'<span>'+list.length+TT(' 道',' missed')+'</span></h2>'+list.map(function(x){var q=x.q,a=analysis(x),sec=q.section||'L'+q.unit;
-       return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.join(' / '))+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+
+       return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+
        figHtml(q)+
        '<p class="wrong-stem">'+mathfmt(plainText((T[q.id]||{}).stem||q.stem||TT('题干文字暂缺。','Question text unavailable.')).trim())+'</p>'+
        '<div class="answer-compare"><div><span>'+TT('你的答案','Your answer')+'</span><b class="your-answer">'+mathfmt(answerLabel(x,false))+'</b></div><div><span>'+TT('正确答案','Correct answer')+'</span><b>'+mathfmt(answerLabel(x,true))+'</b></div></div>'+
        '<div class="cause-box"><b>'+esc(a.title)+'</b><p>'+esc(a.detail)+'</p></div>'+
        draftBlock(q,x)+
-       '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topic(q))+'</span><a class="btn sm" href="'+drillLink(q)+'">'+TT('回到本题重练','Redo this question')+'</a></div></article>';}).join('')+'</section>';});
+       '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topic(q))+'</span>'+
+       '<button type="button" class="link-btn" data-ignore="'+esc(q.id)+'" title="'+TT('这条不是我做的，从错题本里隐去（不改成绩）','Hide this record — it is not mine (grades untouched)')+'">'+TT('不是我的错题','Not mine')+'</button>'+
+       '<a class="btn sm" href="'+drillLink(q)+'">'+TT('回到本题重练','Redo this question')+'</a></div></article>';}).join('')+'</section>';});
    document.getElementById('wrongList').innerHTML=html+importedHtml;
    paintVecCards(document);
  }
@@ -705,6 +730,20 @@ function importedGroupHtml(){
    return draftPhotoInput;
  }
  document.addEventListener('click',function(e){
+   /* 「不是我的错题」：只写忽略名单，不动作答/成绩/模考存档，随时可恢复。 */
+   var ig=e.target.closest('[data-ignore]');
+   if(ig){
+     var iq=ig.getAttribute('data-ignore')||'';
+     if(iq){
+       var igStore=readIgnore();
+       var igRec=all.filter(function(it){return it.q.id===iq;})[0]||null;
+       igStore[iq]={ts:Date.now(),src:igRec?String(igRec.sources.join('/')):'',given:igRec?igRec.given:''};
+       if(writeIgnore(igStore)){var igY=window.scrollY;all=collect();render();window.scrollTo(0,igY);}
+     }
+     e.preventDefault();return;
+   }
+   var igRestore=e.target.closest('[data-ignore-restore]');
+   if(igRestore){writeIgnore({});all=collect();render();e.preventDefault();return;}
    var si=e.target.closest('[data-draft-signin]');
    if(si){var sb=si.closest('[data-qid]');
      /* 登录会整页跳走，先把「回来要分析哪道题」记下来；回来自动展开并跑完，不用再点一遍 */
