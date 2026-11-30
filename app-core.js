@@ -271,12 +271,16 @@
       var a = ((st.sections[id] || {}).answers) || {}, m = {};
       Object.keys(a).forEach(function (q) {
         var x = a[q];
-        if (x && String(x.v == null ? '' : x.v).trim()) {
-          m[q] = { v: String(x.v), c: !!x.correct, t: Number(x.ts) || 0 };
-          /* 导入错题的标记也要进日志：只补回 v 会丢 importSrc，
-             重试导入时被当成「已有真实作答」而拒绝补写。 */
-          if (x.importSrc) m[q].src = String(x.importSrc);
-        }
+        /* 作答条目可能是旧版裸值（字符串/数字）：以前只认对象，日志会漏掉
+           这批老答案，主状态一旦被云端旧档顶掉就再也补不回来。 */
+        if (x == null || typeof x === 'function' || Array.isArray(x)) return;
+        if (typeof x !== 'object') { if (String(x).trim()) m[q] = { v: String(x), c: false, t: 0 }; return; }
+        if (!String(x.v == null ? '' : x.v).trim()) return;
+        var e = { v: String(x.v), c: !!x.correct, t: Number(x.ts) || 0 };
+        /* 导入错题的标记也要进日志：只补回 v 会丢 importSrc，重试导入时
+           被当成「已有真实作答」而拒绝补写。 */
+        if (x.importSrc) e.src = String(x.importSrc);
+        m[q] = e;
       });
       if (Object.keys(m).length) out[id] = m;
     });
@@ -448,11 +452,14 @@
   }
 
   syncFromDisk(diskState());
-  /* 启动补救：主状态里缺的答案，用独立日志补回来（云合并/配额失败/旧快照覆盖都能救）。 */
-  (function repairFromJournal() {
+  /* ---------- 答案找回：只加不减 ----------
+     所有找回来源都遵循同一条铁律：**只补主状态里没有的答案，绝不覆盖已有作答**。
+     覆盖式恢复（云端旧档、旧存档槽）一旦判错时间戳就会把新答案抹掉，而补回式
+     合并没有这个风险——多补一条最多是重复，少补一条才是真的丢。 */
+  function repairFromJournal() {
     var j;
-    try { j = JSON.parse(localStorage.getItem(JKEY) || '{}'); } catch (e) { return; }
-    if (!j || typeof j !== 'object') return;
+    try { j = JSON.parse(localStorage.getItem(JKEY) || '{}'); } catch (e) { return 0; }
+    if (!j || typeof j !== 'object') return 0;
     var D = diskState(), n = 0;
     Object.keys(j).forEach(function (id) {
       if (!CATALOG[id]) return;
@@ -468,7 +475,88 @@
       });
     });
     if (n) { writeDisk(D); console.info('已从答案日志补回 ' + n + ' 条作答'); }
-  })();
+    return n;
+  }
+  /* 存档槽（progress-save.js 写的 tdsat_progress_save_v1）：用户手动存过档、
+     后来主状态被覆盖时，这里是最完整的一份。 */
+  function recoverFromArchive(key) {
+    var raw;
+    try { raw = localStorage.getItem(key || 'tdsat_progress_save_v1'); } catch (e) { return 0; }
+    if (!raw) return 0;
+    var d;
+    try { d = JSON.parse(raw); } catch (e) { return 0; }
+    if (!d || typeof d !== 'object') return 0;
+    /* 两种留档格式都认：
+       ① progress-save 的存档槽：{ sections: {...} }
+       ② 云端上一版备份：{ savedAt, payload: { 'tdsat_app_v1': '<json>' } } */
+    if (d.payload && typeof d.payload === 'object' && !Array.isArray(d.payload)) d = d.payload;
+    if (typeof d.tdsat_app_v1 === 'string') {
+      try { d = JSON.parse(d.tdsat_app_v1); } catch (e) { return 0; }
+    }
+    var secs = d && d.sections;
+    if (!secs || typeof secs !== 'object' || Array.isArray(secs)) return 0;
+    var D = diskState(), n = 0;
+    Object.keys(secs).forEach(function (id) {
+      var sid = resolveSec(id) || id;
+      if (!CATALOG[sid]) return;
+      var snap = secs[id] || {}, a = snap.answers;
+      if (!a || typeof a !== 'object' || Array.isArray(a)) return;
+      var st = secIn(D, sid, true);
+      Object.keys(a).forEach(function (q) {
+        var inc = a[q], v = inc;
+        if (inc && typeof inc === 'object' && !Array.isArray(inc)) v = inc.v;
+        if (typeof v === 'number' && isFinite(v)) v = String(v);
+        if (typeof v !== 'string' || !v.trim()) return;
+        var cur = st.answers[q];
+        if (cur && String(cur.v == null ? '' : cur.v).trim()) return;
+        var t = inc && typeof inc === 'object' ? Number(inc.ts) : 0;
+        st.answers[q] = { v: v, correct: !!(inc && typeof inc === 'object' && inc.correct), ts: t || Date.now() };
+        n++;
+      });
+    });
+    if (n) { writeDisk(D); console.info('已从存档补回 ' + n + ' 条作答'); }
+    return n;
+  }
+  /* 一键找回：本机日志 → 存档槽 → 云端侧备份（cloud-account.js 每次拉云时留的上一版）。
+     返回各来源补回条数，调用方据此提示「已找回 N 条」。 */
+  function recoverAll() {
+    var a = repairFromJournal();
+    var b = recoverFromArchive('tdsat_progress_save_v1');
+    var c = recoverFromArchive('tdsat_cloud_backup_v1');
+    var total = a + b + c;
+    if (total) {
+      try { console.info('答案找回：日志 ' + a + ' / 存档 ' + b + ' / 云端备份 ' + c); } catch (e) { }
+      showRecovered(total);
+    }
+    return { journal: a, archive: b, cloud: c, total: total };
+  }
+  /* 顶部一条可关闭的绿色横幅：告诉用户「刚丢的答案已经补回来了」，
+     而不是让答案悄悄回来、用户还在怀疑是不是自己没填。 */
+  function showRecovered(n) {
+    try {
+      if (typeof document === 'undefined' || !document.body || !n) return;
+      var old = document.getElementById('tdRecovered');
+      if (old) old.parentNode.removeChild(old);
+      var d = document.createElement('div');
+      d.id = 'tdRecovered';
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#14532d;color:#fff;' +
+        'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
+        'box-shadow:0 6px 24px rgba(0,0,0,.22)';
+      d.innerHTML = '已为你找回 ' + n + ' 条作答（来自本机备份），刷新前请勿清空浏览器数据。' +
+        '<button type="button" style="float:right;background:none;border:0;color:#fff;font:inherit;cursor:pointer" ' +
+        'aria-label="关闭提示">×</button>';
+      d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
+      document.body.appendChild(d);
+      setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 12000);
+    } catch (e) { /* 提示失败不影响找回 */ }
+  }
+  /* 启动即自动补回：日志是每次写盘同步生成的，语义与主状态一致，补它不会
+     「复活」用户已经取消的作答。存档槽/云端备份只在显式 recoverAll() 里用：
+     它们是更早的快照，自动跑会把用户后来刻意清掉的答案又翻出来。 */
+  try {
+    var bootRepaired = repairFromJournal();
+    if (bootRepaired) showRecovered(bootRepaired);
+  } catch (e) { console.warn('启动找回答案失败', e); }
   /* 启动体检：占用过高先瘦身，避免下一次答题正好撞在配额上。 */
   if (typeof setTimeout === 'function') setTimeout(function () {
     try {
@@ -486,6 +574,9 @@
   }, 1200);
   window.addEventListener('storage', function (e) {
     if (e && e.key && e.key !== KEY) return;
+    /* 另一个标签页（或云端档案应用）刚把主状态改成更少的一份：先拿本机日志
+       把缺的答案补回来，再同步内存，别让这个标签页整页题变成空白。 */
+    try { repairFromJournal(); } catch (err) { console.warn('跨标签页补回答题失败', err); }
     syncFromDisk(diskState());
   });
 
@@ -757,6 +848,9 @@
     specialGroupNode: specialGroupNode,
     resolveSec: resolveSec, sectionAliases: SECTION_ALIAS, aliasMap: ALIAS,
     secStateDisk: secStateDisk,
+    /* 答案找回接口：云端整份替换、跨标签页覆盖、配额写盘失败之后都由这里兜底。 */
+    repairFromJournal: repairFromJournal, recoverFromArchive: recoverFromArchive, recoverAll: recoverAll,
+    clearJournal: function () { try { localStorage.removeItem(JKEY); } catch (e) { } },
     hasPending: function () { try { return JSON.stringify(S) !== BASE; } catch (e) { return false; } }
   };
 })();

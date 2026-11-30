@@ -37,7 +37,13 @@
     'tdsat_prefs_v1': 1, 'tdsat_auth_v1': 1,
     'tdsat_lang': 1, 'tdsat_theme': 1,
     'tdsat_recovery_v1': 1, 'tdsat_boot_retry_v1': 1, 'tdsat_write_probe__': 1,
-    '__tdsat_write_probe__': 1
+    '__tdsat_write_probe__': 1,
+    /* 本机答案日志：只属于这台设备，用来在主状态被云端旧档整份替换后把答案补回来。
+       以前它在同步集合里，applyPayload 的「先清后写」会连它一起删掉——用户刚填的
+       答案在主状态里没了、连备份也没了，这就是「答案凭空消失」的直接成因。 */
+    'tdsat_ans_journal_v1': 1,
+    /* 云端上一版的本地留档：每次拉云先存一份，找回与排障时用。 */
+    'tdsat_cloud_backup_v1': 1
   };
   var PROFILE_KEY = 'tdprofile_v1';
   var DRAFT_KEY = 'tdprofile_draft_v1';
@@ -338,10 +344,52 @@
   }
   /* 应用一份云端/草稿档案：统一加抑制同步，并把成功/失败返回给调用方。
      账号分支必须看这个返回值，不能“调用完就当打开了”。 */
-  function applyArchive(payload) {
+  /* ---------- 云端上一版的本机留档 ----------
+     推送是整份覆盖：一台旧设备/一次失败的推送把云端换成更旧的快照后，云端
+     唯一的好数据就没了。每次推送前把「这次看到的云端」增量合并进本机留档，
+     以后既能一键找回，也能排查到底哪一版丢了什么。只留答案相关的键，
+     草稿图（MB 级）不进备份。 */
+  var BACKUP_KEY = 'tdsat_cloud_backup_v1';
+  var BACKUP_KEYS = ['tdsat_app_v1', 'tdsat_progress_save_v1', 'tdsat_exam_suite_session_v1', 'tdsat_exam_suite_results_v1'];
+  function saveCloudBackup(cloud) {
+    if (!isPlainObj(cloud)) return 0;
+    try {
+      var slim = {};
+      BACKUP_KEYS.forEach(function (k) { if (typeof cloud[k] === 'string') slim[k] = cloud[k]; });
+      if (!Object.keys(slim).length) return 0;
+      var prev = null;
+      try { var raw = localStorage.getItem(BACKUP_KEY); if (raw) prev = JSON.parse(raw); } catch (ePrev) { }
+      if (prev && isPlainObj(prev.payload)) {
+        var oldP = prev.payload, merged = {};
+        Object.keys(Object.assign({}, slim, oldP)).forEach(function (k) {
+          if (typeof slim[k] !== 'string') { if (typeof oldP[k] === 'string') merged[k] = oldP[k]; return; }
+          if (typeof oldP[k] !== 'string' || slim[k] === oldP[k]) { merged[k] = slim[k]; return; }
+          try { merged[k] = JSON.stringify(deepMerge(JSON.parse(slim[k]), JSON.parse(oldP[k]))); }
+          catch (eMerge) { merged[k] = slim[k]; }
+        });
+        slim = merged;
+      }
+      localStorage.setItem(BACKUP_KEY, JSON.stringify({ savedAt: Date.now(), payload: slim }));
+      return 1;
+    } catch (e) { console.warn('保存云端备份失败', e); return 0; }
+  }
+
+  /* 应用一份云端/草稿档案：统一加抑制同步，并把成功/失败返回给调用方。
+     opts.repair === false 用于「切到另一个账号」：那份替换是故意的清空，
+     不能把上一个账号的答案补进来。 */
+  function applyArchive(payload, opts) {
     var ok = false;
     suppress = true;
     try { ok = applyPayload(payload); } finally { suppress = false; }
+    /* 整份替换会把主状态换成云端那份：云端若比本机旧（另一台设备没同步、
+       上次推送半途失败），刚填的答案就从磁盘上消失了。本机答案日志已从同步
+       集合里摘出来，不受这次替换影响——立刻用它把答案补回主状态，只加不减。 */
+    if (ok && !(opts && opts.repair === false)) {
+      try {
+        var n = (window.TD_APP && TD_APP.repairFromJournal) ? TD_APP.repairFromJournal() : 0;
+        if (n) console.info('云端档案覆盖后，已从本机日志补回 ' + n + ' 条作答');
+      } catch (e) { console.warn('覆盖后补回答题失败', e); }
+    }
     return ok;
   }
   /* 应用一份本地草稿：只有整份写回成功才清草稿。坏载荷（数组、或某个快照值
@@ -669,6 +717,7 @@
       var pulled = null;
       try { pulled = await A.getArchive(); } catch (ePull) { pulled = null; }
       var cloudNow = pulled && pulled.payload ? canon(pulled.payload) : null;
+      if (cloudNow && Object.keys(cloudNow).length) saveCloudBackup(cloudNow);
       if (cloudNow && Object.keys(cloudNow).length && hashOf(cloudNow) !== prof.lastSynced) {
         var mergedNow = mergeLocalWithCloud(cloudNow);
         if (hashOf(mergedNow) !== hashOf(snap) && applyArchive(mergedNow)) {
@@ -935,7 +984,10 @@
         /* applyPayload 在本地存储不可写/只读时会返回 false；旧实现不看
            返回值，照样把 owner 改成新账号并 silentPush，等于用 A 的本机进度
            覆盖 B 的空档案。失败就退出这次登录，本机进度原样保留。 */
-        if (!applyArchive(guestAdd || {})) {
+        /* 切号是故意的清空：repair:false 不把上一个账号的答案补回来，并清掉
+           本机答案日志，避免 A 的作答以后被当成 B 的。 */
+        try { if (window.TD_APP && TD_APP.clearJournal) TD_APP.clearJournal(); } catch (eClear) { }
+        if (!applyArchive(guestAdd || {}, { repair: false })) {
           try { await A.signOut(); } catch (e) { /* 本地会话已清不掉就只保留本机 */ }
           user = null; nickname = '';
           setStatus('本机存储不可写，已退出该账号；本机进度未受影响', 'warn');
@@ -2250,6 +2302,25 @@
       }, function () { move.disabled = false; move.textContent = '搬家失败，稍后再试'; });
     };
     r1.appendChild(move); r1.appendChild(clean); b.appendChild(r1);
+
+    /* 答案找回：云端旧档覆盖 / 浏览器清理数据 / 配额写盘失败之后，
+       把本机日志、存档槽、云端上一版备份里的作答「只补不减」地合回主状态。 */
+    var rRec = row('找回我的答案', '进度被旧档案覆盖或浏览器清理时，从本机备份把缺的作答补回来；只补空缺，不改动已有的答案。');
+    var recBtn = el('button', 'td-acct-btn2', '开始找回');
+    recBtn.type = 'button';
+    recBtn.onclick = function () {
+      var res = null;
+      try { res = (window.TD_APP && TD_APP.recoverAll) ? TD_APP.recoverAll() : null; } catch (e) { res = null; }
+      if (!res) { setStatus('找回模块未加载，刷新页面后再试', 'warn'); return; }
+      if (res.total) {
+        try { if (window.TD_APP && window.TD_APP.save) window.TD_APP.save(); } catch (e) { }
+        try { console.info('找回作答：日志 ' + res.journal + ' · 存档 ' + res.archive + ' · 云端备份 ' + res.cloud); } catch (e) { }
+        setStatus('已从本机备份找回作答，刷新页面即可看到', 'ok');
+      } else {
+        setStatus('没有可找回的作答，这台设备上的进度已经是最全的一份', 'plain');
+      }
+    };
+    rRec.appendChild(recBtn); b.appendChild(rRec);
   }
 
   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，
