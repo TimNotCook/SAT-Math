@@ -50,10 +50,11 @@ test('AI 诊断结果按草稿缓存，新笔迹会作废旧结论', () => {
   assert.match(sp, /removeItem\('tdsat_draft_ai_v1_' \+ qid\)/);
 });
 
-test('未登录时给离线草稿观察，登录后展开自动分析', () => {
+test('未登录不生成离线假分析，只要求登录云端后由线上模型诊断', () => {
   const wp = read('wrong-page.js'), imp = read('image-import.js');
-  assert.match(wp, /function offlineDraftTips\(meta\)/);
-  assert.match(wp, /meta\.source==='upload'/);
+  assert.doesNotMatch(wp, /offlineDraftTips/);
+  assert.match(wp, /AI 诊断必须先登录云端/);
+  assert.match(wp, /不会用本地假分析顶替/);
   assert.match(wp, /TD_IMG_IMPORT\.isSignedIn/);
   assert.match(imp, /isSignedIn: function \(\) \{ return ensureSession\(\); \}/);
 });

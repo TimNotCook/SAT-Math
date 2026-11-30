@@ -520,25 +520,6 @@ function importedGroupHtml(){
    }catch(e){return null;}
  }
  function clearAiCache(id){try{localStorage.removeItem('tdsat_draft_ai_v1_'+id);}catch(e){}}
- function offlineDraftTips(meta){
-   if(!meta)return '';
-   var tips=[];
-   if(meta.source==='upload'){
-     tips.push(meta.cloud?TT('照片存在云端。离线模式只做布局判断，不读字迹；登录后视觉模型会逐行还原你的推导、指出第一处错步。','The photo is in the cloud. Offline mode only checks layout, not handwriting; sign in for line-by-line step review.'):
-       TT('照片还在待上传队列，登录云端账号后会自动上云。离线模式只做布局判断，不读字迹。','The photo is queued for upload and will sync after you sign in. Offline mode only checks layout, not handwriting.'));
-     tips.push(TT('拍照时尽量正对纸面、光线均匀，整张草稿都在画面里，识别会准很多。','Shoot straight on, evenly lit, with the whole page in frame for a much better read.'));
-     return '<div class="dai-sec dai-offline"><span>'+TT('离线草稿观察','Offline draft check')+'</span><ul>'+tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul><p class="dai-note">'+TT('这只是照片状态提示，不是内容识别。','This is a photo-status note, not content recognition.')+'</p></div>';
-   }
-   if(!meta.n)return '';
-   if(meta.n<=2)tips.push(TT('只有 '+meta.n+' 笔，基本是心算/跳步。建议至少写下：题目给的条件、你设的未知量、第一步方程。','Only '+meta.n+' stroke(s): this is mostly mental math. Write the given conditions, the variable you set, and the first equation.'));
-   else if(meta.n<6)tips.push(TT('笔迹很少（'+meta.n+' 笔），步骤可能没展开。每写一个等式，下一行只做一个变形。','Very little writing ('+meta.n+' strokes). Unfold the steps: one transformation per line.'));
-   else tips.push(TT('有 '+meta.n+' 笔，但离线看不到具体字迹。建议按「条件→方程→变形→代回」分行写，方便回看时定位。','There are '+meta.n+' strokes, but offline mode cannot read them. Structure each line as condition -> equation -> transform -> check.'));
-   var b=meta.bbox||[];var w=(b[2]||0)-(b[0]||0),h=(b[3]||0)-(b[1]||0);
-   if(w>0&&h>0&&w*h<0.12)tips.push(TT('草稿集中在一小块区域，推导空间不够；把题目条件和每一步分开写。','The work is squeezed into one small area; give each step its own space.'));
-   if(w>0&&w>0.7&&h>0&&h>0.55)tips.push(TT('字迹铺满整屏，找错步会很难；一行只做一件事，关键结果圈出来。','The page is filled edge to edge; one operation per line and circle the key result.'));
-   return '<div class="dai-sec dai-offline"><span>'+TT('离线草稿观察','Offline draft check')+'</span><ul>'+tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul>'+
-     '<p class="dai-note">'+TT('这只是笔迹分布判断，不是内容识别；登录云端账号后可由视觉模型读步骤、指第一处错步。','This only reads stroke layout, not content. Sign in to the cloud account for step-level vision review.')+'</p></div>';
- }
  function draftAiHtml(d,model){
    var rec=d.recognized?plainText(d.recognized):'',steps=Array.isArray(d.steps)?d.steps:[],fixes=Array.isArray(d.fixes)?d.fixes:[];
    var lines=Array.isArray(d.lines)?d.lines:[],canon=Array.isArray(d.canonical)?d.canonical:[];
@@ -707,7 +688,9 @@ function importedGroupHtml(){
      var msg=(window.TD_DRAFT_AI.describeError?window.TD_DRAFT_AI.describeError(err):'')||err.message||TT('分析失败，请稍后重试','Analysis failed — try again');
      var code=err&&err.error&&err.error.code;
      status.textContent=code==='cloud_login_required'?'':msg;out.hidden=false;
-     out.innerHTML=(code==='cloud_login_required'?'<div class="dai-sec dai-offline"><span>'+TT('AI 诊断还差一步','One step to AI review')+'</span><p>'+TT('站内视觉模型需要登录云端账号（和图片识别同一个账号）。草稿在云端，登录后不会丢。','The built-in vision model needs the cloud account (same one used for image import). Your draft is in the cloud and will not be lost.')+'</p><button type="button" class="btn sm" data-draft-signin="1">'+TT('登录云端账号','Sign in to cloud account')+'</button></div>':'')+offlineDraftTips(meta);
+     out.innerHTML=code==='cloud_login_required'
+       ? '<div class="dai-sec dai-offline"><span>'+TT('AI 诊断必须先登录云端','Sign in to run the cloud review')+'</span><p>'+TT('这份诊断不靠本地猜测：草稿在云端，登录后由线上视觉模型逐行读图、验算并复核。','This review is not guessed locally: the draft is in the cloud, and the online vision model reads, recomputes and cross-checks it after you sign in.')+'</p><button type="button" class="btn sm" data-draft-signin="1">'+TT('登录云端账号','Sign in to cloud account')+'</button></div>'
+       : '<div class="dai-sec dai-offline"><span>'+TT('云端诊断没有跑起来','The cloud review did not start')+'</span><p>'+esc(msg)+'</p><p class="dai-note">'+TT('这里不会用本地假分析顶替；确认网络和云端额度后再点一次。','No local fake review will be substituted; check the network and cloud quota, then try again.')+'</p></div>';
    }).then(function(){ai.disabled=false;});
  });
  document.addEventListener('click',function(e){var b=e.target.closest('[data-unit]');if(!b)return;
