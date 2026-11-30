@@ -57,3 +57,6 @@ index 9980c6d..5950216 100644
 +    };
 +    cI.onclick = function () { cFile.click(); };
 +    rC.appendChild(cB); rC.appendChild(cR); rC.appendChild(cE); rC.appendChild(cI); rC.appendChild(cFile); b.appendChild(rC);
+ 
+     /* 匿名账号是自动开的，钥匙只存在本机：清一次浏览器数据就等于把云档锁在门外。
+        把钥匙摆到面板上，能截图、能一键复制——这是「换设备也找得回」的唯一凭据。 */
