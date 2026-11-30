@@ -117,6 +117,7 @@
     var store = {}, key = '', undoStack = [], redoStack = [];
     var self, timer = null;
     var penPointerAt = 0;          // 最近一次电子笔 PointerEvent 时间戳
+    var penWarnAt = 0;             // 「请用电子笔」提示的节流时间
     var touchSessions = {};        // 兜底：touch.identifier -> 会话
     var lastSmoothed = null;       // 一笔画平滑滤波状态
     var rafQueued = false;         // rAF 节流标记
@@ -164,11 +165,16 @@
     hint = layer.querySelector('.mist-hint');
 
     function isPen(e) { return e.pointerType === 'pen'; }
-    /* 鼠标也能写：原来只认 pointerType === 'pen'，桌面端（Mac/Windows 没触控笔）
-       点开草稿板后怎么拖都画不上，等于一个假按钮。左键按住拖动即书写。 */
-    function isDraw(e) {
-      if (isPen(e)) return true;
-      return e.pointerType === 'mouse' && (e.button === 0 || e.buttons === 1);
+    /* 只认电子笔。鼠标可以拖动画布/点工具，但绝不能在草稿上落墨；
+       手指同理——手指只负责点选项、翻页和工具条。这样草稿里只有笔迹，
+       不会混进手掌、鼠标拖动留下的乱七八糟的线。 */
+    function isDraw(e) { return isPen(e); }
+    function penOnlyHint(e) {
+      if (!e || e.pointerType === 'pen' || hand) return;
+      var now = Date.now();
+      if (now - penWarnAt < 2500) return;
+      penWarnAt = now;
+      showHint(T('请用电子笔写；手指和鼠标只用来点按钮、翻页', 'Use the stylus to write; finger and mouse only click buttons'));
     }
 
     /* ---------- 两条输入路径共用的笔画操作 ---------- */
@@ -238,7 +244,8 @@
 
     /* ---------- 主路径：Pointer Events（电子笔） ---------- */
     canvas.addEventListener('pointerdown', function (e) {
-      if (!open || hand || !isDraw(e)) return;
+      if (!open || hand) return;
+      if (!isDraw(e)) { penOnlyHint(e); return; }
       e.preventDefault();
       penPointerAt = Date.now();
       try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (ex) { console.warn('指针捕获未生效', ex); }
