@@ -513,7 +513,8 @@ function importedGroupHtml(){
    草稿换新（快照 ts 变了）就自动作废，避免拿旧诊断解释新笔迹。 */
  function readAiCache(id,ts){
    try{var c=JSON.parse(localStorage.getItem('tdsat_draft_ai_v1_'+id)||'null');
-     if(!c||!c.data||!c.model)return null;
+     /* v2 之前是单遍浅分析，没有正确解法和逐行验算证据；旧缓存直接作废，别拿旧结论糊弄 */
+     if(!c||!c.data||!c.model||c.v!==2)return null;
      if(ts&&Number(c.ts||0)<Number(ts))return null;
      return c;
    }catch(e){return null;}
@@ -701,7 +702,7 @@ function importedGroupHtml(){
    var lang=(window.TDI18n&&TDI18n.get&&TDI18n.get()==='en')?'en':'zh';
    window.TD_DRAFT_AI.analyze({image:data,stem:(T[box.dataset.qid]||{}).stem||(q&&q.q.stem)||'',choices:q?choiceLines(q.q):'',correct:q?answerLabel(q,true):'',given:q?answerLabel(q,false):'',topic:q?topic(q.q):'',meta:metaText,lang:lang,onStage:function(msg){if(msg)status.textContent=msg;}}).then(function(r){
      status.textContent='';out.hidden=false;out.innerHTML=draftAiHtml(r.data,r.model);
-     try{localStorage.setItem('tdsat_draft_ai_v1_'+box.dataset.qid,JSON.stringify({ts:(meta&&meta.ts)||Date.now(),model:r.model,data:r.data}));}catch(e){}
+     try{localStorage.setItem('tdsat_draft_ai_v1_'+box.dataset.qid,JSON.stringify({v:2,ts:(meta&&meta.ts)||Date.now(),model:r.model,data:r.data}));}catch(e){}
    }).catch(function(err){
      var msg=(window.TD_DRAFT_AI.describeError?window.TD_DRAFT_AI.describeError(err):'')||err.message||TT('分析失败，请稍后重试','Analysis failed — try again');
      var code=err&&err.error&&err.error.code;
