@@ -520,6 +520,7 @@
     '清理完成': 'Cleaned up',
     '草稿搬去云端': 'Move scratch work to cloud',
     '云端备份': 'Cloud backup', '云端钥匙': 'Cloud key', '复制': 'Copy', '已复制': 'Copied', '复制失败': 'Copy failed',
+    '重试': 'Retry', '正在重试…': 'Retrying…', '已开通': 'Done', '仍失败：': 'Still failing: ',
     '立即备份': 'Back up now',
     '从云端恢复': 'Restore from cloud',
     '正在搬…': 'Moving…',

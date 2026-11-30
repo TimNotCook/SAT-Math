@@ -2542,9 +2542,18 @@
       } else {
         cDesc = '上次备份：' + when + ' · ' + (cs.ok ? Math.max(1, Math.round(cs.bytes / 1024)) + ' KB' : '失败：' + (cs.err || '未知原因')) + ' · 每天一份，保留 12 天。';
       }
-    } else if (cs && cs.err === 'needLogin') {
-      cDesc = en ? 'Not signed in: after signing in, every answer is backed up to the cloud — no more 5 MB limit.'
-        : '还没登录：登录后每次答题会自动把答案备份到云端，不再受本机 5MB 限制。';
+    }
+    /* 匿名账号的真实状态比 WorkBuddy 那个「需要登录」更能说明问题：
+       开通了就告诉用户会自动同步，没开通就把原因摆出来——别让人以为已经存好了。 */
+    var an2 = null;
+    try { an2 = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonState) ? TD_ANSWER_CLOUD.anonState() : null; } catch (e) { an2 = null; }
+    if (!(cs && cs.at)) {
+      if (an2 && an2.ok) {
+        cDesc = en ? 'Cloud account is active — answers sync automatically after every question.'
+          : '云端账号已开通，每答一题都会自动同步。';
+      } else if (an2 && an2.err) {
+        cDesc = (en ? 'Cloud account not ready: ' : '云端账号还没开通：') + an2.err + (en ? ' (retrying automatically)' : '（会自动重试）');
+      }
     }
     var rC = row('云端备份', cDesc);
     var cB = el('button', 'td-acct-btn2', '立即备份');
@@ -2574,6 +2583,20 @@
         else cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试';
       }, function () { cR.disabled = false; cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试'; });
     };
+    if (an2 && !an2.ok) {
+      var rt = el('button', 'td-acct-link', en ? 'Retry' : '重试');
+      rt.type = 'button';
+      rt.onclick = function () {
+        if (rt.disabled) return;
+        rt.disabled = true; rt.textContent = en ? 'Retrying…' : '正在重试…';
+        Promise.resolve(window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonBoot ? TD_ANSWER_CLOUD.anonBoot() : { ok: false })
+          .then(function (r) {
+            if (r && r.ok) { rt.textContent = en ? 'Done' : '已开通'; try { location.reload(); } catch (e) { } }
+            else { rt.disabled = false; rt.textContent = (en ? 'Still failing: ' : '仍失败：') + ((r && r.err) || '?'); }
+          }, function () { rt.disabled = false; rt.textContent = en ? 'Still failing' : '仍失败'; });
+      };
+      rC.appendChild(rt);
+    }
     rC.appendChild(cB); rC.appendChild(cR); b.appendChild(rC);
 
     /* 匿名账号是自动开的，钥匙只存在本机：清一次浏览器数据就等于把云档锁在门外。
