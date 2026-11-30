@@ -45,8 +45,22 @@
     /* 云端上一版的本地留档：每次拉云先存一份，找回与排障时用。 */
     'tdsat_cloud_backup_v1': 1,
     /* 本机影子快照（历史上最全的一份作答）：换了设备没有意义，只在这台机器上兜底。 */
-    'tdsat_ans_shadow_v1': 1
+    'tdsat_ans_shadow_v1': 1,
+    /* 设备级状态一律不上云：匿名账号凭据只属于这台机器，传上去等于把密码写进
+       云端；时间点快照是本机兜底（全量 ×10），传上去只会把 payload 撑大。 */
+    'tdsat_ans_cloud_state_v1': 1, 'tdsat_ans_cloud_count_v1': 1,
+    'tdsat_ans_cloud_remote_count_v1': 1, 'tdsat_ans_cloud_last_v1': 1
   };
+  /* 带后缀/前缀的键按规则排除，避免每加一个键就漏一个。 */
+  var NO_SYNC_PREFIX = ['tdsat_snap_', 'tdsat_anon_', 'tdsat_ans_cloud_'];
+  function isNoSync(k) {
+    if (!k) return false;
+    if (NO_SYNC[k]) return true;
+    for (var i = 0; i < NO_SYNC_PREFIX.length; i++) {
+      if (k.indexOf(NO_SYNC_PREFIX[i]) === 0) return true;
+    }
+    return false;
+  }
   var PROFILE_KEY = 'tdprofile_v1';
   var DRAFT_KEY = 'tdprofile_draft_v1';
   /* 登出前最后一次"已确认写进云端"的本机状态。登录别的账号时拿它做基线，
@@ -136,7 +150,7 @@
   function canon(obj) {
     var out = {};
     Object.keys(obj || {}).filter(function (k) {
-      return k.indexOf(SNAP_PREFIX) === 0 && !NO_SYNC[k];
+      return k.indexOf(SNAP_PREFIX) === 0 && !isNoSync(k);
     }).sort().forEach(function (k) { out[k] = obj[k]; });
     return out;
   }
@@ -146,7 +160,7 @@
     try {
       for (i = 0; i < localStorage.length; i++) {
         k = localStorage.key(i);
-        if (k && k.indexOf(SNAP_PREFIX) === 0 && !NO_SYNC[k]) out[k] = localStorage.getItem(k);
+        if (k && k.indexOf(SNAP_PREFIX) === 0 && !isNoSync(k)) out[k] = localStorage.getItem(k);
       }
     } catch (e) {
       /* 读不到 ≠ 空档案：Safari 无痕/禁用站点数据时 localStorage.length 或 key()
@@ -457,12 +471,14 @@
       return false;
     }
     var keep = {}, k;
-    for (k in NO_SYNC) {
-      if (!Object.prototype.hasOwnProperty.call(NO_SYNC, k)) continue;
-      var v = null;
-      try { v = localStorage.getItem(k); } catch (e) { console.warn('读取本地存储失败', e); }
-      if (v != null) keep[k] = v;
-    }
+    try {
+      for (var iK = 0; iK < localStorage.length; iK++) {
+        k = localStorage.key(iK);
+        if (!k || !isNoSync(k)) continue;
+        var v = localStorage.getItem(k);
+        if (v != null) keep[k] = v;
+      }
+    } catch (e) { console.warn('读取本地存储失败', e); }
     var cur = snapshot();
     if (cur == null) {
       /* 读不到本机快照 ≠ 本机是空档案：此时无法知道哪些键会被覆盖，
@@ -791,6 +807,22 @@
         }
         if (prevToSave && prevToSave !== snap['tdsat_app_v1']) snap['cloudprev_1_v1'] = prevToSave;
       } catch (eSetPrev) { }
+      /* 空本机绝不覆盖有数据的云端：换设备、清缓存、无痕窗口里第一次登录时
+         本机是空的，一次空推就会把账号里全部答案抹掉——这就是「刚填的答案没了」。
+         云端读不到时也不推：宁可这一轮不保存，不能赌。 */
+      var localCnt = answerCountOfRaw(snap['tdsat_app_v1']);
+      var cloudCnt = cloudNow ? cloudCountOf(cloudNow) : -1;
+      if (localCnt === 0) {
+        if (cloudCnt > 0) {
+          try { console.info('本机为空、云端有 ' + cloudCnt + ' 条：先按云端来，不覆盖'); } catch (eL2) { }
+          return false;
+        }
+        if (cloudCnt < 0) {
+          window.__tdCloudLastError = { status: 0, code: 'CLOUD_UNREADABLE', message: '云端暂时读不到，为防覆盖先不保存', at: Date.now() };
+          scheduleCloudRetry();
+          return false;
+        }
+      }
       var h = hashOf(snap);
       await A.pushProgress(snap);
       prof.owner = user.uid;
