@@ -64,3 +64,15 @@ test('登录跳走后回来只续跑刚才那道草稿', () => {
   assert.match(wp, /function resumePendingAi\(\)/);
   assert.match(wp, /setTimeout\(resumePendingAi,900\)/);
 });
+
+test('草稿默认存云端：做题页快照上传，错题页从云端取回', () => {
+  const sp = read('scratch-pad.js'), wp = read('wrong-page.js');
+  assert.match(sp, /window\.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD\.put/);
+  assert.match(sp, /TD_DRAFT_CLOUD\.put\(qid, data, meta/);
+  assert.match(wp, /function hydrateDraft\(q,force,tries\)/);
+  assert.match(wp, /TD_DRAFT_CLOUD\.get\(q\.id\)/);
+  assert.match(wp, /正在从云端读取草稿/);
+  for (const page of ['drill.html', 'exam.html', 'wrong.html']) {
+    assert.match(read(page), /draft-cloud\.js\?v=/, page + ' 必须加载云端草稿模块');
+  }
+});

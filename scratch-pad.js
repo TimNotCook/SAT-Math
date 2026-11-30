@@ -425,8 +425,32 @@
       try { localStorage.setItem(DRAFT_INDEX, JSON.stringify(arr)); } catch (e) { }
     }
     function dropDraft(id) {
+      if (!id) return;
       try { localStorage.removeItem(DRAFT_KEY + id); } catch (e) { }
       writeDraftIndex(readDraftIndex().filter(function (x) { return x && x.id !== id; }));
+      if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.remove) TD_DRAFT_CLOUD.remove(id);
+    }
+    /* 只有没加载 draft-cloud.js 时才退回 localStorage；正常路径草稿直接上云，
+       本机仅留一条待上传队列，上传成功由 draft-cloud 删掉图。 */
+    function saveLocalFallback(qid, data, meta) {
+      var index = readDraftIndex().filter(function (x) { return x && x.id !== qid; });
+      index.push(meta);
+      while (index.length > DRAFT_MAX) {
+        var old = index.shift();
+        try { localStorage.removeItem(DRAFT_KEY + old.id); } catch (e) { }
+      }
+      var write = function () {
+        localStorage.setItem(DRAFT_KEY + qid, data);
+        writeDraftIndex(index);
+      };
+      try { write(); } catch (e) {
+        /* 配额满：先扔一半最老的，再试一次；仍失败就放弃这张，别让写草稿把做题卡死 */
+        index.slice(0, Math.ceil(index.length / 2)).forEach(function (x) {
+          try { localStorage.removeItem(DRAFT_KEY + x.id); } catch (e2) { }
+        });
+        index = index.slice(Math.ceil(index.length / 2));
+        try { localStorage.setItem(DRAFT_KEY + qid, data); writeDraftIndex(index); } catch (e3) { }
+      }
     }
     function snapshotNow(force) {
       var qid = captureQid || window.TD_CURRENT_QID || '';
@@ -454,22 +478,14 @@
           });
         });
         var meta = { id: qid, ts: Date.now(), n: list.length, pts: pts,
-          bbox: [Math.round(minX * 100), Math.round(minY * 100), Math.round(maxX * 100), Math.round(maxY * 100)] };
-        var index = readDraftIndex().filter(function (x) { return x && x.id !== qid; });
-        index.push(meta);
-        while (index.length > DRAFT_MAX) dropDraft(index[0].id), index.shift();
-        var write = function () {
-          localStorage.setItem(DRAFT_KEY + qid, data);
-          writeDraftIndex(index);
-        };
+          bbox: [Math.round(minX * 100), Math.round(minY * 100), Math.round(maxX * 100), Math.round(maxY * 100)],
+          source: 'snapshot' };
         /* 草稿更新了，旧的 AI 诊断立刻作废；否则错题页会拿旧结论解释新笔迹 */
         try { localStorage.removeItem('tdsat_draft_ai_v1_' + qid); } catch (e) { }
-        try { write(); } catch (e) {
-          /* 配额满：先扔一半最老的，再试一次；仍失败就放弃这张，别让写草稿把做题卡死 */
-          index.slice(0, Math.ceil(index.length / 2)).forEach(function (x) { dropDraft(x.id); });
-          index = index.slice(Math.ceil(index.length / 2));
-          localStorage.setItem(DRAFT_KEY + qid, data);
-          writeDraftIndex(index);
+        if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.put) {
+          TD_DRAFT_CLOUD.put(qid, data, meta, { force: !!force });
+        } else {
+          saveLocalFallback(qid, data, meta);
         }
       } catch (e) { console.warn('[scratch-pad] 草稿快照保存失败:', e); }
     }
@@ -487,6 +503,10 @@
       try { return id ? localStorage.getItem(DRAFT_KEY + id) || '' : ''; } catch (e) { return ''; }
     }
     function draftMeta(id) {
+      if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.meta) {
+        var cm = TD_DRAFT_CLOUD.meta(id);
+        if (cm) return cm;
+      }
       var hit = readDraftIndex().filter(function (x) { return x && x.id === id; })[0];
       return hit || null;
     }
@@ -825,6 +845,10 @@
       try { return id ? localStorage.getItem('tdsat_draft_v1_' + id) || '' : ''; } catch (e) { return ''; }
     },
     draftMeta: function (id) {
+      if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.meta) {
+        var cm = TD_DRAFT_CLOUD.meta(id);
+        if (cm) return cm;
+      }
       try { var a = JSON.parse(localStorage.getItem('tdsat_draft_index_v1')); return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.id === id; })[0] || null; }
       catch (e) { return null; }
     },

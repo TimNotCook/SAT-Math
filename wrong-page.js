@@ -396,29 +396,112 @@ function importedGroupHtml(){
      return cv.toDataURL('image/jpeg',0.72);
    }catch(e){return '';}
  }
+ function draftAddRow(q,note){
+   return '<div class="draft-add-row" data-qid="'+esc(q.id)+'"><span>'+esc(note||TT('这道题当时没存草稿','No saved scratch for this question'))+'</span>'+
+     '<button type="button" class="link-btn" data-draft-add="1">'+TT('补传草稿照片','Add a photo of your work')+'</button></div>';
+ }
+ function draftCloudNotice(q,login){
+   return '<div class="draft-add-row draft-cloud-notice" data-qid="'+esc(q.id)+'"><span>'+
+     (login?TT('登录云端账号后查看这道题的草稿','Sign in to see this draft'):TT('云端草稿暂时没取下来','Could not fetch the cloud draft'))+
+     '</span><button type="button" class="link-btn" data-draft-'+(login?'signin':'retry')+'="1">'+
+     (login?TT('登录云端账号','Sign in'):TT('重试','Retry'))+'</button></div>';
+ }
+ function draftCard(q,d,meta,pending){
+   var stat=pending?TT('待上传云端 · '+(meta&&meta.n||0)+' 笔','Waiting to upload · '+(meta&&meta.n||0)+' strokes'):
+     (meta&&meta.source==='upload'?TT('云端 · 你补传的照片','Cloud · photo you added'):
+     (meta?TT('云端已保存 · '+meta.n+' 笔','Saved in the cloud · '+meta.n+' strokes'):TT('旧版草稿 · 待转云端','Earlier draft · moving to cloud')));
+   var cache=readAiCache(q.id,meta&&meta.ts);
+   var aiHtml=cache?draftAiHtml(cache.data,cache.model):'';
+   var photoTools=meta&&meta.source==='upload'?'<button type="button" class="link-btn" data-draft-add="1">'+TT('换一张','Replace')+'</button>'+
+     '<button type="button" class="link-btn" data-draft-del="1">'+TT('删除照片','Remove photo')+'</button>':'';
+   var signin=pending?'<button type="button" class="link-btn" data-draft-signin="1">'+TT('登录后自动上云','Sign in to sync')+'</button>':'';
+   return '<div class="draft-review'+(pending?' is-pending':'')+'" data-qid="'+esc(q.id)+'" data-draft-ts="'+esc((meta&&meta.ts)||0)+'">'+
+     '<div class="draft-review-head"><b>'+TT('你当时的草稿','Your scratch work at the time')+'</b><span>'+esc(stat)+'</span></div>'+
+     '<button type="button" class="draft-shot" data-draft-open="1" aria-label="'+TT('放大查看草稿','View scratch work larger')+'"><img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'"></button>'+
+     '<div class="draft-tools"><button type="button" class="btn sm" data-draft-open="1">'+TT('放大查看','View larger')+'</button>'+
+     '<button type="button" class="btn sm primary" data-draft-ai="1">'+TT(cache?'重新分析':'AI 分析这份草稿',cache?'Analyze again':'Analyze this work with AI')+'</button>'+
+     '<span class="draft-status" role="status" aria-live="polite"></span>'+photoTools+signin+'</div>'+
+     '<div class="draft-ai"'+(aiHtml?'':' hidden')+'>'+aiHtml+'</div></div>';
+ }
+ function findDraftSlot(qid){
+   var nodes=document.querySelectorAll('.draft-review[data-qid],.draft-slot[data-qid],.draft-add-row[data-qid]');
+   for(var i=0;i<nodes.length;i++)if(nodes[i].dataset.qid===qid)return nodes[i];
+   return null;
+ }
+ var draftHydrateSeq={};
+ function hydrateDraft(q,force,tries){
+   if(!q||!q.id)return;
+   var slot=findDraftSlot(q.id);
+   if(!slot){
+     if((tries||0)<8)setTimeout(function(){hydrateDraft(q,force,(tries||0)+1);},150);
+     return;
+   }
+   if(!force&&slot.dataset.draftCloud!=='1'){/* 正在下载，别重复发请求 */}
+   slot.dataset.draftCloud='1';
+   var seq=draftHydrateSeq[q.id]=(draftHydrateSeq[q.id]||0)+1;
+   var expanded=slot.classList&&slot.classList.contains('expanded');
+   function paint(data,meta,pending,legacy){
+     if(seq!==draftHydrateSeq[q.id])return;
+     var cur=findDraftSlot(q.id);
+     if(!cur)return;
+     if(!data){cur.outerHTML=draftAddRow(q,legacy?TT('旧版草稿读不出笔迹，补一张当时的草稿照片','The earlier draft has no readable strokes — add a photo'):null);return;}
+     cur.outerHTML=draftCard(q,data,meta,pending)+'';
+     var card=findDraftSlot(q.id);
+     if(card&&expanded){card.classList.add('expanded');
+       card.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded','true');});}
+   }
+   if(!window.TD_DRAFT_CLOUD||!TD_DRAFT_CLOUD.get){
+     /* 没加载云模块时保留原来的本机读取，至少功能不消失 */
+     var snap=(window.ScratchPad&&window.ScratchPad.draftFor)?window.ScratchPad.draftFor(q.id):'';
+     var d=snap||legacyDraft(q);
+     var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(q.id):null;
+     if(!d){paint('',null,false,false);return;}
+     paint(d,meta,false,!snap);
+     return;
+   }
+   TD_DRAFT_CLOUD.get(q.id).then(function(r){
+     if(r&&r.data){paint(r.data,r.meta,!!r.pending,false);return;}
+     if(r&&(r.login||r.error)){
+       if(seq!==draftHydrateSeq[q.id])return;
+       var cur=findDraftSlot(q.id);
+       if(cur)cur.outerHTML=draftCloudNotice(q,!!r.login);
+       return;
+     }
+     /* 上一版把快照存在本机：第一次打开错题页时顺手传上云，传完删本地图 */
+     var oldLocal='';
+     try{oldLocal=localStorage.getItem('tdsat_draft_v1_'+q.id)||'';}catch(e){}
+     if(oldLocal){
+       var lm=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(q.id):null;
+       var lm2={id:q.id,ts:(lm&&lm.ts)||Date.now(),n:(lm&&lm.n)||0,pts:(lm&&lm.pts)||0,bbox:(lm&&lm.bbox)||[0,0,100,100],source:(lm&&lm.source)||'snapshot'};
+       TD_DRAFT_CLOUD.put(q.id,oldLocal,lm2,{force:true});
+       paint(oldLocal,lm2,true,false);
+       return;
+     }
+     var old=legacyDraft(q);
+     if(old){
+       var meta={id:q.id,ts:Date.now(),n:0,pts:0,bbox:[0,0,100,100],source:'snapshot'};
+       TD_DRAFT_CLOUD.put(q.id,old,meta,{force:true});
+       paint(old,meta,true,true);
+       return;
+     }
+     paint('',null,false,false);
+   }).catch(function(){paint('',null,false,false);});
+ }
  function draftBlock(q,x){
+   if(window.TD_DRAFT_CLOUD&&TD_DRAFT_CLOUD.get){
+     /* 云端读取是异步的：先占位，下载完替换成卡片；绝不在渲染线程里等网络 */
+     setTimeout(function(){hydrateDraft(q);},0);
+     return '<div class="draft-slot draft-add-row is-loading" data-qid="'+esc(q.id)+'"><span>'+TT('正在从云端读取草稿…','Reading your cloud draft…')+'</span></div>';
+   }
    var snap=(window.ScratchPad&&window.ScratchPad.draftFor)?window.ScratchPad.draftFor(q.id):'';
    var d=snap||legacyDraft(q);
    var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(q.id):null;
    if(!d){
      /* 没草稿不等于这条功能不存在：旧错题/没用草稿板的题，允许补一张当时的纸稿照片。
-        只放一条窄行，不让 20 张错题卡每张都顶一块大空盒子。 */
-     return '<div class="draft-add-row" data-qid="'+esc(q.id)+'"><span>'+TT('这道题当时没存草稿','No saved scratch for this question')+'</span>'+
-       '<button type="button" class="link-btn" data-draft-add="1">'+TT('补传草稿照片','Add a photo of your work')+'</button></div>';
+        只放一条窄行（draft-add-row），不让 20 张错题卡每张都顶一块大空盒子。 */
+     return draftAddRow(q);
    }
-   var stat=meta&&meta.source==='upload'?TT('你补传的照片 · 仅本机','Photo you added · this device only'):
-     (meta?TT('保存于本机 · '+meta.n+' 笔','Saved on this device · '+meta.n+' strokes'):TT('从旧版草稿重建 · 仅本机','Rebuilt from an earlier draft · this device only'));
-   var cache=readAiCache(q.id,meta&&meta.ts);
-   var aiHtml=cache?draftAiHtml(cache.data,cache.model):'';
-   var photoTools=meta&&meta.source==='upload'?'<button type="button" class="link-btn" data-draft-add="1">'+TT('换一张','Replace')+'</button>'+
-     '<button type="button" class="link-btn" data-draft-del="1">'+TT('删除照片','Remove photo')+'</button>':'';
-   return '<div class="draft-review" data-qid="'+esc(q.id)+'">'+
-     '<div class="draft-review-head"><b>'+TT('你当时的草稿','Your scratch work at the time')+'</b><span>'+esc(stat)+'</span></div>'+
-     '<button type="button" class="draft-shot" data-draft-open="1" aria-label="'+TT('放大查看草稿','View scratch work larger')+'"><img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'"></button>'+
-     '<div class="draft-tools"><button type="button" class="btn sm" data-draft-open="1">'+TT('放大查看','View larger')+'</button>'+
-     '<button type="button" class="btn sm primary" data-draft-ai="1">'+TT(cache?'重新分析':'AI 分析这份草稿',cache?'Analyze again':'Analyze this work with AI')+'</button>'+
-     '<span class="draft-status" role="status" aria-live="polite"></span>'+photoTools+'</div>'+
-     '<div class="draft-ai"'+(aiHtml?'':' hidden')+'>'+aiHtml+'</div></div>';
+   return draftCard(q,d,meta,false);
  }
  /* AI 结果留一份在本机：下次翻错题不必重新等模型，也不用重复上传草稿。
    草稿换新（快照 ts 变了）就自动作废，避免拿旧诊断解释新笔迹。 */
@@ -434,7 +517,8 @@ function importedGroupHtml(){
    if(!meta)return '';
    var tips=[];
    if(meta.source==='upload'){
-     tips.push(TT('照片已存在本机。离线模式只做布局判断，不读字迹；登录后视觉模型会逐行还原你的推导、指出第一处错步。','The photo is saved on this device. Offline mode only checks layout, not handwriting; sign in for line-by-line step review.'));
+     tips.push(meta.cloud?TT('照片存在云端。离线模式只做布局判断，不读字迹；登录后视觉模型会逐行还原你的推导、指出第一处错步。','The photo is in the cloud. Offline mode only checks layout, not handwriting; sign in for line-by-line step review.'):
+       TT('照片还在待上传队列，登录云端账号后会自动上云。离线模式只做布局判断，不读字迹。','The photo is queued for upload and will sync after you sign in. Offline mode only checks layout, not handwriting.'));
      tips.push(TT('拍照时尽量正对纸面、光线均匀，整张草稿都在画面里，识别会准很多。','Shoot straight on, evenly lit, with the whole page in frame for a much better read.'));
      return '<div class="dai-sec dai-offline"><span>'+TT('离线草稿观察','Offline draft check')+'</span><ul>'+tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul><p class="dai-note">'+TT('这只是照片状态提示，不是内容识别。','This is a photo-status note, not content recognition.')+'</p></div>';
    }
@@ -456,7 +540,7 @@ function importedGroupHtml(){
    if(d.first_error)h+='<div class="dai-error"><span>'+TT('第一处做错的地方','First wrong step')+'</span><p>'+esc(plainText(d.first_error))+'</p></div>';
    if(d.why)h+='<div class="dai-sec"><span>'+TT('为什么会错','Why it went wrong')+'</span><p>'+esc(plainText(d.why))+'</p></div>';
    if(fixes.length)h+='<div class="dai-sec dai-fix"><span>'+TT('改进方向','How to improve')+'</span><ul>'+fixes.map(function(f){return '<li>'+esc(plainText(f))+'</li>';}).join('')+'</ul></div>';
-   h+='<small class="dai-model">'+TT('视觉模型：','Vision model: ')+esc(model||'')+TT(' · 草稿图只用于本次分析，题目原图不会上传。',' · the scratch image is used only for this review; the question image is never uploaded.')+'</small>';
+   h+='<small class="dai-model">'+TT('视觉模型：','Vision model: ')+esc(model||'')+TT(' · 草稿图从云端读取，只用于本次分析，题目原图不会上传。',' · the scratch image is read from the cloud only for this review; the question image is never uploaded.')+'</small>';
    return h;
  }
 
@@ -521,14 +605,22 @@ function importedGroupHtml(){
            var cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d');
            cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);
            var data=cv.toDataURL('image/jpeg',0.78),ts=Date.now();
-           localStorage.setItem('tdsat_draft_v1_'+qid,data);
-           var idx=[];try{idx=JSON.parse(localStorage.getItem('tdsat_draft_index_v1')||'[]');}catch(e){}
-           if(!Array.isArray(idx))idx=[];
-           idx=idx.filter(function(x){return x&&x.id!==qid;});idx.push({id:qid,ts:ts,n:0,pts:0,bbox:[0,0,100,100],source:'upload'});
-           while(idx.length>40){try{localStorage.removeItem('tdsat_draft_v1_'+idx[0].id);localStorage.removeItem('tdsat_draft_ai_v1_'+idx[0].id);}catch(e){}idx.shift();}
-           localStorage.setItem('tdsat_draft_index_v1',JSON.stringify(idx));
+           var meta={id:qid,ts:ts,n:0,pts:0,bbox:[0,0,100,100],source:'upload'};
            clearAiCache(qid);
-           var y=window.scrollY;all=collect();render();window.scrollTo(0,y);
+           if(window.TD_DRAFT_CLOUD&&TD_DRAFT_CLOUD.put){
+             TD_DRAFT_CLOUD.put(qid,data,meta,{force:true}).then(function(){
+               var q=all.filter(function(it){return it.q.id===qid;})[0]||null;
+               if(q)hydrateDraft(q.q,true);
+             });
+           }else{
+             localStorage.setItem('tdsat_draft_v1_'+qid,data);
+             var idx=[];try{idx=JSON.parse(localStorage.getItem('tdsat_draft_index_v1')||'[]');}catch(e){}
+             if(!Array.isArray(idx))idx=[];
+             idx=idx.filter(function(x){return x&&x.id!==qid;});idx.push(meta);
+             while(idx.length>40){try{localStorage.removeItem('tdsat_draft_v1_'+idx[0].id);localStorage.removeItem('tdsat_draft_ai_v1_'+idx[0].id);}catch(e){}idx.shift();}
+             localStorage.setItem('tdsat_draft_index_v1',JSON.stringify(idx));
+             var y=window.scrollY;all=collect();render();window.scrollTo(0,y);
+           }
          }catch(e){alert(TT('照片保存失败：本机存储空间可能不足','Could not save the photo: local storage may be full'));}
        };
        im.onerror=function(){alert(TT('照片读取失败，换一张试试','Could not read the photo — try another'));};
@@ -540,17 +632,32 @@ function importedGroupHtml(){
  }
  document.addEventListener('click',function(e){
    var si=e.target.closest('[data-draft-signin]');
-   if(si){var sb=si.closest('.draft-review');
+   if(si){var sb=si.closest('[data-qid]');
      /* 登录会整页跳走，先把「回来要分析哪道题」记下来；回来自动展开并跑完，不用再点一遍 */
      try{if(sb&&sb.dataset.qid)localStorage.setItem('tdsat_draft_pending_ai',sb.dataset.qid);}catch(err){}
-     if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.cloudSignIn)TD_IMG_IMPORT.cloudSignIn();else if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.open)TD_IMG_IMPORT.open();return;}
+     if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.cloudSignIn)TD_IMG_IMPORT.cloudSignIn();
+     else if(window.TD_DRAFT_CLOUD&&TD_DRAFT_CLOUD.signIn)TD_DRAFT_CLOUD.signIn();
+     else if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.open)TD_IMG_IMPORT.open();return;}
+   var retry=e.target.closest('[data-draft-retry]');
+   if(retry){var rq=retry.closest('[data-qid]')&&retry.closest('[data-qid]').dataset.qid||'';var rec=all.filter(function(it){return it.q.id===rq;})[0]||null;if(rec)hydrateDraft(rec.q,true);return;}
    var add=e.target.closest('[data-draft-add]');
    if(add){draftPhotoQid=add.closest('[data-qid]')&&add.closest('[data-qid]').dataset.qid||'';var inp=ensurePhotoInput();inp.value='';inp.click();return;}
    var del=e.target.closest('[data-draft-del]');
    if(del){var dbox=del.closest('.draft-review');if(!dbox)return;
-     if(!confirm(TT('删除这张草稿照片？只删本机副本，AI 诊断也会一起清掉。','Remove this draft photo? Only the copy on this device and its AI review will be deleted.')))return;
-     var dq=dbox.dataset.qid;try{localStorage.removeItem('tdsat_draft_v1_'+dq);localStorage.removeItem('tdsat_draft_ai_v1_'+dq);var ix=JSON.parse(localStorage.getItem('tdsat_draft_index_v1')||'[]');if(Array.isArray(ix))localStorage.setItem('tdsat_draft_index_v1',JSON.stringify(ix.filter(function(x){return x&&x.id!==dq;})));}catch(e){}
-     var dy=window.scrollY;all=collect();render();window.scrollTo(0,dy);return;}
+     if(!confirm(TT('删除这张草稿照片？云端副本和本机缓存都会删，换设备也看不到了。','Remove this draft photo? The cloud copy and local cache will both be deleted.')))return;
+     var dq=dbox.dataset.qid;
+     clearAiCache(dq);
+     if(window.TD_DRAFT_CLOUD&&TD_DRAFT_CLOUD.remove){
+       TD_DRAFT_CLOUD.remove(dq).then(function(){
+         var q=all.filter(function(it){return it.q.id===dq;})[0]||null;
+         var slot=findDraftSlot(dq);
+         if(slot&&q)slot.outerHTML=draftAddRow(q.q);else if(q)hydrateDraft(q.q,true);
+       });
+     }else{
+       try{localStorage.removeItem('tdsat_draft_v1_'+dq);localStorage.removeItem('tdsat_draft_ai_v1_'+dq);var ix=JSON.parse(localStorage.getItem('tdsat_draft_index_v1')||'[]');if(Array.isArray(ix))localStorage.setItem('tdsat_draft_index_v1',JSON.stringify(ix.filter(function(x){return x&&x.id!==dq;})));}catch(e){}
+       var dy=window.scrollY;all=collect();render();window.scrollTo(0,dy);
+     }
+     return;}
    var open=e.target.closest('[data-draft-open]');
    if(open){var ob=open.closest('.draft-review'),on=false;
      if(ob){on=ob.classList.toggle('expanded');ob.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded',on?'true':'false');});
@@ -579,27 +686,44 @@ function importedGroupHtml(){
      var msg=(window.TD_DRAFT_AI.describeError?window.TD_DRAFT_AI.describeError(err):'')||err.message||TT('分析失败，请稍后重试','Analysis failed — try again');
      var code=err&&err.error&&err.error.code;
      status.textContent=code==='cloud_login_required'?'':msg;out.hidden=false;
-     out.innerHTML=(code==='cloud_login_required'?'<div class="dai-sec dai-offline"><span>'+TT('AI 诊断还差一步','One step to AI review')+'</span><p>'+TT('站内视觉模型需要登录云端账号（和图片识别同一个账号）。草稿已经在本机，不会丢。','The built-in vision model needs the cloud account (same one used for image import). Your draft stays on this device.')+'</p><button type="button" class="btn sm" data-draft-signin="1">'+TT('登录云端账号','Sign in to cloud account')+'</button></div>':'')+offlineDraftTips(meta);
+     out.innerHTML=(code==='cloud_login_required'?'<div class="dai-sec dai-offline"><span>'+TT('AI 诊断还差一步','One step to AI review')+'</span><p>'+TT('站内视觉模型需要登录云端账号（和图片识别同一个账号）。草稿在云端，登录后不会丢。','The built-in vision model needs the cloud account (same one used for image import). Your draft is in the cloud and will not be lost.')+'</p><button type="button" class="btn sm" data-draft-signin="1">'+TT('登录云端账号','Sign in to cloud account')+'</button></div>':'')+offlineDraftTips(meta);
    }).then(function(){ai.disabled=false;});
  });
  document.addEventListener('click',function(e){var b=e.target.closest('[data-unit]');if(!b)return;
    activeUnit=+b.dataset.unit;var p=activeUnit?'?unit='+activeUnit:'';history.replaceState(null,'','wrong.html'+p);render();});
  render();
  /* 登录回来：只恢复用户刚才点过的那道题，不把整页所有草稿都烧一遍模型 */
- function resumePendingAi(){
+ function resumePendingAi(){ resumePendingAiTry(0); }
+ function resumePendingAiTry(tries){
+   tries=tries||0;
    var qid='';try{qid=localStorage.getItem('tdsat_draft_pending_ai')||'';}catch(e){}
    if(!qid||!window.TD_IMG_IMPORT||!TD_IMG_IMPORT.isSignedIn)return;
    TD_IMG_IMPORT.isSignedIn().then(function(yes){
-     if(!yes)return;
+     if(!yes){if(tries<2)setTimeout(function(){resumePendingAiTry(tries+1);},900);return;}
+     var q=null;try{q=all.filter(function(it){return it.q.id===qid;})[0]||null;}catch(err){}
+     var slot=findDraftSlot(qid);
+     /* 登录回来时首屏按「未登录」画的是补传行：要重取一次云端，不能只找现成卡片 */
+     if(q&&(!slot||slot.classList.contains('draft-add-row')||slot.classList.contains('is-loading'))){
+       hydrateDraft(q.q,true);
+       if(tries<4)setTimeout(function(){resumePendingAiTry(tries+1);},700);
+       return;
+     }
      var box=document.querySelector('.draft-review[data-qid="'+qid.replace(/"/g,'\\"')+'"]');
-     if(!box)return;
+     if(!box){if(tries<4)setTimeout(function(){resumePendingAiTry(tries+1);},700);return;}
      try{localStorage.removeItem('tdsat_draft_pending_ai');}catch(e){}
      if(box.querySelector('.draft-ai')&&!box.querySelector('.draft-ai').hidden)return;
      if(!box.classList.contains('expanded'))box.querySelector('[data-draft-open]').click();
      box.scrollIntoView({block:'center',behavior:'smooth'});
-   });
+   }).catch(function(){if(tries<2)setTimeout(function(){resumePendingAiTry(tries+1);},900);});
  }
  setTimeout(resumePendingAi,900);
+/* 后台上传完成：把这道题从「待上传」换成「云端已保存」，用户不用刷新 */
+window.addEventListener('td-draft-cloud',function(e){
+  var qid=e&&e.detail&&e.detail.qid;
+  if(!qid)return;
+  var q=null;try{q=all.filter(function(it){return it.q.id===qid;})[0]||null;}catch(err){}
+  if(q)hydrateDraft(q.q,true);
+});
  /* 慢网兜底：defer 链很长，首屏可能读完题库前就渲染，错题本会先呈现空白。
     load 之后再自检一次，空了就重算一遍，避免学生以为错题被清空。 */
  window.addEventListener('load',function(){
