@@ -34,9 +34,9 @@ test('big-store 使用 IndexedDB，并给 localStorage 装透明门面', () => {
   assert.match(s, /indexedDB\.open\(DB_NAME/);
   assert.match(s, /var shim = \{/);
   assert.match(s, /Object\.defineProperty\(global, 'localStorage'/);
+  assert.match(s, /SMALL_EXACT/);
+  assert.match(s, /k\.indexOf\('tdsat_'\) === 0/);
   assert.match(s, /tdsat_exam_suite_results_v1/);
-  assert.match(s, /tdsat_scratch_/);
-  assert.match(s, /tdsat_draft_v1_/);
   assert.match(s, /data-td-app/);
 });
 

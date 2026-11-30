@@ -1372,3 +1372,10 @@ Q30 的正确答案是 `2 or 6 or 9`，在 320 结果页里药丸固定 30px 高
 - `storage-guard.js` 的 `usage()` 改为只算原生 localStorage 小键，不把 IDB 里的几十 MB 草稿误判成「5MB 爆了」而删历史。
 
 验证（本机 Chrome，真实 IndexedDB）：写入 7,340,032 字符的 `tdsat_draft_v1_bigtest`，读回长度一致，`TD_BIG.stats().realChars=0`；刷新后仍能读回 7,340,032 字符。预置 3MB 草稿 + 1.2MB 笔迹 + 成绩后打开做题页，自动迁移到 IDB，原生 localStorage 只剩 48 字符，页面 `TD_APP` 正常。五个页面 `big-store` 启用、控制台 0 异常；禁用 `indexedDB` 时回退原生 localStorage，`TD_APP` 仍正常。全量 978/0。
+
+
+## 第 239 条：所有 `tdsat_` 数据键都进大仓库，100MB 实测通过（2026-11-30）
+
+第 238 条只人工列了草稿/成绩/基线等前缀，`tdsat_app_v1`、`tdsat_progress_save_v1`、`tdsat_ans_journal_v1`、`tdsat_cloud_backup_v1` 这些还在原生 localStorage，量一大大照样顶 5MB。现在把规则反过来：**只要键名以 `tdsat_` 或 `tdprofile_` 开头，默认全部进 IndexedDB**；只有语言、主题、偏好、引导标记等启动阶段必须同步读到的小键留在原生 localStorage。以后新增进度/日志键不需要再改名单。
+
+验证（真实 Chrome + IndexedDB）：向 `tdsat_app_v1` 写入 **104,857,600 字符（100MB）**，读回一致，`TD_BIG.stats().realChars=0`；刷新后仍读回 104,857,600 字符。`navigator.storage.estimate()` 显示该浏览器给本站约 **10.7GB** 配额，是 5MB 的约 2000 倍。全量测试 981/0。

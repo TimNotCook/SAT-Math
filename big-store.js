@@ -22,30 +22,24 @@
   var real = null;
   try { real = global.localStorage; } catch (e) { real = null; }
 
-  /* 只接管真正会撑爆 5MB 的键；语言/主题/设置等小键仍走原生 localStorage，
-     页面一打开就能读到，不闪。 */
-  var BIG_EXACT = {
-    'tdsat_exam_suite_results_v1': 1,
-    'tdsat_exam_suite_abandoned_v1': 1,
-    'tdsat_exam_suite_session_v1': 1,
-    'tdprofile_base_v1': 1,
-    'tdsat_imported_wrong_v1': 1,
-    'tdsat_draft_outbox_v1': 1,
-    'tdsat_draft_cloud_idx_v1': 1,
-    'tdsat_draft_del_v1': 1
+  /* 默认所有 tdsat_ 数据键都进大仓库——不再靠人工列前缀，免得以后新增
+     一个进度/日志键又悄悄回到 5MB。只有启动阶段就要读的小键留在原生
+     localStorage（语言、主题、偏好、引导标记），避免主题/i18n 闪一下。 */
+  var SMALL_EXACT = {
+    'tdsat_lang': 1,
+    'tdsat_theme': 1,
+    'tdsat_prefs_v1': 1,
+    'tdsat_rail_collapsed_v1': 1,
+    'tdsat_boot_retry_v1': 1,
+    'tdsat_recovery_opened': 1,
+    'tdsat_salv_hint_v1': 1,
+    'tdsat_cloud_hint_at': 1
   };
-  var BIG_PREFIX = [
-    'tdsat_scratch_',
-    'tdsat_draft_v1_',
-    'tdsat_draft_vec_v1_',
-    'tdsat_draft_ai_v1_'
-  ];
   function isBig(k) {
     if (!k) return false;
-    if (BIG_EXACT[k]) return true;
-    for (var i = 0; i < BIG_PREFIX.length; i++) {
-      if (k.indexOf(BIG_PREFIX[i]) === 0) return true;
-    }
+    if (SMALL_EXACT[k]) return false;
+    if (k.indexOf('tdsat_') === 0) return true;
+    if (k.indexOf('tdprofile_') === 0) return true;
     return false;
   }
 
