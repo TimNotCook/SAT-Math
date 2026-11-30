@@ -2,7 +2,7 @@ name: cloudsync-hotfix
 on:
   push:
     branches: [main]
-    paths: [' .github/workflows/cloudsync-hotfix.yml']
+    paths: ['.github/workflows/cloudsync-hotfix.yml']
 permissions:
   contents: write
   actions: write
