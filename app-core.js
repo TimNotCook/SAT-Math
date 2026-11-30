@@ -271,7 +271,12 @@
       var a = ((st.sections[id] || {}).answers) || {}, m = {};
       Object.keys(a).forEach(function (q) {
         var x = a[q];
-        if (x && String(x.v == null ? '' : x.v).trim()) m[q] = { v: String(x.v), c: !!x.correct, t: Number(x.ts) || 0 };
+        if (x && String(x.v == null ? '' : x.v).trim()) {
+          m[q] = { v: String(x.v), c: !!x.correct, t: Number(x.ts) || 0 };
+          /* 导入错题的标记也要进日志：只补回 v 会丢 importSrc，
+             重试导入时被当成「已有真实作答」而拒绝补写。 */
+          if (x.importSrc) m[q].src = String(x.importSrc);
+        }
       });
       if (Object.keys(m).length) out[id] = m;
     });
@@ -295,9 +300,14 @@
     /* 答题记录写不进去，十有八九是本机存储被草稿图/矢量占满（5MB 上限）。
        先清掉旧草稿腾空间再写一次；还不行就弹提示，别让用户以为题白做了。 */
     if (!ok) {
-      try { if (window.TD_TrimDrafts) window.TD_TrimDrafts(4); } catch (e2) { }
+      /* 先温和清旧草稿；还写不进就动「可再生的」分析和笔迹缓存，
+         但绝不碰 tdsat_app_v1 / 答案日志 / 进度存档。 */
+      try {
+        if (window.TD_EmergencyClean) window.TD_EmergencyClean(1);
+        else if (window.TD_TrimDrafts) window.TD_TrimDrafts(4);
+      } catch (e2) { }
       try { localStorage.setItem(KEY, JSON.stringify(st)); ok = true; }
-      catch (e3) { ok = false; console.warn('清草稿后仍写不进答案', e3); }
+      catch (e3) { ok = false; console.warn('清缓存后仍写不进答案', e3); }
       if (!ok) try { storageWarn(); } catch (e4) { }
     }
     if (ok) {
@@ -437,6 +447,7 @@
         var cur = st.answers[q];
         if (cur && String(cur.v == null ? '' : cur.v).trim()) return;
         st.answers[q] = { v: String(e.v), correct: !!e.c, ts: Number(e.t) || Date.now() };
+        if (e.src) st.answers[q].importSrc = String(e.src);
         n++;
       });
     });
@@ -447,9 +458,10 @@
     try {
       var used = 0, k;
       for (var i = 0; i < localStorage.length; i++) { k = localStorage.key(i); used += (localStorage.getItem(k) || '').length; }
-      if (used > 4.2 * 1024 * 1024 && window.TD_TrimDrafts) {
-        window.TD_TrimDrafts(3);
-        storageWarn('本机存储接近上限，已自动清理旧草稿。答题记录不受影响。');
+      if (used > 3.9 * 1024 * 1024) {
+        if (window.TD_TrimDrafts) window.TD_TrimDrafts(2);
+        if (used > 4.2 * 1024 * 1024 && window.TD_EmergencyClean) window.TD_EmergencyClean(1);
+        storageWarn('本机存储接近上限，已自动清理旧草稿和分析缓存。答题记录不受影响。');
       }
     } catch (e) { }
   }, 1200);
@@ -458,6 +470,27 @@
     syncFromDisk(diskState());
   });
 
+  /* 只删可再生的：旧草稿图/矢量、AI 分析缓存、旧笔迹。答题记录、成绩、导入错题
+     一概不动。返回释放的大约字符数，给提示用。 */
+  window.TD_EmergencyClean = function (keep) {
+    var freed = 0, i, k, keys = [], ai = [];
+    function drop(key) {
+      try { var n = (localStorage.getItem(key) || '').length; localStorage.removeItem(key); freed += n; } catch (e) { }
+    }
+    try { if (window.TD_TrimDrafts) window.TD_TrimDrafts(keep > 0 ? keep : 1); } catch (e) { }
+    /* 先收集再删：边遍历边 removeItem 会让后面的键前移，漏掉一半。 */
+    try {
+      for (i = 0; i < localStorage.length; i++) {
+        k = localStorage.key(i) || '';
+        if (k.indexOf('tdsat_scratch_') === 0) keys.push(k);
+        else if (k.indexOf('tdsat_draft_ai_v1_') === 0) ai.push(k);
+      }
+    } catch (e) { }
+    ai.forEach(drop);
+    /* 笔迹键按插入顺序，最后 2 个大概率是当前题/刚切的题，留着；其余全清。 */
+    keys.slice(0, Math.max(0, keys.length - 2)).forEach(drop);
+    return freed;
+  };
   function storageWarn(msg) {
     try {
       if (typeof document === 'undefined' || !document.body) return;
@@ -467,10 +500,29 @@
       d.id = 'tdStorageWarn';
       d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#8a1f1f;color:#fff;' +
         'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
-        'box-shadow:0 6px 24px rgba(0,0,0,.25)';
-      d.textContent = msg || '本机存储已满，刚做的题暂时只存在内存里（先别刷新）。清理旧草稿后会自动重试保存。';
+        'box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center';
+      var txt = document.createElement('span');
+      txt.style.cssText = 'flex:1';
+      txt.textContent = msg || '本机存储已满，刚做的题暂时只存在内存里（先别刷新）。点右边清理旧缓存后会重试保存。';
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.textContent = '立即清理空间';
+      btn.style.cssText = 'flex:none;background:#fff;color:#8a1f1f;border:0;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer';
+      btn.onclick = function () {
+        var freed = 0;
+        try { freed = window.TD_EmergencyClean(1) || 0; } catch (e) { }
+        var ok = false;
+        try { ok = save(); } catch (e2) { ok = false; }
+        if (ok) {
+          txt.textContent = '已清理约 ' + Math.max(1, Math.round(freed / 1024)) + ' KB 缓存，刚做的题已经保存。';
+          btn.parentNode && btn.parentNode.removeChild(btn);
+          setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 5000);
+        } else {
+          txt.textContent = '已清理约 ' + Math.max(1, Math.round(freed / 1024)) + ' KB，但仍写不进。先别刷新；关掉其他页面或清浏览器缓存后再试。';
+        }
+      };
+      d.appendChild(txt); d.appendChild(btn);
       document.body.appendChild(d);
-      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 14000);
+      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 20000);
     } catch (e) { }
   }
   /* ---------- grading：唯一实现在 grade-core.js（window.TDGrade），本 core 与 exam-core.js 共用 ---------- */
