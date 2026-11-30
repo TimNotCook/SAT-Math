@@ -70,6 +70,8 @@
   var pendingSave = false;
   var suppress = false;
   var pushTimer = null;
+  var cloudRetryTimer = null;
+  var cloudRetryDelay = 0;
   var ui = null;
   var otpSent = false;
   var otpEmail = '';
@@ -735,6 +737,17 @@
       saveBase(snap, user.uid);
       return true;
     } catch (e) {
+      /* 别再无声失败。把 status / code / message 留下来，提示条和重试按钮
+         才能告诉用户真正卡在哪，而不是永远一句「检查登录或网络」。 */
+      try {
+        window.__tdCloudLastError = {
+          status: Number(e && e.status) || 0,
+          code: String((e && e.code) || ''),
+          message: String((e && e.message) || e || '未知错误').slice(0, 160),
+          at: Date.now()
+        };
+        console.warn('云端保存失败', e);
+      } catch (e2) { }
       return false;
     } finally {
       saving = false;
@@ -745,17 +758,51 @@
   function cloudFailWarn() {
     try {
       if (typeof document === 'undefined' || !document.body) return;
-      var last = Number(window.__tdCloudFailAt || 0);
-      if (Date.now() - last < 30000) return;
-      window.__tdCloudFailAt = Date.now();
       if (document.getElementById('tdCloudFail')) return;
+      var err = window.__tdCloudLastError || {};
+      var reason = err.status ? ('服务端返回 ' + err.status) : (err.code ? String(err.code) : '网络未连通');
       var d = document.createElement('div');
       d.id = 'tdCloudFail';
+      d.setAttribute('role', 'alert');
       d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:#8a1f1f;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
-      d.textContent = '云端保存失败：刚做的答案还没上云（检查登录是否过期或网络），本机已保留，恢复后会自动重试。';
+      d.innerHTML = '<div>云端保存失败：刚做的答案还没上云（检查登录是否过期或网络），本机已保留，恢复后会自动重试。</div>' +
+        '<div style="margin-top:4px;font-size:12px;opacity:.82" id="tdCloudFailWhy"></div>' +
+        '<button id="tdCloudRetry" style="margin-top:8px;border:0;border-radius:8px;background:#fff;color:#8a1f1f;font:600 12px inherit;padding:7px 12px;cursor:pointer">立即重试</button>';
+      d.querySelector('#tdCloudFailWhy').textContent = '原因：' + reason;
       document.body.appendChild(d);
-      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 15000);
+      d.querySelector('#tdCloudRetry').addEventListener('click', async function () {
+        var b = d.querySelector('#tdCloudRetry');
+        b.disabled = true; b.textContent = '正在重试…';
+        var ok = await silentPush();
+        if (ok) {
+          try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { }
+          setStatus('进度已自动保存', 'ok');
+          cloudRetryDelay = 0;
+        } else {
+          b.disabled = false; b.textContent = '立即重试';
+          cloudFailWarn();
+        }
+      });
     } catch (e) { }
+  }
+  /* 失败后不能等下一次「有新答案」才重试：用户可能刚做完最后一题就停手，
+     那次失败会永远悬着。指数退避一直重试，联网/登录恢复后自动补上。 */
+  function scheduleCloudRetry() {
+    if (cloudRetryTimer || !user || !auth()) return;
+    cloudRetryDelay = cloudRetryDelay ? Math.min(cloudRetryDelay * 2, 60000) : 2000;
+    cloudRetryTimer = setTimeout(async function () {
+      cloudRetryTimer = null;
+      if (!user || !auth()) return;
+      var ok = await silentPush();
+      if (ok) {
+        cloudRetryDelay = 0;
+        var d = document.getElementById('tdCloudFail');
+        try { if (d && d.parentNode) d.parentNode.removeChild(d); } catch (e) { }
+        setStatus('云端已恢复同步', 'ok');
+        return;
+      }
+      scheduleCloudRetry();
+    }, cloudRetryDelay);
   }
   function schedulePush() {
     if (!user || !auth()) return;
@@ -764,8 +811,15 @@
       pushTimer = null;
       if (!user || localHash() === prof.lastSynced) return;
       var ok = await silentPush();
-      setStatus(ok ? '进度已自动保存' : '暂时无法保存进度，联网后会自动重试', ok ? 'ok' : 'warn');
-      if (!ok) cloudFailWarn();
+      setStatus(ok ? '进度已自动保存' : '暂时无法保存进度，正在自动重试', ok ? 'ok' : 'warn');
+      if (ok) {
+        cloudRetryDelay = 0;
+        var old = document.getElementById('tdCloudFail');
+        try { if (old && old.parentNode) old.parentNode.removeChild(old); } catch (e) { }
+      } else {
+        cloudFailWarn();
+        scheduleCloudRetry();
+      }
     }, 300);
   }
   /* 立刻推一次：切后台/关页面时不再等 300ms 的防抖，减少刚做完就关页面的丢失。 */
@@ -796,7 +850,15 @@
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', flushPush);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushPush(); });
+    window.addEventListener('online', function () {
+      cloudRetryDelay = 0;
+      if (cloudRetryTimer) { clearTimeout(cloudRetryTimer); cloudRetryTimer = null; }
+      schedulePush();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flushPush();
+      else if (cloudRetryTimer) scheduleCloudRetry();
+    });
   }
   function onLocalWrite(k) {
     if (!user || !auth()) { if (typeof k === 'string' && k.indexOf('tdsat_') === 0) cloudHint(); return; }

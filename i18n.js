@@ -193,6 +193,8 @@
     '正在打开你的学习档案…': 'Opening your study profile…',
     '进度已自动保存': 'Progress saved automatically',
     '暂时无法保存进度，联网后会自动重试': 'Cannot save right now; will retry when online',
+    '暂时无法保存进度，正在自动重试': 'Cannot save right now; retrying automatically',
+    '云端已恢复同步': 'Cloud sync restored',
     '进度自动保存，换设备登录后接着练。': 'Progress saves automatically — pick it up on another device.',
 
     /* 模考 */

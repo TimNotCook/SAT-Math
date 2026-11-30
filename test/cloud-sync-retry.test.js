@@ -1,0 +1,33 @@
+/* 云端保存失败不能只弹一句“检查登录或网络”：
+   - access token 被提前吊销（换 JWT secret / 踢会话 / 多标签轮换）时，401 要换票再试一次；
+   - 多标签同时续期时，后到者不能把先到者刚写的新会话清掉；
+   - 失败后要指数退避自动重试，联网后立刻补推，而不是等下一次作答。 */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const ROOT = path.join(__dirname, '..');
+const SUPA = fs.readFileSync(path.join(ROOT, 'supa-cloud.js'), 'utf8');
+const ACCOUNT = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
+
+test('401 会先换票再重试一次 REST 请求', () => {
+  assert.match(SUPA, /async function restAuthed\(/, '缺少统一换票重试封装');
+  assert.match(SUPA, /if \(!e \|\| e\.status !== 401\) throw e;/, '非 401 被错误重试');
+  assert.match(SUPA, /ensureFresh\(true\)/, '401 后没有强制刷新会话');
+  assert.match(SUPA, /getArchive[\s\S]*?restAuthed\(/, 'getArchive 没走换票重试');
+  assert.match(SUPA, /pushProgress[\s\S]*?restAuthed\(/, 'pushProgress 没走换票重试');
+});
+
+test('多标签续期失败时先复用别人刚写的新会话，不直接退出', () => {
+  assert.match(SUPA, /var latest = loadSession\(\);/, '续期失败没有重新读共享会话');
+  assert.match(SUPA, /latest\.refresh !== session\.refresh/, '没有识别别人刚换到的新 refresh token');
+  assert.match(SUPA, /session = latest;[\s\S]*?refreshDead = false;/, '拿到新会话后没复位失效标记');
+});
+
+test('保存失败后有原因、按钮和指数退避自动重试', () => {
+  assert.match(ACCOUNT, /__tdCloudLastError/, '失败原因没有留下诊断信息');
+  assert.match(ACCOUNT, /tdCloudRetry/, '提示条没有「立即重试」按钮');
+  assert.match(ACCOUNT, /function scheduleCloudRetry\(/, '失败后没有自动重试');
+  assert.match(ACCOUNT, /Math\.min\(cloudRetryDelay \* 2, 60000\)/, '没有指数退避上限');
+  assert.match(ACCOUNT, /addEventListener\('online'/, '联网恢复后没有立即补推');
+});
