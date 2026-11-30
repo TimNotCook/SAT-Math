@@ -2232,7 +2232,24 @@
       var freed = Math.max(0, before - after);
       clean.textContent = freed > 0 ? '清理完成' : '暂时没有可清理的草稿';
     };
-    r1.appendChild(clean); b.appendChild(r1);
+    /* 草稿本体其实早就在 Supabase Storage 里了，本机还留 JPEG/矢量/笔迹好几份。
+       这个按钮把「云端已存」的题的本地副本清掉，等于把草稿整柜搬去云端。 */
+    var move = el('button', 'td-acct-btn2', '草稿搬去云端');
+    move.type = 'button';
+    move.onclick = function () {
+      if (!window.TD_DRAFT_CLOUD || !TD_DRAFT_CLOUD.dropLocalCopies) {
+        move.textContent = '云端搬家暂时不可用';
+        return;
+      }
+      move.disabled = true;
+      move.textContent = '正在搬…';
+      TD_DRAFT_CLOUD.dropLocalCopies().then(function (r) {
+        move.disabled = false;
+        if (!r || r.needLogin) { move.textContent = '请先登录再搬'; return; }
+        move.textContent = r.cleared ? '已搬上云端' : '本机已无副本';
+      }, function () { move.disabled = false; move.textContent = '搬家失败，稍后再试'; });
+    };
+    r1.appendChild(move); r1.appendChild(clean); b.appendChild(r1);
   }
 
   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，
