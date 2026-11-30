@@ -31,6 +31,9 @@ jobs:
       - name: 应用 OCR 补丁
         if: hashFiles('patches/ocr.patch') != ''
         run: |
+          # 管道里的 tee 会吞掉退出码：坏补丁照样「绿」，补丁被删、代码没落地，
+          # 线上看起来"修了其实没修"。这里显式 pipefail + set -e，坏补丁直接红。
+          set -euo pipefail
           set -x
           git apply --index --3way patches/ocr.patch 2>&1 | tee -a ci-ocr.log || \
           git apply --index --recount patches/ocr.patch 2>&1 | tee -a ci-ocr.log || \
