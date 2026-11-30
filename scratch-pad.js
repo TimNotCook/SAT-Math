@@ -66,7 +66,7 @@
   var PENS = ['#1f2328', '#2f5bd7', '#d43d3d'];
   var MARKERS = ['#ffe14d', '#ff9ec4', '#8fe08f'];
   /* 钢笔三档粗细（CSS 像素）；荧光笔三档 */
-  var PEN_WIDTHS = [2, 4, 6];
+  var PEN_WIDTHS = [2.2, 4.2, 6.2];
   var MARKER_WIDTHS = [12, 20, 30];
   /* 橡皮三档（CSS 像素）。像素级擦除，宽度就是擦掉的直径。 */
   var ERASER_WIDTHS = [14, 22, 34];
@@ -200,7 +200,11 @@
       var k = dPx < 1.2 ? 0.9 : 1;
       var fx = lastSmoothed ? lastSmoothed.x + (x - lastSmoothed.x) * k : x;
       var fy = lastSmoothed ? lastSmoothed.y + (y - lastSmoothed.y) * k : y;
-      var ps = (lastSmoothed && lastSmoothed.p) ? lastSmoothed.p * 0.72 + p * 0.28 : p;
+      var ps = p;
+      if (lastSmoothed && lastSmoothed.p) {
+        ps = lastSmoothed.p * 0.8 + p * 0.2;
+        ps = Math.max(lastSmoothed.p - 0.22, Math.min(lastSmoothed.p + 0.22, ps));   // 单步限幅，粗细不会突跳
+      }
       lastSmoothed = { x: fx, y: fy, p: ps };   // 必须先更新，否则慢速笔画会被"饿死"
       var last = active.pts[active.pts.length - 1];
       var dx = (fx - last[0]) * window.innerWidth, dy = (fy - last[1]) * window.innerHeight;
@@ -558,10 +562,11 @@
       if (st.tool === 'marker') return w;
       return w * (pt && pt[2] ? pt[2] : 1);
     }
-    function strokeOutline(c, st) { outlineRange(c, st, 0, st.pts.length - 1, null); }
-    /* 只画 pts[from..to] 这一段（可额外追加一个预测点），用于长笔画的分段渲染：
-       每帧只重算末尾 30 来个点，前面的段固化在 live 层里。 */
-    function outlineRange(c, st, from, to, extra) {
+    function strokeOutline(c, st) { stampRange(c, st, 0, st.pts.length - 1, null); }
+    /* 钢笔走「圆点盖章」：沿折线每 ~1.4 物理像素盖一个半径插值的圆。
+       左右多边形轮廓在老实现里靠中心差分的法线，采样密集时方向噪声会让边缘抖出毛刺
+       （看起来就是「发抖/发虚」）；圆点相互重叠，边缘天然平滑，也不会自交泛灰。 */
+    function stampRange(c, st, from, to, extra) {
       var pts = st.pts;
       from = Math.max(0, from | 0); to = Math.min(pts.length - 1, to | 0);
       if (to < from) return;
@@ -570,33 +575,27 @@
       var seq = [];
       for (var q = from; q <= to; q++) seq.push(pts[q]);
       if (extra) seq.push(extra);
-      var left = [], right = [];
-      for (var i = 0; i < seq.length; i++) {
-        var p = seq[i], hw = widthCss(st, p) * sx / 2;
-        var a = seq[Math.max(0, i - 1)], b = seq[Math.min(seq.length - 1, i + 1)];
-        var dx = (b[0] - a[0]) * canvas.width, dy = (b[1] - a[1]) * canvas.height;
-        var len = Math.sqrt(dx * dx + dy * dy) || 1;
-        var nx = -dy / len * hw, ny = dx / len * hw;
-        left.push([p[0] * canvas.width + nx, p[1] * canvas.height + ny]);
-        right.push([p[0] * canvas.width - nx, p[1] * canvas.height - ny]);
-      }
-      c.beginPath();
-      c.moveTo(left[0][0], left[0][1]);
-      for (var j = 1; j < left.length; j++) c.lineTo(left[j][0], left[j][1]);
-      for (var k = right.length - 1; k >= 0; k--) c.lineTo(right[k][0], right[k][1]);
-      c.closePath();
+      if (!seq.length) return;
       c.fillStyle = st.color;
       c.globalAlpha = st.tool === 'marker' ? 0.28 : 1;
-      c.fill();
-      // 端头圆点，保证轻点也出墨、端点圆润（分段接缝也靠它糊住）
-      c.beginPath();
-      var r = widthCss(st, seq[0]) * sx / 2;
-      c.arc(seq[0][0] * canvas.width, seq[0][1] * canvas.height, Math.max(r, 0.6), 0, Math.PI * 2);
-      c.fill();
-      var pe = seq[seq.length - 1];
-      c.beginPath();
-      c.arc(pe[0] * canvas.width, pe[1] * canvas.height, Math.max(widthCss(st, pe) * sx / 2, 0.6), 0, Math.PI * 2);
-      c.fill();
+      var W = canvas.width, H = canvas.height;
+      function dot(px, py, r) {
+        c.beginPath();
+        c.arc(px * W, py * H, Math.max(r, 0.7), 0, Math.PI * 2);
+        c.fill();
+      }
+      dot(seq[0][0], seq[0][1], widthCss(st, seq[0]) * sx / 2);
+      for (var i = 1; i < seq.length; i++) {
+        var a = seq[i - 1], b = seq[i];
+        var dx = (b[0] - a[0]) * W, dy = (b[1] - a[1]) * H;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var steps = Math.max(1, Math.ceil(dist / 1.1));
+        var wa = widthCss(st, a) * sx / 2, wb = widthCss(st, b) * sx / 2;
+        for (var k = 1; k <= steps; k++) {
+          var t = k / steps;
+          dot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, wa + (wb - wa) * t);
+        }
+      }
       c.globalAlpha = 1;
     }
     function strokeSmoothPath(c, st) {
@@ -662,7 +661,7 @@
       if (!st || !st.pts || !st.pts.length) return;
       if (st.tool === 'eraser') { strokeErase(c, st); return; }
       if (st.tool === 'marker') { strokeSmoothPath(c, st); return; }   // 荧光笔用平滑笔画，保持透明高亮
-      strokeOutline(c, st);                                            // 钢笔用可变宽度轮廓，带笔锋
+      stampRange(c, st, 0, st.pts.length - 1, null);                   // 钢笔：变宽度圆点盖章
     }
     function render() {
       if (!ctx) return;
@@ -695,9 +694,9 @@
       if (n - tailAnchor <= TAIL_MAX) return;
       var mid = n - TAIL_OVERLAP;
       if (mid <= tailAnchor) return;
+      /* 增量固化：live 里已有前段，只把新跨过的那一段补上，避免长笔画每次都整段重画 */
       lctx.setTransform(1, 0, 0, 1, 0, 0);
-      lctx.clearRect(0, 0, live.width, live.height);
-      outlineRange(lctx, st, 0, mid, null);
+      stampRange(lctx, st, Math.max(0, tailAnchor - 1), mid, null);
       tailAnchor = mid;
     }
     function paintLiveTail(st) {
@@ -709,12 +708,13 @@
         var a = st.pts[n - 2], b = st.pts[n - 1];
         var ddx = b[0] - a[0], ddy = b[1] - a[1];
         var dist = Math.sqrt(ddx * ddx + ddy * ddy);
-        if (dist > 0.0008 && dist < 0.03) {
+        /* 慢写时不预测：位移不到 4 物理像素时，补出来的点只会让笔尾来回摆（抖） */
+        if (dist * canvas.width > 4 && dist < 0.03) {
           var px = b[0] + ddx * 0.6, py = b[1] + ddy * 0.6;
           if (px > 0 && px < 1 && py > 0 && py < 1) extra = [px, py, b[2]];
         }
       }
-      outlineRange(ctx, st, Math.max(0, tailAnchor - 1), n - 1, extra);
+      stampRange(ctx, st, Math.max(0, tailAnchor - 1), n - 1, extra);
     }
     function rebuildBase() {
       if (!bctx) return;
@@ -725,7 +725,9 @@
     }
     function rebuild() { rebuildBase(); scheduleRender(); }
     function sizeCanvas() {
-      dpr = window.devicePixelRatio || 1;
+      /* 1x 屏（外接显示器/旧设备）按 2 倍渲染再由 CSS 缩回，等同于超采样：
+         笔迹边缘会细腻一档，这是「发虚」在低 DPI 屏上的直接解法。3x 设备不降级。 */
+      dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       canvas.style.width = window.innerWidth + 'px';
