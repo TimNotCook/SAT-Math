@@ -23,7 +23,7 @@ jobs:
           wc -c /tmp/owner.patch
           sha256sum /tmp/owner.patch | cut -c1-16
         env:
-          PATCH_URL: https://aka.doubaocdn.com/s/mvyI75iOj0
+          PATCH_URL: https://aka.doubaocdn.com/s/mk7j9aWqpx
       - name: 应用补丁
         run: git apply --index --3way /tmp/owner.patch || git apply --index --recount /tmp/owner.patch
       - name: 裁剪识别语言包并同步登记字节数
