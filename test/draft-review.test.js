@@ -13,6 +13,8 @@ test('错题回顾能读到按题目 id 保存的草稿', () => {
   assert.match(scratch, /draftMeta:\s*function/);
   const wrong = read('wrong-page.js');
   assert.match(wrong, /draftBlock\(q,x\)/);
+  assert.match(wrong, /legacyDraft\(q\)/);
+  assert.match(wrong, /tdsat_scratch_drill_/);
   assert.match(wrong, /data-draft-ai/);
   assert.match(wrong, /TD_DRAFT_AI\.analyze/);
 });

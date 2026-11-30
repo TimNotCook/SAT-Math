@@ -365,11 +365,43 @@ function importedGroupHtml(){
    var el=document.getElementById('wrongHero');
    if(el){ if(el.style) el.style.display='none'; el.innerHTML=''; }
  }
+ /* 旧版草稿只存了笔迹坐标、没有快照。错题回顾不能只服务“更新之后”的题：
+    按旧键 drill_<section>#<no> / exam_单元<unit>#<no> 找回笔迹，现画一张白底图。
+    匹配不上就不画，宁可没有，也不把别的题的草稿挂到这道题上。 */
+ function legacyDraft(q){
+   if(!q||!q.no)return '';
+   var keys=[],i,k;
+   try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i)||'';if(k.indexOf('tdsat_scratch_')!==0)continue;
+     var num='#'+q.no;
+     if(k.indexOf(num,k.length-num.length)<0)continue;
+     var drill='tdsat_scratch_drill_',exam='tdsat_scratch_exam_',jy='tdsat_scratch_jiangyi_';
+     if(k.indexOf(drill)===0&&((q.section&&k.indexOf(String(q.section))>=0)||(q.unit&&k.indexOf('L'+q.unit)>=0)))keys.push(k);
+     else if(k.indexOf(exam)===0&&q.unit&&k.indexOf('单元 '+q.unit)>=0)keys.push(k);
+     else if(q.origin==='jiangyi'&&k.indexOf(jy)===0&&((q.section&&k.indexOf(String(q.section))>=0)||(q.unit&&k.indexOf('L'+q.unit)>=0)))keys.push(k);
+   }}catch(e){return '';}
+   if(!keys.length)return '';
+   var arr=[];try{arr=JSON.parse(localStorage.getItem(keys[0])||'[]');}catch(e){return '';}
+   if(!Array.isArray(arr)||!arr.length)return '';
+   try{
+     var cv=document.createElement('canvas');cv.width=480;cv.height=760;var cx=cv.getContext('2d');
+     cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+     arr.forEach(function(st){
+       if(!st||!st.pts||!st.pts.length)return;
+       var w=st.tool==='marker'?16:(st.sizeIdx===0?2:st.sizeIdx===2?6:4);
+       cx.strokeStyle=st.color||'#1f2328';cx.globalAlpha=st.tool==='marker'?0.28:1;
+       cx.lineWidth=w;cx.lineJoin='round';cx.lineCap='round';cx.beginPath();
+       st.pts.forEach(function(pt,j){var x=pt[0]*cv.width,y=pt[1]*cv.height;j?cx.lineTo(x,y):cx.moveTo(x,y);});
+       cx.stroke();cx.globalAlpha=1;
+     });
+     return cv.toDataURL('image/jpeg',0.72);
+   }catch(e){return '';}
+ }
  function draftBlock(q,x){
-   var d=(window.ScratchPad&&window.ScratchPad.draftFor)?window.ScratchPad.draftFor(q.id):'';
+   var snap=(window.ScratchPad&&window.ScratchPad.draftFor)?window.ScratchPad.draftFor(q.id):'';
+   var d=snap||legacyDraft(q);
    if(!d)return '';
    var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(q.id):null;
-   var stat=meta?TT('保存于本机 · '+meta.n+' 笔','Saved on this device · '+meta.n+' strokes'):TT('保存于本机','Saved on this device');
+   var stat=meta?TT('保存于本机 · '+meta.n+' 笔','Saved on this device · '+meta.n+' strokes'):TT('从旧版草稿重建 · 仅本机','Rebuilt from an earlier draft · this device only');
    return '<div class="draft-review" data-qid="'+esc(q.id)+'">'+
      '<div class="draft-review-head"><b>'+TT('你当时的草稿','Your scratch work at the time')+'</b><span>'+esc(stat)+'</span></div>'+
      '<button type="button" class="draft-shot" data-draft-open="1" aria-label="'+TT('放大查看草稿','View scratch work larger')+'"><img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'"></button>'+
