@@ -2633,6 +2633,22 @@
       };
       rK.appendChild(kC); rK.appendChild(kL); b.appendChild(rK);
     }
+    /* 容量不再是玄学：把「已存多少、还能放多少人」直接写出来。
+       答案包是纯文本（一人几十 KB），免费额度就够放上万人；
+       真正的天花板从来不是 5MB，而是没人告诉用户还剩多少。 */
+    var packKB = 0;
+    try {
+      var pk = (window.TD_APP && TD_APP.answerPack) ? JSON.stringify(TD_APP.answerPack()) : '';
+      packKB = Math.max(0, Math.round(pk.length / 1024));
+    } catch (ePack) { packKB = 0; }
+    var capMB = 1000, avgKB = 45;
+    var capPeople = Math.floor((capMB * 1024) / Math.max(1, avgKB));
+    var capTxt = capPeople >= 10000
+      ? (en ? (Math.round(capPeople / 1000) + ',000') : ((Math.round(capPeople / 1000) / 10) + ' 万'))
+      : String(capPeople);
+    b.appendChild(row(en ? 'Cloud capacity' : '云端容量', en
+      ? 'This account holds ' + packKB + ' KB. The free plan is 1000 MB — enough for about ' + capTxt + ' people\'s full answer sheets (45 KB each). Answers are small text; the old 5 MB ceiling only ever capped drafts on this device.'
+      : '这个账号已存 ' + packKB + ' KB。云端免费额度 1000 MB，按每人约 45 KB 估算，能放下约 ' + capTxt + '人的完整作答。答案是小文本，原来那个 5MB 只限制本机草稿，不限制云端。'));
   }
 
   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，
