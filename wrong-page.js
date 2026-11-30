@@ -236,22 +236,29 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    var a=num(g),b=num(q.value);
    return !(a!==null&&b!==null&&Math.abs(a-b)<=Math.max(Math.abs(b)*.01,1e-9));
  }
+ /* 归属判定：错题本只收这个账号自己做的；租户/换账号留下的别人的记录
+    不进卡片（也不静默消失，顶部会写明「另有 N 条来自其他账号」）。 */
+ var lastOthers=0;
+ function ownOf(a){return (window.TD_OWNER&&TD_OWNER.of)?TD_OWNER.of(a):'';}
+ function ownMine(a){return (window.TD_OWNER&&TD_OWNER.mine)?TD_OWNER.mine(a):true;}
  function collect(){
-   var map={};
+   var map={},others=0;
    A.SECS.forEach(function(s){var st=A.secState(s,false);if(!st)return;
      A.CATALOG[s].forEach(function(q){var a=st.answers[q.id],wl=(st.wrongLog||{})[q.id];
        var src=a&&a.importSrc===IMPORT_MARK?'导入错题':'单元练习';
-       if(a&&isWrong(a.correct)&&stillWrong(q,a.v)) add(map,q,(wl&&typeof wl==='object'&&!Array.isArray(wl)&&String((wl||{}).v==null?'':wl.v).trim()&&stillWrong(q,wl.v))?wl.v:a.v,src,(wl&&wl.ts)||a.ts||0);
+       if(a&&!ownMine(a)){others++;}
+       else if(a&&isWrong(a.correct)&&stillWrong(q,a.v)) add(map,q,(wl&&typeof wl==='object'&&!Array.isArray(wl)&&String((wl||{}).v==null?'':wl.v).trim()&&stillWrong(q,wl.v))?wl.v:a.v,src,(wl&&wl.ts)||a.ts||0);
        /* wrongLog 是「只增不删」的台账：最新作答是对的 → 记「已订正」；
           最新作答被清掉（再点一次已选项 = 清空作答）或这道题只有迁移来的过错题键
           → 也要凭台账记一笔「曾经错过」，不能因为 answers 里没记录就整条消失。 */
        /* wrongLog 条目本身也可能是对象（云端合并把 v 写成 {x:1}）：String()
           会得到 "[object Object]"，stillWrong 判错后 add 再降级成空值，凭空
           多一张「你的答案 未作答」的幽灵错题卡。只接收字符串/数字 v。 */
-       else if(wl&&typeof wl==='object'&&!Array.isArray(wl)&&
+       else if(wl&&typeof wl==='object'&&!Array.isArray(wl)&&(ownMine(wl)||!ownOf(wl))&&
          (typeof wl.v==='string'||typeof wl.v==='number')&&String(wl.v).trim()&&stillWrong(q,wl.v))
          add(map,q,wl.v,src,wl.ts||0);});});
-   loadArr('tdsat_exam_suite_results_v1').forEach(function(r){if(!r||typeof r!=='object')return;var md=String(r.mode==null?'':r.mode).trim().toLowerCase();var name=md==='quiz'?'单元抽查':md==='mock'?'模考':md==='jiangyi'?'讲义复习':'考试练习';
+   loadArr('tdsat_exam_suite_results_v1').forEach(function(r){if(!r||typeof r!=='object')return;
+     if(!ownMine(r)){others++;return;}var md=String(r.mode==null?'':r.mode).trim().toLowerCase();var name=md==='quiz'?'单元抽查':md==='mock'?'模考':md==='jiangyi'?'讲义复习':'考试练习';
      /* void = 存档作废前留的「未交卷」档案：卷面/作答已保存，但从未判分，不能算错题 */if(isTrueFlag(r.void))return;
      if(md==='jiangyi'&&!window.TD_JY)return;
      asArr(r.detail).forEach(function(d){if(!d||typeof d!=='object'||Array.isArray(d))return;var q=questionById(d.id);
@@ -273,7 +280,7 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    /* 讲义复习的作答存在自己的 key：只补错题，不参与上面 20 个板块的订正判定。 */
    if(window.TD_JY&&window.TD_JY.state){
      var jy=window.TD_JY.state.answers||{};
-     Object.keys(jy).forEach(function(id){var a=jy[id],q=questionById(id); /* 用 questionById 走别名归一，JY4-047 这类教材题会并到 TD-41-01，不重复记账 */
+     Object.keys(jy).forEach(function(id){var a=jy[id],q=questionById(id); if(a&&!ownMine(a)){others++;return;} /* 用 questionById 走别名归一，JY4-047 这类教材题会并到 TD-41-01，不重复记账 */
        if(q&&a&&isWrong(a.correct)&&String(a.v==null?'':a.v).trim())add(map,q,a.v,'讲义复习',a.ts||0);});
    }
    /* A later correct practice answer marks the historical mistake as corrected. */
@@ -285,6 +292,7 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
      随时可在页面顶部恢复。名单跟其它 tdsat_* 一样随云端档案走。 */
    var ign=readIgnore();
    var list=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.q.unit-b.q.unit||b.date-a.date;});
+   lastOthers=others;
    return Object.keys(ign).length?list.filter(function(x){return !ign[x.q.id];}):list;
  }
  function num(s){if(typeof s==='boolean')return null;s=String(s==null?'':s).trim().replace(/[−–]/g,'-').replace(/,/g,'');
@@ -661,7 +669,10 @@ function importedGroupHtml(){
      var noteEl=document.getElementById('ignoredNote');
      if(!noteEl){noteEl=document.createElement('span');noteEl.id='ignoredNote';noteEl.style.cssText='margin-left:10px;font-size:12px;color:#6b7280';cntEl.parentNode.appendChild(noteEl);}
      var n=Object.keys(readIgnore()).length;
-     noteEl.innerHTML=n?('<a href="#" data-ignore-restore="1" style="color:#2563eb">'+TT('已隐去 '+n+' 条 · 全部恢复', n+' hidden · restore all')+'</a>'):'';
+     var parts=[];
+     if(lastOthers)parts.push('<span style="color:#b45309">'+TT('另有 '+lastOthers+' 条来自其他登录账号 · 不显示',''+lastOthers+' from another account · hidden')+'</span>');
+     if(n)parts.push('<a href="#" data-ignore-restore="1" style="color:#2563eb">'+TT('已隐去 '+n+' 条 · 全部恢复', n+' hidden · restore all')+'</a>');
+     noteEl.innerHTML=parts.join('<span style="margin:0 6px">·</span>');
    })();
    document.getElementById('weakPanel').innerHTML=weak.length?'<div><h2>'+TT('优先补强','Focus here')+'</h2><p>'+weak.slice(0,3).map(function(w){return'<span class="weak-topic">'+esc(w.k)+' · <em>'+w.n+TT(' 道错题',' missed')+'</em></span>';}).join('')+'</p><small>'+esc(REVIEW[activeUnit||weak.length&&rows.find(function(x){return topic(x.q)===weak[0].k;}).q.unit]||REVIEW[1])+'</small></div>':'<div><h2>'+TT('薄弱点','Weak spots')+'</h2><p class="muted">'+TT('当前范围没有待订正错题。','Nothing to fix in this range.')+'</p></div>';
    var importedHtml=importedGroupHtml();

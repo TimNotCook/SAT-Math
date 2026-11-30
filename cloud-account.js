@@ -1103,6 +1103,9 @@
           return;
         }
         prof.owner = uid; saveProf();
+        /* 归属认领：本机「无主/游客」的作答改记为这个账号。换账号时对方带 uid
+           的记录不动，错题本据此只收本人的（见 owner-tag.js）。 */
+        try { if (window.TD_OWNER && TD_OWNER.adopt) TD_OWNER.adopt(uid); } catch (e) { }
         if (merged) {
           /* 并集写回云端失败时，lastSynced 只能停在云端旧哈希；否则本地会
              被误认为已经同步，另一台设备永远收不到这次并集。 */
@@ -1128,6 +1131,9 @@
         // 首次在这台设备使用该账号 → 把已有做题记录归到它名下
         var ok2 = await silentPush();
         prof.owner = uid; saveProf();
+        /* 归属认领：本机「无主/游客」的作答改记为这个账号。换账号时对方带 uid
+           的记录不动，错题本据此只收本人的（见 owner-tag.js）。 */
+        try { if (window.TD_OWNER && TD_OWNER.adopt) TD_OWNER.adopt(uid); } catch (e) { }
         /* 推送失败时也钉住基线：本机这份内容从此算这个账号的，不能再当游客增量。 */
         if (!ok2) saveBase(snapshot(), uid);
         setStatus(ok2 ? '已为你建立专属学习档案' : '暂时无法保存进度，联网后会自动重试', ok2 ? 'ok' : 'warn');
@@ -1151,6 +1157,9 @@
           return;
         }
         prof.owner = uid; prof.lastSynced = localHash(); saveProf();
+        /* 归属认领：本机「无主/游客」的作答改记为这个账号。换账号时对方带 uid
+           的记录不动，错题本据此只收本人的（见 owner-tag.js）。 */
+        try { if (window.TD_OWNER && TD_OWNER.adopt) TD_OWNER.adopt(uid); } catch (e) { }
         if (!(await silentPush())) saveBase(snapshot(), uid);
         renderBody();
         reloadSoon('正在打开你的学习档案…');

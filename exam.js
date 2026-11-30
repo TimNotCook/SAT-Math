@@ -19,6 +19,12 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // Bluebook-style MM:SS clock — minutes are never wrapped into hours (70 min => "70:00").
   const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  /* 成绩记录也记归属：错题本会把模考/抽查里的错题算进来，不标记的话
+     同一台机器换账号后，别人的卷面错题会算到当前用户头上。 */
+  function ownerNow() {
+    try { return (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : ''; }
+    catch (e) { return ''; }
+  }
   const KEY_SESSION = 'tdsat_exam_suite_session_v1', KEY_RESULTS = 'tdsat_exam_suite_results_v1', KEY_OLD = 'tdsat_state_v1';
   const KEY_ABANDONED = 'tdsat_exam_suite_abandoned_v1';
   /* Per-unit opt-in for the 专项练习 / 专项复习 blocks, and the previous
@@ -436,6 +442,7 @@
       startedAt: session.startedAt || null, endsAt: session.endsAt || null,
       plan: session.plan || null, detail
     };
+    rec.o = ownerNow();
     const all = asArr(load(KEY_RESULTS)); all.push(rec); if (all.length > 40) all.shift();
     /* 留档写失败时绝不能紧接着删会话：否则 35 分钟卷面只留在内存里，
        刷新即永久丢失。标记在记录上，调用方据此保留原会话让用户重试。 */
@@ -1310,6 +1317,7 @@
       estimate: est, detail, report: compactReport(rep), plan: S.plan, quizMeta: S.quizMeta ? { summary: S.quizMeta.summary } : null
     };
     S.result = result;
+    result.o = ownerNow();
     const all = asArr(load(KEY_RESULTS)); all.push(result); if (all.length > 40) all.shift();
     let resultSaved = save(KEY_RESULTS, all);    // independent store; original state untouched
     /* 极端情况下（旧档案/别的键吃满）先丢最老的几条模考，换这一次成绩落盘；
