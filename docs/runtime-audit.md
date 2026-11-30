@@ -1361,3 +1361,14 @@ Q30 的正确答案是 `2 or 6 or 9`，在 320 结果页里药丸固定 30px 高
 修复：新增 `storage-guard.js`，启动先做无损压缩——删掉成绩里没被 UI 使用的 `wrongDetail`、`weakTopics`，并同步压缩登录基线里的旧成绩副本；写盘前超过 4.1MB、启动体检超过 3.9MB 时分级释放：先压缩历史/基线，再清草稿、AI 分析和旧笔迹（复用 `TD_EmergencyClean`），仍超 4.0MB 把旧模考记录缩到最近 12 份，仍超 4.35MB 才丢可重建的同步基线。`exam.js` 新成绩只写 `units/topics/priority/correct/total`；交卷极端失败时从最老记录开始丢，至少保留 6 条，优先保住刚交的这份。五个做题相关页面都在核心脚本前加载守卫。
 
 验证：真实配额演练灌入 40 份旧成绩 + 同步基线副本 + 4 个 330KB 孤儿草稿，打开做题页自动压到 2,623,726 字符，无警告；点选答案后 `tdsat_app_v1` 258 字符且包含作答，基线里已无 `wrongDetail`。新交卷记录从 45,128 降到 24,551 字符，`history.html` 仍能显示 44 道错题、分数、用时和补强建议。另用 `setItem` 强制抛 `QuotaExceededError` 验证：第一次失败会清理后重试并成功；持续失败才出警告条，「立即清理空间」按钮能把刚做的题补存。320 下失败态原先让顶部「公式参考/退出」被挤成两行，现窄屏状态文案缩为「保存失败」并标红，按钮恢复单行。320/390 五页扫描 `scrollWidth=视口宽`，控制台 0 异常；全量 960/0。
+
+## 第 238 条：把 5MB localStorage 换成 IndexedDB 大仓库（2026-11-30）
+
+用户要求「不要放 5MB localStorage，换一个免费更大的地方」。按字面 5MB×10,000,000=50TB，没有任何免费服务能给到这个量级；实际能免费拿到、又比 5MB 大几个数量级的是浏览器 IndexedDB（容量按磁盘配额，通常几百 MB 到几 GB）。因此不再把草稿/历史塞进 localStorage，而是做一层透明存储门面：
+
+- 新增 `big-store.js`：打开 `tdsat_big_v1` 的 IndexedDB；把 `tdsat_scratch_*`、`tdsat_draft_v1_*`、`tdsat_draft_vec_v1_*`、`tdsat_draft_ai_v1_*`、模考成绩/作废卷/会话、`tdprofile_base_v1`、导入错题、草稿上传队列等大键搬进 IDB。业务代码继续 `localStorage.getItem/setItem`，由门面同步读内存、异步落 IDB；`tdsat_lang`、主题、外观设置等小键仍走原生 localStorage，避免主题/i18n 闪。
+- 首次启动自动迁移旧数据：先写 IDB 成功，再删原生副本；成绩按 `date` 合并去重，其它大键取更完整的一份。IDB 打不开（无痕/禁用）时整套回退原生 localStorage，页面照常启动。
+- 五个页面把业务脚本标成 `type="text/plain" data-td-app`，由 `big-store.js` 等仓库就绪后按原顺序注入；晚于 `DOMContentLoaded` 注入时，补跑业务脚本注册的 `DOMContentLoaded`/`load` 回调，避免页面停在骨架。
+- `storage-guard.js` 的 `usage()` 改为只算原生 localStorage 小键，不把 IDB 里的几十 MB 草稿误判成「5MB 爆了」而删历史。
+
+验证（本机 Chrome，真实 IndexedDB）：写入 7,340,032 字符的 `tdsat_draft_v1_bigtest`，读回长度一致，`TD_BIG.stats().realChars=0`；刷新后仍能读回 7,340,032 字符。预置 3MB 草稿 + 1.2MB 笔迹 + 成绩后打开做题页，自动迁移到 IDB，原生 localStorage 只剩 48 字符，页面 `TD_APP` 正常。五个页面 `big-store` 启用、控制台 0 异常；禁用 `indexedDB` 时回退原生 localStorage，`TD_APP` 仍正常。全量 978/0。

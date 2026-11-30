@@ -16,6 +16,13 @@
   var MB = 1024 * 1024;
 
   function usage() {
+    /* BigStore 启用后，大块数据在 IndexedDB，不受 5MB 限制；这里只算原生
+       localStorage 里的小键，避免把几十 MB 的草稿算成「配额爆了」而误删历史。 */
+    try {
+      if (window.TD_BIG && typeof window.TD_BIG.realUsage === 'function' && window.TD_BIG.enabled()) {
+        return window.TD_BIG.realUsage();
+      }
+    } catch (e) { }
     var total = 0, i, k, v;
     try {
       for (i = 0; i < localStorage.length; i++) {
