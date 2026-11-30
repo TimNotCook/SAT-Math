@@ -2542,6 +2542,7 @@
       TD_ANSWER_CLOUD.backupNow('manual').then(function (r) {
         cB.disabled = false;
         if (r && r.ok) cB.textContent = r.bytes ? (en ? 'Backed up ' + Math.max(1, Math.round(r.bytes / 1024)) + ' KB' : '已备份 ' + Math.max(1, Math.round(r.bytes / 1024)) + ' KB') : (en ? 'Already up to date' : '已是最新');
+        else if (r && r.shrink) cB.textContent = en ? 'Cloud has more answers — kept as is' : '云端已有更全的一份，没有覆盖';
         else if (r && r.needLogin) cB.textContent = en ? 'Sign in first' : '请先登录';
         else if (r && r.empty) cB.textContent = en ? 'No answers yet' : '还没有作答';
         else cB.textContent = en ? 'Backup failed, try later' : '备份失败，稍后再试';
