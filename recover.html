@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>找回作答 · SAT Math</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;background:#f5f7fb;color:#16243a;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.wrap{max-width:760px;margin:0 auto}.card{background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 8px 30px rgba(15,39,68,.06)}
+h1{font-size:22px;margin:0 0 8px}p{color:#5b6b80;margin:8px 0}.muted{font-size:13px;color:#7b8798}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #eef2f8;text-align:left}th{color:#7b8798;font-weight:500}
+.big{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:600 15px inherit;cursor:pointer;margin:8px 8px 0 0}
+.ghost{background:#fff;color:#2563eb;border:1px solid #cbd9ee}.big:disabled{opacity:.45;cursor:not-allowed}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#e8f1ff;color:#2563eb;font-size:12px;margin-left:6px}
+.ok{color:#0f7a4d}.warn{color:#b45309}.err{color:#b42318}
+pre{white-space:pre-wrap;word-break:break-all;background:#0f2744;color:#dbeafe;padding:12px;border-radius:10px;max-height:240px;overflow:auto;font-size:12px}
+</style></head><body>
+<div class="wrap">
+  <div class="card">
+    <h1>找回我的作答</h1>
+    <p>这个页面只读本机浏览器里的 SAT Math 数据，不会上传、不会删除原有记录。找到后可以合并回练习进度。</p>
+    <p class="muted">注意：必须用你做题时的同一个浏览器、同一个网址打开。iPad 上 Safari 请用 <b>https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
+    <div id="status" class="muted">正在扫描本机存储…</div>
+  </div>
+  <div class="card" id="resultCard" hidden>
+    <h2 style="font-size:17px;margin:0 0 4px">本机找到的记录</h2>
+    <div id="summary"></div>
+    <div id="table"></div>
+    <div style="margin-top:14px">
+      <button class="big" id="btnRestore" disabled>把找到的作答合并回练习进度</button>
+      <button class="big ghost" id="btnExport">导出完整备份</button>
+    </div>
+    <p class="muted" id="hint"></p>
+  </div>
+  <div class="card" id="rawCard" hidden>
+    <h2 style="font-size:17px;margin:0 0 8px">原始数据（只读）</h2>
+    <pre id="raw"></pre>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var LIVE='tdsat_app_v1', ARCHIVE='tdsat_progress_save_v1';
+  var sources=[], live=null, liveCount=0, restoreable=0;
+  function parse(v){ try { return JSON.parse(v); } catch(e){ return null; } }
+  function isObj(v){ return !!v && typeof v==='object' && !Array.isArray(v); }
+  function hasAns(a){
+    if (typeof a==='string') return a.trim()!==''; if (typeof a==='number'&&isFinite(a)) return true;
+    return isObj(a) && a.v!=null && typeof a.v!=='boolean' && typeof a.v!=='object' && String(a.v).trim()!=='';
+  }
+  function countSections(o){
+    var n=0,w=0,secs=0;
+    if (!isObj(o)||!isObj(o.sections)) return {n:0,w:0,secs:0};
+    Object.keys(o.sections).forEach(function(sid){
+      var s=o.sections[sid]; if(!isObj(s)) return; secs++;
+      var a=isObj(s.answers)?s.answers:{};
+      Object.keys(a).forEach(function(q){ if(hasAns(a[q])) n++; });
+      var wl=isObj(s.wrongLog)?s.wrongLog:{};
+      Object.keys(wl).forEach(function(q){ var x=wl[q]; if(hasAns(x)||(isObj(x)&&hasAns({v:x.v}))||typeof x==='string') w++; });
+    });
+    return {n:n,w:w,secs:secs};
+  }
+  function stamp(o){
+    if (!isObj(o)) return 0;
+    return Number(o.savedAt||o.ts||o.updatedAt||0)||0;
+  }
+  function fmt(ts){ if(!ts) return '—'; var d=new Date(ts); return isNaN(d)?'—':d.toLocaleString('zh-CN',{hour12:false}); }
+  function scan(){
+    try{
+      var keys=Object.keys(localStorage);
+      keys.forEach(function(k){
+        var raw=localStorage.getItem(k); if(!raw) return;
+        var o=parse(raw); if(!isObj(o)) return;
+        var c=countSections(o); var n=c.n;
+        if (!n && isObj(o.answers)) Object.keys(o.answers).forEach(function(q){ if(hasAns(o.answers[q])) n++; });
+        if (!n) return;
+        sources.push({key:k,obj:o,count:n,wrong:c.w,secs:c.secs,bytes:raw.length,stamp:stamp(o)});
+        if(k===LIVE){ live=o; liveCount=n; }
+      });
+      sources.sort(function(a,b){ return (b.count-a.count)||(b.stamp-a.stamp); });
+      restoreable=sources.filter(function(s){ return s.key!==LIVE && isObj(s.obj.sections); });
+    }catch(e){ document.getElementById('status').innerHTML='<span class="err">读取本机存储失败：'+e+'</span>'; return; }
+    document.getElementById('status').innerHTML = sources.length
+      ? '扫描完成，找到 '+sources.length+' 份含作答的记录。'
+      : '<span class="warn">本机没有找到任何作答记录。先不要清理 Safari 数据；换同一浏览器/同一网址再试，或检查是否用了无痕模式。</span>';
+    if(!sources.length) return;
+    document.getElementById('resultCard').hidden=false;
+    document.getElementById('summary').innerHTML='<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+
+      (restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回。':'。')+'</p>';
+    var rows=sources.map(function(s){
+      return '<tr><td><b>'+(s.key===LIVE?'当前进度':s.key===ARCHIVE?'自动答题存档':s.key)+'</b><br><span class="muted">'+s.bytes+' 字节</span></td>'+
+        '<td>'+s.count+' 题'+(s.wrong?'<br><span class="muted">错题 '+s.wrong+'</span>':'')+'</td><td>'+fmt(s.stamp)+'</td></tr>';
+    }).join('');
+    document.getElementById('table').innerHTML='<table><thead><tr><th>来源</th><th>作答</th><th>最后更新</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    var btn=document.getElementById('btnRestore');
+    btn.disabled=restoreable.length===0;
+    document.getElementById('hint').innerHTML=restoreable.length
+      ? '恢复只合并旧记录里较新的答案，不会删掉当前已有的作答。恢复前会自动备份当前进度。'
+      : '当前进度里已经有这些作答，不需要再恢复。';
+    document.getElementById('rawCard').hidden=false;
+    document.getElementById('raw').textContent=JSON.stringify(sources.map(function(s){return {key:s.key,count:s.count,stamp:s.stamp,data:s.obj};}),null,2);
+  }
+  function newer(incoming, existing){
+    if(!existing) return true;
+    var a=isObj(incoming)?Number(incoming.ts)||0:0, b=isObj(existing)?Number(existing.ts)||0:0;
+    return a>=b;
+  }
+  function restore(){
+    if(!restoreable.length) return;
+    var base=live||{sections:{}};
+    if(!isObj(base.sections)) base.sections={};
+    restoreable.forEach(function(s){
+      var secs=s.obj.sections;
+      Object.keys(secs).forEach(function(sid){
+        var src=secs[sid]; if(!isObj(src)) return;
+        var dst=base.sections[sid];
+        if(!isObj(dst)) dst=base.sections[sid]={answers:{},marks:{},wrongLog:{},cursor:0};
+        ['answers','marks','wrongLog'].forEach(function(field){
+          var a=isObj(src[field])?src[field]:{}, b=isObj(dst[field])?dst[field]:{};
+          Object.keys(a).forEach(function(q){
+            var inc=a[q];
+            if(field==='answers' && !hasAns(inc)) return;
+            if(!(q in b) || newer(inc,b[q])) b[q]=inc;
+          });
+          dst[field]=b;
+        });
+        var cur=Number(src.cursor)||0; if(cur>(Number(dst.cursor)||0)) dst.cursor=cur;
+        if(src.submitted && !dst.submitted){ dst.submitted=true; if(src.submittedAt) dst.submittedAt=src.submittedAt; }
+      });
+    });
+    var backupKey=LIVE+'_recover_backup_'+Date.now();
+    try{ localStorage.setItem(backupKey, JSON.stringify(live||{})); }catch(e){ alert('备份当前进度失败，未执行恢复：'+e); return; }
+    try{ localStorage.setItem(LIVE, JSON.stringify(base)); }
+    catch(e){ alert('写入失败，可能是 Safari 存储已满。先导出备份，再清理空间后重试。'); return; }
+    var recovered=countSections(base).n;
+    alert('已合并，当前进度共 '+recovered+' 题作答。备份保存在 '+backupKey+'。');
+    location.href='drill.html';
+  }
+  function exportAll(){
+    var all={exportedAt:new Date().toISOString(),localStorage:{},sessionStorage:{}};
+    try{ Object.keys(localStorage).forEach(function(k){ all.localStorage[k]=localStorage.getItem(k); }); }catch(e){}
+    try{ Object.keys(sessionStorage).forEach(function(k){ all.sessionStorage[k]=sessionStorage.getItem(k); }); }catch(e){}
+    var blob=new Blob([JSON.stringify(all,null,2)],{type:'application/json'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='satmath-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
+  }
+  document.getElementById('btnRestore').addEventListener('click',restore);
+  document.getElementById('btnExport').addEventListener('click',exportAll);
+  scan();
+})();
+</script>
+</body></html>
