@@ -23,11 +23,24 @@ test('草稿诊断用强视觉模型起步，并换第二个模型独立复核',
   assert.match(imp, /SECOND independent reviewer/);
   assert.match(imp, /verified = true/);
   assert.match(imp, /passes: 2/);
+  assert.doesNotMatch(imp, /FIRST-PASS ANALYSIS/);
+  assert.match(imp, /function draftHasReadableWork/);
+  assert.match(imp, /无法识别\|看不清/);
+});
+
+test('竖长草稿另切放大带，整图+局部一起看', () => {
+  const imp = read('image-import.js');
+  assert.match(imp, /function draftViews\(dataUrl\)/);
+  assert.match(imp, /H \/ W < 1\.2/);
+  assert.match(imp, /VIEW 1: the whole scratch sheet/);
+  assert.match(imp, /zoomed vertical band/);
 });
 
 test('题干、选项、学生答案与正确答一起作为诊断上下文', () => {
   const wp = read('wrong-page.js');
   assert.match(wp, /function choiceLines\(q\)/);
+  assert.match(wp, /function bankHint\(q\)/);
+  assert.match(wp, /hint:q\?bankHint/);
   assert.match(wp, /choices: ?q\?choiceLines\(q\.q\)/);
   assert.match(wp, /onStage:function\(msg\)/);
 });
