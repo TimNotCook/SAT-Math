@@ -702,7 +702,13 @@
       });
       return n;
     }
-    Object.keys(D.sections || {}).forEach(function (id) { live[id] = countAns(D.sections[id]); });
+    /* 判定某节是否「本来是空的」只看启动那一刻的答案数：先被错题本补了一条，
+       不能因此把后面模考留档里更全的作答挡在外面。 */
+    var emptyOk = {};
+    Object.keys(D.sections || {}).forEach(function (id) {
+      live[id] = countAns(D.sections[id]);
+      if (!live[id]) emptyOk[id] = true;
+    });
     try {
       for (i = 0; i < localStorage.length; i++) {
         k = localStorage.key(i);
@@ -716,7 +722,7 @@
     snaps.forEach(function (snap) {
       Object.keys(snap.sections).forEach(function (id) {
         var sid = resolveSec(id) || id;
-        if (!CATALOG[sid] || live[sid] > 0) return;
+        if (!CATALOG[sid] || (live[sid] > 0 && !emptyOk[sid])) return;
         var inc = snap.sections[id] && snap.sections[id].answers;
         if (!inc || typeof inc !== 'object' || Array.isArray(inc)) return;
         var st = secIn(D, sid, true), got = 0;
@@ -738,7 +744,7 @@
       var items = wb && Array.isArray(wb.items) ? wb.items : [];
       items.forEach(function (x) {
         var sid = resolveSec(x && x.matchSec) || (x && x.matchSec);
-        if (!sid || !CATALOG[sid] || live[sid] > 0) return;
+        if (!sid || !CATALOG[sid] || (live[sid] > 0 && !emptyOk[sid])) return;
         var q = String((x && x.matchId) || ''), v = x && String(x.given == null ? '' : x.given).trim();
         if (!q || !v) return;
         var st = secIn(D, sid, true);
@@ -754,7 +760,7 @@
         if (!r || r.void || !Array.isArray(r.detail)) return;
         r.detail.forEach(function (d) {
           var sid = resolveSec(d && d.section) || (d && d.section);
-          if (!sid || !CATALOG[sid] || live[sid] > 0) return;
+          if (!sid || !CATALOG[sid] || (live[sid] > 0 && !emptyOk[sid])) return;
           var q = String((d && d.id) || ''), v = d && String(d.given == null ? '' : d.given).trim();
           if (!q || !v) return;
           var st = secIn(D, sid, true);
