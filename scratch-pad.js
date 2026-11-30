@@ -193,6 +193,7 @@
       syncUI();
       scheduleRender();
       persist();
+      scheduleCapture();
     }
     function scheduleRender() {
       if (rafQueued) return;
@@ -374,6 +375,86 @@
       } catch (e) { /* 数据损坏：忽略，按无历史草稿重新开始，不清空用户内存里的新笔画 */ }
     }
 
+    /* ---------- 错题回顾用：把「当时这一刻」的草稿留一张小图 ----------
+       草稿本来就按题存在 localStorage，但错题页要跨页显示，且学生只关心
+       「我当时写了什么」。这里把画布压成 720 宽以内的小 JPEG，按题目 id
+       另存一份；同时记笔画数/覆盖范围，离线也能给出草稿行为提示。 */
+    var DRAFT_KEY = 'tdsat_draft_v1_';
+    var DRAFT_INDEX = 'tdsat_draft_index_v1';
+    var DRAFT_MAX = 40;
+    var captureTimer = null, captureQid = '';
+    function readDraftIndex() {
+      try { var a = JSON.parse(localStorage.getItem(DRAFT_INDEX)); return Array.isArray(a) ? a : []; }
+      catch (e) { return []; }
+    }
+    function writeDraftIndex(arr) {
+      try { localStorage.setItem(DRAFT_INDEX, JSON.stringify(arr)); } catch (e) { }
+    }
+    function dropDraft(id) {
+      try { localStorage.removeItem(DRAFT_KEY + id); } catch (e) { }
+      writeDraftIndex(readDraftIndex().filter(function (x) { return x && x.id !== id; }));
+    }
+    function snapshotNow(force) {
+      var qid = captureQid || window.TD_CURRENT_QID || '';
+      if (!qid || !canvas || !key || !open) return;
+      /* 题目已经翻过去：宁可少存一张，也不能把下一题的画布挂到上一题头上 */
+      if (!force && window.TD_CURRENT_QID && qid !== window.TD_CURRENT_QID) return;
+      var list = strokes();
+      if (!list.length) return;
+      try {
+        var maxW = 720, maxH = 900;
+        var sc = Math.min(1, maxW / canvas.width, maxH / canvas.height);
+        var w = Math.max(1, Math.round(canvas.width * sc)), h = Math.max(1, Math.round(canvas.height * sc));
+        var out = document.createElement('canvas'); out.width = w; out.height = h;
+        var ox = out.getContext('2d');
+        /* 草稿画布是透明底；JPEG 不支持透明，先铺纸白，否则错题页会是一块黑图 */
+        ox.fillStyle = '#ffffff'; ox.fillRect(0, 0, w, h);
+        ox.drawImage(canvas, 0, 0, w, h);
+        var data = out.toDataURL('image/jpeg', 0.72);
+        var pts = 0, minX = 1, minY = 1, maxX = 0, maxY = 0;
+        list.forEach(function (st) {
+          (st.pts || []).forEach(function (p) {
+            pts++;
+            if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+            if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+          });
+        });
+        var meta = { id: qid, ts: Date.now(), n: list.length, pts: pts,
+          bbox: [Math.round(minX * 100), Math.round(minY * 100), Math.round(maxX * 100), Math.round(maxY * 100)] };
+        var index = readDraftIndex().filter(function (x) { return x && x.id !== qid; });
+        index.push(meta);
+        while (index.length > DRAFT_MAX) dropDraft(index[0].id), index.shift();
+        var write = function () {
+          localStorage.setItem(DRAFT_KEY + qid, data);
+          writeDraftIndex(index);
+        };
+        try { write(); } catch (e) {
+          /* 配额满：先扔一半最老的，再试一次；仍失败就放弃这张，别让写草稿把做题卡死 */
+          index.slice(0, Math.ceil(index.length / 2)).forEach(function (x) { dropDraft(x.id); });
+          index = index.slice(Math.ceil(index.length / 2));
+          localStorage.setItem(DRAFT_KEY + qid, data);
+          writeDraftIndex(index);
+        }
+      } catch (e) { console.warn('[scratch-pad] 草稿快照保存失败:', e); }
+    }
+    function flushCapture() {
+      if (captureTimer) { clearTimeout(captureTimer); captureTimer = null; }
+      snapshotNow(false);
+    }
+    function scheduleCapture() {
+      if (!window.TD_CURRENT_QID) return;
+      captureQid = window.TD_CURRENT_QID;
+      if (captureTimer) clearTimeout(captureTimer);
+      captureTimer = setTimeout(function () { captureTimer = null; snapshotNow(false); }, 450);
+    }
+    function draftFor(id) {
+      try { return id ? localStorage.getItem(DRAFT_KEY + id) || '' : ''; } catch (e) { return ''; }
+    }
+    function draftMeta(id) {
+      var hit = readDraftIndex().filter(function (x) { return x && x.id === id; })[0];
+      return hit || null;
+    }
+
     function setTool(t) {
       tool = t;
       if (t === 'eraser') setHand(false);
@@ -551,6 +632,7 @@
     function clear() {
       if (!key) return;
       store[key] = [];
+      dropDraft(window.TD_CURRENT_QID || '');
       undoStack.length = 0; redoStack.length = 0;
       scheduleRender(); syncUI();
       persist();
@@ -561,8 +643,10 @@
         if (!open) return;
         var k = currentKey();
         if (!k || k === key) return;
+        flushCapture();                  // 先把旧题最后一笔做成快照，再换题
         persist();                       // 切题前先落盘旧题草稿
         key = k;
+        captureQid = window.TD_CURRENT_QID || '';
         loadInto();                      // 载入新题已存的历史草稿（若有）
         undoStack.length = 0; redoStack.length = 0;
         scheduleRender(); syncUI();
@@ -570,6 +654,7 @@
     }
     function openPad() {
       key = currentKey();
+      captureQid = window.TD_CURRENT_QID || '';
       loadInto();                       // 载入该题已保存的草稿（刷新/换设备后恢复）
       sizeCanvas(); render(); syncUI();
       layer.classList.add('show');
@@ -581,6 +666,7 @@
       if (self.onChange) self.onChange(true);
     }
     function close() {
+      flushCapture();
       layer.classList.remove('show');
       document.body.classList.remove('scratch-on');
       open = false;
@@ -599,6 +685,9 @@
       close: close,
       clear: clear,
       isOpen: function () { return open; },
+      draftFor: draftFor,
+      draftMeta: draftMeta,
+      capture: function () { snapshotNow(true); },
       debug: function () {
         return { key: key, keys: Object.keys(store), n: strokes().length, open: open,
                  lastStroke: strokes().length ? strokes()[strokes().length - 1] : null };
@@ -610,6 +699,15 @@
 
   var ScratchPad = {
     _dbg: function () { return PAD && PAD.debug ? PAD.debug() : null; },
+    draftFor: function (id) {
+      /* 错题页不打开草稿板，PAD 可能根本没创建；草稿图存在 localStorage 里，直接读 */
+      try { return id ? localStorage.getItem('tdsat_draft_v1_' + id) || '' : ''; } catch (e) { return ''; }
+    },
+    draftMeta: function (id) {
+      try { var a = JSON.parse(localStorage.getItem('tdsat_draft_index_v1')); return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.id === id; })[0] || null; }
+      catch (e) { return null; }
+    },
+    capture: function () { if (PAD && PAD.capture) PAD.capture(); },
     attach: function (button) {
       if (!button) return null;
       if (!PAD) PAD = create();

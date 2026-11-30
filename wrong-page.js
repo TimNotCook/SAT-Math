@@ -365,6 +365,31 @@ function importedGroupHtml(){
    var el=document.getElementById('wrongHero');
    if(el){ if(el.style) el.style.display='none'; el.innerHTML=''; }
  }
+ function draftBlock(q,x){
+   var d=(window.ScratchPad&&window.ScratchPad.draftFor)?window.ScratchPad.draftFor(q.id):'';
+   if(!d)return '';
+   var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(q.id):null;
+   var stat=meta?TT('保存于本机 · '+meta.n+' 笔','Saved on this device · '+meta.n+' strokes'):TT('保存于本机','Saved on this device');
+   return '<div class="draft-review" data-qid="'+esc(q.id)+'">'+
+     '<div class="draft-review-head"><b>'+TT('你当时的草稿','Your scratch work at the time')+'</b><span>'+esc(stat)+'</span></div>'+
+     '<button type="button" class="draft-shot" data-draft-open="1" aria-label="'+TT('放大查看草稿','View scratch work larger')+'"><img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'"></button>'+
+     '<div class="draft-tools"><button type="button" class="btn sm" data-draft-open="1">'+TT('放大查看','View larger')+'</button>'+
+     '<button type="button" class="btn sm primary" data-draft-ai="1">'+TT('AI 分析这份草稿','Analyze this work with AI')+'</button>'+
+     '<span class="draft-status" role="status" aria-live="polite"></span></div>'+
+     '<div class="draft-ai" hidden></div></div>';
+ }
+ function draftAiHtml(d,model){
+   var rec=d.recognized?String(d.recognized):'',steps=Array.isArray(d.steps)?d.steps:[],fixes=Array.isArray(d.fixes)?d.fixes:[];
+   var h='<div class="draft-ai-head"><b>'+TT('AI 草稿诊断','AI scratch-work review')+'</b>'+(d.confidence!=null?'<span>'+TT('置信度 ','Confidence ')+Math.round(Number(d.confidence)*100)+'%</span>':'')+'</div>';
+   if(rec)h+='<div class="dai-sec"><span>'+TT('识别出的笔迹','What the AI read')+'</span><p>'+esc(rec)+'</p></div>';
+   if(steps.length)h+='<div class="dai-sec"><span>'+TT('步骤拆解','Step-by-step')+'</span><ol class="dai-steps">'+steps.map(function(st){var v=String(st.verdict||'');var mark=v==='first_error'?'✗':(v==='ok'?'✓':'?');return '<li class="'+esc(v)+'"><i>'+mark+'</i><span>'+esc(st.step||'')+'</span></li>';}).join('')+'</ol></div>';
+   if(d.first_error)h+='<div class="dai-error"><span>'+TT('第一处做错的地方','First wrong step')+'</span><p>'+esc(d.first_error)+'</p></div>';
+   if(d.why)h+='<div class="dai-sec"><span>'+TT('为什么会错','Why it went wrong')+'</span><p>'+esc(d.why)+'</p></div>';
+   if(fixes.length)h+='<div class="dai-sec dai-fix"><span>'+TT('改进方向','How to improve')+'</span><ul>'+fixes.map(function(f){return '<li>'+esc(f)+'</li>';}).join('')+'</ul></div>';
+   h+='<small class="dai-model">'+TT('视觉模型：','Vision model: ')+esc(model||'')+TT(' · 只分析你本机保存的草稿，不上传题目原图。',' · analyzes only the scratch image saved on this device.')+'</small>';
+   return h;
+ }
+
  function render(){
    renderHero();
    /* 全库 0 条错题：整页只留一句空状态，别拿四张 0 卡 + 筛选条 + 薄弱点凑版面 */
@@ -398,12 +423,35 @@ function importedGroupHtml(){
        '<p class="wrong-stem">'+mathfmt(plainText((T[q.id]||{}).stem||q.stem||TT('题干文字暂缺。','Question text unavailable.')).trim())+'</p>'+
        '<div class="answer-compare"><div><span>'+TT('你的答案','Your answer')+'</span><b class="your-answer">'+mathfmt(answerLabel(x,false))+'</b></div><div><span>'+TT('正确答案','Correct answer')+'</span><b>'+mathfmt(answerLabel(x,true))+'</b></div></div>'+
        '<div class="cause-box"><b>'+esc(a.title)+'</b><p>'+esc(a.detail)+'</p></div>'+
+       draftBlock(q,x)+
        '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topic(q))+'</span><a class="btn sm" href="'+drillLink(q)+'">'+TT('回到本题重练','Redo this question')+'</a></div></article>';}).join('')+'</section>';});
    document.getElementById('wrongList').innerHTML=html+importedHtml;
  }
  window.TD_IMPORT_WRONG={importData:importData,importText:function(t){return importData(JSON.parse(t));},
   read:readImport,feedback:feedback,
   refresh:function(){all=collect();render();}};
+ document.addEventListener('click',function(e){
+   var open=e.target.closest('[data-draft-open]');
+   if(open){var box=open.closest('.draft-review');if(box){var on=box.classList.toggle('expanded');box.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded',on?'true':'false');});}return;}
+   var ai=e.target.closest('[data-draft-ai]');
+   if(!ai)return;
+   var box=ai.closest('.draft-review'),status=box&&box.querySelector('.draft-status'),out=box&&box.querySelector('.draft-ai');
+   if(!box||ai.disabled)return;
+   var q=null;try{q=all.filter(function(it){return it.q.id===box.dataset.qid;})[0]||null;}catch(err){}
+   var img=box.querySelector('.draft-shot img'),data=img?img.getAttribute('src'):'';
+   if(!data){status.textContent=TT('草稿图片读取失败','Could not read the draft image');return;}
+   if(!window.TD_DRAFT_AI){status.textContent=TT('分析模块还没加载好，请刷新后重试','The analysis module is still loading — refresh and try again');return;}
+   ai.disabled=true;status.textContent=TT('正在读你的草稿……','Reading your scratch work…');out.hidden=true;
+   var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(box.dataset.qid):null;
+   var metaText=meta?(meta.n+' strokes / '+meta.pts+' points / bbox '+meta.bbox.join(',')):'';
+   window.TD_DRAFT_AI.analyze({image:data,stem:(T[box.dataset.qid]||{}).stem||(q&&q.q.stem)||'',correct:q?answerLabel(q,true):'',given:q?answerLabel(q,false):'',topic:q?topic(q.q):'',meta:metaText,lang:(window.TDI18n&&TDI18n.get&&TDI18n.get()==='en')?'en':'zh'}).then(function(r){
+     status.textContent='';out.hidden=false;out.innerHTML=draftAiHtml(r.data,r.model);
+   }).catch(function(err){
+     var msg=(window.TD_DRAFT_AI.describeError?window.TD_DRAFT_AI.describeError(err):'')||err.message||TT('分析失败，请稍后重试','Analysis failed — try again');
+     status.textContent=msg;out.hidden=false;
+     out.innerHTML='<div class="dai-sec dai-offline"><span>'+TT('先看草稿本身','While you are here')+'</span><p>'+TT('AI 内容分析需要登录云端账号（和图片识别同一个账号）。草稿已经保存在本机，随时可以放大查看。','Content-level AI review needs the cloud account (same one used for image import). The draft stays saved on this device and can be viewed any time.')+'</p></div>';
+   }).then(function(){ai.disabled=false;});
+ });
  document.addEventListener('click',function(e){var b=e.target.closest('[data-unit]');if(!b)return;
    activeUnit=+b.dataset.unit;var p=activeUnit?'?unit='+activeUnit:'';history.replaceState(null,'','wrong.html'+p);render();});
  render();

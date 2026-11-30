@@ -364,6 +364,40 @@ table.tbl tr:last-child td{border-bottom:none}
 /* 这段前缀是 CSS 里写死的中文，英文界面下会跟正文的「How to improve」叠成两个前缀。 */
 html[data-lang="en"] .cause-box .fix::before{content:'How to improve: '}
 .wrong-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;font-size:12px;color:var(--sub);flex-wrap:wrap}
+/* 错题回顾：当时草稿。缩略图默认只占一条，点开放大；AI 结果跟着卡走，不弹窗打断。 */
+.draft-review{margin-top:15px;padding:13px 15px;border:1px solid var(--line);background:var(--wash);border-radius:12px}
+.draft-review-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
+.draft-review-head b{font-size:13px;color:var(--ink)}
+.draft-shot{display:block;width:100%;margin:10px 0 8px;padding:0;border:1px solid var(--line);border-radius:9px;background:#fff;overflow:hidden;cursor:zoom-in;line-height:0}
+.draft-shot img{display:block;width:100%;max-height:150px;object-fit:contain;object-position:top center}
+.draft-review.expanded .draft-shot{cursor:zoom-out}
+.draft-review.expanded .draft-shot img{max-height:min(70vh,620px)}
+.draft-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.draft-status{font-size:12px;color:var(--sub);min-height:1em}
+.draft-ai{margin-top:11px;padding:12px 14px;border:1px solid var(--line);background:var(--paper);border-radius:10px}
+.draft-ai-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.draft-ai-head b{font-size:13px;color:var(--ink)}
+.draft-ai-head span{font-size:11.5px;color:var(--sub)}
+.dai-sec{margin-top:9px}.dai-sec>span{display:block;font-size:11.5px;font-weight:600;color:var(--sub);letter-spacing:.02em}
+.dai-sec p{margin:3px 0 0;font-size:13px;line-height:1.75;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.dai-steps{margin:5px 0 0;padding-left:0;list-style:none}
+.dai-steps li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px;line-height:1.6}
+.dai-steps li:last-child{border-bottom:0}
+.dai-steps li i{font-style:normal;flex:none;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--wash);color:var(--sub)}
+.dai-steps li.first_error i{background:#fde8e8;color:#b42318;font-weight:700}
+.dai-steps li.ok i{background:#e8f7ee;color:#16794a}
+.dai-error{margin-top:10px;padding:9px 12px;border-left:3px solid #d64545;background:#fff5f5;border-radius:7px}
+html[data-theme="dark"] .dai-error{background:rgba(214,69,69,.12)}
+.dai-error span{font-size:11.5px;font-weight:600;color:#b42318}
+.dai-error p{margin:3px 0 0;font-size:13px;line-height:1.7;color:var(--ink)}
+.dai-fix ul{margin:4px 0 0;padding-left:18px}.dai-fix li{font-size:13px;line-height:1.7;color:var(--ink);margin:2px 0}
+.dai-model{display:block;margin-top:10px;font-size:11px;line-height:1.55;color:var(--sub)}
+@media (max-width:400px){
+ .draft-review{padding:11px 12px}
+ .draft-tools .btn{flex:1 1 auto;justify-content:center}
+ .draft-status{flex-basis:100%}
+ .draft-shot img{max-height:120px}
+}
 .empty-panel{text-align:center;border:1px solid var(--line);border-radius:var(--radius-lg);padding:48px 20px;background:var(--paper);box-shadow:var(--shadow-1)}
 .empty-panel h2{font-size:18px;margin-bottom:10px}.empty-panel p{color:var(--sub);font-size:13.5px;margin-bottom:20px}
 @media(max-width:760px){
