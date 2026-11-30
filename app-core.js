@@ -265,6 +265,11 @@
     adoptState(src);
     BASE = JSON.stringify(S);
   }
+  /* 每条作答记归属（谁在这台机器上做的）。见 owner-tag.js：错题本据此只收本人的。 */
+  function ownerNow() {
+    try { return (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : ''; }
+    catch (e) { return ''; }
+  }
   function journalOf(st) {
     var out = {};
     Object.keys((st && st.sections) || {}).forEach(function (id) {
@@ -274,9 +279,9 @@
         /* 作答条目可能是旧版裸值（字符串/数字）：以前只认对象，日志会漏掉
            这批老答案，主状态一旦被云端旧档顶掉就再也补不回来。 */
         if (x == null || typeof x === 'function' || Array.isArray(x)) return;
-        if (typeof x !== 'object') { if (String(x).trim()) m[q] = { v: String(x), c: false, t: 0 }; return; }
+        if (typeof x !== 'object') { if (String(x).trim()) m[q] = { v: String(x), c: false, t: 0, o: '' }; return; }
         if (!String(x.v == null ? '' : x.v).trim()) return;
-        var e = { v: String(x.v), c: !!x.correct, t: Number(x.ts) || 0 };
+        var e = { v: String(x.v), c: !!x.correct, t: Number(x.ts) || 0, o: String(x.o || '') };
         /* 导入错题的标记也要进日志：只补回 v 会丢 importSrc，重试导入时
            被当成「已有真实作答」而拒绝补写。 */
         if (x.importSrc) e.src = String(x.importSrc);
@@ -522,6 +527,7 @@
         if (cur && String(cur.v == null ? '' : cur.v).trim()) return;
         st.answers[q] = { v: String(e.v), correct: !!e.c, ts: Number(e.t) || Date.now() };
         if (e.src) st.answers[q].importSrc = String(e.src);
+        if (e.o) st.answers[q].o = String(e.o);
         n++;
       });
     });
@@ -921,9 +927,9 @@
            之后订正/清空作答都不会把「曾经错过」抹掉，错题回顾据此保留已订正记录。 */
         if (!correctNow) {
           st.wrongLog = st.wrongLog || {};
-          if (!st.wrongLog[qid] || !String((st.wrongLog[qid]||{}).v || '').trim()) st.wrongLog[qid] = { v: String(v), ts: Date.now() };
+          if (!st.wrongLog[qid] || !String((st.wrongLog[qid]||{}).v || '').trim()) st.wrongLog[qid] = { v: String(v), ts: Date.now(), o: ownerNow() };
         }
-        st.answers[qid] = { v: String(v), correct: correctNow, ts: Date.now() };
+        st.answers[qid] = { v: String(v), correct: correctNow, ts: Date.now(), o: ownerNow() };
       }
       st.completed = computeStats(id, D).completed;
       D.last = { sec: id, qid: qid, ts: Date.now() };

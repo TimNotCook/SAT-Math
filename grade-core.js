@@ -1,3 +1,145 @@
+/* 作答归属戳（原 owner-tag.js，2026-11-30 并入本文件：四页都加载 grade-core.js，
+ * 合并后错题归属判定与判分同在一条被所有页面保证加载的链上，避免再往四份 HTML 里插脚本行）。
+ *
+ *
+ * 事故面（Tim 2026-11-30：「错题记录，记录了很多，不是我的错题，很多其他用户都说了」）：
+ * 错题本是按题 id 汇总的，只要本机存档里有记录就出卡。而这台设备上的存档
+ * 没有账号边界——甲做过错题、乙在同一台机器登录后，甲的记录照样算进乙的错题本。
+ * 用户除了逐条点「不是我的错题」之外没有任何办法，这是产品缺陷。
+ *
+ * 解法：每条作答/错题台账/模考结果记一个 o（owner）字段。
+ *   - 写入时打上当时的账号（未登录是 guest）。
+ *   - 错题本只收「自己的」：owner 为空或等于当前账号才算。
+ *   - 旧数据没有 o：首启把当时的账号记成设备归属（tdsat_owner_device_v1），
+ *     据此判定；登录成功时 adopt() 把空/guest 的记录认领给该账号
+ *     （同一个人先游客后登录，不该把自己的题算成别人的）。
+ *   - 换账号后，上一个账号的记录带的是它的 o → 自动不计入，无需用户手动清。
+ *
+ * 只做标记与判定，一个字节的业务数据都不改：成绩、作答内容、题库都不动。
+ */
+(function () {
+  var PROFILE = 'tdprofile_v1';
+  var DEV = 'tdsat_owner_device_v1';
+  var STAMP = 'tdsat_owner_stamped_v1';
+  var APP = 'tdsat_app_v1';
+  var RESULTS = 'tdsat_exam_suite_results_v1';
+  var JY = 'tdsat_jiangyi_v1';
+
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function write(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function parse(k) {
+    try { var o = JSON.parse(read(k) || 'null'); return o && typeof o === 'object' ? o : null; }
+    catch (e) { return null; }
+  }
+  function profileOwner() {
+    var p = parse(PROFILE);
+    return String((p && p.owner) || 'guest');
+  }
+  function devOwner() { var d = read(DEV); return d == null ? '' : String(d); }
+  function current() { return profileOwner(); }
+  /* 一条作答/台账/成绩的归属：优先 o，兼容旧字段 owner。 */
+  function of(a) {
+    if (!a || typeof a !== 'object') return '';
+    var o = a.o == null ? a.owner : a.o;
+    return o == null ? '' : String(o);
+  }
+  /* 是否算「我的」：没标的按设备归属判；设备归属也没记录时返回 true，
+     宁可多显示也别把用户自己的历史藏掉（藏数据比多显示更难被用户接受）。 */
+  function mine(a) {
+    var o = of(a);
+    if (o) return o === current();
+    var d = devOwner();
+    if (d) return d === current();
+    return true;
+  }
+  function other(a) { return !mine(a); }
+
+  /* 首启把「这台设备上这批无主数据算谁的」定下来。只写一次标记。 */
+  function stampDevice() {
+    if (read(STAMP)) return;
+    var dev = current();
+    write(DEV, dev);
+    write(STAMP, '1');
+  }
+
+  /* 登录成功后认领：空/guest 的记录属于「就是这台设备的这个人」，改成 uid。
+     已经带别的 uid 的记录一律不动（那是上一个账号的，认领会把别人的算成自己的）。 */
+  function adopt(uid) {
+    uid = String(uid || '');
+    if (!uid || uid === 'guest') return 0;
+    var n = 0;
+    function claim(rec) {
+      if (!rec || typeof rec !== 'object') return;
+      var o = of(rec);
+      if (o && o !== 'guest') return;
+      rec.o = uid; n++;
+    }
+    var app = parse(APP);
+    if (app && app.sections && typeof app.sections === 'object') {
+      Object.keys(app.sections).forEach(function (sid) {
+        var s = app.sections[sid]; if (!s || typeof s !== 'object') return;
+        var ans = s.answers || {}, wl = s.wrongLog || {};
+        Object.keys(ans).forEach(function (qid) { claim(ans[qid]); });
+        Object.keys(wl).forEach(function (qid) { claim(wl[qid]); });
+      });
+      if (n) write(APP, JSON.stringify(app));
+    }
+    var res = parse(RESULTS);
+    if (Array.isArray(res)) {
+      res.forEach(function (r) { claim(r); });
+      if (n) write(RESULTS, JSON.stringify(res));
+    }
+    var jy = parse(JY);
+    if (jy && jy.answers && typeof jy.answers === 'object') {
+      Object.keys(jy.answers).forEach(function (qid) { claim(jy.answers[qid]); });
+    }
+    if (jy && n) write(JY, JSON.stringify(jy));
+    write(DEV, uid);
+    return n;
+  }
+
+  /* 「只保留我的」：把所有不属于当前账号的作答/台账/成绩条目从本机存档里剔掉。
+     比逐个点按钮彻底，但也更狠，所以单独提供、由用户明确点击才执行。 */
+  function pruneOthers() {
+    var removed = 0;
+    function drop(obj) {
+      Object.keys(obj || {}).forEach(function (k) {
+        var v = obj[k];
+        if (v && typeof v === 'object' && of(v) && of(v) !== current()) { delete obj[k]; removed++; }
+      });
+    }
+    var app = parse(APP);
+    if (app && app.sections) {
+      Object.keys(app.sections).forEach(function (sid) {
+        var s = app.sections[sid]; if (!s) return;
+        drop(s.answers); drop(s.wrongLog);
+      });
+      write(APP, JSON.stringify(app));
+    }
+    var res = parse(RESULTS);
+    if (Array.isArray(res)) {
+      var keep = res.filter(function (r) { return mine(r); });
+      removed += res.length - keep.length;
+      write(RESULTS, JSON.stringify(keep));
+    }
+    var jy = parse(JY);
+    if (jy && jy.answers) { drop(jy.answers); write(JY, JSON.stringify(jy)); }
+    return removed;
+  }
+
+  stampDevice();
+  window.TD_OWNER = {
+    current: current,
+    of: of,
+    mine: mine,
+    other: other,
+    adopt: adopt,
+    pruneOthers: pruneOthers,
+    devOwner: devOwner,
+    KEY: { APP: APP, RESULTS: RESULTS, JY: JY }
+  };
+})();
+
 /* grade-core.js — 判分唯一实现（练习 app-core.js 与模考 exam-core.js 共用）。
  *
  * 历史：这两个 core 曾各持一份手工同步的拷贝（"Keep in sync" 注释形同虚设），

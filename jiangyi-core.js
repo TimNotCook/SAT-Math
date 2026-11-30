@@ -208,7 +208,9 @@
   function answerOf(qid) { return S.answers[qid] || null; }
   function answerQ(q, v) {
     var correct = window.TDGrade ? window.TDGrade.isCorrect(q, v) : false;
-    S.answers[q.id] = { v: v == null ? '' : String(v), correct: correct, ts: Date.now() };
+    S.answers[q.id] = { v: v == null ? '' : String(v), correct: correct, ts: Date.now(),
+      /* 归属戳：错题回顾会把讲义错题算进来，不标就会在换账号后串到别人名下。 */
+      o: (function(){try{return window.TD_OWNER&&TD_OWNER.current?String(TD_OWNER.current()||''):'';}catch(e){return '';}})() };
     save();
     return correct;
   }
