@@ -91,7 +91,7 @@ index 8823f050..3123f243 100644
 +++ b/wrong-page.js
 @@ -399,25 +399,61 @@ function importedGroupHtml(){
   function draftBlock(q,x){
-    var snap=(window.ScratchPad&&window.ScratchPad.draftFor)?window.ScatchPad.draftFor(q.id):'';
+    var snap=(window.ScratchPad&&window.ScratchPad.draftFor)?window.ScratchPad.draftFor(q.id):'';
     var d=snap||legacyDraft(q);
 -   if(!d)return '';
     var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(q.id):null;
