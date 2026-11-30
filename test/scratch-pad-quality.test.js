@@ -26,11 +26,15 @@ test('笔迹跟手：位移即墨（只在亚像素抖动处平滑），末端�
   assert.ok(!SRC.includes('(x - lastSmoothed.x) * 0.5'), '固定 0.5 低通应已移除');
   assert.ok(SRC.includes('dx * dx + dy * dy < 0.12'), '采样丢点阈值应缩到 0.35px');
   assert.ok(SRC.includes('ddx * 0.6'), '缺少末端预测点');
+  assert.ok(SRC.includes('dist * canvas.width > 4'), '慢写不应预测，否则笔尾会摆');
+  assert.ok(SRC.includes('0.22'), '压力应做单步限幅');
 });
 
 test('长笔画分段渲染：每帧只重算末尾一小段，成本与笔长无关', () => {
   assert.ok(/TAIL_MAX = 34/.test(SRC), '缺少分段阈值');
-  assert.ok(SRC.includes('function outlineRange'), '缺少按段绘制');
+  assert.ok(SRC.includes('function stampRange'), '缺少按段盖章绘制');
+  assert.ok(SRC.includes('dist / 1.1'), '盖章密度应为 1.1 物理像素');
+  assert.ok(!SRC.includes('left.push'), '左右多边形轮廓应已移除（它是发抖/毛刺的来源）');
   assert.ok(SRC.includes('function anchorLiveTail'), '缺少段固化');
   assert.ok(SRC.includes('ctx.drawImage(live, 0, 0)'), '缺少 live 层合成');
 });

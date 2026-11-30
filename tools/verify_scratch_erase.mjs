@@ -60,7 +60,7 @@ async function withPage(port, fn) {
 }
 
 function alphaAt(x, y) {
-  return `(function(){var c=document.querySelector('.mist-canvas');var d=window.devicePixelRatio||1;` +
+  return `(function(){var c=document.querySelector('.mist-canvas');var d=c.width/window.innerWidth;` +
     `var x=Math.round(${x}*d),y=Math.round(${y}*d);` +
     `var p=c.getContext('2d').getImageData(x,y,1,1).data;return [p[0],p[1],p[2],p[3]];})()`;
 }
