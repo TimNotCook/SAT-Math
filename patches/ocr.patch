@@ -1,0 +1,118 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index de9d91e..42ab4ed 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -2555,6 +2555,30 @@
+       }, function () { cR.disabled = false; cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试'; });
+     };
+     rC.appendChild(cB); rC.appendChild(cR); b.appendChild(rC);
++
++    /* 匿名账号是自动开的，钥匙只存在本机：清一次浏览器数据就等于把云档锁在门外。
++       把钥匙摆到面板上，能截图、能一键复制——这是「换设备也找得回」的唯一凭据。 */
++    var anon = null;
++    try { anon = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonState) ? TD_ANSWER_CLOUD.anonState() : null; } catch (e) { anon = null; }
++    if (anon && anon.ok && anon.email) {
++      var acc2 = null;
++      try { acc2 = JSON.parse(localStorage.getItem('tdsat_anon_acct_v1') || 'null'); } catch (e) { acc2 = null; }
++      var code = (acc2 && acc2.pass) ? (anon.email + ' / ' + acc2.pass) : anon.email;
++      var rK = row(en ? 'Cloud key' : '云端钥匙', (en
++        ? 'A cloud account was created automatically — no signup. Keep this line somewhere safe; it is the only way back if this device is wiped: '
++        : '已自动为你开了云端账号，无需注册。把这一行存下来，换设备或清掉浏览器数据后凭它找回：') + code);
++      var kC = el('button', 'td-acct-link', en ? 'Copy' : '复制');
++      kC.type = 'button';
++      kC.onclick = function () {
++        var done = function (ok) { kC.textContent = ok ? (en ? 'Copied' : '已复制') : (en ? 'Copy failed' : '复制失败'); };
++        try {
++          if (navigator.clipboard && navigator.clipboard.writeText) {
++            navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); });
++          } else { done(false); }
++        } catch (e) { done(false); }
++      };
++      rK.appendChild(kC); b.appendChild(rK);
++    }
+   }
+ 
+   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，
+diff --git a/i18n.js b/i18n.js
+index da80aaa..9b56567 100644
+--- a/i18n.js
++++ b/i18n.js
+@@ -519,7 +519,7 @@
+     '清理本机空间': 'Free up space',
+     '清理完成': 'Cleaned up',
+     '草稿搬去云端': 'Move scratch work to cloud',
+-    '云端备份': 'Cloud backup',
++    '云端备份': 'Cloud backup', '云端钥匙': 'Cloud key', '复制': 'Copy', '已复制': 'Copied', '复制失败': 'Copy failed',
+     '立即备份': 'Back up now',
+     '从云端恢复': 'Restore from cloud',
+     '正在搬…': 'Moving…',
+diff --git a/test/anon-backup.test.js b/test/anon-backup.test.js
+new file mode 100644
+index 0000000..a722be0
+--- /dev/null
++++ b/test/anon-backup.test.js
+@@ -0,0 +1,64 @@
++/* 未登录兜底：有作答才建匿名账号，已登录不动，空状态不建。 */
++const test = require('node:test');
++const assert = require('node:assert');
++const fs = require('fs');
++const path = require('path');
++const vm = require('vm');
++
++const ROOT = path.join(__dirname, '..');
++const SRC = fs.readFileSync(path.join(ROOT, 'answer-cloud.js'), 'utf8');
++
++function boot(seed, answers) {
++  const store = Object.assign({}, seed || {});
++  const calls = { signUp: 0, signIn: 0, notify: 0 };
++  const sandbox = {
++    console,
++    localStorage: {
++      getItem: k => (k in store ? store[k] : null),
++      setItem: (k, v) => { store[k] = String(v); },
++      removeItem: k => { delete store[k]; },
++    },
++    document: { createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, addEventListener() {} },
++    navigator: { language: 'zh' },
++    CustomEvent: function () {}, Blob: function () {}, FileReader: function () {},
++    setTimeout: () => 0, clearTimeout: () => {},
++    Promise, JSON, Date, Math, Number, String, Object, Array,
++  };
++  sandbox.window = sandbox;
++  sandbox.window.TD_APP = {
++    state: {},
++    countAnswers: () => answers,
++    answerPack: () => ({ v: 1, sec: { L1: { 'U1-01': { v: 'B', c: true } } } }),
++  };
++  sandbox.window.TDSupa = {
++    signUpPassword: () => { calls.signUp += 1; return Promise.resolve({}); },
++    signInPassword: () => { calls.signIn += 1; return Promise.resolve({}); },
++  };
++  sandbox.window.TDSync = { notify: () => { calls.notify += 1; } };
++  vm.createContext(sandbox);
++  vm.runInContext(SRC, sandbox);
++  return { A: sandbox.window.TD_ANSWER_CLOUD, store, calls };
++}
++
++test('有作答且未登录：自动建匿名账号并触发同步', async () => {
++  const { A, store, calls } = boot({}, 2);
++  const r = await A.anonBoot();
++  assert.equal(r.ok, true);
++  assert.equal(calls.signUp, 1, '没有发起注册');
++  assert.ok(store['tdsat_anon_acct_v1'], '匿名凭据没落盘');
++  assert.equal(calls.notify, 1, '建号后没有触发同步');
++});
++
++test('已经登录：不去建匿名账号', async () => {
++  const { A, calls } = boot({ tdsat_auth_v1: JSON.stringify({ access: 'x', expiresAt: Date.now() + 3600000 }) }, 2);
++  const r = await A.anonBoot();
++  assert.equal(r.hasAccount, true);
++  assert.equal(calls.signUp + calls.signIn, 0);
++});
++
++test('本机没有作答：不建空账号', async () => {
++  const { A, calls } = boot({}, 0);
++  const r = await A.anonBoot();
++  assert.equal(r.empty, true);
++  assert.equal(calls.signUp, 0);
++});
