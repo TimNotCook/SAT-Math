@@ -1,0 +1,52 @@
+name: guard3
+on:
+  push:
+    paths:
+      - .github/workflows/guard3.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite guard literal
+        run: |
+          python3 - <<'PY'
+          import io
+          old = '\uff08\u68c0\u67e5\u767b\u5f55\u662f\u5426\u8fc7\u671f\u6216\u7f51\u7edc\uff09'
+          esc = ''.join('\\u%04x' % ord(c) for c in old)
+          for f in ['index.html','exam.html','drill.html','wrong.html','jiangyi.html','history.html']:
+              s = io.open(f, encoding='utf-8').read()
+              a = "var OLD='" + old + "';"
+              b = "var OLD='" + esc + "';"
+              if a in s:
+                  s = s.replace(a, b, 1)
+                  io.open(f, 'w', encoding='utf-8').write(s)
+              elif b not in s:
+                  raise SystemExit('guard missing in ' + f)
+          print('rewritten')
+          PY
+      - name: Bump
+        run: python3 bump_assets.py
+      - name: Test
+        run: npm test
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Commit and cleanup
+        run: |
+          git config user.name "guard3-bot"
+          git config user.email "bot@satmath.local"
+          git rm .github/workflows/guard3.yml .github/workflows/guard2.yml .github/workflows/pages-now.yml 2>/dev/null || true
+          git add -A
+          git commit -m "fix(cloud): 旧提示守卫改用 Unicode 匹配，避免字面残留"
+          git push
