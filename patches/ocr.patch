@@ -7,14 +7,14 @@
 -    }, 1500);
 +    }, 300);
 +  }
-+  /* 立刻推一次：切后台/关页面时不再等 300ms 的防抖，减少"刚做完就关页面"的丢失。 */
++  /* 立刻推一次：切后台/关页面时不再等 300ms 的防抖，减少刚做完就关页面的丢失。 */
 +  function flushPush() {
 +    if (!user || !auth()) return;
 +    if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
 +    if (localHash() === prof.lastSynced) return;
 +    silentPush();
 +  }
-+  /* 没登录时，本机就是唯一副本：必须让用户看见，而不是以为"已经在云端了"。 */
++  /* 没登录时，本机就是唯一副本：必须让用户看见，而不是以为已经在云端了。 */
 +  function cloudHint() {
 +    if (user) return;
 +    try { if (typeof document === 'undefined' || !document.body) return; } catch (e) { return; }
@@ -27,8 +27,8 @@
 +      if (document.getElementById('tdCloudHint')) return;
 +      var d = document.createElement('div');
 +      d.id = 'tdCloudHint';
-+      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:#0b3d91;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
-+      d.textContent = '当前未登录账号：答案只存在这台设备上，清缓存/换设备就没了。点右上角头像登录后，每道题会立刻同步到云端。';
++      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:#0b3d91;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
++      d.textContent = '当前未登录账号：答案只存在这台设备上，清缓存或换设备就没了。点右上角头像登录后，每道题会立刻同步到云端。';
 +      document.body.appendChild(d);
 +      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 18000);
 +    } catch (e) { }
