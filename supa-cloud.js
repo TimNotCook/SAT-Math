@@ -126,6 +126,22 @@
     });
   }
 
+  /* 401 不一定等于「过期」：项目换 JWT secret、管理员踢会话、或另一标签页
+     刚轮换过 token，都会让手里这张票提前失效。这里统一「换票再试一次」，
+     不再让一次 401 把整次云同步判死。 */
+  async function restAuthed(path, opts) {
+    opts = opts || {};
+    var tk = await token();
+    try {
+      return await rest(path, Object.assign({}, opts, { token: tk }));
+    } catch (e) {
+      if (!e || e.status !== 401) throw e;
+      var s = await ensureFresh(true);
+      if (!s || !s.access || s.access === tk) throw e;
+      return await rest(path, Object.assign({}, opts, { token: s.access }));
+    }
+  }
+
   /* ---------- 会话 ---------- */
   function packSession(r) {
     if (!r || !r.access_token) return null;
@@ -283,6 +299,16 @@
       } catch (e) {
         /* 只有服务端明确拒绝（400/401）才算真的失效；断网、超时、5xx 一律保留会话 */
         if (e && (e.status === 400 || e.status === 401)) {
+          /* 多标签页同时续期时，Supabase 会轮换 refresh_token：先到的标签页
+             拿到新票，后到的还拿旧票，必然 invalid_grant。后到者如果直接
+             saveSession(null)，会把先到者刚写好的新会话一起清掉，两个标签页
+             都被踢下线。先读一次共享会话，确实有别人换到的新票就跟着用。 */
+          var latest = loadSession();
+          if (latest && latest.refresh && latest.refresh !== session.refresh) {
+            session = latest;
+            refreshDead = false;
+            return latest;
+          }
           console.warn('登录已失效，需要重新登录', e);
           refreshDead = true;
           saveSession(null);
@@ -779,11 +805,10 @@
 
     /* ---------- 学习档案 ---------- */
     getArchive: async function () {
-      var tk = await token();
       var uid = currentUser && currentUser.uid;
       if (!uid) return null;
-      var rows = await rest('/progress?user_id=eq.' + encodeURIComponent(uid) + '&select=payload,nickname,updated_at', {
-        token: tk, timeout: 15000
+      var rows = await restAuthed('/progress?user_id=eq.' + encodeURIComponent(uid) + '&select=payload,nickname,updated_at', {
+        timeout: 15000
       });
       if (!rows || !rows.length) return null;
       var d = rows[0] || {};
@@ -795,7 +820,6 @@
     },
 
     pushProgress: async function (payload) {
-      var tk = await token();
       var uid = currentUser && currentUser.uid;
       if (!uid) throw new Error('请先登录');
       var row = {
@@ -805,9 +829,8 @@
         updated_at: new Date().toISOString()
       };
       if (currentUser && currentUser.displayName) row.nickname = currentUser.displayName;
-      await rest('/progress?on_conflict=user_id', {
+      await restAuthed('/progress?on_conflict=user_id', {
         method: 'POST',
-        token: tk,
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: [row],
         timeout: 20000
@@ -816,14 +839,12 @@
     },
 
     updateNickname: async function (name) {
-      var tk = await token();
       var uid = currentUser && currentUser.uid;
       if (!uid) throw new Error('请先登录');
       var clean = String(name == null ? '' : name).trim().slice(0, 24);
       if (!clean) throw new Error('昵称不能为空');
-      await rest('/progress?on_conflict=user_id', {
+      await restAuthed('/progress?on_conflict=user_id', {
         method: 'POST',
-        token: tk,
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: [{ user_id: uid, nickname: clean, updated_at: new Date().toISOString() }],
         timeout: 15000
