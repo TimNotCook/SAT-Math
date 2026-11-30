@@ -1,0 +1,90 @@
+diff --git a/app-core.js b/app-core.js
+--- a/app-core.js
++++ b/app-core.js
+@@ -295,9 +295,12 @@
+     /* 答题记录写不进去，十有八九是本机存储被草稿图/矢量占满（5MB 上限）。
+        先清掉旧草稿腾空间再写一次；还不行就弹提示，别让用户以为题白做了。 */
+     if (!ok) {
+-      try { if (window.TD_TrimDrafts) window.TD_TrimDrafts(4); } catch (e2) { }
+-      try { localStorage.setItem(KEY, JSON.stringify(st)); ok = true; }
+-      catch (e3) { ok = false; console.warn('清草稿后仍写不进答案', e3); }
++      var keeps = [4, 2, 0];
++      for (var ki = 0; ki < keeps.length && !ok; ki++) {
++        try { if (window.TD_TrimDrafts) window.TD_TrimDrafts(keeps[ki]); } catch (e2) { }
++        try { localStorage.setItem(KEY, JSON.stringify(st)); ok = true; }
++        catch (e3) { ok = false; console.warn('清草稿后仍写不进答案', keeps[ki], e3); }
++      }
+       if (!ok) try { storageWarn(); } catch (e4) { }
+     }
+     if (ok) {
+diff --git a/wrong-page.js b/wrong-page.js
+--- a/wrong-page.js
++++ b/wrong-page.js
+@@ -139,7 +139,11 @@
+        答案永远补不回来。这里把它重新排进 pending，写盘成功后再摘标记。 */
+     if(x.localPending){
+       var ps=A.secState(x.matchSec,false),pc=ps?ps.answers[x.matchId]:null;
+-      if(x.matchId&&x.matchSec&&!pc){pending.push({sec:x.matchSec,q:x.matchId,v:x.given,rec:x});retried++;}
++      /* 答案日志(journal)恢复时只存 v/c/t，会把 importSrc 丢掉：这时 ps 里
++         已经有一条『看起来已落盘』的作答，但错题本里 Markdown 标记没过账。
++         必须看 importSrc 是否真写进主状态，否则重试导入会被判重复、永远补不回。 */
++      var done=pc&&pc.importSrc===IMPORT_MARK;
++      if(x.matchId&&x.matchSec&&!done){pending.push({sec:x.matchSec,q:x.matchId,v:x.given,rec:x});retried++;}
+       else x.localPending=false;
+     }});
+   items.forEach(function(raw){
+diff --git a/scratch-pad.js b/scratch-pad.js
+--- a/scratch-pad.js
++++ b/scratch-pad.js
+@@ -1190,7 +1190,8 @@
+      一旦吃满，答题记录就写不进去（用户看到的就是「做了这么多题没记录」）。
+      这个入口只删「可再生」的东西：旧矢量 → 旧草稿图 → 旧 AI 缓存 → 旧笔迹。 */
+   window.TD_TrimDrafts = function (keep) {
+-    keep = keep > 0 ? keep : 4;
++    /* 0 是合法入参：设置里的「清理本机空间」要求尽量清空，不能悄悄退回 4。 */
++    keep = (typeof keep === 'number' && keep >= 0) ? keep : 4;
+     try {
+       var idx = JSON.parse(localStorage.getItem(VEC_IDX) || '[]');
+       if (Array.isArray(idx)) {
+diff --git a/cloud-account.js b/cloud-account.js
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -2199,6 +2199,23 @@
+       renderBody();
+     };
+     r0.appendChild(sw); b.appendChild(r0);
++
++    /* 本机存储：答题记录、草稿、缓存共用浏览器给的 ~5MB。写满时 writeDisk 会
++       自动清草稿再试，但用户看不到、也没法马上腾空间。这里给一个手动入口，
++       按「最旧优先」清掉可再生草稿（TD_TrimDrafts(0)），答题记录一条不动。 */
++    var r1 = row('本机存储', '答题记录与草稿共用这台设备的存储空间。写满时系统会自动清理最旧的草稿，也可以现在手动清一次；答题记录不会被清。');
++    var clean = el('button', 'td-acct-btn2', '清理本机空间');
++    clean.type = 'button';
++    clean.onclick = function () {
++      var before = 0;
++      try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); before += (localStorage.getItem(k) || '').length; } } catch (e) {}
++      try { if (window.TD_TrimDrafts) window.TD_TrimDrafts(0); } catch (e) { console.warn('清理本机空间失败', e); }
++      var after = 0;
++      try { for (var j = 0; j < localStorage.length; j++) { var k2 = localStorage.key(j); after += (localStorage.getItem(k2) || '').length; } } catch (e) {}
++      var freed = Math.max(0, before - after);
++      clean.textContent = freed > 0 ? '清理完成' : '暂时没有可清理的草稿';
++    };
++    r1.appendChild(clean); b.appendChild(r1);
+   }
+ 
+   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，
+diff --git a/i18n.js b/i18n.js
+--- a/i18n.js
++++ b/i18n.js
+@@ -506,6 +506,11 @@
+     '请先登录': 'Please sign in first.',
+     '请输入邮件里的 6 位数字验证码。': 'Enter the 6-digit code from the email.',
+     '正在退出登录…': 'Signing out…',
++    '本机存储': 'On-device storage',
++    '答题记录与草稿共用这台设备的存储空间。写满时系统会自动清理最旧的草稿，也可以现在手动清一次；答题记录不会被清。': 'Answer records and scratch work share this device\'s storage. When it fills up the oldest scratch work is cleared automatically — or clear it now. Answer records are never cleared.',
++    '清理本机空间': 'Free up space',
++    '清理完成': 'Cleaned up',
++    '暂时没有可清理的草稿': 'Nothing to clear right now',
+     '正在发送验证码…': 'Sending the code…',
+     '验证码通道暂时不可用，请改用邮件登录链接。': 'Email codes are unavailable right now. Use the email sign-in link instead.',
+     '验证码没发出去，请稍后重试。': 'The code did not go out. Try again in a moment.',
