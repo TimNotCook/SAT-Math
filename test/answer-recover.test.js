@@ -178,3 +178,16 @@ test('整节丢失时从模考留档补回作答', () => {
   const st = A.secState(SEC, false);
   assert.ok(st.answers['U1-02'] && st.answers['U1-02'].v === 'D', '模考留档里的作答没有补回');
 });
+
+/* 同一节同时有错题本和模考留档：先合进来的来源不能把另一个来源挡在外面。 */
+test('多个来源同时能补同一节时全部合入', () => {
+  const wb = { items: [{ key: 'i:U1-01', matchId: 'U1-01', matchSec: SEC, given: 'B' }] };
+  const rs = [{ date: 9, detail: [{ id: 'U1-02', section: SEC, given: 'D', correct: true }] }];
+  const { A } = boot({
+    tdsat_app_v1: JSON.stringify({ sections: { [SEC]: { answers: {}, marks: {}, cursor: 0 } } }),
+    tdsat_imported_wrong_v1: JSON.stringify(wb),
+    tdsat_exam_suite_results_v1: JSON.stringify(rs),
+  });
+  const st = A.secState(SEC, false);
+  assert.ok(st.answers['U1-01'] && st.answers['U1-02'], '同一节的多个来源只合进来一个');
+});
