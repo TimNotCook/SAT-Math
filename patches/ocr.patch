@@ -1,0 +1,128 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index a8da90a..ce306c3 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -830,6 +830,8 @@
+       saveProf();
+       /* 这一步写成功了，云端此刻 = snap：把它记成"游客增量"的基线。 */
+       saveBase(snap, user.uid);
++      /* 第一次真正上云成功时说一句「怎么找回」：多数人丢了答案才发现自己从没存过钥匙。 */
++      try { maybeKeyHint(); } catch (eHK) { }
+       return true;
+     } catch (e) {
+       /* 别再无声失败。把 status / code / message 留下来，提示条和重试按钮
+@@ -852,6 +854,69 @@
+       if (pendingSave) { pendingSave = false; schedulePush(); }
+     }
+   }
++  /* 第一次上云成功时提一句：答案有备份了，钥匙在哪、怎么用。
++     只说一次（换设备后不再打扰），样式跟「找回」提示条一致。 */
++  var KEY_HINT = 'tdsat_key_hint_v1';
++  function maybeKeyHint() {
++    try {
++      var snapNow = snapshot();
++      var n = snapNow ? answerCountOfRaw(snapNow['tdsat_app_v1']) : 0;
++      if (!n || n < 3) return;
++      if (localStorage.getItem(KEY_HINT)) return;
++      var acct = null;
++      try { acct = JSON.parse(localStorage.getItem('tdsat_anon_acct_v1') || 'null'); } catch (eA) { }
++      var mine = null;
++      try { mine = JSON.parse(localStorage.getItem('tdsat_auth_v1') || 'null'); } catch (eM) { }
++      if (!(acct && acct.email && acct.pass) && !(mine && mine.email)) return;
++      localStorage.setItem(KEY_HINT, String(Date.now()));
++      showKeyCard(n, acct, mine);
++    } catch (e) { }
++  }
++  function showKeyCard(n, acct, mine) {
++    try {
++      if (typeof document === 'undefined' || !document.body) return;
++      if (document.getElementById('tdKeyCard')) return;
++      var en = langEn();
++      var d = document.createElement('div');
++      d.id = 'tdKeyCard';
++      d.setAttribute('role', 'status');
++      d.style.cssText = 'position:fixed;right:12px;bottom:16px;z-index:9999;background:#fff;color:#0f2744;' +
++        'border:1px solid #dbe6f3;max-width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:12px 14px;border-radius:12px;' +
++        'font:13px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 10px 28px rgba(15,39,68,.16)';
++      var who = mine && mine.email ? mine.email : acct.email;
++      d.innerHTML = '<div style="display:flex;gap:8px;align-items:flex-start">' +
++        '<div style="flex:1 1 auto">' +
++        '<b style="display:block;margin-bottom:2px">' + (en ? 'Backed up: ' + n + ' answers' : '已自动备份 ' + n + ' 条作答') + '</b>' +
++        '<span style="color:#51648a">' + (en
++          ? 'On another device or after clearing browser data, sign in with ' + who + ' to get them back (Settings → Practice).'
++          : '换设备或清掉浏览器数据后，用 ' + who + ' 登录就能全找回（设置 → 练习）。') + '</span>' +
++        '</div>' +
++        '<button type="button" class="td-key-x" aria-label="关闭" style="background:none;border:0;color:#5b7396;font:inherit;cursor:pointer;padding:0 2px">×</button>' +
++        '</div>' +
++        '<div style="display:flex;gap:10px;align-items:center;margin-top:9px">' +
++        '<button type="button" class="td-key-copy" style="background:#2563eb;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer">' + (en ? 'Copy key' : '复制钥匙') + '</button>' +
++        '<button type="button" class="td-key-go" style="background:none;border:0;color:#2563eb;font:inherit;cursor:pointer">' + (en ? 'Save a file' : '存成文件') + '</button>' +
++        '</div>';
++      d.querySelector('.td-key-x').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
++      d.querySelector('.td-key-copy').addEventListener('click', function () {
++        var self = this;
++        var txt = who + ' / ' + ((acct && acct.pass) || '');
++        try {
++          if (navigator.clipboard && navigator.clipboard.writeText) {
++            navigator.clipboard.writeText(txt).then(function () { self.textContent = en ? 'Copied' : '已复制'; }, function () { self.textContent = en ? '已复制' : '已复制'; });
++          }
++        } catch (eC) { }
++        self.textContent = en ? 'Copied' : '已复制';
++      });
++      d.querySelector('.td-key-go').addEventListener('click', function () {
++        d.parentNode && d.parentNode.removeChild(d);
++        try { location.href = 'drill.html?panel=practice'; } catch (eG) { }
++      });
++      document.body.appendChild(d);
++      setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 30000);
++    } catch (e) { }
++  }
++
+   /* 云端没写成功必须让用户看见：否则页面一切正常，答案却没上云。 */
+   var syncBaseTitle = '';
+   function syncTitle(bad) {
+@@ -1023,13 +1088,26 @@
+     silentPush();
+   }
+   /* 没登录时，本机就是唯一副本：必须让用户看见，而不是以为已经在云端了。 */
++  var cloudHintTimer = null;
+   function cloudHint() {
+     if (user) return;
+     /* 匿名账号已经开了就别再吓人：答案确实在云上，这条「没登录就没了」是旧口径。
+-       只有真正还没有任何云端账号时，才提醒用户。 */
++       只有真正还没有任何云端账号时，才提醒用户。
++       建号是异步的（约 7–12 秒），第一次答题时状态还没落盘——先等结果，
++       别在「正在建」那几秒告诉用户「还没有云端账号」，那是假话。 */
++    try {
++      var acn = JSON.parse(localStorage.getItem('tdsat_anon_acct_v1') || 'null');
++      if (acn && acn.email) return;
++    } catch (eA) { }
+     try {
+       var an = JSON.parse(localStorage.getItem('tdsat_anon_state_v1') || '{}');
+       if (an && an.ok) return;
++      if (!(an && an.err)) {
++        if (!cloudHintTimer) {
++          cloudHintTimer = setTimeout(function () { cloudHintTimer = null; try { cloudHint(); } catch (eH) { } }, 20000);
++        }
++        return;
++      }
+     } catch (e) { }
+     try { if (typeof document === 'undefined' || !document.body) return; } catch (e) { return; }
+     try {
+@@ -2900,6 +2978,16 @@
+     }
+   }
+ 
++  /* drill.html?panel=practice 直接落到「练习」页：提示卡片点一下就能去找回。 */
++  (function deepLinkPanel() {
++    try {
++      if (!/[?&]panel=practice/.test(location.search || '')) return;
++      setTimeout(function () {
++        try { if (typeof openPanel === 'function' && ui && ui.layer) openPanel('practice'); } catch (eDL) { }
++      }, 700);
++    } catch (e) { }
++  })();
++
+   /* 验证码入口是「探活回来才敢露」的：面板先开、探活后到，这里补一次重画。 */
+   document.addEventListener('tdsupa-code-relay', function (ev) {
+     if (!ev || !ev.detail || ev.detail.ok !== true) return;
