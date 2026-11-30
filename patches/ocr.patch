@@ -1,0 +1,117 @@
+diff --git a/app.css b/app.css
+index c2fb318..6c5136b 100644
+--- a/app.css
++++ b/app.css
+@@ -383,6 +383,7 @@ html[data-lang="en"] .cause-box .fix::before{content:'How to improve: '}
+ .draft-shot{display:block;width:100%;margin:10px 0 8px;padding:0;border:1px solid var(--line);border-radius:9px;background:#fff;overflow:hidden;cursor:zoom-in;line-height:0}
+ .draft-shot img{display:block;width:100%;max-height:150px;object-fit:contain;object-position:top center}
+ .draft-shot canvas{display:block;margin:0 auto}
++.draft-shot img[hidden]{display:none}
+ .draft-review.expanded .draft-shot{cursor:zoom-out}
+ .draft-review.expanded .draft-shot img{max-height:min(70vh,620px)}
+ .draft-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+diff --git a/scratch-pad.js b/scratch-pad.js
+index 387b938..74f0362 100644
+--- a/scratch-pad.js
++++ b/scratch-pad.js
+@@ -994,7 +994,8 @@
+      快照 JPEG 只够给 AI/跨设备看；本机回顾要像 GoodNotes 一样边缘干净，
+      就得拿笔画数据按任意分辨率重画（线条是曲线 + 圆头，不会出现像素格）。 */
+   var VEC_KEY = 'tdsat_draft_vec_v1_', VEC_IDX = 'tdsat_draft_vec_index_v1';
+-  var VEC_MAX = 12, VEC_PTS_CAP = 6000;
++  var vecMem = {}, vecMiss = {};
++  var VEC_MAX = 40, VEC_PTS_CAP = 6000;
+   function vecIndex() {
+     try { var a = JSON.parse(localStorage.getItem(VEC_IDX)); return Array.isArray(a) ? a : []; }
+     catch (e) { return []; }
+@@ -1021,21 +1022,27 @@
+         });
+       }
+       var v = { v: 1, ts: Date.now(), w: window.innerWidth || 1, h: window.innerHeight || 1, strokes: arr };
++      vecMem[qid] = v;
++      delete vecMiss[qid];
+       localStorage.setItem(VEC_KEY + qid, JSON.stringify(v));
+       var idx = vecIndex().filter(function (x) { return x && x.id !== qid; });
+       idx.push({ id: qid, ts: v.ts });
+       while (idx.length > VEC_MAX) {
+         var old = idx.shift();
+         try { localStorage.removeItem(VEC_KEY + old.id); } catch (e2) { }
++        delete vecMem[old.id];
++        delete vecMiss[old.id];
+       }
+       localStorage.setItem(VEC_IDX, JSON.stringify(idx));
+     } catch (e) { console.warn('[scratch-pad] 矢量草稿保存失败:', e); }
+   }
+   function readVec(id) {
+     if (!id) return null;
++    if (vecMiss[id] && !vecMem[id]) return null;
++    if (vecMem[id] && vecMem[id].strokes && vecMem[id].strokes.length) return vecMem[id];
+     try {
+       var v = JSON.parse(localStorage.getItem(VEC_KEY + id) || 'null');
+-      if (v && v.strokes && v.strokes.length) return v;
++      if (v && v.strokes && v.strokes.length) { v = normalizeVec(v); vecMem[id] = v; return v; }
+     } catch (e) { }
+     /* 老草稿：只存了 JPEG，但本机 tdsat_scratch_* 里还留着同一份笔迹。
+        用快照 meta 的「笔画数 + 覆盖范围」把它对上，直接按矢量回放，不用重画一遍。 */
+@@ -1062,21 +1069,38 @@
+         if (!best || dist < best.d) best = { d: dist, arr: arr };
+       }
+       if (best) {
+-        return { v: 1, ts: meta.ts || Date.now(), w: window.innerWidth || 1, h: window.innerHeight || 1,
++        vecMem[id] = { v: 1, ts: meta.ts || Date.now(), w: window.innerWidth || 1, h: window.innerHeight || 1,
+           strokes: best.arr.map(function (st) {
+             return { t: st.tool, c: st.color, s: st.sizeIdx,
+               p: (st.pts || []).map(function (q) { return [+q[0].toFixed(4), +q[1].toFixed(4), +(q[2] == null ? 0.5 : q[2]).toFixed(2)]; }) };
+           }) };
++        return vecMem[id];
+       }
+     } catch (e) { }
++    vecMiss[id] = 1;
+     return null;
+   }
++  /* 兼容两种形状：saveVec 存的笔画是 p，旧的 tdsat_scratch_* 是 pts。
++     读进来统一成 p，免得渲染端判空后偷偷退回 JPEG。 */
++  function normalizeVec(v) {
++    try {
++      v.strokes = v.strokes.map(function (st) {
++        var pts = st.p || st.pts || [];
++        return { t: st.t || st.tool, c: st.c || st.color, s: st.s != null ? st.s : st.sizeIdx, p: pts };
++      });
++    } catch (e) { }
++    return v;
++  }
+   function vecWidth(t, s) {
+     var arr = t === 'marker' ? MARKER_WIDTHS : (t === 'eraser' ? ERASER_WIDTHS : PEN_WIDTHS);
+     return arr[s != null ? s : 1];
+   }
+   function paintVec(cv, v) {
+     if (!cv || !v || !v.strokes || !v.strokes.length) return false;
++    try { return paintVecUnsafe(cv, v); }
++    catch (e) { console.warn('[scratch-pad] 矢量重画失败:', e); return false; }
++  }
++  function paintVecUnsafe(cv, v) {
+     var minX = 1, minY = 1, maxX = 0, maxY = 0, any = false;
+     v.strokes.forEach(function (st) {
+       (st.p || []).forEach(function (q) {
+@@ -1085,7 +1109,7 @@
+         if (q[1] < minY) minY = q[1]; if (q[1] > maxY) maxY = q[1];
+       });
+     });
+-    if (!any) return false;
++    if (!any || !isFinite(minX) || !isFinite(maxX) || maxX <= minX || maxY <= minY) return false;
+     var padX = Math.max(0.012, (maxX - minX) * 0.06), padY = Math.max(0.012, (maxY - minY) * 0.06);
+     var x0 = Math.max(0, minX - padX), x1 = Math.min(1, maxX + padX);
+     var y0 = Math.max(0, minY - padY), y1 = Math.min(1, maxY + padY);
+@@ -1100,7 +1124,12 @@
+     var cw = Math.min(1000, Math.max(180, boxW));
+     var chh = cw * ratio;
+     if (chh > capH) { chh = capH; cw = capH / ratio; }
++    if (!isFinite(cw) || !isFinite(chh) || cw <= 0 || chh <= 0) return false;
+     var dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
++    /* 同一尺寸、同一倍率就没必要重画：Safari 拖拽/缩放时 resize 会连发几十次 */
++    var sig = Math.round(cw) + 'x' + Math.round(chh) + '@' + dpr;
++    if (cv.dataset && cv.dataset.vecSig === sig && cv.width > 1) return true;
++    if (cv.dataset) cv.dataset.vecSig = sig;
+     cv.width = Math.max(1, Math.round(cw * dpr));
+     cv.height = Math.max(1, Math.round(chh * dpr));
+     cv.style.width = Math.round(cw) + 'px';
