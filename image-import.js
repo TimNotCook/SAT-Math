@@ -2210,63 +2210,174 @@
 
   /* ---------------- 错题草稿分析 ----------------
      和图片导入共用同一套 Cloud SDK / 会话 / 视觉模型链：不另造一套登录，
-     也不把密钥写进静态站。草稿图 + 题干 + 学生答案喂给视觉模型，要求它
-     按「识别出的步骤 → 第一处错误 → 原因 → 改进动作」返回结构化 JSON。 */
-  function analyzeDraft(opts) {
-    opts = opts || {};
-    var lang = opts.lang === 'en' ? 'en' : 'zh';
-    var system = 'You are an SAT Math tutor reviewing a student\'s handwritten scratch work. ' +
-      'The image is a snapshot or phone photo of what the student actually wrote while solving one question; it may be cropped, rotated or low-contrast. ' +
-      'Read the handwriting conservatively: transcribe only what is visibly written; never invent a step. ' +
-      'Reconstruct the student\'s solution line by line, then diagnose the FIRST substantive error - the earliest step whose math is wrong or whose setup already cannot lead to the correct answer. ' +
-      'Explain the misconception behind that step and give concrete, executable fixes. ' +
-      'If the scratch work is too sparse or unreadable to locate a specific error, say that plainly and judge whether the student skipped setup/steps. ' +
-      'Output ONLY a JSON object, no prose, no markdown. Language of every string: ' +
-      (lang === 'en' ? 'English.' : 'Simplified Chinese.') + ' ' +
-      'Schema: {"recognized":"<transcribed work, LaTeX in $...$ where useful>",' +
-      '"steps":[{"step":"<what they did>","verdict":"ok|first_error|unclear"}],' +
-      '"first_error":"<the first wrong step, or empty if none visible>",' +
-      '"why":"<why it is wrong / what concept was missed>",' +
-      '"fixes":["<specific action>","<specific action>","<specific action>"],' +
-      '"confidence":0.0-1.0}';
-    var payload = 'Question stem: ' + (opts.stem || '(unavailable)') + '\n' +
+     也不把密钥写进静态站。
+
+     精度策略（2026-11-30 升级）：
+     1）第一遍先把题独立做对，再逐行读草稿、逐行验算，不允许靠“看起来不像标准解法”判错；
+     2）第二遍换一个模型做独立复核，专门检查第一遍是否漏错/误判，结论以复核为准；
+     3）返回「正确解法 → 逐行验算证据 → 第一处错步 → 错因 → 可执行修正」，
+        而不是只给一句笼统的“计算错误”。 */
+  var DRAFT_MODELS = [
+    'step-5-preview', 'deepseek-v4.1-flash', 'glm-4.6v', 'hy4std',
+    'mimo-v2.6-pro', 'glm-5.3-flash', 'hy4flash-free', 'minimax-m3.1-flash',
+    'space-bunny', 'auto'
+  ];
+  var DRAFT_AUDIT_MODELS = [
+    'glm-4.6v', 'deepseek-v4.1-flash', 'step-5-preview', 'hy4std',
+    'mimo-v2.6-pro', 'glm-5.3-flash', 'hy4flash-free', 'auto'
+  ];
+
+  function draftSystemPrompt(lang, audit) {
+    var out = 'You are a forensic SAT Math error analyst. You are reviewing the student\'s own handwritten work, not grading a neat final answer. ' +
+      'The image is a snapshot or phone photo taken while solving exactly one question; lines may be crowded, rotated, cropped or low-contrast. ' +
+      'Work in this exact order:\n' +
+      '1) Solve the question yourself from the stem (and choices, if given). Write the canonical method as short numbered steps and derive the answer. ' +
+      'If your derived answer conflicts with the supplied correct answer, trust the supplied answer, but flag the conflict in limits.\n' +
+      '2) Transcribe the scratch work visually, top to bottom, one written expression or equation group per line. Keep the student\'s symbols, signs, fractions and crossings exactly as written. Use [看不清] for illegible fragments; never silently repair handwriting.\n' +
+      '3) Audit every line by recomputing it: arithmetic, algebraic equivalence, sign, distribution, exponent/root, units, domain/constraints. A line is "ok" only if it is mathematically valid on its own or follows validly from the previous line. Use "unclear" when the image does not support a judgment. Never call a line wrong merely because it differs from your method.\n' +
+      '4) first_error = the earliest line that is mathematically invalid, or whose setup cannot lead to the correct answer. If all visible work is valid but incomplete, first_error = "缺失：<the first required step that is missing>". If the work is fully correct, first_error = "". Do not invent an error to satisfy the format.\n' +
+      '5) why must name the specific misconception and cite the exact written expression as evidence (for example "把 $x^2=16$ 只取了正根 $x=4$，漏掉 $x=-4$"), not "粗心/基础不牢".\n' +
+      '6) fixes must contain exactly three concrete actions: (a) the corrected line for THIS problem, (b) one durable rule to prevent the same error, (c) a 15-second self-check the student can run before submitting.\n' +
+      'Be strict but fair. If the photo is too poor to decide, lower confidence and put the missing information in limits instead of guessing. ' +
+      'Output ONLY one JSON object, no markdown, no prose outside it. Every human-readable string must be in ' +
+      (lang === 'en' ? 'English.' : 'Simplified Chinese.') + ' ';
+    if (audit) out += 'You are the SECOND independent reviewer. Do not trust the first-pass analysis: re-solve and re-read the image yourself, then check each claimed line verdict. If the first pass missed an error, invented one, or picked the wrong earliest error, correct it. Return the FINAL merged analysis, and describe any change in "audit". ';
+    out += 'Schema: {"recognized":"<line-by-line transcription, LaTeX in $...$>",' +
+      '"lines":[{"n":1,"written":"<exact written line>","read":"<your clean reading>","verdict":"ok|first_error|unclear","check":"<the arithmetic/algebra check you ran>"}],' +
+      '"steps":[{"step":"<same as written line>","verdict":"ok|first_error|unclear"}],' +
+      '"canonical":["<correct solution step>","..."],' +
+      '"canonical_answer":"<derived answer>",' +
+      '"first_error":"<earliest invalid line or 缺失：...; empty if fully correct>",' +
+      '"first_error_index":<1-based line number or 0>,' +
+      '"error_type":"setup|algebra|arithmetic|concept|reading|units|none",' +
+      '"why":"<misconception + exact evidence>",' +
+      '"fixes":["<fix this problem>","<durable rule>","<15-second check>"],' +
+      '"next_check":"<one sentence the student can say to themself next time>",' +
+      '"confidence":0.0-1.0,"limits":"<what the photo/stem does not let you verify; empty if none>"' +
+      (audit ? ',"audit":"<what you changed or confirmed>"' : '') + '}';
+    return out;
+  }
+
+  function draftContext(opts) {
+    return 'Question stem: ' + (opts.stem || '(unavailable)') + '\n' +
+      (opts.choices ? 'Choices: ' + opts.choices + '\n' : '') +
       'Correct answer: ' + (opts.correct || '(unavailable)') + '\n' +
       'Student answer: ' + (opts.given || '(blank)') + '\n' +
       'Topic: ' + (opts.topic || '(unknown)') + '\n' +
-      (opts.meta ? 'Draft stats: ' + opts.meta + '\n' : '') +
-      'Analyze the attached scratch snapshot. Return the JSON object only.';
-    var messages = [
-      { role: 'system', content: system },
+      (opts.meta ? 'Draft stats: ' + opts.meta + '\n' : '');
+  }
+
+  function draftMessages(opts, audit, first) {
+    var user = draftContext(opts) +
+      (audit && first ? 'FIRST-PASS ANALYSIS (may be wrong; verify independently):\n' + JSON.stringify(first) + '\n' : '') +
+      'Steps: (1) solve the question yourself; (2) transcribe and audit the attached scratch work line by line; ' +
+      '(3) return the required JSON only. Ground every claim in a visible written expression.';
+    return [
+      { role: 'system', content: draftSystemPrompt(opts.lang === 'en' ? 'en' : 'zh', !!audit) },
       { role: 'user', content: [
-        { type: 'text', text: payload },
+        { type: 'text', text: user },
         { type: 'image_url', image_url: { url: opts.image } }
       ] }
     ];
+  }
+
+  function cleanDraft(o) {
+    if (!o || typeof o !== 'object') return o;
+    if (typeof o.fixes === 'string') o.fixes = [o.fixes];
+    if (!Array.isArray(o.fixes)) o.fixes = [];
+    o.fixes = o.fixes.filter(function (x) { return String(x || '').trim(); }).slice(0, 4);
+    if (typeof o.canonical === 'string') o.canonical = [o.canonical];
+    if (!Array.isArray(o.canonical)) o.canonical = [];
+    if (!Array.isArray(o.lines)) o.lines = [];
+    if (!Array.isArray(o.steps)) o.steps = [];
+    if (!o.steps.length && o.lines.length) {
+      o.steps = o.lines.map(function (l) { return { step: l.written || l.read || '', verdict: l.verdict || 'unclear' }; });
+    }
+    o.confidence = Math.max(0, Math.min(1, Number(o.confidence == null ? 0.5 : o.confidence)));
+    o.first_error = String(o.first_error == null ? '' : o.first_error).trim();
+    /* 模型有时把“没有错”写成 none / 未发现，别让 UI 把它渲染成一处错误 */
+    if (/^(none|no error|no visible error|无|没有|没有错误|未发现[^。]*|全对|无错误)$/i.test(o.first_error)) o.first_error = '';
+    o.first_error_index = Math.max(0, parseInt(o.first_error_index, 10) || 0);
+    o.why = String(o.why || '').trim();
+    o.recognized = String(o.recognized || '').trim();
+    o.limits = String(o.limits || '').trim();
+    o.next_check = String(o.next_check || '').trim();
+    o.error_type = String(o.error_type || (o.first_error ? 'concept' : 'none')).trim();
+    return o;
+  }
+
+  /* 复核模型偶尔会漏字段；缺什么就用第一遍的，不让一次输出不完整把整张卡变空 */
+  function mergeDraft(base, next) {
+    var out = Object.assign({}, base || {}, next || {});
+    ['recognized', 'why', 'first_error', 'limits', 'next_check', 'canonical_answer', 'error_type'].forEach(function (k) {
+      if (!String(out[k] || '').trim() && base && String(base[k] || '').trim()) out[k] = base[k];
+    });
+    ['canonical', 'lines', 'steps', 'fixes'].forEach(function (k) {
+      if ((!Array.isArray(out[k]) || !out[k].length) && base && Array.isArray(base[k]) && base[k].length) out[k] = base[k];
+    });
+    if (!out.first_error_index && base && base.first_error_index) out.first_error_index = base.first_error_index;
+    return cleanDraft(out);
+  }
+
+  function analyzeDraft(opts) {
+    opts = opts || {};
+    function stage(msg) { try { if (opts.onStage) opts.onStage(msg); } catch (e) {} }
     return new Promise(function (res, rej) {
       loadSdk(function (ok) {
         if (!ok) { rej(new Error('云端服务暂不可用，请稍后重试')); return; }
         ensureCloudSession(function (signedIn) {
           if (!signedIn) { rej(sessionRequired()); return; }
-          var chain = MODEL_CHAIN.slice(), i = 0;
-          function next() {
-            if (i >= chain.length) { rej(new Error('分析服务暂时不可用，请稍后重试')); return; }
-            var model = chain[i++];
-            callModelOnce(messages, model, function (o) {
-              return !!(o && (o.first_error !== undefined || o.why || o.recognized));
-            }).then(function (o) {
-              /* fixes 必须是数组：模型偶尔返回一段字符串，这里统一成数组，UI 不崩 */
-              if (typeof o.fixes === 'string') o.fixes = [o.fixes];
-              if (!Array.isArray(o.fixes)) o.fixes = [];
-              if (!Array.isArray(o.steps)) o.steps = [];
-              res({ data: o, model: model });
-            }).catch(function (e) {
-              /* 额度/登录/网络错误不靠换模型硬救，交给上层显示原因 */
-              var code = errCode(e);
-              if (code === 'cloud_login_required' || code === 'quota_exhausted' || code === 'quota_insufficient') { rej(e); return; }
-              setTimeout(next, 150);
+          var firstResult = null, firstModel = '';
+          function runPass(chain, messages, audit, first) {
+            return new Promise(function (done, fail) {
+              var i = 0;
+              function next() {
+                if (i >= chain.length) { fail(new Error(audit ? '复核暂时不可用' : '分析服务暂时不可用，请稍后重试')); return; }
+                var model = chain[i++];
+                callModelOnce(messages, model, function (o) {
+                  return !!(o && (o.first_error !== undefined || o.why || o.recognized || o.lines));
+                }).then(function (o) {
+                  done({ data: cleanDraft(o), model: model });
+                }).catch(function (e) {
+                  var code = errCode(e);
+                  if (code === 'cloud_login_required' || code === 'quota_exhausted' || code === 'quota_insufficient') { fail(e); return; }
+                  setTimeout(next, 150);
+                });
+              }
+              next();
             });
           }
-          next();
+          /* 第一遍：强模型优先，完整做「先解题再验算」 */
+          stage(opts.lang === 'en' ? 'Solving the question, then reading your work line by line…' : '先独立解题，再逐行验算你的草稿…');
+          runPass(DRAFT_MODELS, draftMessages(opts, false, null), false, null).then(function (r) {
+            firstResult = r.data; firstModel = r.model;
+            /* 第二遍：换一个模型独立复核，专门抓漏错和误判 */
+            stage(opts.lang === 'en' ? 'Second model is cross-checking the diagnosis…' : '第二个模型正在独立复核，确认第一处错步…');
+            var auditChain = DRAFT_AUDIT_MODELS.filter(function (m) { return m !== firstModel; });
+            runPass(auditChain.length ? auditChain : MODEL_CHAIN, draftMessages(opts, true, firstResult), true, firstResult).then(function (a) {
+              var finalData = mergeDraft(firstResult, a.data);
+              /* 两遍结论一致就抬高置信度；不一致以复核结论为准，并把分歧写进 limits */
+              var aErr = String(finalData.first_error || '').trim();
+              var fErr = String(firstResult.first_error || '').trim();
+              if (aErr && fErr && aErr !== fErr) {
+                finalData.limits = (finalData.limits ? finalData.limits + ' ' : '') +
+                  (opts.lang === 'en' ? 'First pass and cross-check disagreed on the earliest error; the cross-checked version is shown.'
+                    : '第一遍与复核对“第一处错步”判断不一致，这里采用复核结论，建议按行号自行核对一眼。');
+                finalData.confidence = Math.min(finalData.confidence, 0.78);
+              } else if (!aErr && !fErr) {
+                finalData.confidence = Math.max(finalData.confidence, Math.min(0.96, firstResult.confidence || 0.8));
+              }
+              finalData.verified = true;
+              res({ data: finalData, model: firstModel + ' + 复核 ' + a.model, passes: 2 });
+            }).catch(function () {
+              /* 复核失败不拖垮主结果：第一遍照常给，但标明未复核，避免假装很确定 */
+              firstResult.verified = false;
+              firstResult.limits = (firstResult.limits ? firstResult.limits + ' ' : '') +
+                (opts.lang === 'en' ? 'Cross-check model was unavailable; this is a single-pass diagnosis.' : '第二遍复核模型暂时不可用，本次为单遍分析，置信度已下调。');
+              firstResult.confidence = Math.min(firstResult.confidence, 0.75);
+              res({ data: firstResult, model: firstModel, passes: 1 });
+            });
+          }).catch(rej);
         });
       });
     });

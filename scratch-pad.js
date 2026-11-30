@@ -464,15 +464,6 @@
       var list = strokes();
       if (!list.length) return;
       try {
-        var maxW = 720, maxH = 900;
-        var sc = Math.min(1, maxW / canvas.width, maxH / canvas.height);
-        var w = Math.max(1, Math.round(canvas.width * sc)), h = Math.max(1, Math.round(canvas.height * sc));
-        var out = document.createElement('canvas'); out.width = w; out.height = h;
-        var ox = out.getContext('2d');
-        /* 草稿画布是透明底；JPEG 不支持透明，先铺纸白，否则错题页会是一块黑图 */
-        ox.fillStyle = '#ffffff'; ox.fillRect(0, 0, w, h);
-        ox.drawImage(canvas, 0, 0, w, h);
-        var data = out.toDataURL('image/jpeg', 0.72);
         var pts = 0, minX = 1, minY = 1, maxX = 0, maxY = 0;
         list.forEach(function (st) {
           (st.pts || []).forEach(function (p) {
@@ -481,6 +472,23 @@
             if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
           });
         });
+        /* 只截有墨迹的那一块，四周留 8% 呼吸位再放大到长边 1200。
+           以前整屏缩到 720 宽，边距吃掉一半像素，视觉模型看不清小字和指数；
+           裁紧后同一张图里字实际占的像素翻倍，读草稿的准确率立刻不一样。 */
+        var cw0 = Math.max(1, canvas.width), ch0 = Math.max(1, canvas.height);
+        var px = Math.max(0.08, minX) * cw0, py = Math.max(0.08, minY) * ch0;
+        var pw = Math.max(0.16, maxX - minX + 0.16) * cw0, ph = Math.max(0.16, maxY - minY + 0.16) * ch0;
+        var sx = Math.max(0, px - cw0 * 0.08), sy = Math.max(0, py - ch0 * 0.08);
+        var sw = Math.min(cw0 - sx, pw), sh = Math.min(ch0 - sy, ph);
+        if (sw <= 0 || sh <= 0) { sx = 0; sy = 0; sw = cw0; sh = ch0; }
+        var sc = Math.min(1200 / sw, 1500 / sh, 2.5);
+        var w = Math.max(1, Math.round(sw * sc)), h = Math.max(1, Math.round(sh * sc));
+        var out = document.createElement('canvas'); out.width = w; out.height = h;
+        var ox = out.getContext('2d');
+        /* 草稿画布是透明底；JPEG 不支持透明，先铺纸白，否则错题页会是一块黑图 */
+        ox.fillStyle = '#ffffff'; ox.fillRect(0, 0, w, h);
+        ox.drawImage(canvas, sx, sy, sw, sh, 0, 0, w, h);
+        var data = out.toDataURL('image/jpeg', 0.82);
         var meta = { id: qid, ts: Date.now(), n: list.length, pts: pts,
           bbox: [Math.round(minX * 100), Math.round(minY * 100), Math.round(maxX * 100), Math.round(maxY * 100)],
           source: 'snapshot' };

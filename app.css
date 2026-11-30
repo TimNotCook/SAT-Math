@@ -403,6 +403,14 @@ html[data-theme="dark"] .dai-error{background:rgba(214,69,69,.12)}
 .dai-error span{font-size:11.5px;font-weight:600;color:#b42318}
 .dai-error p{margin:3px 0 0;font-size:13px;line-height:1.7;color:var(--ink)}
 .dai-fix ul{margin:4px 0 0;padding-left:18px}.dai-fix li{font-size:13px;line-height:1.7;color:var(--ink);margin:2px 0}
+.dai-check{display:block;margin-top:2px;font-style:normal;font-size:11.5px;line-height:1.55;color:var(--sub)}
+.dai-answer{margin:5px 0 0!important;font-size:12.5px!important;color:var(--sub)!important}
+.dai-next{margin-top:10px;padding:9px 12px;border-radius:7px;background:var(--wash)}
+.dai-next span{font-size:11.5px;font-weight:600;color:var(--sub)}
+.dai-next p{margin:3px 0 0;font-size:13px;line-height:1.65;color:var(--ink)}
+.dai-ok p{color:#16794a!important}
+.dai-limits p{font-size:12px!important;color:var(--sub)!important}
+.dai-canon .dai-steps li{opacity:.92}
 .dai-model{display:block;margin-top:10px;font-size:11px;line-height:1.55;color:var(--sub)}
 @media (max-width:400px){
  .draft-review{padding:11px 12px}

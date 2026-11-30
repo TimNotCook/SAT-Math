@@ -279,6 +279,12 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    var m=/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/.exec(s);if(m&&+m[2])return +m[1]/+m[2];
    return /^-?\d+(?:\.\d+)?$/.test(s)?+s:null;}
  function choiceText(q,L){var e=T[q.id]||{},v=(e.choices&&e.choices[L])||(q.choices&&q.choices[L]);return v?String(v):'';}
+/* 题目选项一起喂给诊断模型：只看题干不看选项，模型容易自己发明一种解法，
+   再拿它去判学生“错”。选项是这道题真实存在的约束。 */
+function choiceLines(q){
+  if(!q||q.type!=='mcq'||!q.choices)return '';
+  return ['A','B','C','D'].map(function(L){var t=choiceText(q,L);return t?L+') '+t:'';}).filter(Boolean).join(' | ');
+}
  function analysis(x){
    /* 导入错题是历史 JSON / 云端合并来的：given 可能是对象/数字（旧导入器逐字
       存了原始字段），不能直接 .trim()，否则整页错题本在分析阶段就崩。 */
@@ -534,12 +540,25 @@ function importedGroupHtml(){
  }
  function draftAiHtml(d,model){
    var rec=d.recognized?plainText(d.recognized):'',steps=Array.isArray(d.steps)?d.steps:[],fixes=Array.isArray(d.fixes)?d.fixes:[];
-   var h='<div class="draft-ai-head"><b>'+TT('AI 草稿诊断','AI scratch-work review')+'</b>'+(d.confidence!=null?'<span>'+TT('置信度 ','Confidence ')+Math.round(Number(d.confidence)*100)+'%</span>':'')+'</div>';
+   var lines=Array.isArray(d.lines)?d.lines:[],canon=Array.isArray(d.canonical)?d.canonical:[];
+   var ETT={setup:TT('建模/列式错','setup'),algebra:TT('代数变形错','algebra'),arithmetic:TT('算术计算错','arithmetic'),concept:TT('概念理解错','concept'),reading:TT('看错题/抄错数','reading'),units:TT('单位错','units'),none:TT('没有可见错误','no visible error')};
+   var h='<div class="draft-ai-head"><b>'+TT('AI 草稿诊断','AI scratch-work review')+'</b><span>'+(d.confidence!=null?TT('置信度 ','Confidence ')+Math.round(Number(d.confidence)*100)+'%':'')+(d.verified?TT(' · 两轮复核',' · cross-checked'):TT(' · 单遍',' · single pass'))+'</span></div>';
+   if(canon.length){
+     h+='<div class="dai-sec dai-canon"><span>'+TT('正确解法（模型先独立做一遍）','Correct solution (solved independently first)')+'</span><ol class="dai-steps">'+canon.map(function(c){return '<li class="ok"><i>✓</i><span>'+esc(plainText(c))+'</span></li>';}).join('')+'</ol>'+(d.canonical_answer?'<p class="dai-answer">'+TT('答案：','Answer: ')+esc(plainText(d.canonical_answer))+'</p>':'')+'</div>';
+   }
    if(rec)h+='<div class="dai-sec"><span>'+TT('识别出的笔迹','What the AI read')+'</span><p>'+esc(rec)+'</p></div>';
-   if(steps.length)h+='<div class="dai-sec"><span>'+TT('步骤拆解','Step-by-step')+'</span><ol class="dai-steps">'+steps.map(function(st){var v=String(st.verdict||'');var mark=v==='first_error'?'✗':(v==='ok'?'✓':'?');return '<li class="'+esc(v)+'"><i>'+mark+'</i><span>'+esc(plainText(st.step))+'</span></li>';}).join('')+'</ol></div>';
-   if(d.first_error)h+='<div class="dai-error"><span>'+TT('第一处做错的地方','First wrong step')+'</span><p>'+esc(plainText(d.first_error))+'</p></div>';
-   if(d.why)h+='<div class="dai-sec"><span>'+TT('为什么会错','Why it went wrong')+'</span><p>'+esc(plainText(d.why))+'</p></div>';
-   if(fixes.length)h+='<div class="dai-sec dai-fix"><span>'+TT('改进方向','How to improve')+'</span><ul>'+fixes.map(function(f){return '<li>'+esc(plainText(f))+'</li>';}).join('')+'</ul></div>';
+   if(lines.length){
+     h+='<div class="dai-sec"><span>'+TT('逐行验算（不是看像不像，是每行重算）','Line-by-line audit (each line recomputed)')+'</span><ol class="dai-steps">'+lines.map(function(st,i){var v=String(st.verdict||'');var mark=v==='first_error'?'✗':(v==='ok'?'✓':'?');
+       return '<li class="'+esc(v)+'"><i>'+mark+'</i><span><b>'+(st.n||i+1)+'.</b> '+esc(plainText(st.written||st.read||''))+(st.check?'<em class="dai-check">'+esc(plainText(st.check))+'</em>':'')+'</span></li>';}).join('')+'</ol></div>';
+   }else if(steps.length){
+     h+='<div class="dai-sec"><span>'+TT('步骤拆解','Step-by-step')+'</span><ol class="dai-steps">'+steps.map(function(st){var v=String(st.verdict||'');var mark=v==='first_error'?'✗':(v==='ok'?'✓':'?');return '<li class="'+esc(v)+'"><i>'+mark+'</i><span>'+esc(plainText(st.step))+'</span></li>';}).join('')+'</ol></div>';
+   }
+   if(d.first_error)h+='<div class="dai-error"><span>'+TT('第一处做错的地方','First wrong step')+(d.error_type?' · '+esc(ETT[d.error_type]||d.error_type):'')+'</span><p>'+esc(plainText(d.first_error))+'</p></div>';
+   else if(d.error_type==='none'||d.verified)h+='<div class="dai-sec dai-ok"><span>'+TT('结论','Verdict')+'</span><p>'+TT('这份可见草稿没有发现算错的步骤。','No invalid step is visible in this scratch work.')+'</p></div>';
+   if(d.why)h+='<div class="dai-sec"><span>'+TT('为什么会错（具体到这一步）','Why it went wrong (at this exact step)')+'</span><p>'+esc(plainText(d.why))+'</p></div>';
+   if(fixes.length)h+='<div class="dai-sec dai-fix"><span>'+TT('改进方向（能立刻执行）','What to change (executable now)')+'</span><ul>'+fixes.map(function(f){return '<li>'+esc(plainText(f))+'</li>';}).join('')+'</ul></div>';
+   if(d.next_check)h+='<div class="dai-next"><span>'+TT('下次做题前默念一句','Say this before the next question')+'</span><p>'+esc(plainText(d.next_check))+'</p></div>';
+   if(d.limits)h+='<div class="dai-sec dai-limits"><span>'+TT('这次判断的边界','What this diagnosis could not verify')+'</span><p>'+esc(plainText(d.limits))+'</p></div>';
    h+='<small class="dai-model">'+TT('视觉模型：','Vision model: ')+esc(model||'')+TT(' · 草稿图从云端读取，只用于本次分析，题目原图不会上传。',' · the scratch image is read from the cloud only for this review; the question image is never uploaded.')+'</small>';
    return h;
  }
@@ -679,7 +698,8 @@ function importedGroupHtml(){
    ai.disabled=true;status.textContent=TT('正在读你的草稿……','Reading your scratch work…');out.hidden=true;
    var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(box.dataset.qid):null;
    var metaText=meta?(meta.n+' strokes / '+meta.pts+' points / bbox '+meta.bbox.join(',')):'';
-   window.TD_DRAFT_AI.analyze({image:data,stem:(T[box.dataset.qid]||{}).stem||(q&&q.q.stem)||'',correct:q?answerLabel(q,true):'',given:q?answerLabel(q,false):'',topic:q?topic(q.q):'',meta:metaText,lang:(window.TDI18n&&TDI18n.get&&TDI18n.get()==='en')?'en':'zh'}).then(function(r){
+   var lang=(window.TDI18n&&TDI18n.get&&TDI18n.get()==='en')?'en':'zh';
+   window.TD_DRAFT_AI.analyze({image:data,stem:(T[box.dataset.qid]||{}).stem||(q&&q.q.stem)||'',choices:q?choiceLines(q.q):'',correct:q?answerLabel(q,true):'',given:q?answerLabel(q,false):'',topic:q?topic(q.q):'',meta:metaText,lang:lang,onStage:function(msg){if(msg)status.textContent=msg;}}).then(function(r){
      status.textContent='';out.hidden=false;out.innerHTML=draftAiHtml(r.data,r.model);
      try{localStorage.setItem('tdsat_draft_ai_v1_'+box.dataset.qid,JSON.stringify({ts:(meta&&meta.ts)||Date.now(),model:r.model,data:r.data}));}catch(e){}
    }).catch(function(err){
