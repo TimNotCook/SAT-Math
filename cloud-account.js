@@ -831,6 +831,18 @@
       box.textContent = line + '。' + advice;
     });
   }
+  /* 账号进度（Supabase）失败，不等于答案没备份：
+     answer-cloud 的 WorkBuddy 全量包或文件夹自动备份最近成功过，就别说“还没上云”。 */
+  function backupHealthy() {
+    try {
+      var a = window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.status ? TD_ANSWER_CLOUD.status() : null;
+      if (a && a.ok && a.at && Date.now() - a.at < 15 * 60 * 1000) return true;
+    } catch (e) { }
+    try {
+      if (window.__tdFolderLastBackup && Date.now() - window.__tdFolderLastBackup < 15 * 60 * 1000) return true;
+    } catch (e) { }
+    return false;
+  }
   function cloudFailWarn() {
     try {
       if (typeof document === 'undefined' || !document.body) return;
@@ -841,8 +853,11 @@
       var d = document.createElement('div');
       d.id = 'tdCloudFail';
       d.setAttribute('role', 'alert');
-      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:#8a1f1f;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
-      d.innerHTML = '<div>云端保存失败：刚做的答案还没上云，本机已保留，后台正在自动重试。</div>' +
+      var healthy = backupHealthy();
+      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:' + (healthy ? '#92400e' : '#8a1f1f') + ';color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+      d.innerHTML = '<div>' + (healthy
+        ? '账号进度暂未同步；答案已备份到云端，不影响继续做题，后台仍会自动补传。'
+        : '云端保存失败：刚做的答案还没上云，本机已保留，后台正在自动重试。') + '</div>' +
         '<div style="margin-top:4px;font-size:12px;opacity:.82" id="tdCloudFailWhy"></div>' +
         '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">' +
         '<button id="tdCloudRetry" style="border:0;border-radius:8px;background:#fff;color:#8a1f1f;font:600 12px inherit;padding:7px 12px;cursor:pointer">立即重试</button>' +
