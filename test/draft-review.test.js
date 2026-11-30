@@ -33,3 +33,27 @@ test('视觉分析复用图片识别同一套云端会话与模型链', () => {
   assert.match(imp, /MODEL_CHAIN\.slice/);
   assert.match(imp, /window\.TD_DRAFT_AI\s*=/);
 });
+
+test('没存到草稿的旧错题不显示空盒子，可补传纸稿照片', () => {
+  const wp = read('wrong-page.js');
+  assert.match(wp, /draftBlock\(q,x\)\+/);
+  assert.match(wp, /function draftBlock\(q,x\)[\s\S]*?if\(!d\)\{[\s\S]*?draft-add-row/);
+  assert.match(wp, /data-draft-add/);
+  assert.match(wp, /id='draftPhotoFile'/);
+  assert.match(wp, /tdsat_draft_v1_'\+qid/);
+});
+
+test('AI 诊断结果按草稿缓存，新笔迹会作废旧结论', () => {
+  const wp = read('wrong-page.js'), sp = read('scratch-pad.js');
+  assert.match(wp, /tdsat_draft_ai_v1_/);
+  assert.match(wp, /readAiCache/);
+  assert.match(sp, /removeItem\('tdsat_draft_ai_v1_' \+ qid\)/);
+});
+
+test('未登录时给离线草稿观察，登录后展开自动分析', () => {
+  const wp = read('wrong-page.js'), imp = read('image-import.js');
+  assert.match(wp, /function offlineDraftTips\(meta\)/);
+  assert.match(wp, /meta\.source==='upload'/);
+  assert.match(wp, /TD_IMG_IMPORT\.isSignedIn/);
+  assert.match(imp, /isSignedIn: function \(\) \{ return ensureSession\(\); \}/);
+});

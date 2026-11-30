@@ -450,6 +450,8 @@
           localStorage.setItem(DRAFT_KEY + qid, data);
           writeDraftIndex(index);
         };
+        /* 草稿更新了，旧的 AI 诊断立刻作废；否则错题页会拿旧结论解释新笔迹 */
+        try { localStorage.removeItem('tdsat_draft_ai_v1_' + qid); } catch (e) { }
         try { write(); } catch (e) {
           /* 配额满：先扔一半最老的，再试一次；仍失败就放弃这张，别让写草稿把做题卡死 */
           index.slice(0, Math.ceil(index.length / 2)).forEach(function (x) { dropDraft(x.id); });

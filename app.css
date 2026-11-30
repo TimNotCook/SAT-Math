@@ -366,6 +366,11 @@ html[data-lang="en"] .cause-box .fix::before{content:'How to improve: '}
 .wrong-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;font-size:12px;color:var(--sub);flex-wrap:wrap}
 /* 错题回顾：当时草稿。缩略图默认只占一条，点开放大；AI 结果跟着卡走，不弹窗打断。 */
 .draft-review{margin-top:15px;padding:13px 15px;border:1px solid var(--line);background:var(--wash);border-radius:12px}
+/* 没存到草稿的旧错题：只露一条窄行，别让整页都是空盒子 */
+.draft-add-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px;padding:9px 12px;border:1px dashed var(--line);border-radius:10px;font-size:12px;color:var(--sub)}
+.link-btn{padding:2px 0;border:0;background:none;color:var(--blue-strong,#1d4ed8);font:600 12px/1.5 inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.dai-offline ul{margin:5px 0 0;padding-left:18px}.dai-offline li{font-size:13px;line-height:1.7;color:var(--ink);margin:2px 0}
+.dai-note{margin:7px 0 0!important;font-size:11.5px!important;color:var(--sub)!important}
 .draft-review-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
 .draft-review-head b{font-size:13px;color:var(--ink)}
 .draft-shot{display:block;width:100%;margin:10px 0 8px;padding:0;border:1px solid var(--line);border-radius:9px;background:#fff;overflow:hidden;cursor:zoom-in;line-height:0}

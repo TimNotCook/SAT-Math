@@ -399,25 +399,61 @@ function importedGroupHtml(){
  function draftBlock(q,x){
    var snap=(window.ScratchPad&&window.ScratchPad.draftFor)?window.ScratchPad.draftFor(q.id):'';
    var d=snap||legacyDraft(q);
-   if(!d)return '';
    var meta=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(q.id):null;
-   var stat=meta?TT('保存于本机 · '+meta.n+' 笔','Saved on this device · '+meta.n+' strokes'):TT('从旧版草稿重建 · 仅本机','Rebuilt from an earlier draft · this device only');
+   if(!d){
+     /* 没草稿不等于这条功能不存在：旧错题/没用草稿板的题，允许补一张当时的纸稿照片。
+        只放一条窄行，不让 20 张错题卡每张都顶一块大空盒子。 */
+     return '<div class="draft-add-row" data-qid="'+esc(q.id)+'"><span>'+TT('这道题当时没存草稿','No saved scratch for this question')+'</span>'+
+       '<button type="button" class="link-btn" data-draft-add="1">'+TT('补传草稿照片','Add a photo of your work')+'</button></div>';
+   }
+   var stat=meta&&meta.source==='upload'?TT('你补传的照片 · 仅本机','Photo you added · this device only'):
+     (meta?TT('保存于本机 · '+meta.n+' 笔','Saved on this device · '+meta.n+' strokes'):TT('从旧版草稿重建 · 仅本机','Rebuilt from an earlier draft · this device only'));
+   var cache=readAiCache(q.id,meta&&meta.ts);
+   var aiHtml=cache?draftAiHtml(cache.data,cache.model):'';
    return '<div class="draft-review" data-qid="'+esc(q.id)+'">'+
      '<div class="draft-review-head"><b>'+TT('你当时的草稿','Your scratch work at the time')+'</b><span>'+esc(stat)+'</span></div>'+
      '<button type="button" class="draft-shot" data-draft-open="1" aria-label="'+TT('放大查看草稿','View scratch work larger')+'"><img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'"></button>'+
      '<div class="draft-tools"><button type="button" class="btn sm" data-draft-open="1">'+TT('放大查看','View larger')+'</button>'+
-     '<button type="button" class="btn sm primary" data-draft-ai="1">'+TT('AI 分析这份草稿','Analyze this work with AI')+'</button>'+
+     '<button type="button" class="btn sm primary" data-draft-ai="1">'+TT(cache?'重新分析':'AI 分析这份草稿',cache?'Analyze again':'Analyze this work with AI')+'</button>'+
      '<span class="draft-status" role="status" aria-live="polite"></span></div>'+
-     '<div class="draft-ai" hidden></div></div>';
+     '<div class="draft-ai"'+(aiHtml?'':' hidden')+'>'+aiHtml+'</div></div>';
+ }
+ /* AI 结果留一份在本机：下次翻错题不必重新等模型，也不用重复上传草稿。
+   草稿换新（快照 ts 变了）就自动作废，避免拿旧诊断解释新笔迹。 */
+ function readAiCache(id,ts){
+   try{var c=JSON.parse(localStorage.getItem('tdsat_draft_ai_v1_'+id)||'null');
+     if(!c||!c.data||!c.model)return null;
+     if(ts&&Number(c.ts||0)<Number(ts))return null;
+     return c;
+   }catch(e){return null;}
+ }
+ function clearAiCache(id){try{localStorage.removeItem('tdsat_draft_ai_v1_'+id);}catch(e){}}
+ function offlineDraftTips(meta){
+   if(!meta)return '';
+   var tips=[];
+   if(meta.source==='upload'){
+     tips.push(TT('照片已存在本机。离线模式只做布局判断，不读字迹；登录后视觉模型会逐行还原你的推导、指出第一处错步。','The photo is saved on this device. Offline mode only checks layout, not handwriting; sign in for line-by-line step review.'));
+     tips.push(TT('拍照时尽量正对纸面、光线均匀，整张草稿都在画面里，识别会准很多。','Shoot straight on, evenly lit, with the whole page in frame for a much better read.'));
+     return '<div class="dai-sec dai-offline"><span>'+TT('离线草稿观察','Offline draft check')+'</span><ul>'+tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul><p class="dai-note">'+TT('这只是照片状态提示，不是内容识别。','This is a photo-status note, not content recognition.')+'</p></div>';
+   }
+   if(!meta.n)return '';
+   if(meta.n<=2)tips.push(TT('只有 '+meta.n+' 笔，基本是心算/跳步。建议至少写下：题目给的条件、你设的未知量、第一步方程。','Only '+meta.n+' stroke(s): this is mostly mental math. Write the given conditions, the variable you set, and the first equation.'));
+   else if(meta.n<6)tips.push(TT('笔迹很少（'+meta.n+' 笔），步骤可能没展开。每写一个等式，下一行只做一个变形。','Very little writing ('+meta.n+' strokes). Unfold the steps: one transformation per line.'));
+   else tips.push(TT('有 '+meta.n+' 笔，但离线看不到具体字迹。建议按「条件→方程→变形→代回」分行写，方便回看时定位。','There are '+meta.n+' strokes, but offline mode cannot read them. Structure each line as condition -> equation -> transform -> check.'));
+   var b=meta.bbox||[];var w=(b[2]||0)-(b[0]||0),h=(b[3]||0)-(b[1]||0);
+   if(w>0&&h>0&&w*h<0.12)tips.push(TT('草稿集中在一小块区域，推导空间不够；把题目条件和每一步分开写。','The work is squeezed into one small area; give each step its own space.'));
+   if(w>0&&w>0.7&&h>0&&h>0.55)tips.push(TT('字迹铺满整屏，找错步会很难；一行只做一件事，关键结果圈出来。','The page is filled edge to edge; one operation per line and circle the key result.'));
+   return '<div class="dai-sec dai-offline"><span>'+TT('离线草稿观察','Offline draft check')+'</span><ul>'+tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul>'+
+     '<p class="dai-note">'+TT('这只是笔迹分布判断，不是内容识别；登录云端账号后可由视觉模型读步骤、指第一处错步。','This only reads stroke layout, not content. Sign in to the cloud account for step-level vision review.')+'</p></div>';
  }
  function draftAiHtml(d,model){
-   var rec=d.recognized?String(d.recognized):'',steps=Array.isArray(d.steps)?d.steps:[],fixes=Array.isArray(d.fixes)?d.fixes:[];
+   var rec=d.recognized?plainText(d.recognized):'',steps=Array.isArray(d.steps)?d.steps:[],fixes=Array.isArray(d.fixes)?d.fixes:[];
    var h='<div class="draft-ai-head"><b>'+TT('AI 草稿诊断','AI scratch-work review')+'</b>'+(d.confidence!=null?'<span>'+TT('置信度 ','Confidence ')+Math.round(Number(d.confidence)*100)+'%</span>':'')+'</div>';
    if(rec)h+='<div class="dai-sec"><span>'+TT('识别出的笔迹','What the AI read')+'</span><p>'+esc(rec)+'</p></div>';
-   if(steps.length)h+='<div class="dai-sec"><span>'+TT('步骤拆解','Step-by-step')+'</span><ol class="dai-steps">'+steps.map(function(st){var v=String(st.verdict||'');var mark=v==='first_error'?'✗':(v==='ok'?'✓':'?');return '<li class="'+esc(v)+'"><i>'+mark+'</i><span>'+esc(st.step||'')+'</span></li>';}).join('')+'</ol></div>';
-   if(d.first_error)h+='<div class="dai-error"><span>'+TT('第一处做错的地方','First wrong step')+'</span><p>'+esc(d.first_error)+'</p></div>';
-   if(d.why)h+='<div class="dai-sec"><span>'+TT('为什么会错','Why it went wrong')+'</span><p>'+esc(d.why)+'</p></div>';
-   if(fixes.length)h+='<div class="dai-sec dai-fix"><span>'+TT('改进方向','How to improve')+'</span><ul>'+fixes.map(function(f){return '<li>'+esc(f)+'</li>';}).join('')+'</ul></div>';
+   if(steps.length)h+='<div class="dai-sec"><span>'+TT('步骤拆解','Step-by-step')+'</span><ol class="dai-steps">'+steps.map(function(st){var v=String(st.verdict||'');var mark=v==='first_error'?'✗':(v==='ok'?'✓':'?');return '<li class="'+esc(v)+'"><i>'+mark+'</i><span>'+esc(plainText(st.step))+'</span></li>';}).join('')+'</ol></div>';
+   if(d.first_error)h+='<div class="dai-error"><span>'+TT('第一处做错的地方','First wrong step')+'</span><p>'+esc(plainText(d.first_error))+'</p></div>';
+   if(d.why)h+='<div class="dai-sec"><span>'+TT('为什么会错','Why it went wrong')+'</span><p>'+esc(plainText(d.why))+'</p></div>';
+   if(fixes.length)h+='<div class="dai-sec dai-fix"><span>'+TT('改进方向','How to improve')+'</span><ul>'+fixes.map(function(f){return '<li>'+esc(plainText(f))+'</li>';}).join('')+'</ul></div>';
    h+='<small class="dai-model">'+TT('视觉模型：','Vision model: ')+esc(model||'')+TT(' · 草稿图只用于本次分析，题目原图不会上传。',' · the scratch image is used only for this review; the question image is never uploaded.')+'</small>';
    return h;
  }
@@ -462,11 +498,59 @@ function importedGroupHtml(){
  window.TD_IMPORT_WRONG={importData:importData,importText:function(t){return importData(JSON.parse(t));},
   read:readImport,feedback:feedback,
   refresh:function(){all=collect();render();}};
+ /* 补传纸稿：没赶上草稿板的旧错题，拍/传一张当时的草稿照片也能分析。
+     文件只在本机压成 JPEG，不上传相册原图。 */
+ var draftPhotoInput=null,draftPhotoQid='';
+ function ensurePhotoInput(){
+   if(draftPhotoInput)return draftPhotoInput;
+   draftPhotoInput=document.createElement('input');
+   draftPhotoInput.type='file';draftPhotoInput.accept='image/*';draftPhotoInput.id='draftPhotoFile';
+   draftPhotoInput.setAttribute('capture','environment');draftPhotoInput.hidden=true;
+   document.body.appendChild(draftPhotoInput);
+   draftPhotoInput.addEventListener('change',function(){
+     var f=draftPhotoInput.files&&draftPhotoInput.files[0];draftPhotoInput.value='';
+     if(!f||!draftPhotoQid)return;
+     var qid=draftPhotoQid,fr=new FileReader();
+     fr.onload=function(){
+       var im=new Image();
+       im.onload=function(){
+         try{
+           var sc=Math.min(1,1200/im.width,1600/im.height),w=Math.max(1,Math.round(im.width*sc)),h=Math.max(1,Math.round(im.height*sc));
+           var cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d');
+           cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);
+           var data=cv.toDataURL('image/jpeg',0.78),ts=Date.now();
+           localStorage.setItem('tdsat_draft_v1_'+qid,data);
+           var idx=[];try{idx=JSON.parse(localStorage.getItem('tdsat_draft_index_v1')||'[]');}catch(e){}
+           if(!Array.isArray(idx))idx=[];
+           idx=idx.filter(function(x){return x&&x.id!==qid;});idx.push({id:qid,ts:ts,n:0,pts:0,bbox:[0,0,100,100],source:'upload'});
+           while(idx.length>40){try{localStorage.removeItem('tdsat_draft_v1_'+idx[0].id);localStorage.removeItem('tdsat_draft_ai_v1_'+idx[0].id);}catch(e){}idx.shift();}
+           localStorage.setItem('tdsat_draft_index_v1',JSON.stringify(idx));
+           clearAiCache(qid);
+           var y=window.scrollY;all=collect();render();window.scrollTo(0,y);
+         }catch(e){alert(TT('照片保存失败：本机存储空间可能不足','Could not save the photo: local storage may be full'));}
+       };
+       im.onerror=function(){alert(TT('照片读取失败，换一张试试','Could not read the photo — try another'));};
+       im.src=String(fr.result||'');
+     };
+     fr.readAsDataURL(f);
+   });
+   return draftPhotoInput;
+ }
  document.addEventListener('click',function(e){
    var si=e.target.closest('[data-draft-signin]');
    if(si){if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.cloudSignIn)TD_IMG_IMPORT.cloudSignIn();else if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.open)TD_IMG_IMPORT.open();return;}
+   var add=e.target.closest('[data-draft-add]');
+   if(add){draftPhotoQid=add.closest('[data-qid]')&&add.closest('[data-qid]').dataset.qid||'';var inp=ensurePhotoInput();inp.value='';inp.click();return;}
    var open=e.target.closest('[data-draft-open]');
-   if(open){var box=open.closest('.draft-review');if(box){var on=box.classList.toggle('expanded');box.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded',on?'true':'false');});}return;}
+   if(open){var ob=open.closest('.draft-review'),on=false;
+     if(ob){on=ob.classList.toggle('expanded');ob.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded',on?'true':'false');});
+       /* 已登录且还没诊断过：展开即自动跑一次，不用再点按钮才动 */
+       var ab=ob.querySelector('[data-draft-ai]'),ao=ob.querySelector('.draft-ai');
+       if(on&&ab&&!ab.disabled&&(!ao||ao.hidden)&&!readAiCache(ob.dataset.qid)&&window.TD_IMG_IMPORT&&TD_IMG_IMPORT.isSignedIn){
+         TD_IMG_IMPORT.isSignedIn().then(function(yes){if(yes)ab.click();});
+       }
+     }
+     return;}
    var ai=e.target.closest('[data-draft-ai]');
    if(!ai)return;
    var box=ai.closest('.draft-review'),status=box&&box.querySelector('.draft-status'),out=box&&box.querySelector('.draft-ai');
@@ -480,10 +564,12 @@ function importedGroupHtml(){
    var metaText=meta?(meta.n+' strokes / '+meta.pts+' points / bbox '+meta.bbox.join(',')):'';
    window.TD_DRAFT_AI.analyze({image:data,stem:(T[box.dataset.qid]||{}).stem||(q&&q.q.stem)||'',correct:q?answerLabel(q,true):'',given:q?answerLabel(q,false):'',topic:q?topic(q.q):'',meta:metaText,lang:(window.TDI18n&&TDI18n.get&&TDI18n.get()==='en')?'en':'zh'}).then(function(r){
      status.textContent='';out.hidden=false;out.innerHTML=draftAiHtml(r.data,r.model);
+     try{localStorage.setItem('tdsat_draft_ai_v1_'+box.dataset.qid,JSON.stringify({ts:(meta&&meta.ts)||Date.now(),model:r.model,data:r.data}));}catch(e){}
    }).catch(function(err){
      var msg=(window.TD_DRAFT_AI.describeError?window.TD_DRAFT_AI.describeError(err):'')||err.message||TT('分析失败，请稍后重试','Analysis failed — try again');
-     status.textContent=msg;out.hidden=false;
-     out.innerHTML='<div class="dai-sec dai-offline"><span>'+TT('先看草稿本身','While you are here')+'</span><p>'+TT('AI 内容分析需要登录云端账号（和图片识别同一个账号）。草稿已经保存在本机，随时可以放大查看。','Content-level AI review needs the cloud account (same one used for image import). The draft stays saved on this device and can be viewed any time.')+'</p><button type="button" class="btn sm" data-draft-signin="1">'+TT('登录云端账号','Sign in to cloud account')+'</button></div>';
+     var code=err&&err.error&&err.error.code;
+     status.textContent=code==='cloud_login_required'?'':msg;out.hidden=false;
+     out.innerHTML=(code==='cloud_login_required'?'<div class="dai-sec dai-offline"><span>'+TT('AI 诊断还差一步','One step to AI review')+'</span><p>'+TT('站内视觉模型需要登录云端账号（和图片识别同一个账号）。草稿已经在本机，不会丢。','The built-in vision model needs the cloud account (same one used for image import). Your draft stays on this device.')+'</p><button type="button" class="btn sm" data-draft-signin="1">'+TT('登录云端账号','Sign in to cloud account')+'</button></div>':'')+offlineDraftTips(meta);
    }).then(function(){ai.disabled=false;});
  });
  document.addEventListener('click',function(e){var b=e.target.closest('[data-unit]');if(!b)return;
