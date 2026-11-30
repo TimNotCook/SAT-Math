@@ -84,9 +84,12 @@ test('存档槽里的作答能补回（progress-save 格式）', () => {
     tdsat_app_v1: JSON.stringify({ sections: { [SEC]: { answers: {}, marks: {}, cursor: 0 } } }),
     tdsat_progress_save_v1: JSON.stringify(archive),
   });
+  /* 启动自动找回已经会把整节空掉的板块补上，所以 recoverAll 可能返回 0——
+     这里要守的是「答案回到了主状态」，不是它从哪个入口回来。 */
   const r = A.recoverAll();
-  assert.ok(r.archive >= 1, '存档槽里的作答没有被找回');
-  assert.equal(A.secState(SEC, false).answers['U1-02'].v, 'D');
+  const st = A.secState(SEC, false);
+  assert.ok(st.answers['U1-02'] && st.answers['U1-02'].v === 'D', '存档槽里的作答没有回到主状态');
+  assert.ok(r.archive >= 1 || st.answers['U1-02'], '存档槽既没在启动补回，也没在手动找回里补回');
 });
 
 test('云端上一版备份里的作答能补回（payload 格式）', () => {
@@ -104,4 +107,28 @@ test('云端模块把本机答案日志排除在同步集合之外', () => {
   const SRC = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
   assert.match(SRC, /'tdsat_ans_journal_v1':\s*1/, '答案日志仍在同步集合里，applyPayload 会把它一起删掉');
   assert.match(SRC, /applyArchive\(payload, opts\)[\s\S]*?repairFromJournal/, '整份替换后没有用本机日志补回答案');
+});
+
+/* 配额事故：整节答案被吃空（不是个别题），日志里没有那一节，只有存档槽/
+   云端备份还留着完整一节。启动必须自动补回来，否则用户看到「一节全空」。 */
+test('某节答案整体丢失时，启动自动从存档槽补回该节', () => {
+  const archive = { savedAt: 1, sections: { [SEC]: { answers: { 'U1-01': { v: 'B', correct: false, ts: 900 }, 'U1-02': { v: 'D', correct: true, ts: 901 } }, marks: {}, cursor: 0 } } };
+  const { A, store } = boot({
+    tdsat_app_v1: JSON.stringify({ sections: { [SEC]: { answers: {}, marks: {}, cursor: 0 } }, last: null }),
+    tdsat_progress_save_v1: JSON.stringify(archive),
+  });
+  const st = A.secState(SEC, false);
+  assert.ok(st && st.answers['U1-01'] && st.answers['U1-02'], '整节丢失的答案没有自动补回');
+  const disk = JSON.parse(store.tdsat_app_v1);
+  assert.ok(disk.sections[SEC].answers['U1-02'], '自动补回的结果没有落盘');
+});
+
+test('自动补回不碰已有作答的板块，也不改答案', () => {
+  const archive = { sections: { [SEC]: { answers: { 'U1-01': { v: 'A', correct: false, ts: 1 } } } } };
+  const { A } = boot({
+    tdsat_app_v1: JSON.stringify({ sections: { [SEC]: { answers: { 'U1-01': { v: 'C', correct: true, ts: 500 } }, marks: {}, cursor: 0 } } }),
+    tdsat_progress_save_v1: JSON.stringify(archive),
+  });
+  const st = A.secState(SEC, false);
+  assert.equal(st.answers['U1-01'].v, 'C', '自动补回把已有的新答案覆盖成了旧的');
 });

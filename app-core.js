@@ -557,6 +557,58 @@
     var bootRepaired = repairFromJournal();
     if (bootRepaired) showRecovered(bootRepaired);
   } catch (e) { console.warn('启动找回答案失败', e); }
+  /* 启动体检前先把「整节被配额吃空」的板块救回来：写盘失败时主状态那一节会
+     变成空对象，日志里也只有增量。这里扫一遍本机所有带 sections 的快照，
+     只对当前一条答案都没有的板块做只补不减的合并——不覆盖任何已有作答。
+     「已经主动清空某一节」的用户可能被翻出旧答案，所以横幅写明来源是本机备份。 */
+  (function autoHealLostSections() {
+    var D = null, live = {}, snaps = [], i, k, raw, obj;
+    var healed = 0;
+    try { D = diskState(); } catch (e) { return; }
+    function countAns(sec) {
+      var a = sec && sec.answers, n = 0;
+      if (!a || typeof a !== 'object') return 0;
+      Object.keys(a).forEach(function (q) {
+        var e = a[q], v = (e && typeof e === 'object') ? e.v : e;
+        if (v != null && String(v).trim()) n++;
+      });
+      return n;
+    }
+    Object.keys(D.sections || {}).forEach(function (id) { live[id] = countAns(D.sections[id]); });
+    try {
+      for (i = 0; i < localStorage.length; i++) {
+        k = localStorage.key(i);
+        if (!k || k === KEY || k === JKEY) continue;
+        raw = localStorage.getItem(k);
+        if (!raw || raw.length < 20 || raw.charAt(0) !== '{') continue;
+        try { obj = JSON.parse(raw); } catch (e2) { continue; }
+        if (obj && obj.sections && typeof obj.sections === 'object' && !Array.isArray(obj.sections)) snaps.push(obj);
+      }
+    } catch (e3) { return; }
+    snaps.forEach(function (snap) {
+      Object.keys(snap.sections).forEach(function (id) {
+        var sid = resolveSec(id) || id;
+        if (!CATALOG[sid] || live[sid] > 0) return;
+        var inc = snap.sections[id] && snap.sections[id].answers;
+        if (!inc || typeof inc !== 'object' || Array.isArray(inc)) return;
+        var st = secIn(D, sid, true), got = 0;
+        Object.keys(inc).forEach(function (q) {
+          var e = inc[q], v = (e && typeof e === 'object') ? e.v : e;
+          if (typeof v === 'number' && isFinite(v)) v = String(v);
+          if (typeof v !== 'string' || !v.trim()) return;
+          if (st.answers[q] && String(st.answers[q].v == null ? '' : st.answers[q].v).trim()) return;
+          st.answers[q] = { v: v, correct: !!(e && typeof e === 'object' && e.correct), ts: (e && typeof e === 'object' && Number(e.ts)) || Date.now() };
+          got++;
+        });
+        if (got) { live[sid] = got; healed += got; }
+      });
+    });
+    if (healed) {
+      try { writeDisk(D); } catch (e4) { }
+      try { console.info('自动找回被配额吃掉的作答：' + healed + ' 条'); } catch (e5) { }
+      showRecovered(healed);
+    }
+  })();
   /* 启动体检：占用过高先瘦身，避免下一次答题正好撞在配额上。 */
   if (typeof setTimeout === 'function') setTimeout(function () {
     try {
