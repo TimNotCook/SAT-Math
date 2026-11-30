@@ -2363,7 +2363,10 @@
     if (lines.length) return true;
     /* “无法识别/too blurry”不是分析结果：要求换下一个模型，不能拿它交差 */
     if (/无法识别|看不清|模糊|too blurry|unable to read|cannot read/i.test(rec) && rec.length < 40) return false;
-    return rec.replace(/[\s\[\]（）()]/g, '').length >= 6;
+    var compact = rec.replace(/[\s\[\]（）()]/g, '');
+    /* 兜底只接受“真的读出了数学”：有等号/数字/运算符，且不是一句空泛评语。
+       否则宁可判这轮失败、换更强模型，也不拿“学生算错了”冒充读图结果。 */
+    return compact.length >= 8 && /[0-9=+\-x×÷/^√π]/.test(compact);
   }
 
   function analyzeDraft(opts) {
