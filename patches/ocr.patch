@@ -1,0 +1,112 @@
+diff --git a/cloud-account.js b/cloud-account.js
+index 5950216..a8da90a 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -1989,6 +1989,8 @@
+       '.td-acct-note+.td-nick-row{margin-top:14px}',
+       '.td-acct-note{font-size:12px;color:var(--sub,#51648a);line-height:1.6;margin:14px 0 0}',
+       '.td-acct-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}',
++      '.td-acct-mini{font-size:12px;line-height:1;color:#6b7280;background:none;border:0;padding:4px 2px;cursor:pointer}',
++      '.td-acct-mini:hover{color:#111}',
+       '.td-acct-who{font-size:13px;font-weight:600;margin-bottom:4px;word-break:break-all}',
+       /* 个人档案头部 + 昵称编辑 */
+       '.td-prof{display:flex;align-items:center;gap:12px;padding:2px 0 14px;',
+@@ -2620,8 +2622,8 @@
+     try { cs = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.status) ? TD_ANSWER_CLOUD.status() : null; } catch (e) { cs = null; }
+     var en = langEn();
+     var cDesc = en
+-      ? 'Answers are packed to the cloud after every question — options only, no scratch images, tens of KB. One snapshot per day is kept for 12 days; restore on any device or after clearing browser data.'
+-      : '每次答题后自动把答案打包存到云端（只存选项，不含草稿图，几十 KB）；每天另留一份快照，保留最近 12 天。换设备或清掉浏览器数据也能从这里找回。';
++      ? 'Syncs automatically after every answer — restore on any device.'
++      : '每答一题自动上云，换设备也能找回。';
+     if (cs && cs.at) {
+       var ct = new Date(cs.at);
+       var pad2 = function (n) { return n < 10 ? '0' + n : '' + n; };
+@@ -2632,8 +2634,7 @@
+         : (cs.err === 'needLogin'
+           ? (en ? 'synced via the device cloud account' : '已通过本机云端账号同步')
+           : (en ? 'failed: ' + (cs.err || 'unknown') : '失败：' + (cs.err || '未知原因')));
+-      cDesc = (en ? 'Last backup: ' : '上次备份：') + when + ' · ' + okTxt
+-        + (en ? ' · one snapshot per day, kept 12 days.' : ' · 每天一份，保留 12 天。');
++      cDesc = (en ? 'Last backup: ' : '上次备份：') + when + ' · ' + okTxt;
+     }
+     /* 匿名账号的真实状态比 WorkBuddy 那个「需要登录」更能说明问题：
+        开通了就告诉用户会自动同步，没开通就把原因摆出来——别让人以为已经存好了。 */
+@@ -2641,8 +2642,8 @@
+     try { an2 = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonState) ? TD_ANSWER_CLOUD.anonState() : null; } catch (e) { an2 = null; }
+     if (!(cs && cs.at)) {
+       if (an2 && an2.ok) {
+-        cDesc = en ? 'Cloud account is active — answers sync automatically after every question.'
+-          : '云端账号已开通，每答一题都会自动同步。';
++        cDesc = en ? 'Cloud account active — syncing automatically.'
++          : '云端账号已开通，正在自动同步。';
+       } else if (an2 && an2.err) {
+         cDesc = (en ? 'Cloud account not ready: ' : '云端账号还没开通：') + an2.err + (en ? ' (retrying automatically)' : '（会自动重试）');
+       }
+@@ -2653,12 +2654,16 @@
+     try { remN = Number(localStorage.getItem(REMOTE_COUNT_KEY)); } catch (eR) { remN = -1; }
+     if (remN >= 0 && mineN > 0) {
+       cDesc = (cDesc || '') + (remN >= mineN
+-        ? (en ? ' — device ' + mineN + ' / cloud ' + remN + ' · in sync'
+-          : ' — 本机 ' + mineN + ' 条 / 云端 ' + remN + ' 条，一致')
+-        : (en ? ' — device ' + mineN + ' / cloud ' + remN + ' · ' + (mineN - remN) + ' still to upload'
+-          : ' — 本机 ' + mineN + ' 条 / 云端 ' + remN + ' 条，还差 ' + (mineN - remN) + ' 条正在补传'));
++        ? (en ? ' · device ' + mineN + ' / cloud ' + remN + ' · in sync'
++          : ' · 本机 ' + mineN + ' / 云端 ' + remN + ' · 一致')
++        : (en ? ' · device ' + mineN + ' / cloud ' + remN + ' · ' + (mineN - remN) + ' uploading'
++          : ' · 本机 ' + mineN + ' / 云端 ' + remN + ' · 待上传 ' + (mineN - remN) + ' 条'));
+     }
+     var rC = row('云端备份', cDesc);
++    /* 这一行按钮多，横排会互相挤：改成「说明在上、按钮在下」，按钮组占满整行。 */
++    try { rC.style.flexDirection = 'column'; rC.style.alignItems = 'stretch'; } catch (eRow) { }
++    var actsC = el('div', 'td-acct-actions');
++    try { actsC.style.justifyContent = 'flex-start'; } catch (eActs) { }
+     var cB = el('button', 'td-acct-btn2', '立即备份');
+     cB.type = 'button';
+     cB.onclick = function () {
+@@ -2722,8 +2727,11 @@
+         else cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试';
+       }, function () { cR.disabled = false; cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试'; });
+     };
+-    if (an2 && !an2.ok) {
++    var retryBtn = null;
++    /* 只有真的失败过（有原因）才给重试；刚打开页面还没建号的那几秒不算失败。 */
++    if (an2 && !an2.ok && an2.err) {
+       var rt = el('button', 'td-acct-link', en ? 'Retry' : '重试');
++      retryBtn = rt;
+       rt.type = 'button';
+       rt.onclick = function () {
+         if (rt.disabled) return;
+@@ -2734,10 +2742,9 @@
+             else { rt.disabled = false; rt.textContent = (en ? 'Still failing: ' : '仍失败：') + ((r && r.err) || '?'); }
+           }, function () { rt.disabled = false; rt.textContent = en ? 'Still failing' : '仍失败'; });
+       };
+-      rC.appendChild(rt);
+     }
+     /* 自己手里也留一份：导出成文件，换电脑、换浏览器、甚至云端全挂了都能导回来。 */
+-    var cE = el('button', 'td-acct-link', en ? 'Export file' : '导出备份文件');
++    var cE = el('button', 'td-acct-mini', en ? 'Export file' : '导出文件');
+     cE.type = 'button';
+     cE.onclick = function () {
+       if (cE.disabled) return;
+@@ -2756,7 +2763,7 @@
+         cE.textContent = (en ? 'Exported ' : '已导出 ') + Object.keys(pack.keys).length + (en ? ' items' : ' 项');
+       } catch (e) { cE.textContent = en ? 'Export failed' : '导出失败'; }
+     };
+-    var cI = el('button', 'td-acct-link', en ? 'Restore file' : '从文件恢复');
++    var cI = el('button', 'td-acct-mini', en ? 'Restore file' : '从文件恢复');
+     cI.type = 'button';
+     var cFile = document.createElement('input');
+     cFile.type = 'file';
+@@ -2785,7 +2792,10 @@
+       rd.readAsText(f);
+     };
+     cI.onclick = function () { cFile.click(); };
+-    rC.appendChild(cB); rC.appendChild(cR); rC.appendChild(cE); rC.appendChild(cI); rC.appendChild(cFile); b.appendChild(rC);
++    actsC.appendChild(cB); actsC.appendChild(cR); actsC.appendChild(cE); actsC.appendChild(cI); actsC.appendChild(cFile);
++    /* 重试只在真失败时出现，放行尾，不抢主按钮的位置。 */
++    if (retryBtn) actsC.appendChild(retryBtn);
++    rC.appendChild(actsC); b.appendChild(rC);
+ 
+     /* 匿名账号是自动开的，钥匙只存在本机：清一次浏览器数据就等于把云档锁在门外。
+        把钥匙摆到面板上，能截图、能一键复制——这是「换设备也找得回」的唯一凭据。 */
