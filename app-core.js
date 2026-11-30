@@ -381,6 +381,7 @@
     }
     if (ok) {
       shadowWrite(st);
+      try { if (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.noteSave) TD_ANSWER_CLOUD.noteSave(); } catch (eAcs) { }
       if (window.TDSync) try { window.TDSync.notify(KEY); } catch (e) { console.warn('同步通知未生效', e); }
       syncFromDisk(st);
     } else {
@@ -567,6 +568,8 @@
         if (cur && String(cur.v == null ? '' : cur.v).trim()) return;
         var t = inc && typeof inc === 'object' ? Number(inc.ts) : 0;
         st.answers[q] = { v: v, correct: !!(inc && typeof inc === 'object' && inc.correct), ts: t || Date.now() };
+        var isrc = inc && typeof inc === 'object' ? (inc.src || inc.importSrc) : null;
+        if (isrc) st.answers[q].importSrc = String(isrc);
         n++;
       });
     });
@@ -601,6 +604,12 @@
     return n;
   }
   /* 存档槽 / 云端上一版备份里的作答条数（两种格式都能读）。 */
+  /* 云端备份用的精简答案包：{v,t,sec:{sid:{qid:{v,c,t,src}}}}。
+     不带草稿、不带错题日志，一份完整作答通常几十 KB。 */
+  function answerPack() {
+    var j = journalOf(S);
+    return { v: 1, t: Date.now(), sec: j };
+  }
   function backupSummary(key) {
     var raw; try { raw = localStorage.getItem(key); } catch (e) { return 0; }
     if (!raw) return 0;
@@ -1069,7 +1078,7 @@
     secStateDisk: secStateDisk,
     /* 答案找回接口：云端整份替换、跨标签页覆盖、配额写盘失败之后都由这里兜底。 */
     repairFromJournal: repairFromJournal, recoverFromArchive: recoverFromArchive, recoverAll: recoverAll,
-    countAnswers: countAnswers, backupSummary: backupSummary, shadowWrite: shadowWrite,
+    countAnswers: countAnswers, backupSummary: backupSummary, shadowWrite: shadowWrite, answerPack: answerPack,
     clearJournal: function () { try { localStorage.removeItem(JKEY); } catch (e) { } },
     hasPending: function () { try { return JSON.stringify(S) !== BASE; } catch (e) { return false; } }
   };
