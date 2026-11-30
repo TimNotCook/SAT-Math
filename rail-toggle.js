@@ -23,7 +23,7 @@
     var wide = window.innerWidth >= 1000;
     var collapsed = on && wide && readCollapsed();
     document.body.classList.toggle('rail-collapsed', !!collapsed);
-    btn.hidden = !on;
+    if (btn.hidden !== !on) btn.hidden = !on;
     btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     btn.setAttribute('aria-label', collapsed ? '展开侧栏' : '收起侧栏');
     btn.title = collapsed ? '展开侧栏' : '收起侧栏';
@@ -48,7 +48,7 @@
       btn = document.getElementById('btnRailToggle');
     }
     if (!mo) {
-      mo = new MutationObserver(function () { sync(); });
+      mo = new MutationObserver(function () { sync(); mo.takeRecords(); });
       mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
       window.addEventListener('resize', sync);
     }
