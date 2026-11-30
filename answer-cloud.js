@@ -233,6 +233,9 @@
       timer = null;
       if (dirty) backupNow('auto');
     }, DEBOUNCE);
+    /* 答完第一题就排一次建号，比等页面空闲 12 秒更早——
+       但只排一次，后续每次保存都调用也不会刷请求。 */
+    try { if (!anonState().ok) kickAnon(); } catch (e) { }
   }
 
   /* 从云端 latest 恢复：只补空缺，已有答案一个不动 */
@@ -305,7 +308,13 @@
      推到新账号，答案不会因为匿名账号变孤儿。 */
   var ANON_KEY = 'tdsat_anon_acct_v1';
   var ANON_STATE = 'tdsat_anon_state_v1';
-  var ANON_DELAY = 40000;
+  var ANON_DELAY = 12000;
+  /* 建号只在“有作答”时发生；失败由 anonBoot 内部按 ANON_RETRY 退避。 */
+  var anonKick = null;
+  function kickAnon() {
+    if (anonKick) return;
+    try { anonKick = setTimeout(function () { anonKick = null; anonBoot(); }, 5000); } catch (e) { anonKick = null; }
+  }
   /* 失败只退避半小时：24 小时太长——一次网络抖动就整天没有云端账号，
      而每次打开页面本来也只试一次，不会刷请求。 */
   var ANON_RETRY = 30 * 60 * 1000;
