@@ -252,12 +252,37 @@
     return { at: Number(s.at) || 0, ok: !!s.ok, bytes: Number(s.bytes) || 0, err: String(s.err || '') };
   }
 
+  /* 除了答题之后的定时备份，再挂三个「容易漏」的时机：
+     网络刚恢复、页面要关、切到后台。这三个时刻往往是「刚做完一批题」的边界，
+     不补一次，用户关掉页面就只剩本机那份。 */
+  function hookTriggers() {
+    try {
+      if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('online', function () { backupNow('online'); });
+        window.addEventListener('pagehide', function () { backupNow('pagehide'); });
+      }
+      if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'hidden') backupNow('hidden');
+        });
+      }
+      /* 打开页面 20 秒后自查：上次备份超过 30 分钟就补一次，
+         防止「页面一直开着、只是没再答题」导致备份停在几天前。 */
+      setTimeout(function () {
+        var s = readState();
+        if (!s.at || Date.now() - Number(s.at) > 30 * 60 * 1000) backupNow('boot');
+      }, 20000);
+    } catch (e) { }
+  }
+
   window.TD_ANSWER_CLOUD = {
     noteSave: noteSave,
     backupNow: backupNow,
     restore: restore,
     status: status,
     PREFIX: PREFIX,
-    KEEP_DAYS: KEEP_DAYS
+    KEEP_DAYS: KEEP_DAYS,
+    hookTriggers: hookTriggers
   };
+  hookTriggers();
 })();
