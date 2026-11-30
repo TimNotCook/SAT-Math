@@ -21,10 +21,18 @@ test('渲染走双缓冲：离屏 base + drawImage，不再每帧全量重绘', 
   assert.ok(SRC.includes('ctx.drawImage(base, 0, 0)'), 'render 未从离屏 base 拷贝');
 });
 
-test('笔迹跟手：低通按速度自适应，快笔不再被 0.5 系数拖慢', () => {
-  assert.ok(SRC.includes('var k = dPx > 7 ? 1'), '缺少自适应滤波系数');
-  assert.ok(!SRC.includes('(x - lastSmoothed.x) * 0.5'), '固定 0.5 滤波应已移除');
-  assert.ok(SRC.includes('dx * dx + dy * dy < 0.36'), '采样丢点阈值应放宽到 0.6px');
+test('笔迹跟手：位移即墨（只在亚像素抖动处平滑），末端带预测补偿', () => {
+  assert.ok(SRC.includes('var k = dPx < 1.2 ? 0.9 : 1'), '缺少 1:1 跟手分支');
+  assert.ok(!SRC.includes('(x - lastSmoothed.x) * 0.5'), '固定 0.5 低通应已移除');
+  assert.ok(SRC.includes('dx * dx + dy * dy < 0.12'), '采样丢点阈值应缩到 0.35px');
+  assert.ok(SRC.includes('ddx * 0.6'), '缺少末端预测点');
+});
+
+test('长笔画分段渲染：每帧只重算末尾一小段，成本与笔长无关', () => {
+  assert.ok(/TAIL_MAX = 34/.test(SRC), '缺少分段阈值');
+  assert.ok(SRC.includes('function outlineRange'), '缺少按段绘制');
+  assert.ok(SRC.includes('function anchorLiveTail'), '缺少段固化');
+  assert.ok(SRC.includes('ctx.drawImage(live, 0, 0)'), '缺少 live 层合成');
 });
 
 test('高采样与原始指针事件', () => {

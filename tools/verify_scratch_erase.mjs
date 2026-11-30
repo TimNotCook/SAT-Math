@@ -123,6 +123,29 @@ await withPage(9600, async ({ send, ev }) => {
   const afterRight = await ev(alphaAt(680, 300));
   if (after && after[3] === 0 && afterRight && afterRight[3] > 0) ok('刷新后擦除效果与墨迹都恢复');
   else bad('刷新后状态不对: mid=' + JSON.stringify(after) + ' right=' + JSON.stringify(afterRight));
+
+  /* 长笔画：分段渲染不能出现断线。画一条 140 点的正弦，沿线等距取样必须连续有墨 */
+  await ev(`(function(){var b=document.querySelector('.mist-toolbar [data-clear]');b&&b.click()})()`);
+  await sleep(250);
+  const t0 = Date.now();
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 200, y: 420, button: 'left', buttons: 1, clickCount: 1 });
+  for (let i = 0; i <= 140; i++) {
+    const x = 200 + i * 4.2;
+    const y = 420 + Math.sin(i / 12) * 62;
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 });
+  }
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 200 + 140 * 4.2, y: 420, button: 'left', buttons: 0, clickCount: 1 });
+  const strokeMs = Date.now() - t0;
+  await sleep(350);
+  let hits = 0;
+  for (let i = 0; i <= 140; i += 10) {
+    const x = 200 + i * 4.2;
+    const y = 420 + Math.sin(i / 12) * 62;
+    const px = await ev(alphaAt(x, y));
+    if (px && px[3] > 0) hits++;
+  }
+  if (hits >= 14) ok('长笔画 141 点连续无断线（采样 ' + hits + '/15 有墨，事件派发 ' + strokeMs + 'ms）');
+  else bad('长笔画出现断线：只有 ' + hits + '/15 采样点有墨');
 });
 
 if (localServer) { try { localServer.stop(); } catch (e) {} }

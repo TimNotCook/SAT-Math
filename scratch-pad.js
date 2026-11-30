@@ -96,6 +96,10 @@
 
   function create() {
     var layer, canvas, ctx, toolbar, hint, base, bctx;
+    var live, lctx;              // 当前笔画的「已定稿段」离屏层（分段渲染用）
+    var tailAnchor = 0;          // 已固化进 live 的点索引
+    var TAIL_MAX = 34, TAIL_OVERLAP = 6;   // 每帧最多重算 34 点；每段重叠 6 点防接缝
+    var lastRenderMs = 0, renderCount = 0; // 渲染耗时取样，供 debug() 与性能验收用
     var open = false, hand = false, active = null;
     var tool = 'pen';
     var ink = { pen: PENS[0], marker: MARKERS[0] };
@@ -152,6 +156,10 @@
        笔迹一多就掉帧——这是「不丝滑」的第一个原因。 */
     base = document.createElement('canvas');
     bctx = base.getContext('2d');
+    /* 长笔画不能每帧从头重算轮廓：把「已经画完的段」固化进 live，
+       每帧只重算最后 30 来个点，成本与笔长无关。 */
+    live = document.createElement('canvas');
+    lctx = live.getContext('2d');
     toolbar = layer.querySelector('.mist-toolbar');
     hint = layer.querySelector('.mist-hint');
 
@@ -176,25 +184,28 @@
     function beginStroke(x, y, p) {
       active = { tool: tool, color: tool === 'marker' ? ink.marker : ink.pen,
                  sizeIdx: widthIdx[idxOf(tool)], pts: [[x, y, p]] };
-      lastSmoothed = { x: x, y: y };
+      lastSmoothed = { x: x, y: y, p: p };
+      clearLive();
     }
     function extendStroke(x, y, p) {
       if (!active) return;
-      /* 跟手优先：原来固定 0.5 的一阶低通，笔尖每帧只走到实际位移的一半，
-         快速书写时肉眼可见「笔在后面追」。改成自适应——正常速度轻微平滑，
-         快速移动直接跟手（GoodNotes 这类的手感就是快笔不打折）。 */
+      /* 任何滤波都是延迟：低通系数 0.5 时笔尖永远只走到一半，0.7/0.82 也仍然
+         落后。真正的跟手是「触点在哪、墨就画到哪」，手抖交给曲线平滑去消化。
+         这里只在位移小于 1.2px 时留一点平滑，其余全部 1:1 跟随。
+         压力单独做慢平滑，否则细笔会在粗细之间跳。 */
       var px0 = lastSmoothed ? lastSmoothed.x * window.innerWidth : x * window.innerWidth;
       var py0 = lastSmoothed ? lastSmoothed.y * window.innerHeight : y * window.innerHeight;
       var dPx = Math.sqrt((x * window.innerWidth - px0) * (x * window.innerWidth - px0) +
                           (y * window.innerHeight - py0) * (y * window.innerHeight - py0));
-      var k = dPx > 7 ? 1 : (dPx > 2.5 ? 0.82 : 0.7);
+      var k = dPx < 1.2 ? 0.9 : 1;
       var fx = lastSmoothed ? lastSmoothed.x + (x - lastSmoothed.x) * k : x;
       var fy = lastSmoothed ? lastSmoothed.y + (y - lastSmoothed.y) * k : y;
-      lastSmoothed = { x: fx, y: fy };   // 必须先更新，否则慢速笔画会被"饿死"
+      var ps = (lastSmoothed && lastSmoothed.p) ? lastSmoothed.p * 0.72 + p * 0.28 : p;
+      lastSmoothed = { x: fx, y: fy, p: ps };   // 必须先更新，否则慢速笔画会被"饿死"
       var last = active.pts[active.pts.length - 1];
       var dx = (fx - last[0]) * window.innerWidth, dy = (fy - last[1]) * window.innerHeight;
-      if (dx * dx + dy * dy < 0.36) return;   // <0.6px 的抖动点丢掉（原 1.3px 会丢真笔迹）
-      active.pts.push([fx, fy, p]);
+      if (dx * dx + dy * dy < 0.12) return;   // <0.35px 才丢，慢写一笔一画都留得住
+      active.pts.push([fx, fy, ps]);
       scheduleRender();
     }
     function finishStroke() {
@@ -205,6 +216,7 @@
         active = null;
         lastSmoothed = null;
       }
+      clearLive();
       syncUI();
       rebuild();
       persist();
@@ -526,14 +538,22 @@
       if (st.tool === 'marker') return w;
       return w * (pt && pt[2] ? pt[2] : 1);
     }
-    function strokeOutline(c, st) {
+    function strokeOutline(c, st) { outlineRange(c, st, 0, st.pts.length - 1, null); }
+    /* 只画 pts[from..to] 这一段（可额外追加一个预测点），用于长笔画的分段渲染：
+       每帧只重算末尾 30 来个点，前面的段固化在 live 层里。 */
+    function outlineRange(c, st, from, to, extra) {
       var pts = st.pts;
+      from = Math.max(0, from | 0); to = Math.min(pts.length - 1, to | 0);
+      if (to < from) return;
       var sx = canvas.width / canvasRect.width, sy = canvas.height / canvasRect.height;
       if (!sx || !sy) return;
+      var seq = [];
+      for (var q = from; q <= to; q++) seq.push(pts[q]);
+      if (extra) seq.push(extra);
       var left = [], right = [];
-      for (var i = 0; i < pts.length; i++) {
-        var p = pts[i], hw = widthCss(st, p) * sx / 2;
-        var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      for (var i = 0; i < seq.length; i++) {
+        var p = seq[i], hw = widthCss(st, p) * sx / 2;
+        var a = seq[Math.max(0, i - 1)], b = seq[Math.min(seq.length - 1, i + 1)];
         var dx = (b[0] - a[0]) * canvas.width, dy = (b[1] - a[1]) * canvas.height;
         var len = Math.sqrt(dx * dx + dy * dy) || 1;
         var nx = -dy / len * hw, ny = dx / len * hw;
@@ -548,12 +568,12 @@
       c.fillStyle = st.color;
       c.globalAlpha = st.tool === 'marker' ? 0.28 : 1;
       c.fill();
-      // 端头圆点，保证轻点也出墨、端点圆润
+      // 端头圆点，保证轻点也出墨、端点圆润（分段接缝也靠它糊住）
       c.beginPath();
-      var r = widthCss(st, pts[0]) * sx / 2;
-      c.arc(pts[0][0] * canvas.width, pts[0][1] * canvas.height, Math.max(r, 0.6), 0, Math.PI * 2);
+      var r = widthCss(st, seq[0]) * sx / 2;
+      c.arc(seq[0][0] * canvas.width, seq[0][1] * canvas.height, Math.max(r, 0.6), 0, Math.PI * 2);
       c.fill();
-      var pe = pts[pts.length - 1];
+      var pe = seq[seq.length - 1];
       c.beginPath();
       c.arc(pe[0] * canvas.width, pe[1] * canvas.height, Math.max(widthCss(st, pe) * sx / 2, 0.6), 0, Math.PI * 2);
       c.fill();
@@ -626,6 +646,7 @@
     }
     function render() {
       if (!ctx) return;
+      var t0 = performance.now();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (base.width === canvas.width && base.height === canvas.height) {
@@ -635,7 +656,45 @@
         var list = strokes();
         for (var i = 0; i < list.length; i++) paintOn(ctx, list[i]);
       }
-      if (active) paintOn(ctx, active);
+      if (active) {
+        /* 钢笔分段渲染；荧光笔/橡皮较短，整笔重绘即可（半透明叠加也要求整笔） */
+        if (active.tool === 'pen') { anchorLiveTail(active); paintLiveTail(active); }
+        else paintOn(ctx, active);
+      }
+      lastRenderMs = performance.now() - t0;
+      renderCount++;
+    }
+    function clearLive() {
+      if (!lctx) return;
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.clearRect(0, 0, live.width, live.height);
+      tailAnchor = 0;
+    }
+    function anchorLiveTail(st) {
+      var n = st.pts.length;
+      if (n - tailAnchor <= TAIL_MAX) return;
+      var mid = n - TAIL_OVERLAP;
+      if (mid <= tailAnchor) return;
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.clearRect(0, 0, live.width, live.height);
+      outlineRange(lctx, st, 0, mid, null);
+      tailAnchor = mid;
+    }
+    function paintLiveTail(st) {
+      if (live.width === canvas.width && live.height === canvas.height) ctx.drawImage(live, 0, 0);
+      var n = st.pts.length, extra = null;
+      if (n >= 3) {
+        /* 末端预测：按最近两点速度往前补一小段，抵消「事件→屏幕」那一帧的延迟。
+           只补 0.6 个点距，误差下一帧就被真实点盖回。 */
+        var a = st.pts[n - 2], b = st.pts[n - 1];
+        var ddx = b[0] - a[0], ddy = b[1] - a[1];
+        var dist = Math.sqrt(ddx * ddx + ddy * ddy);
+        if (dist > 0.0008 && dist < 0.03) {
+          var px = b[0] + ddx * 0.6, py = b[1] + ddy * 0.6;
+          if (px > 0 && px < 1 && py > 0 && py < 1) extra = [px, py, b[2]];
+        }
+      }
+      outlineRange(ctx, st, Math.max(0, tailAnchor - 1), n - 1, extra);
     }
     function rebuildBase() {
       if (!bctx) return;
@@ -655,6 +714,9 @@
       base.width = canvas.width;
       base.height = canvas.height;
       if (bctx) bctx.setTransform(1, 0, 0, 1, 0, 0);
+      live.width = canvas.width;
+      live.height = canvas.height;
+      clearLive();
       var r = canvas.getBoundingClientRect();
       canvasRect = { left: r.left, top: r.top, width: r.width || window.innerWidth, height: r.height || window.innerHeight };
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -748,6 +810,7 @@
       capture: function () { snapshotNow(true); },
       debug: function () {
         return { key: key, keys: Object.keys(store), n: strokes().length, open: open,
+                 renderMs: lastRenderMs, renders: renderCount,
                  lastStroke: strokes().length ? strokes()[strokes().length - 1] : null };
       },
       onChange: null
