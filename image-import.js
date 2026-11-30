@@ -2227,30 +2227,21 @@
     'mimo-v2.6-pro', 'glm-5.3-flash', 'hy4flash-free', 'auto'
   ];
 
-  function draftSystemPrompt(lang, audit, typed) {
-    var out = typed
-      ? 'You are a forensic SAT Math error analyst. You are reviewing the student\'s own typed scratch steps, not grading a neat final answer. ' +
-        'The student typed each line as plain text; there is no image and no OCR. Treat the supplied lines as exact, including every sign, exponent and root. '
-      : 'You are a forensic SAT Math error analyst. You are reviewing the student\'s own handwritten work, not grading a neat final answer. ' +
-        'The image is a snapshot or phone photo taken while solving exactly one question; lines may be crowded, rotated, cropped or low-contrast. ';
-    out += 'Work in this exact order:\n' +
+  function draftSystemPrompt(lang, audit) {
+    var out = 'You are a forensic SAT Math error analyst. You are reviewing the student\'s own handwritten work, not grading a neat final answer. ' +
+      'The image is a snapshot or phone photo taken while solving exactly one question; lines may be crowded, rotated, cropped or low-contrast. ' +
+      'Work in this exact order:\n' +
       '1) Solve the question yourself from the stem (and choices, if given). Write the canonical method as short numbered steps and derive the answer. ' +
       'If your derived answer conflicts with the supplied correct answer, trust the supplied answer, but flag the conflict in limits.\n' +
-      (typed
-        ? '2) Read the typed scratch lines exactly as supplied, top to bottom, preserving symbols and order. Do not invent or silently repair content.\n'
-        : '2) Transcribe the scratch work visually, top to bottom, one written expression or equation group per line. Keep the student\'s symbols, signs, fractions and crossings exactly as written. Use [看不清] for illegible fragments; never silently repair handwriting.\n') +
-      '3) Audit every line by recomputing it: arithmetic, algebraic equivalence, sign, distribution, exponent/root, units, domain/constraints. A line is "ok" only if it is mathematically valid on its own or follows validly from the previous line. ' +
-      (typed ? 'Never call a line wrong merely because it differs from your method.\n' : 'Use "unclear" when the image does not support a judgment. Never call a line wrong merely because it differs from your method.\n') +
+      '2) Transcribe the scratch work visually, top to bottom, one written expression or equation group per line. Keep the student\'s symbols, signs, fractions and crossings exactly as written. Use [看不清] for illegible fragments; never silently repair handwriting.\n' +
+      '3) Audit every line by recomputing it: arithmetic, algebraic equivalence, sign, distribution, exponent/root, units, domain/constraints. A line is "ok" only if it is mathematically valid on its own or follows validly from the previous line. Use "unclear" when the image does not support a judgment. Never call a line wrong merely because it differs from your method.\n' +
       '4) first_error = the earliest line that is mathematically invalid, or whose setup cannot lead to the correct answer. If all visible work is valid but incomplete, first_error = "缺失：<the first required step that is missing>". If the work is fully correct, first_error = "". Do not invent an error to satisfy the format.\n' +
       '5) why must name the specific misconception and cite the exact written expression as evidence (for example "把 $x^2=16$ 只取了正根 $x=4$，漏掉 $x=-4$"), not "粗心/基础不牢".\n' +
       '6) fixes must contain exactly three concrete actions: (a) the corrected line for THIS problem, (b) one durable rule to prevent the same error, (c) a 15-second self-check the student can run before submitting.\n' +
-      'Be strict but fair. ' +
-      (typed
-        ? 'The typed lines are exact; if a symbol is genuinely ambiguous, say so in limits instead of guessing. '
-        : 'If the photo is too poor to decide, lower confidence and put the missing information in limits instead of guessing. ') +
+      'Be strict but fair. If the photo is too poor to decide, lower confidence and put the missing information in limits instead of guessing. ' +
       'Output ONLY one JSON object, no markdown, no prose outside it. Every human-readable string must be in ' +
       (lang === 'en' ? 'English.' : 'Simplified Chinese.') + ' ';
-    if (audit) out += 'You are the SECOND independent reviewer. Do not trust the first-pass analysis: re-solve and re-read the supplied work yourself, then check each claimed line verdict. If the first pass missed an error, invented one, or picked the wrong earliest error, correct it. Return the FINAL merged analysis, and describe any change in "audit". ';
+    if (audit) out += 'You are the SECOND independent reviewer. Do not trust the first-pass analysis: re-solve and re-read the image yourself, then check each claimed line verdict. If the first pass missed an error, invented one, or picked the wrong earliest error, correct it. Return the FINAL merged analysis, and describe any change in "audit". ';
     out += 'Schema: {"recognized":"<line-by-line transcription, LaTeX in $...$>",' +
       '"lines":[{"n":1,"written":"<exact written line>","read":"<your clean reading>","verdict":"ok|first_error|unclear","check":"<the arithmetic/algebra check you ran>"}],' +
       '"steps":[{"step":"<same as written line>","verdict":"ok|first_error|unclear"}],' +
@@ -2262,11 +2253,10 @@
       '"why":"<misconception + exact evidence>",' +
       '"fixes":["<fix this problem>","<durable rule>","<15-second check>"],' +
       '"next_check":"<one sentence the student can say to themself next time>",' +
-      '"confidence":0.0-1.0,"limits":"<what the supplied work does not let you verify; empty if none>"' +
+      '"confidence":0.0-1.0,"limits":"<what the photo/stem does not let you verify; empty if none>"' +
       (audit ? ',"audit":"<what you changed or confirmed>"' : '') + '}';
     return out;
   }
-
 
   function draftContext(opts) {
     return 'Question stem: ' + (opts.stem || '(unavailable)') + '\n' +
@@ -2321,7 +2311,7 @@
       parts.push({ type: 'image_url', image_url: { url: v } });
     });
     return [
-      { role: 'system', content: draftSystemPrompt(opts.lang === 'en' ? 'en' : 'zh', !!audit, !!opts.typed) },
+      { role: 'system', content: draftSystemPrompt(opts.lang === 'en' ? 'en' : 'zh', !!audit) },
       { role: 'user', content: parts }
     ];
   }
@@ -2449,85 +2439,7 @@
       }
     });
   }
-  /* 打字草稿：文本已经是精确输入，模型不需要 OCR。走同一条双模型复核链，
-     但消息里只有题干 + 带行号的原文；任何“看不清”都不再是借口。 */
-  function draftMessagesTyped(opts, audit) {
-    var lines = String(opts.text || '').replace(/\r\n?/g, '\n').split('\n')
-      .map(function (x) { return x.replace(/\s+$/g, ''); })
-      .filter(function (x) { return x.trim(); });
-    var body = lines.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n');
-    return [
-      { role: 'system', content: draftSystemPrompt(opts.lang === 'en' ? 'en' : 'zh', !!audit, true) },
-      { role: 'user', content: draftContext(opts) + '\nTyped scratch work (exact text; line numbers added by the app):\n' + body }
-    ];
-  }
-  function typedResultReady(o) {
-    if (!o) return false;
-    if (Array.isArray(o.lines) && o.lines.some(function (l) { return l && String(l.written || l.read || '').trim(); })) return true;
-    if (Array.isArray(o.canonical) && o.canonical.length) return true;
-    return !!(String(o.first_error || '').trim() || String(o.why || '').trim());
-  }
-  function analyzeTyped(opts) {
-    opts = opts || {};
-    if (!String(opts.text || '').trim()) return Promise.reject(new Error('没有草稿文字'));
-    opts.typed = true;
-    function stage(msg) { try { if (opts.onStage) opts.onStage(msg); } catch (e) { } }
-    return new Promise(function (res, rej) {
-      loadSdk(function (ok) {
-        if (!ok) { rej(new Error('云端服务暂不可用，请稍后重试')); return; }
-        ensureCloudSession(function (signedIn) {
-          if (!signedIn) { rej(sessionRequired()); return; }
-          var firstResult = null, firstModel = '';
-          function runPass(chain, messages, audit, first) {
-            return new Promise(function (done, fail) {
-              var i = 0;
-              function next() {
-                if (i >= chain.length) { fail(new Error(audit ? '复核暂时不可用' : '分析服务暂时不可用，请稍后重试')); return; }
-                var model = chain[i++];
-                callModelOnce(messages, model, typedResultReady).then(function (o) {
-                  done({ data: cleanDraft(o), model: model });
-                }).catch(function (e) {
-                  var code = errCode(e);
-                  if (code === 'cloud_login_required' || code === 'quota_exhausted' || code === 'quota_insufficient') { fail(e); return; }
-                  setTimeout(next, 150);
-                });
-              }
-              next();
-            });
-          }
-          stage(opts.lang === 'en' ? 'Solving the question, then auditing your typed lines…' : '先独立解题，再逐行验算你打的步骤…');
-          runPass(DRAFT_MODELS, draftMessagesTyped(opts, false), false, null).then(function (r) {
-            firstResult = r.data; firstModel = r.model;
-            stage(opts.lang === 'en' ? 'Second model is cross-checking the diagnosis…' : '第二个模型正在独立复核，确认第一处错步…');
-            var auditChain = DRAFT_AUDIT_MODELS.filter(function (m) { return m !== firstModel; });
-            runPass(auditChain.length ? auditChain : MODEL_CHAIN, draftMessagesTyped(opts, true), true, firstResult).then(function (a) {
-              var finalData = mergeDraft(firstResult, a.data);
-              var aErr = String(finalData.first_error || '').trim();
-              var fErr = String(firstResult.first_error || '').trim();
-              if (aErr && fErr && aErr !== fErr) {
-                finalData.limits = (finalData.limits ? finalData.limits + ' ' : '') +
-                  (opts.lang === 'en' ? 'First pass and cross-check disagreed on the earliest error; the cross-checked version is shown.'
-                    : '第一遍与复核对“第一处错步”判断不一致，这里采用复核结论，建议按行号自行核对一眼。');
-                finalData.confidence = Math.min(finalData.confidence, 0.78);
-              } else if (!aErr && !fErr) {
-                finalData.confidence = Math.max(finalData.confidence, Math.min(0.96, firstResult.confidence || 0.8));
-              }
-              finalData.verified = true;
-              res({ data: finalData, model: firstModel + ' + 复核 ' + a.model, passes: 2 });
-            }).catch(function () {
-              firstResult.verified = false;
-              firstResult.limits = (firstResult.limits ? firstResult.limits + ' ' : '') +
-                (opts.lang === 'en' ? 'Cross-check model was unavailable; this is a single-pass diagnosis.' : '第二遍复核模型暂时不可用，本次为单遍分析，置信度已下调。');
-              firstResult.confidence = Math.min(firstResult.confidence, 0.75);
-              res({ data: firstResult, model: firstModel, passes: 1 });
-            });
-          }).catch(rej);
-        });
-      });
-    });
-  }
-
-  window.TD_DRAFT_AI = { analyze: analyzeDraft, analyzeTyped: analyzeTyped, describeError: errText };
+  window.TD_DRAFT_AI = { analyze: analyzeDraft, describeError: errText };
 
   window.TD_IMG_IMPORT = {
     open: function () {
