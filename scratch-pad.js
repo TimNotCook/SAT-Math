@@ -1190,7 +1190,8 @@
      一旦吃满，答题记录就写不进去（用户看到的就是「做了这么多题没记录」）。
      这个入口只删「可再生」的东西：旧矢量 → 旧草稿图 → 旧 AI 缓存 → 旧笔迹。 */
   window.TD_TrimDrafts = function (keep) {
-    keep = keep > 0 ? keep : 4;
+    /* 0 是合法入参：设置里的「清理本机空间」要求尽量清空，不能悄悄退回 4。 */
+    keep = (typeof keep === 'number' && keep >= 0) ? keep : 4;
     try {
       var idx = JSON.parse(localStorage.getItem(VEC_IDX) || '[]');
       if (Array.isArray(idx)) {

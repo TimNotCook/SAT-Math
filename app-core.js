@@ -302,12 +302,18 @@
     if (!ok) {
       /* 先温和清旧草稿；还写不进就动「可再生的」分析和笔迹缓存，
          但绝不碰 tdsat_app_v1 / 答案日志 / 进度存档。 */
-      try {
-        if (window.TD_EmergencyClean) window.TD_EmergencyClean(1);
-        else if (window.TD_TrimDrafts) window.TD_TrimDrafts(4);
-      } catch (e2) { }
-      try { localStorage.setItem(KEY, JSON.stringify(st)); ok = true; }
-      catch (e3) { ok = false; console.warn('清缓存后仍写不进答案', e3); }
+      /* 一次清一点点常常不够：主状态本身就有体积，别的页面可能正占着配额。
+         逐级加码 温和 → 清草稿 → 全清，每档都真的重试一次写盘。 */
+      var tries = [
+        function () { if (window.TD_EmergencyClean) window.TD_EmergencyClean(1); else if (window.TD_TrimDrafts) window.TD_TrimDrafts(4); },
+        function () { if (window.TD_TrimDrafts) window.TD_TrimDrafts(2); },
+        function () { if (window.TD_TrimDrafts) window.TD_TrimDrafts(0); }
+      ];
+      for (var ki = 0; ki < tries.length && !ok; ki++) {
+        try { tries[ki](); } catch (e2) { }
+        try { localStorage.setItem(KEY, JSON.stringify(st)); ok = true; }
+        catch (e3) { ok = false; console.warn('清缓存后仍写不进答案', ki, e3); }
+      }
       if (!ok) try { storageWarn(); } catch (e4) { }
     }
     if (ok) {
