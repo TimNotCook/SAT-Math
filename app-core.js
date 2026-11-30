@@ -289,6 +289,55 @@
   function journalWrite(st) {
     try { localStorage.setItem(JKEY, JSON.stringify(journalOf(st))); } catch (e) { }
   }
+  /* 本机影子快照：主状态被云端旧档整份替换、或被配额写空之后，这里的
+     「历史上最全的一份作答」还能把答案捞回来。只存 v/c，体积小、不放草稿。
+     规则：作答只增不减——变少时不覆盖（那是覆盖/清空，不是进度），
+     所以它永远等于「这台设备上曾经填过的最全一份」。 */
+  var SHADOW_KEY = 'tdsat_ans_shadow_v1';
+  var shadowAt = 0;
+  function shadowOf(st) {
+    var out = {};
+    Object.keys((st && st.sections) || {}).forEach(function (id) {
+      var a = ((st.sections[id] || {}).answers) || {}, m = {};
+      Object.keys(a).forEach(function (q) {
+        var x = a[q], v;
+        if (x && typeof x === 'object' && !Array.isArray(x)) {
+          v = x.v == null ? '' : String(x.v);
+          if (v.trim()) m[q] = { v: v, c: !!x.correct };
+        } else if (typeof x === 'string' || typeof x === 'number') {
+          v = String(x);
+          if (v.trim()) m[q] = { v: v, c: false };
+        }
+      });
+      if (Object.keys(m).length) out[id] = m;
+    });
+    return out;
+  }
+  function shadowCount(sh) {
+    var n = 0;
+    Object.keys((sh && sh.sec) || sh || {}).forEach(function (id) {
+      var m = (sh && sh.sec ? sh.sec[id] : sh[id]) || {};
+      Object.keys(m).forEach(function (q) { if (m[q]) n++; });
+    });
+    return n;
+  }
+  function shadowWrite(st) {
+    var cur = shadowOf(st), nv = shadowCount(cur);
+    /* 空状态（比如练习页刚初始化）绝不写：否则会把已有的、更全的一份盖掉，
+       那正是这次要防的事故。 */
+    if (!nv) return;
+    var prev = null;
+    try { prev = JSON.parse(localStorage.getItem(SHADOW_KEY) || 'null'); } catch (e) { }
+    var pn = prev ? shadowCount(prev) : -1;
+    if (pn >= nv) {
+      /* 没变多：八成只是在改同一道题的选项，8 秒内不重复整份重写；
+         掉超过 2 条就是被覆盖/被清空，保留旧的那份更全的。 */
+      if (pn > nv + 2) return;
+      if (Date.now() - shadowAt < 8000) return;
+    }
+    shadowAt = Date.now();
+    try { localStorage.setItem(SHADOW_KEY, JSON.stringify({ t: shadowAt, sec: cur })); } catch (e) { }
+  }
   function writeDisk(st) {
     var prevBase = BASE, ok = true, raw;
     /* 每次落盘前先看水位：接近 5MB 就先做无损压缩/清可再生成缓存。
@@ -331,6 +380,7 @@
       if (!ok) try { storageWarn(); } catch (e4) { }
     }
     if (ok) {
+      shadowWrite(st);
       if (window.TDSync) try { window.TDSync.notify(KEY); } catch (e) { console.warn('同步通知未生效', e); }
       syncFromDisk(st);
     } else {
@@ -494,6 +544,12 @@
       try { d = JSON.parse(d.tdsat_app_v1); } catch (e) { return 0; }
     }
     var secs = d && d.sections;
+    if ((!secs || typeof secs !== 'object' || Array.isArray(secs)) && d && d.sec && typeof d.sec === 'object') {
+      /* 影子快照是扁平格式 {sec:{qid:{v,c}}}：转成 sections 口径再走同一套补回。 */
+      var flat = {};
+      Object.keys(d.sec).forEach(function (id) { flat[id] = { answers: d.sec[id] }; });
+      secs = flat;
+    }
     if (!secs || typeof secs !== 'object' || Array.isArray(secs)) return 0;
     var D = diskState(), n = 0;
     Object.keys(secs).forEach(function (id) {
@@ -520,15 +576,16 @@
   /* 一键找回：本机日志 → 存档槽 → 云端侧备份（cloud-account.js 每次拉云时留的上一版）。
      返回各来源补回条数，调用方据此提示「已找回 N 条」。 */
   function recoverAll() {
+    var s = recoverFromArchive(SHADOW_KEY);
     var a = repairFromJournal();
     var b = recoverFromArchive('tdsat_progress_save_v1');
     var c = recoverFromArchive('tdsat_cloud_backup_v1');
-    var total = a + b + c;
+    var total = s + a + b + c;
     if (total) {
-      try { console.info('答案找回：日志 ' + a + ' / 存档 ' + b + ' / 云端备份 ' + c); } catch (e) { }
+      try { console.info('答案找回：影子 ' + s + ' / 日志 ' + a + ' / 存档 ' + b + ' / 云端备份 ' + c); } catch (e) { }
       showRecovered(total);
     }
-    return { journal: a, archive: b, cloud: c, total: total };
+    return { shadow: s, journal: a, archive: b, cloud: c, total: total };
   }
   /* 主状态里「有效的」作答条数（旧版裸值也算）。 */
   function countAnswers(st) {
@@ -550,6 +607,11 @@
     var d; try { d = JSON.parse(raw); } catch (e) { return 0; }
     if (d && d.payload && typeof d.payload === 'object') d = d.payload;
     if (d && typeof d.tdsat_app_v1 === 'string') { try { d = JSON.parse(d.tdsat_app_v1); } catch (e) { return 0; } }
+    if (d && d.sec && !d.sections) {
+      var flat = {};
+      Object.keys(d.sec).forEach(function (id) { flat[id] = { answers: d.sec[id] }; });
+      d = { sections: flat };
+    }
     return d && d.sections ? countAnswers(d) : 0;
   }
   /* 启动时发现「本机还有更完整的备份」，不擅自写数据，只摆一条可点的提示：
@@ -615,7 +677,7 @@
         try { hinted = Number(localStorage.getItem('tdsat_salv_hint_v1') || 0); } catch (e) { }
         if (hinted && Date.now() - hinted < 24 * 3600 * 1000) return;
         var cur = countAnswers(diskState());
-        var best = Math.max(backupSummary('tdsat_progress_save_v1'), backupSummary('tdsat_cloud_backup_v1'));
+        var best = Math.max(backupSummary(SHADOW_KEY), backupSummary('tdsat_progress_save_v1'), backupSummary('tdsat_cloud_backup_v1'));
         if (best > cur + 2) {
           try { localStorage.setItem('tdsat_salv_hint_v1', String(Date.now())); } catch (e) { }
           showSalvageHint(best - cur);
@@ -968,7 +1030,7 @@
     secStateDisk: secStateDisk,
     /* 答案找回接口：云端整份替换、跨标签页覆盖、配额写盘失败之后都由这里兜底。 */
     repairFromJournal: repairFromJournal, recoverFromArchive: recoverFromArchive, recoverAll: recoverAll,
-    countAnswers: countAnswers, backupSummary: backupSummary,
+    countAnswers: countAnswers, backupSummary: backupSummary, shadowWrite: shadowWrite,
     clearJournal: function () { try { localStorage.removeItem(JKEY); } catch (e) { } },
     hasPending: function () { try { return JSON.stringify(S) !== BASE; } catch (e) { return false; } }
   };

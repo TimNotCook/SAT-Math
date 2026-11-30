@@ -132,3 +132,25 @@ test('自动补回不碰已有作答的板块，也不改答案', () => {
   const st = A.secState(SEC, false);
   assert.equal(st.answers['U1-01'].v, 'C', '自动补回把已有的新答案覆盖成了旧的');
 });
+
+test('影子快照能把整节被覆盖的作答补回来（recoverAll 第一顺位）', () => {
+  const shadow = { t: 900, sec: { [SEC]: { 'U1-01': { v: 'B', c: true }, 'U1-02': { v: 'D', c: false } } } };
+  const { A, store } = boot({
+    tdsat_app_v1: JSON.stringify({ sections: { [SEC]: { answers: {}, marks: {}, cursor: 0 } }, last: null }),
+    tdsat_ans_shadow_v1: JSON.stringify(shadow),
+  });
+  const r = A.recoverAll();
+  assert.equal(r.shadow, 2, '影子快照没补回两条');
+  const st = A.secState(SEC, false);
+  assert.equal(st.answers['U1-01'].v, 'B');
+  assert.equal(st.answers['U1-02'].v, 'D');
+  assert.ok(JSON.parse(store.tdsat_app_v1).sections[SEC].answers['U1-02'], '补回结果没落盘');
+});
+
+test('影子快照只增不减：作答变少时不覆盖更全的一份', () => {
+  const shadow = { t: 900, sec: { [SEC]: { 'U1-01': { v: 'A', c: true }, 'U1-02': { v: 'A', c: true }, 'U1-03': { v: 'A', c: true }, 'U1-04': { v: 'A', c: true }, 'U1-05': { v: 'A', c: true } } } };
+  const { A, store } = boot({ tdsat_ans_shadow_v1: JSON.stringify(shadow) });
+  A.shadowWrite({ sections: { [SEC]: { answers: { 'U1-01': { v: 'A', correct: true, ts: 1 } } } } });
+  const kept = JSON.parse(store.tdsat_ans_shadow_v1);
+  assert.equal(Object.keys(kept.sec[SEC]).length, 5, '变少时影子被覆盖，最全的一份丢了');
+});
