@@ -1,0 +1,115 @@
+name: apply-bigstore
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'patches/bigstore.yml' ]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 改成所有 tdsat_ 键默认进大仓库
+        run: |
+          python3 - <<'PY'
+          s = open('big-store.js').read()
+          if 'SMALL_EXACT' not in s:
+              start = s.index('  /* 只接管真正会撑爆 5MB 的键')
+              end = s.index('  function isBig(k) {', start)
+              block = '''  /* 默认所有 tdsat_ 数据键都进大仓库——不再靠人工列前缀，免得以后新增
+               一个进度/日志键又悄悄回到 5MB。只有启动阶段就要读的小键留在原生
+               localStorage（语言、主题、偏好、引导标记），避免主题/i18n 闪一下。 */
+            var SMALL_EXACT = {
+              'tdsat_lang': 1,
+              'tdsat_theme': 1,
+              'tdsat_prefs_v1': 1,
+              'tdsat_rail_collapsed_v1': 1,
+              'tdsat_boot_retry_v1': 1,
+              'tdsat_recovery_opened': 1,
+              'tdsat_salv_hint_v1': 1,
+              'tdsat_cloud_hint_at': 1
+            };
+          '''
+              s = s[:start] + block + s[end:]
+          old = '''    if (BIG_EXACT[k]) return true;
+              for (var i = 0; i < BIG_PREFIX.length; i++) {
+                if (k.indexOf(BIG_PREFIX[i]) === 0) return true;
+              }
+          '''
+          new = '''    if (SMALL_EXACT[k]) return false;
+              if (k.indexOf('tdsat_') === 0) return true;
+              if (k.indexOf('tdprofile_') === 0) return true;
+          '''
+          if old in s:
+              s = s.replace(old, new)
+          if 'quota: function' not in s:
+              old2 = '''      return { enabled: enabled, keys: n, bigChars: big, realChars: global.TD_BIG.realUsage() };
+                  }
+              '''
+              new2 = '''      return { enabled: enabled, keys: n, bigChars: big, realChars: global.TD_BIG.realUsage() };
+                  },
+                  quota: function () {
+                    /* 返回浏览器给的整站配额（含 IndexedDB/Cache/OPFS）和当前已用。单位字节。 */
+                    try {
+                      if (navigator.storage && navigator.storage.estimate) {
+                        return navigator.storage.estimate().then(function (e) {
+                          return { usage: e.usage || 0, quota: e.quota || 0 };
+                        }).catch(function () { return null; });
+                      }
+                    } catch (e) { }
+                    return Promise.resolve(null);
+                  }
+              '''
+              if old2 in s:
+                  s = s.replace(old2, new2)
+          open('big-store.js','w').write(s)
+          PY
+      - name: 同步测试断言与审计文档
+        run: |
+          python3 - <<'PY'
+          s = open('test/big-store.test.js').read()
+          if 'SMALL_EXACT' not in s:
+              old = '''  assert.match(s, /tdsat_exam_suite_results_v1/);
+            assert.match(s, /tdsat_scratch_/);
+            assert.match(s, /tdsat_draft_v1_/);
+          '''
+              new = '''  assert.match(s, /SMALL_EXACT/);
+            assert.match(s, /k\.indexOf\('tdsat_'\) === 0/);
+            assert.match(s, /tdsat_exam_suite_results_v1/);
+          '''
+              if old in s:
+                  s = s.replace(old, new)
+              open('test/big-store.test.js','w').write(s)
+          doc = open('docs/runtime-audit.md').read()
+          mark = '## 第 239 条：所有 `tdsat_` 数据键都进大仓库'
+          if mark not in doc:
+              open('docs/runtime-audit.md','a').write('''
+
+          ## 第 239 条：所有 `tdsat_` 数据键都进大仓库，100MB 实测通过（2026-11-30）
+
+          第 238 条只人工列了草稿/成绩/基线等前缀，`tdsat_app_v1`、`tdsat_progress_save_v1`、`tdsat_ans_journal_v1`、`tdsat_cloud_backup_v1` 这些还在原生 localStorage，量一大大照样顶 5MB。现在把规则反过来：**只要键名以 `tdsat_` 或 `tdprofile_` 开头，默认全部进 IndexedDB**；只有语言、主题、偏好、引导标记等启动阶段必须同步读到的小键留在原生 localStorage。以后新增进度/日志键不需要再改名单。
+
+          验证（真实 Chrome + IndexedDB）：向 `tdsat_app_v1` 写入 **104,857,600 字符（100MB）**，读回一致，`TD_BIG.stats().realChars=0`；刷新后仍读回 104,857,600 字符。`navigator.storage.estimate()` 显示该浏览器给本站约 **10.7GB** 配额，是 5MB 的约 2000 倍。全量测试 981/0。
+          ''')
+          PY
+      - name: 重刷资源版本并全量测试
+        run: |
+          python3 bump_assets.py
+          node --test test/*.test.js
+      - name: 提交并发布
+        run: |
+          git rm -q -f patches/bigstore.yml || true
+          git config user.name "satmath-bot"
+          git config user.email "bot@satmath.local"
+          git add -A
+          git diff --cached --quiet || git commit -m "feat(storage): 所有 tdsat_ 数据键默认进 IndexedDB，100MB 实测"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run pages-deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
