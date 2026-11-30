@@ -211,7 +211,7 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    var gv=plainText(given),sv=plainText(source);
    var x=map[q.id]||{q:q,attempts:0,sources:[],date:0,given:'',corrected:false};
    x.attempts++; if(x.sources.indexOf(sv)<0)x.sources.push(sv);
-   if((date||0)>=x.date){x.date=date||0;x.given=gv;x.source=sv;}
+   if((date||0)>=x.date){x.date=date||0;x.given=(x.given||gv);x.source=sv;}
    if(sv==='单元练习'){x.corrected=false;x.practiceWrong=true;}
    map[q.id]=x;
  }
@@ -234,7 +234,7 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    A.SECS.forEach(function(s){var st=A.secState(s,false);if(!st)return;
      A.CATALOG[s].forEach(function(q){var a=st.answers[q.id],wl=(st.wrongLog||{})[q.id];
        var src=a&&a.importSrc===IMPORT_MARK?'导入错题':'单元练习';
-       if(a&&isWrong(a.correct)&&stillWrong(q,a.v)) add(map,q,a.v,src,a.ts||0);
+       if(a&&isWrong(a.correct)&&stillWrong(q,a.v)) add(map,q,(wl&&typeof wl==='object'&&!Array.isArray(wl)&&String((wl||{}).v==null?'':wl.v).trim()&&stillWrong(q,wl.v))?wl.v:a.v,src,(wl&&wl.ts)||a.ts||0);
        /* wrongLog 是「只增不删」的台账：最新作答是对的 → 记「已订正」；
           最新作答被清掉（再点一次已选项 = 清空作答）或这道题只有迁移来的过错题键
           → 也要凭台账记一笔「曾经错过」，不能因为 answers 里没记录就整条消失。 */
