@@ -12,7 +12,7 @@
    导航请求 network-first 失败时（弱网/VPN 抖动）会整站回退到旧版页面。
    升版触发 activate 全量清缓存，旧构建自愈。 */
 var ENGINE_CACHE = 'satmath-engine-v1';   /* 识别引擎单独一个缓存，升版不清，避免每次部署都重下 6.8MB */
-var VERSION = 'satmath-8c4ed970f993';
+var VERSION = 'satmath-71346cdecc85';
 /* 弱网首字延迟（2026-11-30 iPad 白屏事故）：原来导航请求只有「成功 / 失败」两条路，
    代理或 VPN 下 fetch 会挂几十秒不 reject，缓存里明明有整页却只能干等 → 纯白屏。
    现在：有缓存的最多等 NAV_TIMEOUT 就先拿缓存顶上，后台那次 fetch 不影响——它回来照样写进缓存。 */
@@ -153,7 +153,7 @@ function networkFirst(req, fallback) {
   var net = fetch(req).then(function (res) {
     var copy = res.clone();
     caches.open(VERSION).then(function (c) { c.put(req, copy); });
-    return res;
+    return injectKeycard(res);
   });
   var cached = caches.match(req).then(function (m) {
     return m || (fallback ? caches.match(fallback) : null);
@@ -183,6 +183,21 @@ function offlineNotice() {
     '<p style="margin:0"><a href="' + BASE + 'drill.html" style="color:#1d4ed8;font-weight:600">先去练习页（已离线可用）</a></p>' +
     '</body></html>';
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+/* 首次上云后的「钥匙提示」：由 SW 往 HTML 里注入一个小脚本，
+   不必改六个页面、也不必动 167KB 的主模块——那些文件的 ?v= 还被缓存钉着。 */
+function injectKeycard(res) {
+  try {
+    if (!res || !res.ok) return res;
+    var ct = res.headers.get('content-type') || '';
+    if (ct.indexOf('text/html') < 0) return res;
+    return res.text().then(function (t) {
+      if (t.indexOf('keycard.js') >= 0) return new Response(t, { status: res.status, headers: res.headers });
+      t = t.replace(/<\/body>/i, '<script src="' + BASE + 'keycard.js?v=kc1" defer></script></body>');
+      return new Response(t, { status: res.status, headers: res.headers });
+    }).catch(function () { return res; });
+  } catch (e) { return res; }
 }
 
 function cacheFirstIn(name, req) {
