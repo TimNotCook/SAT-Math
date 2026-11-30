@@ -459,9 +459,9 @@
         }
       } catch (e) { console.warn('[scratch-pad] 草稿快照保存失败:', e); }
     }
-    function flushCapture() {
+    function flushCapture(force) {
       if (captureTimer) { clearTimeout(captureTimer); captureTimer = null; }
-      snapshotNow(false);
+      snapshotNow(!!force);
     }
     function scheduleCapture() {
       if (!window.TD_CURRENT_QID) return;
@@ -699,7 +699,7 @@
         if (!open) return;
         var k = currentKey();
         if (!k || k === key) return;
-        flushCapture();                  // 先把旧题最后一笔做成快照，再换题
+        flushCapture(true);              // 画布还是旧题内容，必须强制落这一张再换题
         persist();                       // 切题前先落盘旧题草稿
         key = k;
         captureQid = window.TD_CURRENT_QID || '';
@@ -722,7 +722,7 @@
       if (self.onChange) self.onChange(true);
     }
     function close() {
-      flushCapture();
+      flushCapture(true);
       layer.classList.remove('show');
       document.body.classList.remove('scratch-on');
       open = false;
