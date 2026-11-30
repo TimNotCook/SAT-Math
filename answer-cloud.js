@@ -18,6 +18,7 @@
   var STATE_KEY = 'tdsat_ans_cloud_state_v1';   // {at, ok, bytes, err}
   var DAY_KEY = 'tdsat_ans_cloud_day_v1';       // 已上传日期
   var LAST_KEY = 'tdsat_ans_cloud_last_v1';     // 上次上传的包指纹（跳过重复）
+  var COUNT_KEY = 'tdsat_ans_cloud_count_v1';   // 上次上传的作答条数（防旧档覆盖新档）
   var PULL_KEY = 'tdsat_ans_cloud_pull_v1';     // 恢复时的临时落点
   var KEEP_DAYS = 12;
   var MAX_BYTES = 2 * 1024 * 1024;
@@ -167,6 +168,14 @@
     }, function () { return true; });
   }
 
+  function packCount(text) {
+    try {
+      var o = JSON.parse(text), n = 0;
+      Object.keys(o.sec || {}).forEach(function (s) { n += Object.keys(o.sec[s] || {}).length; });
+      return n;
+    } catch (e) { return 0; }
+  }
+
   function fingerprint(text) {
     var i, h = 0;
     for (i = 0; i < text.length; i += 1) { h = (h * 31 + text.charCodeAt(i)) | 0; }
@@ -184,8 +193,20 @@
       var prev = '';
       try { prev = localStorage.getItem(LAST_KEY) || ''; } catch (e) { }
       if (prev === fp && reason !== 'manual') { busy = false; return { ok: true, skipped: true }; }
+      /* 防回退：这台机器的作答比云端上一次少了一截，多半是换了设备 / 清了缓存 /
+         旧标签页还在跑旧状态。这时候传上去等于用少的一份盖掉多的一份。
+         自动备份一律不传，只留个状态；用户手动点「立即备份」才允许强覆盖。 */
+      var cnt = packCount(text);
+      var lastCnt = 0;
+      try { lastCnt = Number(localStorage.getItem(COUNT_KEY) || 0); } catch (e) { lastCnt = 0; }
+      if (reason !== 'manual' && lastCnt && cnt < lastCnt - 1) {
+        busy = false;
+        mark(false, 0, 'shrink');
+        return { ok: false, shrink: true, count: cnt, last: lastCnt };
+      }
       return uploadLatest(u.id, text).then(function () {
         try { localStorage.setItem(LAST_KEY, fp); } catch (e) { }
+        try { localStorage.setItem(COUNT_KEY, String(cnt)); } catch (e) { }
         return uploadDaily(u.id, text).then(function () {
           busy = false;
           dirty = false;

@@ -62,3 +62,10 @@ test('本机没有作答：不建空账号', async () => {
   assert.equal(r.empty, true);
   assert.equal(calls.signUp, 0);
 });
+
+test('自动备份带防回退守卫：本机变少就不覆盖云端', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'answer-cloud.js'), 'utf8');
+  assert.ok(src.indexOf("var COUNT_KEY = 'tdsat_ans_cloud_count_v1'") >= 0, '没有记录上次备份条数');
+  assert.ok(src.indexOf("mark(false, 0, 'shrink')") >= 0, '没有 shrink 分支');
+  assert.ok(src.indexOf("reason !== 'manual' && lastCnt && cnt < lastCnt - 1") >= 0, '没有拦住变少的自动上传');
+});
