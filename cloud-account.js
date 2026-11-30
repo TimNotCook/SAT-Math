@@ -1293,6 +1293,19 @@
   async function doSignInPwd() {
     if (busy) return;   // 按钮禁用后回车仍能触发，防重复登录/重复发信
     var email = readEmail(), pw = readPw();
+    /* 恢复码是「邮箱 / 密码」一整串，用户十有八九会直接粘进邮箱框。
+       这里自动拆成两行再登录，省掉「先删一半、再粘另一半」的折腾。 */
+    if (!pw && /@/.test(email) && email.indexOf(' / ') > 0) {
+      var parts = email.split(' / ');
+      var pe = (parts[0] || '').trim(), pp = (parts[1] || '').trim();
+      if (pe && pp.length >= 8) {
+        email = pe; pw = pp;
+        try {
+          if (ui && ui.email) ui.email.value = pe;
+          if (ui && ui.pw) ui.pw.value = pp;
+        } catch (e) { }
+      }
+    }
     if (!email) { setError('请先填写邮箱或手机号。'); if (ui && ui.email) ui.email.focus(); return; }
     if (!pw) { setError('请输入密码。'); if (ui && ui.pw) ui.pw.focus(); return; }
     if (!SB || !SB.available()) { setError('登录模块未加载，请刷新页面重试。'); return; }
@@ -2584,7 +2597,18 @@
           } else { done(false); }
         } catch (e) { done(false); }
       };
-      rK.appendChild(kC); b.appendChild(rK);
+      var kL = el('button', 'td-acct-link', en ? 'Sign in with it' : '用它登录');
+      kL.type = 'button';
+      kL.onclick = function () {
+        if (kL.disabled) return;
+        kL.disabled = true; kL.textContent = en ? 'Signing in…' : '正在登录…';
+        var S = window.TDSUPA;
+        var px = (S && S.signInPassword) ? Promise.resolve(S.signInPassword(anon.email, (acc2 && acc2.pass) || ''))
+          : Promise.reject(new Error('登录模块未加载'));
+        px.then(function () { kL.textContent = en ? 'Signed in' : '已登录'; try { location.reload(); } catch (e) { } },
+          function () { kL.disabled = false; kL.textContent = en ? 'Sign-in failed' : '登录失败'; });
+      };
+      rK.appendChild(kC); rK.appendChild(kL); b.appendChild(rK);
     }
   }
 
