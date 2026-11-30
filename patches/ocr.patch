@@ -1,0 +1,45 @@
+--- a/cloud-account.js	2026-11-30 20:54:18.459753613 +0800
++++ b/cloud-account.js	2026-11-30 20:54:18.464753535 +0800
+@@ -698,10 +698,40 @@
+       if (!user || localHash() === prof.lastSynced) return;
+       var ok = await silentPush();
+       setStatus(ok ? '进度已自动保存' : '暂时无法保存进度，联网后会自动重试', ok ? 'ok' : 'warn');
+-    }, 1500);
++    }, 300);
++  }
++  /* 立刻推一次：切后台/关页面时不再等 300ms 的防抖，减少"刚做完就关页面"的丢失。 */
++  function flushPush() {
++    if (!user || !auth()) return;
++    if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
++    if (localHash() === prof.lastSynced) return;
++    silentPush();
++  }
++  /* 没登录时，本机就是唯一副本：必须让用户看见，而不是以为"已经在云端了"。 */
++  function cloudHint() {
++    if (user) return;
++    try { if (typeof document === 'undefined' || !document.body) return; } catch (e) { return; }
++    try {
++      var last = Number(localStorage.getItem('tdsat_cloud_hint_at') || 0);
++      if (Date.now() - last < 6 * 3600 * 1000) return;
++      localStorage.setItem('tdsat_cloud_hint_at', String(Date.now()));
++    } catch (e) { }
++    try {
++      if (document.getElementById('tdCloudHint')) return;
++      var d = document.createElement('div');
++      d.id = 'tdCloudHint';
++      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:#0b3d91;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
++      d.textContent = '当前未登录账号：答案只存在这台设备上，清缓存/换设备就没了。点右上角头像登录后，每道题会立刻同步到云端。';
++      document.body.appendChild(d);
++      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 18000);
++    } catch (e) { }
++  }
++  if (typeof window !== 'undefined') {
++    window.addEventListener('pagehide', flushPush);
++    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushPush(); });
+   }
+   function onLocalWrite(k) {
+-    if (suppress || !user || !auth()) return;
++    if (!user || !auth()) { if (typeof k === 'string' && k.indexOf('tdsat_') === 0) cloudHint(); return; }
+     if (typeof k !== 'string' || k.indexOf(SNAP_PREFIX) !== 0 || NO_SYNC[k]) return;
+     schedulePush();
+   }
