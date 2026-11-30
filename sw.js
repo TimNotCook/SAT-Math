@@ -12,7 +12,7 @@
    导航请求 network-first 失败时（弱网/VPN 抖动）会整站回退到旧版页面。
    升版触发 activate 全量清缓存，旧构建自愈。 */
 var ENGINE_CACHE = 'satmath-engine-v1';   /* 识别引擎单独一个缓存，升版不清，避免每次部署都重下 6.8MB */
-var VERSION = 'satmath-bfadc93fd789';
+var VERSION = 'satmath-a1d28e92f865';
 /* 弱网首字延迟（2026-11-30 iPad 白屏事故）：原来导航请求只有「成功 / 失败」两条路，
    代理或 VPN 下 fetch 会挂几十秒不 reject，缓存里明明有整页却只能干等 → 纯白屏。
    现在：有缓存的最多等 NAV_TIMEOUT 就先拿缓存顶上，后台那次 fetch 不影响——它回来照样写进缓存。 */
@@ -24,7 +24,11 @@ var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(VERSION).then(function (c) {
-      return c.addAll([BASE + 'drill.html', BASE + 'exam.html', BASE + 'wrong.html']);
+      return c.addAll([BASE + 'drill.html', BASE + 'exam.html', BASE + 'wrong.html'])
+        /* 预热失败绝不能拖住新版本上岗：弱网/代理下三个页面随便挂一个，
+           addAll 就 reject，整个 install 失败 → 旧 SW（死等网络那版）继续服役，白屏修不掉。
+           预热只是加速度，不是前提；漏掉的页面下次访问走 networkFirst 照样会进缓存。 */
+        .catch(function () {});
     }).then(function () { return self.skipWaiting(); })
   );
 });

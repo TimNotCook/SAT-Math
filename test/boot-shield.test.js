@@ -57,3 +57,10 @@ test('SW 导航有超时回落：缓存有货就不许干等网络', () => {
   assert.ok(body.includes('cached'), 'networkFirst 里缺少缓存分支');
   assert.ok(body.includes('.catch('), 'networkFirst 少了下线兜底');
 });
+
+test('SW install 预热失败不能拖住新版本上岗', () => {
+  const sw = read('sw.js');
+  const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
+  assert.ok(/addAll\([\s\S]*?\.catch\(/.test(install), 'install 里 addAll 必须 catch：弱网下预热随便挂一个页面就会让新 SW 装不上，旧版（死等网络那版）继续服役，白屏修不掉');
+  assert.ok(install.includes('skipWaiting'), 'install 必须 skipWaiting，否则新版本要等所有标签页关掉才上岗');
+});
