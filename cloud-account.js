@@ -790,7 +790,7 @@
       var out = { app: 'SAT-Math', exportedAt: new Date().toISOString(), keys: {} };
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (k && k.indexOf('tdsat_') === 0 && k !== 'tdsat_auth_v1') out.keys[k] = localStorage.getItem(k);
+        if (k && k.indexOf('tdsat_') === 0 && k !== 'tdsat_auth_v1' && k.indexOf('tdsat_snap_') !== 0) out.keys[k] = localStorage.getItem(k);
       }
       var blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
       var a = document.createElement('a');

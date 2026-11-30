@@ -62,7 +62,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (!k || k.indexOf('tdsat_') !== 0 || EXCLUDE[k]) continue;
+        if (!k || k.indexOf('tdsat_') !== 0 || EXCLUDE[k] || k.indexOf('tdsat_snap_') === 0) continue;
         var v = localStorage.getItem(k);
         if (v == null) continue;
         if (v.length > 2000000) continue;
@@ -77,7 +77,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (!k || k.indexOf('tdsat_') !== 0 || EXCLUDE[k]) continue;
+        if (!k || k.indexOf('tdsat_') !== 0 || EXCLUDE[k] || k.indexOf('tdsat_snap_') === 0) continue;
         var v = localStorage.getItem(k) || '';
         sig.push(k + ':' + v.length);
       }
