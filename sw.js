@@ -12,7 +12,7 @@
    导航请求 network-first 失败时（弱网/VPN 抖动）会整站回退到旧版页面。
    升版触发 activate 全量清缓存，旧构建自愈。 */
 var ENGINE_CACHE = 'satmath-engine-v1';   /* 识别引擎单独一个缓存，升版不清，避免每次部署都重下 6.8MB */
-var VERSION = 'satmath-6ff84ca8ea3f';
+var VERSION = 'satmath-90e968d338f4';
 /* 弱网首字延迟（2026-11-30 iPad 白屏事故）：原来导航请求只有「成功 / 失败」两条路，
    代理或 VPN 下 fetch 会挂几十秒不 reject，缓存里明明有整页却只能干等 → 纯白屏。
    现在：有缓存的最多等 NAV_TIMEOUT 就先拿缓存顶上，后台那次 fetch 不影响——它回来照样写进缓存。 */
@@ -113,6 +113,14 @@ self.addEventListener('fetch', function (e) {
       ? BASE + (page === 'index.html' ? 'drill.html' : page)
       : null;
     e.respondWith(networkFirst(req, fallback));
+    return;
+  }
+
+  /* 答案云端备份模块（answer-cloud.js）：修复频繁、体积小，但页面上的 ?v=
+     往往还是上一版令牌（没法每次单独为它改五页），cache-first 会把旧代码钉死。
+     这个文件名一律走网络，离线才回缓存。 */
+  if (/\/answer-cloud\.js$/.test(url.pathname)) {
+    e.respondWith(networkFirst(req, null));
     return;
   }
 
