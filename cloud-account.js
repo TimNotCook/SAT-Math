@@ -43,7 +43,9 @@
        答案在主状态里没了、连备份也没了，这就是「答案凭空消失」的直接成因。 */
     'tdsat_ans_journal_v1': 1,
     /* 云端上一版的本地留档：每次拉云先存一份，找回与排障时用。 */
-    'tdsat_cloud_backup_v1': 1
+    'tdsat_cloud_backup_v1': 1,
+    /* 本机影子快照（历史上最全的一份作答）：换了设备没有意义，只在这台机器上兜底。 */
+    'tdsat_ans_shadow_v1': 1
   };
   var PROFILE_KEY = 'tdprofile_v1';
   var DRAFT_KEY = 'tdprofile_draft_v1';
@@ -989,7 +991,7 @@
         try { if (window.TD_APP && TD_APP.clearJournal) TD_APP.clearJournal(); } catch (eClear) { }
         /* 上一账号的存档槽与云端上一版备份同样属于它，留着会让新账号的「找回」
            把别人的答案补进来。 */
-        try { localStorage.removeItem('tdsat_cloud_backup_v1'); localStorage.removeItem('tdsat_progress_save_v1'); } catch (eBak) { }
+        try { localStorage.removeItem('tdsat_cloud_backup_v1'); localStorage.removeItem('tdsat_progress_save_v1'); localStorage.removeItem('tdsat_ans_shadow_v1'); } catch (eBak) { }
         if (!applyArchive(guestAdd || {}, { repair: false })) {
           try { await A.signOut(); } catch (e) { /* 本地会话已清不掉就只保留本机 */ }
           user = null; nickname = '';
