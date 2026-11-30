@@ -458,6 +458,93 @@
         try { localStorage.setItem(DRAFT_KEY + qid, data); writeDraftIndex(index); } catch (e3) { }
       }
     }
+    /* ---------- 云端草稿图：按矢量笔迹重画，不放大屏幕截图 ----------
+       以前是把主画布裁一块再拉伸，字边缘跟着放大一起糊；视觉模型看到的就是
+       一团灰边，当然“眼瞎”。这里用原始点坐标在 3–4 倍分辨率上重新盖章：
+       线宽按 CSS 像素等比放大，颜色统一压成近黑，荧光笔降到浅灰。
+       同一份笔迹，字实际占的像素更多、边缘更实，模型才读得出指数、负号、分数线。 */
+    function sharpPath(c, st, W, H) {
+      var pts = st.pts;
+      if (!pts || !pts.length) return false;
+      c.beginPath();
+      c.moveTo(pts[0][0] * W, pts[0][1] * H);
+      for (var i = 1; i < pts.length - 1; i++) {
+        var mx = (pts[i][0] + pts[i + 1][0]) / 2 * W, my = (pts[i][1] + pts[i + 1][1]) / 2 * H;
+        c.quadraticCurveTo(pts[i][0] * W, pts[i][1] * H, mx, my);
+      }
+      var last = pts[pts.length - 1];
+      c.lineTo(last[0] * W, last[1] * H);
+      return true;
+    }
+    function paintSharp(c, st, W, H, unit) {
+      if (!st || !st.pts || !st.pts.length) return;
+      var pts = st.pts, n = pts.length;
+      if (st.tool === 'eraser') {
+        c.globalCompositeOperation = 'destination-out';
+        c.strokeStyle = 'rgba(0,0,0,1)';
+        c.lineJoin = 'round'; c.lineCap = 'round';
+        c.lineWidth = baseWidth('eraser', st.sizeIdx != null ? st.sizeIdx : 1) * unit;
+        if (n === 1) {
+          c.beginPath(); c.arc(pts[0][0] * W, pts[0][1] * H, c.lineWidth / 2, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,1)'; c.fill();
+        } else if (sharpPath(c, st, W, H)) c.stroke();
+        c.globalCompositeOperation = 'source-over';
+        return;
+      }
+      if (st.tool === 'marker') {
+        c.globalAlpha = 0.38;
+        c.strokeStyle = '#111827';
+        c.lineJoin = 'round'; c.lineCap = 'round';
+        c.lineWidth = baseWidth('marker', st.sizeIdx != null ? st.sizeIdx : 1) * unit;
+        if (n === 1) {
+          c.beginPath(); c.arc(pts[0][0] * W, pts[0][1] * H, c.lineWidth / 2, 0, Math.PI * 2); c.fillStyle = '#111827'; c.fill();
+        } else if (sharpPath(c, st, W, H)) c.stroke();
+        c.globalAlpha = 1;
+        return;
+      }
+      /* 钢笔：与屏幕同一套三点平滑 + 压感半径，但按目标分辨率重新盖圆点 */
+      function mid(i) {
+        /* 两个点的短笔画没有前后邻居，直接返回原点，否则 pts[-1] 会把坐标算成 NaN */
+        if (n < 3) return [pts[Math.max(0, i)][0], pts[Math.max(0, i)][1]];
+        var a = pts[i - 1], b = pts[i], d = pts[i + 1];
+        return [(a[0] + 2 * b[0] + d[0]) / 4, (a[1] + 2 * b[1] + d[1]) / 4];
+      }
+      function posAt(i) {
+        var p = pts[i];
+        if (i <= 0) return [p[0], p[1]];
+        if (i >= n - 1) {
+          var q = pts[n - 2], m = mid(n - 2);
+          return [m[0] + (p[0] - q[0]), m[1] + (p[1] - q[1])];
+        }
+        return mid(i);
+      }
+      function radAt(i) {
+        var r = widthCss(st, pts[i]) * unit / 2;
+        if (i > 0 && i < n - 1) {
+          r = (widthCss(st, pts[i - 1]) + 2 * widthCss(st, pts[i]) + widthCss(st, pts[i + 1])) * unit / 8;
+        } else if (n >= 2) {
+          r = (widthCss(st, pts[Math.max(0, i - 1)]) + widthCss(st, pts[i])) * unit / 4;
+        }
+        return Math.max(r, 0.9 * unit);
+      }
+      c.fillStyle = '#111827';
+      c.globalAlpha = 1;
+      function dot(px, py, r) {
+        c.beginPath(); c.arc(px * W, py * H, Math.max(r, 0.9 * unit), 0, Math.PI * 2); c.fill();
+      }
+      var prev = posAt(0), prevR = radAt(0);
+      dot(prev[0], prev[1], prevR);
+      for (var i = 1; i < n; i++) {
+        var cur = posAt(i), curR = radAt(i);
+        var dx = (cur[0] - prev[0]) * W, dy = (cur[1] - prev[1]) * H;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var steps = Math.max(1, Math.ceil(dist / Math.max(0.9, 1.1 * unit)));
+        for (var k = 1; k <= steps; k++) {
+          var t = k / steps;
+          dot(prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t, prevR + (curR - prevR) * t);
+        }
+        prev = cur; prevR = curR;
+      }
+    }
     function snapshotNow(force) {
       var qid = captureQid || window.TD_CURRENT_QID || '';
       if (!qid || !canvas || !key || !open) return;
@@ -474,22 +561,30 @@
             if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
           });
         });
-        /* 只截有墨迹的那一块，四周留 8% 呼吸位再放大到长边 1200。
-           以前整屏缩到 720 宽，边距吃掉一半像素，视觉模型看不清小字和指数；
-           裁紧后同一张图里字实际占的像素翻倍，读草稿的准确率立刻不一样。 */
-        var cw0 = Math.max(1, canvas.width), ch0 = Math.max(1, canvas.height);
+        /* 先把笔迹按矢量在 3–4 倍分辨率上重画整页，再只裁有墨迹的那一块。
+           注意：这里不再 drawImage 主画布——那是把已经栅格化的屏幕图再拉伸，
+           字边会糊；重画能保住线宽、压感粗细和指数/负号的小细节。 */
+        var vw = Math.max(1, window.innerWidth), vh = Math.max(1, window.innerHeight);
+        var unit = Math.min(4, Math.sqrt(12000000 / (vw * vh)));
+        if (!(unit > 1)) unit = 1;
+        var full = document.createElement('canvas');
+        full.width = Math.round(vw * unit); full.height = Math.round(vh * unit);
+        var fx = full.getContext('2d');
+        fx.fillStyle = '#ffffff'; fx.fillRect(0, 0, full.width, full.height);
+        list.forEach(function (st) { paintSharp(fx, st, full.width, full.height, unit); });
+        var cw0 = Math.max(1, full.width), ch0 = Math.max(1, full.height);
         var px = Math.max(0.08, minX) * cw0, py = Math.max(0.08, minY) * ch0;
         var pw = Math.max(0.16, maxX - minX + 0.16) * cw0, ph = Math.max(0.16, maxY - minY + 0.16) * ch0;
         var sx = Math.max(0, px - cw0 * 0.08), sy = Math.max(0, py - ch0 * 0.08);
         var sw = Math.min(cw0 - sx, pw), sh = Math.min(ch0 - sy, ph);
         if (sw <= 0 || sh <= 0) { sx = 0; sy = 0; sw = cw0; sh = ch0; }
-        var sc = Math.min(1200 / sw, 1500 / sh, 2.5);
+        var sc = Math.min(1200 / sw, 1500 / sh);
         var w = Math.max(1, Math.round(sw * sc)), h = Math.max(1, Math.round(sh * sc));
         var out = document.createElement('canvas'); out.width = w; out.height = h;
         var ox = out.getContext('2d');
-        /* 草稿画布是透明底；JPEG 不支持透明，先铺纸白，否则错题页会是一块黑图 */
+        /* JPEG 不支持透明，先铺纸白，否则错题页会是一块黑图 */
         ox.fillStyle = '#ffffff'; ox.fillRect(0, 0, w, h);
-        ox.drawImage(canvas, sx, sy, sw, sh, 0, 0, w, h);
+        ox.drawImage(full, sx, sy, sw, sh, 0, 0, w, h);
         var data = out.toDataURL('image/jpeg', 0.82);
         var meta = { id: qid, ts: Date.now(), n: list.length, pts: pts,
           bbox: [Math.round(minX * 100), Math.round(minY * 100), Math.round(maxX * 100), Math.round(maxY * 100)],
@@ -592,6 +687,8 @@
          末端点不做平滑，而是用「平滑基准 + 原始增量」推进：既压住抖动，又保持跟手。
          平滑只依赖 pts，固化段和尾部重算结果完全相同，不会出现接缝漂移。 */
       function mid(i) {
+        /* 两个点的短笔画没有前后邻居，直接返回原点，否则 pts[-1] 会把坐标算成 NaN */
+        if (n < 3) return [pts[Math.max(0, i)][0], pts[Math.max(0, i)][1]];
         var a = pts[i - 1], b = pts[i], d = pts[i + 1];
         return [(a[0] + 2 * b[0] + d[0]) / 4, (a[1] + 2 * b[1] + d[1]) / 4];
       }
