@@ -598,6 +598,7 @@
           source: 'snapshot' };
         /* 草稿更新了，旧的 AI 诊断立刻作废；否则错题页会拿旧结论解释新笔迹 */
         try { localStorage.removeItem('tdsat_draft_ai_v1_' + qid); } catch (e) { }
+        saveVec(qid, list);
         if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.put) {
           TD_DRAFT_CLOUD.put(qid, data, meta, { force: !!force });
         } else {
@@ -989,6 +990,173 @@
     return self;
   }
 
+  /* ---------- 错题页「矢量回放」：用原始笔迹重画，不再放大 JPEG ----------
+     快照 JPEG 只够给 AI/跨设备看；本机回顾要像 GoodNotes 一样边缘干净，
+     就得拿笔画数据按任意分辨率重画（线条是曲线 + 圆头，不会出现像素格）。 */
+  var VEC_KEY = 'tdsat_draft_vec_v1_', VEC_IDX = 'tdsat_draft_vec_index_v1';
+  var VEC_MAX = 12, VEC_PTS_CAP = 6000;
+  function vecIndex() {
+    try { var a = JSON.parse(localStorage.getItem(VEC_IDX)); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function saveVec(qid, list) {
+    try {
+      var arr = list.map(function (st) {
+        var pts = st.pts || [];
+        /* 控制体积：超长笔画隔点抽稀，宁可少几个采样点也不能把 localStorage 写爆 */
+        var out = [];
+        var step = pts.length > 400 ? 2 : 1;
+        for (var i = 0; i < pts.length; i += step) {
+          var p0 = pts[i];
+          out.push([+p0[0].toFixed(4), +p0[1].toFixed(4), +((p0[2] == null ? 0.5 : p0[2])).toFixed(2)]);
+        }
+        var lastP = pts[pts.length - 1];
+        if (lastP && step > 1) out.push([+lastP[0].toFixed(4), +lastP[1].toFixed(4), +((lastP[2] == null ? 0.5 : lastP[2])).toFixed(2)]);
+        return { t: st.tool, c: st.color, s: st.sizeIdx, p: out };
+      });
+      var total = arr.reduce(function (n, x) { return n + x.p.length; }, 0);
+      if (total > VEC_PTS_CAP) {
+        arr.forEach(function (x) {
+          if (x.p.length > 200) x.p = x.p.filter(function (_, i) { return i % 2 === 0; });
+        });
+      }
+      var v = { v: 1, ts: Date.now(), w: window.innerWidth || 1, h: window.innerHeight || 1, strokes: arr };
+      localStorage.setItem(VEC_KEY + qid, JSON.stringify(v));
+      var idx = vecIndex().filter(function (x) { return x && x.id !== qid; });
+      idx.push({ id: qid, ts: v.ts });
+      while (idx.length > VEC_MAX) {
+        var old = idx.shift();
+        try { localStorage.removeItem(VEC_KEY + old.id); } catch (e2) { }
+      }
+      localStorage.setItem(VEC_IDX, JSON.stringify(idx));
+    } catch (e) { console.warn('[scratch-pad] 矢量草稿保存失败:', e); }
+  }
+  function readVec(id) {
+    if (!id) return null;
+    try {
+      var v = JSON.parse(localStorage.getItem(VEC_KEY + id) || 'null');
+      if (v && v.strokes && v.strokes.length) return v;
+    } catch (e) { }
+    /* 老草稿：只存了 JPEG，但本机 tdsat_scratch_* 里还留着同一份笔迹。
+       用快照 meta 的「笔画数 + 覆盖范围」把它对上，直接按矢量回放，不用重画一遍。 */
+    try {
+      var meta = ScratchPad.draftMeta(id);
+      if (!meta || !meta.n || !meta.bbox) return null;
+      var best = null;
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf('tdsat_scratch_') !== 0) continue;
+        var arr = JSON.parse(localStorage.getItem(k) || 'null');
+        if (!Array.isArray(arr) || arr.length !== meta.n) continue;
+        var minX = 1, minY = 1, maxX = 0, maxY = 0;
+        arr.forEach(function (st) {
+          (st.pts || []).forEach(function (q) {
+            if (q[0] < minX) minX = q[0]; if (q[0] > maxX) maxX = q[0];
+            if (q[1] < minY) minY = q[1]; if (q[1] > maxY) maxY = q[1];
+          });
+        });
+        var bb = [Math.round(minX * 100), Math.round(minY * 100), Math.round(maxX * 100), Math.round(maxY * 100)];
+        var dist = Math.abs(bb[0] - meta.bbox[0]) + Math.abs(bb[1] - meta.bbox[1]) +
+                   Math.abs(bb[2] - meta.bbox[2]) + Math.abs(bb[3] - meta.bbox[3]);
+        if (dist > 6) continue;
+        if (!best || dist < best.d) best = { d: dist, arr: arr };
+      }
+      if (best) {
+        return { v: 1, ts: meta.ts || Date.now(), w: window.innerWidth || 1, h: window.innerHeight || 1,
+          strokes: best.arr.map(function (st) {
+            return { t: st.tool, c: st.color, s: st.sizeIdx,
+              p: (st.pts || []).map(function (q) { return [+q[0].toFixed(4), +q[1].toFixed(4), +(q[2] == null ? 0.5 : q[2]).toFixed(2)]; }) };
+          }) };
+      }
+    } catch (e) { }
+    return null;
+  }
+  function vecWidth(t, s) {
+    var arr = t === 'marker' ? MARKER_WIDTHS : (t === 'eraser' ? ERASER_WIDTHS : PEN_WIDTHS);
+    return arr[s != null ? s : 1];
+  }
+  function paintVec(cv, v) {
+    if (!cv || !v || !v.strokes || !v.strokes.length) return false;
+    var minX = 1, minY = 1, maxX = 0, maxY = 0, any = false;
+    v.strokes.forEach(function (st) {
+      (st.p || []).forEach(function (q) {
+        any = true;
+        if (q[0] < minX) minX = q[0]; if (q[0] > maxX) maxX = q[0];
+        if (q[1] < minY) minY = q[1]; if (q[1] > maxY) maxY = q[1];
+      });
+    });
+    if (!any) return false;
+    var padX = Math.max(0.012, (maxX - minX) * 0.06), padY = Math.max(0.012, (maxY - minY) * 0.06);
+    var x0 = Math.max(0, minX - padX), x1 = Math.min(1, maxX + padX);
+    var y0 = Math.max(0, minY - padY), y1 = Math.min(1, maxY + padY);
+    var vw = v.w || 1, vh = v.h || 1;
+    var cwPx = Math.max(1, (x1 - x0) * vw), chPx = Math.max(1, (y1 - y0) * vh);
+    var ratio = chPx / cwPx;
+    var host = cv.closest ? cv.closest('.draft-shot') : null;
+    var card = host && host.closest ? host.closest('.draft-review') : null;
+    var expanded = !!(card && card.classList.contains('expanded'));
+    var boxW = (host && host.parentElement && host.parentElement.clientWidth) ? host.parentElement.clientWidth - 2 : 520;
+    var capH = expanded ? Math.min(620, Math.round((window.innerHeight || 800) * 0.7)) : 150;
+    var cw = Math.min(1000, Math.max(180, boxW));
+    var chh = cw * ratio;
+    if (chh > capH) { chh = capH; cw = capH / ratio; }
+    var dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+    cv.width = Math.max(1, Math.round(cw * dpr));
+    cv.height = Math.max(1, Math.round(chh * dpr));
+    cv.style.width = Math.round(cw) + 'px';
+    cv.style.height = Math.round(chh) + 'px';
+    var c = cv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+    var sx = cv.width / ((x1 - x0) * vw), sy = cv.height / ((y1 - y0) * vh);
+    var sc = (sx + sy) / 2;
+    v.strokes.forEach(function (st) {
+      var pts = st.p || [];
+      if (!pts.length) return;
+      var isEraser = st.t === 'eraser';
+      var isMarker = st.t === 'marker';
+      c.save();
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      if (isEraser) {
+        c.globalCompositeOperation = 'destination-out';
+        c.strokeStyle = 'rgba(0,0,0,1)';
+        c.lineWidth = vecWidth('eraser', st.s) * sc;
+      } else if (isMarker) {
+        c.globalAlpha = 0.38;
+        c.strokeStyle = st.c || '#111827';
+        c.lineWidth = vecWidth('marker', st.s) * sc;
+      } else {
+        c.strokeStyle = st.c || '#1f2328';
+        c.lineWidth = vecWidth('pen', st.s) * sc * 1.0;
+      }
+      /* 两点之间用中点二次曲线接起来：折线不会露出尖角，边缘是抗锯齿的曲线 */
+      function P(q) { return [ (q[0] - x0) * vw * sx, (q[1] - y0) * vh * sy ]; }
+      if (pts.length === 1) {
+        var p0 = P(pts[0]);
+        c.beginPath();
+        if (isEraser) { c.globalCompositeOperation = 'destination-out'; }
+        c.arc(p0[0], p0[1], Math.max(0.6, c.lineWidth / 2), 0, Math.PI * 2);
+        c.fillStyle = isMarker ? c.strokeStyle : c.strokeStyle;
+        if (isEraser) c.fillStyle = 'rgba(0,0,0,1)';
+        c.fill();
+        c.restore();
+        return;
+      }
+      var prev = P(pts[0]);
+      c.beginPath();
+      c.moveTo(prev[0], prev[1]);
+      for (var i = 1; i < pts.length - 1; i++) {
+        var cur = P(pts[i]), nxt = P(pts[i + 1]);
+        c.quadraticCurveTo(cur[0], cur[1], (cur[0] + nxt[0]) / 2, (cur[1] + nxt[1]) / 2);
+      }
+      var last = P(pts[pts.length - 1]);
+      c.lineTo(last[0], last[1]);
+      c.stroke();
+      c.restore();
+    });
+    return true;
+  }
+
   var ScratchPad = {
     _dbg: function () { return PAD && PAD.debug ? PAD.debug() : null; },
     draftFor: function (id) {
@@ -1004,6 +1172,8 @@
       catch (e) { return null; }
     },
     capture: function () { if (PAD && PAD.capture) PAD.capture(); },
+    vectorFor: function (id) { return readVec(id); },
+    paintDraft: function (cv, v) { return paintVec(cv, v || { strokes: [] }); },
     attach: function (button) {
       if (!button) return null;
       if (!PAD) PAD = create();
