@@ -57,3 +57,10 @@ test('未登录时给离线草稿观察，登录后展开自动分析', () => {
   assert.match(wp, /TD_IMG_IMPORT\.isSignedIn/);
   assert.match(imp, /isSignedIn: function \(\) \{ return ensureSession\(\); \}/);
 });
+
+test('登录跳走后回来只续跑刚才那道草稿', () => {
+  const wp = read('wrong-page.js');
+  assert.match(wp, /tdsat_draft_pending_ai/);
+  assert.match(wp, /function resumePendingAi\(\)/);
+  assert.match(wp, /setTimeout\(resumePendingAi,900\)/);
+});
