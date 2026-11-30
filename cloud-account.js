@@ -714,7 +714,7 @@
     try {
       var snap = snapshot();
       /* 本机 5MB 配额写满时快照可能读不出来：这不是网络失败，必须单独说清楚，
-         否则用户只会看到“云端保存失败”，不知道要导出/清理本机空间。 */
+         否则用户只会看到“账号进度同步暂时失败”，不知道要导出/清理本机空间。 */
       if (!snap) {
         window.__tdCloudLastError = { status: 0, code: 'LOCAL_SNAPSHOT_EMPTY', message: '本机快照读取失败（可能是存储配额已满）', at: Date.now() };
         scheduleCloudRetry();
@@ -752,7 +752,7 @@
           message: String((e && e.message) || e || '未知错误').slice(0, 160),
           at: Date.now()
         };
-        console.warn('云端保存失败', e);
+        console.warn('账号进度同步暂时失败', e);
       } catch (e2) { }
       /* 所有失败出口都排一次退避重试：包括登录后首次补推、页面恢复后的
          补推，以及后台定时重试本身。成功路径会清掉定时器。 */
@@ -857,7 +857,7 @@
       d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:' + (healthy ? '#92400e' : '#8a1f1f') + ';color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
       d.innerHTML = '<div>' + (healthy
         ? '账号进度暂未同步；答案已备份到云端，不影响继续做题，后台仍会自动补传。'
-        : '云端保存失败：刚做的答案还没上云，本机已保留，后台正在自动重试。') + '</div>' +
+        : '账号进度同步暂时失败：刚做的答案还没上云，本机已保留，后台正在自动重试。') + '</div>' +
         '<div style="margin-top:4px;font-size:12px;opacity:.82" id="tdCloudFailWhy"></div>' +
         '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">' +
         '<button id="tdCloudRetry" style="border:0;border-radius:8px;background:#fff;color:#8a1f1f;font:600 12px inherit;padding:7px 12px;cursor:pointer">立即重试</button>' +
