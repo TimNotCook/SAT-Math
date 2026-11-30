@@ -748,6 +748,9 @@
         };
         console.warn('云端保存失败', e);
       } catch (e2) { }
+      /* 所有失败出口都排一次退避重试：包括登录后首次补推、页面恢复后的
+         补推，以及后台定时重试本身。成功路径会清掉定时器。 */
+      scheduleCloudRetry();
       return false;
     } finally {
       saving = false;
