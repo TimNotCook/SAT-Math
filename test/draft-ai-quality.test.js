@@ -35,16 +35,6 @@ test('竖长草稿另切放大带，整图+局部一起看', () => {
   assert.match(imp, /VIEW 1: the whole scratch sheet/);
   assert.match(imp, /zoomed vertical band/);
 });
-
-test('题干、选项、学生答案与正确答一起作为诊断上下文', () => {
-  const wp = read('wrong-page.js');
-  assert.match(wp, /function choiceLines\(q\)/);
-  assert.match(wp, /function bankHint\(q\)/);
-  assert.match(wp, /hint:q\?bankHint/);
-  assert.match(wp, /choices: ?q\?choiceLines\(q\.q\)/);
-  assert.match(wp, /onStage:function\(msg\)/);
-});
-
 test('草稿图按墨迹裁紧并放大到长边 1200，提高字迹可读性', () => {
   const sp = read('scratch-pad.js');
   assert.match(sp, /先把笔迹按矢量/);
@@ -53,16 +43,4 @@ test('草稿图按墨迹裁紧并放大到长边 1200，提高字迹可读性', 
   assert.match(sp, /function paintSharp\(c, st, W, H, unit\)/);
   assert.match(sp, /不再 drawImage 主画布/);
   assert.match(sp, /list\.forEach\(function \(st\) \{ paintSharp/);
-});
-
-test('诊断卡展示正确解法、逐行验算证据、错因边界和下一步自检', () => {
-  const wp = read('wrong-page.js');
-  assert.match(wp, /dai-canon/);
-  assert.match(wp, /逐行验算（不是看像不像，是每行重算）/);
-  assert.match(wp, /dai-check/);
-  assert.match(wp, /dai-limits/);
-  assert.match(wp, /dai-next/);
-  assert.match(wp, /两轮复核/);
-  assert.match(wp, /c\.v!==2/);
-  assert.match(wp, /JSON\.stringify\(\{v:2,ts:/);
 });

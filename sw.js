@@ -3,7 +3,7 @@
    images/fonts/vendor stale-while-revalidate；API 不拦截。
    另：往 HTML 注入 keycard.js（首次上云后的钥匙提示，做题页不注入）与 polish.js（静音红条 + 加速上传，全页面）。 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-71346cdecc85';
+var VERSION = 'satmath-42558cb0326b';
 var NAV_TIMEOUT = 3500;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 
