@@ -45,12 +45,23 @@
     return el;
   }
 
+  /* 旧版那条深蓝大条：「当前还没有云端账号…」。
+     账号已经建好的话它就是纯误导，直接撤掉（做题页没有 keycard，没人清它）。 */
+  function clearHint() {
+    var h = document.getElementById('tdCloudHint');
+    if (!h) return;
+    if (hasAccount()) { try { h.parentNode && h.parentNode.removeChild(h); } catch (e) { } }
+  }
+
   function quiet() {
+    try { clearHint(); } catch (e) { }
     var n = document.getElementById(FAIL_ID);
     if (!n) return;
     try { n.parentNode && n.parentNode.removeChild(n); } catch (e) { }
     chip();
   }
+
+  setTimeout(function () { try { clearHint(); } catch (e) { } }, 3000);
 
   try {
     var mo = new MutationObserver(function () { try { quiet(); } catch (e) { } });
