@@ -20,6 +20,10 @@
   'use strict';
 
   var SB = window.TDSUPA || null;   // Supabase 通道：cloud-config 里填了 url + anonKey 才存在
+  /* 入口被提到业务脚本队首后，supa-cloud.js 可能还没跑；等全量脚本 ready 再补一次，
+     点登录时通道已经就位，不能因为抢跑把登录弄丢。 */
+  function refreshSB() { SB = window.TDSUPA || SB; }
+  document.addEventListener('td:apps-ready', refreshSB);
   // 数据通道优先级：只有 Supabase 一条。
   function auth() {
     if (SB && SB.available && SB.available()) return SB;
@@ -3118,6 +3122,7 @@
   } catch (e) { console.warn('合并诊断钩子注册失败', e); }
 
   function boot() {
+    refreshSB();
     loadProf();
     /* 模考只让试题区走英文 Bluebook 口径；站点导航和设置面板继续跟用户界面语言，
        避免点一下「模考」就把整站语言改掉。 */
