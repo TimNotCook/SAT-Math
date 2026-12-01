@@ -70,9 +70,9 @@ test('自动备份带防回退守卫：本机变少就不覆盖云端', () => {
   assert.ok(src.indexOf("reason !== 'manual' && lastCnt && cnt < lastCnt - 1") >= 0, '没有拦住变少的自动上传');
 });
 
-test('建号靠抢时间：答一题就排，页面空闲兜底 12 秒', () => {
+test('建号靠抢时间：答一题就排，页面空闲兜底 6 秒', () => {
   const src = fs.readFileSync(path.join(ROOT, 'answer-cloud.js'), 'utf8');
-  assert.ok(src.indexOf('var ANON_DELAY = 12000') >= 0, '空闲兜底还停在 40 秒');
+  assert.ok(src.indexOf('var ANON_DELAY = 6000') >= 0, '空闲兜底不是 6 秒');
   assert.ok(src.indexOf('if (!anonState().ok) kickAnon()') >= 0, 'noteSave 没有排建号');
   assert.ok(src.indexOf('function kickAnon()') >= 0, '缺 kickAnon');
   assert.ok(src.indexOf('}, 5000);') >= 0, '建号没有 5 秒起步');
@@ -81,5 +81,5 @@ test('建号靠抢时间：答一题就排，页面空闲兜底 12 秒', () => {
 test('失败原因写进状态，面板才能解释', () => {
   const src = fs.readFileSync(path.join(ROOT, 'answer-cloud.js'), 'utf8');
   assert.ok(src.indexOf('err: failMsg') >= 0, '失败原因没落到 anon_state');
-  assert.ok(src.indexOf('ANON_RETRY = 30 * 60 * 1000') >= 0, '退避不是半小时');
+  assert.ok(src.indexOf('ANON_RETRY = 5 * 60 * 1000') >= 0, '失败重试间隔不是 5 分钟');
 });
