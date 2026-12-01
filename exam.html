@@ -284,10 +284,13 @@
      Start 照样能点、点了毫无反应，用户只看到一张「正常」的开场页。
      这里做一次体检：缺任何一块就先自动重载一次（只用 sessionStorage 记一次，防死循环）；
      仍缺就明确提示 + 按钮换成 Reload，不装作正常。弱网下 load 可能永远不触发，12 秒再独立复查一次。 */
-  window.addEventListener('load', function () { bootCheck(); });
+  document.addEventListener('td:apps-ready', function () { bootCheck(); });
+  window.addEventListener('load', function () { if (!window.TD_BIG) bootCheck(); });
   setTimeout(function () { bootCheck(); }, 12000);
   var bootGrace = 0;
   function bootCheck() {
+    if (window.__tdBootChecked) return;
+    window.__tdBootChecked = 1;
     var key = 'tdsat_boot_retry_v1';
     var hasCore = !!window.__TD_EXAM__, hasGrade = !!window.TDGrade;
     var hasBank = !!(window.TD_BANK && window.TD_BANK.questions && window.TD_BANK.questions.length);
