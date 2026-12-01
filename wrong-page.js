@@ -600,6 +600,64 @@ function importedGroupHtml(){
    }
    return draftCard(q,d,meta,false);
  }
+ /* 手工记一道错题：不拍照、不上传、不调任何模型。
+    纸上做的题也能补进错题本：选板块、选题号、选当时挑的答案；判分与错题账本
+    都走做题页同一套写入路径（A.setAnswer），所以命中率、重练、云端同步完全一致。 */
+ function manualPanel(){
+   if(document.getElementById('mwMask'))return;
+   var mask=document.createElement('div');
+   mask.id='mwMask';
+   mask.style.cssText='position:fixed;inset:0;z-index:9996;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
+   mask.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="mwTitle" style="background:var(--paper,#fff);color:var(--ink,#0f2744);border:1px solid var(--line,#dfe7f2);border-radius:14px;width:100%;max-width:460px;padding:16px 18px;box-shadow:0 18px 48px rgba(15,23,42,.28)">'
+     +'<h2 id="mwTitle" style="margin:0 0 4px;font-size:16px">'+TT('手工记一道错题','Log a mistake by hand')+'</h2>'
+     +'<p style="margin:0 0 12px;font-size:12px;color:var(--sub,#64748b)">'+TT('不用拍照、不用上传：告诉我是哪道题、你当时选了什么，就记进错题本。','No photo, no upload: just tell me which question and what you picked.')+'</p>'
+     +'<label style="display:block;font-size:12px;margin:0 0 3px">'+TT('板块','Section')+'</label>'
+     +'<select id="mwSec" style="width:100%;padding:8px;border:1px solid var(--line,#dfe7f2);border-radius:9px;font:13px inherit;background:var(--paper,#fff);color:inherit"></select>'
+     +'<label style="display:block;font-size:12px;margin:10px 0 3px">'+TT('题号','Question')+'</label>'
+     +'<select id="mwQ" style="width:100%;padding:8px;border:1px solid var(--line,#dfe7f2);border-radius:9px;font:13px inherit;background:var(--paper,#fff);color:inherit"></select>'
+     +'<div id="mwAns" style="margin-top:10px;font-size:12px"></div>'
+     +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
+     +'<button type="button" class="link-btn" data-mw-close="1">'+TT('取消','Cancel')+'</button>'
+     +'<button type="button" class="btn primary" data-mw-save="1">'+TT('记进错题本','Log it')+'</button>'
+     +'</div></div>';
+   document.body.appendChild(mask);
+   var secSel=mask.querySelector('#mwSec'),qSel=mask.querySelector('#mwQ'),ansBox=mask.querySelector('#mwAns');
+   var secs=(A.SECS||[]).filter(function(s0){return A.CATALOG[s0]&&A.CATALOG[s0].length;});
+   secSel.innerHTML=secs.map(function(s0){return '<option value="'+esc(s0)+'">'+esc(A.sectionLabel(s0))+'</option>';}).join('');
+   function fillQ(){
+     var list=A.CATALOG[secSel.value]||[];
+     qSel.innerHTML=list.map(function(q){return '<option value="'+esc(q.id)+'">'+esc(TT('第 '+(q.no||'—')+' 题','Q'+(q.no||'—')))+'</option>';}).join('');
+     fillAns();
+   }
+   function fillAns(){
+     var q=(A.CATALOG[secSel.value]||[]).filter(function(x){return x.id===qSel.value;})[0];
+     if(!q){ansBox.innerHTML='';return;}
+     var t=T[q.id]||{},ch=t.choices||{},keys=Object.keys(ch);
+     if(keys.length){
+       ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你当时选的是','You picked')+'</div>'
+         +keys.map(function(k){var cv=plainText(ch[k]);return '<label style="display:inline-flex;align-items:center;gap:5px;margin:0 14px 7px 0;font-size:13px;max-width:100%"><input type="radio" name="mwChoice" value="'+esc(k)+'"><b style="font-weight:600">'+esc(k)+'</b>'+(cv?'<span style="color:var(--sub,#64748b)">'+mathfmt(cv)+'</span>':'')+'</label>';}).join('');
+     }else{
+       ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你的答案','Your answer')+'（'+esc(TT('填当初写错的那个值','the wrong value you wrote'))+'）</div>'
+         +'<input id="mwVal" type="text" inputmode="text" autocomplete="off" style="width:150px;padding:7px 9px;border:1px solid var(--line,#dfe7f2);border-radius:8px;font:13px inherit;background:var(--paper,#fff);color:inherit">';
+     }
+   }
+   secSel.addEventListener('change',fillQ);
+   qSel.addEventListener('change',fillAns);
+   fillQ();
+   mask.addEventListener('click',function(e){
+     if(e.target===mask||e.target.closest('[data-mw-close]')){mask.parentNode&&mask.parentNode.removeChild(mask);return;}
+     if(!e.target.closest('[data-mw-save]'))return;
+     var v='';
+     var r=mask.querySelector('input[name="mwChoice"]:checked');
+     if(r)v=r.value;
+     if(!v){var vi=mask.querySelector('#mwVal');if(vi)v=String(vi.value||'').trim();}
+     if(!v){alert(TT('先选一个你当时的答案。','Pick the answer you chose first.'));return;}
+     var res=A.setAnswer(secSel.value,qSel.value,v);
+     mask.parentNode&&mask.parentNode.removeChild(mask);
+     var y=window.scrollY;all=collect();render();try{window.scrollTo(0,y);}catch(e){}
+     if(res&&res.correct)alert(TT('这题你选对了，不会记成错题（作答已保存）。','That one is correct, so it is not logged as a mistake (the answer is still saved).'));
+   });
+ }
  function render(){
    renderHero();
    /* 全库 0 条错题：整页只留一句空状态，别拿四张 0 卡 + 筛选条 + 薄弱点凑版面 */
@@ -636,7 +694,7 @@ function importedGroupHtml(){
    })();
    document.getElementById('weakPanel').innerHTML=weak.length?'<div><h2>'+TT('优先补强','Focus here')+'</h2><p>'+weak.slice(0,3).map(function(w){return'<span class="weak-topic">'+esc(w.k)+' · <em>'+w.n+TT(' 道错题',' missed')+'</em></span>';}).join('')+'</p><small>'+esc(REVIEW[activeUnit||weak.length&&rows.find(function(x){return topic(x.q)===weak[0].k;}).q.unit]||REVIEW[1])+'</small></div>':'<div><h2>'+TT('薄弱点','Weak spots')+'</h2><p class="muted">'+TT('当前范围没有待订正错题。','Nothing to fix in this range.')+'</p></div>';
    var importedHtml=importedGroupHtml();
-   if(!rows.length){document.getElementById('wrongList').innerHTML='<div class="empty-panel"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><rect x="30" y="10" width="52" height="66" rx="11" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M42 30h28M42 41h28M42 52h17" stroke="#dde9f9" stroke-width="1.6"/><circle cx="78" cy="68" r="17" fill="#eaf2ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="m71 68 4.6 4.6L85 63" stroke="#4d84ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>'+(all.length?TT('该单元暂无错题记录','No mistakes in this unit yet'):(importedHtml?'题库里还没有错题':'还没有错题记录'))+'</h2><p>'+(importedHtml?'下面是你导入的错题；做真题或抽查答错的题也会记到这里。':'完成真题练习、单元抽查或模考后，错题会自动汇总到这里。')+'</p><a class="btn primary" href="drill.html">开始真题练习</a></div>'+importedHtml;return;}
+   if(!rows.length){document.getElementById('wrongList').innerHTML='<div class="empty-panel"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><rect x="30" y="10" width="52" height="66" rx="11" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M42 30h28M42 41h28M42 52h17" stroke="#dde9f9" stroke-width="1.6"/><circle cx="78" cy="68" r="17" fill="#eaf2ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="m71 68 4.6 4.6L85 63" stroke="#4d84ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>'+(all.length?TT('该单元暂无错题记录','No mistakes in this unit yet'):(importedHtml?'题库里还没有错题':'还没有错题记录'))+'</h2><p>'+(importedHtml?'下面是你导入的错题；做真题或抽查答错的题也会记到这里。':'完成真题练习、单元抽查或模考后，错题会自动汇总到这里。')+'</p><a class="btn primary" href="drill.html">开始真题练习</a>'+'<button type="button" class="link-btn" data-manual-wrong="1" style="display:block;margin:12px auto 0">'+TT('手工记一道错题','Log a mistake by hand')+'</button></div>'+importedHtml;return;}
    var html='';A.UNITS.forEach(function(u){var list=rows.filter(function(x){return x.q.unit===u.id;});if(!list.length)return;
      html+='<section class="wrong-unit"><h2>'+TT('单元 ','Unit ')+u.id+' · '+esc(u.cn)+'<span>'+list.length+TT(' 道',' missed')+'</span></h2>'+list.map(function(x){var q=x.q,a=analysis(x),sec=q.section||'L'+q.unit;
        return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+
@@ -738,6 +796,8 @@ function importedGroupHtml(){
        var dy=window.scrollY;all=collect();render();window.scrollTo(0,dy);
      }
      return;}
+   var man=e.target.closest('[data-manual-wrong]');
+   if(man){manualPanel();e.preventDefault();return;}
    var open=e.target.closest('[data-draft-open]');
    if(open){var ob=open.closest('.draft-review'),on=false;
      if(ob){on=ob.classList.toggle('expanded');ob.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded',on?'true':'false');});
