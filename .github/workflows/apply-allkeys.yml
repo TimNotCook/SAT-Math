@@ -1,0 +1,37 @@
+name: apply-allkeys
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'patches/allkeys.yml' ]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 下载并应用补丁
+        run: |
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/3xWTe1iLsA" -o /tmp/allkeys.patch
+          wc -c /tmp/allkeys.patch
+          git apply --index --3way /tmp/allkeys.patch || git apply --index --recount /tmp/allkeys.patch
+      - name: 重刷资源版本并跑相关用例
+        run: |
+          python3 bump_assets.py
+          node --test test/big-store.test.js test/storage-guard.test.js test/exam-boot-guard.test.js
+      - name: 提交并发布
+        run: |
+          git rm -q -f patches/allkeys.yml || true
+          git config user.name "satmath-bot"
+          git config user.email "bot@satmath.local"
+          git add -A
+          git diff --cached --quiet || git commit -m "fix(storage): 非白名单键全部搬进 IndexedDB"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run pages-deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
