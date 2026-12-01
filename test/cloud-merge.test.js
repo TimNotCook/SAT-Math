@@ -43,6 +43,7 @@ function boot(seed, opts) {
       documentElement: { style: {}, classList: { add() {}, remove() {} }, setAttribute() {} },
     },
     window: {}, navigator: { language: 'zh' }, setTimeout: () => 1, clearTimeout() {},
+    setInterval: () => 1, clearInterval() {},
     addEventListener() {}, URLSearchParams, JSON,
   };
   sandbox.window = sandbox;
