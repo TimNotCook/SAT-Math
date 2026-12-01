@@ -39,20 +39,11 @@ No containers need to be restarted.
 No user sessions are running outdated binaries.
 
 No VM guests are running outdated hypervisor (qemu) binaries on this host.
-Applied patch to 'cloud-account.js' cleanly.
-语言包已是裁剪版（1337561 字节），跳过
-asset version: 8c4ed970f993
-updated files : ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html', 'sw.js']
-sw cache       : satmath-8c4ed970f993
-page versions : index.html=8c4ed970f993 | exam.html=8c4ed970f993 | drill.html=8c4ed970f993 | wrong.html=8c4ed970f993 | jiangyi.html=8c4ed970f993 | history.html=8c4ed970f993
-PASS 五页资源版本一致：8c4ed970f993
-✔ 语言包是裁剪版（<2MB），且体积与代码里登记的字节数一致 (1.248156ms)
-✔ 引擎总字节数与各文件登记值自洽 (0.416891ms)
-ℹ tests 2
-ℹ suites 0
-ℹ pass 2
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 131.849695
+error: repository lacks the necessary blob to perform 3-way merge.
+Falling back to direct application...
+error: patch failed: cloud-account.js:3114
+error: cloud-account.js: patch does not apply
+error: patch failed: cloud-account.js:3114
+error: cloud-account.js: patch does not apply
+error: patch failed: cloud-account.js:3114
+error: cloud-account.js: patch does not apply
