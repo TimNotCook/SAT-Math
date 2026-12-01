@@ -4,7 +4,7 @@
    另：往 HTML 注入 keycard.js（首次上云后的钥匙提示，做题页不注入）与 polish.js（静音红条 + 加速上传，全页面）。
    activate 不再强制重载已打开的页面：改版不该把用户正在看的页面刷掉。 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-27526361ad2b';
+var VERSION = 'satmath-411a95ccf572';
 var NAV_TIMEOUT = 3500;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 
