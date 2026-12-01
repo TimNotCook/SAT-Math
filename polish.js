@@ -1,10 +1,13 @@
-/* 云端同步的「安静档 + 加速档」
-   1) 那条暗红大横幅（#tdCloudFail）网络一抖就弹、占满整条底边，很吵：
-      出现即撤掉，换成右下角一颗小胶囊，8 秒自动消失，点一下可立即重试。
+/* 云端同步的「安静档 + 加速档 + 清道夫」
+   1) 那条暗红大横幅（#tdCloudFail）网络一抖就弹、占满整条底边，很吵。
    2) 原来的自动备份要等 25 秒防抖；这里改成每 3 秒查一次。
       backupNow 内部有指纹比对，答案没变不会真发请求，所以不会刷爆接口。
    3) 首答就立刻建匿名账号（原来要等 5 秒 + 首屏 12 秒）。
-      anonBoot 自带 30 分钟失败退避，重复调用不会狂刷注册。 */
+      anonBoot 自带 30 分钟失败退避，重复调用不会狂刷注册。
+   4) 永久静音：CSS 直接把 #tdCloudFail / #tdCloudHint 钉成 display:none，
+      连一帧都不露；页面标题上的「⚠ 未同步」也定期抹掉。
+   5) 自动腾空间：快照只留 3 个、已删的钉子清掉、超大日志清空、空间吃紧时删影子副本。
+      全程不用用户动手。 */
 (function () {
   'use strict';
   if (window.__tdPolish) return;
@@ -12,6 +15,21 @@
 
   var CHIP_ID = 'tdCloudChip';
   var FAIL_ID = 'tdCloudFail';
+
+  /* 永久静音：不等脚本去摘，直接让这两个元素从渲染层面消失。 */
+  try {
+    var qs = document.createElement('style');
+    qs.id = 'tdQuietCss';
+    qs.textContent = '#tdCloudFail,#tdCloudHint{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}';
+    (document.head || document.documentElement).appendChild(qs);
+  } catch (e) { }
+  try {
+    var qt = setInterval(function () {
+      try {
+        if (document.title.indexOf('⚠ 未同步') === 0) document.title = document.title.replace(/^⚠ 未同步 · /, '');
+      } catch (e) { }
+    }, 2000);
+  } catch (e) { }
 
   function hasAccount() {
     try {
@@ -46,7 +64,7 @@
   }
 
   /* 旧版那条深蓝大条：「当前还没有云端账号…」。
-     账号已经建好的话它就是纯误导，直接撤掉（做题页没有 keycard，没人清它）。 */
+     账号已经建好的话它就是纯误报，直接撤掉（做题页没有 keycard，没人清它）。 */
   function clearHint() {
     var h = document.getElementById('tdCloudHint');
     if (!h) return;
@@ -62,6 +80,40 @@
   }
 
   setTimeout(function () { try { clearHint(); } catch (e) { } }, 3000);
+
+  /* 自动腾空间：只清「可重建 / 已没用」的副本，主状态和答案一个不动。 */
+  function tidy() {
+    var keys = [], i;
+    try { for (i = 0; i < localStorage.length; i += 1) keys.push(localStorage.key(i)); } catch (e) { return; }
+    /* 时间点快照：只留最近 3 个（原来 10 个，单份几十 KB，最容易把 5MB 吃满） */
+    var snaps = keys.filter(function (k) { return k && k.indexOf('tdsat_snap_') === 0; }).sort();
+    while (snaps.length > 3) { try { localStorage.removeItem(snaps.shift()); } catch (e) { } }
+    /* 已标记删除的单题钉子 */
+    keys.forEach(function (k) {
+      if (k && k.indexOf('tdpin_') === 0) {
+        try { if (localStorage.getItem(k) === '#DEL#') localStorage.removeItem(k); } catch (e) { }
+      }
+    });
+    /* 答案日志过大就清（答案本身在主状态里，日志只是审计） */
+    try {
+      if ((localStorage.getItem('tdsat_ans_journal_v1') || '').length > 120000) localStorage.removeItem('tdsat_ans_journal_v1');
+    } catch (e) { }
+    /* 空间真吃紧（>75%）才动影子副本，不碰存档槽、不碰云端上一版 */
+    try {
+      if (navigator.storage && navigator.storage.estimate) {
+        navigator.storage.estimate().then(function (est) {
+          var q = Number(est && est.quota) || 0, u = Number(est && est.usage) || 0;
+          if (q && u / q > 0.75) {
+            try { localStorage.removeItem('tdsat_ans_shadow_v1'); } catch (e) { }
+            try { localStorage.removeItem('tdsat_ans_cloud_state_v1'); } catch (e) { }
+          }
+          try { window.__tdTidyAt = Date.now(); } catch (e) { }
+        }).catch(function () { });
+      }
+    } catch (e) { }
+  }
+  setTimeout(function () { try { tidy(); } catch (e) { } }, 5000);
+  try { setInterval(function () { try { tidy(); } catch (e) { } }, 6 * 3600 * 1000); } catch (e) { }
 
   try {
     var mo = new MutationObserver(function () { try { quiet(); } catch (e) { } });
