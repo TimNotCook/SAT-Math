@@ -1,0 +1,50 @@
+name: apply-settingsfast2
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'patches/settingsfast2.yml' ]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 下载并应用补丁
+        run: |
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/tGS4zgAVIV" -o /tmp/settingsfast2.patch
+          wc -c /tmp/settingsfast2.patch
+          git apply --index --3way /tmp/settingsfast2.patch || git apply --index --recount /tmp/settingsfast2.patch
+      - name: 五页加设置脚本预加载
+        run: |
+          python3 - <<'PY'
+          import re, io
+          for f in ['exam.html','drill.html','wrong.html','history.html','jiangyi.html']:
+              s = io.open(f, encoding='utf-8').read()
+              m = re.search(r'<script src="big-store\.js\?v=([0-9a-f]+)"></script>', s)
+              assert m, f
+              v = m.group(1)
+              if 'href="cloud-account.js' not in s:
+                  s = s.replace(m.group(0), m.group(0) + '\n<link rel="preload" as="script" href="cloud-account.js?v=' + v + '">', 1)
+                  io.open(f, 'w', encoding='utf-8').write(s)
+          PY
+      - name: 重刷资源版本并跑相关用例
+        run: |
+          python3 bump_assets.py
+          node --test test/big-store.test.js test/exam-boot-guard.test.js test/storage-guard.test.js
+      - name: 提交并发布
+        run: |
+          git rm -q -f patches/settingsfast2.yml || true
+          git config user.name "satmath-bot"
+          git config user.email "bot@satmath.local"
+          git add -A
+          git diff --cached --quiet || git commit -m "fix(ui): 设置入口提前挂载，模考开场立即可见"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run pages-deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
