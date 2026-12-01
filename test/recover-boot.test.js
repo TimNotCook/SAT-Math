@@ -1,0 +1,96 @@
+/* recover-boot.js —— 模考页 / 记录页的启动自动找回
+ * 这套逻辑与 app-core 的 autoHealLostSections 同口径：只对启动时一条答案都没有的
+ * 板块补缺，不覆盖已有作答。这里用最小 DOM/存储桩直接跑真文件，防止以后改崩。 */
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'recover-boot.js'), 'utf8');
+
+function boot(store, opts = {}) {
+  const mem = Object.assign({}, store);
+  const api = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => { mem[k] = String(v); },
+    removeItem: (k) => { delete mem[k]; },
+  };
+  // Object.keys(localStorage) 要能枚举出真实数据键，桩里的方法不能被当成键
+  const localStorage = new Proxy(api, {
+    ownKeys: () => Object.keys(mem),
+    getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+    get: (t, k) => (k in t ? t[k] : (k in mem ? mem[k] : undefined)),
+  });
+  const appended = [];
+  const document = {
+    body: { appendChild: (n) => appended.push(n) },
+    getElementById: () => null,
+    createElement: () => ({
+      style: {}, textContent: '', setAttribute() {}, appendChild() {}, addEventListener() {}, parentNode: null,
+    }),
+    querySelectorAll: () => [],
+mounted: true,
+  };
+  const window = { localStorage, document, TD_BANK: opts.bank, console: { info() {}, debug() {}, warn() {} } };
+  document.defaultView = window;
+  window.window = window;
+  vm.createContext(window);
+  vm.runInContext(SRC, window);
+  return { mem, window, appended };
+}
+
+const ans = (v, correct) => ({ v: v, correct: !!correct, ts: 1 });
+
+test('空板块从快照 + 错题本 + 模考留档三处合回，并弹提示', () => {
+  const D = { sections: { L1: { answers: {}, cursor: 0 } }, lang: 'zh' };
+  const store = {
+    tdsat_app_v1: JSON.stringify(D),
+    tdsat_backup_1: JSON.stringify({ sections: { L1: { answers: { q1: ans('A', true) } } } }),
+    tdsat_imported_wrong_v1: JSON.stringify({ items: [{ matchSec: 'L1', matchId: 'q2', given: 'C' }] }),
+    tdsat_exam_suite_results_v1: JSON.stringify([{ date: 5, detail: [{ section: 'L1', id: 'q3', given: 'D', correct: false }] }]),
+  };
+  const { mem, appended } = boot(store, { bank: { all: { L1: 1 } } });
+  const out = JSON.parse(mem.tdsat_app_v1);
+  assert.deepStrictEqual(Object.keys(out.sections.L1.answers).sort(), ['q1', 'q2', 'q3']);
+  assert.strictEqual(out.sections.L1.answers.q2.correct, false);
+  assert.strictEqual(out.sections.L1.answers.q2.importSource, 'wrongbook');
+  assert.strictEqual(out.sections.L1.answers.q3.importSource, 'exam');
+  assert.strictEqual(appended.length, 1, '应弹一条找回提示');
+  assert.match(appended[0].textContent, /找回 3 条/);
+});
+
+test('已有作答的板块一条都不动（只补空节）', () => {
+  const D = { sections: { L2: { answers: { q9: ans('B', true) } } } };
+  const store = {
+    tdsat_app_v1: JSON.stringify(D),
+    tdsat_backup_1: JSON.stringify({ sections: { L2: { answers: { q9: ans('A', false), q10: ans('C', true) } } } }),
+  };
+  const { mem, appended } = boot(store, { bank: { all: { L2: 1 } } });
+  const out = JSON.parse(mem.tdsat_app_v1);
+  assert.strictEqual(Object.keys(out.sections.L2.answers).length, 1);
+  assert.strictEqual(out.sections.L2.answers.q9.v, 'B', '不能覆盖用户已有答案');
+  assert.strictEqual(appended.length, 0, '没补就不该弹提示');
+});
+
+test('同一题多来源只取第一条，不重复计数', () => {
+  const store = {
+    tdsat_app_v1: JSON.stringify({ sections: { L3: { answers: {} } } }),
+    tdsat_backup_1: JSON.stringify({ sections: { L3: { answers: { q1: ans('A', true) } } } }),
+    tdsat_exam_suite_results_v1: JSON.stringify([{ date: 7, detail: [{ section: 'L3', id: 'q1', given: 'A', correct: true }] }]),
+  };
+  const { mem, appended } = boot(store, { bank: { all: { L3: 1 } } });
+  const out = JSON.parse(mem.tdsat_app_v1);
+  assert.strictEqual(Object.keys(out.sections.L3.answers).length, 1);
+  assert.strictEqual(out.sections.L3.answers.q1.importSource, 'snapshot');
+  assert.match(appended[0].textContent, /找回 1 条/);
+});
+
+test('两个页面都挂上了这个脚本，且模考页在 exam.js 之前注入', () => {
+  const exam = fs.readFileSync(path.join(__dirname, '..', 'exam.html'), 'utf8');
+  const history = fs.readFileSync(path.join(__dirname, '..', 'history.html'), 'utf8');
+  assert.match(exam, /data-td-app src="recover-boot\.js/);
+  assert.match(history, /data-td-app src="recover-boot\.js/);
+  assert.ok(exam.indexOf('recover-boot.js') < exam.indexOf('src="exam.js'), '必须早于 exam.js');
+  assert.ok(history.indexOf('recover-boot.js') < history.indexOf('src="history-page.js'), '必须早于 history-page.js');
+});
