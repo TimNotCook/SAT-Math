@@ -10,14 +10,13 @@ jobs:
   apply:
     runs-on: ubuntu-latest
     env:
-      PATCH_URL: https://aka.doubaocdn.com/s/Yo9BhVR16V
+      PATCH_URL: https://aka.doubaocdn.com/s/OkGDu2AKAL
     steps:
       - uses: actions/checkout@v4
       - name: 取补丁
         run: |
           curl -sSL -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36" --retry 3 -o /tmp/owner.patch "$PATCH_URL"
           wc -c /tmp/owner.patch
-          head -2 /tmp/owner.patch
           grep -q '^diff --git' /tmp/owner.patch
       - name: 应用补丁
         run: |
@@ -59,8 +58,6 @@ jobs:
           done
           [ "$ok" = "1" ] || { echo "推送失败"; exit 1; }
           gh workflow run pages-deploy.yml --ref main
-        env:
-          GH_TOKEN: ${{ github.token }}
       - name: 诊断落盘
         if: always()
         run: |
