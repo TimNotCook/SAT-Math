@@ -44,8 +44,6 @@ test('TD_EmergencyClean 保留答题/进度/导入，只清草稿缓存与旧笔
     tdsat_scratch_drill_a: 'OLD1',
     tdsat_scratch_drill_b: 'OLD2',
     tdsat_scratch_drill_c: 'CURRENT',
-    tdsat_draft_ai_v1_q1: 'BIG-AI-CACHE',
-    tdsat_draft_ai_v1_q2: 'BIG-AI-CACHE-2',
   };
   const { win, store } = boot(seed);
   assert.equal(typeof win.TD_EmergencyClean, 'function');
@@ -54,8 +52,6 @@ test('TD_EmergencyClean 保留答题/进度/导入，只清草稿缓存与旧笔
   for (const k of ['tdsat_app_v1', 'tdsat_ans_journal_v1', 'tdsat_progress_save_v1', 'tdsat_imported_wrong_v1']) {
     assert.ok(k in store, '误删了不可再生数据：' + k);
   }
-  assert.ok(!('tdsat_draft_ai_v1_q1' in store), 'AI 分析缓存没清掉');
-  assert.ok(!('tdsat_draft_ai_v1_q2' in store), 'AI 分析缓存没清掉');
   assert.ok('tdsat_scratch_drill_b' in store && 'tdsat_scratch_drill_c' in store, '当前/上一题的笔迹应保留');
   assert.ok(!('tdsat_scratch_drill_a' in store), '最老的笔迹没清掉');
 });

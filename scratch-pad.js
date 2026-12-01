@@ -596,8 +596,6 @@
         var meta = { id: qid, ts: Date.now(), n: list.length, pts: pts,
           bbox: [Math.round(minX * 100), Math.round(minY * 100), Math.round(maxX * 100), Math.round(maxY * 100)],
           source: 'snapshot' };
-        /* 草稿更新了，旧的 AI 诊断立刻作废；否则错题页会拿旧结论解释新笔迹 */
-        try { localStorage.removeItem('tdsat_draft_ai_v1_' + qid); } catch (e) { }
         saveVec(qid, list);
         if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.put) {
           TD_DRAFT_CLOUD.put(qid, data, meta, { force: !!force });
@@ -1210,7 +1208,6 @@
           var d0 = dIdx.shift();
           if (!d0 || !d0.id) continue;
           try { localStorage.removeItem('tdsat_draft_v1_' + d0.id); } catch (e) { }
-          try { localStorage.removeItem('tdsat_draft_ai_v1_' + d0.id); } catch (e) { }
         }
         localStorage.setItem('tdsat_draft_index_v1', JSON.stringify(dIdx));
       }
@@ -1225,9 +1222,8 @@
       var orphans = [];
       for (i2 = 0; i2 < localStorage.length; i2++) {
         k2 = localStorage.key(i2) || '';
-        if (k2.indexOf('tdsat_draft_v1_') === 0 || k2.indexOf('tdsat_draft_vec_v1_') === 0 ||
-            k2.indexOf('tdsat_draft_ai_v1_') === 0) {
-          var id2 = k2.replace(/^tdsat_draft_(v1_|vec_v1_|ai_v1_)/, '');
+        if (k2.indexOf('tdsat_draft_') === 0) {
+          var id2 = k2.replace(/^tdsat_draft_(v1_|vec_v1_)/, '');
           if (!keepIds[id2]) orphans.push(k2);
         }
       }

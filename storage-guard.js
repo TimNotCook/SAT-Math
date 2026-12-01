@@ -105,7 +105,7 @@
     compactResults();
     compactBase();
     trimDrafts(keepDrafts > 0 ? keepDrafts : 3);
-    /* 草稿之外，页面还可能有 AI 分析缓存和旧笔迹；交给 app-core 的紧急清理
+    /* 草稿之外，页面还可能有旧笔迹；交给 app-core 的紧急清理
        一起收，保持「只动可再生成数据」的边界。 */
     try { if (typeof window.TD_EmergencyClean === 'function') window.TD_EmergencyClean(keepDrafts > 0 ? keepDrafts : 3); } catch (e) { }
     /* 4.0MB 是留给下一次答题的安全线；先压缩、清草稿，仍超才动旧记录。 */

@@ -369,8 +369,6 @@ html[data-lang="en"] .cause-box .fix::before{content:'How to improve: '}
 /* 没存到草稿的旧错题：只露一条窄行，别让整页都是空盒子 */
 .draft-add-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px;padding:9px 12px;border:1px dashed var(--line);border-radius:10px;font-size:12px;color:var(--sub)}
 .link-btn{padding:2px 0;border:0;background:none;color:var(--blue-strong,#1d4ed8);font:600 12px/1.5 inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.dai-offline ul{margin:5px 0 0;padding-left:18px}.dai-offline li{font-size:13px;line-height:1.7;color:var(--ink);margin:2px 0}
-.dai-note{margin:7px 0 0!important;font-size:11.5px!important;color:var(--sub)!important}
 .draft-review-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
 .draft-review-head b{font-size:13px;color:var(--ink)}
 .draft-review.is-pending{border-color:#ecd9b3;background:#fffdf8}
@@ -388,32 +386,6 @@ html[data-lang="en"] .cause-box .fix::before{content:'How to improve: '}
 .draft-review.expanded .draft-shot img{max-height:min(70vh,620px)}
 .draft-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .draft-status{font-size:12px;color:var(--sub);min-height:1em}
-.draft-ai{margin-top:11px;padding:12px 14px;border:1px solid var(--line);background:var(--paper);border-radius:10px}
-.draft-ai-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.draft-ai-head b{font-size:13px;color:var(--ink)}
-.draft-ai-head span{font-size:11.5px;color:var(--sub)}
-.dai-sec{margin-top:9px}.dai-sec>span{display:block;font-size:11.5px;font-weight:600;color:var(--sub);letter-spacing:.02em}
-.dai-sec p{margin:3px 0 0;font-size:13px;line-height:1.75;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
-.dai-steps{margin:5px 0 0;padding-left:0;list-style:none}
-.dai-steps li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px;line-height:1.6}
-.dai-steps li:last-child{border-bottom:0}
-.dai-steps li i{font-style:normal;flex:none;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--wash);color:var(--sub)}
-.dai-steps li.first_error i{background:#fde8e8;color:#b42318;font-weight:700}
-.dai-steps li.ok i{background:#e8f7ee;color:#16794a}
-.dai-error{margin-top:10px;padding:9px 12px;border-left:3px solid #d64545;background:#fff5f5;border-radius:7px}
-html[data-theme="dark"] .dai-error{background:rgba(214,69,69,.12)}
-.dai-error span{font-size:11.5px;font-weight:600;color:#b42318}
-.dai-error p{margin:3px 0 0;font-size:13px;line-height:1.7;color:var(--ink)}
-.dai-fix ul{margin:4px 0 0;padding-left:18px}.dai-fix li{font-size:13px;line-height:1.7;color:var(--ink);margin:2px 0}
-.dai-check{display:block;margin-top:2px;font-style:normal;font-size:11.5px;line-height:1.55;color:var(--sub)}
-.dai-answer{margin:5px 0 0!important;font-size:12.5px!important;color:var(--sub)!important}
-.dai-next{margin-top:10px;padding:9px 12px;border-radius:7px;background:var(--wash)}
-.dai-next span{font-size:11.5px;font-weight:600;color:var(--sub)}
-.dai-next p{margin:3px 0 0;font-size:13px;line-height:1.65;color:var(--ink)}
-.dai-ok p{color:#16794a!important}
-.dai-limits p{font-size:12px!important;color:var(--sub)!important}
-.dai-canon .dai-steps li{opacity:.92}
-.dai-model{display:block;margin-top:10px;font-size:11px;line-height:1.55;color:var(--sub)}
 @media (max-width:400px){
  .draft-review{padding:11px 12px}
  .draft-tools .btn{flex:1 1 auto;justify-content:center}

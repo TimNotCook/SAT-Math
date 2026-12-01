@@ -956,10 +956,10 @@
     syncFromDisk(diskState());
   });
 
-  /* 只删可再生的：旧草稿图/矢量、AI 分析缓存、旧笔迹。答题记录、成绩、导入错题
+  /* 只删可再生的：旧草稿图/矢量、旧笔迹。答题记录、成绩、导入错题
      一概不动。返回释放的大约字符数，给提示用。 */
   window.TD_EmergencyClean = function (keep) {
-    var freed = 0, i, k, keys = [], ai = [];
+    var freed = 0, i, k, keys = [];
     function drop(key) {
       try { var n = (localStorage.getItem(key) || '').length; localStorage.removeItem(key); freed += n; } catch (e) { }
     }
@@ -969,10 +969,8 @@
       for (i = 0; i < localStorage.length; i++) {
         k = localStorage.key(i) || '';
         if (k.indexOf('tdsat_scratch_') === 0) keys.push(k);
-        else if (k.indexOf('tdsat_draft_ai_v1_') === 0) ai.push(k);
       }
     } catch (e) { }
-    ai.forEach(drop);
     /* 笔迹键按插入顺序，最后 2 个大概率是当前题/刚切的题，留着；其余全清。 */
     keys.slice(0, Math.max(0, keys.length - 2)).forEach(drop);
     return freed;
