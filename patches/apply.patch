@@ -2,24 +2,24 @@ diff --git a/exam.html b/exam.html
 --- a/exam.html
 +++ b/exam.html
 @@ -274,7 +274,8 @@
-   <script type="text/plain" data-td-app src="cloud-config.js?v=e7ec7e94d2de" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=e7ec7e94d2de" defer></script>
-   <script type="text/plain" data-td-app src="scratch-pad.js?v=e7ec7e94d2de" defer></script>
-   <script type="text/plain" data-td-app src="rail-toggle.js?v=e7ec7e94d2de" defer></script>
--  <script type="text/plain" data-td-app src="exam.js?v=e7ec7e94d2de" defer></script>
-+  <script type="text/plain" data-td-app src="recover-boot.js?v=e7ec7e94d2de" defer></script>
-+<script type="text/plain" data-td-app src="exam.js?v=e7ec7e94d2de" defer></script>
-   <script type="text/plain" data-td-app src="supa-cloud.js?v=e7ec7e94d2de" defer></script>
-   <script type="text/plain" data-td-app src="cloud-account.js?v=e7ec7e94d2de" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=e7ec7e94d2de" defer></script>
+   <script type="text/plain" data-td-app src="cloud-config.js?v=3ea8577867d1" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=3ea8577867d1" defer></script>
+   <script type="text/plain" data-td-app src="scratch-pad.js?v=3ea8577867d1" defer></script>
+   <script type="text/plain" data-td-app src="rail-toggle.js?v=3ea8577867d1" defer></script>
+-  <script type="text/plain" data-td-app src="exam.js?v=3ea8577867d1" defer></script>
++  <script type="text/plain" data-td-app src="recover-boot.js?v=3ea8577867d1" defer></script>
++<script type="text/plain" data-td-app src="exam.js?v=3ea8577867d1" defer></script>
+   <script type="text/plain" data-td-app src="supa-cloud.js?v=3ea8577867d1" defer></script>
+   <script type="text/plain" data-td-app src="cloud-account.js?v=3ea8577867d1" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=3ea8577867d1" defer></script>
    <script>/* 保险：核心脚本（grade-core / exam-core / exam.js）任一没跑完，页面会变成「Start 点不动」的死页；
 diff --git a/history.html b/history.html
 --- a/history.html
 +++ b/history.html
 @@ -35,6 +35,7 @@
- <script type="text/plain" data-td-app src="storage-guard.js?v=e7ec7e94d2de" defer></script><script type="text/plain" data-td-app src="cloud-config.js?v=e7ec7e94d2de" defer></script>
- <script type="text/plain" data-td-app src="supa-cloud.js?v=e7ec7e94d2de" defer></script>
- <script type="text/plain" data-td-app src="cloud-account.js?v=e7ec7e94d2de" defer></script>
-+<script type="text/plain" data-td-app src="recover-boot.js?v=e7ec7e94d2de" defer></script>
- <script type="text/plain" data-td-app src="history-page.js?v=e7ec7e94d2de" defer></script>
+ <script type="text/plain" data-td-app src="storage-guard.js?v=3ea8577867d1" defer></script><script type="text/plain" data-td-app src="cloud-config.js?v=3ea8577867d1" defer></script>
+ <script type="text/plain" data-td-app src="supa-cloud.js?v=3ea8577867d1" defer></script>
+ <script type="text/plain" data-td-app src="cloud-account.js?v=3ea8577867d1" defer></script>
++<script type="text/plain" data-td-app src="recover-boot.js?v=3ea8577867d1" defer></script>
+ <script type="text/plain" data-td-app src="history-page.js?v=3ea8577867d1" defer></script>
  <script>
  /* historyBootGuard —— history-page.js 没跑起来（网络中断 / 缓存了旧脚本 / 请求被拦）时，
 diff --git a/bump_assets.py b/bump_assets.py
@@ -43,6 +43,17 @@ diff --git a/bump_assets.py b/bump_assets.py
      'data/jiangyi.js', 'data/jiangyi_figures.js', 'jiangyi-core.js', 'jiangyi-page.js',
      'data/aliases.js',
  ]
+diff --git a/test/cloud-merge.test.js b/test/cloud-merge.test.js
+--- a/test/cloud-merge.test.js
++++ b/test/cloud-merge.test.js
+@@ -43,6 +43,7 @@
+       documentElement: { style: {}, classList: { add() {}, remove() {} }, setAttribute() {} },
+     },
+     window: {}, navigator: { language: 'zh' }, setTimeout: () => 1, clearTimeout() {},
++    setInterval: () => 1, clearInterval() {},
+     addEventListener() {}, URLSearchParams, JSON,
+   };
+   sandbox.window = sandbox;
 diff --git a/recover-boot.js b/recover-boot.js
 new file mode 100644
 --- /dev/null
