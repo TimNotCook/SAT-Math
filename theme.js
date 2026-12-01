@@ -20,10 +20,32 @@
   };
 
   /* 离线/首屏优化：注册 Service Worker（sw.js）。仅在 https 或 localhost 下注册，
-     避免 file:// 或非标准环境下报错；注册失败静默忽略，不影响正常浏览。 */
+     避免 file:// 或非标准环境下报错；注册失败静默忽略，不影响正常浏览。
+     updateViaCache:'none' 让浏览器每次导航都重新校验 sw.js，避免旧 SW 卡住离线更新。 */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', function () {
-      try { navigator.serviceWorker.register('sw.js', { scope: './' }); } catch (e) {}
+      try { navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }); } catch (e) {}
     });
   }
+
+  /* 离线提示：只在断网时出现，不挡操作。作答始终在本机，离线也能继续做题。 */
+  (function(){
+    var el=null;
+    function paint(){
+      var off=(navigator.onLine===false);
+      if(!off){ if(el&&el.parentNode) el.parentNode.removeChild(el); el=null; return; }
+      if(el) return;
+      el=document.createElement('div');
+      el.setAttribute('role','status');
+      el.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;'+
+        'display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;'+
+        'background:rgba(15,39,68,.88);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
+        'box-shadow:0 6px 18px rgba(15,39,68,.18);pointer-events:none;white-space:nowrap';
+      el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block"></span>离线模式 · 作答已存本机';
+      document.body.appendChild(el);
+    }
+    window.addEventListener('offline',paint);
+    window.addEventListener('online',function(){ paint(); setTimeout(paint,1600); });
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',paint); else paint();
+  })();
 })();
