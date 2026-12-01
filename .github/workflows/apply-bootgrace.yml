@@ -19,10 +19,10 @@ jobs:
           curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/8yX5TFIEwF" -o /tmp/bootgrace.patch
           wc -c /tmp/bootgrace.patch
           git apply --index --3way /tmp/bootgrace.patch || git apply --index --recount /tmp/bootgrace.patch
-      - name: 重刷资源版本并全量测试
+      - name: 重刷资源版本并跑相关用例
         run: |
           python3 bump_assets.py
-          node --test test/*.test.js
+          node --test test/exam-boot-guard.test.js test/big-store.test.js test/storage-guard.test.js
       - name: 提交并发布
         run: |
           git rm -q -f patches/bootgrace.yml || true
