@@ -5,9 +5,8 @@
  * 断言每个视图里 .td-acct-btn 存在、getBoundingClientRect().width > 0，
  * 点击能打开面板（.td-acct-layer[data-open="1"]），窄屏 390 仍 width > 0。
  *
- * 例外（口径见 app.css:786 模考开场页 v2）：#stage-intro.active 时按设计不显示悬浮设置，
- * 免得和页头 Back 抢同一个角。所以模考开场页断言「确实隐藏」，模考作答/检查/交卷/成绩
- * 四阶段仍断言 width > 0；切阶段必须同时切 hidden 与 active，否则 :has() 规则不生效。
+ * 例外（2026-12-01 9d2b32b 起已取消）：模考开场页不再隐藏设置入口，
+ * 五个阶段统一断言 width > 0；切阶段必须同时切 hidden 与 active，否则 :has() 规则不生效。
  *
  * 用法：
  *   node tools/verify_acct_entry.mjs
@@ -200,7 +199,8 @@ await send('Emulation.clearDeviceMetricsOverride');
 /* 模考各阶段：2026-11-26 已修（作答挂 .exam-toolbar-actions，检查/交卷/成绩走 fixed 兜底），
    这里从信息项升级为断言项，防止回退。手法：同时切 #stage-* 的 hidden 与 .active，
    让 app.css 的 :has(#stage-intro.active) 与 .stage 显示规则都真实生效。
-   开场页（intro）按模考开场页 v2 口径断言「入口确实隐藏」，其余四阶段断言 width > 0。 */
+   2026-12-01 9d2b32b 起，模考开场页设置入口按设计「不再消失」（用户开局前可登录/切号），
+   五个阶段统一断言 width > 0。 */
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 await goto(`${BASE}/exam.html?mode=mock`);
 await probeWide();
@@ -211,8 +211,8 @@ for (const st of ['intro', 'answer', 'review', 'submit', 'result']) {
   const m = await ev(PROBE) || { w: 0, cls: '', n: 0 };
   examStages.push(`${st}=${m.w}`);
   if (st === 'intro') {
-    check('acct/exam·intro', '开场页按设计不显示悬浮设置入口（width === 0）',
-      `${m.w}×${m.h} ${m.cls ? '[' + m.cls + ']' : ''}`, m.n > 0 && m.w === 0);
+    check('acct/exam·intro', '开场页设置入口可见（width > 0，开局前可登录）',
+      `${m.w}×${m.h} ${m.cls ? '[' + m.cls + ']' : ''}`, m.n > 0 && m.w > 0);
   } else {
     check(`acct/exam·${st}`, `${st} 阶段 .td-acct-btn width > 0`,
       `${m.w}×${m.h} ${m.cls ? '[' + m.cls + ']' : ''}`, m.w > 0);

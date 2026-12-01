@@ -120,10 +120,13 @@ function buildPage(name, { stub, pre }) {
   let h = SRC;
   if (pre) h = h.replace('<body', pre + '<body');          /* 普通脚本：解析即执行，早于所有 defer */
   if (stub) {
-    const i = h.indexOf('<script src="cloud-account.js');
+    /* 2026-12-01 起 history.html 的脚本写成 <script type="text/plain" data-td-app src=…>
+       （由 app 加载器统一执行），不能再按老字面量 '<script src="cloud-account.js' 找。 */
+    const i = h.search(/<script[^>]*src="cloud-account.js/);
     if (i < 0) throw new Error('history.html 里找不到 cloud-account.js 的 script 标签');
-    /* defer 保证顺序：supa-cloud → 替身 → cloud-account（替身晚于 supa-cloud 才能覆盖它） */
-    h = h.slice(0, i) + `<script src="${stubFile}" defer></script>\n` + h.slice(i);
+    /* 顺序：supa-cloud → 替身 → cloud-account。必须沿用 data-td-app 让加载器按序执行，
+       普通 <script defer> 会被加载器之外的时序打乱，替身会先被真 supa-cloud 覆盖掉。 */
+    h = h.slice(0, i) + `<script type="text/plain" data-td-app src="${stubFile}" defer></script>\n` + h.slice(i);
   }
   const file = `${TAG}-${name}.html`;
   writeFileSync(join(ROOT, file), h);
