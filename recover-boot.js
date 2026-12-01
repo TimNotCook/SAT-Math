@@ -58,9 +58,20 @@
       live[sid] = (live[sid] || 0) + 1; healed++;
     }
 
-    /* ① 带 sections 的本机快照 */
+    /* ① 带 sections 的本机快照
+       big-store 的 localStorage 是门面（Proxy），Object.keys 未必枚举得到数据键，
+       所以优先用 length / key(i)，再退回 Object.keys。 */
+    function allKeys() {
+      var out = [], i, n = 0;
+      try { n = Number(localStorage.length) || 0; } catch (e) { n = 0; }
+      for (i = 0; i < n; i++) {
+        try { var k = localStorage.key(i); if (k) out.push(k); } catch (e) { }
+      }
+      if (!out.length) { try { out = Object.keys(localStorage); } catch (e) { out = []; } }
+      return out;
+    }
     try {
-      var keys = Object.keys(localStorage);
+      var keys = allKeys();
       keys.forEach(function (k) {
         if (k === KEY) return;
         var raw = ls(k);
