@@ -687,16 +687,16 @@
     const official = MODE === 'mock';
     /* introNotice 只留启动失败那条兜底（见 exam.html 的 load 体检），正常流程不写。 */
     const introMod = official && S && S.module === 2 ? 2 : 1;
-    $('introTitle').textContent = official ? 'Practice Test' : '单元抽查';
+    $('introTitle').textContent = official ? '模考' : '单元抽查';
     const quizTitle = $('introQuizTitle');
     if (quizTitle) quizTitle.hidden = official;
     /* 刷新/重进是「接着考」不是「开新卷」：按钮得说人话。
        写 Start 的话，人点下去才发现计时还在跑、题号没归零，会以为系统出错。 */
     $('btnStart').textContent = resumeStage === 'result'
-      ? (official ? 'View Score Report' : '查看成绩报告')
+      ? '查看成绩报告'
       : resumeStage
-        ? (official ? 'Continue test' : '继续这卷')
-        : (official ? 'Start' : '开始抽测');
+        ? '继续这卷'
+        : (official ? '开始模考' : '开始抽测');
 
     if (official) {
       $('introUnitPick').innerHTML = '';
@@ -704,37 +704,37 @@
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
       /* 参数并进主卡左侧；右侧换成「考试结构」，别再空着 */
       $('introParams').classList.remove('mock-stats', 'exam-start-meta');
-      $('introParams').innerHTML = '<span class="quiz-scope-h">TEST STRUCTURE</span>' +
-        '<div class="ms-row"><span>Module 1</span><b>' + O.questionsPerModule + ' questions · ' + (O.secondsPerModule / 60) + ' min</b></div>' +
-        '<div class="ms-row"><span>Module 2</span><b>' + O.questionsPerModule + ' questions · ' + (O.secondsPerModule / 60) + ' min</b></div>' +
-        '<div class="ms-total"><span>Total</span><b>' + (O.questionsPerModule * 2) + ' questions · ' + (O.secondsPerModule * 2 / 60) + ' min</b></div>' +
+      $('introParams').innerHTML = '<span class="quiz-scope-h">考试结构</span>' +
+        '<div class="ms-row"><span>模块 1</span><b>' + O.questionsPerModule + ' 题 · ' + (O.secondsPerModule / 60) + ' 分钟</b></div>' +
+        '<div class="ms-row"><span>模块 2</span><b>' + O.questionsPerModule + ' 题 · ' + (O.secondsPerModule / 60) + ' 分钟</b></div>' +
+        '<div class="ms-total"><span>合计</span><b>' + (O.questionsPerModule * 2) + ' 题 · ' + (O.secondsPerModule * 2 / 60) + ' 分钟</b></div>' +
         '<ul class="ms-included">' +
-        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>Calculator on every question</li>' +
-        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>Reference sheet always available</li>' +
-        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>Answers lock after Module 2</li>' +
+        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>所有题可用计算器</li>' +
+        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>参考表随时可看</li>' +
+        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>模块 2 结束后锁定答案</li>' +
         '</ul>';
       let mt = document.getElementById('mockCardTitle');
       const copy0 = document.querySelector('#introStartCard .mock-card-copy');
       if (copy0 && !mt) {
         mt = document.createElement('strong');
         mt.id = 'mockCardTitle'; mt.className = 'quiz-unit-name';
-        mt.textContent = 'Math · Practice Test';
+        mt.textContent = '数学 · 全真模考';
         const k = document.getElementById('introKicker');
         copy0.insertBefore(mt, k ? k.nextSibling : copy0.firstChild);
         const md = document.createElement('p');
         md.id = 'mockCardDesc'; md.className = 'quiz-unit-desc';
-        md.textContent = 'Two modules, ' + O.questionsPerModule + ' questions each. Module 2 adapts to how you did on Module 1.';
+        md.textContent = '两个模块，每模块 ' + O.questionsPerModule + ' 题；模块 2 会根据模块 1 的表现自适应。';
         mt.parentNode.insertBefore(md, mt.nextSibling);
       }
       const mf = $('quizCardFacts');
       if (mf) {
         mf.hidden = false;
-        mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b>Questions</span>' +
-          '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b>Minutes</span>' +
+        mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b>题</span>' +
+          '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b>分钟</span>' +
           /* 恢复 Module 2 时开场页要标当前模块：以前固定写「2 Modules」，
              模块一已到期、刷新后回到开始页的人看不出自己已在模块二（点 Start
              才发现），11-24 修过一次同类问题，渲染迁到 facts 行时又丢了。 */
-          '<span class="quiz-fact"><b>' + ((S && Number(S.module) === 2) ? 2 : 1) + '</b>of 2 modules</span>';
+          '<span class="quiz-fact"><b>' + ((S && Number(S.module) === 2) ? 2 : 1) + '</b> / 共 2 模块</span>';
       }
       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
     } else {
