@@ -15,8 +15,9 @@ test('错题回顾能读到按题目 id 保存的草稿', () => {
   assert.match(wrong, /draftBlock\(q,x\)/);
   assert.match(wrong, /legacyDraft\(q\)/);
   assert.match(wrong, /tdsat_scratch_drill_/);
-  assert.match(wrong, /data-draft-ai/);
-  assert.match(wrong, /TD_DRAFT_AI\.analyze/);
+  /* 2026-12-01 Tim：错题本的「AI 分析这份草稿」整块下线，卡片不再出现该入口 */
+  assert.doesNotMatch(wrong, /data-draft-ai/);
+  assert.doesNotMatch(wrong, /TD_DRAFT_AI\.analyze/);
 });
 
 test('做题页在渲染时标注当前题目 id，快照不会挂错题', () => {
@@ -43,27 +44,27 @@ test('没存到草稿的旧错题不显示空盒子，可补传纸稿照片', ()
   assert.match(wp, /tdsat_draft_v1_'\+qid/);
 });
 
-test('AI 诊断结果按草稿缓存，新笔迹会作废旧结论', () => {
+test('草稿 AI 诊断已下线，错题本不再读/写该缓存', () => {
   const wp = read('wrong-page.js'), sp = read('scratch-pad.js');
-  assert.match(wp, /tdsat_draft_ai_v1_/);
-  assert.match(wp, /readAiCache/);
+  assert.doesNotMatch(wp, /readAiCache|draftAiHtml/);
+  assert.doesNotMatch(wp, /tdsat_draft_ai_v1_'\+box\.dataset\.qid/);
+  /* 旧缓存清理仍留着：用户本机可能还躺着旧结论，换草稿时顺手删 */
   assert.match(sp, /removeItem\('tdsat_draft_ai_v1_' \+ qid\)/);
 });
 
-test('未登录不生成离线假分析，只要求登录云端后由线上模型诊断', () => {
+test('错题本不再有任何 AI 诊断入口，也不留离线假分析', () => {
   const wp = read('wrong-page.js'), imp = read('image-import.js');
   assert.doesNotMatch(wp, /offlineDraftTips/);
-  assert.match(wp, /AI 诊断必须先登录云端/);
-  assert.match(wp, /不会用本地假分析顶替/);
-  assert.match(wp, /TD_IMG_IMPORT\.isSignedIn/);
+  assert.doesNotMatch(wp, /AI 诊断必须先登录云端/);
+  assert.doesNotMatch(wp, /不会用本地假分析顶替/);
+  assert.doesNotMatch(wp, /draft-ai/);
   assert.match(imp, /isSignedIn: function \(\) \{ return ensureSession\(\); \}/);
 });
 
-test('登录跳走后回来只续跑刚才那道草稿', () => {
+test('AI 分析下线后，登录回来不再续跑草稿诊断', () => {
   const wp = read('wrong-page.js');
-  assert.match(wp, /tdsat_draft_pending_ai/);
-  assert.match(wp, /function resumePendingAi\(\)/);
-  assert.match(wp, /setTimeout\(resumePendingAi,900\)/);
+  assert.doesNotMatch(wp, /tdsat_draft_pending_ai/);
+  assert.doesNotMatch(wp, /resumePendingAi/);
 });
 
 test('草稿默认存云端：做题页快照上传，错题页从云端取回', () => {
