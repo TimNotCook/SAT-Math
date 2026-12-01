@@ -7,7 +7,8 @@
       anonBoot 自带 30 分钟失败退避，重复调用不会狂刷注册。
    4) 静音还包含：旧版「当前还没有云端账号」大条，以及页面标题上的「⚠ 未同步」。
    5) 自动腾空间：快照只留 3 个、已删的钉子清掉、超大日志清空、空间吃紧时删影子副本。
-      全程不用用户动手。 */
+      全程不用用户动手。
+   6) 自动登录回去：本机有钥匙但会话掉了，2 秒内静默登回，不用用户手动。 */
 (function () {
   'use strict';
   if (window.__tdPolish) return;
@@ -122,4 +123,35 @@
       A.anonBoot();
     } catch (e) { }
   }, 1500);
+
+  /* 自动登录回去：本机存着匿名钥匙、但会话掉了（换浏览器 / 浏览器更新 / 清过会话），
+     不要等用户去找账号——每 2 秒试一次，最多 5 次，anonBoot 内部会用钥匙静默登录。 */
+  (function autoLogin() {
+    function hasSess() {
+      try {
+        var a = JSON.parse(localStorage.getItem('tdsat_auth_v1') || 'null');
+        if (!a || !a.access) return false;
+        var exp = Number(a.expiresAt) || 0;
+        return !exp || exp > Date.now() - 60000;
+      } catch (e) { return false; }
+    }
+    function keyAcc() {
+      try {
+        var a = JSON.parse(localStorage.getItem('tdsat_anon_acct_v1') || 'null');
+        return a && a.email && a.pass ? a : null;
+      } catch (e) { return null; }
+    }
+    var tries = 0;
+    var t = setInterval(function () {
+      try {
+        if (hasSess()) { clearInterval(t); return; }
+        if (!keyAcc()) { clearInterval(t); return; }
+        var A = window.TD_ANSWER_CLOUD;
+        if (!A || !A.anonBoot) return;
+        tries += 1;
+        if (tries > 5) { clearInterval(t); return; }
+        A.anonBoot();
+      } catch (e) { }
+    }, 2000);
+  })();
 })();
