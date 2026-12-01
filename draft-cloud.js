@@ -1,5 +1,5 @@
 /* 草稿云端存储（WorkBuddy Cloud Storage）
-   目标：草稿图默认存云端，换设备也能取回，AI 诊断读的也是云端那份；本机只保留
+   目标：草稿图默认存云端，换设备也能取回，错题本里看到的就是云端那份；本机只保留
    一条元数据指针和「没登录/断网」时的待上传队列，上传成功立刻删掉本地图。
    路径固定 users/<uid>/satmath/drafts/<qid>__<ts>__<n>__<pts>__<bbox>__<src>.jpg，
    一个用户一个目录，不写公共桶，也不依赖 Supabase 表结构。 */
@@ -204,11 +204,11 @@
     return writeOutbox(ob);
   }
   function dropOutbox(qid) { var ob = readOutbox(); delete ob[qid]; writeOutbox(ob); }
-  /* 一题在本机可能留好几份副本：JPEG 本体、矢量笔画、AI 解析缓存、
+  /* 一题在本机可能留好几份副本：JPEG 本体、矢量笔画、
      草稿板按题存的 tdsat_scratch_<页>_<题>。JPEG 一旦进了云端，这些副本
      就只是白占那 5MB 配额 —— 云端有原图，本机留指针（index）就够。 */
   function localCopyKeys(qid) {
-    var out = ['tdsat_draft_v1_' + qid, 'tdsat_draft_vec_v1_' + qid, 'tdsat_draft_ai_v1_' + qid];
+    var out = ['tdsat_draft_v1_' + qid, 'tdsat_draft_vec_v1_' + qid];
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i) || '';
@@ -310,7 +310,6 @@
       if (!putOutbox(qid, data, meta)) {
         return Promise.resolve({ pending: true, error: new Error('本机草稿队列已满，登录云端后会自动同步'), meta: meta });
       }
-      clearAiCache(qid);
       if (opts && opts.force) {
         if (timers[qid]) { clearTimeout(timers[qid]); delete timers[qid]; }
         return uploadOne(qid).then(function (path) {
@@ -360,7 +359,7 @@
     },
     remove: function (qid) {
       addDel(qid);
-      dropOutbox(qid); dropIndex(qid); clearLocalLegacy(qid); clearAiCache(qid);
+      dropOutbox(qid); dropIndex(qid); clearLocalLegacy(qid);
       return ensureSession().then(function (u) {
         if (!u) return true;   /* 先隐藏；下次登录 refresh 会补删云端对象 */
         var uid = u.id || u.uid || u.userId || u.sub;
@@ -423,7 +422,5 @@
     }).then(function (m) { refreshing = null; return m; }, function (e) { refreshing = null; throw e; });
     return refreshing;
   }
-  function clearAiCache(qid) { try { localStorage.removeItem('tdsat_draft_ai_v1_' + qid); } catch (e) { } }
-
   window.TD_DRAFT_CLOUD = API;
 })();
