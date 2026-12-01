@@ -33,14 +33,15 @@
     'tdsat_boot_retry_v1': 1,
     'tdsat_recovery_opened': 1,
     'tdsat_salv_hint_v1': 1,
-    'tdsat_cloud_hint_at': 1
+    'tdsat_cloud_hint_at': 1,
+    '__tdsat_write_probe__': 1
   };
   function isBig(k) {
     if (!k) return false;
     if (SMALL_EXACT[k]) return false;
-    if (k.indexOf('tdsat_') === 0) return true;
-    if (k.indexOf('tdprofile_') === 0) return true;
-    return false;
+    /* 不再按前缀挑：同源下任何历史键/第三方键，只要不是上面那几个启动即读的
+       小键，一律进 IndexedDB。以前漏一个没列到的键，就会继续占 5MB 配额。 */
+    return true;
   }
 
   var mem = Object.create(null);       // 大键的内存副本（页面只读这里）
