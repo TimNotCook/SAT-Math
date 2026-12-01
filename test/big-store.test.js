@@ -49,6 +49,8 @@ test('big-store 失败时回退原生 localStorage，不能让页面停在骨架
      串行时 cloud-account.js 排在最后，弱机十几秒才出现，设置入口像消失了。 */
   assert.match(s, /s\.async = false/);
   assert.match(s, /tags\.forEach\(function \(tag\)/);
+  /* 设置入口所在的 cloud-account.js 必须排到队首，不能等题库/判分跑完 */
+  assert.match(s, /cloud-account\\.js/);
   assert.doesNotMatch(s, /s\.onload = next/);
 });
 

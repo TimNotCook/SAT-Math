@@ -309,6 +309,10 @@
 
   function injectApps() {
     var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]'));
+    /* 设置入口所在的 cloud-account.js 排到最前：它不依赖题库/判分，先跑就能
+       把「设置」挂出来。之前它排在最后，174KB 脚本跑完前按钮一直不存在。 */
+    tags = tags.filter(function (t) { return /cloud-account\.js/.test(t.getAttribute('src') || ''); })
+      .concat(tags.filter(function (t) { return !/cloud-account\.js/.test(t.getAttribute('src') || ''); }));
     var left = tags.length;
     patchEventTarget(document);
     patchEventTarget(global);
