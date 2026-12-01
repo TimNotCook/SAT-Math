@@ -5,7 +5,7 @@
       backupNow 内部有指纹比对，答案没变不会真发请求，所以不会刷爆接口。
    3) 首答就立刻建匿名账号（原来要等 5 秒 + 首屏 12 秒）。
       anonBoot 自带 30 分钟失败退避，重复调用不会狂刷注册。
-   4) 静音还包含：旧版「当前还没有云端账号」大条，以及页面标题上的「⚠ 未同步」。
+   4) 静音还包含：页面标题上的「⚠ 未同步」。（未登录提示已改成 8 秒自收的小气泡，不再通栏挡题。）
    5) 自动腾空间：快照只留 3 个、已删的钉子清掉、超大日志清空、空间吃紧时删影子副本。
       全程不用用户动手。
    6) 自动登录回去：本机有钥匙但会话掉了，2 秒内静默登回，不用用户手动。 */
@@ -20,7 +20,7 @@
   try {
     var qs = document.createElement('style');
     qs.id = 'tdQuietCss';
-    qs.textContent = '#tdCloudFail,#tdCloudHint{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}';
+    qs.textContent = '#tdCloudFail{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}';
     (document.head || document.documentElement).appendChild(qs);
   } catch (e) { }
   try {
@@ -41,8 +41,7 @@
     return false;
   }
 
-  /* 旧版那条深蓝大条：「当前还没有云端账号…」。
-     账号已经建好的话它就是纯误报，直接撤掉（做题页没有 keycard，没人清它）。 */
+  /* 账号已经建好时，那条「还没云端账号」的小提示就是纯误报，出现即撤掉。 */
   function clearHint() {
     var h = document.getElementById('tdCloudHint');
     if (!h) return;

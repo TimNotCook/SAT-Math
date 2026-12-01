@@ -1039,12 +1039,16 @@
     } catch (e) { }
     try {
       if (document.getElementById('tdCloudHint')) return;
-      var d = document.createElement('div');
+      /* 2026-12-01：这条不再用整宽底栏——它会盖住「下一题」和选项。
+         改成右下角一枚小提示，8 秒自动消失，点一下就收，绝不常驻。 */
+      var d = document.createElement('button');
       d.id = 'tdCloudHint';
-      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:#0b3d91;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
-      d.textContent = '当前还没有云端账号：答案暂时只存在这台设备上。继续做题会自动为你开一个云端备份账号，也可以点右上角头像登录用自己的邮箱。';
+      d.type = 'button';
+      d.style.cssText = 'position:fixed;right:12px;bottom:66px;z-index:9998;max-width:300px;text-align:left;background:rgba(11,61,145,.94);color:#fff;padding:8px 12px;border:0;border-radius:10px;font:11.5px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
+      d.textContent = '还没云端账号：答案只在这一台设备上。点头像可登录备份。';
       document.body.appendChild(d);
-      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 18000);
+      d.addEventListener('click', function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } });
+      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 8000);
     } catch (e) { }
   }
   if (typeof window !== 'undefined') {

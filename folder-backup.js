@@ -86,35 +86,33 @@
     return sig.join('|');
   }
 
-  function setChip(text, tone) {
+  var flashTimer = null;
+  /* 平时完全不出现在页面上：只有备份真的失败、或已授权的目录失效时才浮一条，
+     4 秒自动消失，点一下立刻关掉。成功状态不打扰人。 */
+  function flash(text, tone, ms) {
+    if (!chip || !chip.parentNode) buildChip();
     if (!chip) return;
     chip.textContent = text;
     chip.style.background = tone === 'ok' ? 'rgba(22,101,52,.92)' : tone === 'warn' ? 'rgba(120,53,15,.92)' : 'rgba(30,41,59,.92)';
+    chip.style.display = 'block';
+    if (flashTimer) clearTimeout(flashTimer);
+    flashTimer = setTimeout(hideChip, ms || 4000);
   }
-  function ensureChip() {
-    if (chip && chip.parentNode) return;
+  function hideChip() {
+    if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+    if (chip) chip.style.display = 'none';
+  }
+  function buildChip() {
+    if (chip && chip.parentNode) return true;
+    if (typeof document.body === 'undefined' || !document.body) return false;
     chip = document.createElement('button');
     chip.id = 'tdFolderChip';
     chip.type = 'button';
-    chip.title = '选一次文件夹，之后自动备份；建议选 iCloud Drive / Google Drive 同步目录';
-    chip.style.cssText = 'position:fixed;right:10px;bottom:76px;z-index:9997;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(30,41,59,.92);color:#fff;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-    chip.addEventListener('click', function (e) {
-      if (e && e.shiftKey && dirHandle) { pickDir(); return; }
-      if (!dirHandle) pickDir();
-      else writeNow(true);
-    });
+    chip.title = '点一下关掉';
+    chip.style.cssText = 'position:fixed;right:10px;bottom:16px;z-index:9997;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(120,53,15,.92);color:#fff;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;padding:7px 12px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    chip.addEventListener('click', hideChip);
     document.body.appendChild(chip);
-    refreshChip();
-  }
-  function refreshChip() {
-    if (!dirHandle) {
-      setChip('自动备份到文件夹', '');
-    } else if (lastOkAt) {
-      var d = new Date(lastOkAt);
-      setChip('已备份 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · ' + dirHandle.name, 'ok');
-    } else {
-      setChip('备份目录：' + dirHandle.name, '');
-    }
+    return true;
   }
 
   function supported() {
@@ -137,7 +135,7 @@
       if (p !== 'granted') { alert('没有拿到写入权限，备份未启用。'); return; }
       dirHandle = h;
       try { await dbSet(HANDLE_KEY, h); } catch (e) { }
-      setChip('正在写入…', '');
+      flash('正在写入备份…', '', 2500);
       await writeNow(true);
       alert('已启用自动备份。之后每次答案变化都会写入：' + FILE_NAME);
     } catch (e) {
@@ -154,7 +152,7 @@
     writing = true;
     try {
       if (!(await verify(dirHandle))) {
-        refreshChip();
+        flash('备份目录需要重新授权', 'warn', 6000);
         return false;
       }
       var payload = collect();
@@ -171,12 +169,12 @@
       await w.close();
       lastSig = sig;
       lastOkAt = Date.now();
-      refreshChip();
+      hideChip();
       window.__tdFolderLastBackup = lastOkAt;
       return true;
     } catch (e) {
       console.warn('写备份文件失败', e);
-      setChip('备份失败：' + (e && e.name ? e.name : '未知错误'), 'warn');
+      flash('备份失败：' + (e && e.name ? e.name : '未知错误'), 'warn');
       return false;
     } finally {
       writing = false;
@@ -193,18 +191,14 @@
   }
 
   async function init() {
-    ensureChip();
-    if (!supported()) {
-      setChip('文件夹备份需 Chrome / Edge', 'warn');
-      return;
-    }
+    if (!supported()) return;
+
     try {
       var h = await dbGet(HANDLE_KEY);
       if (h) {
         dirHandle = h;
-        refreshChip();
         if (await verify(h)) writeNow(true);
-        else setChip('点此恢复备份目录：' + h.name, '');
+        else flash('备份目录需要重新授权：' + h.name, 'warn', 6000);
       }
     } catch (e) { }
     setInterval(tick, 6000);
