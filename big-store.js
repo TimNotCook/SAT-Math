@@ -309,27 +309,35 @@
 
   function injectApps() {
     var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]'));
-    var i = 0;
+    var left = tags.length;
     patchEventTarget(document);
     patchEventTarget(global);
-    function next() {
-      if (i >= tags.length) {
-        try { global.dispatchEvent(new Event('td:apps-ready')); } catch (e) { }
-        return;
-      }
-      var tag = tags[i++], s = document.createElement('script');
+    if (!left) {
+      try { global.dispatchEvent(new Event('td:apps-ready')); } catch (e) { }
+      return;
+    }
+    /* 业务脚本必须按原顺序执行，但不必一个一个等下载跑完：动态脚本设
+       async=false 后浏览器会并行下载、按插入顺序执行。之前串行等 onload，
+       十五个脚本在弱机/弱网下要十几秒才轮到 cloud-account.js，模考开场和
+       设置入口就先「消失」了。现在一起插入，只等全部跑完再发 apps-ready。 */
+    function done() {
+      left--;
+      if (left > 0) return;
+      try { global.dispatchEvent(new Event('td:apps-ready')); } catch (e) { }
+    }
+    tags.forEach(function (tag) {
+      var s = document.createElement('script');
       s.src = tag.getAttribute('src');
       s.async = false;
       if (tag.getAttribute('crossorigin')) s.crossOrigin = tag.getAttribute('crossorigin');
       if (tag.getAttribute('integrity')) s.integrity = tag.getAttribute('integrity');
-      s.onload = next;
+      s.onload = done;
       s.onerror = function () {
         try { console.error('业务脚本加载失败：' + s.src); } catch (e) { }
-        next();
+        done();
       };
       (document.head || document.documentElement).appendChild(s);
-    }
-    next();
+    });
   }
 
   function start() {

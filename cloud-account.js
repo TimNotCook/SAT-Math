@@ -1025,6 +1025,9 @@
   /* 没登录时，本机就是唯一副本：必须让用户看见，而不是以为已经在云端了。 */
   function cloudHint() {
     if (user) return;
+    /* 模考页现在右上角/导航里有「设置」，这条深色提示会压在选项和下一题上；
+       模考界面一律不弹，避免挡题。 */
+    try { if (document.body && document.body.classList.contains('is-mock')) return; } catch (e) { }
     /* 匿名账号已经开了就别再吓人：答案确实在云上，这条「没登录就没了」是旧口径。
        只有真正还没有任何云端账号时，才提醒用户。 */
     try {

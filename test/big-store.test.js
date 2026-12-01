@@ -45,6 +45,11 @@ test('big-store 失败时回退原生 localStorage，不能让页面停在骨架
   assert.match(s, /finish\(false\)/);
   assert.match(s, /if \(bootDone\)/);
   assert.match(s, /injectApps\(\)/);
+  /* 注入要并行下载、按 async=false 顺序执行，不能串行等每个 onload：
+     串行时 cloud-account.js 排在最后，弱机十几秒才出现，设置入口像消失了。 */
+  assert.match(s, /s\.async = false/);
+  assert.match(s, /tags\.forEach\(function \(tag\)/);
+  assert.doesNotMatch(s, /s\.onload = next/);
 });
 
 test('storage-guard 只把原生 localStorage 小键算配额，不误删 IndexedDB 历史', () => {
