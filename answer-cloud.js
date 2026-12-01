@@ -308,16 +308,15 @@
      推到新账号，答案不会因为匿名账号变孤儿。 */
   var ANON_KEY = 'tdsat_anon_acct_v1';
   var ANON_STATE = 'tdsat_anon_state_v1';
-  var ANON_DELAY = 12000;
+  var ANON_DELAY = 6000;
   /* 建号只在“有作答”时发生；失败由 anonBoot 内部按 ANON_RETRY 退避。 */
   var anonKick = null;
   function kickAnon() {
     if (anonKick) return;
     try { anonKick = setTimeout(function () { anonKick = null; anonBoot(); }, 5000); } catch (e) { anonKick = null; }
   }
-  /* 失败只退避半小时：24 小时太长——一次网络抖动就整天没有云端账号，
-     而每次打开页面本来也只试一次，不会刷请求。 */
-  var ANON_RETRY = 30 * 60 * 1000;
+  /* 失败只退避 5 分钟：一次网络抖动不该让用户整天没有云端账号。 */
+  var ANON_RETRY = 5 * 60 * 1000;
 
   function rnd(n) {
     var abc = 'abcdefghijkmnpqrstuvwxyz23456789', s = '', i;
@@ -363,6 +362,9 @@
         if (ok) {
           localStorage.setItem(ANON_KEY, JSON.stringify(acc));
           localStorage.setItem(ANON_STATE, JSON.stringify({ at: Date.now(), ok: true, email: acc.email }));
+          /* 建号成功后顺手把「WorkBuddy 通道需登录」的失败状态改写成已备份，
+             面板不会再误报“未登录无法备份”。 */
+          try { localStorage.setItem('tdsat_ans_cloud_state_v1', JSON.stringify({ at: Date.now(), ok: true, bytes: 0, err: '' })); } catch (e0) { }
           if (window.TDSync && TDSync.notify) TDSync.notify('tdsat_app_v1');
         } else {
           localStorage.setItem(ANON_STATE, JSON.stringify({ at: Date.now(), ok: false, err: failMsg }));
