@@ -20,9 +20,22 @@
       var last = 0;
       try { last = Number(sessionStorage.getItem('td_ver_reload_at') || 0); } catch (e) {}
       var busy = false;
+      /* 答题视图里绝不因版本自检刷新：用户正在填的答案只在内存里，
+         reload 会把它静默抹掉。等做完/离开答题页后下一次 check 再更新。 */
+      function inQuiz() {
+        try {
+          var el = document.querySelector('#questionView, #stage-answer');
+          if (!el || document.visibilityState === 'hidden') return false;
+          var r = el.getBoundingClientRect();
+          return !!(el.offsetParent && r.width > 0 && r.height > 0);
+        } catch (e) { return false; }
+      }
       function check() {
         if (busy || document.visibilityState === 'hidden') return;
         if (Date.now() - last < 60000) return;
+        /* 离线时 version.json 只能是缓存值；拿它跟当前页比会误判成旧版并刷新。 */
+        if (navigator.onLine === false) return;
+        if (inQuiz()) { setTimeout(check, 15000); return; }
         busy = true;
         fetch(base + 'version.json?t=' + Date.now(), { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })

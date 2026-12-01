@@ -1,38 +1,90 @@
-/* TD SAT Math · Service Worker
-   分流：导航 network-first（NAV_TIMEOUT 后回缓存，弱网不白屏）；?v= 资源 cache-first；
-   images/fonts/vendor stale-while-revalidate；API 不拦截。
-   另：往 HTML 注入 keycard.js（首次上云后的钥匙提示，做题页不注入）与 polish.js（静音红条 + 加速上传，全页面）。
-   activate 不再强制重载已打开的页面：改版不该把用户正在看的页面刷掉。 */
+/* TD SAT Math · Service Worker（离线版）
+   目标：把整站变成可离线使用的 PWA。
+   - install：预缓存核心页面 + offline-manifest.json 里的全部运行时资源（脚本、题库、字体、vendor）。
+   - 导航：network-first，2.8s 内没网/太慢就回本机缓存；未缓存页给离线导航页，不再白屏。
+   - 同源静态资源：stale-while-revalidate；?v= 只用于换版本，不作为缓存键，避免版本号对不上就 miss。
+   - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
+   - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
+*/
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-3cdda5c1d393';
-var NAV_TIMEOUT = 3500;
+var VERSION = 'satmath-8aff5c23fc2f';
+var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
+var MANIFEST = 'offline-manifest.json';
+var CORE_PAGES = [
+  '', 'index.html', 'drill.html', 'exam.html', 'wrong.html',
+  'history.html', 'jiangyi.html', 'recover.html', 'reset.html'
+];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(
-    caches.open(VERSION).then(function (c) {
-      return c.addAll([BASE + 'drill.html', BASE + 'exam.html', BASE + 'wrong.html']).catch(function () {});
-    }).then(function () { return self.skipWaiting(); })
-  );
+  e.waitUntil((async function () {
+    var c = await caches.open(VERSION);
+    /* 先整批 addAll；只要有一个页面 404 就降级成逐个抓，绝不让预热门槛拖住新 SW 上岗。 */
+    var pageReqs = CORE_PAGES.map(function (p) { return new Request(BASE + p, { cache: 'reload' }); });
+    await c.addAll(pageReqs).catch(function () {
+      return mapLimit(CORE_PAGES, 4, function (p) { return cacheOne(c, p); });
+    });
+    try {
+      var res = await fetch(BASE + MANIFEST + '?t=' + Date.now(), { cache: 'no-store' });
+      if (res && res.ok) {
+        var list = await res.json();
+        if (Array.isArray(list)) {
+          await mapLimit(list, 6, function (p) { return cacheOne(c, p); });
+        }
+      }
+    } catch (err) { /* 清单拿不到也要让 SW 装上；之后靠运行时缓存补齐 */ }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', function (e) {
-  e.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== VERSION && k !== ENGINE_CACHE; }).map(function (k) {
-        return caches.delete(k);
-      }));
-    }).then(function () { return self.clients.claim(); })
-  );
+  e.waitUntil((async function () {
+    var keys = await caches.keys();
+    await Promise.all(keys.filter(function (k) {
+      return k !== VERSION && k !== ENGINE_CACHE && /^satmath(?:-|$)/.test(k);
+    }).map(function (k) { return caches.delete(k); }));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('message', function (e) {
   var d = e.data || {};
+  if (d.type === 'skip-waiting') { e.waitUntil(self.skipWaiting()); return; }
+  if (d.type === 'cache-status') {
+    e.waitUntil((async function () {
+      var keys = await caches.keys();
+      var c = await caches.open(VERSION);
+      var reqs = await c.keys();
+      var out = { cache: VERSION, entries: reqs.length, caches: keys };
+      if (e.source) e.source.postMessage({ type: 'cache-status', status: out });
+    })());
+    return;
+  }
   if (d.type !== 'warm-ocr') return;
   e.waitUntil(warmOcr().then(function (ok) {
     if (e.source) e.source.postMessage({ type: 'warm-ocr', ok: ok });
   }));
 });
+
+function mapLimit(list, limit, fn) {
+  var i = 0;
+  function next() {
+    if (i >= list.length) return Promise.resolve();
+    var item = list[i++];
+    return Promise.resolve(fn(item)).catch(function () {}).then(next);
+  }
+  var runners = [];
+  for (var n = 0; n < Math.min(limit, list.length); n++) runners.push(next());
+  return Promise.all(runners);
+}
+
+function cacheOne(c, path) {
+  var url = BASE + String(path || '').replace(/^\.?\//, '');
+  return fetch(url, { cache: 'reload' }).then(function (res) {
+    if (res && res.ok) return c.put(url, res.clone());
+    return false;
+  }).catch(function () { return false; });
+}
 
 function warmOcr() {
   var files = [
@@ -57,83 +109,123 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
 
+  /* 只缓存本站。第三方 SDK（WorkBuddy/Supabase）不缓存，避免离线时拿到过期会话。 */
   if (url.origin !== self.location.origin) {
-    if (/\.(jsdelivr|unpkg)\.com$/.test(url.hostname)) e.respondWith(swr(req));
+    if (/\.(jsdelivr|unpkg)\.com$/.test(url.hostname)) e.respondWith(swr(req, e));
     return;
   }
 
   if (req.mode === 'navigate') {
-    var page = url.pathname.split('/').pop() || 'index.html';
-    var fallback = (page === 'index.html' || page === 'drill.html' || page === 'exam.html' || page === 'wrong.html')
-      ? BASE + (page === 'index.html' ? 'drill.html' : page)
-      : null;
-    e.respondWith(networkFirst(req, fallback));
+    e.respondWith(networkFirst(req));
     return;
   }
 
-  /* answer-cloud.js 常改，页面上的 ?v= 令牌跟不上升级速度 → 一律走网络 */
-  if (/\/answer-cloud\.js$/.test(url.pathname)) { e.respondWith(networkFirst(req, null)); return; }
+  if (/\/version\.json$/.test(url.pathname)) {
+    e.respondWith(versionFetch(req));
+    return;
+  }
 
-  if (url.search.indexOf('v=') >= 0) { e.respondWith(cacheFirst(req)); return; }
+  /* answer-cloud.js 以前一直走网络，离线时脚本直接挂掉；现在也进缓存。 */
+  if (/\/answer-cloud\.js$/.test(url.pathname)) {
+    e.respondWith(swr(req, e));
+    return;
+  }
 
-  if (/\/vendor\/tesseract\//.test(url.pathname)) { e.respondWith(cacheFirstIn(ENGINE_CACHE, req)); return; }
+  if (/\/vendor\/tesseract\//.test(url.pathname)) {
+    e.respondWith(cacheFirstIn(ENGINE_CACHE, req));
+    return;
+  }
 
-  if (/(\/images\/|\/fonts\/|\/vendor\/)/.test(url.pathname)) { e.respondWith(swr(req)); return; }
-
-  e.respondWith(networkFirst(req, null));
+  e.respondWith(swr(req, e));
 });
 
-function networkFirst(req, fallback) {
-  var net = fetch(req).then(function (res) {
-    var copy = res.clone();
-    caches.open(VERSION).then(function (c) { c.put(req, copy); });
-    return injectKeycard(res);
+/* 同源缓存键：去掉 ?v= / ?t= / ?unit= 等查询串。
+   页面 HTML 与脚本内容本身不依赖查询串；查询是给前端 JS 读的。
+   这样换版本号、换 unit 都不会造成缓存 miss。 */
+function cacheKey(req) {
+  try {
+    var url = new URL(req.url);
+    if (url.origin !== self.location.origin) return req;
+    url.search = '';
+    return url.href;
+  } catch (err) { return req; }
+}
+
+function timeout(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+function networkFirst(req) {
+  var key = cacheKey(req);
+  var page = (new URL(req.url)).pathname.split('/').pop() || 'index.html';
+  var fallback = page === 'index.html' ? 'drill.html' : page;
+  if (page === 'drill.html' || page === 'exam.html' || page === 'wrong.html') fallback = page;
+  var cachedP = caches.open(VERSION).then(function (c) {
+    return c.match(key).then(function (m) { return m || c.match(BASE + fallback); });
   });
-  var cached = caches.match(req).then(function (m) {
-    return m || (fallback ? caches.match(fallback) : null);
+  var netP = fetch(req).then(function (res) {
+    if (res && res.ok) {
+      var copy = res.clone();
+      caches.open(VERSION).then(function (c) { c.put(key, copy); });
+      return injectHelpers(res);
+    }
+    return res;
   });
   return Promise.race([
-    net,
-    new Promise(function (resolve) {
-      setTimeout(function () { cached.then(function (m) { if (m) resolve(m); }); }, NAV_TIMEOUT);
-    })
+    netP,
+    timeout(NAV_TIMEOUT).then(function () { return cachedP.then(function (m) { return m || Promise.reject(new Error('offline')); }); })
   ]).catch(function () {
-    return cached.then(function (m) { return m || offlineNotice(); });
+    return cachedP.then(function (m) { return m || offlineNotice(); });
   });
 }
 
-function offlineNotice() {
-  var html = '<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>离线 · SAT Math Prep</title>' +
-    '<body style="margin:0;padding:56px 24px;font:16px/1.7 -apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;color:#0f2744;background:#fff">' +
-    '<h1 style="font-size:20px;margin:0 0 10px">这个页面还没有离线副本</h1>' +
-    '<p style="margin:0 0 18px;color:#5b6573">当前网络不可用，而这一页此前没有在本机打开过。连上网络刷新一次，之后就能离线使用。</p>' +
-    '<p style="margin:0"><a href="' + BASE + 'drill.html" style="color:#1d4ed8;font-weight:600">先去练习页（已离线可用）</a></p>' +
-    '</body></html>';
-  return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+function versionFetch(req) {
+  var key = BASE + 'version.json';
+  var cachedP = caches.open(VERSION).then(function (c) { return c.match(key); });
+  var netP = fetch(req).then(function (res) {
+    if (res && res.ok) {
+      var copy = res.clone();
+      caches.open(VERSION).then(function (c) { c.put(key, copy); });
+    }
+    return res;
+  });
+  return Promise.race([
+    netP,
+    timeout(2000).then(function () { return cachedP.then(function (m) { return m || Promise.reject(new Error('offline')); }); })
+  ]).catch(function () {
+    return cachedP.then(function (m) {
+      if (m) return m;
+      return new Response('{"v":"","offline":true}', { headers: { 'Content-Type': 'application/json' } });
+    });
+  });
 }
 
-/* 往 HTML 注入 keycard.js（做题页不注入，右下角就是选项）与 polish.js（全页面）。 */
-function injectKeycard(res) {
-  try {
-    if (!res || !res.ok) return res;
-    var ct = res.headers.get('content-type') || '';
-    if (ct.indexOf('text/html') < 0) return res;
-    return res.text().then(function (t) {
-      if (t.indexOf('keycard.js') >= 0) return new Response(t, { status: res.status, headers: res.headers });
-      t = t.replace(/<\/body>/i, '<script>(function(){if(/[?&](unit|sec)=/.test(location.search||""))return;' +
-        'var s=document.createElement("script");s.src="' + BASE + 'keycard.js?v=kc2";s.defer=1;' +
-        'document.head.appendChild(s);})()<\/script>' +
-        '<script src="' + BASE + 'polish.js?v=p3" defer></' + 'script></body>');
-      return new Response(t, { status: res.status, headers: res.headers });
-    }).catch(function () { return res; });
-  } catch (e) { return res; }
+function swr(req, event) {
+  var key = cacheKey(req);
+  var cacheP = caches.open(VERSION);
+  var cachedP = cacheP.then(function (c) { return c.match(key); });
+  var netP = fetch(req).then(function (res) {
+    if (res && res.ok) {
+      var copy = res.clone();
+      cacheP.then(function (c) { c.put(key, copy); });
+    }
+    return res;
+  }).catch(function () { return null; });
+  return cachedP.then(function (m) {
+    if (m) {
+      if (event && event.waitUntil) event.waitUntil(netP.catch(function () {}));
+      return m;
+    }
+    return netP.then(function (res) {
+      if (res) return res;
+      return new Response('', { status: 504, statusText: 'Offline and not cached' });
+    });
+  });
 }
 
 function cacheFirstIn(name, req) {
   return caches.open(name).then(function (c) {
-    return c.match(req).then(function (m) {
+    return c.match(req, { ignoreSearch: true }).then(function (m) {
       if (m) return m;
       return fetch(req).then(function (res) {
         if (res && res.ok) c.put(req, res.clone());
@@ -143,23 +235,44 @@ function cacheFirstIn(name, req) {
   });
 }
 
-function cacheFirst(req) {
-  return caches.match(req).then(function (m) {
-    if (m) return m;
-    return fetch(req).then(function (res) {
-      var copy = res.clone();
-      caches.open(VERSION).then(function (c) { c.put(req, copy); });
-      return res;
-    });
-  });
+function offlineNotice() {
+  var links = [
+    ['真题练习', 'drill.html'],
+    ['错题回顾', 'wrong.html'],
+    ['模考记录', 'history.html'],
+    ['找回作答', 'recover.html']
+  ];
+  var html = '<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>离线 · SAT Math Prep</title>' +
+    '<body style="margin:0;padding:48px 22px;font:16px/1.7 -apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;color:#0f2744;background:#f7f9fc">' +
+    '<div style="max-width:560px;margin:0 auto"><div style="background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:24px">' +
+    '<div style="font-size:12px;letter-spacing:.08em;color:#2563eb;font-weight:700">OFFLINE · 离线模式</div>' +
+    '<h1 style="font-size:22px;margin:8px 0 8px">这个页面还没有离线副本</h1>' +
+    '<p style="margin:0 0 18px;color:#5b6573">当前网络不可用，而这一页此前没有在本机完整打开过。先连网刷新一次，整站就会自动缓存；已经缓存的页面现在就能用。</p>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+    links.map(function (x) {
+      return '<a href="' + BASE + x[1] + '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:10px">' + x[0] + '</a>';
+    }).join('') +
+    '</div><p style="margin:18px 0 0;color:#8a94a3;font-size:12px">你的作答保存在本机，不会因为离线丢失。</p>' +
+    '</div></div></body></html>';
+  return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
-function swr(req) {
-  return caches.match(req).then(function (m) {
-    var refresh = fetch(req).then(function (res) {
-      caches.open(VERSION).then(function (c) { c.put(req, res.clone()); });
-      return res;
-    }).catch(function () { return m; });
-    return m || refresh;
-  });
+/* 仅在线 HTML 注入：keycard.js（做题页不注入）与 polish.js。
+   缓存里存的是原始 HTML，不会把注入后的 DOM 存进去。 */
+function injectHelpers(res) {
+  try {
+    if (!res || !res.ok) return res;
+    var ct = res.headers.get('content-type') || '';
+    if (ct.indexOf('text/html') < 0) return res;
+    return res.text().then(function (t) {
+      if (t.indexOf('keycard.js') >= 0) return new Response(t, { status: res.status, headers: res.headers });
+      t = t.replace(/<\/body>/i, '<script>(function(){if(/[?&](unit|sec)=/.test(location.search||""))return;' +
+        'var s=document.createElement("script");s.src="' + BASE + 'keycard.js";s.defer=1;' +
+        'document.head.appendChild(s);})()<\/script>' +
+        '<script src="' + BASE + 'polish.js" defer></' + 'script></body>');
+      return new Response(t, { status: res.status, headers: res.headers });
+    }).catch(function () { return res; });
+  } catch (e) { return res; }
 }

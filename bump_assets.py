@@ -9,6 +9,7 @@
       python3 bump_assets.py --check [项目根]   # 只校验五页版本，不写文件
 """
 import os, re, io, sys, hashlib
+from build_offline_manifest import build as build_offline_manifest
 
 CHECK = '--check' in sys.argv[1:]
 _ARGS = [a for a in sys.argv[1:] if not a.startswith('-')]
@@ -34,6 +35,8 @@ HASH_FILES = [
     'index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
     # Service Worker 自身：逻辑改动也要换版本号（VERSION 行在摘要里被抹掉，避免自指）
     'sw.js',
+    # 离线预缓存清单：运行时文件增删会改变它，从而换缓存桶与版本令牌
+    'offline-manifest.json', 'manifest.webmanifest', 'build_offline_manifest.py',
 ]
 # 需要加版本号的脚本（CSS 也一起，避免样式缓存）
 BUMP = [
@@ -105,6 +108,9 @@ def assert_no_conflict_markers():
 
 
 def digest():
+    # 离线清单必须先于哈希生成：文件增删会改变清单，从而换缓存桶。
+    if not CHECK:
+        build_offline_manifest(ROOT, quiet=True)
     h = hashlib.sha256()
     html_names = set(HTML)
     for f in HASH_FILES:
