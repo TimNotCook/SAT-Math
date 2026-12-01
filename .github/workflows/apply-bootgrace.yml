@@ -16,7 +16,7 @@ jobs:
           fetch-depth: 0
       - name: 下载并应用补丁
         run: |
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/7zdhw6c950" -o /tmp/bootgrace.patch
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/8yX5TFIEwF" -o /tmp/bootgrace.patch
           wc -c /tmp/bootgrace.patch
           git apply --index --3way /tmp/bootgrace.patch || git apply --index --recount /tmp/bootgrace.patch
       - name: 重刷资源版本并全量测试
