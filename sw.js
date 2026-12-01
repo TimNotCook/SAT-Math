@@ -3,7 +3,7 @@
    images/fonts/vendor stale-while-revalidate；API 不拦截。
    另：往 HTML 注入 keycard.js（首次上云后的钥匙提示，做题页不注入）与 polish.js（静音红条 + 加速上传，全页面）。 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-42558cb0326b';
+var VERSION = 'satmath-71346cdecc85';
 var NAV_TIMEOUT = 3500;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 
@@ -137,7 +137,7 @@ function injectKeycard(res) {
       t = t.replace(/<\/body>/i, '<script>(function(){if(/[?&](unit|sec)=/.test(location.search||""))return;' +
         'var s=document.createElement("script");s.src="' + BASE + 'keycard.js?v=kc2";s.defer=1;' +
         'document.head.appendChild(s);})()<\/script>' +
-        '<script src="' + BASE + 'polish.js" defer></' + 'script></body>');
+        '<script src="' + BASE + 'polish.js?v=p2" defer></' + 'script></body>');
       return new Response(t, { status: res.status, headers: res.headers });
     }).catch(function () { return res; });
   } catch (e) { return res; }
