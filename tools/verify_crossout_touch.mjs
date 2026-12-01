@@ -147,7 +147,10 @@ else {
 /* A2) 320 窄屏触屏：✕ 不能挤出视口 */
 await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
 await enterMock();
-const narrow = await ev(`(()=>{
+/* 320 宽首次渲染偶发慢半拍（真机/无头都遇到过）：轮询到 ✕ 真的画出来，最多 8s。 */
+let narrow = null;
+for (let i = 0; i < 40; i++) {
+  narrow = await ev(`(()=>{
  const all=[...document.querySelectorAll('.crossout-toggle')].filter(el=>{
    const cs=getComputedStyle(el), rr=el.getBoundingClientRect();
    return cs.display!=='none' && cs.visibility!=='hidden' && rr.width>1 && rr.height>1;
@@ -158,6 +161,9 @@ const narrow = await ev(`(()=>{
  return {right:Math.round(r.right), vw:innerWidth, opacity:+getComputedStyle(t).opacity,
    ovf:document.documentElement.scrollWidth>innerWidth+1};
 })()`);
+  if (narrow) break;
+  await sleep(200);
+}
 if (!narrow) fails.push('320 触屏 ✕ → 没渲染');
 else {
   if (narrow.right > narrow.vw + 1) fails.push(`320 触屏 ✕ → 右缘 ${narrow.right} 超出视口 ${narrow.vw}`);

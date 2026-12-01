@@ -188,17 +188,30 @@ check('单元抽查入口可见（按钮=开始抽测、上下文=单元抽查�
   JSON.stringify(quizIntro));
 
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(2500);
-const quizQ1 = await ev(`(function(){
-  var p=document.getElementById('questionPosition');
-  return {pos:(p&&p.textContent||'').trim(), n:document.querySelectorAll('#answerArea .drill-choice').length};
-})()`);
+/* 单元抽查要从题库按 unit 抽题/渲染，unit=2 在慢机器上 2.5s 可能还没画完；
+   固定 sleep 会读成「没进题」，这里轮询到题号与选项都就绪（最多 12s）。 */
+let quizQ1 = { pos: '', n: 0 };
+const q1Deadline = Date.now() + 12000;
+while (Date.now() < q1Deadline) {
+  quizQ1 = await ev(`(function(){
+    var p=document.getElementById('questionPosition');
+    return {pos:(p&&p.textContent||'').trim(), n:document.querySelectorAll('#answerArea .drill-choice').length};
+  })()`);
+  if ((quizQ1?.pos || '') && (quizQ1?.n || 0) >= 2) break;
+  await sleep(400);
+}
 check('抽查进第 1 题（中文题号）且选项已渲染',
   /第\s*1\s*\/\s*\d+/.test(quizQ1?.pos || '') && (quizQ1?.n ?? 0) >= 2, JSON.stringify(quizQ1));
 
 await ev(`(function(){var b=document.querySelector('#answerArea .drill-choice');if(b)b.click();})()`);
-await sleep(400);
-const quizPicked = await ev(`document.querySelectorAll('#answerArea .drill-choice[aria-checked="true"]').length`);
+/* 选中态是点击后异步写入的，轮询到 aria-checked 出现（最多 4s）。 */
+let quizPicked = 0;
+const pickDeadline = Date.now() + 4000;
+while (Date.now() < pickDeadline) {
+  quizPicked = await ev(`document.querySelectorAll('#answerArea .drill-choice[aria-checked="true"]').length`);
+  if (quizPicked === 1) break;
+  await sleep(300);
+}
 check('抽查选中态可用（aria-checked=true）', quizPicked === 1, `ariaChecked=${quizPicked}`);
 
 await ev(`document.getElementById('btnSubmit').click()`);
