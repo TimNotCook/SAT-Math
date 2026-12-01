@@ -959,11 +959,12 @@ body.drill-page.shell-drill,body.site-shell.shell-history,body.drill-page.jy-pag
 body.shell-drill .site-rail,body.shell-history .site-rail,body.jy-page .site-rail{background:#fff}
 
 /* 讲义四个板块排成四等分，别落一个孤儿卡；模考记录空态也换成白卡 */
-body.jy-page #jyBoardCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))}
 body.jy-page #jyBoardCards .entry-tile b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 1440 的第四列只有 234px：8 个字的「问题解决与数据分析」被切成「问题解决与数…」。
    四列时收紧内边距、图标和字距，把 17px 的缺口补回来；1000 以下已切两列。 */
-@media(min-width:1000px){
+@media(min-width:1260px){
+  body.jy-page #jyBoardCards{grid-template-columns:repeat(4,minmax(0,1fr))}
   body.jy-page #jyBoardCards .entry-tile{padding:0 14px;gap:8px}
   body.jy-page #jyBoardCards .entry-tile b{font-size:14px}
   body.jy-page #jyBoardCards .entry-tile .entry-arrow{width:16px;height:16px}

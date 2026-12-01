@@ -21,7 +21,8 @@ const accjs = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
 const wrongjs = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
 
 test('讲义四列收紧内边距/字号，长板块名不再省略', () => {
-  assert.match(app, /@media\(min-width:1000px\)\{/);
+  assert.match(app, /body\.jy-page #jyBoardCards\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(app, /@media\(min-width:1260px\)\{/);
   assert.match(app, /body\.jy-page #jyBoardCards \.entry-tile\{padding:0 14px;gap:8px\}/);
   assert.match(app, /body\.jy-page #jyBoardCards \.entry-tile b\{font-size:14px\}/);
   assert.match(app, /body\.jy-page #jyBoardCards \.entry-tile \.entry-arrow\{width:16px;height:16px\}/);
