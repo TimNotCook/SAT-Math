@@ -75,7 +75,7 @@ test('模考屏：试题区英文，站点侧栏保持用户语言且设置入�
   assert.ok(!/MutationObserver\(function\(\)\{enChoices\(\);enNav\(\);\}\)/.test(html),
     'enNav 不能挂进 MutationObserver');
   assert.ok(html.includes('<a href="drill.html">真题练习</a>'), '侧栏中文必须保留');
-  assert.ok(html.includes('data-en="Practice Test"'), '试题区标题仍要英文');
+  assert.ok(html.includes('<h1 id="introTitle">模考</h1>'), '模考开场标题要用中文，别像整站被切英文');
   assert.ok(!/body\.exam-page:has\(#stage-intro\.active\) \.td-acct-btn\{display:none/.test(css),
     '模考开场不许再藏设置按钮');
 });
@@ -83,8 +83,8 @@ test('模考屏：试题区英文，站点侧栏保持用户语言且设置入�
 /* 模考只切试题文案，不切整页 lang：否则设置面板和读屏会被一起拉成英文。 */
 test('模考屏：不再把整页 lang 切成英文', () => {
   const html = read('exam.html');
-  assert.ok(html.includes('document.title="SAT Math Prep · Practice Test"'),
-    '模考模式仍要有英文标签页标题');
+  assert.ok(html.includes('document.title="SAT Math Prep · 模考"'),
+    '模考标签页标题要用中文');
   assert.ok(!/document\.documentElement\.lang="en"/.test(html), '模考模式不得改整页 lang');
   assert.ok(/<title>SAT Math Prep · 抽查与模考<\/title>/.test(html), '抽查模式的中文标题要保留');
   const js = read('exam.js');
@@ -99,10 +99,10 @@ test('模考开场页：模块参数按当前模块显示，不再固定写死�
   assert.ok(!/'\s*\+\s*(?:\(2\)|2)\s*\+\s*'<\/b>Modules<\/span>'/.test(js),
     '模块格不能固定写死 2 Modules');
   assert.ok(/Number\(S\.module\)\s*===\s*2/.test(js), '模块格要按 S.module 取 1 / 2');
-  assert.ok(/of 2 modules/.test(js), '文案要能读出「第几个模块 of 2」');
+  assert.ok(/共 2 模块/.test(js), '文案要能读出「第几个模块，共 2 模块」');
 });
 
 test('刷新重进时开始按钮写「继续这卷」，不冒充开新卷', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
-  assert.match(js, /resumeStage\s*\?\s*\(official \? 'Continue test' : '继续这卷'\)/, '重进态的按钮文案没改');
+  assert.match(js, /resumeStage\s*\?\s*'继续这卷'/, '重进态的按钮文案没改');
 });
