@@ -22,4 +22,7 @@ test('exam.html 保留题库加载失败兜底', () => {
   assert.match(html, /setTimeout\([\s\S]{0,80}?bootCheck[\s\S]{0,40}?12000\)/, '12 秒定时复查不见了');
   /* 正常态要清标记，否则下一次真故障不会自动重试（key 是变量，匹配 removeItem 调用即可） */
   assert.match(html, /removeItem\(/, '正常态清除重试标记的逻辑不见了');
+  /* BigStore 异步注入业务脚本，load 可能早于 exam.js：先缓冲两拍再判故障 */
+  assert.match(html, /bootGrace/, '缺 BigStore 注入期的缓冲，模考开场会误报判分脚本没加载');
+  assert.match(html, /setTimeout\(bootCheck, 1200\)/, '缓冲复查没接上');
 });

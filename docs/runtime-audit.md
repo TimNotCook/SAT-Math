@@ -1379,3 +1379,7 @@ Q30 的正确答案是 `2 or 6 or 9`，在 320 结果页里药丸固定 30px 高
 第 238 条只人工列了草稿/成绩/基线等前缀，`tdsat_app_v1`、`tdsat_progress_save_v1`、`tdsat_ans_journal_v1`、`tdsat_cloud_backup_v1` 这些还在原生 localStorage，量一大大照样顶 5MB。现在把规则反过来：**只要键名以 `tdsat_` 或 `tdprofile_` 开头，默认全部进 IndexedDB**；只有语言、主题、偏好、引导标记等启动阶段必须同步读到的小键留在原生 localStorage。以后新增进度/日志键不需要再改名单。
 
 验证（真实 Chrome + IndexedDB）：向 `tdsat_app_v1` 写入 **104,857,600 字符（100MB）**，读回一致，`TD_BIG.stats().realChars=0`；刷新后仍读回 104,857,600 字符。`navigator.storage.estimate()` 显示该浏览器给本站约 **10.7GB** 配额，是 5MB 的约 2000 倍。全量测试 981/0。
+
+## 第 240 条：模考开场误报「判分脚本没有加载完成」（2026-12-01）
+
+BigStore 要等 IndexedDB 打开后才注入 `data-td-app` 业务脚本，`window.load` 可能早于 `exam.js`。原兜底在 `load` 时立刻体检，缺 `__TD_EXAM` 就弹「判分脚本没有加载完成」并准备 reload；320px 弱机/首次本地实测能看到这条假警告。现在 BigStore 启用时先给两拍（各 1.2 秒）缓冲，仍缺才走原来的单次自动重载与 12 秒定时复查。正常加载时警告不再闪现，真故障仍能兜住。
