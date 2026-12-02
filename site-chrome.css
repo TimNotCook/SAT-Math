@@ -60,7 +60,7 @@ html[data-theme="dark"] .tdf-links a { color: #b7c4da; }
 
 /* 首屏骨架：一块安静的白卡，三条微光条，不喊“加载中”也不转圈 */
 #tdBootSkeleton {
-  position: fixed; inset: 0; z-index: 60;
+  position: fixed; inset: 0; z-index: 2147483000;
   display: grid; place-items: center;
   background: #f7f9fc;
   font: 14px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
