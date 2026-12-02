@@ -271,10 +271,9 @@ function versionFetch(req) {
     netP,
     timeout(2000).then(function () { return cachedP.then(function (m) { return m || Promise.reject(new Error('offline')); }); })
   ]).catch(function () {
-    return cachedP.then(function (m) {
-      if (m) return m;
-      return new Response('{"v":"","offline":true}', { headers: { 'Content-Type': 'application/json' } });
-    });
+    /* 断网时绝不回旧 version.json：页面的版本自检拿到旧 token 会
+       location.reload()，而离线 reload 直接白屏。返回空版本即可。 */
+    return new Response('{"v":"","offline":true}', { headers: { 'Content-Type': 'application/json' } });
   });
 }
 
