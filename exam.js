@@ -705,7 +705,7 @@
     if (official) {
       $('introUnitPick').innerHTML = '';
       const k0 = $('introKicker');
-      if (k0) { k0.hidden = false; k0.textContent = '官方结构 · 自适应'; }
+      if (k0) { k0.hidden = false; k0.textContent = '全真结构 · 自适应'; }
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
       /* 参数并进主卡左侧；右侧换成「考试结构」，别再空着 */
       $('introParams').classList.remove('mock-stats', 'exam-start-meta');
