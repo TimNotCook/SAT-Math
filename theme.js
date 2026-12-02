@@ -24,7 +24,21 @@
      updateViaCache:'none' 让浏览器每次导航都重新校验 sw.js，避免旧 SW 卡住离线更新。 */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', function () {
-      try { navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }); } catch (e) {}
+      try {
+        navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function () {
+          /* 每次联网启动让 SW 静默核对一遍离线清单：只补缺，不重复下载。
+             iPad Safari 可能在空间紧张时清掉部分 Cache，用户下次联网打开就自愈。 */
+          navigator.serviceWorker.ready.then(function (reg) {
+            if (!reg || !reg.active || navigator.onLine === false) return;
+            if (/offline\.html$/.test(location.pathname)) return;
+            try {
+              if (sessionStorage.getItem('tdsat_offline_selfcheck') === '1') return;
+              sessionStorage.setItem('tdsat_offline_selfcheck', '1');
+            } catch (e) {}
+            try { reg.active.postMessage({ type: 'warm-offline' }); } catch (e) {}
+          }).catch(function () {});
+        }).catch(function () {});
+      } catch (e) {}
     });
   }
 
