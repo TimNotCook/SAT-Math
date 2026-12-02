@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
-<script src="big-store.js?v=d5e73297fac2"></script>
-<link rel="preload" as="script" href="cloud-account.js?v=d5e73297fac2">
+<script src="big-store.js?v=cd0c5ac8e0bf"></script>
+<link rel="preload" as="script" href="cloud-account.js?v=cd0c5ac8e0bf">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="SAT Math 单元抽查与官方模考：按单元抽测、全真计时模考，含参考公式表、答题导航与成绩报告。">
   <meta name="theme-color" content="#2563eb">
@@ -11,9 +11,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
   <title>SAT Math Prep · 抽查与模考</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M9 10h14v3.2h-5.4V24h-3.2V13.2H9z' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="app.css?v=d5e73297fac2">
-  <link rel="stylesheet" href="bluebook.css?v=d5e73297fac2">
-  <link rel="stylesheet" href="glass.css?v=d5e73297fac2"><script src="theme.js?v=d5e73297fac2"></script><script src="i18n.js?v=d5e73297fac2"></script>
+  <link rel="stylesheet" href="app.css?v=cd0c5ac8e0bf">
+  <link rel="stylesheet" href="bluebook.css?v=cd0c5ac8e0bf">
+  <link rel="stylesheet" href="glass.css?v=cd0c5ac8e0bf"><script src="theme.js?v=cd0c5ac8e0bf"></script><script src="i18n.js?v=cd0c5ac8e0bf"></script>
   <style>#questionNav{z-index:68!important}body.is-mock .mainnav,body.is-mock .bankpill{display:none}body.is-mock .mock-hide{display:none}</style>
 </head>
 <body class="exam-page protected site-shell shell-exam">
@@ -64,6 +64,7 @@
   <header class="drill-context exam-context">
     <div class="drill-context-inner exam-context-inner">
       <div class="exam-context-left">
+        <a class="exam-mobile-exit" id="btnMobileExamExit" href="drill.html" aria-label="退出本次模考，返回真题练习">← 退出</a>
         <span class="drill-context-title" id="contextTitle">Math</span>
         <span class="exam-context-meta" id="tbSection">Section 2, Module 1: Math</span>
         <span class="exam-context-stage" id="tbStage" hidden></span>
@@ -89,7 +90,7 @@
       <div class="mock-grid">
         <section class="mock-main-card" id="introStartCard">
           <div class="mock-card-copy">
-            <span class="exam-card-kicker" id="introKicker">全真模考</span>
+            <span class="exam-card-kicker" id="introKicker">官方结构 · 自适应</span>
             <strong class="exam-card-title is-quiz" id="introQuizTitle" hidden>开始单元抽查</strong>
             <div class="quiz-card-facts" id="quizCardFacts" hidden></div>
           </div>
@@ -106,6 +107,29 @@
           <button type="button" class="btn sm" id="btnIntroDirections">打开完整说明</button>
         </div>
       </details>
+      <section class="exam-preflight" id="introPreflight" aria-label="开始前检查">
+        <div class="exam-preflight-head">
+          <h2>开始前 30 秒</h2>
+          <p>试题与操作按钮保持英文，和官方 Bluebook 一致；站点导航仍是中文。</p>
+        </div>
+        <div class="exam-preflight-grid">
+          <div class="exam-preflight-item">
+            <b>01</b>
+            <h3>草稿纸和笔</h3>
+            <p>两模块都能用计算器，草稿纸放在手边，别中途起身找。</p>
+          </div>
+          <div class="exam-preflight-item">
+            <b>02</b>
+            <h3>电量与网络</h3>
+            <p>计时开始后按真实时间走，先确认设备不会自动锁屏或断网。</p>
+          </div>
+          <div class="exam-preflight-item">
+            <b>03</b>
+            <h3>进度会自动保存</h3>
+            <p>刷新或短暂退出不会丢答案；回来点「继续这卷」接着做。</p>
+          </div>
+        </div>
+      </section>
     </main>
   </section>
 
@@ -259,27 +283,27 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data/questions.js?v=d5e73297fac2" defer></script>
-  <script src="data/text.js?v=d5e73297fac2" defer></script>
-  <script src="data/figures.js?v=d5e73297fac2" defer></script>
-  <script src="data/figure_crops.js?v=d5e73297fac2" defer></script>
-  <script src="data/choice_crops.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="app-ui.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="figures.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="choice-figures.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="crossout.js?v=d5e73297fac2" defer></script>
+  <script src="data/questions.js?v=cd0c5ac8e0bf" defer></script>
+  <script src="data/text.js?v=cd0c5ac8e0bf" defer></script>
+  <script src="data/figures.js?v=cd0c5ac8e0bf" defer></script>
+  <script src="data/figure_crops.js?v=cd0c5ac8e0bf" defer></script>
+  <script src="data/choice_crops.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="app-ui.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="figures.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="choice-figures.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="crossout.js?v=cd0c5ac8e0bf" defer></script>
 
-  <script src="grade-core.js?v=d5e73297fac2" defer></script>
+  <script src="grade-core.js?v=cd0c5ac8e0bf" defer></script>
   
-  <script type="text/plain" data-td-app src="storage-guard.js?v=d5e73297fac2" defer></script><script type="text/plain" data-td-app src="exam-core.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="analysis.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="cloud-config.js?v=d5e73297fac2" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="scratch-pad.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="rail-toggle.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="recover-boot.js?v=d5e73297fac2" defer></script>
-<script type="text/plain" data-td-app src="exam.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="supa-cloud.js?v=d5e73297fac2" defer></script>
-  <script type="text/plain" data-td-app src="cloud-account.js?v=d5e73297fac2" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=d5e73297fac2" defer></script>
+  <script type="text/plain" data-td-app src="storage-guard.js?v=cd0c5ac8e0bf" defer></script><script type="text/plain" data-td-app src="exam-core.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="analysis.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="cloud-config.js?v=cd0c5ac8e0bf" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="scratch-pad.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="rail-toggle.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="recover-boot.js?v=cd0c5ac8e0bf" defer></script>
+<script type="text/plain" data-td-app src="exam.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="supa-cloud.js?v=cd0c5ac8e0bf" defer></script>
+  <script type="text/plain" data-td-app src="cloud-account.js?v=cd0c5ac8e0bf" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=cd0c5ac8e0bf" defer></script>
   <script>/* 保险：核心脚本（grade-core / exam-core / exam.js）任一没跑完，页面会变成「Start 点不动」的死页；
      题库（data/questions.js，747KB）在弱网下单独失败时更糟：exam.js 里 TD_BANK 为空直接崩，
      Start 照样能点、点了毫无反应，用户只看到一张「正常」的开场页。
@@ -332,7 +356,7 @@
     try { console.error('[exam] boot check failed', { hasCore: hasCore, hasGrade: hasGrade, hasBank: hasBank }); } catch (e) {}
   }
   </script>
-<script src="folder-backup.js?v=d5e73297fac2"></script>
+<script src="folder-backup.js?v=cd0c5ac8e0bf"></script>
 <script>
 (function(){
   var OLD='\uff08\u68c0\u67e5\u767b\u5f55\u662f\u5426\u8fc7\u671f\u6216\u7f51\u7edc\uff09';

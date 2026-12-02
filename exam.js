@@ -689,6 +689,8 @@
     const official = MODE === 'mock';
     /* introNotice 只留启动失败那条兜底（见 exam.html 的 load 体检），正常流程不写。 */
     const introMod = official && S && S.module === 2 ? 2 : 1;
+    const preflight = $('introPreflight');
+    if (preflight) preflight.hidden = !official;
     $('introTitle').textContent = official ? '模考' : '单元抽查';
     const quizTitle = $('introQuizTitle');
     if (quizTitle) quizTitle.hidden = official;
@@ -702,7 +704,8 @@
 
     if (official) {
       $('introUnitPick').innerHTML = '';
-      const k0 = $('introKicker'); if (k0) k0.hidden = false;
+      const k0 = $('introKicker');
+      if (k0) { k0.hidden = false; k0.textContent = '官方结构 · 自适应'; }
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
       /* 参数并进主卡左侧；右侧换成「考试结构」，别再空着 */
       $('introParams').classList.remove('mock-stats', 'exam-start-meta');
@@ -720,7 +723,7 @@
       if (copy0 && !mt) {
         mt = document.createElement('strong');
         mt.id = 'mockCardTitle'; mt.className = 'quiz-unit-name';
-        mt.textContent = '数学 · 全真模考';
+        mt.textContent = '数学';
         const k = document.getElementById('introKicker');
         copy0.insertBefore(mt, k ? k.nextSibling : copy0.firstChild);
         const md = document.createElement('p');
@@ -731,12 +734,10 @@
       const mf = $('quizCardFacts');
       if (mf) {
         mf.hidden = false;
-        mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b>题</span>' +
-          '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b>分钟</span>' +
-          /* 恢复 Module 2 时开场页要标当前模块：以前固定写「2 Modules」，
-             模块一已到期、刷新后回到开始页的人看不出自己已在模块二（点 Start
-             才发现），11-24 修过一次同类问题，渲染迁到 facts 行时又丢了。 */
-          '<span class="quiz-fact"><b>' + ((S && Number(S.module) === 2) ? 2 : 1) + '</b> / 共 2 模块</span>';
+        mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b><span>题 / 模块</span></span>' +
+          '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>分钟 / 模块</span></span>' +
+          /* 模块进度做成状态签，不再伪装成第三个「大数字」题量。 */
+          '<span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
       }
       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
     } else {
