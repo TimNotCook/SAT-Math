@@ -1,0 +1,55 @@
+diff --git a/app.css b/app.css
+index cd68a3c..c7bf08f 100644
+--- a/app.css
++++ b/app.css
+@@ -2395,3 +2395,22 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!im
+ @media(max-width:640px){
+   #offlineChip{display:none!important}
+ }
++
++/* ===== 审美收尾 5：加载骨架别摆成两张空白卡 ===== */
++/* 模考右侧「考试概览」在 JS 填充前是空的：给一行可见的等待文案 */
++html body #introParams:empty{display:flex!important;align-items:center!important;justify-content:center!important;
++  min-height:132px!important;color:#94a3b8!important;font-size:13px!important}
++html body #introParams:empty::before{content:"正在准备考试参数…"}
++/* 错题页顶部的学习总览在统计出来之前也是空的 */
++html body #wrongHero:empty{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
++html body #wrongHero:empty::before{content:"正在读取错题统计…";display:flex;align-items:center;justify-content:center;
++  min-height:96px;border:1px solid #e8ecf3;border-radius:12px;background:#fff;color:#94a3b8;font-size:13px}
++/* 侧栏顺序统一：离线入口在导航末尾、返回与设置最后 */
++@media(min-width:1000px){
++  html body .site-rail #railOffline{order:5!important}
++  html body .site-rail .rail-tail{order:6!important}
++}
++/* 手机窄屏：续练卡两行时不要留一个孤零零的箭头 */
++@media(max-width:640px){
++  html body .drill-resume::after{display:none!important}
++}
+diff --git a/big-store.js b/big-store.js
+index 6568c54..61fa7ea 100644
+--- a/big-store.js
++++ b/big-store.js
+@@ -370,6 +370,23 @@
+         setTimeout(injectApps, 50);
+         return;
+       }
++      /* 等了 4 秒还没判分：多半是那一次请求被 CDN 掐了。手动重下一次（带 cache-bust），
++         最多两次；仍失败才放行，让 app-core 的兜底逻辑顶着，页面不至于白屏。 */
++      var gtag = document.querySelector('script[src*="grade-core"]');
++      var retried = window.__tdGradeReload || 0;
++      if (gtag && !window.__tdGradeLoading && retried < 2) {
++        window.__tdGradeReload = retried + 1;
++        window.__tdGradeLoading = 1;
++        var s2 = document.createElement('script');
++        s2.src = String(gtag.getAttribute('src') || 'grade-core.js').split('?')[0] + '?retry=' + Date.now();
++        s2.onload = s2.onerror = function () {
++          window.__tdGradeLoading = 0;
++          window.__tdGradeWait = 0;
++          injectApps();
++        };
++        (document.head || document.documentElement).appendChild(s2);
++        return;
++      }
+       try { console.error('grade-core.js 未就绪，业务脚本仍继续加载'); } catch (e) { }
+     }
+     var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]'));
