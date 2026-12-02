@@ -292,13 +292,22 @@ body.bb-modal-open{overflow:hidden}
 /* 2026-12-02：手机窄屏上 2×2 会把每张 340×320 的坐标图压到约 150px 宽，网格和
    曲线一起糊成十字线团——等于没画。窄屏改成单列，每张图按整行宽度渲染。 */
 @media (max-width: 640px){
+  /* 2026-12-02 二次修正：单列会让四个选项纵向排到 800px，做题时必须滚两屏才能
+     对比四条线——方向错了。恢复 2×2，但把每格的图铺满格宽（不再卡 220px 上限），
+     并配合 figures.js 去掉选项图的网格线，170px 宽也足够看清斜率。 */
   .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))){
-    grid-template-columns:1fr;gap:12px;
+    grid-template-columns:1fr 1fr;gap:10px;
   }
   .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))) .td-choicegraph .td-choicesvg{
-    max-width:min(100%,300px);
+    max-width:100%;
   }
-  .drill-choice.is-image-option{padding-top:14px;padding-bottom:14px}
+  /* 图选项改成「字母浮在左上、图占满整格」：横排时 138px 的格子里字母+✕+内边距
+     会把图挤到 50px 宽，轴线和曲线一起缩没。字母改绝对定位后，图能吃到整格宽度，
+     卡片高度也从 195px 收到 ~155px，两行并排塞进一屏。 */
+  .drill-choice.is-image-option{position:relative;display:block;padding:8px 8px 6px}
+  .drill-choice.is-image-option .drill-choice-letter{position:absolute;left:8px;top:6px;width:22px!important;height:22px!important;font-size:11px!important;margin:0}
+  .drill-choice.is-image-option .drill-choice-text{margin-top:24px;width:100%;min-width:0}
+  .drill-choice-row:has(.drill-choice.is-image-option) .crossout-toggle{right:6px;top:6px;transform:none;width:22px;height:22px}
 }
 /* 2026-11-27：四个选项全是「小表格」时同样按原书两列排版——练习册 P14(#22)、P56(#6)、
    P171(#13) 都是 A、C 上排、B、D 下排。判定在 drill.js / exam.js 做完（四格都渲染出
@@ -1256,9 +1265,12 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
    右侧仍留 4px 安全边，不会被挤出视口。详见 docs/drill-template-freeze.md。
    ===================================================================== */
 .drill-choice-row{position:relative}
-.drill-choice-row .drill-choice{width:100%!important}
+/* 2026-12-02：cross-out 的 ✕ 原先 right:-28px 挂在卡片外面。四个图形选项排成 2×2 后，
+   这个负偏移正好落进两张卡之间 18px 的缝里，A 的 ✕ 和 C 的 ✕ 挤在一起，分不清归属。
+   改成卡内右侧 8px，并给选项右侧留 40px 让位。 */
+.drill-choice-row .drill-choice{width:100%!important;padding-right:40px!important}
 .crossout-toggle{
-  position:absolute;right:-28px;top:50%;transform:translateY(-50%);z-index:2;
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:2;
   width:24px;height:24px;padding:0;display:grid;place-items:center;
   border:1px solid #cfd6df!important;border-radius:50%!important;
   background:#fff!important;color:#8a94a3!important;box-shadow:none!important;

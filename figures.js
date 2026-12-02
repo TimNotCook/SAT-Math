@@ -1009,7 +1009,7 @@
     if (s.x && s.y) {
       var cspec = { w: s.w || 340, h: s.h || 320, padL: (s.padL != null ? s.padL : 38), padR: 26,
         padT: 22, padB: (s.padB != null ? s.padB : 34), yTitleX: s.yTitleX,
-        x: s.x, y: s.y, grid: s.grid !== false, origin: 'O', axesAt: 'zero',
+        x: s.x, y: s.y, grid: s.grid === true, origin: 'O', axesAt: 'zero',
         axisLabelsEnd: (s.axisLabelsEnd != null ? s.axisLabelsEnd : true), yLabelPad: (s.yLabelPad != null ? s.yLabelPad : 13),
         series: s.series || [], marks: s.marks || [] };
       var svg = chart(cspec);
