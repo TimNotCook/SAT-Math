@@ -484,6 +484,8 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 #offlineChip.chip-collapsed{padding:0!important;width:30px!important;height:30px!important;justify-content:center!important;gap:0!important;background:rgba(15,39,68,.34)!important;box-shadow:0 4px 12px rgba(15,39,68,.12)!important}
 #offlineChip.chip-collapsed > span:first-child{width:9px!important;height:9px!important}
 #offlineChip.chip-collapsed .chip-text{display:none!important}
+/* 设置弹层打开时，右下角的离线圆点会飘在遮罩和面板上面：弹层期间收起来。 */
+body:has(.td-acct-layer[data-open="1"]) #offlineChip{display:none!important}
 /* 展开 9 秒后缩成一个安静的小圆点（theme.js 里加 chip-collapsed），不再长期盖住右下角的成绩数字。 */
 #offlineChip.chip-collapsed{padding:0!important;width:30px!important;height:30px!important;justify-content:center!important;gap:0!important;background:rgba(15,39,68,.34)!important;box-shadow:0 4px 12px rgba(15,39,68,.12)!important}
 #offlineChip.chip-collapsed > span:first-child{width:9px!important;height:9px!important}
@@ -613,6 +615,12 @@ body.exam-page:has(#stage-answer:not([hidden])) .site-rail,
 body.exam-page:has(#stage-review:not([hidden])) .site-rail,
 body.exam-page:has(#stage-submit:not([hidden])) .site-rail,
 body.exam-page:has(#stage-result:not([hidden])) .site-rail{display:flex}
+/* 模考是 Bluebook 全屏：只有介绍页保留站点导航，答题/交卷确认/Review/成绩一律不露侧栏。
+   否则点一下 Submit，左边突然长出一条「真题练习/单元抽查…」的导航，像从考场跳回网站。 */
+body.exam-page.is-mock:has(#stage-answer:not([hidden])) .site-rail,
+body.exam-page.is-mock:has(#stage-submit:not([hidden])) .site-rail,
+body.exam-page.is-mock:has(#stage-review:not([hidden])) .site-rail,
+body.exam-page.is-mock:has(#stage-result:not([hidden])) .site-rail{display:none!important}
 
 /* 成绩页不需要再拉一遍顶部导航：侧栏已经在，再叠一条就是同一批链接出现两次。 */
 body.site-shell #appnav{display:none!important}
