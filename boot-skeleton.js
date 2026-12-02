@@ -56,8 +56,10 @@
   /* 兜底：有些页面不走 big-store（比如直接打开静态页），内容一出现也撤 */
   var mo = new MutationObserver(function () {
     if (!shown) return;
-    var text = (document.body && document.body.innerText || '').trim();
-    if (text.length > 40) hide();
+    /* 只看“正文视图”里有没有东西：导航栏、页脚这些静态骨架很早就有了，
+       拿整页文字长度判断会在 300ms 就把骨架撤掉，等于没做。 */
+    var main = document.querySelector('main:not([hidden])');
+    if (main && (main.innerText || '').trim().length > 30) hide();
   });
   try { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) { }
 })(window);
