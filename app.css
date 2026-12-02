@@ -2714,3 +2714,28 @@ html body.exam-page:has(#stage-answer:not([hidden])) .td-site-foot{display:none!
    改回 normal，只在空格/正常断词处分行，长单词仍用 overflow-wrap 兜底 */
 html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
   word-break:normal!important;overflow-wrap:break-word!important}
+
+/* 手机 390 的 Check Answers：5 列表格挤不下，Status 被裁成「Not answer…」，
+   统计条第 4 项也被切掉半个字。Topic 列（U1/U4 这种内部单元号）对用户没意义，
+   窄屏直接去掉它，让 Question / Status / Your Answer / Go 完整显示；
+   统计条允许换行，别让「Module 1」半截露在卡片外。 */
+@media (max-width:700px){
+  /* 窄屏只留 Question / Status / Go 三列：Topic 是内部单元号；
+     「Your Answer」那一列是 4 个可点的 A/B/C/D，横向要 140px，
+     留在表里会把 Go 挤出屏幕——回题改答案点 Go 就行，手机不做表内编辑。 */
+  html body.exam-page #stage-review .rev-table th:nth-child(2),
+  html body.exam-page #stage-review .rev-table td:nth-child(2),
+  html body.exam-page #stage-review .rev-table th:nth-child(4),
+  html body.exam-page #stage-review .rev-table td:nth-child(4){display:none!important}
+  html body.exam-page #stage-review .rev-table th,
+  html body.exam-page #stage-review .rev-table td{padding-left:8px!important;padding-right:8px!important}
+  html body.exam-page #stage-review .rev-table .btn.slim{padding:0 10px!important}
+  /* 表格默认按内容撑宽，三列加起来还是超过 390，Go 被推到视口外只留两列。
+     固定布局按百分比分宽度，三列一定落在卡片里。 */
+  html body.exam-page #stage-review .rev-table{table-layout:fixed!important;min-width:0!important}
+  /* bluebook.css 给桌面表设了 min-width:760px，手机继承后整张表 760 宽，
+     只能横向滚，Status 之外的列全被推到视口外。窄屏必须解除这个下限。 */
+  html body.exam-page #stage-review .rev-table th:nth-child(1){width:26%!important}
+  html body.exam-page #stage-review .rev-table th:nth-child(3){width:44%!important}
+  html body.exam-page #stage-review .rev-meta{flex-wrap:wrap!important;gap:8px 12px!important}
+}
