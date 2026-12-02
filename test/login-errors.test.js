@@ -393,3 +393,27 @@ test('手机号登录失败后点注册，不能把手机号塞进注册邮箱�
   assert.match(entry, /looksLikeEmail\(typed\)/, '注册入口没校验邮箱，手机号会原样进邮箱框');
   assert.ok(!/readEmail\(\) \|\| pwdEmail/.test(entry), '仍会把手机号当邮箱预填');
 });
+
+test('登录后的档案合并遇到退出或切号必须立即停手', () => {
+  const seg = acct.slice(acct.indexOf('async function afterSignIn'), acct.indexOf('/* ---------- 登录动作（邮件链接）'));
+  assert.match(seg, /function stillIn\(\)/, 'afterSignIn 没有复查当前会话');
+  assert.ok((seg.match(/if \(!stillIn\(\)\) return;/g) || []).length >= 4,
+    'await 之后没复查会话：退出/切号后仍会改 owner、清游客标记');
+  /* 清游客标记必须发生在确认还是同一个人之后 */
+  const clear = seg.indexOf('clearGuestMark()');
+  const guard = seg.lastIndexOf('stillIn()', clear);
+  assert.ok(guard > 0 && guard < clear, '清游客标记前没有复查会话');
+});
+
+test('云端推送期间切号，不能把旧账号的档案/基线写到新会话', () => {
+  const seg = acct.slice(acct.indexOf('async function silentPush'), acct.indexOf('/* 云端没写成功必须让用户看见'));
+  assert.match(seg, /var startUid = user\.uid/, 'silentPush 没钉住发起时的账号');
+  assert.ok(/user\.uid !== startUid/.test(seg), '拉档/推送回来后不检查账号是否已变');
+  assert.match(seg, /saveBase\(snap, startUid\)/, '推送成功仍用当前 user.uid 记基线');
+});
+
+test('退出登录不能被一次卡住的云端推送拖死', () => {
+  const seg = acct.slice(acct.indexOf('async function doSignOut'), acct.indexOf('function openAuthNoticeOnce'));
+  assert.match(seg, /Promise\.race\(\[auth\(\)\.getArchive\(\), logoutDeadline\]\)/, '登出对账没有截止时间');
+  assert.match(seg, /Promise\.race\(\[silentPush\(\{ fast: true \}\), waitMs\(3000\)\]\)/, '登出推送没有截止时间');
+});
