@@ -44,6 +44,8 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-question-tools button{min-width:44px;height:40px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub);font-size:13px;font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .drill-question-tools button:hover{background:var(--bb-hover);color:var(--bb-ink)}
 .drill-main{width:min(860px,calc(100% - 48px));min-height:calc(100dvh - 260px);margin:0 auto;padding:40px 0 112px}
+/* 2026-12-02：手机顶部留白收紧，题干更早出现，减少「上面一大块空」的观感。 */
+@media (max-width:640px){.drill-main{width:calc(100% - 32px);padding:20px 0 88px}}
 .drill-choice.is-figure .drill-choice-letter{border-style:dashed}
 .drill-choice.is-figure.is-selected .drill-choice-letter, .drill-choice.is-figure[aria-pressed="true"] .drill-choice-letter, .drill-choice.is-figure[aria-checked="true"] .drill-choice-letter{border-style:solid}
 .drill-choice-placeholder{color:var(--bb-faint);font-style:italic}
@@ -287,6 +289,17 @@ body.bb-modal-open{overflow:hidden}
 .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))) > .drill-choice-row:nth-child(3){order:1}
 .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))) > .drill-choice-row:nth-child(4){order:3}
 .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))) .td-choicegraph .td-choicesvg{max-width:min(100%,300px)}
+/* 2026-12-02：手机窄屏上 2×2 会把每张 340×320 的坐标图压到约 150px 宽，网格和
+   曲线一起糊成十字线团——等于没画。窄屏改成单列，每张图按整行宽度渲染。 */
+@media (max-width: 640px){
+  .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))){
+    grid-template-columns:1fr;gap:12px;
+  }
+  .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))) .td-choicegraph .td-choicesvg{
+    max-width:min(100%,300px);
+  }
+  .drill-choice.is-image-option{padding-top:14px;padding-bottom:14px}
+}
 /* 2026-11-27：四个选项全是「小表格」时同样按原书两列排版——练习册 P14(#22)、P56(#6)、
    P171(#13) 都是 A、C 上排、B、D 下排。判定在 drill.js / exam.js 做完（四格都渲染出
    td-choice-table 就打 is-table-choices），浏览器只要认 :has 就不会误伤普通文字选项。 */
