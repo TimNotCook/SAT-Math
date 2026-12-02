@@ -2371,3 +2371,8 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#5b6b8
 /* 链接沿用了暗色顶栏的白色字，白底上等于隐形 */
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#1d4ed8!important;font-weight:600!important;text-decoration:none!important}
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!important}
+
+/* 手机窄屏「继续上次练习」允许两行，别被 nowrap 截成「…」 */
+@media(max-width:640px){
+  html body .drill-resume{white-space:normal!important;line-height:1.45!important;max-width:100%!important}
+}
