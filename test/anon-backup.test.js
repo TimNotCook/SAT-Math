@@ -81,5 +81,6 @@ test('建号靠抢时间：答一题就排，页面空闲兜底 6 秒', () => {
 test('失败原因写进状态，面板才能解释', () => {
   const src = fs.readFileSync(path.join(ROOT, 'answer-cloud.js'), 'utf8');
   assert.ok(src.indexOf('err: failMsg') >= 0, '失败原因没落到 anon_state');
-  assert.ok(src.indexOf('ANON_RETRY = 5 * 60 * 1000') >= 0, '失败重试间隔不是 5 分钟');
+  assert.ok(src.indexOf('ANON_RETRY = 45 * 1000') >= 0, '失败重试间隔不是 45 秒');
+  assert.ok(src.indexOf('netFail ? Date.now() - ANON_RETRY + 15000') >= 0, '网络失败后没有 15 秒重试');
 });
