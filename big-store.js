@@ -433,7 +433,9 @@
       var total = 0;
       try {
         for (var i = 0; i < real.length; i++) {
-          var k = real.key(i); if (!k || isBig(k)) continue;
+          var k = real.key(i); if (!k) continue;
+          /* IDB 写失败时大键会回退到原生；如果这里还跳过 isBig，配额已经
+             爆了 storage-guard 却以为只用了几个小键，就不会清理。 */
           total += k.length + (real.getItem(k) || '').length;
         }
       } catch (e) { return -1; }
