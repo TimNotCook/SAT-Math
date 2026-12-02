@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SAT Math">
+<meta name="theme-color" content="#2563eb">
+<title>离线可用性 · SAT Math</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px 16px 48px;background:#f5f7fb;color:#16243a;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.wrap{max-width:700px;margin:0 auto}.card{background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 8px 30px rgba(15,39,68,.06)}
+h1{font-size:22px;margin:0 0 6px}p{color:#5b6b80;margin:8px 0}.muted{font-size:13px;color:#7b8798}
+.state{font-weight:700;color:#0f274d}.state.ok{color:#0f7a4d}.state.warn{color:#b45309}.state.err{color:#b42318}
+.big{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:600 15px inherit;cursor:pointer;margin:10px 8px 0 0}
+.ghost{background:#fff;color:#2563eb;border:1px solid #cbd9ee}.big:disabled{opacity:.45;cursor:not-allowed}
+pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-radius:10px;font-size:12px;max-height:180px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>离线可用性</h1>
+    <p>这个页面检查本机的离线缓存，并可以一键补全整站离线包。第一次必须联网打开。</p>
+    <p class="state" id="state">正在检查…</p>
+    <div id="detail" class="muted"></div>
+    <button class="big" id="warm" disabled>补全离线包</button>
+    <button class="big ghost" id="full" disabled>完整包（含图片识别）</button>
+    <button class="big ghost" id="check">重新检查</button>
+    <p class="muted" id="hint"></p>
+  </div>
+  <div class="card">
+    <p style="margin:0">补全后，断网也能打开：真题练习、单元抽查、模考、错题、模考记录、讲义、找回作答。</p>
+    <p class="muted" style="margin-bottom:0">图片识别（OCR）和 PDF 导入体积较大，默认不预装；“完整包”会一起下载。</p>
+  </div>
+</div>
+<script src="theme.js" defer></script>
+<script>
+(function(){
+  var state=document.getElementById('state'), detail=document.getElementById('detail'), hint=document.getElementById('hint');
+  var warm=document.getElementById('warm'), full=document.getElementById('full'), check=document.getElementById('check');
+  function setState(t,cls){state.textContent=t; state.className='state'+(cls?' '+cls:'');}
+  function countEntries(){
+    if(!window.caches||!caches.keys) return Promise.resolve({n:0,keys:[]});
+    return caches.keys().then(function(keys){
+      var matches=keys.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
+      return Promise.all(matches.map(function(k){
+        return caches.open(k).then(function(c){return c.keys();}).then(function(rs){return rs.length;});
+      })).then(function(nums){return {n:nums.reduce(function(a,b){return a+b;},0),keys:matches};});
+    });
+  }
+  function refresh(){
+    setState('正在检查…');
+    Promise.all([
+      countEntries(),
+      navigator.storage&&navigator.storage.estimate?navigator.storage.estimate():Promise.resolve(null),
+      navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null)
+    ]).then(function(r){
+      var n=r[0].n, est=r[1], reg=r[2];
+      var mb=est&&est.usage?('本机缓存已用约 '+(est.usage/1048576).toFixed(1)+' MB'):'';
+      detail.textContent='已缓存 '+n+' 个文件'+(mb?' · '+mb:'')+' · '+(navigator.onLine?'在线':'离线');
+      var ready=n>=60;
+      setState(ready?'离线包已就绪':'离线包还没下完整', ready?'ok':'warn');
+      warm.disabled=!navigator.onLine||!reg;
+      full.disabled=!navigator.onLine||!reg;
+      hint.textContent=ready?'现在可以断网打开练习页试试。':'联网时点“补全离线包”，等进度走完再断网。';
+    }).catch(function(e){
+      setState('检查失败','err'); detail.textContent=String(e&&e.message||e);
+    });
+  }
+  function readySW(){
+    if(!navigator.serviceWorker) return Promise.reject(new Error('这个浏览器不支持 Service Worker'));
+    return navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(function(reg){
+      return navigator.serviceWorker.ready;
+    });
+  }
+  function post(type,extra){
+    readySW().then(function(reg){
+      var sw=reg.active||navigator.serviceWorker.controller;
+      if(!sw) throw new Error('Service Worker 尚未激活');
+      sw.postMessage(Object.assign({type:type},extra||{}));
+    }).catch(function(e){setState('启动离线失败：'+(e&&e.message||e),'err');});
+  }
+  warm.addEventListener('click',function(){post('warm-offline'); setState('正在补全离线包…'); warm.disabled=true; full.disabled=true;});
+  full.addEventListener('click',function(){post('warm-offline',{full:true}); setState('正在下载完整包（含图片识别）…'); warm.disabled=true; full.disabled=true;});
+  check.addEventListener('click',refresh);
+  if(navigator.serviceWorker){
+    navigator.serviceWorker.addEventListener('message',function(ev){
+      var d=ev.data||{};
+      if(d.type==='offline-progress'){
+        setState('正在缓存 '+d.done+'/'+d.total+'：'+d.current);
+      } else if(d.type==='offline-ocr'){
+        setState('正在缓存图片识别引擎…');
+      } else if(d.type==='offline-ready'){
+        setState('离线包已就绪','ok'); hint.textContent='可以断网打开了。';
+        setTimeout(refresh,300);
+      }
+    });
+  }
+  refresh();
+  readySW().then(function(){refresh();}).catch(function(e){setState('Service Worker 没有启动：'+(e&&e.message||e),'err');});
+})();
+</script>
+</body>
+</html>
