@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-21de77736374';
+var VERSION = 'satmath-89c7af13972f';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -56,7 +56,11 @@ self.addEventListener('message', function (e) {
   var d = e.data || {};
   if (d.type === 'skip-waiting') { e.waitUntil(self.skipWaiting()); return; }
   if (d.type === 'warm-offline') {
-    e.waitUntil(warmOffline(!!d.full, e.source));
+    /* 补全过程中任何异常都要回一条消息，否则 offline.html 的按钮会
+       永远停在“正在补全”，用户以为卡死。 */
+    e.waitUntil(warmOffline(!!d.full, e.source).catch(function (err) {
+      notify(e.source, { type: 'offline-ready', done: 0, total: 0, failed: 1, error: String(err && err.message || err) });
+    }));
     return;
   }
   if (d.type === 'cache-status') {
