@@ -54,6 +54,13 @@
   /* 讲义结果页一直是中文硬编码：英文界面答完一节，结果页会突然整页中文
      （结果/题答对/错题/你的答案）。这里统一按界面语言出。 */
   function TT(zh, en) { return isEn() ? en : zh; }
+  /* 四个板块的一句话范围：首屏只有四个名字时，用户不知道「高等数学」里有什么。 */
+  var JY_BLURB = {
+    JY1: '线性方程、函数图像、不等式与绝对值',
+    JY2: '比例、百分比、单位换算与统计图表',
+    JY3: '二次方程、指数函数、根式与多项式',
+    JY4: '直线、圆、三角形与三角函数'
+  };
   function renderBoards() {
     var list = J.allStats();
     els.jyBoardCards.innerHTML = list.map(function (st) {
@@ -66,6 +73,7 @@
          单位按当前界面语言给，英文模式下不能留个中文「节」。 */
       return '<button type="button" class="entry-tile jy-board-card" data-board="' + st.board + '">' +
         '<b>' + esc(st.cn) + '</b>' +
+        '<span class="jy-board-desc">' + esc(JY_BLURB[st.board] || '') + '</span>' +
         '<span class="jy-card-meta">' + st.completeSections + '/' + st.sections +
         (isEn() ? ' sections' : ' 节') + '</span>' + JY_ARROW + '</button>';
     }).join('');

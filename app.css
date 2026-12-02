@@ -2714,3 +2714,182 @@ html body.exam-page:has(#stage-answer:not([hidden])) .td-site-foot{display:none!
    改回 normal，只在空格/正常断词处分行，长单词仍用 overflow-wrap 兜底 */
 html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
   word-break:normal!important;overflow-wrap:break-word!important}
+
+/* =====================================================================
+   2026-12-02 第二轮批斗收口：统一中文外壳、答题首屏、开场去重、空态收身
+   ===================================================================== */
+
+/* 1. 答题工具条：手机压成一行。说明/标记/参考表/计算器/复查/交卷/设置 全部上桌，
+      不再让工具组掉到第二行；题号交给底部进度条，顶部省出 40px 给题目。 */
+@media(max-width:640px){
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-questionbar-inner{
+    display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+    height:40px!important;min-height:40px!important;padding:0 6px!important;gap:2px!important;
+  }
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-questionbar-left{
+    display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+    flex:0 0 auto!important;min-width:0!important;gap:2px!important;
+  }
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-qnumber{display:none!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-mark-button svg{display:none!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-mark-button,
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-tool-link,
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-action-button{
+    height:32px!important;min-height:32px!important;padding:0 4px!important;
+    font-size:10.5px!important;line-height:1!important;white-space:nowrap!important;
+  }
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-toolbar-actions{
+    display:flex!important;flex-wrap:nowrap!important;justify-content:flex-end!important;
+    gap:2px!important;flex:1 1 auto!important;min-width:0!important;
+  }
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .ctx-settings{
+    flex:0 0 26px!important;width:26px!important;min-width:26px!important;height:32px!important;
+    font-size:10px!important;
+  }
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-top:12px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context{height:46px!important;min-height:46px!important}
+}
+
+/* 2. 模考开场：手机不再把「模块 1 / 模块 2 / 合计」重复第二遍；桌面的右卡只留总计和清单。 */
+@media(max-width:640px){
+  html body.exam-page:has(#stage-intro.active) #introParams{display:none!important}
+  .exam-preflight{padding:14px 16px!important;margin-top:10px!important}
+  .exam-preflight-grid{grid-template-columns:1fr!important;gap:0!important}
+  .exam-preflight-item{
+    display:grid!important;grid-template-columns:22px minmax(0,1fr)!important;
+    grid-template-areas:"n t" "n d"!important;gap:0 8px!important;
+    padding:9px 0!important;border:0!important;border-top:1px solid #edf1f7!important;
+    border-radius:0!important;background:transparent!important;
+  }
+  .exam-preflight-item:first-child{border-top:0!important;padding-top:2px!important}
+  .exam-preflight-item b{grid-area:n!important;margin:0!important;font-size:10px!important;line-height:1.6!important}
+  .exam-preflight-item h3{grid-area:t!important;margin:0!important;font-size:13px!important}
+  .exam-preflight-item p{grid-area:d!important;margin:1px 0 0!important;font-size:11.5px!important;line-height:1.5!important}
+  .exam-preflight-head{margin-bottom:4px!important}
+  .exam-preflight-head p{font-size:11px!important}
+}
+
+/* 3. 空态收身：桌面不再用 1136px 的白卡装 200px 内容。 */
+@media(min-width:900px){
+  html body .empty-panel{max-width:720px!important;margin-left:0!important;margin-right:auto!important;padding:46px 32px 40px!important}
+  html body .hist-list>.hist-empty{max-width:720px!important;margin-left:0!important;margin-right:auto!important;padding:46px 32px 40px!important}
+}
+
+/* 4. 真题目录：手机 360px 以上改两列，24 个全宽卡缩成 12 行；360 以下仍单列。 */
+@media(max-width:480px) and (min-width:360px){
+  html body .tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  html body .tile-section{
+    height:auto!important;min-height:82px!important;padding:11px 11px 9px!important;
+    border-radius:10px!important;justify-content:flex-start!important;gap:2px!important;
+  }
+  html body .tile-section .tile-code{position:static!important;margin:0 0 2px!important;font-size:10px!important}
+  html body .tile-section .tile-name{font-size:12.5px!important;line-height:1.35!important;padding-right:0!important;text-wrap:balance}
+  html body .tile-section .tile-state{display:none!important}
+}
+/* 顶部三块入口在手机上收成 44px 的分段标签，别先占掉 240px。 */
+@media(max-width:640px){
+  html body.shell-drill .entry-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin-bottom:14px!important}
+  html body.shell-drill .entry-tile-grid .entry-tile{
+    min-height:42px!important;height:42px!important;padding:0 10px!important;gap:4px!important;border-radius:9px!important;
+  }
+  html body.shell-drill .entry-tile-grid .entry-tile b{font-size:12.5px!important;font-weight:650!important}
+  html body.shell-drill .entry-tile-grid .entry-tile .entry-arrow{display:none!important}
+}
+
+/* 5. 页脚贴着正文左边界；离线浮丸全站撤掉，状态交给导航里的「离线可用」。 */
+@media(min-width:901px){
+  .td-site-foot .tdf-inner{padding-left:44px!important;padding-right:28px!important}
+}
+#offlineChip{display:none!important}
+
+/* 6. 讲义页：补一句这页怎么用，别让四张卡浮在空白里。 */
+.jiangyi-lead{
+  max-width:720px;margin:-8px 0 18px;color:#66788f;font-size:13px;line-height:1.7;
+}
+@media(max-width:640px){
+  .jiangyi-lead{font-size:12.5px;margin:0 0 14px}
+}
+
+/* 7. 手机答题卡再让 60px：题干、选项、卡片内边距一起收，图不变形。
+      目标是题干带图时，A–D 四个选项也能进 844 首屏。 */
+@media(max-width:640px){
+  html body.exam-page:has(#stage-answer:not([hidden])) #question{
+    padding:20px 16px 22px!important;border-radius:14px!important;
+  }
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-stem{
+    font-size:16px!important;line-height:1.6!important;margin-bottom:14px!important;
+  }
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-choices{gap:8px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{
+    min-height:48px!important;padding:8px 14px!important;border-radius:10px!important;
+  }
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{font-size:14.5px!important}
+}
+@media(min-width:641px){
+  html body.exam-page #introParams{align-self:start!important;height:auto!important;min-height:0!important}
+}
+
+/* 8. 讲义页不再只有四张 80px 横条：2×2 板块卡写出范围，底部补「怎么用」。 */
+@media(min-width:761px){
+  body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+}
+body.jy-page #jyBoardCards .jy-board-card{
+  position:relative!important;height:auto!important;min-height:126px!important;
+  flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;
+  padding:20px 22px!important;gap:0!important;
+}
+body.jy-page #jyBoardCards .jy-board-card b{font-size:19px!important;line-height:1.3!important;max-width:calc(100% - 30px);white-space:normal!important;overflow:visible!important}
+body.jy-page #jyBoardCards .jy-board-desc{
+  display:block;margin:7px 0 0;font-size:12.5px;line-height:1.55;color:#66788f;max-width:92%;
+}
+body.jy-page #jyBoardCards .jy-card-meta{
+  position:absolute;left:22px;bottom:17px;margin:0!important;font-size:12px!important;color:#8a9ab0!important;
+}
+body.jy-page #jyBoardCards .jy-board-card .entry-arrow{position:absolute;right:18px;top:22px;margin:0!important}
+.jiangyi-how{
+  max-width:976px;margin:18px 0 26px;padding:22px 26px 20px;background:#fff;
+  border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04);
+}
+.jiangyi-how h2{margin:0 0 12px;font-size:16px;font-weight:650;color:#12233f}
+.jiangyi-how ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.jiangyi-how li{font-size:12.5px;line-height:1.65;color:#66788f;padding-top:10px;border-top:2px solid #eef3fb}
+.jiangyi-how li b{display:block;margin-bottom:3px;font-size:13px;color:#1f3350}
+@media(max-width:640px){
+  body.jy-page #jyBoardCards{grid-template-columns:1fr!important}
+  body.jy-page #jyBoardCards .jy-board-card{min-height:112px!important;padding:16px 18px!important}
+  body.jy-page #jyBoardCards .jy-board-card b{font-size:17px!important}
+  body.jy-page #jyBoardCards .jy-board-desc{font-size:12px;margin-top:5px;max-width:100%}
+  body.jy-page #jyBoardCards .jy-card-meta{left:18px;bottom:14px}
+  .jiangyi-how{margin-top:14px;padding:18px 18px 16px;border-radius:14px}
+  .jiangyi-how ol{grid-template-columns:1fr;gap:12px}
+}
+
+/* 9. 桌面模考主卡：左说明、右开始，别让 910px 的卡右半张全空。 */
+@media(min-width:900px){
+  html body.exam-page #introStartCard{
+    display:grid!important;grid-template-columns:minmax(0,1fr) 260px;
+    grid-template-areas:"copy cta" "copy note" "opts opts";
+    align-content:center!important;column-gap:48px!important;row-gap:8px!important;
+  }
+  html body.exam-page #introStartCard .mock-card-copy{grid-area:copy;align-self:center}
+  html body.exam-page #introStartCard #btnStart{grid-area:cta;align-self:end;width:100%!important;max-width:260px;justify-self:end}
+  html body.exam-page #introStartCard .exam-lang-note{grid-area:note;align-self:start;margin:8px 0 0!important;text-align:right}
+  html body.exam-page #introStartCard #introOptions{grid-area:opts}
+}
+
+/* 桌面模考主卡改用绝对定位放开始键，绕开开场 flex 规则的高权重纠缠。 */
+@media(min-width:900px){
+  html body.exam-page.is-mock #introStartCard#introStartCard{
+    display:flex!important;flex-wrap:wrap!important;position:relative!important;
+    align-items:flex-start!important;padding-right:336px!important;
+  }
+  html body.exam-page.is-mock #introStartCard#introStartCard .mock-card-copy{max-width:100%!important;width:100%!important}
+  html body.exam-page.is-mock #introStartCard#introStartCard #btnStart{
+    position:absolute!important;right:36px!important;top:50%!important;transform:translateY(-50%)!important;
+    width:260px!important;max-width:260px!important;margin:0!important;
+  }
+  html body.exam-page.is-mock #introStartCard#introStartCard .exam-lang-note{
+    position:absolute!important;right:36px!important;bottom:48px!important;width:260px!important;
+    margin:0!important;text-align:left!important;line-height:1.55!important;
+  }
+}

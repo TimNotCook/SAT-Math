@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
-<script src="big-store.js?v=a12fbf73c6ce"></script>
-<link rel="preload" as="script" href="cloud-account.js?v=a12fbf73c6ce">
+<script src="big-store.js?v=15989152c92f"></script>
+<link rel="preload" as="script" href="cloud-account.js?v=15989152c92f">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="SAT Math 单元抽查与全真模考（非官方）：按单元抽测、全真计时模考，含参考公式表、答题导航与成绩报告。">
   <meta name="theme-color" content="#1a2d5a">
@@ -22,14 +22,14 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="app.css?v=a12fbf73c6ce">
-  <link rel="stylesheet" href="bluebook.css?v=a12fbf73c6ce">
-  <link rel="stylesheet" href="glass.css?v=a12fbf73c6ce"><script src="theme.js?v=a12fbf73c6ce"></script><script src="i18n.js?v=a12fbf73c6ce"></script>
+  <link rel="stylesheet" href="app.css?v=15989152c92f">
+  <link rel="stylesheet" href="bluebook.css?v=15989152c92f">
+  <link rel="stylesheet" href="glass.css?v=15989152c92f"><script src="theme.js?v=15989152c92f"></script><script src="i18n.js?v=15989152c92f"></script>
   <style>#questionNav{z-index:68!important}body.is-mock .mainnav,body.is-mock .bankpill{display:none}body.is-mock .mock-hide{display:none}</style>
-<link rel="stylesheet" href="site-chrome.css?v=a12fbf73c6ce">
+<link rel="stylesheet" href="site-chrome.css?v=15989152c92f">
 </head>
 <body class="exam-page protected site-shell shell-exam">
-<script src="boot-skeleton.js?v=a12fbf73c6ce"></script>
+<script src="boot-skeleton.js?v=15989152c92f"></script>
   <aside class="site-rail" aria-label="全站导航">
   <a class="rail-brand" href="drill.html">SAT Math</a>
   <a href="drill.html">真题练习</a>
@@ -41,23 +41,8 @@
   <div class="rail-sep"></div>
   <a class="rail-back" href="drill.html">← 返回真题练习</a>
 </aside>
-  <script>/* 模考屏一律英文：隐藏站内导航与题库胶囊，退出按钮改英文；练习/抽查模式不受影响 */
-  (function(){var mock=/[?&]mode=mock/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");
-  document.title="SAT Math · 模考";
-  document.addEventListener("DOMContentLoaded",function(){var x=document.getElementById("btnExamExit");if(x){x.textContent="Exit";x.title="Exit the test and return to practice";}
-    /* 手机顶部那个「← 退出」同样要说英文，否则手机上模考正文全英文、退出口还是中文 */
-    var mx=document.getElementById("btnMobileExamExit");if(mx){mx.textContent="← Exit";mx.setAttribute("aria-label","Exit the test and return to practice");}
-    Array.prototype.forEach.call(document.querySelectorAll("[data-en]"),function(el){el.textContent=el.getAttribute("data-en");});
-    Array.prototype.forEach.call(document.querySelectorAll("[data-en-aria]"),function(el){el.setAttribute("aria-label",el.getAttribute("data-en-aria"));});
-    /* 选项区是运行时渲染的，等不到静态 data-en：这里按模考口径补英文，幂等，练习/抽查页不进这段 */
-    function enChoices(){
-      Array.prototype.forEach.call(document.querySelectorAll('.drill-choices[role="radiogroup"]'),function(g){
-        if(g.getAttribute('aria-label')==='答案选项') g.setAttribute('aria-label','Answer choices');});
-      Array.prototype.forEach.call(document.querySelectorAll('.drill-choice-missing'),function(p){
-        if(p.textContent.indexOf('选项缺失')>=0) p.textContent="Options unavailable: the choices for this question could not be read from the source, so it cannot be answered.";});
-    }
-    /* 模考只把试题区切成英文；站点导航跟随用户语言，不在点开模考时把整站翻译掉。 */
-    new MutationObserver(function(){enChoices();}).observe(document.body,{childList:true,subtree:true});});})();</script>
+  <script>/* 模考模式：只加 is-mock 让侧栏/页面进入考试态；界面中文，试题原文保持英文。 */
+  (function(){var mock=/[?&]mode=mock/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");document.title="SAT Math · 模考";})();</script>
   <script>/* 侧栏高亮跟着模式走：抽查落在「单元抽查」，模考落在「模考」——别让抽查页高亮假模考 */
   (function(){var q=/[?&]mode=quiz/.test(location.search);var want=q?'单元抽查':'模考';var rail=document.querySelector('.site-rail');if(!rail)return;
     Array.prototype.forEach.call(rail.querySelectorAll('a'),function(a){if((a.textContent||'').trim()===want)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});})();</script>
@@ -80,14 +65,14 @@
     <div class="drill-context-inner exam-context-inner">
       <div class="exam-context-left">
         <a class="exam-mobile-exit" id="btnMobileExamExit" href="drill.html" aria-label="退出本次模考，返回真题练习">← 退出</a>
-        <span class="drill-context-title" id="contextTitle">Math</span>
+        <span class="drill-context-title" id="contextTitle">数学</span>
         <span class="exam-context-meta" id="tbSection">Section 2, Module 1: Math</span>
         <span class="exam-context-stage" id="tbStage" hidden></span>
       </div>
       <div class="exam-clock-group" hidden>
         <span class="exam-context-meta" id="tbTotal">35:00</span>
-        <span class="exam-clock" id="clockBox"><b class="tnum" id="clockText">35:00</b><small id="clockLabel">Time Remaining</small></span>
-        <button class="exam-hide-timer" id="btnHideTimer" type="button">Hide</button>
+        <span class="exam-clock" id="clockBox"><b class="tnum" id="clockText">35:00</b><small id="clockLabel">剩余时间</small></span>
+        <button class="exam-hide-timer" id="btnHideTimer" type="button">隐藏</button>
       </div>
     </div>
   </header>
@@ -110,7 +95,7 @@
             <div class="quiz-card-facts" id="quizCardFacts" hidden></div>
           </div>
           <button class="btn primary" id="btnStart" type="button" disabled>开始模考</button>
-          <p class="exam-lang-note">试题和操作按钮沿用官方英文；站点导航仍是中文。</p>
+          <p class="exam-lang-note">题目原文是 SAT 英文；按钮与导航用中文。</p>
           <div id="introOptions"></div>
         </section>
         <section class="exam-start-meta mock-stats" id="introParams" aria-label="考试概览"></section>
@@ -126,7 +111,7 @@
       <section class="exam-preflight" id="introPreflight" aria-label="开始前检查">
         <div class="exam-preflight-head">
           <h2>开始前 30 秒</h2>
-          <p>试题与操作按钮保持英文，和官方 Bluebook 一致；站点导航仍是中文。</p>
+          <p>检查完这三件事，再点开始。</p>
         </div>
         <div class="exam-preflight-grid">
           <div class="exam-preflight-item">
@@ -154,21 +139,21 @@
       <div class="drill-questionbar-inner">
         <div class="drill-questionbar-left">
           <span class="drill-qnumber" id="qNum">1</span>
-          <button class="exam-tool-link" id="btnDirections" type="button">Directions</button>
+          <button class="exam-tool-link" id="btnDirections" type="button">说明</button>
           <button class="drill-mark-button" id="btnMark" type="button" aria-pressed="false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-            <span id="markLabel">Mark for Review</span>
+            <span id="markLabel">标记</span>
           </button>
         </div>
         <div class="drill-question-tools exam-toolbar-actions">
           <button class="exam-tool-link" type="button" id="btnScratch" hidden title="Scratchpad: write with a stylus only; finger and mouse are for buttons">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-            <span>Scratch</span>
+            <span>草稿</span>
           </button>
-          <button class="exam-tool-link" type="button" id="btnReference">Reference</button>
-          <button class="exam-tool-link" type="button" id="btnCalculator">Calculator</button>
-          <button class="exam-action-button" id="btnReview" type="button">Review</button>
-          <button class="exam-action-button exam-submit-button" id="btnSubmit" type="button">Submit</button>
+          <button class="exam-tool-link" type="button" id="btnReference">参考表</button>
+          <button class="exam-tool-link" type="button" id="btnCalculator">计算器</button>
+          <button class="exam-action-button" id="btnReview" type="button">复查</button>
+          <button class="exam-action-button exam-submit-button" id="btnSubmit" type="button">交卷</button>
         </div>
       </div>
     </section>
@@ -189,10 +174,10 @@
         <div class="drill-footer-actions">
           <button class="drill-page-button" id="btnPrev" type="button" aria-label="Back">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-            <span class="drill-nav-label">Back</span>
+            <span class="drill-nav-label">上一题</span>
           </button>
           <button class="drill-page-button drill-next-button" id="btnNext" type="button" aria-label="Next">
-            <span class="drill-nav-label">Next</span>
+            <span class="drill-nav-label">下一题</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           </button>
         </div>
@@ -204,35 +189,35 @@
     <main class="exam-stage-main">
       <div class="exam-stage-head">
         <div>
-          <p class="exam-eyebrow">CHECK YOUR WORK</p>
-          <h1>Check Answers</h1>
-          <p>Select a question number to jump back to it, or edit answers directly in the table below. Answers are locked after you submit.</p>
+          <p class="exam-eyebrow">检查答案</p>
+          <h1>检查答案</h1>
+          <p>点题号可直接跳回修改，也可以在下表里改答案。交卷后答案锁定。</p>
         </div>
-        <button class="btn" id="btnReviewNav" type="button">Question Menu</button>
+        <button class="btn" id="btnReviewNav" type="button">题目菜单</button>
       </div>
       <div class="rev-summary" id="revSummary"></div>
       <div class="exam-table-wrap">
         <table class="rev-table"><thead><tr>
-          <th>Question</th><th>Topic / Source</th><th>Status</th><th>Your Answer</th><th>Go</th>
+          <th>题目</th><th>考点 / 出处</th><th>状态</th><th>你的答案</th><th>跳转</th>
         </tr></thead><tbody id="revBody"></tbody></table>
       </div>
       <div class="exam-button-row exam-review-actions">
-        <button class="btn" id="btnBackAnswer" type="button">Back to Test</button>
-        <button class="btn primary" id="btnGoSubmit" type="button">Submit</button>
+        <button class="btn" id="btnBackAnswer" type="button">返回答题</button>
+        <button class="btn primary" id="btnGoSubmit" type="button">交卷</button>
       </div>
     </main>
   </section>
 
   <section class="stage" id="stage-submit" hidden>
     <main class="exam-submit-main exam-panel">
-      <p class="exam-eyebrow">SUBMIT SECTION</p>
-      <h1 id="subTitle">Submit your answers?</h1>
+      <p class="exam-eyebrow">交卷</p>
+      <h1 id="subTitle">确认交卷？</h1>
       <div class="exam-submit-count tnum" id="subCount">0 / 22</div>
       <p id="subDesc"></p>
       <div class="exam-notice" id="subWarn"></div>
       <div class="exam-button-row exam-submit-actions">
-        <button class="btn" id="btnSubBack" type="button">Keep Reviewing</button>
-        <button class="btn danger" id="btnSubConfirm" type="button">Submit and Lock Answers</button>
+        <button class="btn" id="btnSubBack" type="button">继续检查</button>
+        <button class="btn danger" id="btnSubConfirm" type="button">交卷并锁定答案</button>
       </div>
     </main>
   </section>
@@ -241,20 +226,20 @@
     <main class="exam-stage-main">
       <div class="exam-stage-head">
         <div>
-          <p class="exam-eyebrow">SCORE REPORT</p>
+          <p class="exam-eyebrow">成绩报告</p>
           <h1 id="resTitle">成绩报告</h1>
           <p id="resSub"></p>
         </div>
         <div class="exam-button-row">
-          <button class="btn" id="btnResExit" type="button">Exit</button>
-          <button class="btn" id="btnResHome" type="button">Review Missed Questions</button>
-          <button class="btn" id="btnResAgain" type="button">Take Another Test</button>
+          <button class="btn" id="btnResExit" type="button">退出</button>
+          <button class="btn" id="btnResHome" type="button">查看错题</button>
+          <button class="btn" id="btnResAgain" type="button">再模考一次</button>
         </div>
       </div>
       <section class="exam-panel exam-score-panel">
         <div class="score-hero">
           <div>
-            <p class="exam-note" id="resScoreLabel">Estimated SAT Math Score · 200–800</p>
+            <p class="exam-note" id="resScoreLabel">SAT 数学预估分 · 200–800</p>
             <div class="score-num tnum" id="resScore">—</div>
             <p class="exam-note" id="resPath"></p>
           </div>
@@ -264,17 +249,17 @@
           </div>
         </div>
       </section>
-      <h2 class="exam-section-title">Weakness Report</h2>
+      <h2 class="exam-section-title">薄弱点报告</h2>
       <div class="res-grid">
-        <section class="exam-panel"><h3>Units to Prioritize</h3><div id="resUnits"></div></section>
+        <section class="exam-panel"><h3>优先补的单元</h3><div id="resUnits"></div></section>
         <section class="exam-panel mock-hide"><h3>具体知识点</h3><div id="resTopics"></div></section>
       </div>
       <section class="exam-panel exam-priority-panel mock-hide"><h3>复习优先级排序</h3><div id="resPriority"></div></section>
       <section class="exam-panel mock-hide"><h3>本次错题类型分布（按你的作答自动归因）</h3><div id="resTypes"></div></section>
-      <h2 class="exam-section-title">Question-by-Question Results</h2>
+      <h2 class="exam-section-title">逐题结果</h2>
       <div class="exam-tabs">
-        <button class="tab on" data-rtab="all" type="button">All Questions</button>
-        <button class="tab" data-rtab="wrong" type="button">Incorrect Only</button>
+        <button class="tab on" data-rtab="all" type="button">全部题目</button>
+        <button class="tab" data-rtab="wrong" type="button">只看错题</button>
       </div>
       <div id="resList"></div>
     </main>
@@ -284,14 +269,14 @@
     <div class="drill-nav-backdrop" data-nav-close></div>
     <section class="drill-nav-panel" role="dialog" aria-modal="true" aria-labelledby="questionNavTitle">
       <header class="drill-nav-header">
-        <h2 id="questionNavTitle">Question Menu</h2>
-        <button class="drill-nav-close" type="button" data-nav-close aria-label="Close question menu">
+        <h2 id="questionNavTitle">题目菜单</h2>
+        <button class="drill-nav-close" type="button" data-nav-close aria-label="关闭题目菜单">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </header>
-      <div class="drill-nav-legend" id="navLegend" aria-label="Question status">
-        <span><i class="is-answered"></i>Answered</span><span><i></i>Not answered</span>
-        <span><i class="is-marked"></i>Marked for review</span><span><i class="is-current"></i>Current</span>
+      <div class="drill-nav-legend" id="navLegend" aria-label="题目状态">
+        <span><i class="is-answered"></i>已答</span><span><i></i>未答</span>
+        <span><i class="is-marked"></i>已标记</span><span><i class="is-current"></i>当前</span>
       </div>
       <div class="drill-question-grid" id="questionGrid"></div>
     </section>
@@ -299,27 +284,27 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data/questions.js?v=a12fbf73c6ce" defer></script>
-  <script src="data/text.js?v=a12fbf73c6ce" defer></script>
-  <script src="data/figures.js?v=a12fbf73c6ce" defer></script>
-  <script src="data/figure_crops.js?v=a12fbf73c6ce" defer></script>
-  <script src="data/choice_crops.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="app-ui.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="figures.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="choice-figures.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="crossout.js?v=a12fbf73c6ce" defer></script>
+  <script src="data/questions.js?v=15989152c92f" defer></script>
+  <script src="data/text.js?v=15989152c92f" defer></script>
+  <script src="data/figures.js?v=15989152c92f" defer></script>
+  <script src="data/figure_crops.js?v=15989152c92f" defer></script>
+  <script src="data/choice_crops.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="app-ui.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="figures.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="choice-figures.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="crossout.js?v=15989152c92f" defer></script>
 
-  <script src="grade-core.js?v=a12fbf73c6ce" defer></script>
+  <script src="grade-core.js?v=15989152c92f" defer></script>
   
-  <script type="text/plain" data-td-app src="storage-guard.js?v=a12fbf73c6ce" defer></script><script type="text/plain" data-td-app src="exam-core.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="analysis.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="cloud-config.js?v=a12fbf73c6ce" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="scratch-pad.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="rail-toggle.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="recover-boot.js?v=a12fbf73c6ce" defer></script>
-<script type="text/plain" data-td-app src="exam.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="supa-cloud.js?v=a12fbf73c6ce" defer></script>
-  <script type="text/plain" data-td-app src="cloud-account.js?v=a12fbf73c6ce" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=a12fbf73c6ce" defer></script>
+  <script type="text/plain" data-td-app src="storage-guard.js?v=15989152c92f" defer></script><script type="text/plain" data-td-app src="exam-core.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="analysis.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="cloud-config.js?v=15989152c92f" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="scratch-pad.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="rail-toggle.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="recover-boot.js?v=15989152c92f" defer></script>
+<script type="text/plain" data-td-app src="exam.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="supa-cloud.js?v=15989152c92f" defer></script>
+  <script type="text/plain" data-td-app src="cloud-account.js?v=15989152c92f" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=15989152c92f" defer></script>
   <script>/* 保险：核心脚本（grade-core / exam-core / exam.js）任一没跑完，页面会变成「Start 点不动」的死页；
      题库（data/questions.js，747KB）在弱网下单独失败时更糟：exam.js 里 TD_BANK 为空直接崩，
      Start 照样能点、点了毫无反应，用户只看到一张「正常」的开场页。
@@ -372,7 +357,7 @@
     try { console.error('[exam] boot check failed', { hasCore: hasCore, hasGrade: hasGrade, hasBank: hasBank }); } catch (e) {}
   }
   </script>
-<script src="folder-backup.js?v=a12fbf73c6ce"></script>
+<script src="folder-backup.js?v=15989152c92f"></script>
 <script>
 (function(){
   var OLD='\uff08\u68c0\u67e5\u767b\u5f55\u662f\u5426\u8fc7\u671f\u6216\u7f51\u7edc\uff09';
@@ -389,6 +374,6 @@
   setInterval(fix,1500);
 })();
 </script>
-<script src="site-chrome.js?v=a12fbf73c6ce"></script>
+<script src="site-chrome.js?v=15989152c92f"></script>
 </body>
 </html>

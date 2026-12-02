@@ -43,7 +43,7 @@
   const OFFICIAL = MODE === 'mock';               // only the official mock may use Desmos
   /* 抽查层当年是「一律中文」设计，英文界面于是留下了「单元抽查 · 第 1 单元」「第 3 / 20 题」
      这类中文标签。现在统一判定：官方模考本来就全英文，英文界面也算英文。 */
-  const EN_LANG = () => OFFICIAL || !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
+  const EN_LANG = () => !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
   const MODE_NAME_EN = { mock: 'Full-length SAT Math mock', quiz: 'Unit quiz' };
   const modeName = (m) => (EN_LANG() ? (MODE_NAME_EN[m] || MODE_NAME_EN.quiz) : (MODE_NAME[m] || MODE_NAME.quiz));
 
@@ -73,7 +73,7 @@
     'Back to Test': '返回答题'
   };
   function applyQuizCopy() {
-    if (OFFICIAL || document.documentElement.getAttribute('data-lang') === 'en') return;
+    if (document.documentElement.getAttribute('data-lang') === 'en') return;
     document.querySelectorAll('#stage-result *, #stage-submit *, #stage-review *').forEach(function (el) {
       if (el.children.length) return;
       const t = (el.textContent || '').trim();
@@ -96,9 +96,9 @@
   /* 抽查页也要跟界面语言走：原来这里只看 OFFICIAL（官方模考），
      于是英文界面的抽查成绩页，T() 一律回中文；纯文本还能靠 i18n 兜底翻，
      但含题号的拼接句（「对应错题：TD-…」）整句匹配不到，只能中英混排。 */
-  /* 文案选择器：官方模考（Bluebook 口径）与英文界面都取英文。
-     原来只看 OFFICIAL，英文界面的抽查成绩页会被迫回中文（拼接句 i18n 兜不住）。 */
-  const T = (zh, en) => (OFFICIAL || !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en')) ? en : zh;
+  /* 文案选择器：只跟用户选的界面语言走；官方模考也保持中文界面，
+     题目原文仍是英文，但按钮/提示不再半英半中。 */
+  const T = (zh, en) => (EN_LANG() ? en : zh);
   /* 成绩存档只留 UI 真正读的派生报告。wrongDetail 是 detail 的错题子集，
      weakTopics 与 topics 同源；两者历史页/成绩页都不读，40 份记录能白占近 1MB。 */
   function compactReport(rep) {
@@ -331,7 +331,7 @@
       var kept = null;
       try { kept = load(KEY_SESSION); } catch (e) {}
       if (kept) {
-        toast(OFFICIAL ? 'The previous test is still saved. Free up storage and reload to retry.'
+        toast(EN_LANG() ? 'The previous test is still saved. Free up storage and reload to retry.'
           : '上一卷还没成功留档，原卷仍保存在本机；请先清理存储空间后刷新重试');
         return;
       }
@@ -354,12 +354,12 @@
       const late = C.sessionTimeout(S, Date.now());
       if (late === 'total') {
         finalize(true, 'time');
-        toast(OFFICIAL ? 'Time is up. Your answers have been scored.' : '计时已结束，已按已作答内容出分');
+        toast('计时已结束，已按已作答内容出分');
         return;
       }
       if (late === 'module1') {
         enterModule2();
-        toast(OFFICIAL ? 'Module 1 time is up. You are now in Module 2.' : 'Module 1 时间已到，已自动进入 Module 2');
+        toast(EN_LANG() ? 'Module 1 time is up. You are now in Module 2.' : 'Module 1 时间已到，已自动进入 Module 2');
       }
       const target = resumeStage;
       resumeStage = null;
@@ -404,7 +404,7 @@
     'm2-options': 'Module 2 backup paper missing', 'runtime': 'in-memory session is inconsistent'
   };
   /* 模考层纯英文（docs/UI-COPY.md）；练习/抽查层中文。 */
-  const reasonText = r => { const key = safeText(r); return OFFICIAL ? (REASON_EN[key] || ('unknown reason ' + key)) : (REASON_CN[key] || ('未知原因 ' + key)); };
+  const reasonText = r => { const key = safeText(r); return EN_LANG() ? (REASON_EN[key] || ('unknown reason ' + key)) : (REASON_CN[key] || ('未知原因 ' + key)); };
 
   function repairSaved(saved) {
     return C.parseSession(saved, {
@@ -539,7 +539,7 @@
            任何一次 Start（含回退/自动化点击）都会把锁定态答题区翻出来。 */
         resumeStage = 'result';
         finalize(true, 'time');
-        toast(OFFICIAL ? 'Time is up. Your answers have been scored.' : '计时已结束，已按已作答内容出分');
+        toast('计时已结束，已按已作答内容出分');
         return true;
       }
       if (timeout === 'module1') {
@@ -709,10 +709,8 @@
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
       /* 参数并进主卡左侧；右侧换成「考试结构」，别再空着 */
       $('introParams').classList.remove('mock-stats', 'exam-start-meta');
-      $('introParams').innerHTML = '<span class="quiz-scope-h">考试结构</span>' +
-        '<div class="ms-row"><span>模块 1</span><b>' + O.questionsPerModule + ' 题 · ' + (O.secondsPerModule / 60) + ' 分钟</b></div>' +
-        '<div class="ms-row"><span>模块 2</span><b>' + O.questionsPerModule + ' 题 · ' + (O.secondsPerModule / 60) + ' 分钟</b></div>' +
-        '<div class="ms-total"><span>合计</span><b>' + (O.questionsPerModule * 2) + ' 题 · ' + (O.secondsPerModule * 2 / 60) + ' 分钟</b></div>' +
+      $('introParams').innerHTML = '<span class="quiz-scope-h">考试规则</span>' +
+        '<div class="ms-total"><span>结构</span><b>2 个模块 · 自适应</b></div>' +
         '<ul class="ms-included">' +
         '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>所有题可用计算器</li>' +
         '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>参考表随时可看</li>' +
@@ -728,7 +726,7 @@
         copy0.insertBefore(mt, k ? k.nextSibling : copy0.firstChild);
         const md = document.createElement('p');
         md.id = 'mockCardDesc'; md.className = 'quiz-unit-desc';
-        md.textContent = '两个模块，每模块 ' + O.questionsPerModule + ' 题；模块 2 会根据模块 1 的表现自适应。';
+        md.textContent = '两个模块，每模块 ' + O.questionsPerModule + ' 题；模块 2 会根据模块 1 的表现自适应。全程可用计算器与参考表，模块 2 结束后锁定答案。';
         mt.parentNode.insertBefore(md, mt.nextSibling);
       }
       const mf = $('quizCardFacts');
@@ -981,13 +979,13 @@
          模考页原来只画一个框，一旦卷面出现双空题就永远填不全。这里与讲义页对齐。 */
       const parts0 = safeText(a.v).split(/[,;]/);
       area.innerHTML = '<div class="drill-gridin drill-grid-multi">' + q.values.map((_, i) => {
-        const lbl = OFFICIAL ? (i === 0 ? 'First answer' : i === 1 ? 'Second answer' : 'Answer ' + (i + 1))
+        const lbl = EN_LANG() ? (i === 0 ? 'First answer' : i === 1 ? 'Second answer' : 'Answer ' + (i + 1))
                              : (i === 0 ? '第一空' : i === 1 ? '第二空' : '第 ' + (i + 1) + ' 空');
         return `<label for="gridAnswer${i}">${lbl}</label>` +
           `<input id="gridAnswer${i}" data-box="${i}" class="editable" type="text" value="${esc((parts0[i] || '').trim())}"` +
           ` autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6" ${locked ? 'disabled' : ''}>`;
       }).join('') +
-        (OFFICIAL
+        (EN_LANG()
           ? '<p class="drill-input-note"><button type="button" class="exam-spr-link">Student-produced response directions</button></p>'
           : '<p class="drill-input-note">每空可输入整数、小数或分数，例如 12、4.5 或 3/4。</p>') +
         '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
@@ -1004,7 +1002,7 @@
         const bad = boxes.some(n => { const t = n.value.trim(); return t && !/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(t); });
         gridWarnM.hidden = !bad;
         gridWarnM.textContent = bad
-          ? (OFFICIAL ? 'Each box accepts digits, a decimal point, a slash, or a minus sign only.' : '每一空只能写数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位')
+          ? (EN_LANG() ? 'Each box accepts digits, a decimal point, a slash, or a minus sign only.' : '每一空只能写数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位')
           : '';
         boxes.forEach(n => n.classList.toggle('is-invalid', bad && !!n.value.trim()));
       };
@@ -1016,16 +1014,16 @@
         commitMulti();
         if (v !== raw && gridWarnM.hidden) {
           gridWarnM.hidden = false;
-          gridWarnM.textContent = OFFICIAL
+          gridWarnM.textContent = EN_LANG()
             ? 'Each box holds 5 characters (a minus sign takes one). Extra characters were dropped.'
             : '每一空只有 5 格（负号单独占一格），多出来的字符没有记进去';
         }
       }));
     } else {
       area.innerHTML = '<div class="drill-gridin"><label for="gridAnswer">' +
-        (OFFICIAL ? 'Answer' : '输入答案') + '</label>' +
+        (EN_LANG() ? 'Answer' : '输入答案') + '</label>' +
         `<input id="gridAnswer" class="editable" type="text" value="${esc(safeText(a.v).slice(0, 6))}" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6" ${locked ? 'disabled' : ''}>` +
-        (OFFICIAL
+        (EN_LANG()
           ? '<p class="drill-input-note"><button type="button" class="exam-spr-link">Student-produced response directions</button></p>'
           : '<p class="drill-input-note">可输入整数、小数或分数，例如 12、4.5 或 3/4。</p>') +
         '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
@@ -1040,8 +1038,8 @@
       const refreshGridFeedback = () => {
         if (isLocked(cur().uid)) { gridWarn.hidden = true; gridInput.classList.remove('is-invalid'); return; }
         const s = gridInput.value.trim(); let warn = '';
-        if (s && /[^0-9./\-]/.test(s)) warn = OFFICIAL ? 'Use digits, a decimal point, a slash, or a minus sign only. No %, $, commas, letters, or units.' : '只能输入数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位';
-        else if (s && !/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s)) warn = OFFICIAL ? 'Invalid format. Enter a decimal (e.g., 0.75) or a fraction (e.g., 3/4).' : '格式无效：可写小数（如 0.75）或分数（如 3/4）';
+        if (s && /[^0-9./\-]/.test(s)) warn = EN_LANG() ? 'Use digits, a decimal point, a slash, or a minus sign only. No %, $, commas, letters, or units.' : '只能输入数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位';
+        else if (s && !/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s)) warn = EN_LANG() ? 'Invalid format. Enter a decimal (e.g., 0.75) or a fraction (e.g., 3/4).' : '格式无效：可写小数（如 0.75）或分数（如 3/4）';
         gridWarn.hidden = !warn; gridWarn.textContent = warn;
         gridInput.classList.toggle('is-invalid', !!warn);
       };
@@ -1054,7 +1052,7 @@
         /* 同 drill：超 5 格被截断必须说一声，否则学生看到的内容与实际记录不一致 */
         if (v !== raw && gridWarn.hidden) {
           gridWarn.hidden = false;
-          gridWarn.textContent = OFFICIAL
+          gridWarn.textContent = EN_LANG()
             ? 'The answer box holds 5 characters (a minus sign takes one). Extra characters were dropped — no %, $, commas or units.'
             : '答题卡只有 5 格（负号单独占一格），多出来的字符没有记进去；% $ 逗号这类符号也不能输入';
           gridInput.classList.add('is-invalid');
@@ -1079,19 +1077,17 @@
     }
     $('btnMark').setAttribute('aria-pressed', String(!!a.marked));
     $('btnMark').disabled = locked;
-    $('markLabel').textContent = OFFICIAL
-      ? (a.marked ? 'Marked for Review' : 'Mark for Review')
-      : (a.marked ? '已标记' : '标记');
-    $('btnSubmit').textContent = OFFICIAL ? 'Submit' : '交卷';
-    $('btnReview').textContent = OFFICIAL ? 'Review' : '检查';
+    $('markLabel').textContent = a.marked ? '已标记' : '标记';
+    $('btnSubmit').textContent = '交卷';
+    $('btnReview').textContent = '复查';
     $('btnPrev').disabled = S.idx <= lo;
     $('btnNext').disabled = S.idx >= hi;
-    $('btnPrev').querySelector('.drill-nav-label').textContent = OFFICIAL ? 'Back' : '上一题';
-    $('btnNext').querySelector('.drill-nav-label').textContent = OFFICIAL ? 'Next' : '下一题';
+    $('btnPrev').querySelector('.drill-nav-label').textContent = '上一题';
+    $('btnNext').querySelector('.drill-nav-label').textContent = '下一题';
   }
   function renderNavigator() {
     const [lo, hi] = range();
-    const EN = OFFICIAL || document.documentElement.getAttribute('data-lang') === 'en';
+    const EN = document.documentElement.getAttribute('data-lang') === 'en';
     $('questionNavTitle').textContent = EN ? 'Question Menu' : '题目导航';
     let html = '';
     for (let i = lo; i <= hi; i++) {
@@ -1195,27 +1191,27 @@
     for (let i = lo; i <= hi; i++) {
       const inst = S.paper[i], q = byId(inst.id), a = S.answers[inst.uid], locked = isLocked(inst.uid);
       const crossed = window.TD_CROSSOUT ? window.TD_CROSSOUT.list(q.id) : [];
-      const ctl = locked ? `<b>${esc(safeText(a.v) || '—')}</b> <span class="tiny muted">${OFFICIAL ? 'Locked' : '已锁定'}</span>`
+      const ctl = locked ? `<b>${esc(safeText(a.v) || '—')}</b> <span class="tiny muted">${EN_LANG() ? 'Locked' : '已锁定'}</span>`
         : q.type === 'mcq'
           ? `<div class="miniopts">${optLetters(q.id).map(L => `<button class="${a.v === L ? 'on' : ''}" data-uid="${esc(inst.uid)}" data-l="${L}">${L}</button>`).join('')}</div>`
-          : `<input class="gridmini editable" data-uid="${esc(inst.uid)}" value="${esc(safeText(a.v))}" placeholder="${OFFICIAL ? 'Enter answer' : '输入答案'}">`;
+          : `<input class="gridmini editable" data-uid="${esc(inst.uid)}" value="${esc(safeText(a.v))}" placeholder="${EN_LANG() ? 'Enter answer' : '输入答案'}">`;
       /* 抽查层原本一律中文；英文模式下只留「U1」这类编号，不放中文主题/出处，
          否则一屏一半是字典里没有的题目标题，看着像没翻完。 */
-      const EN_UI = !OFFICIAL && document.documentElement.getAttribute('data-lang') === 'en';
+      const EN_UI = document.documentElement.getAttribute('data-lang') === 'en';
       const meta = [`U${q.unit}`];
       if (!OFFICIAL && !EN_UI) meta.push(esc(q.source));
       if (inst.from === 'wrong') meta.push(EN_UI ? 'Previously missed' : '历史错题');
       if (a.marked) meta.push(EN_UI ? 'Marked' : '已标记');
       if (crossed.length) meta.push((EN_UI ? 'Crossed out: ' : '已划掉：') + crossed.join(', '));
       rows.push(`<tr><td><b>Q${i - lo + 1}</b></td>
-        <td>${(OFFICIAL || EN_UI) ? '' : esc(q.topic)}<div class="tiny muted">${meta.join(' · ')}</div></td>
-        <td><span class="pill ${a.v ? 'wait' : 'no'}">${OFFICIAL ? (a.v ? 'Answered' : 'Not answered') : (a.v ? '已作答' : '未作答')}</span></td>
-        <td>${ctl}</td><td><button class="btn slim" data-go="${i}">${(OFFICIAL || EN_UI) ? 'Go' : '前往'}</button></td></tr>`);
+        <td>${(EN_UI) ? '' : esc(q.topic)}<div class="tiny muted">${meta.join(' · ')}</div></td>
+        <td><span class="pill ${a.v ? 'wait' : 'no'}">${EN_LANG() ? (a.v ? 'Answered' : 'Not answered') : (a.v ? '已作答' : '未作答')}</span></td>
+        <td>${ctl}</td><td><button class="btn slim" data-go="${i}">${(EN_UI) ? 'Go' : '前往'}</button></td></tr>`);
     }
     $('revBody').innerHTML = rows.join('');
     const answered = rows.length && Array.from({ length: hi - lo + 1 }, (_, k) => S.answers[S.paper[lo + k].uid].v).filter(Boolean).length;
     const marked = Array.from({ length: hi - lo + 1 }, (_, k) => S.answers[S.paper[lo + k].uid].marked).filter(Boolean).length;
-    const RS = (OFFICIAL || document.documentElement.getAttribute('data-lang') === 'en') ? ['Answered', 'Not answered', 'Marked', 'Current section'] : ['已作答', '未作答', '已标记', '当前范围'];
+    const RS = (document.documentElement.getAttribute('data-lang') === 'en') ? ['Answered', 'Not answered', 'Marked', 'Current section'] : ['已作答', '未作答', '已标记', '当前范围'];
     $('revSummary').innerHTML = `<div class="rev-meta"><span>${RS[0]} <b>${answered}</b></span><i></i><span>${RS[1]} <b>${hi - lo + 1 - answered}</b></span><i></i><span>${RS[2]} <b>${marked}</b></span><i></i><span>${RS[3]} <b>${MODE === 'mock' ? 'Module ' + S.module : MODE_NAME[MODE]}</b></span></div>`;
     $('revBody').querySelectorAll('.miniopts button').forEach(b => b.addEventListener('click', () => {
       S.answers[b.dataset.uid].v = b.dataset.l || b.getAttribute('data-l'); persist(); renderReview();
@@ -1236,28 +1232,16 @@
        end the test); only Module 2 submission finalizes. No score or adaptive
        path is ever revealed mid-test. */
     const m1 = MODE === 'mock' && S.module === 1;
-    $('subTitle').textContent = m1
-      ? (OFFICIAL ? 'Finish Module 1?' : 'Module 1 已完成？')
-      : (OFFICIAL ? 'Submit your answers?' : '确认交卷？');
+    $('subTitle').textContent = m1 ? '第 1 模块已完成？' : '确认交卷？';
     $('subDesc').textContent = m1
-      ? 'Math · Module 1 of 2'
-      : (MODE === 'mock' ? 'Math · Module 2 of 2' : (EN_LANG()
-        ? 'Unit Quiz · Unit ' + QUIZ_UNIT + ' · ' + (hi - lo + 1) + ' questions'
-        : '单元抽查 · 单元 ' + QUIZ_UNIT + ' · ' + (hi - lo + 1) + ' 题'));
-    $('btnSubConfirm').textContent = m1
-      ? (OFFICIAL ? 'Proceed to Module 2' : '进入 Module 2')
-      : (OFFICIAL ? 'Submit' : '确认交卷并锁定答案');
+      ? '数学 · 第 1 模块 / 共 2 模块'
+      : (MODE === 'mock' ? '数学 · 第 2 模块 / 共 2 模块' : '单元抽查 · 单元 ' + QUIZ_UNIT + ' · ' + (hi - lo + 1) + ' 题');
+    $('btnSubConfirm').textContent = m1 ? '进入第 2 模块' : '确认交卷并锁定答案';
     $('subWarn').innerHTML = m1
-      ? (OFFICIAL
-        ? 'After you move on to Module 2, you will not be able to return to Module 1 or change its answers.'
-        : '进入 Module 2 后将不能返回 Module 1，也不能修改 Module 1 的答案。')
+      ? '进入第 2 模块后将不能返回第 1 模块，也不能修改第 1 模块的答案。'
       : (answered < hi - lo + 1
-        ? (OFFICIAL
-          ? (hi - lo + 1 - answered) + ' questions are unanswered. They will be scored as incorrect.'
-          : '还有 ' + (hi - lo + 1 - answered) + ' 题未作答，交卷后按错误计入成绩。')
-        : (OFFICIAL
-          ? 'All questions are answered. Submitting stops the clock and locks your answers.'
-          : '所有题目均已作答。交卷后计时停止、答案锁定且不可修改。'));
+        ? '还有 ' + (hi - lo + 1 - answered) + ' 题未作答，交卷后按错误计入成绩。'
+        : '所有题目均已作答。交卷后计时停止、答案锁定且不可修改。');
   }
 
   /* =====================================================================
@@ -1329,13 +1313,13 @@
     while (!resultSaved && all.length > 6) { all.shift(); resultSaved = save(KEY_RESULTS, all); }
     persist();
     renderResult(); setStage('result'); window.scrollTo(0, 0);
-    if (auto) toast(OFFICIAL ? 'Time is up. Your test was submitted automatically and answers are locked.' : '时间归零 · 已自动交卷并锁定答案');
+    if (auto) toast('时间归零 · 已自动交卷并锁定答案');
     if (!resultSaved) toast('成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失');
   }
 
   function renderResult() {
     const r = S.result; if (!r) return;
-    const EN = OFFICIAL || document.documentElement.getAttribute('data-lang') === 'en';
+    const EN = document.documentElement.getAttribute('data-lang') === 'en';
     const CJK = /[\u4e00-\u9fff]/;
     /* 存档里的成绩报告可能是旧版本/半截写入/云端合并产物：缺 estimate、report
        或 total/correct 不是数字时，整页不能因为一个字段就白屏。能算的从 detail
@@ -1385,7 +1369,7 @@
       ? new Date(dateNum)
       : (dateRaw && !Number.isFinite(dateNum) ? new Date(dateRaw) : null);
     const dateTxt = !dateObj || isNaN(dateObj.getTime()) ? '—' : dateObj.toLocaleString(EN ? 'en-US' : 'zh-CN');
-    $('resTitle').textContent = MODE === 'mock' ? 'Score Report' : (EN ? 'Practice Report' : modeTxt + ' · 成绩报告');
+    $('resTitle').textContent = MODE === 'mock' ? '成绩报告' : (EN ? 'Practice Report' : modeTxt + ' · 成绩报告');
     const statusTxt = EN
       ? ((isTrueFlag(r.auto) ? 'Auto-submitted when time expired' : 'Submitted manually') + ' · Answers locked' +
          (MODE === 'mock' ? ' · Module 2 path: ' + (r.path === 'hard' ? 'harder' : r.path === 'easy' ? 'easier' : 'not reached') : ''))
@@ -1421,8 +1405,8 @@
     if (isMock) {
       /* 320 下整串「Raw score 0 / 44 · Adaptive path: easier」会把 easier
          单独甩到第二行；原始分与路径各自成块，窄屏从短语边界换行。 */
-      const rawLabel = (OFFICIAL ? 'Raw score ' : '原始分 raw ') + rawTxt;
-      const adaptiveLabel = (OFFICIAL ? 'Adaptive path: ' : '参考路径 ') + (est.path === 'easy' ? 'easier' : 'harder');
+      const rawLabel = (EN ? 'Raw score ' : '原始分 ') + rawTxt;
+      const adaptiveLabel = (EN ? 'Adaptive path: ' : '参考路径 ') + (est.path === 'easy' ? 'easier' : 'harder');
       resPath.textContent = '';
       const rawSpan = document.createElement('span');
       rawSpan.className = 'res-path-raw';
@@ -1454,7 +1438,7 @@
       <div><span>${KV[6]}</span><b>${total - correct}</b></div>
       <div><span>${KV[7]}</span><b>${fmt(durationSec * 1000)} / ${fmt(elapsed * 1000)}</b></div>`;
     $('resBasis').textContent = isMock
-      ? (OFFICIAL
+      ? (EN_LANG()
           ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, not an official score.'
           : (typeof est.basis === 'string' && est.basis ? est.basis + '。' : '') + O.scaleNote)
       : (EN ? 'Unit practice reports accuracy and the missed-question distribution only; it does not convert to an SAT score.' : '单元练习只统计本次正确率与错题分布，不换算 SAT 分数。');
@@ -1516,7 +1500,7 @@
 
   function renderResultList() {
     const r = S.result, allD = asArr(r.detail).filter(isRec), list = resultTab === 'wrong' ? allD.filter(d => !isRightFlag(d.correct)) : allD;
-    const EN = OFFICIAL || document.documentElement.getAttribute('data-lang') === 'en';
+    const EN = document.documentElement.getAttribute('data-lang') === 'en';
     const AN = window.TD_ANALYSIS;
     $('resList').innerHTML = list.map(d => {
       const did = safeText(d.id) || '—';
@@ -1564,7 +1548,7 @@
   function renderTypeSummary() {
     const box = $('resTypes'); if (!box) return;
     const r = S.result, AN = window.TD_ANALYSIS;
-    const EN = OFFICIAL || document.documentElement.getAttribute('data-lang') === 'en';
+    const EN = document.documentElement.getAttribute('data-lang') === 'en';
     if (!r || !AN) return;
     const groups = AN.aggregate(asArr(r.detail).filter(isRec), BANK, window.TD_TEXT || {});
     if (!groups.length) { box.innerHTML = '<div class="small muted">' + (EN ? 'All correct — nothing to prioritize.' : '本次全部答对，无需补强。') + '</div>'; return; }
@@ -1589,7 +1573,7 @@
         if (inTool) return; // official reference sheet / Desmos must stay usable
         if (editable && evt === 'selectstart') return;                    // allow caret selection in answer fields
         e.preventDefault(); e.stopPropagation();
-        if (evt === 'paste' || evt === 'copy' || evt === 'cut') toast(OFFICIAL ? 'Copying or pasting test content is not allowed during the test.' : '考试期间禁止复制 / 粘贴题目与选项内容');
+        if (evt === 'paste' || evt === 'copy' || evt === 'cut') toast(EN_LANG() ? 'Copying or pasting test content is not allowed during the test.' : '考试期间禁止复制 / 粘贴题目与选项内容');
       }, true));
     document.addEventListener('keydown', e => {
       const mod = e.metaKey || e.ctrlKey, k = (e.key || '').toLowerCase();
@@ -1674,7 +1658,7 @@
     $('clockLabel').textContent = '剩余时间';
     $('btnDirections').hidden = true;
     $('btnReference').textContent = '公式参考';
-    $('navLegend').innerHTML = OFFICIAL
+    $('navLegend').innerHTML = EN_LANG()
       ? '<span><i class="is-answered"></i>Answered</span><span><i></i>Not answered</span>' +
         '<span><i class="is-marked"></i>Marked for review</span><span><i class="is-current"></i>Current</span>'
       : '<span><i class="is-answered"></i>已答</span><span><i></i>未答</span>' +
@@ -1723,7 +1707,7 @@
   const exitBtn = $('btnExamExit');
   if (exitBtn) exitBtn.addEventListener('click', e => {
     if (S && S.startedAt && !S.finished && S.stage !== 'intro') {
-      if (!window.confirm(OFFICIAL ? 'The timer will not pause. Your answers and progress are saved. Exit the test?' : '退出后计时不会暂停，但作答与进度已自动保存。确定退出吗？')) {
+      if (!window.confirm(EN_LANG() ? 'The timer will not pause. Your answers and progress are saved. Exit the test?' : '退出后计时不会暂停，但作答与进度已自动保存。确定退出吗？')) {
         e.preventDefault(); return;
       }
     }

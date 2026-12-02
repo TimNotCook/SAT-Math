@@ -56,7 +56,8 @@ test('题库胶囊：整条按语言重写，且不依赖 HTML 里的额外节�
 test('抽查成绩页：模式标题/日期/题号位置按界面语言出', () => {
   const s = read('exam.js');
   assert.match(s, /const MODE_NAME_EN = /, '缺英文模式名');
-  assert.match(s, /const EN_LANG = \(\) => OFFICIAL \|\|/, 'EN_LANG 丢了「官方模考或英文界面」判定');
+  assert.match(s, /const EN_LANG = \(\) => !!\(window\.TDI18n/, 'EN_LANG 没跟界面语言走');
+  assert.ok(!/const EN_LANG = [^\n]*OFFICIAL/.test(s), '官方模考又把整站 UI 强制成英文');
   assert.ok(s.includes("toLocaleString(EN ? 'en-US' : 'zh-CN')"), '成绩页日期又只认 OFFICIAL');
   assert.match(s, /EN_LANG\(\) \? \('Question ' \+ pos \+ ' of ' \+ total\)/, '做题页题号又变成只认 OFFICIAL');
 });
