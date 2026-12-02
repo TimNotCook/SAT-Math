@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-d67aa7d0d1a2';
+var VERSION = 'satmath-cdb082e57c94';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -122,7 +122,11 @@ function notify(source, msg) {
 async function warmOffline(full, source) {
   var list = [];
   try {
-    var res = await fetch(BASE + MANIFEST + '?t=' + Date.now(), { cache: 'no-store' });
+    /* 清单请求也要有超时，弱网下 fetch 可能一直挂着，补全按钮就永远不动。 */
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 12000);
+    var res = await fetch(BASE + MANIFEST + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+    clearTimeout(timer);
     if (res && res.ok) list = await res.json();
   } catch (e) {}
   if (!Array.isArray(list)) list = [];
@@ -132,6 +136,7 @@ async function warmOffline(full, source) {
     if (list.indexOf(p) < 0) list.push(p);
   });
   var c = await caches.open(VERSION);
+  try { await c.put(BASE + '__offline-version__', new Response(VERSION + '|' + Date.now())); } catch (e) {}
   var i = 0, done = 0, failed = 0;
   async function worker() {
     while (i < list.length) {
