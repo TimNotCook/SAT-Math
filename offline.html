@@ -17,6 +17,7 @@ h1{font-size:22px;margin:0 0 6px}p{color:#5b6b80;margin:8px 0}.muted{font-size:1
 .state{font-weight:700;color:#0f274d}.state.ok{color:#0f7a4d}.state.warn{color:#b45309}.state.err{color:#b42318}
 .big{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:600 15px inherit;cursor:pointer;margin:10px 8px 0 0}
 .ghost{background:#fff;color:#2563eb;border:1px solid #cbd9ee}.big:disabled{opacity:.45;cursor:not-allowed}
+.big[hidden]{display:none!important}
 pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-radius:10px;font-size:12px;max-height:180px;overflow:auto}
 </style>
 </head>
@@ -137,6 +138,9 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
       else setState('离线包还没下完整','warn');
       warm.disabled=!navigator.onLine||!active;
       full.disabled=!navigator.onLine||!active;
+      /* 已经 72/72 时，「补全离线包」按下去只是把清单再对一遍，用户会以为按钮坏了。
+         隐藏它，只留「完整包（含图片识别）」和「重新检查」两个真正有用的入口。 */
+      warm.hidden=ready;
       hint.textContent=ready?'现在可以断网打开练习页试试。':(installing?'首次安装会自动下完，等进度到 '+total+' 再断网。':'联网时点“补全离线包”，等进度走完再断网。');
       /* 首装不会给页面发进度；这里自己轮询，别让用户盯着一个永远 0/72 的页面。 */
       if(!ready && navigator.onLine && total) pollTimer=setTimeout(refresh,1500);
