@@ -138,7 +138,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:#0f2744;color:#dbeafe;p
       });
       sources.sort(function(a,b){ return (b.count-a.count)||(b.stamp-a.stamp); });
       var liveItems=sources.filter(function(s){return s.key===LIVE;});
-      var liveSrc=liveItems.sort(function(a,b){return (b.bytes-a.bytes)||(b.stamp-a.stamp);})[0]||null;
+      /* 先认时间戳，再认体积：体积大的可能是迁移前的旧副本，不能因为它长
+         就把新做的答案当成“旧记录”盖过去。 */
+      var liveSrc=liveItems.sort(function(a,b){return (b.stamp-a.stamp)||(b.bytes-a.bytes);})[0]||null;
       /* live 必须是真正的进度对象，不是 sources 里的包装项；否则恢复时会把
          {key,obj,count,...} 当成 sections 写回去，越恢复越丢答案。 */
       live=liveSrc?liveSrc.obj:null;

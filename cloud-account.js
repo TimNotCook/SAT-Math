@@ -23,11 +23,13 @@
   /* 入口被提到业务脚本队首后，supa-cloud.js 可能还没跑；等全量脚本 ready 再补一次，
      点登录时通道已经就位，不能因为抢跑把登录弄丢。 */
   function refreshSB() {
-    var before = SB;
+    var before = SB, wasReady = !!(before && before.available && before.available());
     SB = window.TDSUPA || SB;
-    /* 设置面板可能在 supa-cloud.js 还没跑完时就已经渲染过“账号模块未加载”；
-       通道后到要重画一次，否则用户看到的是过期状态，登录入口直接消失。 */
-    if (!before && SB && ui && activeTab === 'account' &&
+    var nowReady = !!(SB && SB.available && SB.available());
+    /* 设置面板可能在 supa-cloud.js 还没跑完、或云端地址还没配上时就渲染了
+       “登录暂时不可用”；通道后到 / 变成可用都要重画一次，不能让失败状态
+       一直挂到用户手动刷新。 */
+    if ((!before || (!wasReady && nowReady)) && SB && ui && activeTab === 'account' &&
         ui.layer && ui.layer.getAttribute('data-open') === '1') {
       try { renderBody(); } catch (e) { /* 重画失败不影响已有面板 */ }
     }
@@ -1827,14 +1829,23 @@
     refreshSB();
     /* 如果打开得早（题库还在载入），通道脚本可能根本没跑完；短轮询等到它上线，
        再重画当前账户页，别让“账号模块未加载”一直挂到用户刷新。 */
-    if (!window.TDSUPA) {
+    sbLoadExpired = false;
+    /* 不只看 TDSUPA 在不在：它可能已经被创建，但 cloud-config 还没跑完，
+       available() 仍是 false。这种半成品状态也要继续等，不能一打开就判死。 */
+    if (!SB || !SB.available || !SB.available()) {
       if (sbRetryTimer) clearInterval(sbRetryTimer);
       var tries = 0;
       sbRetryTimer = setInterval(function () {
         refreshSB();
         tries++;
-        if (window.TDSUPA) { clearInterval(sbRetryTimer); sbRetryTimer = null; return; }
-        if (tries >= 120) { /* 60 秒还没等到脚本：明确失败，不再一直“加载中” */
+        if (SB && SB.available && SB.available()) {
+          clearInterval(sbRetryTimer); sbRetryTimer = null;
+          if (ui && ui.layer && ui.layer.getAttribute('data-open') === '1') {
+            try { renderBody(); } catch (e) {}
+          }
+          return;
+        }
+        if (tries >= 120) { /* 60 秒还没就绪：明确失败，不再一直“加载中” */
           clearInterval(sbRetryTimer); sbRetryTimer = null;
           sbLoadExpired = true;
           if (ui && ui.layer && ui.layer.getAttribute('data-open') === '1') {
@@ -2259,7 +2270,7 @@
     if (!SB || !SB.available || !SB.available()) {
       /* 刚打开设置时账号脚本常常还在队列里：先讲“还在加载”，
          等不到再讲“不可用”，不要一上来就判死。 */
-      if (navigator.onLine !== false && !window.TDSUPA && !sbLoadExpired) {
+      if (navigator.onLine !== false && !sbLoadExpired && (!SB || !SB.available || !SB.available())) {
         setStatus('账号模块还在加载…', 'plain');
         b.appendChild(el('p', 'td-acct-note', '账号脚本还在下载，稍等几秒；做题与进度照常保存，不受影响。'));
         return;
