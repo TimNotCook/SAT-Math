@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-287a7be2813d';
+var VERSION = 'satmath-a12fbf73c6ce';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -152,7 +152,11 @@ async function warmOffline(full, source) {
   async function worker() {
     while (i < list.length) {
       var p = list[i++];
-      var ok = await cacheOne(c, p);
+      /* 同一份离线包版本里已经缓存过的文件不再重复下载；应用每次联网启动会
+         静默调用一次 warm，Safari 清掉部分缓存后能在后台自动补回来。 */
+      var have = null;
+      try { have = await c.match(BASE + String(p || '').replace(/^\.?\//, '')); } catch (e) {}
+      var ok = !!have || await cacheOne(c, p);
       done++;
       if (!ok) failed++;
       notify(source, { type: 'offline-progress', done: done, total: list.length, current: p, failed: failed });
