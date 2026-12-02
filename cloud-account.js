@@ -22,9 +22,21 @@
   var SB = window.TDSUPA || null;   // Supabase 通道：cloud-config 里填了 url + anonKey 才存在
   /* 入口被提到业务脚本队首后，supa-cloud.js 可能还没跑；等全量脚本 ready 再补一次，
      点登录时通道已经就位，不能因为抢跑把登录弄丢。 */
+  var stateBound = false;
+  /* 2026-12-02 修：supa-cloud 的 window.TDSUPA 是在它异步 boot 完成后才挂上的，
+     业务脚本按顺序注入并不代表 boot 已完成。旧实现 boot() 里只绑一次 onState，
+     那一刻 SB 还是 null，于是注册/登录成功后会话已写进 localStorage，面板却一直
+     停在「未登录」、连「退出登录」都不出现。谁先交出 SB，谁就把监听绑上；
+     onState 内部会 replay 当前用户，晚绑也能补回状态。 */
+  function bindState() {
+    if (stateBound || !SB || typeof SB.onState !== 'function') return;
+    stateBound = true;
+    try { SB.onState(function (u) { onState(u); }); } catch (e) { stateBound = false; }
+  }
   function refreshSB() {
     var before = SB, wasReady = !!(before && before.available && before.available());
     SB = window.TDSUPA || SB;
+    bindState();
     var nowReady = !!(SB && SB.available && SB.available());
     /* 设置面板可能在 supa-cloud.js 还没跑完、或云端地址还没配上时就渲染了
        “登录暂时不可用”；通道后到 / 变成可用都要重画一次，不能让失败状态
@@ -35,6 +47,14 @@
     }
   }
   document.addEventListener('td:apps-ready', refreshSB);
+  /* TDSUPA 可能比 apps-ready 更晚：每 0.5s 试一次，绑上就停，最多 20s。 */
+  (function () {
+    var tries = 0;
+    var t = setInterval(function () {
+      refreshSB();
+      if (stateBound || ++tries > 40) clearInterval(t);
+    }, 500);
+  })();
   var sbRetryTimer = null;
   var sbLoadExpired = false;
   // 数据通道优先级：只有 Supabase 一条。
@@ -770,7 +790,17 @@
   async function silentPush() {
     var A = auth();
     if (!user || !A) return false;
-    if (saving) { pendingSave = true; return false; }
+    if (saving) {
+      /* 2026-12-02 修：登录后 afterSignIn 的首次推送常和自动保存撞在一起，
+         旧实现直接 return false，调用方据此显示「暂时无法保存进度」，
+         用户刚注册就看到红色警告，实际几秒后就推成功了。等当前这轮结束再补一次。 */
+      pendingSave = true;
+      for (var w = 0; w < 120 && saving; w++) {
+        await new Promise(function (r) { setTimeout(r, 150); });
+      }
+      if (saving) return false;
+      return silentPush();
+    }
     saving = true;
     try {
       var snap = snapshot();
@@ -785,8 +815,8 @@
          的第 5 题会被 B 那份没刷新过的快照盖掉。推之前先拉一次云端，变了就
          按 ts 合进来再推——代价是每次保存多一个 GET，换"另一台设备的题不丢"。
          拉取失败不该阻断保存：按本机照旧推，下次变化时还会再合。 */
-      var pulled = null;
-      try { pulled = await A.getArchive(); } catch (ePull) { pulled = null; }
+      var pulled = null, pullOk = false;
+      try { pulled = await A.getArchive(); pullOk = true; } catch (ePull) { pulled = null; }
       var pulledRaw = pulled && pulled.payload ? pulled.payload : null;
       /* 云端另外存着「上一次上传的那一份」。canon 只认 tdsat_*，所以它不进合并、
          不影响指纹，只在云端主状态被写坏/写空时顶上来。 */
@@ -828,7 +858,11 @@
          本机是空的，一次空推就会把账号里全部答案抹掉——这就是「刚填的答案没了」。
          云端读不到时也不推：宁可这一轮不保存，不能赌。 */
       var localCnt = answerCountOfRaw(snap['tdsat_app_v1']);
-      var cloudCnt = cloudNow ? cloudCountOf(cloudNow) : -1;
+      /* pullOk 且没有行/空载荷 = 账号本来就是空的（条数 0），不是「读不到」。
+         旧实现把 {} 当 -1，于是全新账号首次登录永远提示“暂时无法保存进度”。
+         只有请求本身失败才保持 -1。 */
+      var cloudCnt = cloudNow ? cloudCountOf(cloudNow) : (pullOk ? 0 : -1);
+      if (cloudCnt < 0) cloudCnt = 0;
       if (localCnt === 0) {
         if (cloudCnt > 0) {
           try { console.info('本机为空、云端有 ' + cloudCnt + ' 条：先按云端来，不覆盖'); } catch (eL2) { }
@@ -1490,7 +1524,11 @@
       return;
     }
     if (loginMode === 'signup' && !looksLikeEmail(email)) {
-      setError('邮箱格式不正确，请检查后再试。');
+      /* 2026-12-02 修：注册框里直接填手机号，旧逻辑回「邮箱格式不正确」，
+         用户会以为号码输错了、反复改数字。明确告诉他通道没开通。 */
+      setError(isPhoneAccount(email)
+        ? friendlyError({ code: 'auth/phone-signup-closed' })
+        : '邮箱格式不正确，请检查后再试。');
       if (ui && ui.email) ui.email.focus();
       return;
     }
@@ -3192,7 +3230,7 @@
     /* cloud 模块有可能在注册 onState 之前就把「已登录」抛过一次，
        这时 onState 收不到首次状态，重置链接回来的面板就没人开。 */
     openRecoveryOnce();
-    if (SB && typeof SB.onState === 'function') SB.onState(function (u) { onState(u); });
+    bindState();
     startAutoSave();
   }
 
