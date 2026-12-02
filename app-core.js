@@ -821,12 +821,10 @@
       if (old) old.parentNode.removeChild(old);
       var d = document.createElement('div');
       d.id = 'tdRecovered';
-      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#14532d;color:#fff;' +
-        'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
-        'box-shadow:0 6px 24px rgba(0,0,0,.22)';
-      d.innerHTML = '已为你找回 ' + n + ' 条作答（来自本机备份）。先别清空浏览器数据，等它同步到云端。' +
-        '<button type="button" style="float:right;background:none;border:0;color:#fff;font:inherit;cursor:pointer" ' +
-        'aria-label="关闭提示">×</button>';
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;' +
+        'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+      d.innerHTML = '<span>已找回 ' + n + ' 条作答，正在同步云端。</span>' +
+        '<button type="button" aria-label="关闭提示">×</button>';
       d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       document.body.appendChild(d);
       setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 12000);
