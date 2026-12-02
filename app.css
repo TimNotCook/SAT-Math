@@ -1901,7 +1901,8 @@ html[data-theme="dark"] body .tile-grid .tile-state.is-done{color:#4ade80!import
   html body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 @media (max-width:640px){
-  html body.exam-page .quiz-tabs{grid-template-columns:1fr!important}
+  /* 4 行竖排像菜单，占 200+px；2×2 名字不截断，高度砍半 */
+  html body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
 /* 英文单元名（"Problem Solving & Data Analysis" 要 211px）在 1440 以下的 4 列里
@@ -2635,8 +2636,9 @@ html body.shell-history .hist-list>.hist-empty .btn{
   }
 }
 @media(max-width:640px){
-  /* 当前页排到导航最左：320 上「模考记录」原来只露出「模考记」，用户看不到自己在哪。 */
-  html body .site-rail>a[aria-current]{order:-1!important}
+  /* 当前页不再抢到品牌后面：两行导航已经把全部入口铺开了，菜单顺序要固定，
+     不然每换一页「真题练习 / 单元抽查」就左右横跳，肌肉记忆全废。 */
+  html body .site-rail>a[aria-current]{order:0!important}
 
   /* 模考卡两个数字块：手机改两列网格，chip 独占一行；原来 flex 把 22/35 和标签压成一团。 */
   html body.exam-page .quiz-card-facts{
@@ -2764,4 +2766,16 @@ html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-re
   html body.exam-page #stage-review .rev-table th:nth-child(1){width:26%!important}
   html body.exam-page #stage-review .rev-table th:nth-child(3){width:44%!important}
   html body.exam-page #stage-review .rev-meta{flex-wrap:wrap!important;gap:8px 12px!important}
+}
+
+
+/* ===== 审美收尾 9：手机上的单元抽查开场 ===== */
+@media(max-width:640px){
+  /* 抽查卡的「涵盖考点」在手机上还是桌面那套左竖线 + 48px 缩进，
+     内容是整宽的，竖线悬在卡片中间像排版事故；改成上方细分隔线的一节。 */
+  html body.exam-page #introStartCard#introStartCard > #quizScope{
+    border-left:0!important;padding:18px 0 0!important;margin:20px 0 0!important;
+    border-top:1px solid #edf1f7!important;justify-self:stretch!important;
+  }
+  html body.exam-page:not(.is-mock) #quizScope .quiz-scope-h{margin:0 0 10px!important}
 }

@@ -88,3 +88,33 @@ html[data-theme="dark"] .tdf-links a { color: #b7c4da; }
 @media (prefers-reduced-motion: reduce) {
   .tdbs-line { animation: none; }
 }
+
+
+/* ===== 说明/条款页：从裸文本变成一张安静的纸 ===== */
+html body:has(.doc-page){background:#f6f8fc}
+html body .doc-page{
+  max-width:880px!important;margin:40px auto 48px!important;
+  padding:44px 56px 46px!important;background:#fff;
+  border:1px solid #e6ebf3;border-radius:16px;
+  box-shadow:0 10px 30px rgba(20,40,70,.06);
+}
+html body .doc-page h1{font-size:28px!important}
+html body .doc-page h2{margin-top:32px!important}
+html body .doc-page table{
+  width:100%;border-collapse:collapse;margin:10px 0 22px;
+  font-size:13.5px;line-height:1.65;table-layout:auto;
+}
+html body .doc-page th{
+  background:#f4f7fb;color:#334155;font-weight:700;text-align:left;
+  padding:10px 12px;border-bottom:1px solid #dfe6f0;
+}
+html body .doc-page td{
+  padding:11px 12px;border-bottom:1px solid #eef2f7;vertical-align:top;color:#374151;
+}
+html body .doc-page tr:last-child td{border-bottom:0}
+@media(max-width:640px){
+  html body .doc-page{margin:16px 12px 28px!important;padding:28px 20px 30px!important;border-radius:14px}
+  html body .doc-page h1{font-size:24px!important}
+  html body .doc-page table{font-size:12px}
+  html body .doc-page th,html body .doc-page td{padding:8px 7px}
+}
