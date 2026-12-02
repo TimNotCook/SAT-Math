@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-14b12308b77b';
+var VERSION = 'satmath-400103cee640';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -19,11 +19,6 @@ var CORE_PAGES = [
 self.addEventListener('install', function (e) {
   e.waitUntil((async function () {
     var c = await caches.open(VERSION);
-    /* 新版本安装时先把上一版完整缓存“继承”过来，再用网络逐项覆盖。
-       iPad 弱网 / GitHub Pages 刚部署时，79 个文件里只要有一个抓失败，
-       旧代码也会 skipWaiting 并在 activate 里删掉旧缓存，离线包就缺页。
-       先继承能保证最坏情况下仍是上一版的完整离线包，而不是白屏。 */
-    await inheritPrevious(c);
     /* 给当前缓存打个版本时间戳。offline.html / 底部芯片只统计“最新这份缓存”，
        不被上一版的旧 cache 冒充已就绪。 */
     try { await c.put(BASE + '__offline-version__', new Response(VERSION + '|' + Date.now())); } catch (e) {}
@@ -86,31 +81,6 @@ self.addEventListener('message', function (e) {
     if (e.source) e.source.postMessage({ type: 'warm-ocr', ok: ok });
   }));
 });
-
-/* 把上一版 satmath-* 缓存里的所有同源响应复制进新缓存（不覆盖已有新文件）。
-   这些副本只作为网络抓取失败时的兜底；随后 install 会用新版本逐个覆盖。 */
-async function inheritPrevious(c) {
-  var keys = [];
-  try { keys = await caches.keys(); } catch (e) { return; }
-  var olds = keys.filter(function (k) {
-    return k !== VERSION && k !== ENGINE_CACHE && /^satmath(?:-|$)/.test(k);
-  });
-  for (var i = 0; i < olds.length; i++) {
-    var oc = null;
-    try { oc = await caches.open(olds[i]); } catch (e) { continue; }
-    var reqs = [];
-    try { reqs = await oc.keys(); } catch (e) { continue; }
-    for (var j = 0; j < reqs.length; j++) {
-      var req = reqs[j];
-      try {
-        if (String(req.url).indexOf('__offline-version__') >= 0) continue;
-        if (await c.match(req)) continue;
-        var res = await oc.match(req);
-        if (res && res.ok) await c.put(req, res.clone());
-      } catch (e) { /* 单个坏响应不影响整包 */ }
-    }
-  }
-}
 
 function mapLimit(list, limit, fn) {
   var i = 0;
