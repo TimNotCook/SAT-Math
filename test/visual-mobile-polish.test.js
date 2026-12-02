@@ -28,6 +28,10 @@ test('讲义四列收紧内边距/字号，长板块名不再省略', () => {
   assert.match(app, /body\.jy-page #jyBoardCards \.entry-tile \.entry-arrow\{width:16px;height:16px\}/);
 });
 
+test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按钮', () => {
+  assert.match(app, /body\.exam-page #offlineChip\{display:none!important\}/);
+});
+
 test('320 做题页只留旗帜图标，Mark 文案视觉隐藏但仍在无障碍树', () => {
   assert.match(bluebook, /@media \(max-width:360px\) \{/);
   assert.match(bluebook, /\.drill-mark-button #markLabel\{position:absolute!important/);
