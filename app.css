@@ -2866,6 +2866,17 @@ body.jy-page #jyBoardCards .jy-board-card .entry-arrow{position:absolute;right:1
    点阵被压到卡外/被「0/6 节」盖住，等于白加。改成右下角绝对定位，和 meta 分居两端。 */
 body.jy-page #jyBoardCards .jy-card-dots{position:absolute;right:20px;bottom:19px;margin:0!important;gap:4px!important;display:flex!important;align-items:center!important}
 body.jy-page #jyBoardCards .jy-card-dots i{width:7px;height:7px;border-radius:2px;background:#fff!important;box-shadow:inset 0 0 0 1px #a9bad0}
+/* 英文界面的板块描述会折成两三行，底部绝对定位的「0/6 sections」与点阵就压在文字上。
+   只在 html[lang="en"] 里把这两样放回文档流，中文版面一点不动。 */
+html[lang="en"] body.jy-page #jyBoardCards .jy-card-meta{
+  position:static!important;left:auto!important;bottom:auto!important;
+  display:inline-block!important;margin:10px 0 0!important;
+}
+html[lang="en"] body.jy-page #jyBoardCards .jy-card-dots{
+  position:static!important;right:auto!important;bottom:auto!important;
+  display:inline-flex!important;margin:0 0 0 10px!important;vertical-align:middle!important;
+}
+html[lang="en"] body.jy-page #jyBoardCards .jy-board-card{padding-bottom:18px!important}
 .jiangyi-how{
   max-width:976px;margin:18px 0 26px;padding:22px 26px 20px;background:#fff;
   border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04);
