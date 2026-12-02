@@ -28,25 +28,65 @@
     });
   }
 
-  /* 离线提示：只在断网时出现，不挡操作。作答始终在本机，离线也能继续做题。 */
+  /* 离线状态：断网时显示「离线模式」；联网但缓存没下完时显示进度并链接到离线页。
+     有了这个提示，用户不会在 4MB 还没缓存完时就断网，避免“离线打不开”。 */
   (function(){
-    var el=null;
-    function paint(){
-      var off=(navigator.onLine===false);
-      if(!off){ if(el&&el.parentNode) el.parentNode.removeChild(el); el=null; return; }
-      if(el) return;
-      el=document.createElement('div');
-      el.setAttribute('role','status');
-      el.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;'+
-        'display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;'+
-        'background:rgba(15,39,68,.88);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
-        'box-shadow:0 6px 18px rgba(15,39,68,.18);pointer-events:none;white-space:nowrap';
-      el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block"></span>离线模式 · 作答已存本机';
-      document.body.appendChild(el);
+    if(/offline\.html$/.test(location.pathname)) return;
+    var el=null, timer=null, total=0, stopped=false;
+    function drop(){ if(el&&el.parentNode) el.parentNode.removeChild(el); el=null; }
+    function paint(text,tone,href){
+      var tag=href?'a':'div';
+      if(!el || el.tagName.toLowerCase()!==tag){
+        drop();
+        el=document.createElement(tag);
+        el.id='offlineChip';
+        el.setAttribute('role','status');
+        el.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;'+
+          'display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;'+
+          'background:rgba(15,39,68,.88);color:#fff;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
+          'box-shadow:0 6px 18px rgba(15,39,68,.18);white-space:nowrap';
+        document.body.appendChild(el);
+      }
+      el.style.pointerEvents=href?'auto':'none';
+      el.style.cursor=href?'pointer':'default';
+      if(href) el.href=href; else el.removeAttribute('href');
+      el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:'+tone+';display:inline-block"></span>'+text;
     }
-    window.addEventListener('offline',paint);
-    window.addEventListener('online',function(){ paint(); setTimeout(paint,1600); });
-    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',paint); else paint();
+    function entries(){
+      return caches.keys().then(function(keys){
+        var mine=keys.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
+        return Promise.all(mine.map(function(k){return caches.open(k).then(function(c){return c.keys();}).then(function(rs){return rs.length;});}))
+          .then(function(ns){return ns.reduce(function(a,b){return a+b;},0);});
+      });
+    }
+    function check(){
+      if(stopped) return;
+      if(navigator.onLine===false){ paint('离线模式 · 作答已存本机','#34d399',null); return; }
+      if(!window.caches || !navigator.serviceWorker) return;
+      navigator.serviceWorker.getRegistration().then(function(reg){
+        if(!reg || !reg.active){ paint('离线包准备中…','#fbbf24','offline.html'); clearTimeout(timer); timer=setTimeout(check,2000); return; }
+        return entries().then(function(n){
+          if(!total){
+            return fetch('offline-manifest.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];})
+              .then(function(list){total=(list&&list.length)||72;})
+              .catch(function(){total=72;});
+          }
+        }).then(function(){
+          return entries();
+        }).then(function(n){
+          if(n>=total){
+            paint('离线包已就绪','#34d399',null); stopped=true;
+            setTimeout(drop,2600); return;
+          }
+          paint('离线包 '+n+'/'+total+'，点此补全','#fbbf24','offline.html');
+          clearTimeout(timer); timer=setTimeout(check,2500);
+        });
+      }).catch(function(){});
+    }
+    window.addEventListener('offline',function(){ stopped=false; check(); });
+    window.addEventListener('online',function(){ stopped=false; check(); });
+    function start(){ if(document.body) check(); else document.addEventListener('DOMContentLoaded',check); }
+    start();
   })();
 
   /* 侧栏加一个不抢眼的「离线可用」入口：检查缓存 / 一键补全，不改变原有导航结构。 */
