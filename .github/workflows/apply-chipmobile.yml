@@ -1,0 +1,34 @@
+name: apply-chipmobile
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'patches/chipmobile.yml' ]
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: 应用补丁
+        run: |
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/bfq2UcQOXx" -o /tmp/chipmobile.patch
+          git apply --index --3way /tmp/chipmobile.patch || git apply --index --recount /tmp/chipmobile.patch
+      - name: 重刷版本并跑用例
+        run: |
+          python3 bump_assets.py
+          node --test test/visual-mobile-polish.test.js test/exam-intro.test.js test/big-store.test.js
+      - name: 提交并发布
+        run: |
+          git rm -q -f patches/chipmobile.yml || true
+          git config user.name "satmath-bot"
+          git config user.email "bot@satmath.local"
+          git add -A
+          git diff --cached --quiet || git commit -m "fix(ui): 手机端隐藏离线胶囊，别再压住正文和按钮"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run pages-deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
