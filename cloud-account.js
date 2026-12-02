@@ -3033,7 +3033,7 @@
       setStatus('练习偏好自动保存在这台设备', 'plain');
       renderPracticeTab();
     } else if (activeTab === 'about') {
-      setStatus('关于', 'plain');
+      setStatus('关于本站、账号与联系方式', 'plain');
       renderAboutTab();
     }
   }
