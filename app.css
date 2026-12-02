@@ -2320,3 +2320,16 @@ html body [data-manual-wrong]:hover{color:#1d4ed8!important;background:#f3f7fc!i
   html body .drill-position-button{max-width:56vw!important}
   html body .drill-page-button{width:46px!important;min-width:46px!important}
 }
+
+/* ===== 审美收尾 4：手机导航两行排布、底栏按钮不再出现折行文字 ===== */
+@media(max-width:640px){
+  html body .site-rail{position:sticky!important;top:0!important;z-index:44!important;
+    flex-wrap:wrap!important;overflow:visible!important;height:auto!important;
+    padding:6px 10px!important;row-gap:0!important;column-gap:0!important;align-items:center!important;background:#fff!important}
+  html body .site-rail>a{flex:0 0 auto!important;min-height:36px!important;line-height:1.2!important;display:flex!important;align-items:center!important}
+  html body .site-rail .rail-brand{padding:0 10px 0 4px!important}
+  html body .site-rail .td-acct-btn.rail-settings{min-height:36px!important}
+  /* 46px 宽里再塞「上一题」会折成两行；窄屏只留箭头，和底栏图标语义一致 */
+  html body .drill-page-button .drill-nav-label{display:none!important}
+  html body .drill-page-button{white-space:nowrap!important;overflow:hidden!important}
+}
