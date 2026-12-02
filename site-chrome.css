@@ -1,0 +1,89 @@
+/* TD SAT Math · 站点身份层样式
+   只做两件事：一条安静的页脚、一条可关闭的公告条。刻意不抢正文的视觉。 */
+.td-notice {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  background: #1a2d5a;
+  color: #fff;
+  font: 13px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+}
+.td-notice.is-warn { background: #7a3b0e; }
+.td-notice > span { flex: 1 1 auto; }
+.td-notice a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.td-notice-x {
+  flex: 0 0 auto;
+  width: 24px; height: 24px;
+  border: 0; border-radius: 6px;
+  background: rgba(255, 255, 255, .14);
+  color: #fff; font-size: 14px; line-height: 1; cursor: pointer;
+}
+.td-notice-x:hover { background: rgba(255, 255, 255, .24); }
+
+.td-site-foot {
+  margin-top: 40px;
+  border-top: 1px solid #e5e9f1;
+  background: #fbfcfe;
+  color: #55637a;
+  font: 13px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+}
+.tdf-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 22px 28px 26px;
+  display: grid;
+  gap: 10px;
+}
+.tdf-brand { color: #1a2d5a; font-weight: 700; letter-spacing: .01em; }
+.tdf-brand span { margin: 0 6px; color: #9aa7bd; font-weight: 400; }
+.tdf-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.tdf-links a { color: #3d5478; text-decoration: none; }
+.tdf-links a:hover { color: #1a2d5a; text-decoration: underline; text-underline-offset: 3px; }
+.tdf-legal { color: #7b879c; font-size: 12.5px; }
+
+@media (min-width: 901px) {
+  /* 桌面端左侧有固定导航栏，页脚跟着让出同样的宽度，不然内容会压在导航下面 */
+  .td-site-foot { margin-left: 220px; }
+}
+@media (prefers-color-scheme: dark) {
+  .td-site-foot { background: #0e1626; border-top-color: #222d44; color: #9aa7bd; }
+  .tdf-brand { color: #dfe6f3; }
+  .tdf-links a { color: #b7c4da; }
+  .tdf-legal { color: #7b879c; }
+}
+html[data-theme="dark"] .td-site-foot { background: #0e1626; border-top-color: #222d44; color: #9aa7bd; }
+html[data-theme="dark"] .tdf-brand { color: #dfe6f3; }
+html[data-theme="dark"] .tdf-links a { color: #b7c4da; }
+
+/* 首屏骨架：一块安静的白卡，三条微光条，不喊“加载中”也不转圈 */
+#tdBootSkeleton {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center;
+  background: #f7f9fc;
+  font: 14px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+}
+.tdbs-card { width: min(520px, 86vw); padding: 28px 26px; }
+.tdbs-brand { font-weight: 800; color: #1a2d5a; letter-spacing: .02em; margin-bottom: 22px; }
+.tdbs-line {
+  height: 12px; border-radius: 8px; margin: 10px 0;
+  background: linear-gradient(90deg, #e8edf5 25%, #f3f6fa 37%, #e8edf5 63%);
+  background-size: 400% 100%;
+  animation: tdShimmer 1.4s ease infinite;
+}
+.tdbs-line.w1 { width: 62%; } .tdbs-line.w2 { width: 88%; } .tdbs-line.w3 { width: 74%; }
+.tdbs-hint { margin-top: 18px; color: #7b879c; font-size: 13px; }
+.tdbs-slow { margin-top: 20px; color: #475569; }
+.tdbs-slow p { margin: 0 0 12px; }
+.tdbs-acts { display: flex; gap: 10px; }
+.tdbs-btn {
+  border: 1px solid #cfd8e6; background: #fff; color: #1a2d5a;
+  padding: 8px 16px; border-radius: 999px; font: inherit; cursor: pointer;
+}
+.tdbs-btn.primary { background: #1a2d5a; border-color: #1a2d5a; color: #fff; }
+@keyframes tdShimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tdbs-line { animation: none; }
+}

@@ -1,0 +1,80 @@
+/* TD SAT Math · 站点身份层（页脚 + 公告）
+ *
+ * 为什么单独一个文件：六个页面的结构各写各的，页脚如果逐页手画，早晚出现
+ * 「这页有、那页没有」的半成品感；公告也一样，出了事故没有统一下发入口。
+ *
+ * 做法：只依赖同源资源，跑在所有业务脚本之后，往 body 追加一条细页脚；
+ * 公告从 notice.json 读（active=false 就不显示），这样不用改 HTML 就能发通知。
+ */
+(function () {
+  'use strict';
+  var lang = '';
+  try { lang = localStorage.getItem('tdsat_lang') || ''; } catch (e) { }
+  if (!lang) {
+    try { lang = (document.documentElement.getAttribute('lang') || '').toLowerCase(); } catch (e) { }
+  }
+  var EN = /^en/.test(lang);
+  function T(zh, en) { return EN ? en : zh; }
+
+  var YEAR = 2026;
+
+  function footer() {
+    if (document.getElementById('tdSiteFoot')) return;
+    var f = document.createElement('footer');
+    f.id = 'tdSiteFoot';
+    f.className = 'td-site-foot';
+    f.innerHTML =
+      '<div class="tdf-inner">' +
+        '<div class="tdf-brand">SAT Math<span>·</span>' + T('SAT 数学练习平台', 'Digital SAT Math practice') + '</div>' +
+        '<nav class="tdf-links" aria-label="' + T('站点信息', 'Site information') + '">' +
+          '<a href="about.html">' + T('关于本站', 'About') + '</a>' +
+          '<a href="privacy.html">' + T('隐私说明', 'Privacy') + '</a>' +
+          '<a href="terms.html">' + T('使用条款', 'Terms') + '</a>' +
+          '<a href="https://satmath.app" target="_blank" rel="noopener">satmath.app</a>' +
+          '<a href="mailto:support@satmath.app">support@satmath.app</a>' +
+        '</nav>' +
+        '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +
+          T('独立练习工具，与 College Board 无隶属关系，也不代表其官方命题。',
+            'Independent practice tool. Not affiliated with or endorsed by College Board.') +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(f);
+  }
+
+  function notice() {
+    fetch('notice.json?cb=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (n) {
+        if (!n || !n.active) return;
+        var text = EN ? (n.en || n.zh) : n.zh;
+        if (!text) return;
+        if (document.getElementById('tdSiteNotice')) return;
+        var bar = document.createElement('div');
+        bar.id = 'tdSiteNotice';
+        bar.className = 'td-notice' + (n.level === 'warn' ? ' is-warn' : '');
+        var span = document.createElement('span');
+        span.textContent = text;
+        bar.appendChild(span);
+        if (n.href) {
+          var a = document.createElement('a');
+          a.href = n.href;
+          a.textContent = EN ? 'Details' : '查看详情';
+          if (/^https?:/.test(n.href)) { a.target = '_blank'; a.rel = 'noopener'; }
+          bar.appendChild(a);
+        }
+        var x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'td-notice-x';
+        x.setAttribute('aria-label', T('关闭', 'Dismiss'));
+        x.textContent = '×';
+        x.addEventListener('click', function () { bar.remove(); });
+        bar.appendChild(x);
+        document.body.insertBefore(bar, document.body.firstChild);
+      })
+      .catch(function () { /* 公告读不到就什么都不做，不能让页面报错 */ });
+  }
+
+  function boot() { footer(); notice(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+})(window);

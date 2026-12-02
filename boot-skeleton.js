@@ -1,0 +1,63 @@
+/* TD SAT Math · 首屏骨架
+ *
+ * 真事：弱网 + 747KB 题库，练习页/模考页会白屏十几到二十几秒，连“在加载”都不说。
+ * 白屏比报错更糟：用户以为网站坏了，直接关掉。
+ *
+ * 这个文件只做一件事：业务脚本就绪前，给一块安静的骨架（品牌名 + 三条微光条），
+ * 收到 td:apps-ready 或页面自己出现内容就撤；超时还没好，改成明确的等待提示 + 重载按钮。
+ */
+(function () {
+  'use strict';
+  if (document.getElementById('tdBootSkeleton')) return;
+  var MIN_SHOW = 350;     // 太快出现会闪一下，反而像故障
+  var GIVE_UP = 16000;    // 超过这个时间还没内容，说明不是慢，是坏了
+
+  var el = document.createElement('div');
+  el.id = 'tdBootSkeleton';
+  el.setAttribute('aria-live', 'polite');
+  el.innerHTML =
+    '<div class="tdbs-card">' +
+      '<div class="tdbs-brand">SAT Math</div>' +
+      '<div class="tdbs-line w1"></div>' +
+      '<div class="tdbs-line w2"></div>' +
+      '<div class="tdbs-line w3"></div>' +
+      '<div class="tdbs-hint">正在载入题目…</div>' +
+      '<div class="tdbs-slow" hidden>' +
+        '<p>网络比平时慢，题目还没到。</p>' +
+        '<div class="tdbs-acts">' +
+          '<button type="button" class="tdbs-btn primary" id="tdbsReload">重新加载</button>' +
+          '<button type="button" class="tdbs-btn" id="tdbsWait">继续等待</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  var shown = false, timer = null, slowTimer = null;
+  function show() { if (!shown && document.body) { shown = true; document.body.appendChild(el); } }
+  function hide() {
+    shown = false;
+    if (timer) clearTimeout(timer), timer = null;
+    if (slowTimer) clearTimeout(slowTimer), slowTimer = null;
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }
+  function fallback() {
+    if (document.getElementById('tdbsReload')) return;
+    var slow = el.querySelector('.tdbs-slow');
+    if (slow) slow.hidden = false;
+    var b = document.getElementById('tdbsReload'), w = document.getElementById('tdbsWait');
+    if (b) b.addEventListener('click', function () { location.reload(); });
+    if (w) w.addEventListener('click', function () { slow.hidden = true; });
+  }
+
+  timer = setTimeout(show, MIN_SHOW);
+  slowTimer = setTimeout(function () { if (shown) fallback(); }, GIVE_UP);
+
+  /* 业务脚本全部就绪：直接撤 */
+  document.addEventListener('td:apps-ready', hide, { once: true });
+  /* 兜底：有些页面不走 big-store（比如直接打开静态页），内容一出现也撤 */
+  var mo = new MutationObserver(function () {
+    if (!shown) return;
+    var text = (document.body && document.body.innerText || '').trim();
+    if (text.length > 40) hide();
+  });
+  try { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) { }
+})(window);

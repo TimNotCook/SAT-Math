@@ -211,7 +211,7 @@
     '再测一次': 'Retake',
     '薄弱点报告': 'Weak-spot report',
     '逐题结果': 'Per-question results',
-    'SAT Math Prep · 抽查与模考': 'SAT Math Prep · Quizzes and mock tests',
+    'SAT Math · 抽查与模考': 'SAT Math · Quizzes and mock tests',
     '本次错题类型分布（按你的作答自动归因）': 'Mistake types from your answers',
     '薄弱点': 'Weak spots',
     '当前范围没有待订正错题。': 'No wrong answers to fix in this range.',

@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-ba9872b2231b';
+var VERSION = 'satmath-61425f443ea8';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -328,7 +328,7 @@ function offlineNotice() {
   ];
   var html = '<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>离线 · SAT Math Prep</title>' +
+    '<title>离线 · SAT Math</title>' +
     '<body style="margin:0;padding:48px 22px;font:16px/1.7 -apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;color:#0f2744;background:#f7f9fc">' +
     '<div style="max-width:560px;margin:0 auto"><div style="background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:24px">' +
     '<div style="font-size:12px;letter-spacing:.08em;color:#2563eb;font-weight:700">OFFLINE · 离线模式</div>' +
