@@ -72,11 +72,22 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
   function refresh(){
     if(pollTimer){ clearTimeout(pollTimer); pollTimer=null; }
     setState('正在检查…');
+    var manifestOk=false;
     fetch('offline-manifest.json?t='+Date.now(),{cache:'no-store'})
-      .then(function(r){return r.ok?r.json():[];})
+      .then(function(r){ if(!r.ok) throw new Error('manifest '+r.status); manifestOk=true; return r.json(); })
       .then(function(list){return Array.isArray(list)?list:[];})
-      .catch(function(){return [];})
+      .catch(function(){manifestOk=false; return [];})
       .then(function(list){
+        if(!manifestOk){
+          /* 清单读不到时不能只拿根路径去算覆盖：那样会显示 1/1“已就绪”，
+             实际整包可能根本没下完。 */
+          setState('读不到离线清单，先别断网','warn');
+          detail.textContent='无法读取 offline-manifest.json；联网后点“重新检查”。';
+          hint.textContent='保持联网，先不要断网。';
+          warm.disabled=true; full.disabled=true;
+          if(navigator.onLine) pollTimer=setTimeout(refresh,3000);
+          return;
+        }
         return Promise.all([
           countCoverage(list),
           navigator.storage&&navigator.storage.estimate?navigator.storage.estimate():Promise.resolve(null),
@@ -93,13 +104,17 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
       var mb=est&&est.usage?('本机缓存已用约 '+(est.usage/1048576).toFixed(1)+' MB'):'';
       detail.textContent='已缓存 '+n+' / '+total+' 个文件'+(mb?' · '+mb:'')+' · '+(navigator.onLine?'在线':'离线');
       /* 按清单逐个核对，而不是只数缓存条目：多出来的旧条目不能掩盖少掉的关键脚本。 */
-      var ready=n>=total;
+      /* 缓存齐了但 Service Worker 还没激活也不能说“可以断网”：没有控制器，
+         断网导航根本不会回缓存。 */
+      var active=!!(reg&&reg.active);
+      var ready=n>=total&&active;
       var installing=!!(reg&&(reg.installing||reg.waiting));
       if(ready) setState('离线包已就绪','ok');
+      else if(n>=total&&!active) setState('离线包准备中…','plain');
       else if(installing) setState('离线包正在下载…','plain');
       else setState('离线包还没下完整','warn');
-      warm.disabled=!navigator.onLine||!reg;
-      full.disabled=!navigator.onLine||!reg;
+      warm.disabled=!navigator.onLine||!active;
+      full.disabled=!navigator.onLine||!active;
       hint.textContent=ready?'现在可以断网打开练习页试试。':(installing?'首次安装会自动下完，等进度到 '+total+' 再断网。':'联网时点“补全离线包”，等进度走完再断网。');
       /* 首装不会给页面发进度；这里自己轮询，别让用户盯着一个永远 0/72 的页面。 */
       if(!ready && navigator.onLine && total) pollTimer=setTimeout(refresh,1500);
