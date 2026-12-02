@@ -371,6 +371,13 @@ test('会话过期退出先重绘再写状态，别被“未登录”盖掉；�
   assert.ok(draw < msg, '退出提示写在重绘之前，会被“未登录”覆盖');
   assert.match(st.slice(msg), /localStorage\.setItem\(GUEST_KEY/, '会话失效后没打游客标记，之后做的题换号会丢');
   assert.match(st.slice(msg), /登录状态已失效/, '会话过期仍写成用户主动退出登录');
+  /* 提示不能只写一次：用户是后来才点开设置面板的，renderBody() 每次都会
+     把状态栏改回「未登录」，必须把失效提示留成状态。 */
+  const body = acct.slice(acct.indexOf('function renderBody'), acct.indexOf('function mountButton'));
+  assert.match(body, /expiredNotice/, '重绘面板会把“会话已失效”提示盖回“未登录”');
+  assert.match(st.slice(msg), /expiredNotice = true/, '失效提示没有留成状态');
+  const out = acct.slice(acct.indexOf('async function doSignOut'), acct.indexOf('function openAuthNoticeOnce'));
+  assert.match(out, /expiredNotice = false/, '用户主动退出仍会显示“会话已失效”');
 });
 
 test('退出登录不把上一个人的邮箱和重置面板状态留给下一个人', () => {

@@ -27,6 +27,10 @@
      此刻界面是「未登录」，但用户并没有主动退出，得给一句解释。 */
   var authAtBoot = false;
   try { authAtBoot = !!localStorage.getItem('tdsat_auth_v1'); } catch (eBoot) { }
+  /* 会话不是用户自己退的，而面板是在失效之后才被打开的：
+     状态栏每次重画都会写回「未登录」，所以要把这条提示留成状态，
+     不能只 setStatus 一次。 */
+  var expiredNotice = false;
   /* 2026-12-02 修：supa-cloud 的 window.TDSUPA 是在它异步 boot 完成后才挂上的，
      业务脚本按顺序注入并不代表 boot 已完成。旧实现 boot() 里只绑一次 onState，
      那一刻 SB 还是 null，于是注册/登录成功后会话已写进 localStorage，面板却一直
@@ -1861,6 +1865,7 @@
     otpCooldowns = { link: 0, reset: 0, code: 0 };
     codeSent = false;
     if (otpCountdownTimer) { clearInterval(otpCountdownTimer); otpCountdownTimer = null; }
+    expiredNotice = false;   // 用户自己点的退出，别复用“会话失效”的提示
     setError(''); setBusy(false); renderBody();
     /* 顺序不能反：未登录时 renderBody 会把状态栏重置成「未登录」，退出结果
        和“浏览器拒绝清缓存、刷新可能又登回去”的警告必须写在它之后。
@@ -1982,6 +1987,7 @@
     var afterP = null;
     user = u || null;
     if (user) {
+      expiredNotice = false;
       setError('');   // 登录成功后别把上一次的“密码不对”留在档案块上方
       needConfirm = false;
       if (ui) ui.btn.setAttribute('data-on', '1');
@@ -2032,9 +2038,15 @@
       /* 会话过期 / 在别的标签页被退出 / 下次打开时 refresh_token 已失效：
          界面都已经是「未登录」，之后做的题就是游客进度，必须打游客标记，
          登录下一个账号时才带得走。正常登出已经打过，这里只补缺失的。 */
-      try { if (!localStorage.getItem(GUEST_KEY) && prof.owner) localStorage.setItem(GUEST_KEY, prof.owner); } catch (eE) { }
-      if (was || authAtBoot) {
+      var hadGuestMark = false;
+      try { hadGuestMark = !!localStorage.getItem(GUEST_KEY); } catch (eM) { }
+      try { if (!hadGuestMark && prof.owner) localStorage.setItem(GUEST_KEY, prof.owner); } catch (eE) { }
+      /* 正常登出一定会留下游客标记；没有标记却有上一个账号的档案，
+         说明这次是「打开页面时 refresh_token 已经失效」，不是用户自己退的。 */
+      var expiredOnBoot = !was && !hadGuestMark && !!prof.owner;
+      if (was || authAtBoot || expiredOnBoot) {
         /* 这不是用户主动点的退出，别写成「已退出登录」让人以为账号被踢了。 */
+        expiredNotice = true;
         setStatus('登录状态已失效（过期或已在别处退出）· 进度仍保留在这台设备', 'warn');
       }
       authAtBoot = false;
@@ -3056,7 +3068,9 @@
       else tabs[i].removeAttribute('data-active');
     }
     if (activeTab === 'account') {
-      if (!user) setStatus('未登录 · 作答自动备份到云端设备档案', 'plain');
+      if (!user) setStatus(expiredNotice
+        ? '登录状态已失效（过期或已在别处退出）· 进度仍保留在这台设备'
+        : '未登录 · 作答自动备份到云端设备档案', expiredNotice ? 'warn' : 'plain');
       renderAccountTab();
     } else if (activeTab === 'appearance') {
       setStatus('外观偏好自动保存在这台设备', 'plain');
