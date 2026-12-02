@@ -133,7 +133,7 @@ const base = await freshSave();
   check('new', '开始页不是「存档已过期」提示', !/expired|已过期|重新开始/i.test(s1.notice || ''), s1.notice);
   await ev(`document.getElementById('btnStart').click()`); await sleep(800);
   const a1 = await stages();
-  check('new', '题号是 1 of 22', /Question 1 of 22/.test(strip(a1.pos)), a1.pos);
+  check('new', '题号是 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(a1.pos)), a1.pos);
   check('new', '没有 of 0', !/of 0/.test(strip(a1.pos)), a1.pos);
   await shot('new-resume');
 }
@@ -154,7 +154,7 @@ const base = await freshSave();
   check('old', '开始页不是「存档已过期」提示', !/expired|已过期|重新开始/i.test(s2.notice || ''), s2.notice);
   await ev(`document.getElementById('btnStart').click()`); await sleep(800);
   const a2 = await stages();
-  check('old', '题号是 1 of 22', /Question 1 of 22/.test(strip(a2.pos)), a2.pos);
+  check('old', '题号是 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(a2.pos)), a2.pos);
   await shot('old-resume');
 }
 
@@ -176,7 +176,7 @@ const base = await freshSave();
   await shot('broken-intro');
   await ev(`document.getElementById('btnStart').click()`); await sleep(800);
   const a3 = await stages();
-  check('broken', '新卷仍能开考 1 of 22', /Question 1 of 22/.test(strip(a3.pos)), a3.pos);
+  check('broken', '新卷仍能开考 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(a3.pos)), a3.pos);
 }
 
 /* ---------- 4. 模块二中途刷新 ---------- */
@@ -197,7 +197,7 @@ const base = await freshSave();
   check('m2-refresh', '模块一答案仍锁定', !!(kept.answers && kept.answers['M1-0'] && kept.answers['M1-0'].locked), kept.answers['M1-0'] ? 'locked=' + kept.answers['M1-0'].locked : 'missing');
   await ev(`document.getElementById('btnStart').click()`); await sleep(900);
   const s4 = await stages();
-  check('m2-refresh', '题号是模块二 1 of 22', /Question 1 of 22/.test(strip(s4.pos)), s4.pos);
+  check('m2-refresh', '题号是模块二 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(s4.pos)), s4.pos);
   check('m2-refresh', '显示 Module 2', /Module 2 of 2/.test(strip(s4.module)), s4.module);
   await shot('m2-refresh');
 }
@@ -242,7 +242,7 @@ const base = await freshSave();
   await shot('timeout-m1-intro');
   await ev(`document.getElementById('btnStart').click()`); await sleep(900);
   const a6 = await stages();
-  check('timeout-m1', '点开后是 Module 2 的 1 of 22', /Question 1 of 22/.test(strip(a6.pos)) && /Module 2/.test(strip(a6.module)), a6.pos + ' · ' + strip(a6.module));
+  check('timeout-m1', '点开后是 Module 2 的 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(a6.pos)) && /Module 2/.test(strip(a6.module)), a6.pos + ' · ' + strip(a6.module));
   const locked = JSON.parse(await ev(`localStorage.getItem(${JSON.stringify(SK)})`));
   const lockedCount = Object.keys(locked.answers || {}).filter(u => locked.answers[u] && locked.answers[u].locked).length;
   check('timeout-m1', '模块一 22 题全部锁定', lockedCount >= 22, 'locked=' + lockedCount);

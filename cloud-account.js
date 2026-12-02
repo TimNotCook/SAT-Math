@@ -23,6 +23,10 @@
   /* 入口被提到业务脚本队首后，supa-cloud.js 可能还没跑；等全量脚本 ready 再补一次，
      点登录时通道已经就位，不能因为抢跑把登录弄丢。 */
   var stateBound = false;
+  /* 页面加载时还带着上次的会话，最后却没登进来 —— 说明 refresh_token 已失效。
+     此刻界面是「未登录」，但用户并没有主动退出，得给一句解释。 */
+  var authAtBoot = false;
+  try { authAtBoot = !!localStorage.getItem('tdsat_auth_v1'); } catch (eBoot) { }
   /* 2026-12-02 修：supa-cloud 的 window.TDSUPA 是在它异步 boot 完成后才挂上的，
      业务脚本按顺序注入并不代表 boot 已完成。旧实现 boot() 里只绑一次 onState，
      那一刻 SB 还是 null，于是注册/登录成功后会话已写进 localStorage，面板却一直
@@ -2025,7 +2029,15 @@
       /* 先重绘再写提示：未登录重绘会把状态栏改成「未登录」，会话过期
          的退出提示写在前面会被吞掉，用户以为只是页面自己刷新了一下。 */
       renderBody();
-      if (was) setStatus('已退出登录 · 进度仍保留在这台设备', 'plain');
+      /* 会话过期 / 在别的标签页被退出 / 下次打开时 refresh_token 已失效：
+         界面都已经是「未登录」，之后做的题就是游客进度，必须打游客标记，
+         登录下一个账号时才带得走。正常登出已经打过，这里只补缺失的。 */
+      try { if (!localStorage.getItem(GUEST_KEY) && prof.owner) localStorage.setItem(GUEST_KEY, prof.owner); } catch (eE) { }
+      if (was || authAtBoot) {
+        /* 这不是用户主动点的退出，别写成「已退出登录」让人以为账号被踢了。 */
+        setStatus('登录状态已失效（过期或已在别处退出）· 进度仍保留在这台设备', 'warn');
+      }
+      authAtBoot = false;
     }
     openAuthNoticeOnce();
   }
