@@ -370,6 +370,23 @@
         setTimeout(injectApps, 50);
         return;
       }
+      /* 等了 4 秒还没判分：多半是那一次请求被 CDN 掐了。手动重下一次（带 cache-bust），
+         最多两次；仍失败才放行，让 app-core 的兜底逻辑顶着，页面不至于白屏。 */
+      var gtag = document.querySelector('script[src*="grade-core"]');
+      var retried = window.__tdGradeReload || 0;
+      if (gtag && !window.__tdGradeLoading && retried < 2) {
+        window.__tdGradeReload = retried + 1;
+        window.__tdGradeLoading = 1;
+        var s2 = document.createElement('script');
+        s2.src = String(gtag.getAttribute('src') || 'grade-core.js').split('?')[0] + '?retry=' + Date.now();
+        s2.onload = s2.onerror = function () {
+          window.__tdGradeLoading = 0;
+          window.__tdGradeWait = 0;
+          injectApps();
+        };
+        (document.head || document.documentElement).appendChild(s2);
+        return;
+      }
       try { console.error('grade-core.js 未就绪，业务脚本仍继续加载'); } catch (e) { }
     }
     var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]'));

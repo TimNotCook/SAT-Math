@@ -2395,3 +2395,22 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!im
 @media(max-width:640px){
   #offlineChip{display:none!important}
 }
+
+/* ===== 审美收尾 5：加载骨架别摆成两张空白卡 ===== */
+/* 模考右侧「考试概览」在 JS 填充前是空的：给一行可见的等待文案 */
+html body #introParams:empty{display:flex!important;align-items:center!important;justify-content:center!important;
+  min-height:132px!important;color:#94a3b8!important;font-size:13px!important}
+html body #introParams:empty::before{content:"正在准备考试参数…"}
+/* 错题页顶部的学习总览在统计出来之前也是空的 */
+html body #wrongHero:empty{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+html body #wrongHero:empty::before{content:"正在读取错题统计…";display:flex;align-items:center;justify-content:center;
+  min-height:96px;border:1px solid #e8ecf3;border-radius:12px;background:#fff;color:#94a3b8;font-size:13px}
+/* 侧栏顺序统一：离线入口在导航末尾、返回与设置最后 */
+@media(min-width:1000px){
+  html body .site-rail #railOffline{order:5!important}
+  html body .site-rail .rail-tail{order:6!important}
+}
+/* 手机窄屏：续练卡两行时不要留一个孤零零的箭头 */
+@media(max-width:640px){
+  html body .drill-resume::after{display:none!important}
+}
