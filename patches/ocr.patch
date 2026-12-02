@@ -1,0 +1,38 @@
+diff --git a/app.css b/app.css
+index c7bf08f..9c7deae 100644
+--- a/app.css
++++ b/app.css
+@@ -2413,4 +2413,9 @@ html body #wrongHero:empty::before{content:"正在读取错题统计…";display
+ /* 手机窄屏：续练卡两行时不要留一个孤零零的箭头 */
+ @media(max-width:640px){
+   html body .drill-resume::after{display:none!important}
++  html body .drill-resume{display:block!important;padding-right:16px!important}
++  html body .resume-kicker{display:block!important;font-size:12px!important;line-height:1.5!important;color:#64748b!important;margin-bottom:3px!important}
++  html body .resume-sep{display:none!important}
++  html body .resume-detail{display:block!important}
++  html body .resume-qn{white-space:nowrap!important}
+ }
+diff --git a/drill.js b/drill.js
+index b96ee47..a69c054 100644
+--- a/drill.js
++++ b/drill.js
+@@ -312,7 +312,8 @@
+       (A.isTopicSection(A.state.last.sec) || A.isSpecialSection(A.state.last.sec)) ? A.state.last.sec : null;
+     els.specialResumeSlot.innerHTML = last
+       ? '<a class="drill-resume" href="' + A.secUrl(last, cursorIndex(A.secState(last, false)) + 1) + '">' +
+-        '继续上次练习 · ' + esc(A.sectionLabel(last)) + '</a>'
++        '<span class="resume-kicker">继续上次练习</span><span class="resume-sep"> · </span>' +
++        '<span class="resume-detail">' + esc(A.sectionLabel(last)) + '</span></a>'
+       : '';
+     setExit('drill.html', true);
+     document.title = PAGE_TITLE + ' · 专项训练 · U' + selectedUnit + ' ' + (A.unit(selectedUnit).cn || '');
+@@ -446,7 +447,8 @@
+     var st = A.secState(last, false) || { cursor: 0 };
+     var cur = cursorIndex(st);
+     els.resumeSlot.innerHTML = '<a class="drill-resume" href="' + A.secUrl(last, cur + 1) + '">' +
+-      '继续上次练习 · ' + esc(A.sectionLabel(last)) + ' 第 ' + (cur + 1) + ' 题</a>';
++      '<span class="resume-kicker">继续上次练习</span><span class="resume-sep"> · </span>' +
++      '<span class="resume-detail">' + esc(A.sectionLabel(last)) + ' <span class="resume-qn">第 ' + (cur + 1) + ' 题</span></span></a>';
+   }
+   /* 空小节禁用态：误点只弹轻提示，绝不进做题页。 */
+   function drillToast(msg) {
