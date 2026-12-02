@@ -45,6 +45,22 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
   var warm=document.getElementById('warm'), full=document.getElementById('full'), check=document.getElementById('check');
   var pollTimer=null;
   function setState(t,cls){state.textContent=t; state.className='state'+(cls?' '+cls:'');}
+  /* 多版本缓存同时存在时，只信“最新写入 marker 的那份”。
+     否则旧 cache 里还留着 72 个文件，新版本只下了一半也会显示已就绪。 */
+  function pickCurrentCache(names){
+    if(!names.length) return Promise.resolve(null);
+    var url=new URL('__offline-version__',location.href).href;
+    return Promise.all(names.map(function(k){
+      return caches.open(k).then(function(c){return c.match(url);}).then(function(r){return r?r.text():'';})
+        .then(function(t){
+          var parts=String(t).split('|');
+          return {k:k, ts:Number(parts[1])||0};
+        }).catch(function(){return {k:k,ts:0};});
+    })).then(function(rows){
+      rows.sort(function(a,b){return b.ts-a.ts;});
+      return (rows[0] && rows[0].ts) ? rows[0].k : null;
+    });
+  }
   function countCoverage(list){
     if(!window.caches||!caches.keys) return Promise.resolve({n:0,total:0,missing:[]});
     var expected={};
@@ -56,16 +72,19 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
     var keys=Object.keys(expected);
     return caches.keys().then(function(cs){
       var mine=cs.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
-      return Promise.all(mine.map(function(k){
-        return caches.open(k).then(function(c){return c.keys();}).then(function(rs){
-          var out={};
-          rs.forEach(function(r){ try{ out[new URL(r.url).pathname]=1; }catch(e){} });
-          return out;
+      return pickCurrentCache(mine).then(function(pick){
+        var use=pick?[pick]:mine;
+        return Promise.all(use.map(function(k){
+          return caches.open(k).then(function(c){return c.keys();}).then(function(rs){
+            var out={};
+            rs.forEach(function(r){ try{ out[new URL(r.url).pathname]=1; }catch(e){} });
+            return out;
+          });
+        })).then(function(sets){
+          var have={}; sets.forEach(function(s){ Object.keys(s).forEach(function(k){ have[k]=1; }); });
+          var missing=keys.filter(function(k){ return !have[k]; });
+          return {n:keys.length-missing.length,total:keys.length,missing:missing};
         });
-      })).then(function(sets){
-        var have={}; sets.forEach(function(s){ Object.keys(s).forEach(function(k){ have[k]=1; }); });
-        var missing=keys.filter(function(k){ return !have[k]; });
-        return {n:keys.length-missing.length,total:keys.length,missing:missing};
       });
     });
   }

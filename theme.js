@@ -73,6 +73,20 @@
       /* 断网时这条提示是唯一的状态反馈，别缩：一直展开。 */
       if(navigator.onLine===false){ el.classList.remove('chip-collapsed'); clearTimeout(collapseTimer); }
     }
+    function pickCurrentCache(names){
+      if(!names.length) return Promise.resolve(null);
+      var url=new URL('__offline-version__',location.href).href;
+      return Promise.all(names.map(function(k){
+        return caches.open(k).then(function(c){return c.match(url);}).then(function(r){return r?r.text():'';})
+          .then(function(t){
+            var parts=String(t).split('|');
+            return {k:k, ts:Number(parts[1])||0};
+          }).catch(function(){return {k:k,ts:0};});
+      })).then(function(rows){
+        rows.sort(function(a,b){return b.ts-a.ts;});
+        return (rows[0] && rows[0].ts) ? rows[0].k : null;
+      });
+    }
     function coverage(list){
       var expected={};
       /* 清单里是相对文件，站点根路径 '/'（/SAT-Math/）单独算一项。 */
@@ -83,16 +97,19 @@
       var keys=Object.keys(expected);
       return caches.keys().then(function(cs){
         var mine=cs.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
-        return Promise.all(mine.map(function(k){
-          return caches.open(k).then(function(c){return c.keys();}).then(function(rs){
-            var out={};
-            rs.forEach(function(r){ try{ out[new URL(r.url).pathname]=1; }catch(e){} });
-            return out;
+        return pickCurrentCache(mine).then(function(pick){
+          var use=pick?[pick]:mine;
+          return Promise.all(use.map(function(k){
+            return caches.open(k).then(function(c){return c.keys();}).then(function(rs){
+              var out={};
+              rs.forEach(function(r){ try{ out[new URL(r.url).pathname]=1; }catch(e){} });
+              return out;
+            });
+          })).then(function(sets){
+            var have={}; sets.forEach(function(set){ Object.keys(set).forEach(function(k){ have[k]=1; }); });
+            var missing=keys.filter(function(k){ return !have[k]; });
+            return {n:keys.length-missing.length,total:keys.length};
           });
-        })).then(function(sets){
-          var have={}; sets.forEach(function(set){ Object.keys(set).forEach(function(k){ have[k]=1; }); });
-          var missing=keys.filter(function(k){ return !have[k]; });
-          return {n:keys.length-missing.length,total:keys.length};
         });
       });
     }

@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-cd0c5ac8e0bf';
+var VERSION = 'satmath-ef50b56beff6';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -19,6 +19,9 @@ var CORE_PAGES = [
 self.addEventListener('install', function (e) {
   e.waitUntil((async function () {
     var c = await caches.open(VERSION);
+    /* 给当前缓存打个版本时间戳。offline.html / 底部芯片只统计“最新这份缓存”，
+       不被上一版的旧 cache 冒充已就绪。 */
+    try { await c.put(BASE + '__offline-version__', new Response(VERSION + '|' + Date.now())); } catch (e) {}
     /* 页面逐个抓，不用 addAll：iPad/弱网下某一个页面卡住会让整个 install 一起挂，
       SW 永远不激活。每个请求都有超时，失败的页面留给后续补全。 */
     await mapLimit(CORE_PAGES, 4, function (p) { return cacheOne(c, p); });
