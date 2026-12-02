@@ -66,5 +66,6 @@ test('SW install 预热失败不能拖住新版本上岗', () => {
   assert.ok(!install.includes('addAll('), 'install 里不要再用全有或全无的 addAll');
   assert.ok(install.includes('mapLimit(CORE_PAGES'), 'install 必须逐页缓存 CORE_PAGES');
   assert.ok(install.includes('cacheOne'), 'install 必须走带超时的 cacheOne');
+  assert.ok(install.includes('inheritPrevious(c)'), 'install 必须先继承上一版完整缓存，弱网更新不能把离线包打成缺页');
   assert.ok(install.includes('skipWaiting'), 'install 必须 skipWaiting，否则新版本要等所有标签页关掉才上岗');
 });
