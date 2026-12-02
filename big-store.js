@@ -90,8 +90,14 @@
     queues[k] = prev.then(function () {
       return v == null ? deleteOne(k) : putOne(k, v);
     }).catch(function (e) {
-      /* 写失败不抛给页面：内存里这份还在，下一次写会覆盖重试。 */
-      try { console.warn('BigStore 写入失败', k, e); } catch (e2) { }
+      /* IDB 写失败（配额/被系统回收/事务中止）时，能塞回原生 localStorage 就塞：
+         只留在 mem 里，刷新一次就没了，这是最不该发生的丢答案路径。 */
+      try {
+        if (v == null) real.removeItem(k); else real.setItem(k, v);
+      } catch (e2) {
+        /* 原生也满了；内存里这份还在，下一次写会覆盖重试。 */
+        try { console.warn('BigStore 写入失败', k, e); } catch (e3) { }
+      }
     });
     return queues[k];
   }
@@ -175,6 +181,50 @@
         }
       } catch (e) { }
     }
+    /* 作答主状态不能按“谁字符串长”选：原生回退副本可能比 IDB 里的新状态短，
+       但里面有几道刚做过的题。按 sections 做只增不减的合并，时间戳新的优先。 */
+    if (k === 'tdsat_app_v1' || k === 'tdsat_progress_save_v1') {
+      try {
+        var sa = JSON.parse(a), sb = JSON.parse(b);
+        if (sa && sb && typeof sa === 'object' && typeof sb === 'object') {
+          var base = (Number(sb.ts || sb.savedAt || 0) >= Number(sa.ts || sa.savedAt || 0)) ? sb : sa;
+          var other = base === sb ? sa : sb;
+          base.sections = base.sections && typeof base.sections === 'object' ? base.sections : {};
+          Object.keys(other.sections || {}).forEach(function (sid) {
+            var os = other.sections[sid];
+            if (!os || typeof os !== 'object') return;
+            var bs = base.sections[sid];
+            if (!bs || typeof bs !== 'object') { base.sections[sid] = os; return; }
+            ['answers', 'marks', 'wrongLog'].forEach(function (field) {
+              var oa = os[field], ba = bs[field];
+              if (!oa || typeof oa !== 'object') return;
+              if (!ba || typeof ba !== 'object') { bs[field] = oa; return; }
+              Object.keys(oa).forEach(function (qid) {
+                if (!(qid in ba)) { ba[qid] = oa[qid]; return; }
+                if (field === 'answers') {
+                  var ta = Number(oa[qid] && oa[qid].ts) || 0;
+                  var tb = Number(ba[qid] && ba[qid].ts) || 0;
+                  if (ta > tb) ba[qid] = oa[qid];
+                } else if (field === 'wrongLog') {
+                  var wa = Number(oa[qid] && (oa[qid].ts || oa[qid].date)) || 0;
+                  var wb = Number(ba[qid] && (ba[qid].ts || ba[qid].date)) || 0;
+                  if (wa > wb) ba[qid] = oa[qid];
+                }
+              });
+            });
+            if ((Number(os.cursor) || 0) > (Number(bs.cursor) || 0)) bs.cursor = os.cursor;
+            if (os.submitted && !bs.submitted) { bs.submitted = true; if (os.submittedAt) bs.submittedAt = os.submittedAt; }
+            else if (os.submittedAt && (!bs.submittedAt || Number(os.submittedAt) > Number(bs.submittedAt))) bs.submittedAt = os.submittedAt;
+          });
+          var stamps = [Number(sa.ts || sa.savedAt || 0), Number(sb.ts || sb.savedAt || 0)];
+          base.ts = Math.max.apply(null, stamps) || base.ts;
+          if (!base.savedAt) base.savedAt = base.ts;
+          var lasts = [sa.last, sb.last].filter(function (x) { return x && typeof x === 'object'; });
+          if (lasts.length) base.last = lasts.sort(function (x, y) { return (Number(y.ts) || 0) - (Number(x.ts) || 0); })[0];
+          return JSON.stringify(base);
+        }
+      } catch (e) { }
+    }
     return String(b).length >= String(a).length ? b : a;
   }
 
@@ -188,18 +238,19 @@
           map[r.k] = r.v;
         });
         var adds = [];
-        if (!hasMeta) {
-          try {
-            for (var i = 0; i < real.length; i++) {
-              var k = real.key(i);
-              if (!k || !isBig(k)) continue;
-              var v = real.getItem(k);
-              if (v == null) continue;
-              map[k] = map[k] == null ? v : mergeValue(k, map[k], v);
-              adds.push({ k: k, v: map[k] });
-            }
-          } catch (e) { }
-        }
+        /* 不管 META 在不在，都把原生里剩下的大键并回来。IDB 写失败时
+           enqueue 会回退写原生；如果这里只看 META 就跳过，下一次启动会把
+           这份刚救回来的作答当“旧副本”删掉，等于白存。 */
+        try {
+          for (var i = 0; i < real.length; i++) {
+            var k = real.key(i);
+            if (!k || !isBig(k)) continue;
+            var v = real.getItem(k);
+            if (v == null) continue;
+            map[k] = map[k] == null ? v : mergeValue(k, map[k], v);
+            adds.push({ k: k, v: map[k] });
+          }
+        } catch (e) { }
         return writeMany(adds.concat([{ k: META_KEY, v: '1' }])).then(function () {
           enabled = true;
           Object.keys(pending).forEach(function (k) { map[k] = pending[k]; });

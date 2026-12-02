@@ -19,14 +19,19 @@ var CORE_PAGES = [
 self.addEventListener('install', function (e) {
   e.waitUntil((async function () {
     var c = await caches.open(VERSION);
-    /* 先整批 addAll；只要有一个页面 404 就降级成逐个抓，绝不让预热门槛拖住新 SW 上岗。 */
-    var pageReqs = CORE_PAGES.map(function (p) { return new Request(BASE + p, { cache: 'reload' }); });
-    await c.addAll(pageReqs).catch(function () {
-      return mapLimit(CORE_PAGES, 4, function (p) { return cacheOne(c, p); });
-    });
+    /* 页面逐个抓，不用 addAll：iPad/弱网下某一个页面卡住会让整个 install 一起挂，
+      SW 永远不激活。每个请求都有超时，失败的页面留给后续补全。 */
+    await mapLimit(CORE_PAGES, 4, function (p) { return cacheOne(c, p); });
     try {
-      var res = await fetch(BASE + MANIFEST + '?t=' + Date.now(), { cache: 'no-store' });
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 12000);
+      var res = await fetch(BASE + MANIFEST + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(timer);
       if (res && res.ok) {
+        /* 清单本身也要进缓存：否则用户从没打开过离线页、直接断网时，
+           offline.html 读不到清单，会把已缓存的整包误判成 0 项。 */
+        var copy = res.clone();
+        await c.put(BASE + MANIFEST, copy);
         var list = await res.json();
         if (Array.isArray(list)) {
           await mapLimit(list, 6, function (p) { return cacheOne(c, p); });
@@ -84,10 +89,13 @@ function mapLimit(list, limit, fn) {
 
 function cacheOne(c, path) {
   var url = BASE + String(path || '').replace(/^\.?\//, '');
-  return fetch(url, { cache: 'reload' }).then(function (res) {
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 15000);
+  return fetch(url, { cache: 'reload', signal: ctrl.signal }).then(function (res) {
+    clearTimeout(timer);
     if (res && res.ok) return c.put(url, res.clone());
     return false;
-  }).catch(function () { return false; });
+  }).catch(function () { clearTimeout(timer); return false; });
 }
 
 function notify(source, msg) {
