@@ -1,0 +1,43 @@
+name: ux-fix
+on:
+  push:
+    paths:
+      - .github/workflows/ux-fix.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: git apply ux-semantic.patch
+      - name: Bump assets
+        run: python3 bump_assets.py
+      - name: Test
+        run: npm test
+      - name: Build site
+        run: |
+          rm -rf /tmp/site
+          mkdir -p /tmp/site
+          rsync -a --exclude='.git' --exclude='.github' --exclude='ux-semantic.patch' ./ /tmp/site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Commit and cleanup
+        run: |
+          git config user.name "ux-bot"
+          git config user.email "bot@satmath.local"
+          rm -f ux-semantic.patch
+          git rm .github/workflows/ux-fix.yml 2>/dev/null || true
+          git add -A
+          git commit -m "ux: 保存状态、题卡边界、题目导航与划掉提示"
+          git push
