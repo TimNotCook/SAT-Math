@@ -895,7 +895,8 @@
        T(...) 调用变成「对象不可调用」，模考里凡是带 line-answer 开关的题直接崩。 */
     const TXT = (window.TD_TEXT || {})[q.id] || {};
     const CH = TXT.choices || {};
-    $('qStem').innerHTML = window.TD_FIG ? window.TD_FIG.fmtMath((TXT.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。') : esc((TXT.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。');
+    const rawStem = (TXT.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
+    $('qStem').innerHTML = window.TD_FIG && window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(rawStem) : esc(rawStem);
     // geometry figure block — inserted as a sibling before #answerArea.
     // renderQuestion runs on every choice click, so clear any prior figure first.
     (function () {

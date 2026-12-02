@@ -80,3 +80,15 @@ test('fmtMath：分式分子带系数/π/上标时整串压成分子（不许只
   assert.strictEqual(num(F.fmtMath('prs/(pr + ps + rs)')), 'prs');
   assert.ok(num(F.fmtMath('prs/(pr + ps + rs)')) !== '', '应压成叠分式');
 });
+
+test('stemHTML：首行裸公式单独成块，练习页和模考页共用', () => {
+  const html = F.stemHTML('3x + 2y = 12\nWhat is the value of x?');
+  assert.ok(html.startsWith('<span class="stem-eq">3x'), '首行没被包成公式块：' + html);
+  assert.ok(html.includes('What is the value of x?'), '正文被吞掉：' + html);
+  assert.ok(!F.stemHTML('A line passes through the origin.\nWhich equation?').includes('stem-eq'),
+    '普通句子不该被误判成公式');
+  const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
+  const exam = fs.readFileSync(path.join(ROOT, 'exam.js'), 'utf8');
+  assert.ok(drill.includes('TD_FIG.stemHTML'), '练习页没走共享题干排版');
+  assert.ok(exam.includes('TD_FIG.stemHTML'), '模考页没走共享题干排版');
+});

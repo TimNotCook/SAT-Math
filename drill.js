@@ -897,25 +897,9 @@
       button.querySelector('.drill-nav-label').textContent = target ? target.label : (n ? '下一题' : '上一题');
     });
   }
-  /* 题库里约一成题面首行是裸公式（"ax + by = b"），fmtMath 只做符号替换，
-     首行和正文同字号、同字重贴在一起，读起来像两句口播。这里把「短、带关系符、
-     不带句读」的首行单独包成 .stem-eq，给公式一个居中的排版位。 */
-  function stemHTML(raw) {
-    var s = String(raw || '题干文字暂缺。').trim() || '题干文字暂缺。';
-    var html = window.TD_FIG ? window.TD_FIG.fmtMath(s) : esc(s);
-    var lines = s.split('\n');
-    if (lines.length > 1) {
-      var first = lines[0].trim();
-      if (first.length <= 40 && /[=<>]/.test(first) && !/[,.;:]/.test(first)) {
-        var nl = html.indexOf('\n');
-        if (nl > 0) html = '<span class="stem-eq">' + html.slice(0, nl).trim() + '</span>' + html.slice(nl + 1);
-      }
-    }
-    return html;
-  }
   function render() {
     var q = currentQuestion(), text = textFor(q);
-    els.stem.innerHTML = stemHTML(text.stem || q.stem);
+    els.stem.innerHTML = window.TD_FIG && window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(text.stem || q.stem) : esc((text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。');
     scratchPad.clear();
     updateFooter(); renderAnswers(); updateMark(); refreshSaveStatus();
     insertFigure(q); // geometry figure block (inserted before #answerArea)
