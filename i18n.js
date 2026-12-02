@@ -11,6 +11,7 @@
     /* 2026-12-02：英文界面巡检发现这些整句没进字典，直接露中文（或被词块替换弄成中英混排）。
        整句映射优先于词块替换，必须进 EN 表而不是 PARTS。 */
     '离线可用': 'Offline',
+    '全真结构 · 自适应': 'Full-length structure · adaptive',
     '自动保存': 'Saved automatically',
     '右侧': 'Right-side',
     '只划掉选项，不改答案。': 'crosses out an option — your answer stays the same.',
@@ -50,6 +51,7 @@
     '单元精编原题组 · 讲义 / 自测卷': 'Unit problem set · lecture / self-test',
     '退出本模块，返回上一个页面': 'Leave this module and go back',
     '退出': 'Exit',
+    '← 退出': '← Exit',
     '设置': 'Settings',
     '关闭': 'Close',
     '返回': 'Back',
