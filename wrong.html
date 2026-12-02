@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
-<script src="big-store.js?v=1b1f03e19004"></script>
-<link rel="preload" as="script" href="cloud-account.js?v=1b1f03e19004"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="big-store.js?v=14d126bc75dc"></script>
+<link rel="preload" as="script" href="cloud-account.js?v=14d126bc75dc"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SAT Math 错题回顾：集中查看、重做与导入错题，做题进度保存在本机。"><meta name="theme-color" content="#1a2d5a"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><title>SAT Math · 错题回顾</title>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SAT Math">
@@ -13,7 +13,7 @@
 <meta name="twitter:title" content="SAT Math · 错题回顾">
 <meta name="twitter:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="app.css?v=1b1f03e19004"><link rel="stylesheet" href="bluebook.css?v=1b1f03e19004"><link rel="stylesheet" href="glass.css?v=1b1f03e19004"><script src="theme.js?v=1b1f03e19004"></script><script src="i18n.js?v=1b1f03e19004"></script>
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="app.css?v=14d126bc75dc"><link rel="stylesheet" href="bluebook.css?v=14d126bc75dc"><link rel="stylesheet" href="glass.css?v=14d126bc75dc"><script src="theme.js?v=14d126bc75dc"></script><script src="i18n.js?v=14d126bc75dc"></script>
 <style>
 /* 图片识别导入：复用站点既有 token（与 pdfimp 同一套变量） */
 .imgimp-panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp4);margin-bottom:var(--sp3);box-shadow:var(--shadow-1)}
@@ -66,10 +66,10 @@
 .imgimp-matched b{color:var(--blue-strong,#1d4ed8)}
 .imgimp-review{margin-top:6px;color:var(--sub);font-size:12.5px;line-height:1.7}
 @media(max-width:860px){.imgimp-row{grid-template-columns:64px minmax(0,1fr)}.imgimp-thumb img{width:64px;max-height:96px}}
-</style><link rel="stylesheet" href="site-chrome.css?v=1b1f03e19004">
+</style><link rel="stylesheet" href="site-chrome.css?v=14d126bc75dc">
 </head>
 <body class="site-shell shell-wrong">
-<script src="boot-skeleton.js?v=1b1f03e19004"></script>
+<script src="boot-skeleton.js?v=14d126bc75dc"></script>
 <aside class="site-rail" aria-label="全站导航">
   <a class="rail-brand" href="drill.html">SAT Math</a>
   <a href="drill.html">真题练习</a>
@@ -144,14 +144,14 @@
   <section class="weak-panel" id="weakPanel"></section>
   <div id="wrongList"></div>
 </main>
-<script src="data/questions.js?v=1b1f03e19004" defer></script><script src="data/text.js?v=1b1f03e19004" defer></script><script src="data/figures.js?v=1b1f03e19004" defer></script><script src="data/figure_crops.js?v=1b1f03e19004" defer></script>
-<script src="grade-core.js?v=1b1f03e19004" defer></script>
-<script type="text/plain" data-td-app src="storage-guard.js?v=1b1f03e19004" defer></script><script type="text/plain" data-td-app src="app-core.js?v=1b1f03e19004" defer></script><script type="text/plain" data-td-app src="analysis.js?v=1b1f03e19004" defer></script><script type="text/plain" data-td-app src="figures.js?v=1b1f03e19004" defer></script><script type="text/plain" data-td-app src="cloud-config.js?v=1b1f03e19004" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=1b1f03e19004" defer></script><script type="text/plain" data-td-app src="scratch-pad.js?v=1b1f03e19004" defer></script>
-<script src="data/jiangyi.js?v=1b1f03e19004" defer></script>
-<script type="text/plain" data-td-app src="jiangyi-core.js?v=1b1f03e19004" defer></script>
-<script src="data/aliases.js?v=1b1f03e19004" defer></script>
-<script type="text/plain" data-td-app src="wrong-page.js?v=1b1f03e19004" defer></script>
-<script type="text/plain" data-td-app src="supa-cloud.js?v=1b1f03e19004" defer></script><script type="text/plain" data-td-app src="cloud-account.js?v=1b1f03e19004" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=1b1f03e19004" defer></script><script type="text/plain" data-td-app src="image-import.js?v=1b1f03e19004" defer></script>
+<script src="data/questions.js?v=14d126bc75dc" defer></script><script src="data/text.js?v=14d126bc75dc" defer></script><script src="data/figures.js?v=14d126bc75dc" defer></script><script src="data/figure_crops.js?v=14d126bc75dc" defer></script>
+<script src="grade-core.js?v=14d126bc75dc" defer></script>
+<script type="text/plain" data-td-app src="storage-guard.js?v=14d126bc75dc" defer></script><script type="text/plain" data-td-app src="app-core.js?v=14d126bc75dc" defer></script><script type="text/plain" data-td-app src="analysis.js?v=14d126bc75dc" defer></script><script type="text/plain" data-td-app src="figures.js?v=14d126bc75dc" defer></script><script type="text/plain" data-td-app src="cloud-config.js?v=14d126bc75dc" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=14d126bc75dc" defer></script><script type="text/plain" data-td-app src="scratch-pad.js?v=14d126bc75dc" defer></script>
+<script src="data/jiangyi.js?v=14d126bc75dc" defer></script>
+<script type="text/plain" data-td-app src="jiangyi-core.js?v=14d126bc75dc" defer></script>
+<script src="data/aliases.js?v=14d126bc75dc" defer></script>
+<script type="text/plain" data-td-app src="wrong-page.js?v=14d126bc75dc" defer></script>
+<script type="text/plain" data-td-app src="supa-cloud.js?v=14d126bc75dc" defer></script><script type="text/plain" data-td-app src="cloud-account.js?v=14d126bc75dc" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=14d126bc75dc" defer></script><script type="text/plain" data-td-app src="image-import.js?v=14d126bc75dc" defer></script>
 <script>
 /* 自动换新：标签页开久了会一直跑旧代码（贴图认不出、等半天，其实改的早推上去了）。
    每 60 秒（以及切回标签页时）问一次 version.json，发现构建号不同就静默刷新一次。 */
@@ -183,7 +183,7 @@ setTimeout(function () {
   var d = document.getElementById('imgimpDiag');
   if (d) d.textContent = '导入脚本没加载成功（网络原因，不是功能坏了）：刷新一次页面即可。';
 }, 8000);
-</script><script src="folder-backup.js?v=1b1f03e19004"></script>
+</script><script src="folder-backup.js?v=14d126bc75dc"></script>
 <script>
 (function(){
   var OLD='\uff08\u68c0\u67e5\u767b\u5f55\u662f\u5426\u8fc7\u671f\u6216\u7f51\u7edc\uff09';
@@ -200,5 +200,5 @@ setTimeout(function () {
   setInterval(fix,1500);
 })();
 </script>
-<script src="site-chrome.js?v=1b1f03e19004"></script>
+<script src="site-chrome.js?v=14d126bc75dc"></script>
 </body></html>
