@@ -190,6 +190,9 @@
     '已退出登录 · 进度仍保留在这台设备': 'Signed out · progress stays on this device',
     '未登录 · 进度保存在这台设备': 'Not signed in · progress saved on this device',
     '登录暂时不可用': 'Sign-in is temporarily unavailable',
+    '离线模式 · 登录需联网': 'Offline · sign-in needs internet',
+    '当前没有网络。登录和云端同步需要联网；断网时做题与进度照常保存在本机。':
+      'You are offline. Sign-in and cloud sync need internet; practice and progress still save on this device.',
     '正在打开你的学习档案…': 'Opening your study profile…',
     '进度已自动保存': 'Progress saved automatically',
     '暂时无法保存进度，联网后会自动重试': 'Cannot save right now; will retry when online',
