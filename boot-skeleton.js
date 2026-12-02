@@ -32,7 +32,14 @@
     '</div>';
 
   var shown = false, timer = null, slowTimer = null;
-  function show() { if (!shown && document.body) { shown = true; document.body.appendChild(el); } }
+  function show() {
+    if (shown) return;
+    /* 解析还没走到 <body> 时 document.body 是 null（弱网下 head 里的 CSP/连接
+       会卡住解析），这时不能放弃，隔 200ms 再试，直到有 body 可挂。 */
+    if (!document.body) { setTimeout(show, 200); return; }
+    shown = true;
+    document.body.appendChild(el);
+  }
   function hide() {
     shown = false;
     if (timer) clearTimeout(timer), timer = null;
