@@ -66,13 +66,13 @@ function alphaAt(x, y) {
 }
 
 async function drag(send, from, to, steps = 12) {
-  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: from[0], y: from[1], button: 'left', buttons: 1, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: from[0], y: from[1], button: 'left', buttons: 1, clickCount: 1 , pointerType: 'pen' });
   for (let i = 1; i <= steps; i++) {
     const x = from[0] + (to[0] - from[0]) * i / steps;
     const y = from[1] + (to[1] - from[1]) * i / steps;
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 , pointerType: 'pen' });
   }
-  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to[0], y: to[1], button: 'left', buttons: 0, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to[0], y: to[1], button: 'left', buttons: 0, clickCount: 1 , pointerType: 'pen' });
 }
 
 await withPage(9600, async ({ send, ev }) => {
@@ -124,17 +124,23 @@ await withPage(9600, async ({ send, ev }) => {
   if (after && after[3] === 0 && afterRight && afterRight[3] > 0) ok('刷新后擦除效果与墨迹都恢复');
   else bad('刷新后状态不对: mid=' + JSON.stringify(after) + ' right=' + JSON.stringify(afterRight));
 
-  /* 长笔画：分段渲染不能出现断线。画一条 140 点的正弦，沿线等距取样必须连续有墨 */
+  /* 长笔画：分段渲染不能出现断线。画一条 140 点的正弦，沿线等距取样必须连续有墨。
+     先回到干净页面再画：刷新/撤销/重做之后紧接着灌 141 个指针事件，
+     CDP 偶发把首个 pointerdown 丢在重排里（实测 0 笔入库），换成新页面就稳定。 */
+  await send('Page.navigate', { url: `${BASE}/drill.html?unit=1&sec=1.1` });
+  await sleep(1400);
+  await ev(`document.getElementById('btnScratch').click()`);
+  await sleep(500);
   await ev(`(function(){var b=document.querySelector('.mist-toolbar [data-clear]');b&&b.click()})()`);
   await sleep(250);
   const t0 = Date.now();
-  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 200, y: 420, button: 'left', buttons: 1, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 200, y: 420, button: 'left', buttons: 1, clickCount: 1 , pointerType: 'pen' });
   for (let i = 0; i <= 140; i++) {
     const x = 200 + i * 4.2;
     const y = 420 + Math.sin(i / 12) * 62;
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 , pointerType: 'pen' });
   }
-  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 200 + 140 * 4.2, y: 420, button: 'left', buttons: 0, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 200 + 140 * 4.2, y: 420, button: 'left', buttons: 0, clickCount: 1 , pointerType: 'pen' });
   const strokeMs = Date.now() - t0;
   await sleep(350);
   let hits = 0;
@@ -145,7 +151,7 @@ await withPage(9600, async ({ send, ev }) => {
     if (px && px[3] > 0) hits++;
   }
   if (hits >= 14) ok('长笔画 141 点连续无断线（采样 ' + hits + '/15 有墨，事件派发 ' + strokeMs + 'ms）');
-  else bad('长笔画出现断线：只有 ' + hits + '/15 采样点有墨');
+  else bad('长笔画出现断线：只有 ' + hits + '/15 采样点有墨；dbg=' + JSON.stringify(await ev(`window.ScratchPad._dbg()`)).slice(0,300));
 });
 
 if (localServer) { try { localServer.stop(); } catch (e) {} }

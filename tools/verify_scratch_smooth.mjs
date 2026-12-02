@@ -95,12 +95,12 @@ try {
 
     /* 慢写：40 个点跨 600px，每点带 ±1px 的「手抖」噪声 */
     const Y = 300;   // 避开工具条与题目卡片：这个高度在像素验收里已证明能落笔
-    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 300, y: Y, button: 'left', buttons: 1, clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 300, y: Y, button: 'left', buttons: 1, clickCount: 1 , pointerType: 'pen' });
     for (let i = 1; i <= 40; i++) {
       const jitter = [1, -1, 1, 0, -1, 1, 0, -1][i % 8];   // 确定性噪声，避免随机导致验收不稳定
-      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300 + i * 15, y: Y + jitter, button: 'left', buttons: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300 + i * 15, y: Y + jitter, button: 'left', buttons: 1 , pointerType: 'pen' });
     }
-    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 900, y: Y, button: 'left', buttons: 0, clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 900, y: Y, button: 'left', buttons: 0, clickCount: 1 , pointerType: 'pen' });
     await sleep(500);
 
     const m = await ev(measure(320, 880, Y, 26));

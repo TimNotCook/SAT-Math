@@ -238,7 +238,7 @@ const base = await freshSave();
   /* 模块一超时不再往开场页写说明条（开场页零提示），只靠 toast；这里断言开场页是干净的。 */
   check('timeout-m1', '开始页不写说明条', !s6.noticeShown, s6.notice || '(hidden)');
   check('timeout-m1', '没有把题目直接摊开', !s6.answer && s6.intro, s6.answer ? 'answer' : 'intro');
-  check('timeout-m1', '开始页参数条标注当前是 2 of 2 模块', /2\s*of\s*2\s*modules/i.test(strip(s6.params)), s6.params);
+  check('timeout-m1', '开始页参数条标注当前是 2 of 2 模块', /(2\s*of\s*2\s*modules|模块\s*2\s*\/\s*共\s*2)/i.test(strip(s6.params)), s6.params);
   await shot('timeout-m1-intro');
   await ev(`document.getElementById('btnStart').click()`); await sleep(900);
   const a6 = await stages();
