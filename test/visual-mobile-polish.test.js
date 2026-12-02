@@ -286,7 +286,7 @@ test('账号模块的验证码健康探测不再调用未定义的 relayBase', (
 
 test('账号面板在 568px 矮屏改用 dvh，注册表单底部不再切掉「返回登录」', () => {
   const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
-  assert.ok(acct.includes('max-height:calc(100dvh - 4px)'));
+  assert.ok(acct.includes('max-height:calc(100dvh - 40px)'));
 });
 
 test('568px 矮屏压缩账号面板留白，英文注册底部不再被切掉', () => {
