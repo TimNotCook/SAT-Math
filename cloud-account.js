@@ -804,19 +804,23 @@
   }
 
   /* ---------- 自动保存引擎（用户全程无感） ---------- */
-  async function silentPush() {
+  async function silentPush(opts) {
     var A = auth();
     if (!user || !A) return false;
+    var startUid = user.uid;
     if (saving) {
       /* 2026-12-02 修：登录后 afterSignIn 的首次推送常和自动保存撞在一起，
          旧实现直接 return false，调用方据此显示「暂时无法保存进度」，
          用户刚注册就看到红色警告，实际几秒后就推成功了。等当前这轮结束再补一次。 */
       pendingSave = true;
-      for (var w = 0; w < 120 && saving; w++) {
+      /* 登出不能陪着一次卡住的保存等 18 秒；传入 fast 时最多等 3 秒，
+         宁可这一轮不推，也要让“退出登录”真的退出去。 */
+      var waitN = (opts && opts.fast) ? 20 : 120;
+      for (var w = 0; w < waitN && saving; w++) {
         await new Promise(function (r) { setTimeout(r, 150); });
       }
       if (saving) return false;
-      return silentPush();
+      return silentPush(opts);
     }
     saving = true;
     try {
@@ -834,6 +838,9 @@
          拉取失败不该阻断保存：按本机照旧推，下次变化时还会再合。 */
       var pulled = null, pullOk = false;
       try { pulled = await A.getArchive(); pullOk = true; } catch (ePull) { pulled = null; }
+      /* 拉档期间用户切了账号/退出：这份云端档案已经不属于当前会话，
+         不能再拿它覆盖本机。 */
+      if (!user || user.uid !== startUid) return false;
       var pulledRaw = pulled && pulled.payload ? pulled.payload : null;
       /* 云端另外存着「上一次上传的那一份」。canon 只认 tdsat_*，所以它不进合并、
          不影响指纹，只在云端主状态被写坏/写空时顶上来。 */
@@ -893,9 +900,9 @@
              有档案，面板却一直红字「暂时无法保存进度」，做题记录也一直空着。
              既然确认云端可读且有内容，就把云端档案取回本机再收工。 */
           if (applyArchive(cloudNow)) {
-            prof.owner = user.uid;
+            prof.owner = startUid;
             prof.lastSynced = localHash(); saveProf();
-            saveBase(snapshot(), user.uid);
+            saveBase(snapshot(), startUid);
             return true;
           }
           window.__tdCloudLastError = { status: 0, code: 'LOCAL_APPLY_FAILED', message: '云端档案取不回来：本机存储可能已满', at: Date.now() };
@@ -910,11 +917,14 @@
       }
       var h = hashOf(snap);
       await A.pushProgress(snap);
-      prof.owner = user.uid;
+      /* 推上去的是 startUid 的档案：如果这期间已退出/切号，不能再把
+         owner 和基线写到新会话名下。 */
+      if (!user || user.uid !== startUid) return false;
+      prof.owner = startUid;
       prof.lastSynced = h;
       saveProf();
       /* 这一步写成功了，云端此刻 = snap：把它记成"游客增量"的基线。 */
-      saveBase(snap, user.uid);
+      saveBase(snap, startUid);
       return true;
     } catch (e) {
       /* 别再无声失败。把 status / code / message 留下来，提示条和重试按钮
@@ -1169,6 +1179,11 @@
     var A = auth();
     if (!user || !A) return;
     var uid = user.uid;
+    /* 登录后的档案合并会连着好几个 await；这期间用户完全可能点退出、
+       或点另一个账号的邮件链接。旧实现不复查 user，退出了还继续用旧 uid
+       写 owner、清游客标记、推云端，最后把「已退出」的界面又改回已登录，
+       或者把新账号的游客标记清掉。每个 await 后都必须确认人还是同一个。 */
+    function stillIn() { return !!(user && user.uid === uid); }
     loadProf();
     var archive = null;
     try { archive = await A.getArchive(); }
@@ -1188,6 +1203,7 @@
     try { user._nick = nickname; } catch (e) { console.warn('写入昵称未生效', e); }
     if (cloudNick !== nickname) {
       try { await A.updateNickname(nickname); } catch (e) { /* 下次登录会重试 */ }
+      if (!stillIn()) return;
     }
     try { if (user && !user.displayName) user.displayName = nickname; } catch (e) { console.warn('写入昵称未生效', e); }
 
@@ -1222,6 +1238,7 @@
       /* 草稿已经合并到本机，但写回云端失败时不能把 lastSynced 记成本地哈希：
          否则下次登录会以为云端已同步，草稿增量永远不再上传。 */
       var draftPushed = await silentPush();
+      if (!stillIn()) return;
       prof.owner = uid;
       if (!draftPushed) {
         saveProf();
@@ -1325,6 +1342,7 @@
           /* 并集写回云端失败时，lastSynced 只能停在云端旧哈希；否则本地会
              被误认为已经同步，另一台设备永远收不到这次并集。 */
           var mergedPushed = await silentPush();
+          if (!stillIn()) return;
           if (!mergedPushed) {
             prof.lastSynced = cloudHash || '';
             saveProf();
@@ -1346,6 +1364,7 @@
       } else if (fresh) {
         // 首次在这台设备使用该账号 → 把已有做题记录归到它名下
         var ok2 = await silentPush();
+        if (!stillIn()) return;
         prof.owner = uid; saveProf();
         /* 归属认领：本机「无主/游客」的作答改记为这个账号。换账号时对方带 uid
            的记录不动，错题本据此只收本人的（见 owner-tag.js）。 */
@@ -1378,7 +1397,9 @@
         /* 归属认领：本机「无主/游客」的作答改记为这个账号。换账号时对方带 uid
            的记录不动，错题本据此只收本人的（见 owner-tag.js）。 */
         try { if (window.TD_OWNER && TD_OWNER.adopt) TD_OWNER.adopt(uid); } catch (e) { }
-        if (!(await silentPush())) saveBase(snapshot(), uid);
+        var ok3 = await silentPush();
+        if (!stillIn()) return;
+        if (!ok3) saveBase(snapshot(), uid);
         renderBody();
         reloadSoon('正在打开你的学习档案…');
         return;
@@ -1816,8 +1837,15 @@
       setError('昵称未能保存：' + friendlyError(e));
     } finally { setBusy(false); }
   }
+  function waitMs(ms) {
+    return new Promise(function (r) { setTimeout(r, ms); });
+  }
   async function doSignOut() {
     setBusy(true);
+    /* 退出是本地动作，必须先保证能完成：云端对账/推送再慢也只能等几秒。
+       旧实现无限等 silentPush，登录后的首次推送一旦卡住，“退出登录”
+       就永远停在“正在退出登录…”，会话也没被清掉。 */
+    var logoutDeadline = waitMs(5000);
     /* 退出前要先把本机进度跟云端对账、推上去，再清会话，这几步串起来能到好几秒。
        先写一句「正在退出登录…」，否则用户点完只看到按钮变灰、状态还写着已登录。 */
     setStatus('正在退出登录…', 'plain');
@@ -1825,7 +1853,7 @@
     /* 登出前先跟云端对一次账：本机可能停在旧状态，直接 silentPush 整份本机
        会把另一台设备刚做的题冲掉。先按 ts 合并，再推合并结果。 */
     try {
-      var outArchive = await auth().getArchive();
+      var outArchive = await Promise.race([auth().getArchive(), logoutDeadline]);
       var outCloud = outArchive && outArchive.payload ? canon(outArchive.payload) : null;
       if (outCloud && Object.keys(outCloud).length) {
         var outMerged = mergeLocalWithCloud(outCloud);
@@ -1834,7 +1862,9 @@
         }
       }
     } catch (e) { /* 离线/读不到云端：保持本机，下面照常尝试推送 */ }
-    try { await silentPush(); } catch (e) { /* 离线时下次登录会补 */ }
+    try {
+      await Promise.race([silentPush({ fast: true }), waitMs(3000)]);
+    } catch (e) { /* 离线/卡住时下次登录会补 */ }
     /* 登出的这一刻，本机内容都算"已归属当前账号"（没推上去的会留在它自己的
        草稿里）。这里固定一次基线：之后游客再做的才叫无主增量，登录别的账号
        时只把这部分带过去，不会把 A 没同步完的答案串给 B。 */

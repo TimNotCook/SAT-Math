@@ -337,7 +337,7 @@ test('切号时不需要回传云端也要把基线钉到新账号', () => {
     '切到已有云档的账号后基线仍停在旧账号，下次登出会把新账号内容当游客增量');
   assert.match(SRC, /if \(!ok2\) saveBase\(snapshot\(\), uid\);/,
     '新建账号推送失败时没钉基线');
-  assert.match(SRC, /if \(!\(await silentPush\(\)\)\) saveBase\(snapshot\(\), uid\);/,
+  assert.match(SRC, /var ok3 = await silentPush\(\);[\s\S]*?if \(!ok3\) saveBase\(snapshot\(\), uid\);/,
     '新账号空档案分支推送失败时没钉基线');
 });
 
