@@ -3063,3 +3063,11 @@ html[data-theme="dark"] body.jy-page .jiangyi-how{
 html[data-theme="dark"] body.jy-page .jiangyi-how h2{color:#e9eff8!important}
 html[data-theme="dark"] body.jy-page .jiangyi-how li{color:#9aa8bc!important;border-top-color:#27303f!important}
 html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
+
+/* 2026-12-03：手机小节卡 1.1 的标题离编号 45px、1.3 卡 57px，肉眼参差。
+   居中改成顶对齐 + 固定内边距，所有卡的编号到标题间距一致。 */
+@media(max-width:640px){
+  html body .tile-grid>.tile-section.drill-section-row{
+    justify-content:flex-start!important;padding-top:14px!important;padding-bottom:14px!important;gap:6px!important;
+  }
+}
