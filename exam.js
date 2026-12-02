@@ -1707,6 +1707,13 @@
   }));
   $('btnResHome').addEventListener('click', () => { location.href = 'wrong.html'; });
   $('btnResAgain').addEventListener('click', () => { try { localStorage.removeItem(KEY_SESSION); } catch (e) { console.warn('清除本地会话失败', e); } location.reload(); });
+  /* 成绩页右上角的 Exit：回真题练习首页。模考成绩页不露站点侧栏（Bluebook 全屏），
+     没有这个入口就只能点「Take Another Test」——那会清掉本轮会话，不是「退出」。 */
+  const resExit = $('btnResExit');
+  if (resExit) {
+    resExit.textContent = T('退出', 'Exit');
+    resExit.addEventListener('click', () => { location.href = 'drill.html'; });
+  }
 
   /* Exit to the previous page. Answers are auto-saved on every edit, so no
      manual save is needed; a live timed session keeps its absolute deadline,

@@ -2020,7 +2020,10 @@
       '.td-set-tab:hover{color:var(--blue,#2563eb)}',
       '.td-set-tab[data-active="1"]{color:var(--blue,#2563eb);border-bottom-color:var(--blue,#2563eb)}',
       '@media(max-width:400px){.td-set-tabs{gap:2px 6px;flex-wrap:wrap}.td-set-tab{flex:0 1 auto;font-size:12px;letter-spacing:0;padding:7px 8px}}',
-      '@media(max-width:360px){.td-set-row{flex-direction:column;align-items:flex-start;gap:8px}.td-set-row>div:first-child{width:100%}.td-set-seg,.td-set-switch{align-self:flex-start}}',
+      /* 面板最宽 430px，扣掉 padding 后内容只有约 306px；原来到 360px 才堆叠，
+         手机（390/414）和窄面板里说明文字被两个按钮挤成三四字一行。改成 560px 前就堆叠：
+         说明占满整行，按钮换到下一行按自然宽度排。 */
+      '@media(max-width:560px){.td-set-row{flex-direction:column;align-items:flex-start;gap:8px}.td-set-row>div:first-child{width:100%}.td-set-seg,.td-set-switch{align-self:flex-start}.td-set-row .td-acct-btn,.td-set-row .td-acct-btn2{flex:0 0 auto}}',
       '.td-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;',
       'padding:11px 0;border-bottom:1px solid var(--line-soft,#eef3fb)}',
       '.td-set-row:last-child{border-bottom:0}',
@@ -2037,6 +2040,9 @@
       'border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}',
       '.td-set-switch[data-on="1"]::after{transform:translateX(18px)}',
       '[data-theme="dark"] .td-set-switch[data-on="1"]::after{background:#1c1c1e}',
+      /* 上面那条媒体查询写在基础 .td-set-row 之前，同权重会被 align-items:center 盖掉，
+         窄屏里文字占满行、按钮却还是居中吊在下面。这里放在基础规则之后用 !important 收口。 */
+      '@media(max-width:560px){html body .td-set-row{flex-direction:column!important;align-items:flex-start!important;gap:8px!important}html body .td-set-row>div:first-child{width:100%!important}html body .td-set-row .td-acct-btn,html body .td-set-row .td-acct-btn2{align-self:flex-start!important}}',
       '.td-acct-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}',
       '.td-acct-head h2{font-size:17px;margin:0;flex:1;line-height:1.35}',
       '.td-acct-x{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--sub,#51648a);padding:0 2px}',
