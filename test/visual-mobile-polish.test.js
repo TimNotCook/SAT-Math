@@ -32,8 +32,10 @@ test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按�
   assert.match(app, /body\.exam-page #offlineChip\{display:none!important\}/);
 });
 
-test('320 顶栏收成两行，"离线可用"不再单独占第三行', () => {
-  assert.match(app, /html body \.site-rail>a,html body \.site-rail \.rail-brand\{padding-left:6px!important;padding-right:6px!important\}/);
+test('手机顶栏压成一条 50px 横滑导航，当前页排最左', () => {
+  assert.match(app, /html body \.site-rail\{\s*height:50px!important;min-height:50px!important;padding:0 6px!important;\s*flex-wrap:nowrap!important;overflow-x:auto!important/);
+  assert.match(app, /html body \.site-rail \.rail-brand\{display:none!important\}/);
+  assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:-1!important\}/);
 });
 
 test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () => {
@@ -387,4 +389,53 @@ test('901–1100 成绩页头部：标题与按钮上下排，副标题不再被
     '缺少 901–1100 成绩页头部堆叠规则');
   assert.match(css, /#stage-result \.exam-stage-head \.exam-button-row\{flex-direction:row!important;margin-top:14px!important\}/,
     '动作按钮应回横排并带 14px 间距');
+});
+
+test('手机答题页：撤站点导航、上下文 50px、隐藏 PRACTICE TEST 装饰带', () => {
+  assert.match(app, /body\.exam-page:has\(#stage-answer:not\(\[hidden\]\)\) \.site-rail\{display:none!important\}/);
+  assert.match(app, /height:50px!important;min-height:50px!important;position:sticky!important/);
+  assert.match(app, /exam-context::after\{\s*display:none!important;content:none!important/);
+  assert.match(readFileSync(resolve(ROOT, 'exam.html'), 'utf8'), /class="exam-mobile-exit"/);
+});
+
+test('答题页 Submit 降成描边危险按钮，Review 才是蓝色主操作', () => {
+  assert.match(app, /\.exam-submit-button\{\s*background:#fff!important;border-color:#e7c6cc!important;color:#b42318!important/);
+  assert.match(app, /#btnReview\{\s*background:#eef4ff!important/);
+});
+
+test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着', () => {
+  const html = readFileSync(resolve(ROOT, 'exam.html'), 'utf8');
+  assert.match(html, /class="exam-preflight"/);
+  assert.match(html, /草稿纸和笔/);
+  assert.match(html, /进度会自动保存/);
+  assert.match(app, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\);gap:12px/);
+});
+
+test('模考卡只留两个数字，模块进度改成状态签', () => {
+  assert.match(examjs, /题 \/ 模块/);
+  assert.match(examjs, /分钟 \/ 模块/);
+  assert.match(examjs, /quiz-module-state/);
+  assert.ok(!/quiz-fact.*共 2 模块/.test(examjs), '模块进度不再伪装成第三个大数字');
+  assert.match(app, /\.quiz-module-state\{\s*display:inline-flex!important/);
+});
+
+test('错题空态把图片导入收进卡里，0 条时外面工具栏不悬空', () => {
+  const wrong = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
+  assert.match(wrong, /wrong-import-link[^>]*data-open-import/);
+  assert.match(wrong, /is-hidden-empty/);
+  assert.match(app, /body\.shell-wrong \.wrong-toolbar\.is-hidden-empty\{display:none!important\}/);
+});
+
+test('错题与记录空态不再共用同一张文档图标', () => {
+  const wrong = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
+  const hist = readFileSync(resolve(ROOT, 'history-page.js'), 'utf8');
+  assert.match(wrong, /rect x="30" y="10" width="52" height="66"/);
+  assert.ok(!hist.includes('rect x="30" y="10" width="52" height="66"'), '记录页换成时钟图标');
+  assert.match(hist, /<circle cx="54" cy="44" r="25"/);
+});
+
+test('答题工具条的设置收成 ⋯ 图标，不夹在 Reference 前当裸文字', () => {
+  assert.match(app, /\.exam-toolbar-actions \.ctx-settings\{/);
+  assert.match(app, /content:"⋯"/);
+  assert.match(app, /order:99!important/);
 });
