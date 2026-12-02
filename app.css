@@ -2381,3 +2381,10 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!im
 @media(max-width:640px){
   html body .drill-resume{white-space:normal!important;line-height:1.45!important;max-width:100%!important}
 }
+
+/* 320 顶栏收成两行：上面「审美收尾 4」那套 padding 是 !important 且更晚，
+   必须在文件末尾同特异性覆盖。只收左右 padding，36px 高度不动；
+   原本被挤到第三行单独一行的「离线可用」回到第二行，顶栏从 121px 降到 72px。 */
+@media(max-width:360px){
+  html body .site-rail>a,html body .site-rail .rail-brand{padding-left:6px!important;padding-right:6px!important}
+}

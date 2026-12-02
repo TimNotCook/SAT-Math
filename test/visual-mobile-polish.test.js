@@ -32,6 +32,10 @@ test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按�
   assert.match(app, /body\.exam-page #offlineChip\{display:none!important\}/);
 });
 
+test('320 顶栏收成两行，"离线可用"不再单独占第三行', () => {
+  assert.match(app, /html body \.site-rail>a,html body \.site-rail \.rail-brand\{padding-left:6px!important;padding-right:6px!important\}/);
+});
+
 test('320 做题页只留旗帜图标，Mark 文案视觉隐藏但仍在无障碍树', () => {
   assert.match(bluebook, /@media \(max-width:360px\) \{/);
   assert.match(bluebook, /\.drill-mark-button #markLabel\{position:absolute!important/);
