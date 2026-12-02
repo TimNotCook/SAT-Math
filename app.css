@@ -2227,3 +2227,21 @@ html body .hist-empty .he-t{text-wrap:balance}
   html body.exam-page #stage-result .exam-stage-head{flex-direction:column!important}
   html body.exam-page #stage-result .exam-stage-head .exam-button-row{flex-direction:row!important;margin-top:14px!important}
 }
+
+/* ===== 统一底部提示条：不再压住底部「上一题/下一题」和草稿按钮 ===== */
+html body #tdStorageWarn,html body #tdCloudHint,html body #tdCloudFail{
+  left:50%!important;right:auto!important;bottom:86px!important;
+  transform:translateX(-50%)!important;
+  width:max-content!important;max-width:min(92vw,680px)!important;
+  box-sizing:border-box;text-align:center;
+}
+@media(max-width:640px){
+  html body #tdStorageWarn,html body #tdCloudHint,html body #tdCloudFail{bottom:78px!important;max-width:94vw!important}
+}
+/* 长标题按词平衡换行，避免「应用/题」这种单字孤行 */
+.tile-name,.tile-lg .tile-name{text-wrap:balance}
+/* 练习页划叉按钮：默认淡显，鼠标经过该选项才实色，避免一排黑叉抢视觉 */
+html body:not(.exam-page) .crossout-toggle{opacity:.45;transition:opacity .15s ease}
+html body:not(.exam-page) .drill-choice-row:hover .crossout-toggle,
+html body:not(.exam-page) .crossout-toggle:focus-visible,
+html body:not(.exam-page) .crossout-toggle.is-on{opacity:1}
