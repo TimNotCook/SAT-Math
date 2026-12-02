@@ -434,8 +434,8 @@ test('错题与记录空态不再共用同一张文档图标', () => {
   assert.match(hist, /<circle cx="54" cy="44" r="25"/);
 });
 
-test('答题工具条的设置收成 ⋯ 图标，不夹在 Reference 前当裸文字', () => {
+test('答题工具条的设置收成小号「设置」按钮，不夹在 Reference 前当裸文字', () => {
   assert.match(app, /\.exam-toolbar-actions \.ctx-settings\{/);
-  assert.match(app, /content:"⋯"/);
+  assert.match(app, /content:"设置"/);
   assert.match(app, /order:99!important/);
 });
