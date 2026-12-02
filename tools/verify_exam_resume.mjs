@@ -82,7 +82,8 @@ await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, devi
 /* 1. 入口 */
 await goto(`${BASE}/exam.html?mode=mock`, 4500);
 const entry = await ev(`(function(){var b=document.getElementById('btnStart');return {txt:(b&&b.textContent||'').trim(),vis:!!(b&&b.offsetParent!==null)};})()`);
-check('模考入口 Start 可见', entry?.vis === true && /Start/i.test(entry?.txt || ''), JSON.stringify(entry));
+/* 界面语言跟浏览器走：中文环境按钮就是「开始模考」，不能只认 Start。 */
+check('模考入口 Start 可见', entry?.vis === true && /Start|开始/i.test(entry?.txt || ''), JSON.stringify(entry));
 
 await ev(`document.getElementById('btnStart').click()`);
 await sleep(1600);

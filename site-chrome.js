@@ -20,6 +20,9 @@
 
   function footer() {
     if (document.getElementById('tdSiteFoot')) return;
+    /* 模考页不注入站点页脚：整屏考场里出现「关于本站 · 隐私说明 · 使用条款」，
+       既出戏，也会让页脚上方那半截背景左白右灰。 */
+    if (document.body && document.body.classList.contains('is-mock')) return;
     var f = document.createElement('footer');
     f.id = 'tdSiteFoot';
     f.className = 'td-site-foot';

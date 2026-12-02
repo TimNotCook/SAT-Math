@@ -829,7 +829,10 @@
        否则用户刷新后答案没了，还会以为落盘成功。走 saveDrill 复用失败提示。 */
     var ok = saveDrill();
     var narrow = (function () { try { return window.matchMedia('(max-width:420px)').matches; } catch (e) { return false; } })();
-    els.save.textContent = ok ? '已保存到此设备' : (narrow ? '保存失败' : '保存失败：本地存储不可写');
+    var now = new Date();
+    var hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    els.save.textContent = ok ? ('已保存 ' + hm) : (narrow ? '保存失败' : '保存失败：本地存储不可写');
+    els.save.title = ok ? ('答案已写入本机（' + hm + '），刷新或退出不会丢。') : '答案未能写入本机，请检查浏览器存储空间。';
     els.save.classList.toggle('is-error', !ok);
     els.save.classList.toggle('is-save-error', !ok);
     if (window.TD_SAVE) window.TD_SAVE.autosave();
@@ -837,10 +840,16 @@
   function refreshSaveStatus() {
     if (!window.TD_SAVE) return;
     var st = window.TD_SAVE.inspect();
-    if (st.status === 'ok') els.save.textContent = '作答自动保存';
-    else if (st.status === 'corrupt' || st.status === 'version-mismatch')
+    if (st.status === 'ok') {
+      els.save.textContent = '本机自动保存';
+      els.save.title = '每次作答都会自动写入本机，刷新或退出不会丢。';
+    } else if (st.status === 'corrupt' || st.status === 'version-mismatch') {
       els.save.textContent = '存档异常 · 自动备份已接管';
-    else els.save.textContent = '作答自动保存';
+      els.save.title = '本机存档格式异常；答案仍会备份，建议先导出本机备份。';
+    } else {
+      els.save.textContent = '本机自动保存';
+      els.save.title = '每次作答都会自动写入本机，刷新或退出不会丢。';
+    }
   }
   function updateMark() {
     var marked = !!stateFor(section, false).marks[currentQuestion().id];

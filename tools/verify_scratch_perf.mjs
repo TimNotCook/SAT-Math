@@ -71,16 +71,16 @@ try {
     const x0 = 300, y0 = 420;
     const pt = i => [x0 + i * 3, y0 + Math.sin(i / 9) * 40];
     const samples = [];
-    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt(0)[0], y: pt(0)[1], button: 'left', buttons: 1, clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt(0)[0], y: pt(0)[1], button: 'left', buttons: 1, clickCount: 1 , pointerType: 'pen' });
     for (let i = 1; i <= 200; i++) {
       const [x, y] = pt(i);
-      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 , pointerType: 'pen' });
       if (i === 60 || i === 120 || i === 200) {
         await sleep(120);                       // 让 rAF 把这一帧画完
         samples.push({ at: i, ...(await ev(dbg)) });
       }
     }
-    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt(200)[0], y: pt(200)[1], button: 'left', buttons: 0, clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt(200)[0], y: pt(200)[1], button: 'left', buttons: 0, clickCount: 1 , pointerType: 'pen' });
     await sleep(300);
 
     if (!samples.length || samples.some(s2 => !s2 || typeof s2.ms !== 'number')) { bad('拿不到渲染耗时'); return; }

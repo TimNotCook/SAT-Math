@@ -469,9 +469,10 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
   .site-rail .rail-brand{padding:8px 10px}
   .site-rail .rail-sep{display:none}
 }
-/* 手机竖屏：导航收成一行横向滚动，别占掉三行、把题目区压到屏幕下半截。 */
+/* 手机竖屏：导航收成一行横向滚动，别占掉三行、把题目区压到屏幕下半截。
+   2026-12-02：补 !important + 右端渐隐，避免被外壳/其他样式覆盖成两行。 */
 @media (max-width: 640px){
-  .site-rail{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 8px;gap:2px;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .site-rail{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;padding:6px 8px!important;gap:2px!important;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),rgba(0,0,0,0));mask-image:linear-gradient(90deg,#000 calc(100% - 22px),rgba(0,0,0,0))}
   .site-rail::-webkit-scrollbar{display:none}
   .site-rail .rail-brand{flex:0 0 auto;padding:6px 8px;font-size:12px;white-space:nowrap}
   .site-rail a{flex:0 0 auto;padding:7px 9px;font-size:12.5px;white-space:nowrap}
@@ -746,7 +747,12 @@ body.shell-drill .hero-tiles h1{font-size:32px!important;font-weight:800!importa
   .entry-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:480px){
-  .entry-tile-grid{grid-template-columns:1fr}
+  /* 2026-12-02：手机上前三个入口原来各占一整行、每张 80px 只放四个字，
+     首屏像三块空地。改成一行三列的小入口，把纵向空间还给下面的单元列表。 */
+  .entry-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .entry-tile-grid .entry-tile{height:74px!important;min-height:74px!important;padding:0 12px!important;gap:6px}
+  .entry-tile-grid .entry-tile b{font-size:14px;line-height:1.35}
+  .entry-tile-grid .entry-tile .entry-arrow{display:none}
 }
 .entry-tile{display:flex;align-items:center;justify-content:space-between;gap:12px;
   height:96px;padding:0 20px;border:1px solid #e8ecf3;border-radius:12px;background:var(--paper);
@@ -1006,6 +1012,15 @@ body.jy-page #jyBoardCards .entry-tile b{font-size:14.5px;font-weight:600;white-
   body.jy-page #jyBoardCards .entry-tile{padding:0 14px;gap:8px}
   body.jy-page #jyBoardCards .entry-tile b{font-size:14px}
   body.jy-page #jyBoardCards .entry-tile .entry-arrow{width:16px;height:16px}
+/* 2026-12-02：讲义卡改成「标题行 + 进度点阵」两行结构，压掉多余的垂直留白，
+   四张卡不再像四个等大的空盒子。 */
+body.jy-page #jyBoardCards .entry-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:17px 18px!important;min-height:0!important}
+body.jy-page #jyBoardCards .entry-tile b{grid-column:1;grid-row:1;min-width:0}
+body.jy-page #jyBoardCards .jy-card-meta{grid-column:2;grid-row:1;justify-self:end;white-space:nowrap}
+body.jy-page #jyBoardCards .jy-card-dots{grid-column:1/-1;grid-row:2;display:flex;gap:5px;margin-top:1px}
+body.jy-page #jyBoardCards .jy-card-dots i{width:8px;height:8px;border-radius:2.5px;background:#dde5ef;display:block}
+body.jy-page #jyBoardCards .jy-card-dots i.on{background:#1d4ed8}
+body.jy-page #jyBoardCards .entry-tile .entry-arrow{grid-column:2;grid-row:2;justify-self:end;align-self:center}
 }
 @media(max-width:900px){body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 body.shell-history .hist-empty{padding:44px 24px;border:1px solid #e6ebf3;border-radius:14px;
@@ -1018,7 +1033,12 @@ body.shell-history .hist-empty{padding:44px 24px;border:1px solid #e6ebf3;border
   body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:520px){
-  .entry-tile-grid{grid-template-columns:1fr}
+  /* 2026-12-02：三个入口在手机上也保持一行三格——竖排三张 80px 的空卡
+     会把单元列表整个推到第二屏，首屏只剩三块空地。 */
+  .entry-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .entry-tile-grid .entry-tile{padding:0 12px!important}
+  .entry-tile-grid .entry-tile b{font-size:14px;line-height:1.35}
+  .entry-tile-grid .entry-tile .entry-arrow{display:none}
 }
 
 /* ============================================================
@@ -1881,7 +1901,8 @@ html[data-theme="dark"] body .tile-grid .tile-state.is-done{color:#4ade80!import
   html body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 @media (max-width:640px){
-  html body.exam-page .quiz-tabs{grid-template-columns:1fr!important}
+  /* 4 行竖排像菜单，占 200+px；2×2 名字不截断，高度砍半 */
+  html body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
 /* 英文单元名（"Problem Solving & Data Analysis" 要 211px）在 1440 以下的 4 列里
@@ -2294,7 +2315,7 @@ html body:not(.exam-page) .crossout-toggle.is-on{opacity:1}
 }
 /* 顶部「作答自动保存」：加竖分隔与呼吸间距，别和退出挤成一坨 */
 html body .drill-context-right{gap:12px!important;align-items:center!important}
-html body .drill-context-right .drill-save-status{font-size:12px!important;color:#94a3b8!important;
+html body .drill-context-right .drill-save-status{font-size:12px!important;color:#5b6b82!important;
   padding-left:13px!important;border-left:1px solid #edf1f6!important;line-height:1.2!important;white-space:nowrap!important}
 /* 继续上次练习：这是主页主入口，给它实底、描边和箭头，不再像一条灰链接 */
 html body .drill-resume{background:#fff!important;border:1px solid #dbe7fb!important;color:#1d4ed8!important;
@@ -2372,7 +2393,7 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-right{display:flex!i
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#5b6b82!important}
 /* 链接沿用了暗色顶栏的白色字，白底上等于隐形 */
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#1d4ed8!important;font-weight:600!important;text-decoration:none!important}
-html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#5b6b82!important}
 
 /* ===== 体验修复：讲义正文的返回入口 ===== */
 /* bluebook 把 .drill-page .drill-context 整个 display:none，讲义页 body 也是 drill-page，
@@ -2387,7 +2408,7 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-right{display:flex!i
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#5b6b82!important}
 /* 链接沿用了暗色顶栏的白色字，白底上等于隐形 */
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#1d4ed8!important;font-weight:600!important;text-decoration:none!important}
-html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#5b6b82!important}
 
 /* 手机窄屏「继续上次练习」允许两行，别被 nowrap 截成「…」 */
 @media(max-width:640px){
@@ -2574,6 +2595,12 @@ html body .empty-panel .wrong-import-link{
   cursor:pointer!important;
 }
 html body .empty-panel .wrong-import-link:hover{color:#1d4ed8!important;background:#f3f7fc!important;border-radius:8px!important}
+/* 2026-12-02：上面两条把颜色钉成亮色主题的 #5b6b85，暗色下落在 #1c1c1e 上
+   对比度只有 3.15（AA 要 4.5），空态两个入口在暗色里几乎看不清。 */
+html[data-theme="dark"] body [data-manual-wrong]{color:#aeb9c8!important}
+html[data-theme="dark"] body [data-manual-wrong]:hover{color:#8fb2ff!important;background:rgba(255,255,255,.08)!important}
+html[data-theme="dark"] body .empty-panel .wrong-import-link{color:#aeb9c8!important}
+html[data-theme="dark"] body .empty-panel .wrong-import-link:hover{color:#8fb2ff!important;background:rgba(255,255,255,.08)!important}
 
 /* 主按钮从「胶囊」收回 10px 圆角，和卡片/导航的圆角语言对齐。 */
 html body.exam-page #btnStart,
@@ -2609,8 +2636,9 @@ html body.shell-history .hist-list>.hist-empty .btn{
   }
 }
 @media(max-width:640px){
-  /* 当前页排到导航最左：320 上「模考记录」原来只露出「模考记」，用户看不到自己在哪。 */
-  html body .site-rail>a[aria-current]{order:-1!important}
+  /* 当前页不再抢到品牌后面：两行导航已经把全部入口铺开了，菜单顺序要固定，
+     不然每换一页「真题练习 / 单元抽查」就左右横跳，肌肉记忆全废。 */
+  html body .site-rail>a[aria-current]{order:0!important}
 
   /* 模考卡两个数字块：手机改两列网格，chip 独占一行；原来 flex 把 22/35 和标签压成一团。 */
   html body.exam-page .quiz-card-facts{
@@ -2699,7 +2727,7 @@ html body .wrong-empty-actions .link-btn:hover{border-color:#b9cdf0!important;ba
 }
 /* 桌面：模块进度从「22 / 35」中间挪到统计下方单独一行，不再像第三个数 */
 html body.exam-page .quiz-card-facts{flex-wrap:wrap!important}
-html body.exam-page .quiz-card-facts .quiz-facts-break{flex:0 0 100%!important;width:100%!important;height:0!important}
+html body.exam-page .quiz-card-facts .quiz-module-break{flex:0 0 100%!important;width:100%!important;height:0!important}
 html body.exam-page .quiz-card-facts .quiz-module-state{
   flex:0 0 auto!important;align-self:flex-start!important;width:max-content!important;margin:12px 0 0!important;
 }
@@ -2714,6 +2742,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .td-site-foot{display:none!
    改回 normal，只在空格/正常断词处分行，长单词仍用 overflow-wrap 兜底 */
 html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
   word-break:normal!important;overflow-wrap:break-word!important}
+
 
 /* =====================================================================
    2026-12-02 第二轮批斗收口：统一中文外壳、答题首屏、开场去重、空态收身
@@ -2892,4 +2921,42 @@ body.jy-page #jyBoardCards .jy-board-card .entry-arrow{position:absolute;right:1
     position:absolute!important;right:36px!important;bottom:48px!important;width:260px!important;
     margin:0!important;text-align:left!important;line-height:1.55!important;
   }
+}
+
+/* 手机 390 的 Check Answers：5 列表格挤不下，Status 被裁成「Not answer…」，
+   统计条第 4 项也被切掉半个字。Topic 列（U1/U4 这种内部单元号）对用户没意义，
+   窄屏直接去掉它，让 Question / Status / Your Answer / Go 完整显示；
+   统计条允许换行，别让「Module 1」半截露在卡片外。 */
+@media (max-width:700px){
+  /* 窄屏只留 Question / Status / Go 三列：Topic 是内部单元号；
+     「Your Answer」那一列是 4 个可点的 A/B/C/D，横向要 140px，
+     留在表里会把 Go 挤出屏幕——回题改答案点 Go 就行，手机不做表内编辑。 */
+  html body.exam-page #stage-review .rev-table th:nth-child(2),
+  html body.exam-page #stage-review .rev-table td:nth-child(2),
+  html body.exam-page #stage-review .rev-table th:nth-child(4),
+  html body.exam-page #stage-review .rev-table td:nth-child(4){display:none!important}
+  html body.exam-page #stage-review .rev-table th,
+  html body.exam-page #stage-review .rev-table td{padding-left:8px!important;padding-right:8px!important}
+  html body.exam-page #stage-review .rev-table .btn.slim{padding:0 10px!important}
+  /* 表格默认按内容撑宽，三列加起来还是超过 390，Go 被推到视口外只留两列。
+     固定布局按百分比分宽度，三列一定落在卡片里。 */
+  html body.exam-page #stage-review .rev-table{table-layout:fixed!important;min-width:0!important}
+  /* bluebook.css 给桌面表设了 min-width:760px，手机继承后整张表 760 宽，
+     只能横向滚，Status 之外的列全被推到视口外。窄屏必须解除这个下限。 */
+  html body.exam-page #stage-review .rev-table th:nth-child(1){width:26%!important}
+  html body.exam-page #stage-review .rev-table th:nth-child(3){width:44%!important}
+  html body.exam-page #stage-review .rev-meta{flex-wrap:wrap!important;gap:8px 12px!important}
+}
+
+
+/* ===== 审美收尾 9：手机上的单元抽查开场 ===== */
+@media(max-width:640px){
+  /* 抽查卡的「涵盖考点」在手机上还是桌面那套左竖线 + 48px 缩进，
+     内容是整宽的，竖线悬在卡片中间像排版事故；改成上方细分隔线的一节。 */
+  html body.exam-page #introStartCard#introStartCard > #quizScope{
+    border-left:0!important;padding:18px 0 0!important;margin:20px 0 0!important;
+    border-top:1px solid #edf1f7!important;justify-self:stretch!important;
+  }
+  html body.exam-page:not(.is-mock) #quizScope .quiz-scope-h{margin:0 0 10px!important}
+
 }

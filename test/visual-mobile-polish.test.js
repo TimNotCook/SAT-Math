@@ -32,10 +32,10 @@ test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按�
   assert.match(app, /body\.exam-page #offlineChip\{display:none!important\}/);
 });
 
-test('手机顶栏压成一条 50px 横滑导航，当前页排最左', () => {
-  assert.match(app, /html body \.site-rail\{\s*height:50px!important;min-height:50px!important;padding:0 6px!important;\s*flex-wrap:nowrap!important;overflow-x:auto!important/);
-  assert.match(app, /html body \.site-rail \.rail-brand\{display:none!important\}/);
-  assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:-1!important\}/);
+test('手机顶栏两行铺开全部入口，当前页不再抢到最左', () => {
+  assert.match(app, /html body \.site-rail\{\s*height:auto!important;min-height:0!important;flex-wrap:wrap!important;\s*overflow:visible!important/);
+  assert.match(app, /html body \.site-rail \.rail-break\{display:block!important;flex:0 0 100%!important/);
+  assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:0!important\}/);
 });
 
 test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () => {
@@ -415,7 +415,9 @@ test('模考卡只留两个数字，模块进度改成状态签', () => {
   assert.match(examjs, /题 \/ 模块/);
   assert.match(examjs, /分钟 \/ 模块/);
   assert.match(examjs, /quiz-module-state/);
-  assert.ok(!/quiz-fact.*共 2 模块/.test(examjs), '模块进度不再伪装成第三个大数字');
+  /* 2026-12-02：原断言 /quiz-fact.*共 2 模块/ 会把新增的 quiz-facts-break 前缀
+     当成 quiz-fact，误报成「第三个大数字」。按完整 class 名判，别用前缀。 */
+  assert.ok(!/quiz-fact"[\s\S]{0,220}共 2 模块/.test(examjs), '模块进度不再伪装成第三个大数字');
   assert.match(app, /\.quiz-module-state\{\s*display:inline-flex!important/);
 });
 
