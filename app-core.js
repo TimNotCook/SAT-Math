@@ -823,7 +823,10 @@
       d.id = 'tdRecovered';
       d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;' +
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
-      d.innerHTML = '<span>已找回 ' + n + ' 条作答，正在同步云端。</span>' +
+      var offline = false;
+      try { offline = navigator.onLine === false; } catch (e) {}
+      var tail = offline ? '已保存在本机，联网后同步云端。' : '正在同步云端。';
+      d.innerHTML = '<span>已找回 ' + n + ' 条作答，' + tail + '</span>' +
         '<button type="button" aria-label="关闭提示">×</button>';
       d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       document.body.appendChild(d);
