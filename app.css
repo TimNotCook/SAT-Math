@@ -2979,3 +2979,9 @@ body.jy-page #jyBoardCards .jy-card-dots i{width:7px;height:7px;border-radius:2p
   html body .drill-save-status{max-width:44vw!important;white-space:nowrap!important;
     overflow:hidden!important;text-overflow:ellipsis!important}
 }
+
+/* 手机 2 列时卡内只剩 140px，15.5px 的「1.5 线性不等式与图像」被挤成
+   「1.5 线性不等 / 式与图像」，第二行只剩三个字。压到 13px 后十个字刚好一行。 */
+@media(max-width:640px){
+  html body .tile-grid>.tile-section.drill-section-row .tile-name{font-size:12.5px!important;line-height:1.4!important;padding-right:0!important;text-wrap:pretty}
+}
