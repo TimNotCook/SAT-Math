@@ -1,0 +1,136 @@
+diff --git a/about.html b/about.html
+index 648dac8..3d4a29f 100644
+--- a/about.html
++++ b/about.html
+@@ -28,14 +28,14 @@
+   <h1>关于本站</h1>
+   <p class="doc-sub">SAT Math · Digital SAT 数学练习平台</p>
+ 
+-  <p>SAT Math 是一个面向 Digital SAT 数学的练习工具：按单元做真题练习、专项训练、单元抽查、全真模考，配合错题回顾、讲义复习与成绩记录。站点为静态页面，答题与草稿默认存在你自己的设备上；登录后才把记录同步到云端，用于换设备和答案找回。</p>
++  <p>SAT Math 是一个面向 Digital SAT 数学的练习工具：按单元做真题练习、专项训练、单元抽查、全真模考，配合错题回顾、讲义复习与成绩记录。站点为静态页面：答题与草稿先存在这台设备，同时自动建立云端设备档案、把答案和进度备份上去；登录只用于把档案绑到自己的账号、跨设备共用。</p>
+ 
+   <h2>谁在维护</h2>
+   <p>本站由 SAT Math 团队独立开发和维护，与 College Board 没有任何隶属关系，也不代表官方命题或官方评分。题目、解析与界面均为自有内容；如有疏漏，欢迎指出并更正。</p>
+ 
+   <h2>数据放在哪里</h2>
+   <ul>
+-       <li>答题、草稿、错题：默认保存在你浏览器本机（IndexedDB / localStorage），不上传。</li>
++       <li>答题、草稿、错题：先存在你浏览器本机（IndexedDB / localStorage），并由设备档案自动备份到 Supabase；不用于广告或画像。</li>
+     <li>登录后的档案：保存在 Supabase（区域 ap-southeast-2，悉尼），仅用于跨设备同步与找回。</li>
+        <li>站点托管：GitHub Pages；邮件通知经自建 SMTP 中继发送。</li>
+   </ul>
+diff --git a/app.css b/app.css
+index 864c500..2e5c519 100644
+--- a/app.css
++++ b/app.css
+@@ -1896,7 +1896,8 @@ html[data-theme="dark"] body .tile-grid .tile-state.is-done{color:#4ade80!import
+   html body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ }
+ @media (max-width:640px){
+-  html body.exam-page .quiz-tabs{grid-template-columns:1fr!important}
++  /* 4 行竖排像菜单，占 200+px；2×2 名字不截断，高度砍半 */
++  html body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ }
+ 
+ /* 英文单元名（"Problem Solving & Data Analysis" 要 211px）在 1440 以下的 4 列里
+@@ -2630,8 +2631,9 @@ html body.shell-history .hist-list>.hist-empty .btn{
+   }
+ }
+ @media(max-width:640px){
+-  /* 当前页排到导航最左：320 上「模考记录」原来只露出「模考记」，用户看不到自己在哪。 */
+-  html body .site-rail>a[aria-current]{order:-1!important}
++  /* 当前页不再抢到品牌后面：两行导航已经把全部入口铺开了，菜单顺序要固定，
++     不然每换一页「真题练习 / 单元抽查」就左右横跳，肌肉记忆全废。 */
++  html body .site-rail>a[aria-current]{order:0!important}
+ 
+   /* 模考卡两个数字块：手机改两列网格，chip 独占一行；原来 flex 把 22/35 和标签压成一团。 */
+   html body.exam-page .quiz-card-facts{
+@@ -2760,3 +2762,15 @@ html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-re
+   html body.exam-page #stage-review .rev-table th:nth-child(3){width:44%!important}
+   html body.exam-page #stage-review .rev-meta{flex-wrap:wrap!important;gap:8px 12px!important}
+ }
++
++
++/* ===== 审美收尾 9：手机上的单元抽查开场 ===== */
++@media(max-width:640px){
++  /* 抽查卡的「涵盖考点」在手机上还是桌面那套左竖线 + 48px 缩进，
++     内容是整宽的，竖线悬在卡片中间像排版事故；改成上方细分隔线的一节。 */
++  html body.exam-page #introStartCard#introStartCard > #quizScope{
++    border-left:0!important;padding:18px 0 0!important;margin:20px 0 0!important;
++    border-top:1px solid #edf1f7!important;justify-self:stretch!important;
++  }
++  html body.exam-page:not(.is-mock) #quizScope .quiz-scope-h{margin:0 0 10px!important}
++}
+diff --git a/cloud-account.js b/cloud-account.js
+index 2cecdfa..0374473 100644
+--- a/cloud-account.js
++++ b/cloud-account.js
+@@ -3021,7 +3021,7 @@
+       else tabs[i].removeAttribute('data-active');
+     }
+     if (activeTab === 'account') {
+-      if (!user) setStatus('未登录 · 进度保存在这台设备', 'plain');
++      if (!user) setStatus('未登录 · 作答自动备份到云端设备档案', 'plain');
+       renderAccountTab();
+     } else if (activeTab === 'appearance') {
+       setStatus('外观偏好自动保存在这台设备', 'plain');
+diff --git a/privacy.html b/privacy.html
+index 8f1fbb1..ac0f0fd 100644
+--- a/privacy.html
++++ b/privacy.html
+@@ -41,7 +41,7 @@
+   <table>
+     <tr><th>数据</th><th>什么时候产生</th><th>用途</th><th>存放位置</th></tr>
+     <tr><td>邮箱地址</td><td>你主动登录时</td><td>账号识别、验证码、答案找回通知</td><td>Supabase（ap-southeast-2）</td></tr>
+-    <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>跨设备同步、断点续做</td><td>默认本机；登录后同步到 Supabase</td></tr>
++    <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>断点续做、换设备找回、跨设备同步</td><td>本机 + 匿名设备档案自动备份到 Supabase；登录后并入账号档案</td></tr>
+     <tr><td>匿名账号标识</td><td>未登录但有作答时自动创建</td><td>未登录状态下也能云端留底，避免清空浏览器丢答案</td><td>Supabase；邮箱为系统生成的占位地址，不对外发信</td></tr>
+     <tr><td>技术日志</td><td>访问与同步时</td><td>排查故障</td><td>托管方与数据库服务商的标准日志，保留期由对方策略决定</td></tr>
+   </table>
+@@ -51,7 +51,7 @@
+ 
+   <h2>你的权利</h2>
+   <ul>
+-    <li>不登录也能完整使用：所有作答只留在本机，不产生云端数据。</li>
++    <li>不登录也能完整使用：未登录时会自动建一个匿名设备档案用于云端留底，邮箱是系统生成的占位地址，不对外发信；登录后可换成自己的账号。</li>
+     <li>随时在「设置 → 练习」清理本机空间，或退出登录停止同步。</li>
+     <li>发邮件到 <a href="mailto:support@satmath.app">support@satmath.app</a> 要求导出或删除你的云端档案。</li>
+   </ul>
+diff --git a/site-chrome.css b/site-chrome.css
+index ffa153f..15551b4 100644
+--- a/site-chrome.css
++++ b/site-chrome.css
+@@ -88,3 +88,33 @@ html[data-theme="dark"] .tdf-links a { color: #b7c4da; }
+ @media (prefers-reduced-motion: reduce) {
+   .tdbs-line { animation: none; }
+ }
++
++
++/* ===== 说明/条款页：从裸文本变成一张安静的纸 ===== */
++html body:has(.doc-page){background:#f6f8fc}
++html body .doc-page{
++  max-width:880px!important;margin:40px auto 48px!important;
++  padding:44px 56px 46px!important;background:#fff;
++  border:1px solid #e6ebf3;border-radius:16px;
++  box-shadow:0 10px 30px rgba(20,40,70,.06);
++}
++html body .doc-page h1{font-size:28px!important}
++html body .doc-page h2{margin-top:32px!important}
++html body .doc-page table{
++  width:100%;border-collapse:collapse;margin:10px 0 22px;
++  font-size:13.5px;line-height:1.65;table-layout:auto;
++}
++html body .doc-page th{
++  background:#f4f7fb;color:#334155;font-weight:700;text-align:left;
++  padding:10px 12px;border-bottom:1px solid #dfe6f0;
++}
++html body .doc-page td{
++  padding:11px 12px;border-bottom:1px solid #eef2f7;vertical-align:top;color:#374151;
++}
++html body .doc-page tr:last-child td{border-bottom:0}
++@media(max-width:640px){
++  html body .doc-page{margin:16px 12px 28px!important;padding:28px 20px 30px!important;border-radius:14px}
++  html body .doc-page h1{font-size:24px!important}
++  html body .doc-page table{font-size:12px}
++  html body .doc-page th,html body .doc-page td{padding:8px 7px}
++}
