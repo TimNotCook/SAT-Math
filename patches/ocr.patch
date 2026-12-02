@@ -1,0 +1,17 @@
+diff --git a/rail-toggle.js b/rail-toggle.js
+index 1dca411..7e76c58 100644
+--- a/rail-toggle.js
++++ b/rail-toggle.js
+@@ -23,7 +23,11 @@
+     var wide = window.innerWidth >= 1000;
+     var collapsed = on && wide && readCollapsed();
+     document.body.classList.toggle('rail-collapsed', !!collapsed);
+-    if (btn.hidden !== !on) btn.hidden = !on;
++    /* 有些页面（答题页）本身就把 .site-rail 设成 display:none；这时把手点了也
++       拉不出侧栏，留在屏幕左边缘只是一颗孤零零的白片，直接收掉。 */
++    var railGone = !rail || getComputedStyle(rail).display === 'none';
++    var hide = !on || railGone;
++    if (btn.hidden !== hide) btn.hidden = hide;
+     btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+     btn.setAttribute('aria-label', collapsed ? '展开侧栏' : '收起侧栏');
+     btn.title = collapsed ? '展开侧栏' : '收起侧栏';
