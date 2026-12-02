@@ -45,8 +45,9 @@
 .tdf-legal { color: #7b879c; font-size: 12.5px; }
 
 @media (min-width: 901px) {
-  /* 桌面端左侧有固定导航栏，页脚跟着让出同样的宽度，不然内容会压在导航下面 */
-  .td-site-foot { margin-left: 220px; }
+  /* body.site-shell 已经在桌面端让出了 216px 侧栏，这里再加 220px 会把页脚
+     整体推到右边、右侧被裁掉一截（wrong/history 页实测）。页脚贴着正文走。 */
+  .td-site-foot { margin-left: 0; }
 }
 @media (prefers-color-scheme: dark) {
   .td-site-foot { background: #0e1626; border-top-color: #222d44; color: #9aa7bd; }
