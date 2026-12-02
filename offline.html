@@ -44,6 +44,9 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
   var state=document.getElementById('state'), detail=document.getElementById('detail'), hint=document.getElementById('hint');
   var warm=document.getElementById('warm'), full=document.getElementById('full'), check=document.getElementById('check');
   var pollTimer=null;
+  /* Safari 的 getRegistration().active 偶尔晚一拍；只要 ready 已经 resolve，
+     就说明当前 SW 已经激活，别让页面一直卡在“准备中”。 */
+  var swReady=false;
   function setState(t,cls){state.textContent=t; state.className='state'+(cls?' '+cls:'');}
   /* 多版本缓存同时存在时，只信“最新写入 marker 的那份”。
      否则旧 cache 里还留着 72 个文件，新版本只下了一半也会显示已就绪。 */
@@ -125,7 +128,7 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
       /* 按清单逐个核对，而不是只数缓存条目：多出来的旧条目不能掩盖少掉的关键脚本。 */
       /* 缓存齐了但 Service Worker 还没激活也不能说“可以断网”：没有控制器，
          断网导航根本不会回缓存。 */
-      var active=!!(reg&&reg.active);
+      var active=swReady||!!(reg&&reg.active);
       var ready=n>=total&&active;
       var installing=!!(reg&&(reg.installing||reg.waiting));
       if(ready) setState('离线包已就绪','ok');
@@ -176,7 +179,10 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
     });
   }
   refresh();
-  readySW().then(function(){refresh();}).catch(function(e){setState('Service Worker 没有启动：'+(e&&e.message||e),'err');});
+  readySW().then(function(){ swReady=true; refresh(); }).catch(function(e){setState('Service Worker 没有启动：'+(e&&e.message||e),'err');});
+  if(navigator.serviceWorker){
+    navigator.serviceWorker.addEventListener('controllerchange',function(){ swReady=true; refresh(); });
+  }
 })();
 </script>
 </body>
