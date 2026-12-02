@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-1013a2ef6964';
+var VERSION = 'satmath-56cb2c8c07ad';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -108,6 +108,11 @@ async function warmOffline(full, source) {
     if (res && res.ok) list = await res.json();
   } catch (e) {}
   if (!Array.isArray(list)) list = [];
+  /* 安装阶段页面预缓存可能有一个页面失败（弱网/404）；补全时按清单走不到这些
+     页面，尤其是站点根路径 ''。把 CORE_PAGES 并进来并去重，才能真正补到 72 项。 */
+  CORE_PAGES.forEach(function (p) {
+    if (list.indexOf(p) < 0) list.push(p);
+  });
   var c = await caches.open(VERSION);
   var i = 0, done = 0, failed = 0;
   async function worker() {
