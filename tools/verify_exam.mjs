@@ -84,11 +84,11 @@ const goto = async (url, readyExpr = 'document.readyState', extra = 1800) => {
   await sleep(extra);
 };
 
-/* ---------- 1. 无 mode 参数：按设计落回 drill ---------- */
+/* ---------- 1. 无 mode 参数：按设计补成模考（bc4edd9 起不再静默回真题） ---------- */
 await goto(`${BASE}/exam.html`);
-await sleep(800);
-const noMode = await ev(`location.pathname.split('/').pop()`);
-check('exam.html 无 mode 参数时落回 drill.html（不是白页）', noMode === 'drill.html', `landed=${noMode}`);
+await sleep(1200);
+const noMode = await ev(`location.pathname.split('/').pop() + location.search`);
+check('exam.html 无 mode 参数时补成模考（不是白页）', /mode=mock/.test(noMode), `landed=${noMode}`);
 
 /* ---------- 2. 正式开考 ---------- */
 await goto(`${BASE}/exam.html?mode=mock`);
