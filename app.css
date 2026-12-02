@@ -2862,6 +2862,10 @@ body.jy-page #jyBoardCards .jy-card-meta{
   position:absolute;left:22px;bottom:17px;margin:0!important;font-size:12px!important;color:#8a9ab0!important;
 }
 body.jy-page #jyBoardCards .jy-board-card .entry-arrow{position:absolute;right:18px;top:22px;margin:0!important}
+/* 讲义卡的小节点阵原本按 grid 第二行排，但这套卡改成了绝对定位的 meta + 箭头，
+   点阵被压到卡外/被「0/6 节」盖住，等于白加。改成右下角绝对定位，和 meta 分居两端。 */
+body.jy-page #jyBoardCards .jy-card-dots{position:absolute;right:20px;bottom:19px;margin:0!important;gap:4px!important;display:flex!important;align-items:center!important}
+body.jy-page #jyBoardCards .jy-card-dots i{width:7px;height:7px;border-radius:2px;background:#fff!important;box-shadow:inset 0 0 0 1px #a9bad0}
 .jiangyi-how{
   max-width:976px;margin:18px 0 26px;padding:22px 26px 20px;background:#fff;
   border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04);
