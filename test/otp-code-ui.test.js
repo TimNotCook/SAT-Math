@@ -14,9 +14,10 @@ const CONFIG = fs.readFileSync(path.join(ROOT, 'cloud-config.js'), 'utf8');
 const SUPABASE = fs.readFileSync(path.join(ROOT, 'supa-cloud.js'), 'utf8');
 const ACCOUNT = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
 
-test('配置里验证码开关已打开，且靠中继发码兜底', () => {
-  assert.match(CONFIG, /otpCode\s*:\s*true/, '中继发码已就绪，入口要打开');
+test('验证码中继未接时开关关闭，不露点了收不到的入口', () => {
+  assert.match(CONFIG, /otpCode\s*:\s*false/, '中继 503 期间仍开着验证码入口');
   assert.match(CONFIG, /中继/, '配置要写明码由中继投递');
+  assert.match(CONFIG, /503/, '开关旁边要写明为什么关，恢复后怎么打开');
 });
 
 test('supa-cloud 暴露 codeReady / sendEmailCode，且 codeReady 依赖开关', () => {

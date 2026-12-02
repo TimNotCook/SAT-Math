@@ -16,12 +16,11 @@ window.TD_CLOUD_CONFIG = {
     /* magic link 回跳地址：/otp 请求显式带上 redirect_to，避免后端回退到后台
        Site URL（站点根 timnotcook.github.io）把 /SAT-Math/ 路径段丢掉。 */
     siteUrl: 'https://timnotcook.github.io/SAT-Math/',
-    /* 邮箱验证码开关：已打开。Supabase 免费版禁止改默认邮件模板，正文里取不到
-       {{ .Token }}，所以 6 位码改由站长发信中继生成并投递（中继拿 Admin
-       generateLink 的官方 email_otp，再用自有 SMTP 直投收件域）。中继地址不写死，
-       前端每次发码先读 site_cfg 里的 otp_relay（隧道重启换域名不用改代码）；
-       读不到时按不可用处理，提示用户改用邮件登录链接。 */
-    otpCode: true
+    /* 邮箱验证码开关：暂时关闭。Supabase 免费版禁止改默认邮件模板，正文里取不到
+       {{ .Token }}，所以 6 位码要由站长发信中继生成并投递。当前中继/ SMTP 未接，
+       /functions/v1/otp 的 POST 稳定回 503，入口露出来就是“点了收不到”的假按钮。
+       等中继恢复后把这里改回 true 即可，不用改 UI 和单测逻辑。 */
+    otpCode: false
   },
   /* 以下三项仅用于图片识别 VLM（image-import.js），不是登录通道。 */
   endpoint: 'https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host',
