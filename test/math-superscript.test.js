@@ -28,7 +28,9 @@ test('fmtMath：裸指数渲染成上标', () => {
   for (const [raw, expect] of cases) {
     const html = F.fmtMath(raw);
     assert.ok(!html.includes('^'), `残留裸 ^：${raw} → ${html}`);
-    assert.ok(html.includes(expect), `${raw} → ${html}`);
+    /* fmtMath 会把代数式里的半角连字符换成不换行连字符 U+2011（窄屏不从减号处断开），
+       视觉一模一样但码位不同：比对时归一化回去，别让这条排版规则误报成渲染失败。 */
+    assert.ok(html.replace(/\u2011/g, '-').includes(expect), `${raw} → ${html}`);
   }
   /* ^{...} 不许被二次处理 */
   assert.strictEqual(F.fmtMath('2^{x+2}'), '2<sup>x+2</sup>');
