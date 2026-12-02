@@ -3071,3 +3071,12 @@ html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
     justify-content:flex-start!important;padding-top:14px!important;padding-bottom:14px!important;gap:6px!important;
   }
 }
+
+
+/* 平板宽度（641–999）导航条：rail-back 挤在「模考记录」和「设置」之间，
+   「离线可用」被孤零零挤到第二行。这个宽度下导航本来就是一等入口，
+   隐藏重复的「返回真题练习」，让链接排成一行。 */
+@media(min-width:641px) and (max-width:999px){
+  html body .site-rail .rail-back{display:none!important}
+  html body .rail-tail{margin-left:0!important}
+}
