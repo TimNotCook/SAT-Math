@@ -1,0 +1,83 @@
+diff --git a/app.css b/app.css
+index a2fd7a3..ad86b21 100644
+--- a/app.css
++++ b/app.css
+@@ -2245,3 +2245,65 @@ html body:not(.exam-page) .crossout-toggle{opacity:.45;transition:opacity .15s e
+ html body:not(.exam-page) .drill-choice-row:hover .crossout-toggle,
+ html body:not(.exam-page) .crossout-toggle:focus-visible,
+ html body:not(.exam-page) .crossout-toggle.is-on{opacity:1}
++
++/* ===== 审美收尾 2：侧栏对齐、顶部状态、手机导航与底栏 ===== */
++/* 桌面侧栏：设置按钮左对齐、与导航同一内边距；返回项也按导航节奏排 */
++@media(min-width:1000px){
++  html body .site-rail .rail-tail{align-self:stretch!important}
++  html body .site-rail .td-acct-btn.rail-settings{justify-content:flex-start!important;text-align:left!important;gap:9px!important;padding-left:12px!important}
++  html body .site-rail .rail-back{font-size:14px!important;padding:10px 12px!important;border-radius:9px!important}
++  html body .site-rail .rail-back:hover{background:#f3f7fc!important}
++}
++/* 顶部「作答自动保存」：加竖分隔与呼吸间距，别和退出挤成一坨 */
++html body .drill-context-right{gap:12px!important;align-items:center!important}
++html body .drill-context-right .drill-save-status{font-size:12px!important;color:#94a3b8!important;
++  padding-left:13px!important;border-left:1px solid #edf1f6!important;line-height:1.2!important;white-space:nowrap!important}
++/* 继续上次练习：这是主页主入口，给它实底、描边和箭头，不再像一条灰链接 */
++html body .drill-resume{background:#fff!important;border:1px solid #dbe7fb!important;color:#1d4ed8!important;
++  font-weight:600!important;padding:12px 18px!important;border-radius:10px!important;
++  box-shadow:0 1px 2px rgba(15,35,63,.04)!important}
++html body .drill-resume:hover{border-color:#a9c4ef!important;box-shadow:0 2px 8px rgba(37,99,235,.10)!important}
++html body .drill-resume::after{content:"›";margin-left:8px;font-size:15px;opacity:.75}
++/* 手机：侧栏压成一条可横滑的粘性导航，别占掉四分之一屏 */
++@media(max-width:640px){
++  html body .site-rail{position:sticky!important;top:0!important;z-index:44!important;
++    flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
++    height:50px!important;padding:0 8px!important;gap:0!important;align-items:center!important;
++    background:#fff!important;scrollbar-width:none!important}
++  html body .site-rail::-webkit-scrollbar{display:none!important}
++  html body .site-rail .rail-brand{flex:0 0 auto!important;font-size:13px!important;padding:0 10px 0 4px!important;white-space:nowrap!important}
++  html body .site-rail>a{flex:0 0 auto!important;min-height:40px!important;display:flex!important;align-items:center!important;
++    padding:0 10px!important;font-size:13px!important;white-space:nowrap!important}
++  html body .site-rail .rail-break{display:none!important}
++  html body .site-rail .rail-sep{display:none!important}
++  html body .site-rail .rail-tail{flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;gap:0!important;margin:0!important}
++  html body .site-rail .rail-back{display:none!important}
++  html body .site-rail .td-acct-btn.rail-settings{flex:0 0 auto!important;min-height:40px!important;
++    padding:0 12px!important;justify-content:flex-start!important}
++  /* 底栏按钮统一 44×44 圆角，和题号胶囊同一行高 */
++  html body .drill-footer{height:64px!important}
++  html body .drill-footer-inner{height:64px!important;padding:0 12px!important;gap:8px!important}
++  html body .drill-page-button{width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;border-radius:10px!important}
++  html body .drill-position-button{height:40px!important}
++}
++/* 收起把手：拉到 26px、常态可见；收起来后也别淡到看不见 */
++html body .rail-toggle{width:26px!important;opacity:.62!important}
++html body.rail-collapsed .rail-toggle{opacity:.5!important}
++
++/* ===== 审美收尾 3：去重返回、空态链接、手机卡片高度 ===== */
++/* 页头已经有「返回真题练习」时，侧栏不再重复一条 */
++html body:has(#backPractice) .site-rail .rail-back{display:none!important}
++/* 错题空态「手工记一道错题」：去掉老式下划线，做成次级文字按钮 */
++html body [data-manual-wrong]{text-decoration:none!important;background:none!important;border:0!important;
++  color:#5b6b85!important;font-size:13.5px!important;font-weight:600!important;padding:8px 10px!important;
++  border-radius:8px!important;cursor:pointer!important}
++html body [data-manual-wrong]:hover{color:#1d4ed8!important;background:#f3f7fc!important}
++@media(max-width:640px){
++  /* 手机上一列小节卡原样保留 168 高，一屏只看得到三张，列表节奏全丢 */
++  html body .tile-section{min-height:92px!important;padding:16px!important}
++  html body .tile-section.tile-lg{min-height:116px!important}
++  html body .tile-lg .tile-name{font-size:17px!important}
++  /* 题号胶囊别把整行吃满，左右按钮统一 46 宽 */
++  html body .drill-position-button{max-width:56vw!important}
++  html body .drill-page-button{width:46px!important;min-width:46px!important}
++}
+diff --git a/rail-toggle.js b/rail-toggle.js
+index b5b3ebd..1dca411 100644
+--- a/rail-toggle.js
++++ b/rail-toggle.js
+@@ -57,7 +57,7 @@
+ 
+   var css = document.createElement('style');
+   css.textContent = [
+-    '.rail-toggle{position:fixed;left:216px;top:50%;transform:translateY(-50%);z-index:46;width:22px;height:54px;padding:0;border:1px solid var(--line,#e6eaf0);border-left:0;border-radius:0 10px 10px 0;background:rgba(255,255,255,.88);color:#64748b;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.4;box-shadow:2px 0 10px rgba(15,23,42,.04);transition:opacity .16s ease,left .2s ease,background .16s ease}',
++    '.rail-toggle{position:fixed;left:216px;top:50%;transform:translateY(-50%);z-index:46;width:26px;height:54px;padding:0;border:1px solid var(--line,#e6eaf0);border-left:0;border-radius:0 10px 10px 0;background:rgba(255,255,255,.88);color:#64748b;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.4;box-shadow:2px 0 10px rgba(15,23,42,.04);transition:opacity .16s ease,left .2s ease,background .16s ease}',
+     '.rail-toggle:hover,.rail-toggle:focus-visible{opacity:1;background:#fff;color:#334155;outline:none}',
+     '.rail-toggle svg{width:16px;height:16px;display:block;transition:transform .2s ease}',
+     '.rail-toggle .rail-chev{transition:transform .2s ease}',
