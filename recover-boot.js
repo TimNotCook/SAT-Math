@@ -131,7 +131,7 @@
       d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#14532d;color:#fff;' +
         'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'box-shadow:0 6px 24px rgba(0,0,0,.22)';
-      d.textContent = '已为你找回 ' + n + ' 条作答（来自本机备份），刷新前请勿清空浏览器数据。';
+      d.textContent = '已找回 ' + n + ' 条作答，正在同步云端。';
       var btn = document.createElement('button');
       btn.type = 'button'; btn.textContent = '×';
       btn.style.cssText = 'float:right;background:none;border:0;color:#fff;font:inherit;cursor:pointer';

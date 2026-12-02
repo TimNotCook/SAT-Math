@@ -2985,3 +2985,32 @@ body.jy-page #jyBoardCards .jy-card-dots i{width:7px;height:7px;border-radius:2p
 @media(max-width:640px){
   html body .tile-grid>.tile-section.drill-section-row .tile-name{font-size:12.5px!important;line-height:1.4!important;padding-right:0!important;text-wrap:pretty}
 }
+
+
+/* ===== 审美收尾 11：错题导入条不再是一张空白卡；找回提示不再压住导航 ===== */
+body.shell-wrong .wrong-toolbar-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:2px}
+body.shell-wrong .wrong-toolbar-copy strong{font-size:14px;color:#1a2d5a;font-weight:700;letter-spacing:.01em}
+body.shell-wrong .wrong-toolbar-copy span{font-size:12.5px;color:#7b879c;line-height:1.5}
+body.shell-wrong .wrong-toolbar .btn{
+  background:#fff!important;color:#1d4ed8!important;border:1px solid #c9d9f2!important;
+  box-shadow:none!important;height:38px!important;min-height:38px!important;padding:0 16px!important;
+  border-radius:10px!important;font-weight:600!important;white-space:nowrap!important;
+}
+@media(max-width:640px){
+  body.shell-wrong .wrong-toolbar{gap:10px!important;padding:12px 14px!important}
+  body.shell-wrong .wrong-toolbar-copy strong{font-size:13.5px}
+  body.shell-wrong .wrong-toolbar-copy span{font-size:12px}
+}
+
+#tdRecovered{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  border:0!important;background:#14532d!important;color:#fff!important;
+  padding:9px 12px 9px 14px!important;border-radius:12px!important;
+  box-shadow:0 6px 20px rgba(15,23,42,.18)!important;
+}
+#tdRecovered span{flex:1 1 auto;min-width:0}
+#tdRecovered button{
+  flex:0 0 auto;width:30px;height:30px;border:0;background:transparent;color:#fff;
+  font:16px/1 -apple-system,system-ui,sans-serif;cursor:pointer;opacity:.85;
+}
+@media(max-width:640px){#tdRecovered{top:84px!important;left:10px!important;right:10px!important}}
