@@ -102,7 +102,12 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
       } else if(d.type==='offline-ocr'){
         setState('正在缓存图片识别引擎…');
       } else if(d.type==='offline-ready'){
-        setState('离线包已就绪','ok'); hint.textContent='可以断网打开了。';
+        if(d.failed){
+          setState('还有 '+d.failed+' 个文件没缓存上','warn');
+          hint.textContent='保持联网，再点一次“补全离线包”；这次先别断网。';
+        } else {
+          setState('离线包已就绪','ok'); hint.textContent='可以断网打开了。';
+        }
         setTimeout(refresh,300);
       }
     });
