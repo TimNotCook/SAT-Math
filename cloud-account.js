@@ -2406,6 +2406,10 @@
       var acts = el('div', 'td-acct-actions');
       var out = el('button', 'td-acct-btn2', '退出登录');
       out.type = 'button'; out.setAttribute('data-neutral', '1'); out.setAttribute('data-busy', '1');
+      /* renderBody 是在登录请求进行中重画的：新节点没经过 setBusy，
+         会短暂变成可点的“退出登录”，点下去等于在登录合并中途退出。
+         建出来就按当前 busy 状态定死，别让它闪一下。 */
+      out.disabled = busy;
       out.onclick = doSignOut;
       acts.appendChild(out); b.appendChild(acts);
       b.appendChild(el('p', 'td-acct-note', '进度自动保存，换设备登录后接着练。'));
