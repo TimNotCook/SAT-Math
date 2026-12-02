@@ -2293,10 +2293,10 @@ html body .drill-resume::after{content:"›";margin-left:8px;font-size:15px;opac
   html body .site-rail .rail-back{display:none!important}
   html body .site-rail .td-acct-btn.rail-settings{flex:0 0 auto!important;min-height:40px!important;
     padding:0 12px!important;justify-content:flex-start!important}
-  /* 底栏按钮统一 44×44 圆角，和题号胶囊同一行高 */
+  /* 底栏按钮和题号胶囊同高；宽度跟随文字（44px 是下限），否则「上一题」会被压成两行。 */
   html body .drill-footer{height:64px!important}
   html body .drill-footer-inner{height:64px!important;padding:0 12px!important;gap:8px!important}
-  html body .drill-page-button{width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;border-radius:10px!important}
+  html body .drill-page-button{width:auto!important;min-width:44px!important;height:44px!important;padding:0 10px!important;border-radius:10px!important}
   html body .drill-position-button{height:40px!important}
 }
 /* 收起把手：拉到 26px、常态可见；收起来后也别淡到看不见 */
