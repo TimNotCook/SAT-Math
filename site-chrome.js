@@ -28,7 +28,7 @@
     f.className = 'td-site-foot';
     f.innerHTML =
       '<div class="tdf-inner">' +
-        '<div class="tdf-brand">SAT Math<span>·</span>' + T('SAT 数学练习平台', 'Digital SAT Math practice') + '</div>' +
+        '<div class="tdf-brand">SAT Math</div>' +
         '<nav class="tdf-links" aria-label="' + T('站点信息', 'Site information') + '">' +
           '<a href="about.html">' + T('关于本站', 'About') + '</a>' +
           '<a href="privacy.html">' + T('隐私说明', 'Privacy') + '</a>' +

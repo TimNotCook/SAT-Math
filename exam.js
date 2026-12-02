@@ -39,7 +39,7 @@
   const MODE = MODE_REQUESTED;
   let QUIZ_UNIT = clamp(parseInt(QP.get('unit'), 10) || 1, 1, 4);
 
-  const MODE_NAME = { mock: 'SAT 数学全真模考', quiz: '单元抽查' };
+  const MODE_NAME = { mock: 'SAT Math 模考', quiz: '单元抽查' };
   const OFFICIAL = MODE === 'mock';               // only the official mock may use Desmos
   /* 抽查层当年是「一律中文」设计，英文界面于是留下了「单元抽查 · 第 1 单元」「第 3 / 20 题」
      这类中文标签。现在统一判定：官方模考本来就全英文，英文界面也算英文。 */
