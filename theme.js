@@ -32,7 +32,7 @@
      有了这个提示，用户不会在 4MB 还没缓存完时就断网，避免“离线打不开”。 */
   (function(){
     if(/offline\.html$/.test(location.pathname)) return;
-    var el=null, timer=null, total=0, stopped=false, collapseTimer=null, lastText='', lastTone='';
+    var el=null, timer=null, total=0, stopped=false, collapseTimer=null, lastText='', lastTone='', swReady=false;
     function drop(){ if(el&&el.parentNode) el.parentNode.removeChild(el); el=null; clearTimeout(collapseTimer); }
     function scheduleCollapse(ms){
       clearTimeout(collapseTimer);
@@ -118,7 +118,7 @@
       if(navigator.onLine===false){ paint('离线模式 · 作答已存本机','#34d399',null); return; }
       if(!window.caches || !navigator.serviceWorker) return;
       navigator.serviceWorker.getRegistration().then(function(reg){
-        if(!reg || !reg.active){ paint('离线包准备中…','#fbbf24','offline.html'); clearTimeout(timer); timer=setTimeout(check,2000); return; }
+        if(!reg || (!reg.active && !swReady)){ paint('离线包准备中…','#fbbf24','offline.html'); clearTimeout(timer); timer=setTimeout(check,2000); return; }
         return fetch('offline-manifest.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];})
           .then(function(list){return coverage(Array.isArray(list)?list:[]);})
           .catch(function(){return {n:0,total:0};});
@@ -133,6 +133,10 @@
         paint('离线包 '+n+'/'+total+'，点此补全','#fbbf24','offline.html');
         clearTimeout(timer); timer=setTimeout(check,2500);
       }).catch(function(){});
+    }
+    /* Safari 的 getRegistration().active 可能晚一拍；ready resolve 后就算已激活。 */
+    if(navigator.serviceWorker && navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(function(){ swReady=true; stopped=false; check(); }).catch(function(){});
     }
     window.addEventListener('offline',function(){ stopped=false; check(); });
     window.addEventListener('online',function(){ stopped=false; check(); });
