@@ -899,7 +899,8 @@
   }
   function render() {
     var q = currentQuestion(), text = textFor(q);
-    els.stem.innerHTML = window.TD_FIG && window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(text.stem || q.stem) : esc((text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。');
+    var stemRaw = (text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
+    els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
     scratchPad.clear();
     updateFooter(); renderAnswers(); updateMark(); refreshSaveStatus();
     insertFigure(q); // geometry figure block (inserted before #answerArea)

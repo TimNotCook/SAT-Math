@@ -896,7 +896,7 @@
     const TXT = (window.TD_TEXT || {})[q.id] || {};
     const CH = TXT.choices || {};
     const rawStem = (TXT.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
-    $('qStem').innerHTML = window.TD_FIG && window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(rawStem) : esc(rawStem);
+    $('qStem').innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(rawStem) : window.TD_FIG.fmtMath(rawStem)) : esc(rawStem);
     // geometry figure block — inserted as a sibling before #answerArea.
     // renderQuestion runs on every choice click, so clear any prior figure first.
     (function () {
