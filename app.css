@@ -2659,3 +2659,10 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
   html body .site-rail .td-acct-btn.rail-settings{
     padding-left:5px!important;padding-right:5px!important;
   }
+
+/* 模考开场把「为什么一进来是英文」说在 Start 旁边，别等用户点完才在页面底下看到。 */
+.exam-lang-note{order:99;flex:0 0 100%;margin:0;font-size:11.5px;line-height:1.55;color:#8a96a8}
+@media(max-width:560px){
+  /* 窄屏主卡改成了 column：flex-basis:100% 会变成 100% 高度，必须改回自然高度 */
+  .exam-lang-note{flex:0 0 auto!important;width:100%!important;align-self:stretch!important}
+}
