@@ -1,0 +1,37 @@
+diff --git a/app.css b/app.css
+index 10a3fcc..a07c081 100644
+--- a/app.css
++++ b/app.css
+@@ -2699,6 +2699,18 @@ html body .wrong-empty-actions .link-btn:hover{border-color:#b9cdf0!important;ba
+ }
+ /* 桌面：模块进度从「22 / 35」中间挪到统计下方单独一行，不再像第三个数 */
+ html body.exam-page .quiz-card-facts{flex-wrap:wrap!important}
++html body.exam-page .quiz-card-facts .quiz-facts-break{flex:0 0 100%!important;width:100%!important;height:0!important}
+ html body.exam-page .quiz-card-facts .quiz-module-state{
+-  flex:0 0 100%!important;align-self:flex-start!important;margin:12px 0 0!important;
++  flex:0 0 auto!important;align-self:flex-start!important;width:max-content!important;margin:12px 0 0!important;
+ }
++
++
++/* ===== 审美收尾 8：答题时不露站点页脚、题干只在空格处折行 ===== */
++/* 页脚是全站身份层，答题/模考进行中不该出现在题目下方，还会顶到手机底栏 */
++html body.drill-page:has(#questionView:not([hidden])) .td-site-foot,
++html body.drill-page:has(#stage-answer:not([hidden])) .td-site-foot,
++html body.exam-page:has(#stage-answer:not([hidden])) .td-site-foot{display:none!important}
++/* word-break:break-word 让浏览器可以在一行里随便找断点，连字后的不换行连字符也照断；
++   改回 normal，只在空格/正常断词处分行，长单词仍用 overflow-wrap 兜底 */
++html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
++  word-break:normal!important;overflow-wrap:break-word!important}
+diff --git a/exam.js b/exam.js
+index 06c7065..358c0a5 100644
+--- a/exam.js
++++ b/exam.js
+@@ -737,7 +737,7 @@
+         mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b><span>题 / 模块</span></span>' +
+           '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>分钟 / 模块</span></span>' +
+           /* 模块进度做成状态签，不再伪装成第三个「大数字」题量。 */
+-          '<span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
++          '<span class="quiz-facts-break" aria-hidden="true"></span><span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
+       }
+       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
+     } else {
