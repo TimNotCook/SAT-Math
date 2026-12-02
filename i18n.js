@@ -189,6 +189,7 @@
     '昵称已保存': 'Nickname saved',
     '已退出登录 · 进度仍保留在这台设备': 'Signed out · progress stays on this device',
     '未登录 · 进度保存在这台设备': 'Not signed in · progress saved on this device',
+    '未登录 · 作答自动备份到云端设备档案': 'Not signed in · answers are backed up to your cloud profile',
     '登录暂时不可用': 'Sign-in is temporarily unavailable',
     '离线模式 · 登录需联网': 'Offline · sign-in needs internet',
     '账号模块还在加载…': 'Account module is still loading…',

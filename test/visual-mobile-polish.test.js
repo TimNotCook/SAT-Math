@@ -32,10 +32,10 @@ test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按�
   assert.match(app, /body\.exam-page #offlineChip\{display:none!important\}/);
 });
 
-test('手机顶栏压成一条 50px 横滑导航，当前页排最左', () => {
+test('手机顶栏两行铺开，菜单顺序固定、当前页不再跳到最左', () => {
   assert.match(app, /html body \.site-rail\{\s*height:50px!important;min-height:50px!important;padding:0 6px!important;\s*flex-wrap:nowrap!important;overflow-x:auto!important/);
   assert.match(app, /html body \.site-rail \.rail-brand\{display:none!important\}/);
-  assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:-1!important\}/);
+  assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:0!important\}/);
 });
 
 test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () => {
