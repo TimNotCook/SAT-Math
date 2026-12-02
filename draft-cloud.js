@@ -253,7 +253,8 @@
       uid = u.id || u.uid || u.userId || u.sub;
       var meta = item.meta || { id: qid, ts: Date.now(), n: 0, pts: 0, bbox: [0, 0, 0, 0] };
       var name = safeFile(qid, meta), path = storagePath(uid, name);
-      return Promise.resolve(bucket().upload(path, dataBlob(item.data), { upsert: true, contentType: 'image/jpeg' })).then(function (r) {
+      var mime = /^data:image\/png/i.test(String(item.data)) ? 'image/png' : 'image/jpeg';
+      return Promise.resolve(bucket().upload(path, dataBlob(item.data), { upsert: true, contentType: mime })).then(function (r) {
         if (r && r.error) throw r.error;
         /* 上传期间可能又落了一笔更新的草稿：只删本次这一版，别把新图从队列里抹掉 */
         var cur = readOutbox()[qid];
