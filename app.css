@@ -2294,7 +2294,7 @@ html body:not(.exam-page) .crossout-toggle.is-on{opacity:1}
 }
 /* 顶部「作答自动保存」：加竖分隔与呼吸间距，别和退出挤成一坨 */
 html body .drill-context-right{gap:12px!important;align-items:center!important}
-html body .drill-context-right .drill-save-status{font-size:12px!important;color:#94a3b8!important;
+html body .drill-context-right .drill-save-status{font-size:12px!important;color:#5b6b82!important;
   padding-left:13px!important;border-left:1px solid #edf1f6!important;line-height:1.2!important;white-space:nowrap!important}
 /* 继续上次练习：这是主页主入口，给它实底、描边和箭头，不再像一条灰链接 */
 html body .drill-resume{background:#fff!important;border:1px solid #dbe7fb!important;color:#1d4ed8!important;
@@ -2372,7 +2372,7 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-right{display:flex!i
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#5b6b82!important}
 /* 链接沿用了暗色顶栏的白色字，白底上等于隐形 */
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#1d4ed8!important;font-weight:600!important;text-decoration:none!important}
-html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#5b6b82!important}
 
 /* ===== 体验修复：讲义正文的返回入口 ===== */
 /* bluebook 把 .drill-page .drill-context 整个 display:none，讲义页 body 也是 drill-page，
@@ -2387,7 +2387,7 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-right{display:flex!i
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#5b6b82!important}
 /* 链接沿用了暗色顶栏的白色字，白底上等于隐形 */
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#1d4ed8!important;font-weight:600!important;text-decoration:none!important}
-html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#5b6b82!important}
 
 /* 手机窄屏「继续上次练习」允许两行，别被 nowrap 截成「…」 */
 @media(max-width:640px){
@@ -2574,6 +2574,12 @@ html body .empty-panel .wrong-import-link{
   cursor:pointer!important;
 }
 html body .empty-panel .wrong-import-link:hover{color:#1d4ed8!important;background:#f3f7fc!important;border-radius:8px!important}
+/* 2026-12-02：上面两条把颜色钉成亮色主题的 #5b6b85，暗色下落在 #1c1c1e 上
+   对比度只有 3.15（AA 要 4.5），空态两个入口在暗色里几乎看不清。 */
+html[data-theme="dark"] body [data-manual-wrong]{color:#aeb9c8!important}
+html[data-theme="dark"] body [data-manual-wrong]:hover{color:#8fb2ff!important;background:rgba(255,255,255,.08)!important}
+html[data-theme="dark"] body .empty-panel .wrong-import-link{color:#aeb9c8!important}
+html[data-theme="dark"] body .empty-panel .wrong-import-link:hover{color:#8fb2ff!important;background:rgba(255,255,255,.08)!important}
 
 /* 主按钮从「胶囊」收回 10px 圆角，和卡片/导航的圆角语言对齐。 */
 html body.exam-page #btnStart,
