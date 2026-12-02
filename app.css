@@ -622,6 +622,9 @@ body.exam-page.is-mock:has(#stage-answer:not([hidden])) .site-rail,
 body.exam-page.is-mock:has(#stage-submit:not([hidden])) .site-rail,
 body.exam-page.is-mock:has(#stage-review:not([hidden])) .site-rail,
 body.exam-page.is-mock:has(#stage-result:not([hidden])) .site-rail{display:none!important}
+/* 模考成绩页右上角的「设置」是注入按钮，默认拿站点主色实心块：英文 Bluebook 成绩页里
+   它比 Exit / Review 还抢眼，像主操作。这里压成和旁边按钮一致的白底描边。 */
+body.exam-page.is-mock .td-acct-btn.floating-settings.mock-corner{background:#fff!important;color:#3f4f66!important;border:1px solid #e4e9f1!important;box-shadow:0 1px 2px rgba(18,35,63,.05)!important}
 
 /* 成绩页不需要再拉一遍顶部导航：侧栏已经在，再叠一条就是同一批链接出现两次。 */
 body.site-shell #appnav{display:none!important}
