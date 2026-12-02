@@ -12,18 +12,27 @@
   var MIN_SHOW = 350;     // 太快出现会闪一下，反而像故障
   var GIVE_UP = 16000;    // 超过这个时间还没内容，说明不是慢，是坏了
 
+  /* 骨架要跟页面说同一种话：记录页别再写「正在载入题目」。 */
+  var path = (location.pathname || '').toLowerCase();
+  var label = path.indexOf('history') >= 0 ? '正在载入模考记录…'
+    : path.indexOf('wrong') >= 0 ? '正在载入错题本…'
+    : path.indexOf('jiangyi') >= 0 ? '正在载入讲义…'
+    : path.indexOf('exam') >= 0 ? '正在载入试卷…'
+    : path.indexOf('drill') >= 0 ? '正在载入题库…'
+    : '正在载入…';
   var el = document.createElement('div');
   el.id = 'tdBootSkeleton';
   el.setAttribute('aria-live', 'polite');
   el.innerHTML =
     '<div class="tdbs-card">' +
       '<div class="tdbs-brand">SAT Math</div>' +
+      '<div class="tdbs-title"></div>' +
       '<div class="tdbs-line w1"></div>' +
       '<div class="tdbs-line w2"></div>' +
-      '<div class="tdbs-line w3"></div>' +
-      '<div class="tdbs-hint">正在载入题目…</div>' +
+      '<div class="tdbs-panel"></div>' +
+      '<div class="tdbs-hint">' + label + '</div>' +
       '<div class="tdbs-slow" hidden>' +
-        '<p>网络比平时慢，题目还没到。</p>' +
+        '<p>网络比平时慢，内容还没到。</p>' +
         '<div class="tdbs-acts">' +
           '<button type="button" class="tdbs-btn primary" id="tdbsReload">重新加载</button>' +
           '<button type="button" class="tdbs-btn" id="tdbsWait">继续等待</button>' +

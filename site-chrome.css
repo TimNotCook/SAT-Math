@@ -88,3 +88,11 @@ html[data-theme="dark"] .tdf-links a { color: #b7c4da; }
 @media (prefers-reduced-motion: reduce) {
   .tdbs-line { animation: none; }
 }
+
+.tdbs-title{width:142px;height:26px;border-radius:7px;background:#e8edf5;margin:0 0 18px}
+.tdbs-panel{height:118px;margin:16px 0 4px;border:1px solid #e8edf5;border-radius:12px;background:#fff}
+@media(max-width:640px){
+  .tdbs-title{width:110px;height:22px;margin-bottom:12px}
+  .tdbs-line{height:10px;margin:8px 0}
+  .tdbs-panel{height:92px;margin-top:12px}
+}
