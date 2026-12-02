@@ -63,19 +63,26 @@ html[data-theme="dark"] .tdf-links a { color: #b7c4da; }
 #tdBootSkeleton {
   position: fixed; inset: 0; z-index: 2147483000;
   display: grid; place-items: center;
-  background: #f7f9fc;
+  background: #f5f7fb;
   font: 14px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
 }
-.tdbs-card { width: min(520px, 86vw); padding: 28px 26px; }
-.tdbs-brand { font-weight: 800; color: #1a2d5a; letter-spacing: .02em; margin-bottom: 22px; }
+/* 2026-12-02：卡片此前只有 width 没有底色，在灰画布上是三根裸条，像页面坏了；
+   补白卡/描边/浅阴影，和站内其它卡同一套语言。 */
+.tdbs-card {
+  width: min(430px, 88vw); padding: 34px 30px;
+  background: #fff; border: 1px solid #e7ecf4; border-radius: 18px;
+  box-shadow: 0 14px 44px rgba(15, 42, 82, .07);
+}
+.tdbs-brand { font-weight: 800; color: #1a2d5a; letter-spacing: .01em; font-size: 19px; margin-bottom: 3px; }
+.tdbs-sub { color: #94a3b8; font-size: 12px; letter-spacing: .03em; margin-bottom: 24px; }
 .tdbs-line {
   height: 12px; border-radius: 8px; margin: 10px 0;
   background: linear-gradient(90deg, #e8edf5 25%, #f3f6fa 37%, #e8edf5 63%);
   background-size: 400% 100%;
   animation: tdShimmer 1.4s ease infinite;
 }
-.tdbs-line.w1 { width: 62%; } .tdbs-line.w2 { width: 88%; } .tdbs-line.w3 { width: 74%; }
-.tdbs-hint { margin-top: 18px; color: #7b879c; font-size: 13px; }
+.tdbs-line.w1 { width: 62%; } .tdbs-line.w2 { width: 88%; } .tdbs-line.w3 { width: 74%; } .tdbs-line.w4 { width: 54%; }
+.tdbs-hint { margin-top: 20px; color: #7b879c; font-size: 13px; }
 .tdbs-slow { margin-top: 20px; color: #475569; }
 .tdbs-slow p { margin: 0 0 12px; }
 .tdbs-acts { display: flex; gap: 10px; }
