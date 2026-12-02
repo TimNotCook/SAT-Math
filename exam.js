@@ -1537,7 +1537,7 @@
         </div>
         <div class="rev-line2">${EN ? 'Time ' : '用时 '}${fmt(dSeconds * 1000)}${crossed.length ? (EN ? ' · Crossed out ' : ' · 已划掉 ') + crossed.join(', ') : ''}</div>
         <div class="rev-ans">
-          <span class="rev-chip no"><span class="rev-chip-label">${EN ? 'Your answer' : '你的答案'}</span><i>${esc(tidyNum(dGiven) || '—')}</i></span>
+          <span class="rev-chip ${okFlag ? 'ok' : 'no'}"><span class="rev-chip-label">${EN ? 'Your answer' : '你的答案'}</span><i>${esc(tidyNum(dGiven) || '—')}</i></span>
           <span class="rev-chip ok"><span class="rev-chip-label">${EN ? 'Correct answer' : '正确答案'}</span><i>${esc(tidyNum(dAnswer) || '—')}</i></span>
         </div>
         ${causeHtml}</div></div>`;
