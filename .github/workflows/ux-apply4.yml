@@ -1,0 +1,28 @@
+name: ux-apply4
+on:
+  push:
+    paths:
+      - .github/workflows/ux-apply4.yml
+permissions:
+  contents: write
+jobs:
+  commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply UX fixes
+        run: |
+          echo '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' | base64 -d | gunzip > /tmp/ux_apply.py
+          python3 /tmp/ux_apply.py
+          python3 bump_assets.py
+          node --check drill.js
+      - name: Test
+        run: npm test
+      - name: Commit and push
+        run: |
+          git config user.name "ux-bot"
+          git config user.email "bot@satmath.local"
+          git rm -f ux-semantic.patch .github/workflows/ux-apply.yml .github/workflows/ux-apply2.yml .github/workflows/ux-apply3.yml .github/workflows/ux-apply4.yml 2>/dev/null || true
+          git add -A
+          git commit -m "ux: 保存状态、题卡边界、题目导航与划掉提示"
+          git push
