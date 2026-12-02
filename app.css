@@ -2635,7 +2635,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
   color:#64748b!important;font-size:0!important;line-height:1!important;box-shadow:none!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings::before{
-  content:"⋯";font-size:18px!important;line-height:1!important;letter-spacing:1px;color:inherit;
+  content:"设置";font-size:11px!important;line-height:1!important;letter-spacing:0;color:inherit;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings:hover{
   border-color:#e4e9f1!important;background:#f6f9ff!important;color:#1d4ed8!important;
