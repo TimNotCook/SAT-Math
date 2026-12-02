@@ -232,6 +232,23 @@
     return out.replace(/\uE000(\d+)\uE000/g, function (_, i) { return numStash[+i] || ''; });
   }
 
+  /* 题干首行若是裸公式（"ax + by = b"），单独包成块级 .stem-eq，给公式一个
+     居中排版位；首行是普通句子则不动。drill 与 exam 共用，避免只有练习页
+     改了、模考页仍是老版紧凑排版。 */
+  function stemHTML(raw) {
+    var s = String(raw || '题干文字暂缺。').trim() || '题干文字暂缺。';
+    var html = fmtMath(s);
+    var lines = s.split('\n');
+    if (lines.length > 1) {
+      var first = lines[0].trim();
+      if (first.length <= 40 && /[=<>]/.test(first) && !/[,.;:]/.test(first)) {
+        var nl = html.indexOf('\n');
+        if (nl > 0) html = '<span class="stem-eq">' + html.slice(0, nl).trim() + '</span>' + html.slice(nl + 1);
+      }
+    }
+    return html;
+  }
+
   /* EXACT whitelist. The user's rule: only geometry-figure / table / chart
      questions may show the source image; every other question shows NO image
      at all. Broad keywords like "graph", "xy-plane", "coordinate" are NOT
@@ -1154,5 +1171,5 @@
     return html + '</tbody></table>';
   }
 
-  window.TD_FIG = { showFigure: showFigure, lineAnswer: lineAnswer, hasLine: hasLine, fmtMath: fmtMath, fmtChoice: fmtChoice, choiceGraph: choiceGraph, chart: chart, get TD_CHOICE_TABLE_STACK() { return window.TD_CHOICE_TABLE_STACK; } };
+  window.TD_FIG = { showFigure: showFigure, lineAnswer: lineAnswer, hasLine: hasLine, fmtMath: fmtMath, stemHTML: stemHTML, fmtChoice: fmtChoice, choiceGraph: choiceGraph, chart: chart, get TD_CHOICE_TABLE_STACK() { return window.TD_CHOICE_TABLE_STACK; } };
 })();
