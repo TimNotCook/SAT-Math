@@ -173,6 +173,7 @@
     '练习偏好自动保存在这台设备': 'Practice preferences are saved on this device',
     '外观偏好自动保存在这台设备': 'Display preferences are saved on this device',
     '语言偏好自动保存在这台设备': 'Language is saved on this device',
+    '关于本站、账号与联系方式': 'About this site, accounts and contact',
     '切换后立即生效，做题内容本身不受影响。': 'Applies immediately; your questions and progress are unaffected.',
 
     /* 账户 */
@@ -740,7 +741,7 @@
       'Imported $1: $2 new, $3 read-only (existing answers), $4 unmatched'],
     /* 记录页成绩卡：标题/原始分/自适应路径/正确答案都是脚本拼出来的整串，
        字典按整串永远命中不了，按模式翻。 */
-    [/^官方模考 · 全卷 (\d+) 题$/, 'Official Mock · Full test, $1 questions'],
+    [/^全真模考 · 全卷 (\d+) 题$/, 'Full-length practice test · Full test, $1 questions'],
     [/^全真模考 · 未交卷$/, 'Full-length practice test · Not submitted'],
     [/^原始分 (.+) \/ (\d+)$/, 'Raw score $1 / $2'],
     [/^自适应路径 (.+)$/, 'Adaptive path $1'],
