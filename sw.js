@@ -89,9 +89,12 @@ function mapLimit(list, limit, fn) {
 
 function cacheOne(c, path) {
   var url = BASE + String(path || '').replace(/^\.?\//, '');
+  /* 带 ?v= 抓，绕开 GitHub Pages CDN 上同 URL 的旧副本；缓存键仍用无 query 的 url，
+    导航回退时才能命中。 */
+  var fetchUrl = url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION;
   var ctrl = new AbortController();
   var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 15000);
-  return fetch(url, { cache: 'reload', signal: ctrl.signal }).then(function (res) {
+  return fetch(fetchUrl, { cache: 'reload', signal: ctrl.signal }).then(function (res) {
     clearTimeout(timer);
     if (res && res.ok) return c.put(url, res.clone());
     return false;
