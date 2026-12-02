@@ -74,6 +74,7 @@
     'tdsat_prefs_v1': 1, 'tdsat_auth_v1': 1,
     'tdsat_lang': 1, 'tdsat_theme': 1,
     'tdsat_recovery_v1': 1, 'tdsat_boot_retry_v1': 1, 'tdsat_write_probe__': 1,
+    'tdsat_guest_owner_v1': 1,
     '__tdsat_write_probe__': 1,
     /* 本机答案日志：只属于这台设备，用来在主状态被云端旧档整份替换后把答案补回来。
        以前它在同步集合里，applyPayload 的「先清后写」会连它一起删掉——用户刚填的
@@ -103,6 +104,9 @@
   /* 登出前最后一次"已确认写进云端"的本机状态。登录别的账号时拿它做基线，
      只有基线之后以游客身份改动过的部分才是"无主增量"，不会被整份替换掉。 */
   var BASE_KEY = 'tdprofile_base_v1';
+  /* 登出后写下的「本机现在算谁的基线」。只有登出过、确实以游客身份改过，
+     这段差才算无主增量；登录着 A 直接切 B 时不能把 A 没同步的答案并进 B。 */
+  var GUEST_KEY = 'tdsat_guest_owner_v1';
   var DEFAULT_NICK = '同学';
   /* 没设昵称时显示什么：跟着界面语言走。英文界面里冒出一个「同学」，
      读起来像漏翻的半截中文；已经存过昵称的用户不受影响（那是人家自己的名字）。 */
@@ -708,7 +712,8 @@
   }
 
   /* ---------- 登出后的"游客增量"：与最后一次已同步基线做差分 ---------- */
-  function loadBase() {
+  function clearGuestMark() { try { localStorage.removeItem(GUEST_KEY); } catch (e) { /* 写不进去就留着，下次再来 */ } }
+    function loadBase() {
     try {
       var raw = localStorage.getItem(BASE_KEY);
       if (!raw) return null;
@@ -1186,7 +1191,13 @@
        得到这段无主的增量。登录任何账号都先把它并进去——以前切号分支直接整份
        换成该账号的档案，游客记录就这么被"刷新"掉了。 */
     var baseRec = loadBase();
-    var guestAdd = baseRec ? guestDelta(baseRec.payload, snapshot() || {}) : null;
+    /* 只有「登出过、之后一直以游客身份」才存在无主增量。旧实现无条件拿
+       基线做差：B 还登录着就去点 A 的邮件链接时，B 刚做没同步的题会被当成
+       游客增量并进 A 的云端档案——等于把 B 的答案串给 A。 */
+    var guestMode = false;
+    try { guestMode = localStorage.getItem(GUEST_KEY) === (prof.owner || '') && !!prof.owner; } catch (eG) { }
+    if (!prof.owner) guestMode = true;
+    var guestAdd = (guestMode && baseRec) ? guestDelta(baseRec.payload, snapshot() || {}) : null;
 
     /* 回到旧账号时，先恢复"登出后以游客身份做题"留下的增量，保证零丢失。 */
     var draft = loadDraft(uid);
@@ -1212,6 +1223,7 @@
         return;
       }
       saveProf();
+      clearGuestMark();
       renderBody();
       reloadSoon('正在打开你的学习档案…');
       return;
@@ -1235,6 +1247,7 @@
           }
         }
         var ok = await silentPush();
+        clearGuestMark();
         setStatus(ok ? '进度已自动保存' : '暂时无法保存进度，联网后会自动重试', ok ? 'ok' : 'warn');
       } else if (cloudHash && cloudHash !== prof.lastSynced) {
         /* 云端档案被 applyPayload 拒绝时（值形状坏/本机存储不可写），旧实现
@@ -1263,7 +1276,11 @@
            已经由 guestAdd 送去新账号，如果整份本地快照都塞进草稿，等用户以后
            回到旧账号时这些游客答案会被再并一次，凭空多出一批没做过的作答。
            基线属于旧账号时就用基线（= 最后一次确认写进云端的那份）。 */
-        var draftSrc = (baseRec && baseRec.owner && baseRec.owner === prof.owner)
+        /* 游客改过：草稿只存旧账号自己的基线，游客那部分由 guestAdd 带走，
+           回到旧账号时才不会把游客答案重复并一次。
+           账号还登录着直接切号：草稿必须是当前快照，否则刚做没同步的题
+           既不在云端也没进草稿，切过去就丢了。 */
+        var draftSrc = (guestMode && baseRec && baseRec.owner && baseRec.owner === prof.owner)
           ? baseRec.payload : snapshot();
         if (!saveDraft(prof.owner, draftSrc)) {
           try { await A.signOut(); } catch (e) { /* 本地会话清不掉就只保留本机 */ }
@@ -1314,6 +1331,7 @@
              否则基线还停在旧账号，下次登出时会把新账号的整份内容当成游客增量。 */
           saveBase(snapshot(), uid);
         }
+        clearGuestMark();
         renderBody();
         reloadSoon('正在打开你的学习档案…');
         return;
@@ -1326,6 +1344,7 @@
         try { if (window.TD_OWNER && TD_OWNER.adopt) TD_OWNER.adopt(uid); } catch (e) { }
         /* 推送失败时也钉住基线：本机这份内容从此算这个账号的，不能再当游客增量。 */
         if (!ok2) saveBase(snapshot(), uid);
+        clearGuestMark();
         setStatus(ok2 ? '已为你建立专属学习档案' : '暂时无法保存进度，联网后会自动重试', ok2 ? 'ok' : 'warn');
       } else {
         // 新账号、本机副本属于别的账号 → 干净起点，不串档；
@@ -1347,6 +1366,7 @@
           return;
         }
         prof.owner = uid; prof.lastSynced = localHash(); saveProf();
+        clearGuestMark();
         /* 归属认领：本机「无主/游客」的作答改记为这个账号。换账号时对方带 uid
            的记录不动，错题本据此只收本人的（见 owner-tag.js）。 */
         try { if (window.TD_OWNER && TD_OWNER.adopt) TD_OWNER.adopt(uid); } catch (e) { }
@@ -1811,6 +1831,9 @@
        草稿里）。这里固定一次基线：之后游客再做的才叫无主增量，登录别的账号
        时只把这部分带过去，不会把 A 没同步完的答案串给 B。 */
     saveBase(snapshot(), prof.owner);
+    /* 从现在起，本机改动如果没有账号，才算"游客增量"。登录着直接切号时
+       这个标记不存在，切号分支就不会拿旧账号的未同步答案去污染新账号。 */
+    try { localStorage.setItem(GUEST_KEY, prof.owner || ''); } catch (eG) { /* 存不了就按没有游客增量处理 */ }
     try { cleared = await auth().signOut(); } catch (e) { cleared = false; }
     user = null; nickname = '';
     // owner 保持原 uid：本机副本仍属于该账号，登录别的账号时才会切档。
