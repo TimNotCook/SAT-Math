@@ -2059,7 +2059,8 @@
          顶到侧栏底，窄屏不再 margin-left:auto 单独飞到横条最右；视觉沿用导航项同款。 */
       '.rail-tail{display:flex;flex-direction:column;gap:4px;margin-top:6px}',
       '.site-rail .td-acct-btn.rail-settings{margin:0;width:100%;justify-content:flex-start;gap:8px;',
-      'padding:10px 12px!important;border-radius:9px!important;color:var(--navy,#0f2744)!important;',
+      'padding:10px 12px!important;border:0!important;box-shadow:none!important;background:transparent!important;',
+      'border-radius:9px!important;color:var(--navy,#0f2744)!important;',
       'font-size:14px!important;font-weight:600!important;text-align:left}',
       '.site-rail .td-acct-btn.rail-settings:hover{background:#f3f7fc!important;color:#1d4ed8!important}',
       '@media(max-width:999px){',

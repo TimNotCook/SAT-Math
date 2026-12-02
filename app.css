@@ -468,6 +468,19 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
   .site-rail .rail-brand{padding:8px 10px}
   .site-rail .rail-sep{display:none}
 }
+/* 手机竖屏：导航收成一行横向滚动，别占掉三行、把题目区压到屏幕下半截。 */
+@media (max-width: 640px){
+  .site-rail{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 8px;gap:2px;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .site-rail::-webkit-scrollbar{display:none}
+  .site-rail .rail-brand{flex:0 0 auto;padding:6px 8px;font-size:12px;white-space:nowrap}
+  .site-rail a{flex:0 0 auto;padding:7px 9px;font-size:12.5px;white-space:nowrap}
+  .site-rail .rail-break{display:none!important}
+  .site-rail .rail-sep{display:none}
+}
+
+/* 离线状态胶囊：固定右下角，避开底部分页器/「下一题」；手机上再抬高到底栏之上。 */
+#offlineChip{position:fixed;left:auto;right:12px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:9998}
+@media (max-width: 640px){#offlineChip{right:8px;bottom:calc(118px + env(safe-area-inset-bottom))}}
 
 /* 侧栏接管站点导航后，隐藏旧的顶部 appbar（链接不再重复两遍）。 */
 body.site-shell #appnav,
@@ -2017,10 +2030,10 @@ html body .entry-tile-grid .jy-board-card .jy-card-meta{
   .site-rail .rail-brand{font-size:13px;padding:6px 8px 10px}
   .site-rail a{padding:7px 9px;font-size:12.5px}
 }
-/* 370 出头的小屏 + 英文：英文标签比中文长，品牌占掉半行会剩一项孤零零折行。
-   让品牌独占一行，其余 6 项排成两行（3+3），看着是整齐的三行而不是 2+1。 */
-@media(max-width:400px){
-  html[lang="en"] .site-rail .rail-brand{flex:0 0 100%}
+/* 370 出头的小屏 + 英文：导航现在是一行横向滚动，品牌不能再独占整行，
+   否则会把后面 6 项全推出可视区（只剩一个 SAT Math Prep 挂在屏幕上）。 */
+@media (max-width: 640px){
+  html[lang="en"] .site-rail .rail-brand{flex:0 0 auto}
 }
 
 /* 图片导入面板：textarea/搜索框原本吃浏览器默认 cols 宽度，手机上窄成一条；改成整行。 */

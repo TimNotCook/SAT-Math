@@ -670,7 +670,9 @@ body.scratch-on #answerArea{position:relative;z-index:65}
      这里必须带 !important 才盖得住，同时允许按列宽收缩、多余只做省略号。 */
   .drill-position-button{min-width:0!important;max-width:100%;padding:0 14px!important;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .drill-page-button .drill-nav-label{display:none}
+  /* 手机上不要把「上一题 / 下一题」的字删掉：只剩一个箭头，看着像空按钮。 */
+  .drill-page-button{padding:0 9px!important;gap:4px}
+  .drill-page-button .drill-nav-label{display:inline;font-size:11.5px!important}
   .drill-question-grid{grid-template-columns:repeat(5,44px)}
   .drill-nav-panel{padding:20px 16px 22px}
 }

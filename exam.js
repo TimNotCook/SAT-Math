@@ -33,7 +33,9 @@
   const KEY_LAST_PAPER = 'tdsat_exam_last_paper_v1';
   const QP = new URLSearchParams(location.search);
   const MODE_REQUESTED = QP.get('mode');
-  if (MODE_REQUESTED !== 'mock' && MODE_REQUESTED !== 'quiz') { location.replace('drill.html'); return; }
+  /* 裸链接没有 mode（比如手输地址、旧书签）：补成模考模式再进来。
+     以前是静默退回真题练习，看着像"点了模考却回了首页"。 */
+  if (MODE_REQUESTED !== 'mock' && MODE_REQUESTED !== 'quiz') { location.replace('exam.html?mode=mock' + (QP.get('unit') ? '&unit=' + encodeURIComponent(QP.get('unit')) : '')); return; }
   const MODE = MODE_REQUESTED;
   let QUIZ_UNIT = clamp(parseInt(QP.get('unit'), 10) || 1, 1, 4);
 
