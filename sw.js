@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-8b78d6b04f86';
+var VERSION = 'satmath-058cab450d2a';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -196,14 +196,35 @@ function timeout(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
+/* 缓存里可能躺着一次坏部署的 HTML（带 <<<<<<< HEAD 冲突标记、重复脚本），
+   离线/慢网回退时绝不能再把它端给用户——那就成了“页面顶部一堆乱码 + 四个设置”。 */
+function pageIsBroken(res) {
+  if (!res) return Promise.resolve(true);
+  return res.clone().text().then(function (t) {
+    return t.indexOf('<<<<<<< HEAD') >= 0 || t.indexOf('>>>>>>> ') >= 0;
+  }).catch(function () { return false; });
+}
+function goodCached(key, fallback) {
+  return caches.open(VERSION).then(function (c) {
+    return c.match(key).then(function (m) {
+      if (!m) return c.match(BASE + fallback);
+      return pageIsBroken(m).then(function (bad) {
+        if (!bad) return m;
+        try { c.delete(key); } catch (e) {}
+        return c.match(BASE + fallback).then(function (f) {
+          return pageIsBroken(f).then(function (b2) { return b2 ? null : f; });
+        });
+      });
+    });
+  });
+}
+
 function networkFirst(req) {
   var key = cacheKey(req);
   var page = (new URL(req.url)).pathname.split('/').pop() || 'index.html';
   var fallback = page === 'index.html' ? 'drill.html' : page;
   if (page === 'drill.html' || page === 'exam.html' || page === 'wrong.html') fallback = page;
-  var cachedP = caches.open(VERSION).then(function (c) {
-    return c.match(key).then(function (m) { return m || c.match(BASE + fallback); });
-  });
+  var cachedP = goodCached(key, fallback);
   var netP = fetch(req).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
