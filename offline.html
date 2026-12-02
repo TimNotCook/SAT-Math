@@ -42,6 +42,7 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
 (function(){
   var state=document.getElementById('state'), detail=document.getElementById('detail'), hint=document.getElementById('hint');
   var warm=document.getElementById('warm'), full=document.getElementById('full'), check=document.getElementById('check');
+  var pollTimer=null;
   function setState(t,cls){state.textContent=t; state.className='state'+(cls?' '+cls:'');}
   function countCoverage(list){
     if(!window.caches||!caches.keys) return Promise.resolve({n:0,total:0,missing:[]});
@@ -68,6 +69,7 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
     });
   }
   function refresh(){
+    if(pollTimer){ clearTimeout(pollTimer); pollTimer=null; }
     setState('正在检查…');
     fetch('offline-manifest.json?t='+Date.now(),{cache:'no-store'})
       .then(function(r){return r.ok?r.json():[];})
@@ -84,16 +86,22 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
       if(!total){
         setState('读不到离线清单，先别断网','warn');
         detail.textContent='无法读取 offline-manifest.json；联网后点“重新检查”。';
+        if(navigator.onLine) pollTimer=setTimeout(refresh,3000);
         return;
       }
       var mb=est&&est.usage?('本机缓存已用约 '+(est.usage/1048576).toFixed(1)+' MB'):'';
       detail.textContent='已缓存 '+n+' / '+total+' 个文件'+(mb?' · '+mb:'')+' · '+(navigator.onLine?'在线':'离线');
       /* 按清单逐个核对，而不是只数缓存条目：多出来的旧条目不能掩盖少掉的关键脚本。 */
       var ready=n>=total;
-      setState(ready?'离线包已就绪':'离线包还没下完整', ready?'ok':'warn');
+      var installing=!!(reg&&(reg.installing||reg.waiting));
+      if(ready) setState('离线包已就绪','ok');
+      else if(installing) setState('离线包正在下载…','plain');
+      else setState('离线包还没下完整','warn');
       warm.disabled=!navigator.onLine||!reg;
       full.disabled=!navigator.onLine||!reg;
-      hint.textContent=ready?'现在可以断网打开练习页试试。':'联网时点“补全离线包”，等进度走完再断网。';
+      hint.textContent=ready?'现在可以断网打开练习页试试。':(installing?'首次安装会自动下完，等进度到 '+total+' 再断网。':'联网时点“补全离线包”，等进度走完再断网。');
+      /* 首装不会给页面发进度；这里自己轮询，别让用户盯着一个永远 0/72 的页面。 */
+      if(!ready && navigator.onLine && total) pollTimer=setTimeout(refresh,1500);
     }).catch(function(e){
       setState('检查失败','err'); detail.textContent=String(e&&e.message||e);
     });
