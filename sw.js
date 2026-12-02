@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-de8448dcbc5c';
+var VERSION = 'satmath-b68bf627b980';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -94,18 +94,29 @@ function mapLimit(list, limit, fn) {
   return Promise.all(runners);
 }
 
-function cacheOne(c, path) {
+async function cacheOne(c, path) {
   var url = BASE + String(path || '').replace(/^\.?\//, '');
   /* 带 ?v= 抓，绕开 GitHub Pages CDN 上同 URL 的旧副本；缓存键仍用无 query 的 url，
-    导航回退时才能命中。 */
+     导航回退时才能命中。 */
   var fetchUrl = url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION;
-  var ctrl = new AbortController();
-  var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 15000);
-  return fetch(fetchUrl, { cache: 'reload', signal: ctrl.signal }).then(function (res) {
-    clearTimeout(timer);
-    if (res && res.ok) return c.put(url, res.clone());
-    return false;
-  }).catch(function () { clearTimeout(timer); return false; });
+  /* 弱网 / 刚部署时单个资源可能 502 或超时一次；重试一次，别让一页缺失
+     把整包判成“已就绪但断网打不开”。 */
+  for (var attempt = 0; attempt < 2; attempt++) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 15000);
+    try {
+      var res = await fetch(fetchUrl, { cache: 'reload', signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res && res.ok) {
+        await c.put(url, res.clone());
+        return true;
+      }
+    } catch (e) {
+      clearTimeout(timer);
+    }
+    if (attempt === 0) await timeout(400);
+  }
+  return false;
 }
 
 function notify(source, msg) {
