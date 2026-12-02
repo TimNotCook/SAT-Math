@@ -26,20 +26,11 @@
   el.innerHTML =
     '<div class="tdbs-card">' +
       '<div class="tdbs-brand">SAT Math</div>' +
-<<<<<<< HEAD
       '<div class="tdbs-title"></div>' +
       '<div class="tdbs-line w1"></div>' +
       '<div class="tdbs-line w2"></div>' +
       '<div class="tdbs-panel"></div>' +
       '<div class="tdbs-hint">' + label + '</div>' +
-=======
-      '<div class="tdbs-sub">SAT 数学练习</div>' +
-      '<div class="tdbs-line w1"></div>' +
-      '<div class="tdbs-line w2"></div>' +
-      '<div class="tdbs-line w3"></div>' +
-      '<div class="tdbs-line w4"></div>' +
-      '<div class="tdbs-hint">正在准备题目…</div>' +
->>>>>>> f7b1b828 (fix(ui): 窄屏三个入口保持一行三格，不再竖排空卡)
       '<div class="tdbs-slow" hidden>' +
         '<p>网络比平时慢，内容还没到。</p>' +
         '<div class="tdbs-acts">' +
