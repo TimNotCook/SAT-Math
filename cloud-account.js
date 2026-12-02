@@ -1071,7 +1071,8 @@
     });
   }
   function onLocalWrite(k) {
-    if (!user || !auth()) { if (typeof k === 'string' && k.indexOf('tdsat_') === 0) cloudHint(); return; }
+    /* 自动设备云档案已经接管未登录场景，不再弹「还没云端账号」的蓝条。 */
+    if (!user || !auth()) return;
     if (typeof k !== 'string' || k.indexOf(SNAP_PREFIX) !== 0 || NO_SYNC[k]) return;
     schedulePush();
   }
