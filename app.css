@@ -3046,3 +3046,11 @@ html[data-theme="dark"] body .drill-resume{
 }
 html[data-theme="dark"] body .drill-resume:hover{border-color:#4c6488!important;box-shadow:none!important}
 html[data-theme="dark"] body .drill-resume *{color:#9cc0ff!important}
+
+
+/* 暗色：错题页导入条标题原来写死 #1a2d5a，在深底上等于隐身 */
+html[data-theme="dark"] body.shell-wrong .wrong-toolbar-copy strong{color:#e9eff8!important}
+html[data-theme="dark"] body.shell-wrong .wrong-toolbar-copy span{color:#98a6bc!important}
+html[data-theme="dark"] body.shell-wrong .wrong-toolbar .btn{
+  background:#162032!important;color:#9cc0ff!important;border-color:#3b4c66!important;box-shadow:none!important;
+}
