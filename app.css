@@ -3014,3 +3014,26 @@ body.shell-wrong .wrong-toolbar .btn{
   font:16px/1 -apple-system,system-ui,sans-serif;cursor:pointer;opacity:.85;
 }
 @media(max-width:640px){#tdRecovered{top:84px!important;left:10px!important;right:10px!important}}
+
+/* 2026-12-03：桌面小节列表被压成「52px｜标题｜状态」的表格行，像后台配置页。
+   桌面上改回方卡：编号在上、标题在下、状态退到右下角小字，3 列仍是 3 列，
+   行高回到 104px，卡片感和移动端一致。 */
+@media(min-width:641px){
+  html body .tile-grid>.tile-section.drill-section-row{
+    position:relative!important;display:flex!important;flex-direction:column!important;
+    align-items:flex-start!important;justify-content:center!important;gap:8px!important;
+    grid-template-columns:none!important;grid-template-areas:none!important;
+    min-height:104px!important;height:auto!important;padding:16px 18px!important;
+  }
+  html body .tile-grid>.tile-section.drill-section-row .tile-code{
+    position:static!important;margin:0!important;padding:0!important;background:none!important;
+    font-size:11.5px!important;font-weight:600!important;letter-spacing:.02em!important;color:#9aa7bb!important;
+  }
+  html body .tile-grid>.tile-section.drill-section-row .tile-name{
+    font-size:16.5px!important;line-height:1.35!important;font-weight:650!important;padding-right:0!important;
+  }
+  html body .tile-grid>.tile-section.drill-section-row .tile-state{
+    position:absolute!important;right:16px!important;bottom:13px!important;margin:0!important;
+    font-size:11.5px!important;color:#a5b1c2!important;
+  }
+}
