@@ -22,7 +22,16 @@
   var SB = window.TDSUPA || null;   // Supabase 通道：cloud-config 里填了 url + anonKey 才存在
   /* 入口被提到业务脚本队首后，supa-cloud.js 可能还没跑；等全量脚本 ready 再补一次，
      点登录时通道已经就位，不能因为抢跑把登录弄丢。 */
-  function refreshSB() { SB = window.TDSUPA || SB; }
+  function refreshSB() {
+    var before = SB;
+    SB = window.TDSUPA || SB;
+    /* 设置面板可能在 supa-cloud.js 还没跑完时就已经渲染过“账号模块未加载”；
+       通道后到要重画一次，否则用户看到的是过期状态，登录入口直接消失。 */
+    if (!before && SB && ui && activeTab === 'account' &&
+        ui.layer && ui.layer.getAttribute('data-open') === '1') {
+      try { renderBody(); } catch (e) { /* 重画失败不影响已有面板 */ }
+    }
+  }
   document.addEventListener('td:apps-ready', refreshSB);
   // 数据通道优先级：只有 Supabase 一条。
   function auth() {
@@ -1812,6 +1821,8 @@
   }
   function openPanel(tab) {
     if (!ui || !ui.layer) return;
+    /* 打开时再取一次通道：脚本晚到、或页面从 bfcache 回来，SB 都可能是旧的 null。 */
+    refreshSB();
     if (tab) activeTab = tab;
     ui.layer.setAttribute('data-open', '1');
     lockBodyScroll();
