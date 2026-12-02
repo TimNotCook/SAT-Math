@@ -355,7 +355,7 @@
     '讲义数据还在加载，稍等一下': 'Lecture data is still loading…',
     '未命名小节': 'Untitled section',
     '本节题目尚未录入，先在题库里补题': 'No questions in this section yet',
-    '官方模考 · 未交卷': 'Official mock · not submitted',
+    '全真模考 · 未交卷': 'Full-length practice test · not submitted',
     '未做完': 'Unfinished',
     '记录': 'History',
 
@@ -741,7 +741,7 @@
     /* 记录页成绩卡：标题/原始分/自适应路径/正确答案都是脚本拼出来的整串，
        字典按整串永远命中不了，按模式翻。 */
     [/^官方模考 · 全卷 (\d+) 题$/, 'Official Mock · Full test, $1 questions'],
-    [/^官方模考 · 未交卷$/, 'Official Mock · Not submitted'],
+    [/^全真模考 · 未交卷$/, 'Full-length practice test · Not submitted'],
     [/^原始分 (.+) \/ (\d+)$/, 'Raw score $1 / $2'],
     [/^自适应路径 (.+)$/, 'Adaptive path $1'],
     [/ · 正确 (.+)$/, ' · Correct $1'],
