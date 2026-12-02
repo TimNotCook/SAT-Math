@@ -21,7 +21,9 @@ test('页面加载的本地脚本/样式/CSS 资源都存在', () => {
   for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.css'))) {
     const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
     for (const m of s.matchAll(/url\((['"]?)([^)'"]+)\1\)/g)) {
-      const p = m[2];
+      /* 字体 URL 可能带 ?v=f5 这类缓存参数（perf(fonts) 之后就有），
+         HTML 那半边已经 strip 过一次，这里同样只看文件本体。 */
+      const p = m[2].split('?')[0];
       if (/^(data:|http|\/\/|#)/.test(p)) continue;
       if (!fs.existsSync(path.join(ROOT, p))) missing.push(f + ' -> ' + p);
     }
