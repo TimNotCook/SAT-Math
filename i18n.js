@@ -211,6 +211,7 @@
     '重新发送': 'Resend',
     '昵称已保存': 'Nickname saved',
     '已退出登录 · 进度仍保留在这台设备': 'Signed out · progress stays on this device',
+    '登录状态已失效（过期或已在别处退出）· 进度仍保留在这台设备': 'Session expired or signed out elsewhere · progress stays on this device',
     '未登录 · 进度保存在这台设备': 'Not signed in · progress saved on this device',
     '未登录 · 作答自动备份到云端设备档案': 'Not signed in · answers are backed up to your cloud profile',
     '登录暂时不可用': 'Sign-in is temporarily unavailable',

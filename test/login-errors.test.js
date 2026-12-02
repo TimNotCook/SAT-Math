@@ -363,12 +363,14 @@ test('邮件链接、重置密码、验证码三条通道各算各的 60 秒冷�
   assert.match(acct, /startOtpCooldown\(loginMode\)/);
 });
 
-test('会话过期退出先重绘再写状态，别被“未登录”盖掉', () => {
+test('会话过期退出先重绘再写状态，别被“未登录”盖掉；期间做的题算游客增量', () => {
   const st = acct.slice(acct.indexOf('function onState'), acct.indexOf('function buildUI'));
   const draw = st.indexOf('renderBody()');
-  const msg = st.indexOf("if (was) setStatus('已退出登录");
+  const msg = st.indexOf("if (was) {");
   assert.ok(draw >= 0 && msg >= 0, '会话过期退出缺少重绘或提示');
   assert.ok(draw < msg, '退出提示写在重绘之前，会被“未登录”覆盖');
+  assert.match(st.slice(msg), /localStorage\.setItem\(GUEST_KEY/, '会话失效后没打游客标记，之后做的题换号会丢');
+  assert.match(st.slice(msg), /登录状态已失效/, '会话过期仍写成用户主动退出登录');
 });
 
 test('退出登录不把上一个人的邮箱和重置面板状态留给下一个人', () => {
