@@ -33,7 +33,7 @@ HASH_FILES = [
     'data/aliases.js',
     # HTML 原始内容参与摘要：文案改动也能刷新缓存（先读原文再替换，幂等不破坏自引用）
     'index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
-    'recover.html', 'reset.html',
+    'recover.html', 'offline.html', 'reset.html',
     # Service Worker 自身：逻辑改动也要换版本号（VERSION 行在摘要里被抹掉，避免自指）
     'sw.js',
     # 离线预缓存清单：运行时文件增删会改变它，从而换缓存桶与版本令牌

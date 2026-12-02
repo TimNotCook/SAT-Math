@@ -7,13 +7,13 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-8871c109a1cc';
+var VERSION = 'satmath-a35b7c305619';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
 var CORE_PAGES = [
   '', 'index.html', 'drill.html', 'exam.html', 'wrong.html',
-  'history.html', 'jiangyi.html', 'recover.html', 'reset.html'
+  'history.html', 'jiangyi.html', 'recover.html', 'offline.html', 'reset.html'
 ];
 
 self.addEventListener('install', function (e) {
@@ -50,6 +50,10 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('message', function (e) {
   var d = e.data || {};
   if (d.type === 'skip-waiting') { e.waitUntil(self.skipWaiting()); return; }
+  if (d.type === 'warm-offline') {
+    e.waitUntil(warmOffline(!!d.full, e.source));
+    return;
+  }
   if (d.type === 'cache-status') {
     e.waitUntil((async function () {
       var keys = await caches.keys();
@@ -84,6 +88,43 @@ function cacheOne(c, path) {
     if (res && res.ok) return c.put(url, res.clone());
     return false;
   }).catch(function () { return false; });
+}
+
+function notify(source, msg) {
+  if (source && source.postMessage) {
+    try { source.postMessage(msg); return; } catch (e) {}
+  }
+  self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then(function (cs) {
+    cs.forEach(function (c) { try { c.postMessage(msg); } catch (e) {} });
+  });
+}
+
+/* 用户在 offline.html 点“补全离线包”时，按清单逐个缓存并回报进度。
+   full=true 时再把 Tesseract 的四个大文件也写进引擎缓存。 */
+async function warmOffline(full, source) {
+  var list = [];
+  try {
+    var res = await fetch(BASE + MANIFEST + '?t=' + Date.now(), { cache: 'no-store' });
+    if (res && res.ok) list = await res.json();
+  } catch (e) {}
+  if (!Array.isArray(list)) list = [];
+  var c = await caches.open(VERSION);
+  var i = 0, done = 0, failed = 0;
+  async function worker() {
+    while (i < list.length) {
+      var p = list[i++];
+      var ok = await cacheOne(c, p);
+      done++;
+      if (!ok) failed++;
+      notify(source, { type: 'offline-progress', done: done, total: list.length, current: p, failed: failed });
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  if (full) {
+    notify(source, { type: 'offline-ocr' });
+    await warmOcr();
+  }
+  notify(source, { type: 'offline-ready', done: done, total: list.length, failed: failed, full: !!full });
 }
 
 function warmOcr() {
