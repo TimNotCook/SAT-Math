@@ -314,8 +314,21 @@ test('切号前的草稿保存必须检查返回值，写失败不能继续清�
     'saveDraft 没有把写失败返回给调用方');
   assert.match(SRC, /if \(!saveDraft\(prof\.owner, draftSrc\)\) \{[\s\S]*?已取消切换/,
     '切号前草稿写失败仍继续，A 的未同步增量会被清掉');
-  assert.match(SRC, /var draftSrc = \(baseRec && baseRec\.owner && baseRec\.owner === prof\.owner\)[\s\S]*?: snapshot\(\);/,
-    '给旧账号的草稿没有按基线裁剪，游客答案会被再写回旧账号');
+  /* 游客改过：旧账号草稿只留它自己的基线，游客增量由 guestAdd 带去新账号；
+     账号还登录着直接切号：草稿必须是当前快照，否则刚做没同步的题会丢。 */
+  assert.match(SRC, /var draftSrc = \(guestMode && baseRec && baseRec\.owner && baseRec\.owner === prof\.owner\)[\s\S]*?: snapshot\(\);/,
+    '旧账号草稿没有按「游客增量 / 登录态未同步」分别裁剪');
+});
+
+test('登录态下直接切号，未同步答案不能当成游客增量并进新账号', () => {
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'cloud-account.js'), 'utf8');
+  /* 事故面：B 还登录着，直接点 A 的邮件链接。旧实现无条件用基线做差，
+     B 刚做没同步的题被当成“游客增量”并进 A 的云端档案——跨账号串答案。 */
+  assert.match(SRC, /var guestMode = false;/, '没有区分「登出后游客改动」和「登录态下未同步改动」');
+  assert.match(SRC, /localStorage\.getItem\(GUEST_KEY\) === \(prof\.owner \|\| ''\)/, '游客增量没有绑定登出标记');
+  assert.match(SRC, /var guestAdd = \(guestMode && baseRec\)/, 'guestAdd 仍在无条件计算，登录态切号会串档');
+  assert.match(SRC, /localStorage\.setItem\(GUEST_KEY, prof\.owner \|\| ''\)/, '登出时没有记下游客基线归属');
+  assert.match(SRC, /function clearGuestMark\(\)[\s\S]*?localStorage\.removeItem\(GUEST_KEY\)/, '登录成功后没有清掉游客标记');
 });
 
 test('切号时不需要回传云端也要把基线钉到新账号', () => {
