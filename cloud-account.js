@@ -34,6 +34,7 @@
   }
   document.addEventListener('td:apps-ready', refreshSB);
   var sbRetryTimer = null;
+  var sbLoadExpired = false;
   // 数据通道优先级：只有 Supabase 一条。
   function auth() {
     if (SB && SB.available && SB.available()) return SB;
@@ -1831,7 +1832,15 @@
       var tries = 0;
       sbRetryTimer = setInterval(function () {
         refreshSB();
-        if (window.TDSUPA || ++tries >= 30) { clearInterval(sbRetryTimer); sbRetryTimer = null; }
+        tries++;
+        if (window.TDSUPA) { clearInterval(sbRetryTimer); sbRetryTimer = null; return; }
+        if (tries >= 120) { /* 60 秒还没等到脚本：明确失败，不再一直“加载中” */
+          clearInterval(sbRetryTimer); sbRetryTimer = null;
+          sbLoadExpired = true;
+          if (ui && ui.layer && ui.layer.getAttribute('data-open') === '1') {
+            try { renderBody(); } catch (e) {}
+          }
+        }
       }, 500);
     }
     if (tab) activeTab = tab;
@@ -2247,6 +2256,13 @@
     }
 
     if (!SB || !SB.available || !SB.available()) {
+      /* 刚打开设置时账号脚本常常还在队列里：先讲“还在加载”，
+         等不到再讲“不可用”，不要一上来就判死。 */
+      if (navigator.onLine !== false && !window.TDSUPA && !sbLoadExpired) {
+        setStatus('账号模块还在加载…', 'plain');
+        b.appendChild(el('p', 'td-acct-note', '账号脚本还在下载，稍等几秒；做题与进度照常保存，不受影响。'));
+        return;
+      }
       setStatus('登录暂时不可用', 'warn');
       b.appendChild(el('p', 'td-acct-note', '账号模块未能加载，做题与进度照常保存，不受影响。'));
       return;

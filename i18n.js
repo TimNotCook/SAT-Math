@@ -191,6 +191,9 @@
     '未登录 · 进度保存在这台设备': 'Not signed in · progress saved on this device',
     '登录暂时不可用': 'Sign-in is temporarily unavailable',
     '离线模式 · 登录需联网': 'Offline · sign-in needs internet',
+    '账号模块还在加载…': 'Account module is still loading…',
+    '账号脚本还在下载，稍等几秒；做题与进度照常保存，不受影响。':
+      'The account script is still downloading. Give it a few seconds; practice and progress still save as usual.',
     '当前没有网络。登录和云端同步需要联网；断网时做题与进度照常保存在本机。':
       'You are offline. Sign-in and cloud sync need internet; practice and progress still save on this device.',
     '正在打开你的学习档案…': 'Opening your study profile…',
