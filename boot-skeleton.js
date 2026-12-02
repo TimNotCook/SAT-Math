@@ -36,9 +36,12 @@
     if (shown) return;
     /* 解析还没走到 <body> 时 document.body 是 null（弱网下 head 里的 CSP/连接
        会卡住解析），这时不能放弃，隔 200ms 再试，直到有 body 可挂。 */
-    if (!document.body) { setTimeout(show, 200); return; }
+    /* body 还没解析出来时挂到 <html> 上：position:fixed 不依赖 body，
+       这样 head 里的阻塞脚本还没跑完，用户也已经能看到“在加载”。 */
+    var host = document.body || document.documentElement;
+    if (!host) { setTimeout(show, 200); return; }
     shown = true;
-    document.body.appendChild(el);
+    host.appendChild(el);
   }
   function hide() {
     shown = false;
