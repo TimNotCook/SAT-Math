@@ -54,15 +54,22 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
   }
   function refresh(){
     setState('正在检查…');
+    var manifestReq=fetch('offline-manifest.json?t='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.ok?r.json():null;}).then(function(list){
+        return Array.isArray(list)?list.length+1:72; /* +1 = 站点根路径 */
+      }).catch(function(){return 72;});
     Promise.all([
       countEntries(),
       navigator.storage&&navigator.storage.estimate?navigator.storage.estimate():Promise.resolve(null),
-      navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null)
+      navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null),
+      manifestReq
     ]).then(function(r){
-      var n=r[0].n, est=r[1], reg=r[2];
+      var n=r[0].n, est=r[1], reg=r[2], total=r[3];
       var mb=est&&est.usage?('本机缓存已用约 '+(est.usage/1048576).toFixed(1)+' MB'):'';
-      detail.textContent='已缓存 '+n+' 个文件'+(mb?' · '+mb:'')+' · '+(navigator.onLine?'在线':'离线');
-      var ready=n>=60;
+      detail.textContent='已缓存 '+n+' / '+total+' 个文件'+(mb?' · '+mb:'')+' · '+(navigator.onLine?'在线':'离线');
+      /* 不能只凭“差不多 60 个”就宣布就绪：少一个脚本，断网就会停在载入页。
+         数字口径必须和清单一致；旧缓存会在新 SW 激活时清掉，不会重复计数。 */
+      var ready=n>=total;
       setState(ready?'离线包已就绪':'离线包还没下完整', ready?'ok':'warn');
       warm.disabled=!navigator.onLine||!reg;
       full.disabled=!navigator.onLine||!reg;
