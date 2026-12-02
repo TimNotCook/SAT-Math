@@ -721,7 +721,13 @@
       throw errOf(0, { msg: '连不上发信通道，请检查网络后重试。' });
     });
     if (!r.ok || !r.body || r.body.ok !== true) {
-      throw errOf(502, { msg: relayMsg(r.body && r.body.err) });
+      /* 2026-12-02 修：网关 503 时这里统一报成 auth/internal-error，面板只会说
+         「登录服务返回异常，请刷新页面重试」，用户根本不知道是发码通道没开。
+         给一个专属错误码，让面板能原样说出「验证码通道暂时不可用」。 */
+      var er = errOf(502, { msg: relayMsg(r.body && r.body.err) });
+      er.code = 'auth/otp-unavailable';
+      er.relay = String((r.body && r.body.err) || '');
+      throw er;
     }
     return true;
   }

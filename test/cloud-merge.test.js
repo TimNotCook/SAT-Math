@@ -85,6 +85,18 @@ test('两边都完好 → 深合并：新 ts 的作答胜出，旧的仍在', ()
   assert.deepStrictEqual(out.sections['1.1'].answers['U1-02'], { v: 'C', correct: false, ts: 50 });
 });
 
+test('本机被清理得只剩新题、云端还有旧答案 → 旧答案不能被冲掉', () => {
+  /* 2026-12-02：配额清理 / 找回旧备份后本机会比云端少一截，
+     旧实现只看「云端 ≠ 上次同步」，判定云端没变就跳过合并，
+     把残缺快照整份推上去，云端旧答案全灭。 */
+  const local = JSON.stringify({ savedAt: 300, sections: { '1.1': { answers: { 'U1-99': { v: 'B', correct: true, ts: 300 } } } } });
+  const cloud = JSON.stringify({ savedAt: 100, sections: { '1.1': { answers: { 'U1-01': { v: 'A', correct: true, ts: 100 } } } } });
+  const { M } = boot({ tdsat_progress_save_v1: local });
+  const out = JSON.parse(M.mergeLocalWithCloud({ tdsat_progress_save_v1: cloud }).tdsat_progress_save_v1);
+  assert.deepStrictEqual(out.sections['1.1'].answers['U1-01'], { v: 'A', correct: true, ts: 100 }, '云端的旧答案被本机残缺快照冲掉');
+  assert.deepStrictEqual(out.sections['1.1'].answers['U1-99'], { v: 'B', correct: true, ts: 300 }, '本机新答案没保住');
+});
+
 test('字符串 ts 的作答仍按时间取新，旧本机答案不压云端新答案', () => {
   const local = JSON.stringify({ sections: { '1.1': { answers: { 'U1-01': { v: 'A', correct: false, ts: '100' } } } } });
   const cloud = JSON.stringify({ sections: { '1.1': { answers: { 'U1-01': { v: 'B', correct: true, ts: '200' } } } } });

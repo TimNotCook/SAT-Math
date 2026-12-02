@@ -315,6 +315,10 @@
     if (c === 'auth/email-not-confirmed' || c === 'auth/email-not-confirm') {
       return en ? 'Email isn\'t verified yet: open the link in your inbox (check spam too), then sign in.' : '邮箱还没有验证：先去邮件里点确认链接（垃圾箱也翻一下），再回来登录。';
     }
+    if (c === 'auth/otp-unavailable') {
+      return en ? 'The email-code channel is temporarily down — use the email sign-in link or your password instead.'
+        : '验证码通道暂时不可用（发信服务没回话），请改用「邮箱链接登录」或密码登录。';
+    }
     if (c === 'auth/invalid-code') return en ? 'That sign-in link is expired or wrong — send a new one.' : '登录链接已失效或邮件有误，请重新发送登录邮件。';
     if (c === 'auth/too-many-requests') return en ? 'Too many attempts — wait a minute and try again.' : '操作太频繁了，等一分钟再试。';
     if (c === 'auth/network-request-failed') return en ? 'Network problem — check your connection and try again.' : '网络异常，请检查连接后重试。';
@@ -838,7 +842,13 @@
           if (rc >= 0) localStorage.setItem(REMOTE_COUNT_KEY, String(rc));
         } catch (eRC) { }
       }
-      if (cloudNow && Object.keys(cloudNow).length && hashOf(cloudNow) !== prof.lastSynced) {
+      /* 2026-12-02 修：旧条件是「云端 ≠ 上次同步」，只防另一台设备改过云端。
+         但本机也可能变小——配额清理、找回旧备份、手工清缓存都会让本地少几题，
+         这时云端明明有而本地没有，旧逻辑判定「云端没变」直接跳过合并，
+         接着把这份残缺快照整份推上去，云端那些题就被冲掉了。
+         改成拿云端和「即将推送的这份」比：一样才跳过，不一样就必须先并。
+         本机本来就是云端的超集时，并完等于本机，不会多写一次 localStorage。 */
+      if (cloudNow && Object.keys(cloudNow).length && hashOf(cloudNow) !== hashOf(snap)) {
         var mergedNow = mergeLocalWithCloud(cloudNow);
         if (hashOf(mergedNow) !== hashOf(snap) && applyArchive(mergedNow)) {
           snap = snapshot() || mergedNow;
@@ -866,6 +876,17 @@
       if (localCnt === 0) {
         if (cloudCnt > 0) {
           try { console.info('本机为空、云端有 ' + cloudCnt + ' 条：先按云端来，不覆盖'); } catch (eL2) { }
+          /* 2026-12-02 修：旧实现只拒绝推送、不把云端落回本机，用户明明登录着
+             有档案，面板却一直红字「暂时无法保存进度」，做题记录也一直空着。
+             既然确认云端可读且有内容，就把云端档案取回本机再收工。 */
+          if (applyArchive(cloudNow)) {
+            prof.owner = user.uid;
+            prof.lastSynced = localHash(); saveProf();
+            saveBase(snapshot(), user.uid);
+            return true;
+          }
+          window.__tdCloudLastError = { status: 0, code: 'LOCAL_APPLY_FAILED', message: '云端档案取不回来：本机存储可能已满', at: Date.now() };
+          scheduleCloudRetry();
           return false;
         }
         if (cloudCnt < 0) {
@@ -1696,6 +1717,9 @@
       setStatus(trTpl('验证码已发到 {email}，收 6 位数字填到下面；没收到先翻垃圾箱。', { email: email }), 'ok');
     } catch (e) {
       setError(friendlyError(e));
+      /* 2026-12-02 修：发码失败后状态栏一直停在「正在发送验证码…」，红字下面
+         还写着“正在发送”，用户以为再等等就好。失败要立刻改口。 */
+      setStatus(codeSent ? '验证码没发出去，刚才那条还有效的话可以继续填' : '验证码没发出去，请改用邮箱链接或密码登录', 'warn');
       rateLimited = e && e.code === 'auth/too-many-requests';
     }
     finally {
