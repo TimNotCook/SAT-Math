@@ -3021,7 +3021,7 @@
       else tabs[i].removeAttribute('data-active');
     }
     if (activeTab === 'account') {
-      if (!user) setStatus('未登录 · 进度保存在这台设备', 'plain');
+      if (!user) setStatus('未登录 · 作答自动备份到云端设备档案', 'plain');
       renderAccountTab();
     } else if (activeTab === 'appearance') {
       setStatus('外观偏好自动保存在这台设备', 'plain');
