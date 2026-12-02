@@ -32,25 +32,46 @@
      有了这个提示，用户不会在 4MB 还没缓存完时就断网，避免“离线打不开”。 */
   (function(){
     if(/offline\.html$/.test(location.pathname)) return;
-    var el=null, timer=null, total=0, stopped=false;
-    function drop(){ if(el&&el.parentNode) el.parentNode.removeChild(el); el=null; }
+    var el=null, timer=null, total=0, stopped=false, collapseTimer=null, lastText='', lastTone='';
+    function drop(){ if(el&&el.parentNode) el.parentNode.removeChild(el); el=null; clearTimeout(collapseTimer); }
+    function scheduleCollapse(ms){
+      clearTimeout(collapseTimer);
+      if(!el) return;
+      collapseTimer=setTimeout(function(){ if(el) el.classList.add('chip-collapsed'); }, ms||9000);
+    }
+    function build(){
+      el=document.createElement('div');
+      el.id='offlineChip';
+      el.setAttribute('role','status');
+      /* 位置交给 app.css 的 #offlineChip（右下角、避让底部分页器），这里只管外观。 */
+      el.style.cssText='display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;'+
+        'background:rgba(15,39,68,.88);color:#fff;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
+        'box-shadow:0 6px 18px rgba(15,39,68,.18);white-space:nowrap;max-width:calc(100vw - 20px);'+
+        'cursor:pointer;user-select:none;-webkit-user-select:none';
+      /* 展开 9 秒后缩成一个小圆点：常驻的长条会一直盖住右下角（成绩表数字、分页器都在那儿）。
+         点圆点先展开完整提示，展开状态下再点才跳去离线页。 */
+      el.addEventListener('click',function(){
+        if(el.classList.contains('chip-collapsed')){
+          el.classList.remove('chip-collapsed');
+          scheduleCollapse();
+          return;
+        }
+        var href=el.getAttribute('data-href');
+        if(href) location.href=href;
+      });
+      document.body.appendChild(el);
+    }
     function paint(text,tone,href){
-      var tag=href?'a':'div';
-      if(!el || el.tagName.toLowerCase()!==tag){
-        drop();
-        el=document.createElement(tag);
-        el.id='offlineChip';
-        el.setAttribute('role','status');
-        /* 位置交给 app.css 的 #offlineChip（右下角、避让底部分页器），这里只管外观。 */
-        el.style.cssText='display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;'+
-          'background:rgba(15,39,68,.88);color:#fff;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
-          'box-shadow:0 6px 18px rgba(15,39,68,.18);white-space:nowrap;max-width:calc(100vw - 20px)';
-        document.body.appendChild(el);
-      }
-      el.style.pointerEvents=href?'auto':'none';
-      el.style.cursor=href?'pointer':'default';
-      if(href) el.href=href; else el.removeAttribute('href');
-      el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:'+tone+';display:inline-block"></span>'+text;
+      if(!el) build();
+      el.setAttribute('data-href', href||'');
+      el.title=text;
+      var changed=(text!==lastText || tone!==lastTone);
+      lastText=text; lastTone=tone;
+      el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:'+tone+';display:inline-block;flex:0 0 auto"></span>'+
+        '<span class="chip-text" style="display:inline-block">'+text+'</span>';
+      if(changed) { el.classList.remove('chip-collapsed'); scheduleCollapse(); }
+      /* 断网时这条提示是唯一的状态反馈，别缩：一直展开。 */
+      if(navigator.onLine===false){ el.classList.remove('chip-collapsed'); clearTimeout(collapseTimer); }
     }
     function coverage(list){
       var expected={};
