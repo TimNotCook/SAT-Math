@@ -737,7 +737,7 @@
         mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b><span>题 / 模块</span></span>' +
           '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>分钟 / 模块</span></span>' +
           /* 模块进度做成状态签，不再伪装成第三个「大数字」题量。 */
-          '<span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
+          '<span class="quiz-facts-break" aria-hidden="true"></span><span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
       }
       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
     } else {
