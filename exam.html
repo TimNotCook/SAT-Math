@@ -44,7 +44,9 @@
   <script>/* 模考屏一律英文：隐藏站内导航与题库胶囊，退出按钮改英文；练习/抽查模式不受影响 */
   (function(){var mock=/[?&]mode=mock/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");
   document.title="SAT Math · 模考";
-  document.addEventListener("DOMContentLoaded",function(){var x=document.getElementById("btnExamExit");if(x){x.textContent="退出";x.title="退出模考，返回真题练习";}
+  document.addEventListener("DOMContentLoaded",function(){var x=document.getElementById("btnExamExit");if(x){x.textContent="Exit";x.title="Exit the test and return to practice";}
+    /* 手机顶部那个「← 退出」同样要说英文，否则手机上模考正文全英文、退出口还是中文 */
+    var mx=document.getElementById("btnMobileExamExit");if(mx){mx.textContent="← Exit";mx.setAttribute("aria-label","Exit the test and return to practice");}
     Array.prototype.forEach.call(document.querySelectorAll("[data-en]"),function(el){el.textContent=el.getAttribute("data-en");});
     Array.prototype.forEach.call(document.querySelectorAll("[data-en-aria]"),function(el){el.setAttribute("aria-label",el.getAttribute("data-en-aria"));});
     /* 选项区是运行时渲染的，等不到静态 data-en：这里按模考口径补英文，幂等，练习/抽查页不进这段 */
