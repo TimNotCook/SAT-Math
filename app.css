@@ -489,6 +489,11 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 #offlineChip.chip-collapsed > span:first-child{width:9px!important;height:9px!important}
 #offlineChip.chip-collapsed .chip-text{display:none!important}
 @media (max-width: 640px){#offlineChip{right:8px;bottom:calc(118px + env(safe-area-inset-bottom))}}
+/* 模考/抽查页别飘这条离线状态：手机上它固定在底部 118px，320 宽时正好压在
+   选项 A 或开场「开始模考」按钮上。站点侧栏已有「离线可用」入口，答题时不需要
+   再弹一次；入口页仍保留提示。 */
+body.exam-page #offlineChip{display:none!important}
+
 
 /* 侧栏接管站点导航后，隐藏旧的顶部 appbar（链接不再重复两遍）。 */
 body.site-shell #appnav,
