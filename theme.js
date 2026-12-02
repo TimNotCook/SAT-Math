@@ -41,10 +41,10 @@
         el=document.createElement(tag);
         el.id='offlineChip';
         el.setAttribute('role','status');
-        el.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;'+
-          'display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;'+
+        /* 位置交给 app.css 的 #offlineChip（右下角、避让底部分页器），这里只管外观。 */
+        el.style.cssText='display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;'+
           'background:rgba(15,39,68,.88);color:#fff;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
-          'box-shadow:0 6px 18px rgba(15,39,68,.18);white-space:nowrap';
+          'box-shadow:0 6px 18px rgba(15,39,68,.18);white-space:nowrap;max-width:calc(100vw - 20px)';
         document.body.appendChild(el);
       }
       el.style.pointerEvents=href?'auto':'none';
@@ -111,8 +111,8 @@
         var a=document.createElement('a');
         a.id='railOffline'; a.href='offline.html'; a.textContent='离线可用';
         a.setAttribute('title','检查或补全离线缓存');
-        var back=rail.querySelector('.rail-back');
-        rail.insertBefore(a, back || null);
+        /* 统一放到侧栏末尾，别插在「返回」前面（那样返回链接会被顶到最下面一行）。 */
+        rail.appendChild(a);
       }catch(e){}
     }
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
