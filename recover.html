@@ -101,6 +101,24 @@ pre{white-space:pre-wrap;word-break:break-all;background:#0f2744;color:#dbeafe;p
       };
     });
   }
+  function writeBigStore(k,v){
+    return new Promise(function(resolve){
+      if(!window.indexedDB){ resolve(false); return; }
+      var req;
+      try{ req=indexedDB.open('tdsat_big_v1',1); }catch(e){ resolve(false); return; }
+      req.onupgradeneeded=function(){ var d=req.result; if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv',{keyPath:'k'}); };
+      req.onerror=function(){ resolve(false); };
+      req.onsuccess=function(){
+        var db=req.result;
+        try{
+          var tx=db.transaction('kv','readwrite');
+          tx.objectStore('kv').put({k:k,v:String(v)});
+          tx.oncomplete=function(){ try{db.close();}catch(e){} resolve(true); };
+          tx.onerror=function(){ try{db.close();}catch(e){} resolve(false); };
+        }catch(e){ try{db.close();}catch(e2){} resolve(false); }
+      };
+    });
+  }
   function scan(){
     try{
       Object.keys(localStorage).forEach(function(k){
@@ -119,8 +137,11 @@ pre{white-space:pre-wrap;word-break:break-all;background:#0f2744;color:#dbeafe;p
       });
       sources.sort(function(a,b){ return (b.count-a.count)||(b.stamp-a.stamp); });
       var liveItems=sources.filter(function(s){return s.key===LIVE;});
-      live=liveItems.sort(function(a,b){return (b.bytes-a.bytes)||(b.stamp-a.stamp);})[0]||null;
-      liveCount=live?live.count:0;
+      var liveSrc=liveItems.sort(function(a,b){return (b.bytes-a.bytes)||(b.stamp-a.stamp);})[0]||null;
+      /* live 必须是真正的进度对象，不是 sources 里的包装项；否则恢复时会把
+         {key,obj,count,...} 当成 sections 写回去，越恢复越丢答案。 */
+      live=liveSrc?liveSrc.obj:null;
+      liveCount=liveSrc?liveSrc.count:0;
       restoreable=sources.filter(function(s){ return s.key!==LIVE && isObj(s.obj.sections); });
       var idbNote=idb?'（其中 '+idb+' 份来自 IndexedDB 大仓库）':'';
       document.getElementById('status').innerHTML = sources.length
@@ -175,12 +196,28 @@ pre{white-space:pre-wrap;word-break:break-all;background:#0f2744;color:#dbeafe;p
       });
     });
     var backupKey=LIVE+'_recover_backup_'+Date.now();
-    try{ localStorage.setItem(backupKey, JSON.stringify(live||{})); }catch(e){ alert('备份当前进度失败，未执行恢复：'+e); return; }
-    try{ localStorage.setItem(LIVE, JSON.stringify(base)); }
-    catch(e){ alert('写入失败，可能是 Safari 存储已满。先导出备份，再清理空间后重试。'); return; }
-    var recovered=countSections(base).n;
-    alert('已合并，当前进度共 '+recovered+' 题作答。备份保存在 '+backupKey+'。');
-    location.href='drill.html';
+    var backup=JSON.stringify(live||{});
+    var payload=JSON.stringify(base);
+    var localBackup=true;
+    try{ localStorage.setItem(backupKey, backup); }catch(e){ localBackup=false; }
+    /* 同时写原生 localStorage 和 IndexedDB：iPad 上 localStorage 5MB 满了时，
+       只写原生会直接失败，用户明明找回了答案却落不了盘。大仓库能兜住。 */
+    var localOk=true;
+    try{ localStorage.setItem(LIVE, payload); }catch(e){ localOk=false; }
+    var pBackup=writeBigStore(backupKey, backup);
+    var pMain=writeBigStore(LIVE, payload);
+    Promise.all([pBackup,pMain]).then(function(r){
+      var idbOk=!!(r[0]||r[1]);
+      if(!localOk && !idbOk){
+        alert('写入失败：Safari 本机存储和 IndexedDB 都写不进去。先导出备份，再清理空间后重试。');
+        return;
+      }
+      var recovered=countSections(base).n;
+      alert('已合并，当前进度共 '+recovered+' 题作答。备份保存在 '+backupKey+'。'+
+        (!localOk?' 本机存储已满，已改存 IndexedDB 大仓库。':'')+
+        (!localBackup?' 备份也存进了 IndexedDB。':''));
+      location.href='drill.html';
+    });
   }
   function exportAll(){
     var all={exportedAt:new Date().toISOString(),localStorage:{},sessionStorage:{},indexedDB:{}};
