@@ -415,7 +415,9 @@ test('模考卡只留两个数字，模块进度改成状态签', () => {
   assert.match(examjs, /题 \/ 模块/);
   assert.match(examjs, /分钟 \/ 模块/);
   assert.match(examjs, /quiz-module-state/);
-  assert.ok(!/quiz-fact.*共 2 模块/.test(examjs), '模块进度不再伪装成第三个大数字');
+  /* 2026-12-02：原断言 /quiz-fact.*共 2 模块/ 会把新增的 quiz-facts-break 前缀
+     当成 quiz-fact，误报成「第三个大数字」。按完整 class 名判，别用前缀。 */
+  assert.ok(!/quiz-fact"[\s\S]{0,220}共 2 模块/.test(examjs), '模块进度不再伪装成第三个大数字');
   assert.match(app, /\.quiz-module-state\{\s*display:inline-flex!important/);
 });
 
