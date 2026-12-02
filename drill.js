@@ -312,7 +312,8 @@
       (A.isTopicSection(A.state.last.sec) || A.isSpecialSection(A.state.last.sec)) ? A.state.last.sec : null;
     els.specialResumeSlot.innerHTML = last
       ? '<a class="drill-resume" href="' + A.secUrl(last, cursorIndex(A.secState(last, false)) + 1) + '">' +
-        '继续上次练习 · ' + esc(A.sectionLabel(last)) + '</a>'
+        '<span class="resume-kicker">继续上次练习</span><span class="resume-sep"> · </span>' +
+        '<span class="resume-detail">' + esc(A.sectionLabel(last)) + '</span></a>'
       : '';
     setExit('drill.html', true);
     document.title = PAGE_TITLE + ' · 专项训练 · U' + selectedUnit + ' ' + (A.unit(selectedUnit).cn || '');
@@ -446,7 +447,8 @@
     var st = A.secState(last, false) || { cursor: 0 };
     var cur = cursorIndex(st);
     els.resumeSlot.innerHTML = '<a class="drill-resume" href="' + A.secUrl(last, cur + 1) + '">' +
-      '继续上次练习 · ' + esc(A.sectionLabel(last)) + ' 第 ' + (cur + 1) + ' 题</a>';
+      '<span class="resume-kicker">继续上次练习</span><span class="resume-sep"> · </span>' +
+      '<span class="resume-detail">' + esc(A.sectionLabel(last)) + ' <span class="resume-qn">第 ' + (cur + 1) + ' 题</span></span></a>';
   }
   /* 空小节禁用态：误点只弹轻提示，绝不进做题页。 */
   function drillToast(msg) {
