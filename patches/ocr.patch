@@ -1,0 +1,28 @@
+diff --git a/answer-cloud.js b/answer-cloud.js
+index 707451b..0c19898 100644
+--- a/answer-cloud.js
++++ b/answer-cloud.js
+@@ -316,7 +316,7 @@
+     try { anonKick = setTimeout(function () { anonKick = null; anonBoot(); }, 5000); } catch (e) { anonKick = null; }
+   }
+   /* 失败只退避 5 分钟：一次网络抖动不该让用户整天没有云端账号。 */
+-  var ANON_RETRY = 5 * 60 * 1000;
++  var ANON_RETRY = 45 * 1000;
+ 
+   function rnd(n) {
+     var abc = 'abcdefghijkmnpqrstuvwxyz23456789', s = '', i;
+@@ -367,7 +367,13 @@
+           try { localStorage.setItem('tdsat_ans_cloud_state_v1', JSON.stringify({ at: Date.now(), ok: true, bytes: 0, err: '' })); } catch (e0) { }
+           if (window.TDSync && TDSync.notify) TDSync.notify('tdsat_app_v1');
+         } else {
+-          localStorage.setItem(ANON_STATE, JSON.stringify({ at: Date.now(), ok: false, err: failMsg }));
++          /* 网络抖动（auth/network-request-failed）不该让人等 5 分钟才有下一次机会：
++             这类失败把节流起点往前挪，下一次保存后约 15 秒就会重试。 */
++          var netFail = /network|timeout|fetch|failed to fetch/i.test(failMsg);
++          localStorage.setItem(ANON_STATE, JSON.stringify({
++            at: netFail ? Date.now() - ANON_RETRY + 15000 : Date.now(),
++            ok: false, err: failMsg
++          }));
+         }
+       } catch (e) { }
+       return { ok: ok, err: ok ? '' : failMsg };
