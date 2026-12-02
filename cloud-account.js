@@ -2146,6 +2146,13 @@
   function renderAccountTab() {
     var b = ui.body;
     ui.email = null; ui.otpSendBtn = null; ui.resendConfirmBtn = null; ui.pw = null; ui.pw2 = null; ui.code = null;
+    /* 断网时不是“账号模块坏了”，而是云端登录本来就要联网；说清楚，
+       别让人以为脚本丢了、或者记录要没了。 */
+    if (navigator.onLine === false && !user) {
+      setStatus('离线模式 · 登录需联网', 'warn');
+      b.appendChild(el('p', 'td-acct-note', '当前没有网络。登录和云端同步需要联网；断网时做题与进度照常保存在本机。'));
+      return;
+    }
     if (user) {
       var p = el('div', 'td-prof');
       var initial = (displayName().trim().charAt(0) || defaultNick()).toUpperCase();
