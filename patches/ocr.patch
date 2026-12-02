@@ -1,8 +1,8 @@
 diff --git a/app.css b/app.css
-index c7bf08f..9c7deae 100644
+index 0e51cc9..c6b2a73 100644
 --- a/app.css
 +++ b/app.css
-@@ -2413,4 +2413,9 @@ html body #wrongHero:empty::before{content:"正在读取错题统计…";display
+@@ -2421,4 +2421,9 @@ html body #wrongHero:empty::before{content:"正在读取错题统计…";display
  /* 手机窄屏：续练卡两行时不要留一个孤零零的箭头 */
  @media(max-width:640px){
    html body .drill-resume::after{display:none!important}
