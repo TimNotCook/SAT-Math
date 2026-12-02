@@ -23,7 +23,11 @@
     var wide = window.innerWidth >= 1000;
     var collapsed = on && wide && readCollapsed();
     document.body.classList.toggle('rail-collapsed', !!collapsed);
-    if (btn.hidden !== !on) btn.hidden = !on;
+    /* 答题页可能自己就把 .site-rail 设成 display:none；这时把手点了也拉不出侧栏，
+       留在屏幕左边缘只是一颗孤零零的白片，直接收掉。 */
+    var railGone = !rail || getComputedStyle(rail).display === 'none';
+    var hide = !on || railGone;
+    if (btn.hidden !== hide) btn.hidden = hide;
     btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     btn.setAttribute('aria-label', collapsed ? '展开侧栏' : '收起侧栏');
     btn.title = collapsed ? '展开侧栏' : '收起侧栏';
