@@ -2388,3 +2388,10 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!im
 @media(max-width:360px){
   html body .site-rail>a,html body .site-rail .rail-brand{padding-left:6px!important;padding-right:6px!important}
 }
+
+/* 手机端不再浮这条离线状态：320/390 下它固定压在内容上——错题页压住空态说明、
+   记录页压住「去做一次模考」、练习页压住「讲义复习」箭头。侧栏已有「离线可用」
+   入口，状态去 offline.html 看，不需要在内容上再盖一层。 */
+@media(max-width:640px){
+  #offlineChip{display:none!important}
+}
