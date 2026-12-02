@@ -3054,3 +3054,12 @@ html[data-theme="dark"] body.shell-wrong .wrong-toolbar-copy span{color:#98a6bc!
 html[data-theme="dark"] body.shell-wrong .wrong-toolbar .btn{
   background:#162032!important;color:#9cc0ff!important;border-color:#3b4c66!important;box-shadow:none!important;
 }
+
+
+/* 暗色：讲义页底部「怎么用这一页」还是固定白卡，标题深藏青等于隐形 */
+html[data-theme="dark"] body.jy-page .jiangyi-how{
+  background:#141a24!important;border-color:#30394a!important;box-shadow:none!important;
+}
+html[data-theme="dark"] body.jy-page .jiangyi-how h2{color:#e9eff8!important}
+html[data-theme="dark"] body.jy-page .jiangyi-how li{color:#9aa8bc!important;border-top-color:#27303f!important}
+html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
