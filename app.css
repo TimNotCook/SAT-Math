@@ -469,10 +469,9 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
   .site-rail .rail-brand{padding:8px 10px}
   .site-rail .rail-sep{display:none}
 }
-/* 手机竖屏：导航收成一行横向滚动，别占掉三行、把题目区压到屏幕下半截。
-   2026-12-02：补 !important + 右端渐隐，避免被外壳/其他样式覆盖成两行。 */
+/* 手机竖屏：导航收成一行横向滚动，别占掉三行、把题目区压到屏幕下半截。 */
 @media (max-width: 640px){
-  .site-rail{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;padding:6px 8px!important;gap:2px!important;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),rgba(0,0,0,0));mask-image:linear-gradient(90deg,#000 calc(100% - 22px),rgba(0,0,0,0))}
+  .site-rail{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 8px;gap:2px;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .site-rail::-webkit-scrollbar{display:none}
   .site-rail .rail-brand{flex:0 0 auto;padding:6px 8px;font-size:12px;white-space:nowrap}
   .site-rail a{flex:0 0 auto;padding:7px 9px;font-size:12.5px;white-space:nowrap}
@@ -2470,6 +2469,8 @@ html body #wrongHero:empty::before{content:"正在读取错题统计…";display
   }
   html body .site-rail::-webkit-scrollbar{display:none!important}
   html body .site-rail .rail-brand{display:none!important}
+  /* 当前页永远排最左，横滑时不用往回找。 */
+  html body .site-rail>a[aria-current]{order:-1!important}
   html body .site-rail>a,
   html body .site-rail .td-acct-btn.rail-settings{
     flex:0 0 auto!important;min-height:40px!important;height:40px!important;
@@ -2707,24 +2708,10 @@ html body .wrong-empty-actions .link-btn{display:inline-flex!important;align-ite
   background:#fff!important;color:#3d5478!important;font-size:13px!important;font-weight:600!important;margin:0!important}
 html body .wrong-empty-actions .link-btn:hover{border-color:#b9cdf0!important;background:#f6f9ff!important;color:#1d4ed8!important}
 
-/* ===== 审美收尾 7：手机导航回到两行、模考模块签不再夹在数字中间 ===== */
-@media(max-width:640px){
-  /* 一行横滑会把当前页左边的入口全部滚出屏幕：在模考页看不到「真题练习/单元抽查」，
-     在错题页看不到「真题练习」。两行 76px，换回完整路径。 */
-  html body .site-rail{
-    height:auto!important;min-height:0!important;flex-wrap:wrap!important;
-    overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;
-    padding:4px 10px!important;row-gap:0!important;column-gap:0!important;
-  }
-  html body .site-rail .rail-brand{display:inline-flex!important;align-items:center!important;order:-1!important;
-    height:34px!important;min-height:34px!important;font-size:12px!important;padding:0 8px 0 2px!important}
-  html body .site-rail .rail-break{display:block!important;flex:0 0 100%!important;width:100%!important;height:0!important}
-  html body .site-rail>a,
-  html body .site-rail .td-acct-btn.rail-settings{
-    height:34px!important;min-height:34px!important;padding:0 8px!important;font-size:12.5px!important;
-  }
-  html body .site-rail .rail-tail{flex:0 0 auto!important}
-}
+/* ===== 审美收尾 7：模考模块签不再夹在数字中间 ===== */
+/* 2026-12-02：手机导航统一走上面「一条 50px 横滑」方案（当前页 order:-1 排最左，
+   入口不会被滚出屏幕）；这里原先覆盖成两行 wrap 的规则删掉——它压住了 50px 方案，
+   线上实际仍是两行，对应测试也一直红。 */
 /* 桌面：模块进度从「22 / 35」中间挪到统计下方单独一行，不再像第三个数 */
 html body.exam-page .quiz-card-facts{flex-wrap:wrap!important}
 html body.exam-page .quiz-card-facts .quiz-module-break{flex:0 0 100%!important;width:100%!important;height:0!important}
