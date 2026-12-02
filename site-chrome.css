@@ -148,3 +148,23 @@ html body .doc-page tr:last-child td{border-bottom:0}
   html body .doc-page table td:nth-child(4)::before{content:"存放位置"}
   .tdf-br{display:block!important;flex-basis:100%!important;height:0!important;margin:0!important}
 }
+
+
+/* 暗色下的说明/条款页：纸面跟着主题走，别从暗色站点点进来突然一整屏白光。 */
+html[data-theme="dark"] body:has(.doc-page){background:#0b1220!important}
+html[data-theme="dark"] body .doc-page{
+  background:#121a29!important;border-color:#283243!important;box-shadow:none!important;color:#c8d2e2!important;
+}
+html[data-theme="dark"] body .doc-page h1,
+html[data-theme="dark"] body .doc-page h2{color:#e9eff8!important}
+html[data-theme="dark"] body .doc-page .doc-sub{color:#95a4ba!important}
+html[data-theme="dark"] body .doc-page p,
+html[data-theme="dark"] body .doc-page li{color:#c8d2e2!important}
+html[data-theme="dark"] body .doc-page a{color:#8fb5ff!important}
+html[data-theme="dark"] body .doc-page .back{color:#a8b7cc!important}
+html[data-theme="dark"] body .doc-page th{background:#1a2434!important;color:#dbe4f2!important;border-bottom-color:#2c3b4f!important}
+html[data-theme="dark"] body .doc-page td{color:#c8d2e2!important;border-bottom-color:#26303f!important}
+@media(max-width:640px){
+  html[data-theme="dark"] body .doc-page table tr{background:#162032!important;border-color:#2c3b4f!important;box-shadow:none!important}
+  html[data-theme="dark"] body .doc-page table td::before{color:#8d9ab0!important}
+}

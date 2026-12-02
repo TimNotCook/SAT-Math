@@ -3037,3 +3037,12 @@ body.shell-wrong .wrong-toolbar .btn{
     font-size:11.5px!important;color:#a5b1c2!important;
   }
 }
+
+
+/* ===== 审美收尾 12：暗色下两处刺眼白块 ===== */
+html[data-theme="dark"] body .drill-resume{
+  background:#141d2e!important;border-color:#33415a!important;color:#9cc0ff!important;
+  box-shadow:none!important;
+}
+html[data-theme="dark"] body .drill-resume:hover{border-color:#4c6488!important;box-shadow:none!important}
+html[data-theme="dark"] body .drill-resume *{color:#9cc0ff!important}

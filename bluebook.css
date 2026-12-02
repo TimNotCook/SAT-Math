@@ -186,7 +186,10 @@ body.drill-nav-open{overflow:hidden}
    左边让出侧栏 + 两侧各 240 空白，看起来像内容被挤到右侧、左边空了一大块。
    这里贴住内容区左缘并放宽，把空白收回到一列。 */
 @media(min-width:1000px){
-  body.site-shell .drill-result{width:min(1120px,calc(100% - 48px));margin-left:0;margin-right:auto}
+  /* 结果页原来从侧栏边缘 x=216 直接起排，标题第一个字贴着导航像被裁掉；
+     给它和错题页一致的 44px 呼吸位，卡片也不再顶到侧栏。 */
+  body.site-shell .drill-result{width:min(1120px,calc(100% - 88px));margin-left:0;margin-right:auto;
+    padding-left:44px;padding-right:44px}
 }
 .drill-result h1{margin:0 0 10px;font-size:clamp(28px,3vw,36px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .drill-result-notice{display:flex;align-items:center;gap:12px;margin:0 0 28px;padding:14px 18px;border:1px solid var(--warn-line);border-left:3px solid var(--warn);border-radius:var(--radius-sm);background:var(--warn-soft);color:var(--ink);font-size:13px;box-shadow:var(--shadow-1)}
