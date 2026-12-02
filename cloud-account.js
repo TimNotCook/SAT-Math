@@ -33,6 +33,7 @@
     }
   }
   document.addEventListener('td:apps-ready', refreshSB);
+  var sbRetryTimer = null;
   // 数据通道优先级：只有 Supabase 一条。
   function auth() {
     if (SB && SB.available && SB.available()) return SB;
@@ -1823,6 +1824,16 @@
     if (!ui || !ui.layer) return;
     /* 打开时再取一次通道：脚本晚到、或页面从 bfcache 回来，SB 都可能是旧的 null。 */
     refreshSB();
+    /* 如果打开得早（题库还在载入），通道脚本可能根本没跑完；短轮询等到它上线，
+       再重画当前账户页，别让“账号模块未加载”一直挂到用户刷新。 */
+    if (!window.TDSUPA) {
+      if (sbRetryTimer) clearInterval(sbRetryTimer);
+      var tries = 0;
+      sbRetryTimer = setInterval(function () {
+        refreshSB();
+        if (window.TDSUPA || ++tries >= 30) { clearInterval(sbRetryTimer); sbRetryTimer = null; }
+      }, 500);
+    }
     if (tab) activeTab = tab;
     ui.layer.setAttribute('data-open', '1');
     lockBodyScroll();
@@ -1848,6 +1859,7 @@
      关掉之后焦点回到入口按钮，键盘用户不会掉到页面开头。 */
   function closePanel() {
     if (!ui || !ui.layer) return;
+    if (sbRetryTimer) { clearInterval(sbRetryTimer); sbRetryTimer = null; }
     ui.layer.setAttribute('data-open', '0');
     /* 关掉面板时把上次的报错清掉：否则用户隔天再打开，注册页还挂着
        “密码或邮箱不对”，像是刚才又输错了一次。 */
