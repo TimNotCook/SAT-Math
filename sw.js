@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-14d126bc75dc';
+var VERSION = 'satmath-bf0830a317a2';
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
@@ -19,16 +19,12 @@ var CORE_PAGES = [
 self.addEventListener('install', function (e) {
   e.waitUntil((async function () {
     var c = await caches.open(VERSION);
-    /* 新版本安装时先把上一版完整缓存“继承”过来，再用网络逐项覆盖。
-       iPad 弱网 / GitHub Pages 刚部署时，79 个文件里只要有一个抓失败，
-       旧代码也会 skipWaiting 并在 activate 里删掉旧缓存，离线包就缺页。
-       先继承能保证最坏情况下仍是上一版的完整离线包，而不是白屏。 */
-    await inheritPrevious(c);
     /* 给当前缓存打个版本时间戳。offline.html / 底部芯片只统计“最新这份缓存”，
        不被上一版的旧 cache 冒充已就绪。 */
     try { await c.put(BASE + '__offline-version__', new Response(VERSION + '|' + Date.now())); } catch (e) {}
     /* 页面逐个抓，不用 addAll：iPad/弱网下某一个页面卡住会让整个 install 一起挂，
       SW 永远不激活。每个请求都有超时，失败的页面留给后续补全。 */
+    await inheritPrevious(c);
     await mapLimit(CORE_PAGES, 4, function (p) { return cacheOne(c, p); });
     try {
       var ctrl = new AbortController();
@@ -87,29 +83,25 @@ self.addEventListener('message', function (e) {
   }));
 });
 
-/* 把上一版 satmath-* 缓存里的所有同源响应复制进新缓存（不覆盖已有新文件）。
-   这些副本只作为网络抓取失败时的兜底；随后 install 会用新版本逐个覆盖。 */
+/* 新 cache 只继承「这一版还没抓到」的条目：弱网更新时上一版已抓全的整包先搬过来，
+   否则新 VERSION 从零开始，任何一页没抓到就是缺页，断网直接白屏。 */
 async function inheritPrevious(c) {
-  var keys = [];
-  try { keys = await caches.keys(); } catch (e) { return; }
-  var olds = keys.filter(function (k) {
-    return k !== VERSION && k !== ENGINE_CACHE && /^satmath(?:-|$)/.test(k);
-  });
-  for (var i = 0; i < olds.length; i++) {
-    var oc = null;
-    try { oc = await caches.open(olds[i]); } catch (e) { continue; }
-    var reqs = [];
-    try { reqs = await oc.keys(); } catch (e) { continue; }
-    for (var j = 0; j < reqs.length; j++) {
-      var req = reqs[j];
-      try {
-        if (String(req.url).indexOf('__offline-version__') >= 0) continue;
+  try {
+    var keys = await caches.keys();
+    var olds = keys.filter(function (k) {
+      return k !== VERSION && k !== ENGINE_CACHE && /^satmath(-|$)/.test(k);
+    });
+    for (var i = 0; i < olds.length; i++) {
+      var oc = await caches.open(olds[i]);
+      var reqs = await oc.keys();
+      for (var j = 0; j < reqs.length; j++) {
+        var req = reqs[j];
         if (await c.match(req)) continue;
         var res = await oc.match(req);
-        if (res && res.ok) await c.put(req, res.clone());
-      } catch (e) { /* 单个坏响应不影响整包 */ }
+        if (res) { try { await c.put(req, res); } catch (e) {} }
+      }
     }
-  }
+  } catch (e) { /* 继承失败只是退回旧策略：能抓多少算多少 */ }
 }
 
 function mapLimit(list, limit, fn) {
