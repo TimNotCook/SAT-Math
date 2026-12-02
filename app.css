@@ -1033,7 +1033,12 @@ body.shell-history .hist-empty{padding:44px 24px;border:1px solid #e6ebf3;border
   body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:520px){
-  .entry-tile-grid{grid-template-columns:1fr}
+  /* 2026-12-02：三个入口在手机上也保持一行三格——竖排三张 80px 的空卡
+     会把单元列表整个推到第二屏，首屏只剩三块空地。 */
+  .entry-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .entry-tile-grid .entry-tile{padding:0 12px!important}
+  .entry-tile-grid .entry-tile b{font-size:14px;line-height:1.35}
+  .entry-tile-grid .entry-tile .entry-arrow{display:none}
 }
 
 /* ============================================================
