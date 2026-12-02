@@ -326,6 +326,7 @@
   async function refreshIfNeeded() { return ensureFresh(false); }
 
   var booted = null;
+  var hashPending = false;   // 同页 hashchange 已接住会话，等 boot 采用
   function boot() {
     if (booted) return booted;
     booted = (async function () {
@@ -333,7 +334,11 @@
          下 saveSession 会失败，但内存里的 session 仍可完成当前页登录；这里
          不能马上用 loadSession() 把刚接住的会话覆盖成 null。 */
       var fromHash = consumeHashSession();
-      session = fromHash ? session : loadSession();
+      if (fromHash) hashPending = false;
+      /* 同一个标签页里只改了 hash 的邮件链接：consumeHashSession 已在
+         hashchange 里接住 token，boot 不能再被 loadSession 覆盖成未登录。 */
+      session = (fromHash || hashPending) ? session : loadSession();
+      hashPending = false;
       if (!session) { emit(); return; }
       session = await ensureFresh(false);
       if (!session) { emit(); return; }
@@ -869,6 +874,18 @@
   };
 
   window.addEventListener('online', function () { ensureFresh(true); });
+
+  /* mail 里点链接，如果浏览器只在当前标签页改 hash（不整页重载），
+     boot 不会重跑，token 就躺在地址栏里没人接。补一次同页消费。 */
+  window.addEventListener('hashchange', function () {
+    try {
+      if (!consumeHashSession()) return;
+      hashPending = true;
+      booted = null;
+      refreshDead = false;
+      boot().catch(function () { /* 失败时 token() 会照常报错 */ });
+    } catch (e) { /* hash 里不是会话就忽略 */ }
+  });
 
   // 后台每 20 分钟续期一次，避免长时间刷题后被踢下线
   setInterval(function () { if (session) refreshIfNeeded(); }, 20 * 60 * 1000);

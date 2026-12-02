@@ -110,3 +110,8 @@ test('错误与状态是 live region，提交失败读屏能播报', () => {
   var seg = acct.slice(acct.indexOf('function setError'), acct.indexOf('function setBusy'));
   assert.ok(seg.indexOf('ui.error.hidden = false; ui.error.textContent = text') >= 0, '先写字后显示，live region 不会播报');
 });
+
+test('同页只改 hash 的邮件链接也会被接住', () => {
+  assert.ok(/addEventListener\('hashchange'/.test(cloud), '同标签页改 hash 不重载时没人消费 token');
+  assert.ok(/hashPending/.test(cloud), 'hashchange 接住的会话会被 boot 的 loadSession 覆盖回未登录');
+});
