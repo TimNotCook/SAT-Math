@@ -27,7 +27,7 @@
     VIEWS.forEach(function (v) { els[v].hidden = v !== id; });
     if (id !== 'jyQuiz') window.scrollTo(0, 0);
   }
-  function title(t) { document.title = 'SAT Math Prep · ' + t; }
+  function title(t) { document.title = 'SAT Math · ' + t; }
 
   /* P1-A：轻提示（复用 bluebook.css 的 #toast 样式，2.6s 自动消失，不挡列表） */
   function jyToast(msg) {

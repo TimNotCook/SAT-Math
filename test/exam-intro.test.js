@@ -83,10 +83,10 @@ test('模考屏：试题区英文，站点侧栏保持用户语言且设置入�
 /* 模考只切试题文案，不切整页 lang：否则设置面板和读屏会被一起拉成英文。 */
 test('模考屏：不再把整页 lang 切成英文', () => {
   const html = read('exam.html');
-  assert.ok(html.includes('document.title="SAT Math Prep · 模考"'),
+  assert.ok(html.includes('document.title="SAT Math · 模考"'),
     '模考标签页标题要用中文');
   assert.ok(!/document\.documentElement\.lang="en"/.test(html), '模考模式不得改整页 lang');
-  assert.ok(/<title>SAT Math Prep · 抽查与模考<\/title>/.test(html), '抽查模式的中文标题要保留');
+  assert.ok(/<title>SAT Math · 抽查与模考<\/title>/.test(html), '抽查模式的中文标题要保留');
   const js = read('exam.js');
   assert.match(js, /return \(EN_LANG\(\) \? UNIT_EN : UNIT_CN\)/, '模考单元名仍要按 EN_LANG 出英文');
 });
