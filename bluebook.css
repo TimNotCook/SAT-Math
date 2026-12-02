@@ -999,7 +999,9 @@ body.exam-page:has(#stage-answer.active) .exam-context{display:flex!important}
 .page-head p,.exam-note{color:var(--sub)!important}
 .empty{padding:24px 0!important;color:var(--sub)!important}
 .crumb .sep{color:var(--line-strong)}
-@keyframes tdFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* 2026-12-03：开场动画从 opacity:0 起跳，慢机上动画帧被挂起时会整天停在半透明
+   （模考页实测 12 秒仍是 60% 灰）。起点抬到 .92，即使动画不播也只是轻微淡入。 */
+@keyframes tdFade{from{opacity:.92;transform:translateY(6px)}to{opacity:1;transform:none}}
 main.wrap,.drill-select,.exam-start-main,.drill-result,.exam-stage-main,.wrong-page{animation:tdFade .32s ease both}
 @media (prefers-reduced-motion:reduce){
   .btn,.mainnav a,.drill-choice,.drill-unit-button,.drill-section-row,.drill-result-row,.rev-item,
@@ -1363,3 +1365,25 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
 }
 .drill-choice-row .crossout-toggle:hover{background:#eef2f7!important;color:#5b6675!important}
 .drill-choice-row .crossout-toggle.is-on{background:#e6ebf2!important;color:#4a5563!important}
+
+/* 2026-12-03：选项图的 viewBox 画得比内容小，曲线端点在 SVG 边界外被自身
+   overflow:hidden 切掉（桌面 A 卡顶端、B 卡左下角、D 卡左上角都被裁）。
+   放开 svg 自身的溢出，让曲线完整落在卡片里。 */
+.td-choicegraph .td-choicesvg{overflow:visible!important}
+
+/* 2026-12-03：桌面和手机统一「字母左上、✕ 右上」。桌面原本是字母浮左中、
+   ✕ 浮右中，左右对称像两个按钮，和手机不是一套摆法。 */
+@media(min-width:641px){
+  .drill-choice.is-image-option{position:relative!important;display:block!important;padding:10px 10px 8px!important}
+  .drill-choice.is-image-option .drill-choice-letter{position:absolute!important;left:10px!important;top:9px!important;width:24px!important;height:24px!important;font-size:11.5px!important;margin:0!important}
+  .drill-choice.is-image-option .drill-choice-text{margin-top:26px!important;width:100%!important;min-width:0!important}
+  .drill-choice-row:has(.drill-choice.is-image-option) .crossout-toggle{right:10px!important;top:9px!important;transform:none!important}
+}
+
+/* 2026-12-03：公式块字重 400 时跟正文只差一号，仍像「这段话的第一句」。
+   抬到 600，和正文（400）拉开。 */
+.drill-stem .stem-eq{font-weight:600!important}
+
+/* 放开 svg 溢出后 B 卡的曲线端会压到卡片外 5px；给图选项自己加回裁剪，
+   让超出部分停在卡片边界内，而不是浮到下面的卡上。 */
+.drill-choice.is-image-option{overflow:hidden!important}
