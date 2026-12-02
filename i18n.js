@@ -205,7 +205,7 @@
     '进度自动保存，换设备登录后接着练。': 'Progress saves automatically — pick it up on another device.',
 
     /* 模考 */
-    'SAT 数学全真模考': 'SAT Math Full Mock Test',
+    'SAT Math 模考': 'SAT Math Mock Test',
     '成绩报告': 'Score report',
     '查看成绩报告': 'View score report',
     '查看错题': 'View wrong answers',
