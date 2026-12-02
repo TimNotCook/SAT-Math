@@ -360,6 +360,18 @@
   }
 
   function injectApps() {
+    /* 判分模块 grade-core.js 是普通 defer 脚本，业务脚本是这里动态插的。
+       网络慢时两者会抢跑：app-core 先执行、window.TDGrade 还不存在，整页就会
+       卡在「正在载入题库」并抛 reading 'gridEntry'。先等判分就绪再插业务脚本。 */
+    var needGrade = !!document.querySelector('script[src*="grade-core"]');
+    if (needGrade && typeof window.TDGrade === 'undefined') {
+      window.__tdGradeWait = (window.__tdGradeWait || 0) + 1;
+      if (window.__tdGradeWait < 80) {
+        setTimeout(injectApps, 50);
+        return;
+      }
+      try { console.error('grade-core.js 未就绪，业务脚本仍继续加载'); } catch (e) { }
+    }
     var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]'));
     /* 设置入口所在的 cloud-account.js 排到最前：它不依赖题库/判分，先跑就能
        把「设置」挂出来。之前它排在最后，174KB 脚本跑完前按钮一直不存在。 */

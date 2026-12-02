@@ -1024,12 +1024,33 @@
   }
   /* ---------- grading：唯一实现在 grade-core.js（window.TDGrade），本 core 与 exam-core.js 共用 ---------- */
   /* 历史上这里是与 exam-core.js 手工同步的拷贝，容差分母基准曾分叉（2026-11 合一）。 */
-  var gridEntry = window.TDGrade.gridEntry,
-      parseNum = window.TDGrade.parseNum,
-      acceptedValues = window.TDGrade.acceptedValues,
-      sameExact = window.TDGrade.sameExact,
-      sameTol = window.TDGrade.sameTol,
-      isCorrect = window.TDGrade.isCorrect;
+  /* 不直接解引用 window.TDGrade：判分脚本偶发晚到/加载失败时，整页不该因此白屏。 */
+  var gridEntry = function (raw) {
+        var g = window.TDGrade;
+        return g && g.gridEntry ? g.gridEntry(raw) : null;
+      },
+      parseNum = function (raw) {
+        var g = window.TDGrade;
+        return g && g.parseNum ? g.parseNum(raw) : null;
+      },
+      acceptedValues = function (q) {
+        var g = window.TDGrade;
+        return g && g.acceptedValues ? g.acceptedValues(q) : [];
+      },
+      sameExact = function (a, b) {
+        var g = window.TDGrade;
+        return g && g.sameExact ? g.sameExact(a, b) : (Number(a) === Number(b));
+      },
+      sameTol = function (a, b) {
+        var g = window.TDGrade;
+        return g && g.sameTol ? g.sameTol(a, b) : (Number(a) === Number(b));
+      },
+      isCorrect = function (q, v) {
+        var g = window.TDGrade;
+        if (g && g.isCorrect) return g.isCorrect(q, v);
+        try { console.error('判分模块未加载，暂时无法判定对错'); } catch (e) { }
+        return false;
+      };
 
   /* Re-grade a HISTORIC stored answer against the CURRENT bank answer.
      Verdicts saved at answer time go stale when the answer key is later
