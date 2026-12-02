@@ -1433,8 +1433,8 @@
       adaptiveSpan.textContent = adaptiveLabel;
       resPath.append(rawSpan, pathSep, adaptiveSpan);
     } else {
-      /* 大数字和统计表里已经有正确率了，副标题再报一遍只是噪音：只留题数。 */
-      resPath.textContent = EN ? correct + ' of ' + total + ' correct' : '答对 ' + correct + ' / ' + total + ' 题';
+      /* 大数字和统计表里已经有正确率、答对/总题了，副标题再报一遍只是噪音：只留题数。 */
+      resPath.textContent = EN ? total + ' questions' : '共 ' + total + ' 题';
     }
     const avg = total ? Math.round(elapsed / total) : 0;
     /* seconds 可能是布尔/Infinity/对象：Number(true) 会变成 1 秒，

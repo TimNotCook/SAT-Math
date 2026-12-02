@@ -480,6 +480,14 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 
 /* 离线状态胶囊：固定右下角，避开底部分页器/「下一题」；手机上再抬高到底栏之上。 */
 #offlineChip{position:fixed;left:auto;right:12px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:9998}
+/* 展开 9 秒后缩成一个安静的小圆点（theme.js 里加 chip-collapsed），不再长期盖住右下角的成绩数字。 */
+#offlineChip.chip-collapsed{padding:0!important;width:30px!important;height:30px!important;justify-content:center!important;gap:0!important;background:rgba(15,39,68,.34)!important;box-shadow:0 4px 12px rgba(15,39,68,.12)!important}
+#offlineChip.chip-collapsed > span:first-child{width:9px!important;height:9px!important}
+#offlineChip.chip-collapsed .chip-text{display:none!important}
+/* 展开 9 秒后缩成一个安静的小圆点（theme.js 里加 chip-collapsed），不再长期盖住右下角的成绩数字。 */
+#offlineChip.chip-collapsed{padding:0!important;width:30px!important;height:30px!important;justify-content:center!important;gap:0!important;background:rgba(15,39,68,.34)!important;box-shadow:0 4px 12px rgba(15,39,68,.12)!important}
+#offlineChip.chip-collapsed > span:first-child{width:9px!important;height:9px!important}
+#offlineChip.chip-collapsed .chip-text{display:none!important}
 @media (max-width: 640px){#offlineChip{right:8px;bottom:calc(118px + env(safe-area-inset-bottom))}}
 
 /* 侧栏接管站点导航后，隐藏旧的顶部 appbar（链接不再重复两遍）。 */
@@ -2334,7 +2342,32 @@ html body [data-manual-wrong]:hover{color:#1d4ed8!important;background:#f3f7fc!i
   html body .drill-page-button{white-space:nowrap!important;overflow:hidden!important}
 }
 
-/* 手机窄屏「继续上次练习」允许两行，别被 nowrap 截成「…」 */
-@media(max-width:640px){
-  html body .drill-resume{white-space:normal!important;line-height:1.45!important;max-width:100%!important}
-}
+/* ===== 体验修复：讲义正文的返回入口 ===== */
+/* bluebook 把 .drill-page .drill-context 整个 display:none，讲义页 body 也是 drill-page，
+   于是顶栏里唯一的「选择小节」链接跟着消失——进了讲义正文就只剩浏览器后退能回目录。
+   右侧工具区同理被 .drill-context-right{display:none} 藏掉，这里一起放出来，
+   并按其他页的顶栏配色（白底）收一下，别露出默认的深色条。 */
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context{
+  display:block!important;background:#fff!important;color:#12233f!important;
+  border-bottom:1px solid #e6eaf0!important;box-shadow:none!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-inner{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-right{display:flex!important;align-items:center!important;gap:12px!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#5b6b82!important}
+/* 链接沿用了暗色顶栏的白色字，白底上等于隐形 */
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#1d4ed8!important;font-weight:600!important;text-decoration:none!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!important}
+
+/* ===== 体验修复：讲义正文的返回入口 ===== */
+/* bluebook 把 .drill-page .drill-context 整个 display:none，讲义页 body 也是 drill-page，
+   于是顶栏里唯一的「选择小节」链接跟着消失——进了讲义正文就只剩浏览器后退能回目录。
+   右侧工具区同理被 .drill-context-right{display:none} 藏掉，这里一起放出来，
+   并按其他页的顶栏配色（白底）收一下，别露出默认的深色条。 */
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context{
+  display:block!important;background:#fff!important;color:#12233f!important;
+  border-bottom:1px solid #e6eaf0!important;box-shadow:none!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-inner{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-right{display:flex!important;align-items:center!important;gap:12px!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#5b6b82!important}
+/* 链接沿用了暗色顶栏的白色字，白底上等于隐形 */
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#1d4ed8!important;font-weight:600!important;text-decoration:none!important}
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#94a3b8!important}
