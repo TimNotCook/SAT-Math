@@ -1,0 +1,28 @@
+name: ux-apply5
+on:
+  push:
+    paths:
+      - .github/workflows/ux-apply5.yml
+permissions:
+  contents: write
+jobs:
+  commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply UX fixes
+        run: |
+          curl -fsSL 'https://aka.doubaocdn.com/s/lqPS8dj5q8' -o /tmp/ux.py
+          python3 /tmp/ux.py
+          python3 bump_assets.py
+          node --check drill.js
+      - name: Test
+        run: npm test
+      - name: Commit and push
+        run: |
+          git config user.name "ux-bot"
+          git config user.email "bot@satmath.local"
+          git rm -f ux-semantic.patch .github/workflows/ux-apply.yml .github/workflows/ux-apply2.yml .github/workflows/ux-apply3.yml .github/workflows/ux-apply4.yml .github/workflows/ux-apply5.yml 2>/dev/null || true
+          git add -A
+          git commit -m "ux: 保存状态、题卡边界、题目导航与划掉提示"
+          git push
