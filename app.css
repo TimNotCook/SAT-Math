@@ -2947,3 +2947,31 @@ body.jy-page #jyBoardCards .jy-board-card .entry-arrow{position:absolute;right:1
   html body.exam-page:not(.is-mock) #quizScope .quiz-scope-h{margin:0 0 10px!important}
 
 }
+
+
+/* ===== 审美收尾 10：手机导航必须两行完整，别再退回 50px 横滑 ===== */
+@media(max-width:640px){
+  html body .site-rail{
+    height:auto!important;min-height:0!important;flex-wrap:wrap!important;
+    overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;
+    padding:4px 8px!important;row-gap:0!important;column-gap:0!important;
+  }
+  html body .site-rail .rail-brand{
+    display:inline-flex!important;align-items:center!important;order:-1!important;
+    height:34px!important;min-height:34px!important;font-size:12px!important;padding:0 8px 0 2px!important;
+  }
+  html body .site-rail .rail-break{display:block!important;flex:0 0 100%!important;width:100%!important;height:0!important}
+  html body .site-rail>a,
+  html body .site-rail .td-acct-btn.rail-settings{
+    height:34px!important;min-height:34px!important;padding:0 8px!important;font-size:12.5px!important;
+    display:inline-flex!important;align-items:center!important;white-space:nowrap!important;
+  }
+}
+
+
+/* 窄屏顶栏：保存状态再长也不许把「公式参考 / 退出」挤成竖排字 */
+@media(max-width:640px){
+  html body .bb-tool{white-space:nowrap!important;flex:0 0 auto!important}
+  html body .drill-save-status{max-width:44vw!important;white-space:nowrap!important;
+    overflow:hidden!important;text-overflow:ellipsis!important}
+}

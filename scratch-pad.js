@@ -41,8 +41,21 @@
       '.mist-toolbar .mist-size::after{content:"";display:block;background:currentColor;border-radius:50%;width:var(--d,6px);height:var(--d,6px)}',
       '.mist-toolbar .mist-sep{width:1px;height:22px;background:#e7eaf1;margin:0 4px}',
       '.mist-toolbar .mist-text{width:auto;padding:0 12px;font:600 13px/1 -apple-system,system-ui,"PingFang SC",sans-serif}',
+      '.mist-toolbar .mist-row{display:contents}',
+      '.mist-toolbar .mist-break{display:none}',
       /* 窄屏（≤520）工具条换两行：390 宽下原来单行溢出，Clear/Done 被切掉一半 */
-      '@media (max-width:520px){.mist-toolbar{top:auto;bottom:96px;flex-wrap:wrap;width:calc(100vw - 16px);justify-content:center;row-gap:4px;max-height:calc(100vh - 24px);overflow-y:auto}.mist-hint{display:none}}',
+      '@media (max-width:520px){.mist-toolbar{top:auto;bottom:96px;flex-direction:column;align-items:stretch;width:calc(100vw - 16px);row-gap:2px;padding:4px;max-height:calc(100vh - 24px);overflow-y:auto}',
+      '.mist-toolbar .mist-row{display:flex;align-items:center;width:100%;gap:3px}',
+      '.mist-toolbar .mist-row-draw{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:2px!important}',
+      '.mist-toolbar .mist-row-draw button{width:100%!important;min-width:0!important;flex:none!important}',
+      '.mist-toolbar .mist-row-draw .mist-sw{width:24px!important;min-width:24px!important;height:24px!important;justify-self:center}',
+      '.mist-toolbar .mist-row-draw .mist-size{width:28px!important;min-width:28px!important;justify-self:center}',
+      '.mist-toolbar .mist-sep,.mist-toolbar .mist-break{display:none!important}',
+      '.mist-toolbar .mist-row button{flex:1 1 0;width:auto;min-width:0;height:34px}',
+      '.mist-toolbar .mist-row .mist-sw{flex:0 0 26px;min-width:26px}',
+      '.mist-toolbar .mist-row .mist-size{flex:0 0 34px;min-width:34px}',
+      '.mist-toolbar .mist-row-act .mist-text{flex:1.4 1 0;padding:0 6px}',
+      '.mist-hint{display:none}}',
       /* 横屏手机（568×320 / 667×375）宽度没到 520 那条阈值，工具条按内容宽 598 居中，
          实测左右出界 -10..588：右边 Done 被切掉一半，320 高的屏还被压到题干上。
          矮视口一律贴边、单行、内部横滑（按钮尺寸不变，免得多占一格高度）。 */
@@ -128,6 +141,7 @@
     layer.className = 'mist-layer';
     layer.innerHTML =
       '<div class="mist-toolbar">' +
+        '<div class="mist-row mist-row-draw">' +
         '<button type="button" data-tool="pen" class="on" title="' + T('钢笔', 'Pen') + '">' + ICONS.pen + '</button>' +
         '<button type="button" data-tool="marker" title="' + T('荧光笔', 'Highlighter') + '">' + ICONS.marker + '</button>' +
         '<button type="button" data-tool="eraser" title="' + T('橡皮（擦除笔迹）', 'Eraser') + '">' + ICONS.eraser + '</button>' +
@@ -139,13 +153,15 @@
         '<button type="button" class="mist-size" data-size="0" title="细"></button>' +
         '<button type="button" class="mist-size" data-size="1" title="中"></button>' +
         '<button type="button" class="mist-size" data-size="2" title="粗"></button>' +
-        '<span class="mist-sep"></span>' +
+        '</div>' +
+        '<div class="mist-row mist-row-act">' +
         '<button type="button" data-undo="1" title="' + T('撤销', 'Undo') + '">' + ICONS.undo + '</button>' +
         '<button type="button" data-redo="1" title="' + T('重做', 'Redo') + '">' + ICONS.redo + '</button>' +
         '<button type="button" data-hand="1" title="' + T('移动：让开画布，可点选项与翻页', 'Move: get the canvas out of the way') + '">' + ICONS.hand + '</button>' +
         '<span class="mist-sep"></span>' +
         '<button type="button" data-clear="1" class="mist-text" title="' + T('清空本题', 'Clear this question') + '">' + TOOL('清空', 'Clear') + '</button>' +
         '<button type="button" data-done="1" class="mist-text mist-done">' + TOOL('完成', 'Done') + '</button>' +
+        '</div>' +
       '</div>' +
       '<div class="mist-hint"></div>' +
       '<canvas class="mist-canvas"></canvas>';
