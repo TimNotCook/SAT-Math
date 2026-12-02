@@ -824,6 +824,12 @@
     });
     if (!els.nav.hidden) renderNavigator();
   }
+  function cloudTail() {
+    /* 离线时不能谎称“正在同步云端”；答案只在本机，联网后才补备份。 */
+    return navigator.onLine === false
+      ? ' 离线期间只保存在本机，联网后会备份到云端设备档案。'
+      : ' 并会自动备份到云端设备档案。';
+  }
   function setSaved() {
     /* A.save() 现在返回真实写入结果：配额满/无痕下不能再无条件写「已保存」，
        否则用户刷新后答案没了，还会以为落盘成功。走 saveDrill 复用失败提示。 */
@@ -832,7 +838,7 @@
     var now = new Date();
     var hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
     els.save.textContent = ok ? ('已保存 ' + hm) : (narrow ? '保存失败' : '保存失败：本地存储不可写');
-    els.save.title = ok ? ('答案已保存（' + hm + '），正在同步云端，刷新或退出不会丢。') : '答案未能写入本机，请检查浏览器存储空间。';
+    els.save.title = ok ? ('答案已保存（' + hm + '），刷新或退出不会丢。' + cloudTail()) : '答案未能写入本机，请检查浏览器存储空间。';
     els.save.classList.toggle('is-error', !ok);
     els.save.classList.toggle('is-save-error', !ok);
     if (window.TD_SAVE) window.TD_SAVE.autosave();
@@ -842,13 +848,13 @@
     var st = window.TD_SAVE.inspect();
     if (st.status === 'ok') {
       els.save.textContent = '已自动保存';
-      els.save.title = '每次作答都会自动保存，并自动备份到云端设备档案。';
+      els.save.title = '每次作答都会自动保存。' + cloudTail();
     } else if (st.status === 'corrupt' || st.status === 'version-mismatch') {
       els.save.textContent = '存档异常';
-      els.save.title = '本机存档格式异常；答案仍会备份，建议先导出本机备份。';
+      els.save.title = '本机存档格式异常；答案仍会写入本机备份，建议先导出本机备份。';
     } else {
       els.save.textContent = '已自动保存';
-      els.save.title = '每次作答都会自动保存，并自动备份到云端设备档案。';
+      els.save.title = '每次作答都会自动保存。' + cloudTail();
     }
   }
   function updateMark() {
