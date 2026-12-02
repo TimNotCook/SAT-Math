@@ -74,7 +74,15 @@
       .catch(function () { /* 公告读不到就什么都不做，不能让页面报错 */ });
   }
 
-  function boot() { footer(); notice(); }
+  /* 页脚等正文就绪再挂：业务脚本还在加载时，视图是 hidden 的，
+     页脚会被顶到页面中段，看起来像“排版坏了”。 */
+  function boot() {
+    var done = false;
+    function once() { if (done) return; done = true; footer(); }
+    document.addEventListener('td:apps-ready', once, { once: true });
+    setTimeout(once, 2500);
+    notice();
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
 })(window);
