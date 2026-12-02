@@ -37,7 +37,7 @@
       '.mist-toolbar button:disabled{opacity:.3;cursor:default}',
       '.mist-toolbar .mist-sw{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d6dbe5}',
       '.mist-toolbar .mist-sw.on{box-shadow:0 0 0 2px #1d4ed8}',
-      '.mist-toolbar .mist-size{width:26px;min-width:26px}',
+      '.mist-toolbar .mist-size{width:26px;min-width:26px}','.mist-toolbar .mist-size.on{background:#fff;box-shadow:inset 0 0 0 1.5px #c7d8f5;color:#1d4ed8}',
       '.mist-toolbar .mist-size::after{content:"";display:block;background:currentColor;border-radius:50%;width:var(--d,6px);height:var(--d,6px)}',
       '.mist-toolbar .mist-sep{width:1px;height:22px;background:#e7eaf1;margin:0 4px}',
       '.mist-toolbar .mist-text{width:auto;padding:0 12px;font:600 13px/1 -apple-system,system-ui,"PingFang SC",sans-serif}',
@@ -608,7 +608,8 @@
         /* JPEG 不支持透明，先铺纸白，否则错题页会是一块黑图 */
         ox.fillStyle = '#ffffff'; ox.fillRect(0, 0, w, h);
         ox.drawImage(full, sx, sy, sw, sh, 0, 0, w, h);
-        var data = out.toDataURL('image/jpeg', 0.82);
+        /* PNG 无损：JPEG 0.82 会在细线周围咬出一圈方块噪点，放大看就是「像素格」。 */
+        var data = out.toDataURL('image/png');
         var meta = { id: qid, ts: Date.now(), n: list.length, pts: pts,
           bbox: [Math.round(minX * 100), Math.round(minY * 100), Math.round(maxX * 100), Math.round(maxY * 100)],
           source: 'snapshot' };
