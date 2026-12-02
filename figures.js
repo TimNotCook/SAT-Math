@@ -49,6 +49,10 @@
       return '\uE000' + (numStash.length - 1) + '\uE000';
     });
     var s = esc(guarded);
+    /* 代数式里的连字符（2x-7y、xy-plane、w+5）默认是合法断行点，窄屏会被拆成
+       「2x- / 7y」，看起来像题目印错了。换成不换行连字符 U+2011，视觉一样，
+       但整段代数式不会再从减号处断开。 */
+    s = s.replace(/([A-Za-z0-9)])-(?=[A-Za-z0-9(])/g, '$1\u2011');
     var store = [], sid = 0;
     function keep(html) { var k = '\u0001' + (sid++) + '\u0001'; store.push(html); return k; }
     function restore() {
