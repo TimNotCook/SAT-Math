@@ -7,7 +7,11 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
+<<<<<<< HEAD
 var VERSION = 'satmath-a12fbf73c6ce';
+=======
+var VERSION = 'satmath-02f7966a6c5c';
+>>>>>>> c3f5449e (chore: 修绿模考卡用例 + 免费托管（Vercel/Netlify）接入配置)
 var NAV_TIMEOUT = 2800;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';

@@ -2699,7 +2699,7 @@ html body .wrong-empty-actions .link-btn:hover{border-color:#b9cdf0!important;ba
 }
 /* 桌面：模块进度从「22 / 35」中间挪到统计下方单独一行，不再像第三个数 */
 html body.exam-page .quiz-card-facts{flex-wrap:wrap!important}
-html body.exam-page .quiz-card-facts .quiz-facts-break{flex:0 0 100%!important;width:100%!important;height:0!important}
+html body.exam-page .quiz-card-facts .quiz-module-break{flex:0 0 100%!important;width:100%!important;height:0!important}
 html body.exam-page .quiz-card-facts .quiz-module-state{
   flex:0 0 auto!important;align-self:flex-start!important;width:max-content!important;margin:12px 0 0!important;
 }
