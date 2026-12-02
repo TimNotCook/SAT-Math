@@ -52,11 +52,27 @@
       if(href) el.href=href; else el.removeAttribute('href');
       el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:'+tone+';display:inline-block"></span>'+text;
     }
-    function entries(){
-      return caches.keys().then(function(keys){
-        var mine=keys.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
-        return Promise.all(mine.map(function(k){return caches.open(k).then(function(c){return c.keys();}).then(function(rs){return rs.length;});}))
-          .then(function(ns){return ns.reduce(function(a,b){return a+b;},0);});
+    function coverage(list){
+      var expected={};
+      /* 清单里是相对文件，站点根路径 '/'（/SAT-Math/）单独算一项。 */
+      try{ expected[new URL('./',location.href).pathname]=1; }catch(e){}
+      (list||[]).forEach(function(p){
+        try{ expected[p ? new URL(p,location.href).pathname : new URL('./',location.href).pathname]=1; }catch(e){}
+      });
+      var keys=Object.keys(expected);
+      return caches.keys().then(function(cs){
+        var mine=cs.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
+        return Promise.all(mine.map(function(k){
+          return caches.open(k).then(function(c){return c.keys();}).then(function(rs){
+            var out={};
+            rs.forEach(function(r){ try{ out[new URL(r.url).pathname]=1; }catch(e){} });
+            return out;
+          });
+        })).then(function(sets){
+          var have={}; sets.forEach(function(set){ Object.keys(set).forEach(function(k){ have[k]=1; }); });
+          var missing=keys.filter(function(k){ return !have[k]; });
+          return {n:keys.length-missing.length,total:keys.length};
+        });
       });
     }
     function check(){
@@ -65,22 +81,19 @@
       if(!window.caches || !navigator.serviceWorker) return;
       navigator.serviceWorker.getRegistration().then(function(reg){
         if(!reg || !reg.active){ paint('离线包准备中…','#fbbf24','offline.html'); clearTimeout(timer); timer=setTimeout(check,2000); return; }
-        return entries().then(function(n){
-          if(!total){
-            return fetch('offline-manifest.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];})
-              .then(function(list){total=(list&&list.length)||72;})
-              .catch(function(){total=72;});
-          }
-        }).then(function(){
-          return entries();
-        }).then(function(n){
-          if(n>=total){
-            paint('离线包已就绪','#34d399',null); stopped=true;
-            setTimeout(drop,2600); return;
-          }
-          paint('离线包 '+n+'/'+total+'，点此补全','#fbbf24','offline.html');
-          clearTimeout(timer); timer=setTimeout(check,2500);
-        });
+        return fetch('offline-manifest.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];})
+          .then(function(list){return coverage(Array.isArray(list)?list:[]);})
+          .catch(function(){return {n:0,total:0};});
+      }).then(function(cov){
+        if(!cov) return;
+        var n=cov.n, total=cov.total;
+        if(!total){ paint('离线包清单读取失败，点此检查','#fbbf24','offline.html'); clearTimeout(timer); timer=setTimeout(check,2500); return; }
+        if(n>=total){
+          paint('离线包已就绪','#34d399',null); stopped=true;
+          setTimeout(drop,2600); return;
+        }
+        paint('离线包 '+n+'/'+total+'，点此补全','#fbbf24','offline.html');
+        clearTimeout(timer); timer=setTimeout(check,2500);
       }).catch(function(){});
     }
     window.addEventListener('offline',function(){ stopped=false; check(); });

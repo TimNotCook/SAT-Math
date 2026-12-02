@@ -43,32 +43,52 @@ pre{white-space:pre-wrap;background:#0f2744;color:#dbeafe;padding:12px;border-ra
   var state=document.getElementById('state'), detail=document.getElementById('detail'), hint=document.getElementById('hint');
   var warm=document.getElementById('warm'), full=document.getElementById('full'), check=document.getElementById('check');
   function setState(t,cls){state.textContent=t; state.className='state'+(cls?' '+cls:'');}
-  function countEntries(){
-    if(!window.caches||!caches.keys) return Promise.resolve({n:0,keys:[]});
-    return caches.keys().then(function(keys){
-      var matches=keys.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
-      return Promise.all(matches.map(function(k){
-        return caches.open(k).then(function(c){return c.keys();}).then(function(rs){return rs.length;});
-      })).then(function(nums){return {n:nums.reduce(function(a,b){return a+b;},0),keys:matches};});
+  function countCoverage(list){
+    if(!window.caches||!caches.keys) return Promise.resolve({n:0,total:0,missing:[]});
+    var expected={};
+    /* 清单里是相对文件，站点根路径 '/'（/SAT-Math/）单独算一项。 */
+    try{ expected[new URL('./',location.href).pathname]=1; }catch(e){}
+    (list||[]).forEach(function(p){
+      try{ expected[p ? new URL(p,location.href).pathname : new URL('./',location.href).pathname]=1; }catch(e){}
+    });
+    var keys=Object.keys(expected);
+    return caches.keys().then(function(cs){
+      var mine=cs.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
+      return Promise.all(mine.map(function(k){
+        return caches.open(k).then(function(c){return c.keys();}).then(function(rs){
+          var out={};
+          rs.forEach(function(r){ try{ out[new URL(r.url).pathname]=1; }catch(e){} });
+          return out;
+        });
+      })).then(function(sets){
+        var have={}; sets.forEach(function(s){ Object.keys(s).forEach(function(k){ have[k]=1; }); });
+        var missing=keys.filter(function(k){ return !have[k]; });
+        return {n:keys.length-missing.length,total:keys.length,missing:missing};
+      });
     });
   }
   function refresh(){
     setState('正在检查…');
-    var manifestReq=fetch('offline-manifest.json?t='+Date.now(),{cache:'no-store'})
-      .then(function(r){return r.ok?r.json():null;}).then(function(list){
-        return Array.isArray(list)?list.length+1:72; /* +1 = 站点根路径 */
-      }).catch(function(){return 72;});
-    Promise.all([
-      countEntries(),
-      navigator.storage&&navigator.storage.estimate?navigator.storage.estimate():Promise.resolve(null),
-      navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null),
-      manifestReq
-    ]).then(function(r){
-      var n=r[0].n, est=r[1], reg=r[2], total=r[3];
+    fetch('offline-manifest.json?t='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.ok?r.json():[];})
+      .then(function(list){return Array.isArray(list)?list:[];})
+      .catch(function(){return [];})
+      .then(function(list){
+        return Promise.all([
+          countCoverage(list),
+          navigator.storage&&navigator.storage.estimate?navigator.storage.estimate():Promise.resolve(null),
+          navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null)
+        ]);
+      }).then(function(r){
+      var cov=r[0], n=cov.n, total=cov.total, est=r[1], reg=r[2];
+      if(!total){
+        setState('读不到离线清单，先别断网','warn');
+        detail.textContent='无法读取 offline-manifest.json；联网后点“重新检查”。';
+        return;
+      }
       var mb=est&&est.usage?('本机缓存已用约 '+(est.usage/1048576).toFixed(1)+' MB'):'';
       detail.textContent='已缓存 '+n+' / '+total+' 个文件'+(mb?' · '+mb:'')+' · '+(navigator.onLine?'在线':'离线');
-      /* 不能只凭“差不多 60 个”就宣布就绪：少一个脚本，断网就会停在载入页。
-         数字口径必须和清单一致；旧缓存会在新 SW 激活时清掉，不会重复计数。 */
+      /* 按清单逐个核对，而不是只数缓存条目：多出来的旧条目不能掩盖少掉的关键脚本。 */
       var ready=n>=total;
       setState(ready?'离线包已就绪':'离线包还没下完整', ready?'ok':'warn');
       warm.disabled=!navigator.onLine||!reg;
