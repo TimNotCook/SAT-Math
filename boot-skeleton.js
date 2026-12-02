@@ -26,11 +26,20 @@
   el.innerHTML =
     '<div class="tdbs-card">' +
       '<div class="tdbs-brand">SAT Math</div>' +
+<<<<<<< HEAD
       '<div class="tdbs-title"></div>' +
       '<div class="tdbs-line w1"></div>' +
       '<div class="tdbs-line w2"></div>' +
       '<div class="tdbs-panel"></div>' +
       '<div class="tdbs-hint">' + label + '</div>' +
+=======
+      '<div class="tdbs-sub">SAT 数学练习</div>' +
+      '<div class="tdbs-line w1"></div>' +
+      '<div class="tdbs-line w2"></div>' +
+      '<div class="tdbs-line w3"></div>' +
+      '<div class="tdbs-line w4"></div>' +
+      '<div class="tdbs-hint">正在准备题目…</div>' +
+>>>>>>> f7b1b828 (fix(ui): 窄屏三个入口保持一行三格，不再竖排空卡)
       '<div class="tdbs-slow" hidden>' +
         '<p>网络比平时慢，内容还没到。</p>' +
         '<div class="tdbs-acts">' +
@@ -70,8 +79,9 @@
   timer = setTimeout(show, MIN_SHOW);
   slowTimer = setTimeout(function () { if (shown) fallback(); }, GIVE_UP);
 
-  /* 业务脚本全部就绪：直接撤 */
-  document.addEventListener('td:apps-ready', hide, { once: true });
+  /* 2026-12-02：td:apps-ready 只是「脚本挂上了」，题库还没解析完；原先一听这个事件
+     就撤骨架，线上出现「骨架没了、正文还没来、只剩一行裸文字正在载入题库…」的中间态。
+     现在只认「正文视图真的有字」，由下面的 MutationObserver 统一裁决。 */
   /* 兜底：有些页面不走 big-store（比如直接打开静态页），内容一出现也撤 */
   var mo = new MutationObserver(function () {
     if (!shown) return;
