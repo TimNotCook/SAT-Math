@@ -8,6 +8,26 @@
 (function (global) {
   var KEY = 'tdsat_lang';
   var EN = {
+    /* 2026-12-02：英文界面巡检发现这些整句没进字典，直接露中文（或被词块替换弄成中英混排）。
+       整句映射优先于词块替换，必须进 EN 表而不是 PARTS。 */
+    '离线可用': 'Offline',
+    '自动保存': 'Saved automatically',
+    '右侧': 'Right-side',
+    '只划掉选项，不改答案。': 'crosses out an option — your answer stays the same.',
+    '从截图补一道错题': 'Add a missed question from a screenshot',
+    '上传题目照片，自动认出题干、选项和答案，直接进错题本。': 'Upload a photo — the stem, choices and answer are read automatically and saved to your mistake book.',
+    '按单元过一遍核心概念，再做对应小节。卡上的「0/6 节」是已做进度，点进去会按小节顺序排好。': 'Review the core concepts unit by unit, then work through the matching sections. The “0/6 sections” on each card is your progress; tap in and the sections open in order.',
+    '线性方程、函数图像、不等式与绝对值': 'Linear equations, graphs of functions, inequalities and absolute value',
+    '比例、百分比、单位换算与统计图表': 'Ratios, percentages, unit conversions and statistical charts',
+    '二次方程、指数函数、根式与多项式': 'Quadratics, exponential functions, radicals and polynomials',
+    '直线、圆、三角形与三角函数': 'Lines, circles, triangles and trigonometry',
+    '怎么用这一页': 'How to use this page',
+    '先选板块。': 'Pick a unit first.',
+    '四个板块对应 SAT 数学的四类考点，不用按顺序，从最近错得多的那块开始。': 'The four units map to the four SAT Math domains. Order doesn’t matter — start with the one you have been missing most.',
+    '一次一小节。': 'One section at a time.',
+    '每节 5–8 题，做完立刻看解析；卡上的「0/6 节」会记住你走到哪。': 'Each section has 5–8 questions; read the explanations right after. The “0/6 sections” on the card remembers where you stopped.',
+    '回真题验一遍。': 'Confirm with real questions.',
+    '讲义里做顺了，再去「Practice」找同类题，确认不是只记住了步骤。': 'Once the notes feel easy, practise the same topic in “Practice” to make sure you learned more than the steps.',
     /* 顶部导航 / 模块 */
     '真题练习': 'Practice',
     '单元练习': 'Unit Practice',
