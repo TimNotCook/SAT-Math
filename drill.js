@@ -52,7 +52,7 @@
     question: $('question'), stem: $('qStem'), answers: $('answerArea'),
     footerSection: $('footerSection'), position: $('questionPosition'),
     positionButton: $('btnQuestionNav'), previous: $('btnPrevious'), next: $('btnNext'),
-    nav: $('questionNav'), navTitle: $('questionNavTitle'), grid: $('questionGrid'),
+    nav: $('questionNav'), navTitle: $('questionNavTitle'), grid: $('questionGrid'), finish: $('btnFinish'),
     checkKicker: $('checkKicker'), checkTitle: $('checkTitle'), checkLead: $('checkLead'),
     checkAnswered: $('checkAnswered'), checkUnanswered: $('checkUnanswered'), checkMarked: $('checkMarked'),
     checkGrid: $('checkGrid'), checkBack: $('btnCheckBack'), checkSubmit: $('btnCheckSubmit')
@@ -583,11 +583,26 @@
   /* 空小节禁用态：误点只弹轻提示，绝不进做题页。 */
   function drillToast(msg) {
     var t = document.getElementById('toast');
-    if (!t) return;
+    /* 旧页面没有 #toast，drillToast 以前直接 return：禁用计算器点了没反应，
+       “去设置开启”的提示根本不存在。没有就临时建一个，别让提示功能靠运气。 */
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'toast';
+      t.setAttribute('role', 'status');
+      t.setAttribute('aria-live', 'polite');
+      t.style.cssText = 'position:fixed;left:50%;top:auto;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);max-width:min(92vw,520px);padding:10px 14px;border-radius:10px;background:rgba(15,35,63,.94);color:#fff;font-size:13px;line-height:1.5;z-index:9999;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;text-align:center';
+      document.body.appendChild(t);
+    }
     t.textContent = msg;
     t.classList.add('show');
+    t.style.opacity = '1';
+    t.style.transform = 'translateX(-50%) translateY(0)';
     clearTimeout(drillToast._t);
-    drillToast._t = setTimeout(function () { t.classList.remove('show'); }, 2600);
+    drillToast._t = setTimeout(function () {
+      t.classList.remove('show');
+      t.style.opacity = '0';
+      t.style.transform = 'translateX(-50%) translateY(8px)';
+    }, 2600);
   }
   /* A.save() 现在会明确返回写盘成败：练习页不能像以前一样当作永远成功。
      写失败时内存还在（app-core 已保留），但刷新会丢；提示一次，交卷时更要
@@ -652,16 +667,24 @@
       return !!(p && p.calcUnit);
     } catch (e) { return false; }
   }
+  function calcAllowedNow() {
+    return !!(section && (A.isSpecialSection(section) || A.isTopicSection(section) || calcUnitAllowed()));
+  }
   function applyCalcVisibility() {
     if (!section) return;
     var calcBtn = $('btnCalculator');
     if (!calcBtn) return;
-    var allow = A.isSpecialSection(section) || A.isTopicSection(section) || calcUnitAllowed();
-    if (calcBtn.hidden !== !allow) {
-      /* app-ui 暴露的是 window.TD_UI，不是 window.U；旧判断永远进不来，
-         切到不允许用计算器的单元练习时，已打开的计算器会留在屏幕上。 */
-      if (!allow && U && typeof U.closeCalculator === 'function') { try { U.closeCalculator(); } catch (e) { console.warn('关闭计算器失败', e); } }
-      calcBtn.hidden = !allow;
+    var allow = calcAllowedNow();
+    /* 以前不允许时直接 hidden：手机单元练习顶部只剩「公式参考 / 退出 / 状态 / 草稿」，
+       用户以为计算器没了。现在保留灰色按钮，点它给一句「去设置 → 练习开启」。 */
+    calcBtn.hidden = false;
+    calcBtn.classList.toggle('is-disabled', !allow);
+    calcBtn.setAttribute('aria-disabled', String(!allow));
+    calcBtn.title = allow
+      ? '打开计算器'
+      : '单元练习默认关闭计算器；去设置 → 练习，打开「单元练习计算器」。';
+    if (!allow && U && typeof U.closeCalculator === 'function') {
+      try { U.closeCalculator(); } catch (e) { console.warn('关闭计算器失败', e); }
     }
   }
 
@@ -977,6 +1000,14 @@
       if (st.ok) {
         return { kind: 'ok', hint: '本机已保存；云端最近备份：' + clockOf(st.at) + '。' };
       }
+      /* WorkBuddy 那条通道要豆包登录，但本机自动开的云端账号可能一直在正常同步。
+         只看到 needLogin 就报“失败”，会让用户以为答案没备上；先看本机账号是否活着。 */
+      if (st.err === 'needLogin') {
+        var anon = null;
+        try { anon = (A && typeof A.anonState === 'function') ? A.anonState() : null; } catch (eAnon) { anon = null; }
+        if (anon && anon.ok) return { kind: 'ok', hint: '本机已保存；本机云端账号最近备份：' + clockOf(st.at) + '。' };
+        return { kind: 'auth', hint: '本机已保存；云端登录已失效，需要重新登录后才会继续备份。' };
+      }
       return { kind: 'warn', hint: '本机已保存；云端备份失败：' + (st.err || '未知原因') + '，稍后会自动重试。' };
     } catch (e) {
       return { kind: 'pending', hint: '本机已保存；云端状态暂时读不到。' };
@@ -996,9 +1027,13 @@
     if (narrow) {
       if (base.indexOf('存档异常') >= 0 || base.indexOf('保存失败') >= 0) {
         shown = base;
+      } else if (c.kind === 'pending' || c.kind === 'auth') {
+        shown = '仅本机';
+      } else if (c.kind === 'warn') {
+        shown = '已存';
       } else {
         var hm = (base.match(/\d{1,2}:\d{2}/) || [''])[0];
-        shown = hm ? ('已存本机 ' + hm) : '已存本机';
+        shown = hm ? ('已存 ' + hm) : '已存';
       }
     }
     var suffix = '';
@@ -1006,11 +1041,13 @@
       /* 以前 pending / warn 都写“待同步”，看起来像在慢慢上传，其实是两种不同处境：
          pending=云端还没有任何备份记录（多半是没登录），warn=备份真的失败了。 */
       if (c.kind === 'pending') suffix = narrow ? ' · 未上云' : ' · 云端未备份';
+      else if (c.kind === 'auth') suffix = narrow ? ' · 需登录' : ' · 云端需登录';
       else if (c.kind === 'warn') suffix = narrow ? ' · 同步失败' : ' · 云端同步失败';
       else if (c.kind === 'offline') suffix = narrow ? ' · 离线' : ' · 离线仅本机';
     }
     var action = '';
     if (!isError && c.kind === 'pending') action = ' 点此打开设置，登录后自动备份。';
+    else if (!isError && c.kind === 'auth') action = ' 点此打开设置，重新登录云端账号。';
     else if (!isError && c.kind === 'warn') action = ' 点此立即重试云端备份。';
     els.save.textContent = shown + suffix;
     els.save.title = title + (c.hint ? ' ' + c.hint : '') + action;
@@ -1025,6 +1062,16 @@
     }
     var c = cloudInfo();
     if (c.kind === 'ok' || c.kind === 'offline') return;
+    if (c.kind === 'auth') {
+      if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
+        window.TD_ACCOUNT.open('account');
+        return;
+      }
+      var authGear = document.querySelector('button[aria-label="设置"]');
+      if (authGear) { authGear.click(); return; }
+      drillToast('云端登录已失效，请到设置里重新登录。');
+      return;
+    }
     if (c.kind === 'pending') {
       /* 没登录/还没备份时，直接开设置里的账户页，比让用户自己找齿轮快。 */
       var gear = document.querySelector('button[aria-label="设置"]');
@@ -1109,7 +1156,7 @@
       return null;
     }
     if (index < questions.length - 1) return { sec: section, index: index + 1, label: '下一题' };
-    return { finish: true, label: '完成本板块' };
+    return { finish: true, label: '检查作答' };
   }
   function updateFooter() {
     var previous = relativeTarget(-1), next = relativeTarget(1);
@@ -1186,13 +1233,32 @@
         (current ? ' is-current' : '') + '" data-index="' + n + '" aria-label="' + esc(label) + '"' +
         (current ? ' aria-current="step"' : '') + '>' + (n + 1) + '</button>';
     }).join('');
+    /* 「完成并查看结果」是错的承诺：点它只进检查页，不交卷。而且第 1 题还没答时
+       摆一个大按钮，只会让人误以为可以提前结束。改成「检查作答」，至少答过一题才露。 */
+    if (els.finish) {
+      var answeredCount = 0;
+      questions.forEach(function (q) {
+        var a = st.answers[q.id];
+        if (a && String(a.v).trim() !== '') answeredCount++;
+      });
+      var en = false;
+      try { en = document.documentElement.getAttribute('data-lang') === 'en'; } catch (eLang) { }
+      els.finish.hidden = isReadonly() || answeredCount === 0;
+      els.finish.textContent = en
+        ? (answeredCount === questions.length ? 'Check your work · all answered' : 'Check your work')
+        : (answeredCount === questions.length ? '检查作答（已全部作答）' : '检查作答');
+      els.finish.title = en
+        ? 'Opens the review page; it does not submit the section.'
+        : '打开检查页，不会直接交卷。';
+      var finishFoot = els.finish.parentNode;
+      if (finishFoot) finishFoot.hidden = els.finish.hidden;
+    }
   }
   function openNavigator() {
     navOpener = document.activeElement;
     renderNavigator();
-    /* 只读回顾里“完成并查看结果”没有意义；不能只靠 CSS class，打开时强制同步一次。 */
-    var roBar = document.getElementById('drillReadonlyBar');
-    if (els.finish) els.finish.hidden = isReadonly() || !!(roBar && !roBar.hidden);
+    /* 只读回顾里检查按钮没有意义；按钮的可见性统一由 renderNavigator() 决定，
+       这里不再二次覆盖，否则第 1 题未作答时会被重新露出来。 */
     els.nav.hidden = false;
     document.body.classList.add('drill-nav-open');
     var current = els.grid.querySelector('.is-current') || els.grid.querySelector('button');
@@ -1302,8 +1368,18 @@
   if (U && typeof U.bindTools === 'function') {
     U.bindTools({ reference: 'btnReference', calculator: 'btnCalculator', allowCalculator: true });
   } else { console.warn('app-ui 未加载，练习页工具按钮暂不可用'); }
-  // 计算器默认隐藏，进入题目后按板块与设置决定（单元练习可由设置开关打开）
-  (function () { var c = $('btnCalculator'); if (c) c.hidden = true; })();
+  /* 计算器按钮不让 app-ui 隐藏；禁用态也要点得动，才能把「去设置开启」说出来。
+     用捕获阶段拦在 openCalculator 前面，允许时完全放行。 */
+  (function () {
+    var c = $('btnCalculator');
+    if (!c) return;
+    c.addEventListener('click', function (e) {
+      if (calcAllowedNow()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      drillToast('单元练习默认关闭计算器；去设置 → 练习，打开「单元练习计算器」。');
+    }, true);
+  })();
   applyCalcVisibility();
   try {
     window.addEventListener('td:prefs', function () { applyCalcVisibility(); });

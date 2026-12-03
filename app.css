@@ -2305,8 +2305,8 @@ html body .drill-resume::after{content:"›";margin-left:8px;font-size:15px;opac
   html body .drill-page-button{width:auto!important;min-width:44px!important;height:44px!important;padding:0 10px!important;border-radius:10px!important}
   html body .drill-position-button{height:40px!important}
 }
-/* 收起把手：拉到 26px、常态可见；收起来后也别淡到看不见 */
-html body .rail-toggle{width:26px!important;opacity:.62!important}
+/* 收起把手：收起后才出现，带上「导航」文字，不再是无名白片 */
+html body .rail-toggle{width:34px!important;opacity:.72!important}
 html body.rail-collapsed .rail-toggle{opacity:.5!important}
 
 /* ===== 审美收尾 3：去重返回、空态链接、手机卡片高度 ===== */
