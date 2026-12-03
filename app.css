@@ -3091,3 +3091,6 @@ html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
   html body .site-rail .rail-back{display:none!important}
   html body .rail-tail{margin-left:0!important}
 }
+
+/* 叉按钮内的 svg 不接管点击，避免点图形没反应 */
+.drill-nav-close svg{pointer-events:none}
