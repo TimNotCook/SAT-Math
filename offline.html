@@ -79,6 +79,26 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       return (rows[0] && rows[0].ts) ? rows[0].k : null;
     });
   }
+  /* 只看 key 会把 404/503 占位或半截响应也算成“已缓存”。这里逐条读回响应，
+     只有 status 2xx 的路径才算真正可用。 */
+  function okPaths(names){
+    return Promise.all(names.map(function(k){
+      return caches.open(k).then(function(c){
+        return c.keys().then(function(rs){
+          return Promise.all(rs.map(function(r){
+            return c.match(r).then(function(res){
+              if(!res || !res.ok) return '';
+              if(res.headers.get('content-length')==='0') return '';
+              try{ return new URL(r.url).pathname; }catch(e){ return ''; }
+            }).catch(function(){return '';});
+          }));
+        });
+      });
+    })).then(function(sets){
+      var have={}; sets.forEach(function(ps){ ps.forEach(function(p){ if(p) have[p]=1; }); });
+      return have;
+    });
+  }
   function countCoverage(list){
     if(!window.caches||!caches.keys) return Promise.resolve({n:0,total:0,missing:[]});
     var expected={};
@@ -92,14 +112,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       var mine=cs.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
       return pickCurrentCache(mine).then(function(pick){
         var use=pick?[pick]:mine;
-        return Promise.all(use.map(function(k){
-          return caches.open(k).then(function(c){return c.keys();}).then(function(rs){
-            var out={};
-            rs.forEach(function(r){ try{ out[new URL(r.url).pathname]=1; }catch(e){} });
-            return out;
-          });
-        })).then(function(sets){
-          var have={}; sets.forEach(function(s){ Object.keys(s).forEach(function(k){ have[k]=1; }); });
+        return okPaths(use).then(function(have){
           var missing=keys.filter(function(k){ return !have[k]; });
           return {n:keys.length-missing.length,total:keys.length,missing:missing};
         });
@@ -112,10 +125,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     if(!window.caches||!caches.keys) return Promise.resolve({n:0,total:OCR_FILES.length});
     return caches.keys().then(function(keys){
       var engine=keys.filter(function(k){return /^satmath-engine/.test(k);});
-      return Promise.all(engine.map(function(k){
-        return caches.open(k).then(function(c){return c.keys();});
-      })).then(function(sets){
-        var have={}; sets.forEach(function(rs){ rs.forEach(function(r){ try{ have[new URL(r.url).pathname]=1; }catch(e){} }); });
+      return okPaths(engine).then(function(have){
         var n=OCR_FILES.filter(function(p){ try{ return !!have[new URL(p,location.href).pathname]; }catch(e){ return false; } }).length;
         return {n:n,total:OCR_FILES.length};
       });
