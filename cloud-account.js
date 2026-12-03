@@ -761,6 +761,48 @@
         out[k] = coOk ? out[k] : local[k];
       }
     });
+    return pruneDeletedByBase(out);
+  }
+
+  /* 删除的传播：合并本身是「并集 + 时间戳取新」，本机删掉的答案/标记在云端还在，
+     合并时会被并回来——用户删了又回来，永远删不干净（审计 04-004）。
+     这里用上次同步基线做三方对比：基线里有、本机现在没有 = 用户删的，
+     就从合并结果里摘掉。没有基线、或本机整份快照不可读时一律不做推断，
+     宁可不删也不能误删云端数据。 */
+  function pruneNode(baseV, localV, outV) {
+    if (isPlainObj(baseV) && isPlainObj(localV) && isPlainObj(outV)) {
+      var res = {};
+      Object.keys(outV).forEach(function (k) { res[k] = outV[k]; });
+      Object.keys(baseV).forEach(function (k) {
+        if (!Object.prototype.hasOwnProperty.call(localV, k)) { delete res[k]; return; }
+        if (Object.prototype.hasOwnProperty.call(outV, k)) res[k] = pruneNode(baseV[k], localV[k], outV[k]);
+      });
+      return res;
+    }
+    if (Array.isArray(baseV) && Array.isArray(localV) && Array.isArray(outV)) {
+      var kept = {};
+      localV.forEach(function (x) { kept[itemSig(x)] = 1; });
+      var dead = {};
+      baseV.forEach(function (x) { var g = itemSig(x); if (!kept[g]) dead[g] = 1; });
+      if (!Object.keys(dead).length) return outV;
+      return outV.filter(function (x) { return !dead[itemSig(x)]; });
+    }
+    return outV;
+  }
+  function pruneDeletedByBase(out) {
+    var base = loadBase();
+    if (!base || !isPlainPayload(base.payload)) return out;
+    var local = snapshot();
+    if (!local) return out;
+    Object.keys(base.payload).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(local, k)) return;
+      if (!Object.prototype.hasOwnProperty.call(out, k)) return;
+      var b, l, o;
+      try { b = JSON.parse(base.payload[k]); } catch (e) { return; }
+      try { l = JSON.parse(local[k]); } catch (e2) { return; }
+      try { o = JSON.parse(out[k]); } catch (e3) { return; }
+      try { out[k] = JSON.stringify(pruneNode(b, l, o)); } catch (e4) { }
+    });
     return out;
   }
 
