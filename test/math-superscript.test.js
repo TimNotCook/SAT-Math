@@ -87,6 +87,9 @@ test('stemHTML：首行裸公式单独成块，练习页和模考页共用', () 
   assert.ok(html.includes('What is the value of x?'), '正文被吞掉：' + html);
   assert.ok(!F.stemHTML('A line passes through the origin.\nWhich equation?').includes('stem-eq'),
     '普通句子不该被误判成公式');
+  /* 连续公式行（方程组）必须整组进公式块，不能只包第一行——否则一行粗一行细。 */
+  const sys = F.stemHTML('8x + 7y = 9\n24x + 21y = 27\nFor each real number r, which of the following points lies on the graph?');
+  assert.ok((sys.match(/stem-eq/g) || []).length === 2, '两行方程组没整组进公式块：' + sys);
   const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
   const exam = fs.readFileSync(path.join(ROOT, 'exam.js'), 'utf8');
   assert.ok(drill.includes('TD_FIG.stemHTML'), '练习页没走共享题干排版');
