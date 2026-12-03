@@ -155,6 +155,10 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       if(!total){
         setState('读不到离线清单，先别断网','warn');
         detail.textContent='无法读取 offline-manifest.json；联网后点“重新检查”。';
+        /* 清单为空同样不能把补全入口锁死；warmOffline 会重新抓清单。 */
+        warm.hidden=false;
+        warm.disabled=!navigator.onLine;
+        full.disabled=!navigator.onLine;
         if(navigator.onLine) pollTimer=setTimeout(refresh,3000);
         return;
       }
