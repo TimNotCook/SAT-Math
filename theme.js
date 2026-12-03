@@ -158,19 +158,4 @@
     start();
   })();
 
-  /* 侧栏加一个不抢眼的「离线可用」入口：检查缓存 / 一键补全，不改变原有导航结构。 */
-  (function(){
-    function add(){
-      try{
-        var rail=document.querySelector('.site-rail');
-        if(!rail || document.getElementById('railOffline')) return;
-        var a=document.createElement('a');
-        a.id='railOffline'; a.href='offline.html'; a.textContent='离线可用';
-        a.setAttribute('title','检查或补全离线缓存');
-        /* 统一放到侧栏末尾，别插在「返回」前面（那样返回链接会被顶到最下面一行）。 */
-        rail.appendChild(a);
-      }catch(e){}
-    }
-    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
-  })();
 })();

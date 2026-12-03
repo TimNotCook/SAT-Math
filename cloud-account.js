@@ -2292,7 +2292,7 @@
     var tabs = el('div', 'td-set-tabs');
     /* 模考页是英文 Bluebook 界面，语言由页面强制英文；「语言」页签在那儿点了也没用，
        干脆不摆出来（宁可不显示，也不做一个点了不生效的开关）。 */
-    var tabDefs = [['account', '账户'], ['appearance', '外观'], ['language', '语言'], ['practice', '练习'], ['about', '关于']];
+    var tabDefs = [['account', '账户'], ['appearance', '外观'], ['language', '语言'], ['practice', '练习'], ['offline', '离线'], ['about', '关于']];
     if (document.body && document.body.classList.contains('is-mock')) {
       tabDefs = tabDefs.filter(function (p) { return p[0] !== 'language'; });
     }
@@ -3151,6 +3151,22 @@
     return !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
   }
 
+  function renderOfflineTab() {
+    var b = ui.body;
+    var en = langEn();
+    b.appendChild(el('p', 'td-acct-note', en
+      ? 'Offline cache lives in this browser. Check what is already stored, or download the whole site once so practice, quizzes, mock tests, wrong answers, history and notes still open without a network.'
+      : '离线缓存保存在这台浏览器。可以查看已经存了哪些内容，或一次性补全整站离线包；补全后断网也能打开练习、单元抽查、模考、错题、模考记录和讲义。'));
+    var r = row(en ? 'Offline availability' : '离线可用', en
+      ? 'Check cached files, fill in missing ones, or download the full package including OCR and PDF import.'
+      : '检查已缓存的文件、补齐缺的部分，或下载含图片识别与 PDF 导入的完整包。');
+    var a = el('a', 'td-acct-btn2', en ? 'Open' : '打开离线页');
+    a.href = 'offline.html';
+    a.style.textDecoration = 'none';
+    r.appendChild(a);
+    b.appendChild(r);
+  }
+
   function renderAboutTab() {
     var b = ui.body;
     var en = langEn();
@@ -3191,6 +3207,9 @@
     } else if (activeTab === 'practice') {
       setStatus('练习偏好自动保存在这台设备', 'plain');
       renderPracticeTab();
+    } else if (activeTab === 'offline') {
+      setStatus('离线缓存保存在这台设备', 'plain');
+      renderOfflineTab();
     } else if (activeTab === 'about') {
       setStatus('关于本站、账号与联系方式', 'plain');
       renderAboutTab();
