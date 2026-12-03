@@ -361,6 +361,10 @@
           scheduleRetry();   // 断网 / 超时：保持登录态，联网后自动补
         }
       }
+      /* 04-010：/auth/v1/user 断网/5xx 时 u 为空，但本地会话还在。
+         这时不能把 session.user 清空后 emit(null) —— 那会把用户打成游客，
+         后续作答挂到游客档案。保留上一次缓存的 user，联网后再校正。 */
+      if (!u && session.user) u = session.user;
       if (u && u.id) { session.user = u; saveSession(session); }
       emit();
     })();

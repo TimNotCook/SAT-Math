@@ -652,6 +652,10 @@
     '已打开你在其他设备上的进度': 'Opened the progress from your other device.',
     '这个手机号已经注册过了，直接点「登录」。': 'This phone number is already registered — tap “Sign in”.',
     '账号已建立，正在读取你的学习档案…': 'Account created. Loading your study profile…',
+    '账号可能已经建立，但还需要邮箱确认。请查收确认邮件，点完链接再回来登录；不要重复注册。':
+      'Your account may already exist, but the email is not confirmed. Open the confirmation email, then come back and sign in — don’t sign up again.',
+    '{msg} 如果稍后能用同一组邮箱密码登录，说明账号已经建立，不要重复注册。':
+      '{msg} If the same email and password work later, the account already exists — don’t sign up again.',
     '验证码不对或已过期，请重新获取。': 'The code is wrong or has expired. Request a new one.',
 
     /* 设置面板 · 练习 / 关于 */

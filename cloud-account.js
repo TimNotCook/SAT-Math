@@ -1061,7 +1061,11 @@
       var out = { app: 'SAT-Math', exportedAt: new Date().toISOString(), keys: {} };
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (k && k.indexOf('tdsat_') === 0 && k !== 'tdsat_auth_v1' && k.indexOf('tdsat_snap_') !== 0) out.keys[k] = localStorage.getItem(k);
+        /* 04-005：导出是给用户换机/排障用的进度备份，不能把可登录凭据一起打包。
+           会话、匿名账号钥匙、云答案缓存一律不带出门；需要迁移钥匙时单独提示用户
+           在本机查看，不写进普通备份文件。 */
+        if (k && k.indexOf('tdsat_') === 0 && k !== 'tdsat_auth_v1' && k.indexOf('tdsat_snap_') !== 0 &&
+            k.indexOf('tdsat_anon_') !== 0 && k.indexOf('tdsat_ans_cloud_') !== 0) out.keys[k] = localStorage.getItem(k);
       }
       var blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
       var a = document.createElement('a');
@@ -1723,7 +1727,20 @@
           await SB.signInPassword(email, pw);
           loginSuccess('账号已建立，正在读取你的学习档案…');
           return;
-        } catch (e2) { /* 号没建成或密码不对：保留原来的网络错误，别改成“密码错误” */ }
+        } catch (e2) {
+          /* 04-006：注册响应丢了，但账号很可能已建好、只差邮件确认。
+             二次登录撞确认限制时必须明确切到“去点确认信”，不能仍显示网络错误。 */
+          if (e2 && (e2.code === 'auth/email-not-confirmed' || e2.code === 'auth/email-confirm-required')) {
+            pwdEmail = email; loginMode = 'password'; needConfirm = true;
+            try { startConfirmCooldown(); } catch (e3) { }
+            setError('账号可能已经建立，但还需要邮箱确认。请查收确认邮件，点完链接再回来登录；不要重复注册。');
+            setTimeout(function () { if (ui && ui.resendConfirmBtn) ui.resendConfirmBtn.focus(); else if (ui && ui.email) ui.email.focus(); }, 0);
+            return;
+          }
+          /* 二次登录仍失败：保留网络错误，同时给用户“可能已建号”的判断依据。 */
+          setError(trTpl('{msg} 如果稍后能用同一组邮箱密码登录，说明账号已经建立，不要重复注册。', { msg: friendlyError(e, email) }));
+          return;
+        }
       }
       setError(friendlyError(e, email));
       /* 账号已经建好、只差邮件确认：把面板切回登录，确认完直接点登录；
