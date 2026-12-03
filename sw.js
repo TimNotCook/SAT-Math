@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-b1678bf04799';
+var VERSION = 'satmath-21fc43b7a0f4';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -89,8 +89,8 @@ self.addEventListener('message', function (e) {
     return;
   }
   if (d.type !== 'warm-ocr') return;
-  e.waitUntil(warmOcr().then(function (ok) {
-    if (e.source) e.source.postMessage({ type: 'warm-ocr', ok: ok });
+  e.waitUntil(warmOcr().then(function (r) {
+    if (e.source) e.source.postMessage({ type: 'warm-ocr', ok: !!(r && r.ok), failed: r ? r.failed : 0, total: r ? r.total : 0 });
   }));
 });
 
@@ -175,7 +175,13 @@ async function warmOffline(full, source) {
     var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 12000);
     var res = await fetch(BASE + MANIFEST + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
     clearTimeout(timer);
-    if (res && res.ok) list = await res.json();
+    if (res && res.ok) {
+      var copy = res.clone();
+      list = await res.json();
+      /* 安装阶段清单可能没抓到；补全时既然拿到了，就把它写进缓存。
+         否则所有文件都下完了，离线页自己读不到清单，还会显示 0/1。 */
+      try { await c.put(BASE + MANIFEST, copy); } catch (e) {}
+    }
   } catch (e) {}
   if (!Array.isArray(list)) list = [];
   /* 安装阶段页面预缓存可能有一个页面失败（弱网/404）；补全时按清单走不到这些
@@ -200,11 +206,14 @@ async function warmOffline(full, source) {
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()]);
+  var ocr = null;
   if (full) {
     notify(source, { type: 'offline-ocr' });
-    await warmOcr();
+    ocr = await warmOcr();
+    if (ocr && !ocr.ok) failed += ocr.failed;
   }
-  notify(source, { type: 'offline-ready', done: done, total: list.length, failed: failed, full: !!full });
+  notify(source, { type: 'offline-ready', done: done, total: list.length, failed: failed,
+    ocrFailed: ocr ? ocr.failed : 0, ocrTotal: ocr ? ocr.total : 0, full: !!full });
 }
 
 function warmOcr() {
@@ -217,12 +226,17 @@ function warmOcr() {
   return Promise.all(files.map(function (u) {
     return caches.open(ENGINE_CACHE).then(function (c) { return c.match(u); }).then(function (m) {
       if (m) return true;
-      return fetch(u).then(function (res) {
+      /* 弱网下 fetch 可能一直挂着，完整包按钮会永远停在“正在缓存图片识别引擎”。
+         给单个文件 15 秒硬上限，失败就如实回报，别让整包等到天亮。 */
+      return timedFetch(u, 15000).then(function (res) {
         if (!res || !res.ok) return false;
         return caches.open(ENGINE_CACHE).then(function (c) { return c.put(u, res.clone()); }).then(function () { return true; });
       }).catch(function () { return false; });
     });
-  })).then(function (r) { return r.every(Boolean); });
+  })).then(function (r) {
+    var failed = r.filter(function (v) { return !v; }).length;
+    return { ok: failed === 0, failed: failed, total: r.length };
+  });
 }
 
 self.addEventListener('fetch', function (e) {
