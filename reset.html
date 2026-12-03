@@ -17,7 +17,7 @@ a{display:inline-block;background:#fff;color:#0f2744;text-decoration:none;font-w
 <body>
 <div class="box">
 <h1>正在清理旧版本缓存…</h1>
-<p>不会删除你的答案，只会清掉旧页面和 Service Worker。</p>
+<p>不会删除你的答案；只清旧页面缓存，保留 OCR 引擎桶。离线时会拒绝清理。</p>
 <a id="go" href="drill.html">手动进入练习页</a>
 <div id="st">请稍候</div>
 </div>
@@ -25,15 +25,25 @@ a{display:inline-block;background:#fff;color:#0f2744;text-decoration:none;font-w
 (async function () {
   var st = document.getElementById('st');
   try {
+    /* 03-009：断网时清缓存等于把用户唯一能用的离线包删掉。先拒绝，
+       并保留入口让用户联网后再来。 */
+    if (navigator.onLine === false) {
+      st.textContent = '当前处于离线状态，已取消清理；联网后再打开本页更新。';
+      return;
+    }
     if (navigator.serviceWorker) {
       var regs = await navigator.serviceWorker.getRegistrations();
       for (var i = 0; i < regs.length; i++) await regs[i].unregister();
     }
     if (window.caches) {
       var keys = await caches.keys();
-      for (var j = 0; j < keys.length; j++) await caches.delete(keys[j]);
+      for (var j = 0; j < keys.length; j++) {
+        /* 只清本站页面缓存；OCR 引擎桶可再生但很大，断网重下代价最高，保留。 */
+        if (keys[j].indexOf('satmath-engine') === 0) continue;
+        if (keys[j].indexOf('satmath') === 0) await caches.delete(keys[j]);
+      }
     }
-    st.textContent = '已清理，正在进入最新版…';
+    st.textContent = '已清理旧页面缓存，正在进入最新版…';
     location.replace('drill.html?fresh=' + Date.now());
   } catch (e) {
     st.textContent = '自动清理失败，请点上面的按钮进入。';

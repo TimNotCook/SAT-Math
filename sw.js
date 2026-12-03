@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-d9768f4733a7';
+var VERSION = 'satmath-dfaafef82487';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -77,6 +77,7 @@ async function openRead() {
 self.addEventListener('install', function (e) {
   e.waitUntil((async function () {
     var c = await caches.open(VERSION);
+    var manifestOk = false;
     /* 同一版本重装时，旧 LKG 可能还留在这个桶里；先清掉，等本轮核心页面
        校验通过再重新打标，避免半成品借旧标记冒充完整包。 */
     try { await c.delete(BASE + LKG_MARK); await c.delete(BASE + '__offline-incomplete__'); } catch (e) {}
@@ -103,10 +104,16 @@ self.addEventListener('install', function (e) {
         await c.put(BASE + MANIFEST, copy);
         var list = await res.json();
         if (Array.isArray(list)) {
+          manifestOk = true;
           await mapLimit(list, 6, function (p) { return cacheOne(c, p); });
         }
       }
-    } catch (err) { /* 清单拿不到也要让 SW 装上；之后靠运行时缓存补齐 */ }
+    } catch (err) {
+      /* 03-017：清单都拿不到时，安装目标本身不明确；不要 skipWaiting 接管，
+         否则断网会被一个近乎空的新 SW 接管，比没有 SW 更糟。标记不完整，
+         等下一次联网重装；旧 SW / 网络继续服务。 */
+      try { await c.put(BASE + '__offline-incomplete__', new Response(VERSION + '|manifest-missing')); } catch (e) { }
+    }
     /* 装完先自检：核心页面没到齐就不打「已知可用」标记。
        activate 只删有标记的旧桶，所以半成品装上来也毁不掉用户手里那份能用的包；
        读路径 openRead() 会继续回退到上一版。 */
@@ -116,6 +123,7 @@ self.addEventListener('install', function (e) {
     } else {
       await markGood(c, 'install');
     }
+    if (!manifestOk) return;      /* 03-017：清单缺失不激活半成品 */
     await self.skipWaiting();
   })());
 });
@@ -418,7 +426,9 @@ function goodCached(key, fallback) {
     return c.match(key).then(function (m) {
       if (!m) return c.match(BASE + fallback);
       return pageIsBroken(m).then(function (bad) {
-        if (!bad) return m;
+        /* 03-016：缓存里是注入前的原始 HTML；离线回退前补挂 keycard/polish，
+           保证在线/离线拿到的脚本清单一致。 */
+        if (!bad) return injectHelpers(m);
         try { c.delete(key); } catch (e) {}
         return c.match(BASE + fallback).then(function (f) {
           return pageIsBroken(f).then(function (b2) { return b2 ? null : f; });
@@ -441,7 +451,11 @@ function networkFirst(req) {
   var netP = timedFetch(req, 12000).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
-      openRead().then(function (c) { c.put(key, copy); });
+      /* 03-015：晚到的网络响应可能是重部署残留/半截 HTML，不能无条件覆盖
+         当前可用副本。先跑和读取侧同一套损坏校验，坏了就丢弃这次回写。 */
+      pageIsBroken(copy.clone()).then(function (bad) {
+        if (!bad) openRead().then(function (c) { c.put(key, copy); });
+      }).catch(function () { });
       return injectHelpers(res);
     }
     return res;
@@ -582,21 +596,37 @@ function offlineNotice() {
     ['模考记录', 'history.html'],
     ['找回作答', 'recover.html']
   ];
-  var html = '<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>离线 · SAT Math</title>' +
-    '<body style="margin:0;padding:48px 22px;font:16px/1.7 -apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;color:#0f2744;background:#f7f9fc">' +
-    '<div style="max-width:560px;margin:0 auto"><div style="background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:24px">' +
-    '<div style="font-size:12px;letter-spacing:.08em;color:#2563eb;font-weight:700">OFFLINE · 离线模式</div>' +
-    '<h1 style="font-size:22px;margin:8px 0 8px">这个页面还没有离线副本</h1>' +
-    '<p style="margin:0 0 18px;color:#5b6573">当前网络不可用，而这一页此前没有在本机完整打开过。先连网刷新一次，整站就会自动缓存；已经缓存的页面现在就能用。</p>' +
-    '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
-    links.map(function (x) {
+  /* 03-018：只渲染当前桶真有副本的入口。旧实现四条链接全给，离线点进去
+     又被弹回同一张提示页，形成空转。顺带给出“重试”和离线页补全入口。 */
+  return openRead().then(function (c) {
+    return Promise.all(links.map(function (x) {
+      return c.match(BASE + x[1]).then(function (m) { return m ? x : null; }).catch(function () { return null; });
+    }));
+  }).then(function (available) {
+    var usable = available.filter(Boolean);
+    var buttons = usable.map(function (x) {
       return '<a href="' + BASE + x[1] + '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:10px">' + x[0] + '</a>';
-    }).join('') +
-    '</div><p style="margin:18px 0 0;color:#8a94a3;font-size:12px">你的作答保存在本机，不会因为离线丢失。</p>' +
-    '</div></div></body></html>';
-  return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    }).join('');
+    var html = '<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>离线 · SAT Math</title>' +
+      '<body style="margin:0;padding:48px 22px;font:16px/1.7 -apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif;color:#0f2744;background:#f7f9fc">' +
+      '<div style="max-width:560px;margin:0 auto"><div style="background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:24px">' +
+      '<div style="font-size:12px;letter-spacing:.08em;color:#2563eb;font-weight:700">OFFLINE · 离线模式</div>' +
+      '<h1 style="font-size:22px;margin:8px 0 8px">这个页面还没有离线副本</h1>' +
+      '<p style="margin:0 0 18px;color:#5b6573">当前网络不可用，而这一页此前没有在本机完整打开过。' +
+      (usable.length ? '下面这些页面已经缓存，可以直接打开；' : '本机还没有可用的离线页，') +
+      '联网后刷新一次会自动补齐。</p>' +
+      (usable.length ? '<div style="display:flex;flex-wrap:wrap;gap:8px">' + buttons + '</div>' : '') +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">' +
+      '<button onclick="location.reload()" style="border:1px solid #cbd5e1;background:#fff;color:#0f2744;font-weight:600;padding:10px 16px;border-radius:10px">联网后重试</button>' +
+      '<a href="' + BASE + 'offline.html" style="display:inline-block;border:1px solid #cbd5e1;color:#0f2744;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:10px">查看离线包状态</a>' +
+      '</div><p style="margin:18px 0 0;color:#8a94a3;font-size:12px">你的作答保存在本机，不会因为离线丢失。</p>' +
+      '</div></div></body></html>';
+    return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  }).catch(function () {
+    return new Response('<!doctype html><meta charset="utf-8"><title>离线</title><p>当前页面没有离线副本。联网后重试。</p>', { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  });
 }
 
 /* 仅在线 HTML 注入：keycard.js（做题页不注入）与 polish.js。
