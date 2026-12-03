@@ -27,6 +27,14 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-page .brand, .exam-page .brand{flex:0 0 auto}
 .drill-page .mainnav, .exam-page .mainnav{height:60px;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .drill-page .mainnav::-webkit-scrollbar, .exam-page .mainnav::-webkit-scrollbar{display:none}
+/* 05-007：触屏上隐藏滚动条会让右侧入口彻底不可发现。粗指针设备保留
+   4px 细滚动条，并给容器一条右侧渐隐提示（纯 CSS，不依赖 JS）。 */
+@media (hover:none),(pointer:coarse){
+  .drill-page .mainnav, .exam-page .mainnav{scrollbar-width:thin;scrollbar-color:rgba(220,235,255,.45) transparent}
+  .drill-page .mainnav::-webkit-scrollbar, .exam-page .mainnav::-webkit-scrollbar{display:block;height:4px}
+  .drill-page .mainnav::-webkit-scrollbar-thumb, .exam-page .mainnav::-webkit-scrollbar-thumb{background:rgba(220,235,255,.45);border-radius:2px}
+  .drill-page .mainnav, .exam-page .mainnav{background-image:linear-gradient(to left,rgba(10,20,40,.22),transparent 28px);background-repeat:no-repeat;background-position:right center;background-size:28px 100%}
+}
 .drill-context-inner{height:66px;max-width:1240px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .drill-context-left{min-width:0;display:flex;align-items:center;gap:20px}
 .drill-context select:hover{border-color:rgba(255,255,255,.65)}
@@ -241,6 +249,15 @@ body.drill-nav-open{overflow:hidden}
 .exam-start-directions button:hover{background:var(--bb-accent-soft)}
 body.bb-calc-open .exam-main{max-width:min(720px,calc(100% - 480px));margin:0 auto;min-width:0}
 @media (max-width:980px){body.bb-calc-open .exam-main{max-width:100%}}
+/* 05-002：iPad 竖屏（≤980px）计算器不再浮在题干右上方，改成贴底抽屉；
+   正文底部让出抽屉高度，滚到底时选项不会被面板永久压住。 */
+@media (max-width:980px){
+  body.bb-calc-open .exam-main{padding-bottom:calc(42dvh + 24px)!important}
+  .bb-calc-panel{left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+    width:auto!important;height:min(42dvh,420px)!important;max-height:none!important}
+  .bb-calc-panel .bb-calc-head{cursor:default}
+  .bb-calc-panel .bb-calc-grip{display:none}
+}
 .exam-hide-timer:disabled{opacity:.45;cursor:not-allowed}
 .exam-tool-link{min-height:42px;padding:0 10px;border:0;background:transparent;color:var(--bb-sub);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .exam-tool-link:hover{color:var(--bb-accent)}
@@ -440,7 +457,7 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 #clockText{font-variant-numeric:tabular-nums}
 .choice.on{border-color:var(--blue);background:var(--blue-soft)}
 .exam-section-title{margin:32px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:15px;font-weight:700}
-.bb-modal{position:relative;width:min(720px,100%);max-height:86vh;display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden;border:1px solid var(--line)}
+.bb-modal{position:relative;width:min(720px,100%);max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden;border:1px solid var(--line)}
 .bb-modal-backdrop{position:absolute;inset:0;background:var(--bb-veil);backdrop-filter:blur(4px)}
 .drill-nav-panel{position:relative;width:min(580px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px 26px;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
 .drill-nav-backdrop{position:absolute;inset:0;background:var(--bb-veil);backdrop-filter:blur(4px)}

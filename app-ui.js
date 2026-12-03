@@ -119,6 +119,14 @@
      Bluebook-style modal (Directions / Reference)
      ------------------------------------------------------------------ */
   var modal = null;
+  var modalAnchor = null;
+  function focusables(root) {
+    try {
+      return Array.prototype.slice.call(root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(function (el) {
+        return !el.disabled && el.offsetParent !== null;
+      });
+    } catch (e) { return []; }
+  }
   function ensureModal() {
     if (modal) return modal;
     var layer = document.createElement('div');
@@ -135,7 +143,14 @@
       if (e.target.hasAttribute('data-bb-close') || e.target.closest('[data-bb-close]')) closeModal();
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !layer.hidden) closeModal();
+      if (layer.hidden) return;
+      if (e.key === 'Escape') { closeModal(); return; }
+      if (e.key !== 'Tab') return;
+      var list = focusables(layer);
+      if (!list.length) { e.preventDefault(); return; }
+      var first = list[0], last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     modal = layer;
     return layer;
@@ -148,6 +163,7 @@
       : 'DIRECTIONS';
     body.innerHTML = kind === 'ref' ? referenceHTML() : directionsHTML();
     body.scrollTop = 0;
+    try { modalAnchor = document.activeElement; } catch (e) { modalAnchor = null; }
     layer.hidden = false;
     document.body.classList.add('bb-modal-open');
     var btn = layer.querySelector('.bb-modal-close');
@@ -161,6 +177,10 @@
     if (!modal) return;
     modal.hidden = true;
     document.body.classList.remove('bb-modal-open');
+    if (modalAnchor && typeof modalAnchor.focus === 'function') {
+      try { modalAnchor.focus(); } catch (e) { }
+    }
+    modalAnchor = null;
   }
 
   /* ------------------------------------------------------------------
@@ -172,6 +192,7 @@
     scientific: 'https://www.desmos.com/testing/collegeboard/scientific?lang=en'
   };
   var calcPanel = null;
+  var calcAnchor = null;
   function ensureCalculator() {
     if (calcPanel) return calcPanel;
     var p = document.createElement('section');
@@ -193,6 +214,16 @@
       '</div></div>' +
       '<div class="bb-calc-grip" aria-hidden="true"></div>';
     document.body.appendChild(p);
+    document.addEventListener('keydown', function (e) {
+      if (p.hidden) return;
+      if (e.key === 'Escape') { closeCalculator(); return; }
+      if (e.key !== 'Tab') return;
+      var list = focusables(p);
+      if (!list.length) return;
+      var first = list[0], last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     var frame = p.querySelector('#bbDesmosFrame');
     var loading = p.querySelector('#bbCalcLoading');
     var loadingText = p.querySelector('#bbCalcLoadingText');
@@ -230,8 +261,7 @@
     });
     p._showCalcLoading = showCalcLoading;
     p.querySelector('[data-calc-close]').addEventListener('click', function () {
-      p.hidden = true;
-      document.body.classList.remove('bb-calc-open');
+      closeCalculator();
     });
     p.querySelectorAll('[data-calc]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -286,17 +316,24 @@
     if (!p) return;
     p.hidden = true;
     document.body.classList.remove('bb-calc-open');
+    if (calcAnchor && typeof calcAnchor.focus === 'function') {
+      try { calcAnchor.focus(); } catch (e) { }
+    }
+    calcAnchor = null;
   }
   function openCalculator() {
     var p = ensureCalculator();
     /* 工具栏按钮再次点击即关闭（切换），避免打开后只能找看不见的 Close。 */
     if (!p.hidden) { closeCalculator(); return; }
+    try { calcAnchor = document.activeElement; } catch (e) { calcAnchor = null; }
     p.hidden = false;
     document.body.classList.add('bb-calc-open');
     var frame = p.querySelector('#bbDesmosFrame');
     var active = p.querySelector('[data-calc].on').dataset.calc;
     if (frame.dataset.ready !== '1') p._showCalcLoading();
     if (!frame.src || frame.src === 'about:blank') frame.src = DESMOS[active];
+    var closeBtn = p.querySelector('[data-calc-close]');
+    if (closeBtn) { try { closeBtn.focus(); } catch (e) { } }
   }
 
   /* Bind the official toolbar buttons. `allowCalculator` is strictly per mode. */

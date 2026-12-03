@@ -66,12 +66,22 @@
           if (/^https?:/.test(n.href)) { a.target = '_blank'; a.rel = 'noopener'; }
           bar.appendChild(a);
         }
+        /* 05-008：已关闭的公告按内容指纹持久化，刷新后同一条不再复弹；
+           内容或链接变了视为新公告，仍然展示。 */
+        var fingerprint = (text + '|' + (n.href || '') + '|' + (n.level || '')).slice(0, 512);
+        var dismissKey = 'td:notice-dismissed:v1';
+        try {
+          if (window.localStorage && localStorage.getItem(dismissKey) === fingerprint) return;
+        } catch (e) { }
         var x = document.createElement('button');
         x.type = 'button';
         x.className = 'td-notice-x';
         x.setAttribute('aria-label', T('关闭', 'Dismiss'));
         x.textContent = '×';
-        x.addEventListener('click', function () { bar.remove(); });
+        x.addEventListener('click', function () {
+          try { localStorage.setItem(dismissKey, fingerprint); } catch (e) { }
+          bar.remove();
+        });
         bar.appendChild(x);
         document.body.insertBefore(bar, document.body.firstChild);
       })
