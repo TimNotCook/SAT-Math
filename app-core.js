@@ -522,7 +522,7 @@
         try { localStorage.setItem(KEY, JSON.stringify(st)); ok = true; }
         catch (e3) { ok = false; console.warn('清缓存后仍写不进答案', ki, e3); }
       }
-      if (!ok) try { storageWarn(); } catch (e4) { }
+      if (!ok) try { storageWarn(undefined, 'danger'); } catch (e4) { }
     }
     if (ok) {
       shadowWrite(st);
@@ -958,7 +958,13 @@
           if (window.TD_TrimDrafts) window.TD_TrimDrafts(2);
           if (used > 4.2 * 1024 * 1024 && window.TD_EmergencyClean) window.TD_EmergencyClean(1);
         }
-        storageWarn('本机存储接近上限，已自动清理旧草稿、分析缓存和较早模考缓存。答题记录不受影响。');
+        /* 清完再量一次，只写日志、界面不弹。
+           这条「已自动清理」以前每次开页弹一条横幅，iPad 上正好压在单元卡上，
+           而它说的并不是用户需要动手的事——真正写不进时才会走 danger 那条红条。 */
+        var afterUsed = lsUsed();
+        if (afterUsed > 3.9 * 1024 * 1024) {
+          try { console.info('本机存储偏满：' + Math.round(afterUsed / 1024) + ' KB，已自动清理可再生成缓存'); } catch (e) { }
+        }
       }
     } catch (e) { }
   }, 1200);
@@ -989,38 +995,84 @@
     keys.slice(0, Math.max(0, keys.length - 2)).forEach(drop);
     return freed;
   };
-  function storageWarn(msg) {
+  /* 本机存储提示分两级：
+     danger —— 真的写不进去，答题只在内存里，必须留红条并给一键清理；
+     info   —— 启动体检瘦身后仍偏满，只在清不动时出现，同设备 7 天最多一次，
+               免得每次开页都横一条挡住内容（iPad 上正好压在单元卡上）。 */
+  var STORE_EN = {
+    '本机存储已满，刚做的题暂时只存在内存里（先别刷新）。点右边清理旧缓存后会重试保存。':
+      'Storage is full — your latest answers are in memory only for now (don’t reload). Tap the button to clear old caches; saving retries right after.',
+    '本机存储接近上限，已自动清理旧草稿、分析缓存和较早模考缓存。答题记录不受影响。':
+      'Storage is nearly full. Old drafts, analysis cache and earlier mock caches were cleared automatically — your answers are untouched.'
+  };
+  function lsUsed() {
+    var used = 0;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        used += (k || '').length + (localStorage.getItem(k) || '').length;
+      }
+    } catch (e) { }
+    return used;
+  }
+  function storageWarn(msg, level) {
     try {
       if (typeof document === 'undefined' || !document.body) return;
+      var en = false;
+      try { en = document.documentElement.getAttribute('lang') === 'en'; } catch (e0) { }
+      var danger = level === 'danger';
+      /* info 级节流：同一条「已自动清理」7 天内只提示一次。 */
+      if (!danger) {
+        try {
+          var last = Number(localStorage.getItem('tdsat_storewarn_at') || 0);
+          if (last && Date.now() - last < 7 * 86400000) return;
+          localStorage.setItem('tdsat_storewarn_at', String(Date.now()));
+        } catch (e1) { }
+      }
       var old = document.getElementById('tdStorageWarn');
       if (old) old.parentNode.removeChild(old);
       var d = document.createElement('div');
       d.id = 'tdStorageWarn';
-      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#8a1f1f;color:#fff;' +
+      /* 右下角浮层，不再左右撑满：横跨整宽会在 iPad 上正好压住单元卡。 */
+      d.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9000;' +
+        'max-width:min(430px,calc(100vw - 24px));box-sizing:border-box;' +
+        (danger
+          ? 'background:#8a1f1f;color:#fff;'
+          : 'background:#fff8ea;color:#7a4d00;border:1px solid #f0dcb6;') +
         'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
-        'box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center';
+        'box-shadow:0 6px 24px rgba(0,0,0,.18);display:flex;gap:10px;align-items:center';
       var txt = document.createElement('span');
       txt.style.cssText = 'flex:1';
-      txt.textContent = msg || '本机存储已满，刚做的题暂时只存在内存里（先别刷新）。点右边清理旧缓存后会重试保存。';
+      var zh = msg || (danger
+        ? '本机存储已满，刚做的题暂时只存在内存里（先别刷新）。点右边清理旧缓存后会重试保存。'
+        : '本机存储接近上限，已自动清理旧草稿、分析缓存和较早模考缓存。答题记录不受影响。');
+      txt.textContent = en ? (STORE_EN[zh] || zh) : zh;
       var btn = document.createElement('button');
-      btn.type = 'button'; btn.textContent = '立即清理空间';
-      btn.style.cssText = 'flex:none;background:#fff;color:#8a1f1f;border:0;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer';
+      btn.type = 'button';
+      btn.textContent = en ? 'Clean up now' : '立即清理空间';
+      btn.style.cssText = 'flex:none;border:0;border-radius:8px;padding:7px 10px;font:inherit;font-weight:700;cursor:pointer;' +
+        (danger ? 'background:#fff;color:#8a1f1f' : 'background:#7a4d00;color:#fff');
       btn.onclick = function () {
         var freed = 0;
         try { freed = (window.TD_STORAGE && window.TD_STORAGE.free ? window.TD_STORAGE.free(1, 10).freed : window.TD_EmergencyClean(1)) || 0; } catch (e) { }
         var ok = false;
         try { ok = save(); } catch (e2) { ok = false; }
+        var kb = Math.max(1, Math.round(freed / 1024));
         if (ok) {
-          txt.textContent = '已清理约 ' + Math.max(1, Math.round(freed / 1024)) + ' KB 缓存，刚做的题已经保存。';
+          txt.textContent = en
+            ? 'Cleared about ' + kb + ' KB — your answer is saved.'
+            : '已清理约 ' + kb + ' KB 缓存，刚做的题已经保存。';
           btn.parentNode && btn.parentNode.removeChild(btn);
           setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 5000);
         } else {
-          txt.textContent = '已清理约 ' + Math.max(1, Math.round(freed / 1024)) + ' KB，但仍写不进。先别刷新；关掉其他页面或清浏览器缓存后再试。';
+          txt.textContent = en
+            ? 'Cleared about ' + kb + ' KB, but saving still fails. Don’t reload — close other tabs or clear browser data, then try again.'
+            : '已清理约 ' + kb + ' KB，但仍写不进。先别刷新；关掉其他页面或清浏览器缓存后再试。';
         }
       };
       d.appendChild(txt); d.appendChild(btn);
       document.body.appendChild(d);
-      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 20000);
+      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, danger ? 20000 : 12000);
     } catch (e) { }
   }
   /* ---------- grading：唯一实现在 grade-core.js（window.TDGrade），本 core 与 exam-core.js 共用 ---------- */
