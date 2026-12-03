@@ -2994,3 +2994,17 @@ html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
 
 /* 叉按钮内的 svg 不接管点击，避免点图形没反应 */
 .drill-nav-close svg{pointer-events:none}
+
+
+/* 05-003：iPad 上作答页的翻页键、位置键、标记/工具键只有 30–40px，
+   手指点不中。只在粗指针设备上把可点目标抬到 44px（HIG 最小触控尺寸）；
+   桌面端保持原来的紧凑视觉，不被这条影响。 */
+@media (hover:none),(pointer:coarse){
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{width:44px!important;min-width:44px!important;height:44px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{height:44px!important;min-height:44px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button,
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link,
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button,
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{min-height:44px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{width:32px!important;height:32px!important;min-width:32px!important}
+}

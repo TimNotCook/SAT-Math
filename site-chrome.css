@@ -168,3 +168,10 @@ html[data-theme="dark"] body .doc-page td{color:#c8d2e2!important;border-bottom-
   html[data-theme="dark"] body .doc-page table tr{background:#162032!important;border-color:#2c3b4f!important;box-shadow:none!important}
   html[data-theme="dark"] body .doc-page table td::before{color:#8d9ab0!important}
 }
+
+
+/* 05-003：公告关闭键只有 24×24，iPad 上手指点不中，越点越关不掉。
+   粗指针设备抬到 44px；桌面端保留原尺寸。 */
+@media (hover:none),(pointer:coarse){
+  .td-notice-x{width:44px;height:44px}
+}
