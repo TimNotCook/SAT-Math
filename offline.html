@@ -236,8 +236,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       full.disabled=!navigator.onLine||!swReady;
     });
   }
-  warm.addEventListener('click',function(){warming=true; ocrShort=0; askPersist(); post('warm-offline'); setState('正在补全离线包…'); warm.disabled=true; full.disabled=true;});
-  full.addEventListener('click',function(){warming=true; ocrShort=0; askPersist(); post('warm-offline',{full:true}); setState('正在下载完整包（含图片识别）…'); warm.disabled=true; full.disabled=true;});
+  warm.addEventListener('click',function(){warming=true; ocrShort=0; try{localStorage.setItem('tdsat_offline_interest','1')}catch(e){}; askPersist(); post('warm-offline'); setState('正在补全离线包…'); warm.disabled=true; full.disabled=true;});
+  full.addEventListener('click',function(){warming=true; ocrShort=0; try{localStorage.setItem('tdsat_offline_interest','1')}catch(e){}; askPersist(); post('warm-offline',{full:true}); setState('正在下载完整包（含图片识别）…'); warm.disabled=true; full.disabled=true;});
   check.addEventListener('click',refresh);
   window.addEventListener('online',refresh);
   window.addEventListener('offline',refresh);

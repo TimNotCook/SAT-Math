@@ -92,26 +92,24 @@ self.addEventListener('install', function (e) {
     /* 页面逐个抓，不用 addAll：iPad/弱网下某一个页面卡住会让整个 install 一起挂，
       SW 永远不激活。每个请求都有超时，失败的页面留给后续补全。 */
     await mapLimit(CORE_PAGES, 4, function (p) { return cacheOne(c, p); });
+    /* 首装只缓存核心页。整包 79 个文件在 iPad 上会和 747KB 题库抢带宽，
+       表现就是“题库一直转、页面白”，也经常下到一半就失败。
+       用户打开「设置 → 离线」后，再由 offline.html 按清单补全或下完整包。 */
+    // (manifest 全量预缓存已移除；warmOffline 仍按清单补全)
     try {
       var ctrl = new AbortController();
-      var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 12000);
+      var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 5000);
       var res = await fetch(BASE + MANIFEST + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
       clearTimeout(timer);
       if (res && res.ok) {
-        /* 清单本身也要进缓存：否则用户从没打开过离线页、直接断网时，
-           offline.html 读不到清单，会把已缓存的整包误判成 0 项。 */
-        var copy = res.clone();
-        await c.put(BASE + MANIFEST, copy);
-        var list = await res.json();
-        if (Array.isArray(list)) {
-          manifestOk = true;
-          await mapLimit(list, 6, function (p) { return cacheOne(c, p); });
-        }
+        /* 清单只缓存自己，不在这里预下 79 个文件：iPad 首屏会和 747KB 题库抢带宽。
+           整包由 warmOffline 在页面空闲后补；这里只负责让 SW 有明确的安装目标。 */
+        await c.put(BASE + MANIFEST, res.clone());
+        manifestOk = true;
       }
     } catch (err) {
       /* 03-017：清单都拿不到时，安装目标本身不明确；不要 skipWaiting 接管，
-         否则断网会被一个近乎空的新 SW 接管，比没有 SW 更糟。标记不完整，
-         等下一次联网重装；旧 SW / 网络继续服务。 */
+         否则断网会被一个近乎空的新 SW 接管，比没有 SW 更糟。 */
       try { await c.put(BASE + '__offline-incomplete__', new Response(VERSION + '|manifest-missing')); } catch (e) { }
     }
     /* 装完先自检：核心页面没到齐就不打「已知可用」标记。
@@ -120,10 +118,10 @@ self.addEventListener('install', function (e) {
     var miss = await bucketMissing(c);
     if (miss.length) {
       try { await c.put(BASE + '__offline-incomplete__', new Response(VERSION + '|' + miss.join(','))); } catch (e) {}
-    } else {
-      await markGood(c, 'install');
     }
     if (!manifestOk) return;      /* 03-017：清单缺失不激活半成品 */
+    /* 首装只缓存核心页，不能打“完整包”标记：否则 activate 会删掉用户手里
+       真正完整的旧离线包。等 warmOffline 把清单全部补完后再 markGood。 */
     await self.skipWaiting();
   })());
 });
@@ -303,13 +301,18 @@ async function warmOffline(full, source) {
          静默调用一次 warm，Safari 清掉部分缓存后能在后台自动补回来。 */
       var have = null;
       try { have = await c.match(BASE + String(p || '').replace(/^\.?\//, '')); } catch (e) {}
-      var ok = !!have || await cacheOne(c, p);
+      /* 缓存里可能是 404/503 占位：只有真正 2xx 才算已缓存，否则重下。 */
+      var ok = !!(have && have.ok) || await cacheOne(c, p);
       done++;
       if (!ok) failed++;
       notify(source, { type: 'offline-progress', done: done, total: list.length, current: p, failed: failed });
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()]);
+  /* 只有全部文件真的下齐才给当前桶打完整标记；否则保留旧完整包回滚。 */
+  if (!failed) {
+    try { await markGood(c, 'warm'); } catch (e) {}
+  }
   var ocr = null;
   if (full) {
     notify(source, { type: 'offline-ocr' });
