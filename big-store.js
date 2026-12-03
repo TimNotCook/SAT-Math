@@ -79,6 +79,25 @@
   function deleteOne(k) {
     return tx('readwrite', function (s) { s.delete(k); });
   }
+  /* 写盘失败的记账。配额满 / IDB 事务中止 / 无痕只读时，旧实现只打一行 warn，
+     内存里还读得到，用户毫无察觉，一刷新就整份消失。这里把失败留成可查的状态
+     并广播事件，界面能据此提示"这次没存上"，而不是让数据静默蒸发。 */
+  var writeFail = 0, lastWriteError = '';
+  function noteWriteFailure(k, e) {
+    writeFail++;
+    lastWriteError = String((e && (e.name || e.message)) || e || 'write failed');
+    try {
+      global.TD_BIG.writeFailures = writeFail;
+      global.TD_BIG.lastWriteError = lastWriteError;
+    } catch (e1) { }
+    try {
+      global.dispatchEvent(new CustomEvent('td:storage-write-failed', {
+        detail: { key: String(k), error: lastWriteError, count: writeFail, at: Date.now() }
+      }));
+    } catch (e2) { }
+    try { console.warn('BigStore 写入失败（数据只在内存里，刷新即丢）', k, lastWriteError); } catch (e3) { }
+  }
+
   function enqueue(k, v) {
     if (!enabled) {
       pending[k] = v;
@@ -89,7 +108,7 @@
         try {
           if (v == null) real.removeItem(k); else real.setItem(k, v);
           delete pending[k];
-        } catch (e) { }
+        } catch (e) { noteWriteFailure(k, e); }
       }
       return Promise.resolve();
     }
@@ -103,8 +122,8 @@
       try {
         if (v == null) real.removeItem(k); else real.setItem(k, v);
       } catch (e2) {
-        /* 原生也满了；内存里这份还在，下一次写会覆盖重试。 */
-        try { console.warn('BigStore 写入失败', k, e); } catch (e3) { }
+        /* 原生也满了：这笔数据只活在内存里，必须让用户知道会丢。 */
+        noteWriteFailure(k, e2);
       }
     });
     return queues[k];
@@ -514,6 +533,9 @@
 
   global.TD_BIG = {
     ready: ready,
+    /* 写盘失败记账：0 表示到目前为止每次写入都真的落盘了。 */
+    writeFailures: 0,
+    lastWriteError: '',
     isBig: isBig,
     enabled: function () { return enabled; },
     getItem: shim.getItem,
