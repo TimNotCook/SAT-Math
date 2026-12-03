@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-c0f009d7f5ca';
+var VERSION = 'satmath-0f2d2b9e20ef';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -183,6 +183,15 @@ async function warmOffline(full, source) {
       try { await c.put(BASE + MANIFEST, copy); } catch (e) {}
     }
   } catch (e) {}
+  if (!Array.isArray(list)) list = [];
+  /* 弱网下清单请求失败时，别把已经缓存的清单扔掉：否则只补 CORE_PAGES 那十页，
+     用户看到“补全完成”，离线页却仍是 10/79。 */
+  if (!list.length) {
+    try {
+      var cachedManifest = await caches.match(BASE + MANIFEST);
+      if (cachedManifest && cachedManifest.ok) list = await cachedManifest.json();
+    } catch (e) {}
+  }
   if (!Array.isArray(list)) list = [];
   /* 安装阶段页面预缓存可能有一个页面失败（弱网/404）；补全时按清单走不到这些
      页面，尤其是站点根路径 ''。把 CORE_PAGES 并进来并去重，才能真正补到 72 项。 */
@@ -362,7 +371,9 @@ function versionFetch(req) {
   var key = BASE + 'version.json';
   var cachedP = caches.open(VERSION).then(function (c) { return c.match(key); });
   if (isOffline()) {
-    return cachedP.then(function (m) { return m || new Response('{"v":"","offline":true}', { headers: { 'Content-Type': 'application/json' } }); });
+    /* 明确断网时连缓存的版本号也不返回：页面拿旧 token 去比对会以为自己是旧版，
+       触发 location.reload()，而离线 reload 只会回到同一个缓存页。 */
+    return Promise.resolve(new Response('{"v":"","offline":true}', { headers: { 'Content-Type': 'application/json' } }));
   }
   var netP = timedFetch(req, 2000).then(function (res) {
     if (res && res.ok) {

@@ -155,7 +155,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
         return;
       }
       var mb=est&&est.usage?('约 '+(est.usage/1048576).toFixed(1)+' MB'):'';
-      detail.textContent='已缓存 '+n+'/'+total+(mb?' · '+mb:'')+' · '+(navigator.onLine?'在线':'离线');
+      detail.textContent='已缓存 '+n+'/'+total+(mb?' · '+mb:'')+(navigator.onLine?'':' · 离线模式');
       ocrLine.textContent = ocr.n>=ocr.total ? '图片识别已就绪'
         : (ocr.n ? '图片识别 '+ocr.n+' / '+ocr.total+'（可选）'
                  : '图片识别未下载（可选）');
