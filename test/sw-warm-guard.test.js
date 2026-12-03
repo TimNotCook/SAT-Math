@@ -49,3 +49,15 @@ test('错题页保留页内预热（省流量不等于砍体验）', () => {
   assert.match(img, /postMessage\(\s*\{\s*type:\s*'warm-ocr'/, "'warm-ocr' 消息通道不见了，SW 无法被页面要求预热");
   assert.match(img, /saveData/, 'saveData（省流量模式）跳过预热的判断没了');
 });
+
+
+test('warmOffline 先打开当前缓存再写清单，弱网回退要复制清单', () => {
+  const code = codeOnly(sw);
+  const start = code.indexOf('async function warmOffline');
+  assert.ok(start >= 0, '找不到 warmOffline');
+  const openAt = code.indexOf('var c = await caches.open(VERSION)', start);
+  const putManifestAt = code.indexOf('c.put(BASE + MANIFEST', start);
+  assert.ok(openAt > start, 'warmOffline 应先 caches.open(VERSION)');
+  assert.ok(putManifestAt > openAt, '清单写入必须发生在 c 打开之后，否则 c 还是 undefined');
+  assert.match(sw, /cachedManifest\.clone\(\)/, '弱网回退拿到旧清单后要 clone 一份写进当前缓存');
+});
