@@ -459,6 +459,8 @@
 
   function discriminate(messages, candidates, model) {
     return new Promise(function (res, rej) {
+      /* 没有召回候选就没必要问模型；离线更不该因此空跑 10 个模型。 */
+      if (!candidates || !candidates.length) { res(null); return; }
       /* 本地 OCR 在断网时已经出结果了；这里再去 loadSdk / 试 10 个视觉模型
          只会把“图片识别”卡在比对阶段。直接返回 null，让下游走保守的文本匹配。 */
       if (navigator.onLine === false) {
@@ -2076,7 +2078,10 @@
                 var c0Agree = numScore(qNums, c0Nums);
                 /* 0.8 只在"文字分高且明显领先"时给：否则题库里句式相同的近似题会把数字门禁
                    一起蒙过去（实测 TD-32-31 被写成 U3-14，导错率从 0 变 2）。 */
-                var numNeed = (recalled[0].score >= 0.7 || tg.margin >= 0.2) ? 0.8 : 0.85;
+                /* 空候选是合法结果：图里不是题库题、或断网文本匹配完全没召回。
+                   这里不能直接 recalled[0].score，否则会抛 TypeError 把整块识别记成失败。 */
+                var r0 = recalled[0] || {};
+                var numNeed = (r0.score >= 0.7 || tg.margin >= 0.2) ? 0.8 : 0.85;
                 /* 根式/上标题（³√、⁴√）OCR 常把根指数整个吃掉：识别出的 3、285、2、12
                    全都在候选题里，只是候选题还多出 4、0 两个 OCR 没读到的数字，
                    按"双向吻合"算就只剩 0.56 被冤杀。改成：识别数 ≥3 个且"一个不落
@@ -2104,7 +2109,7 @@
                    （实测真实手机条件下 SR-099 被写成 TD-33-16，0.65 分就自动写进去了）。
                    数字是判断题的唯一硬证据，没读到就一律转人工。 */
                 var noNumGuard = !(qNums.length === 0 && c0Nums.length >= 2);
-                var visualGate = !visual || recalled[0].score >= 0.92 || (recalled[0].score >= 0.75 && tg.margin >= 0.25);
+                var visualGate = !visual || r0.score >= 0.92 || (r0.score >= 0.75 && tg.margin >= 0.25);
                 if ((tg.pass && recalled[0] && numGate && visualGate && noNumGuard) || (visual && csGate)) {
                   chosen = bankCands[0];
                   /* 孪生副本（题库同一题收了两三份）里挑信息最全的一份：
@@ -2120,7 +2125,7 @@
                     twins.forEach(function (c) { if (richness(c) > richness(bestTwin)) bestTwin = c; });
                     chosen = bestTwin;
                   }
-                  p.matchInfo = { agree: false, conf: recalled[0].score, margin: tg.margin, twin: !!tg.twin,
+                  p.matchInfo = { agree: false, conf: r0.score, margin: tg.margin, twin: !!tg.twin,
                     numAgree: numScore(qNums, numbers(norm(chosen.stem || ''))) };
                 } else {
                   p.skipReason = (tg.pass && !visualGate) ? '这题要看图（题干提到图示），文字对上了也可能不是同一道，请点下面确认'
