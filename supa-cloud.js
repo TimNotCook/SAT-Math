@@ -199,9 +199,12 @@
      会留在地址栏和浏览器历史里。逐级退到改 hash、再退到 replace 重载。 */
   function scrubHash() {
     var clean = location.pathname + location.search;
-    try { history.replaceState(null, '', clean); return; } catch (e) { /* 试下一级 */ }
-    try { location.hash = ''; return; } catch (e) { /* 试下一级 */ }
-    try { if (location.replace) location.replace(clean); } catch (e) { /* 已尽力 */ }
+    try { history.replaceState(null, '', clean); return true; } catch (e) { /* 试下一级 */ }
+    try { location.hash = ''; return true; } catch (e) { /* 试下一级 */ }
+    /* 04-011：最后一级整页 replace 会在会话写盘失败时把登录态一起冲掉。
+       宁可 hash 暂时留在地址栏（下一帧再尝试 replaceState），也不 reload。 */
+    try { setTimeout(function () { try { history.replaceState(null, '', clean); } catch (e) { } }, 0); } catch (e) { }
+    return false;
   }
   function takeAuthNotice() {
     try {
@@ -240,12 +243,15 @@
       if (String(params.get('type') || '') === 'recovery') localStorage.setItem(RECOVER_KEY, '1');
       else clearRecovery();   // 普通登录链接不能继承上一封重置邮件的待设密码状态
     } catch (e) { /* 本地存储不可写也不影响登录 */ }
-    saveSession({
+    var saved = saveSession({
       access: access,
       refresh: params.get('refresh_token') || '',
       expiresAt: expiresAt,
       user: {}
     });
+    if (!saved) {
+      try { sessionStorage.setItem(AUTH_NOTICE_KEY, '登录链接已接收，但浏览器存储不可写；刷新后需要重新登录，请换用普通登录。'); } catch (e) { }
+    }
     scrubHash();
     return true;
   }

@@ -43,3 +43,26 @@ test('04-010 启动拉资料非 401 失败时保留本地会话用户', () => {
   assert.match(boot, /if \(!u && session\.user\) u = session\.user/, '断网时把 session.user 清空导致界面退回未登录');
   assert.match(boot, /e\.status !== 401[\s\S]{0,120}?scheduleRetry/, '非 401 失败没有保留登录态重试');
 });
+
+test('04-013 备份有导入入口，且导入跳过凭据键', () => {
+  const s = read('cloud-account.js');
+  assert.match(s, /function importLocalBackupText/, '没有导入解析函数');
+  assert.match(s, /pickLocalBackup/, '没有选择文件入口');
+  assert.match(s, /tdsat_anon_|tdsat_auth_v1/, '导入没有排除凭据键');
+  assert.match(s, /导入本机备份/, '设置面板没有导入入口');
+});
+
+test('04-011 清 hash 不再用整页 replace 冲掉未落盘会话', () => {
+  const s = read('supa-cloud.js');
+  const fn = s.slice(s.indexOf('function scrubHash()'), s.indexOf('function takeAuthNotice'));
+  assert.ok(!/location\.replace\(clean\)/.test(fn), '仍用 location.replace 重载');
+  assert.match(s, /var saved = saveSession\(\{[\s\S]{0,220}?if \(!saved\)/, '没有检查会话落盘结果');
+});
+
+test('03-006 草稿队列按字节淘汰，单条超大拒存', () => {
+  const s = read('draft-cloud.js');
+  assert.match(s, /MAX_OUTBOX_BYTES/, '没有队列字节水位');
+  assert.match(s, /MAX_ITEM_BYTES/, '没有单条硬上限');
+  assert.match(s, /outboxBytes\(ob\) > MAX_OUTBOX_BYTES/, '淘汰仍只看条数');
+  assert.match(s, /td-draft-too-large/, '超大草稿静默丢弃');
+});

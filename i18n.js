@@ -652,6 +652,15 @@
     '已打开你在其他设备上的进度': 'Opened the progress from your other device.',
     '这个手机号已经注册过了，直接点「登录」。': 'This phone number is already registered — tap “Sign in”.',
     '账号已建立，正在读取你的学习档案…': 'Account created. Loading your study profile…',
+    '选择备份文件': 'Choose backup file',
+    '已导入 {n} 个键（跳过 {skipped} 个凭据/损坏项），正在刷新…':
+      'Imported {n} keys (skipped {skipped} credential/corrupt items). Refreshing…',
+    '读取备份文件失败': 'Couldn’t read the backup file',
+    '导入本机备份': 'Import local backup',
+    '选择之前导出的 SAT-Math JSON；会跳过登录会话与匿名凭据，导入后刷新页面生效。':
+      'Choose a previously exported SAT-Math JSON. Sign-in sessions and anonymous credentials are skipped; refresh after import.',
+    '登录链接已接收，但浏览器存储不可写；刷新后需要重新登录，请换用普通登录。':
+      'The sign-in link was received, but browser storage is not writable. You will need to sign in again after refresh; use normal sign-in instead.',
     '账号可能已经建立，但还需要邮箱确认。请查收确认邮件，点完链接再回来登录；不要重复注册。':
       'Your account may already exist, but the email is not confirmed. Open the confirmation email, then come back and sign in — don’t sign up again.',
     '{msg} 如果稍后能用同一组邮箱密码登录，说明账号已经建立，不要重复注册。':
