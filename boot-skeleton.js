@@ -23,6 +23,10 @@
   var el = document.createElement('div');
   el.id = 'tdBootSkeleton';
   el.setAttribute('aria-live', 'polite');
+  /* 兜底样式写在元素上：iPad 上 app.css 没下下来/被缓存坏响应时，
+     class 样式全失效会只剩一片白；这里至少保证骨架背景和文字可见。 */
+  el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;' +
+    'background:#f7f9fc;color:#1a2d5a;font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:24px;';
   el.innerHTML =
     '<div class="tdbs-card">' +
       '<div class="tdbs-brand">SAT Math</div>' +
