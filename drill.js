@@ -145,6 +145,12 @@
   function stateLabel(state){
     return state === 'is-done' ? '已完成' : state === 'is-active' ? '进行中' : '未开始';
   }
+  /* 交卷锁定（2026-12 需求）：做完的板块一律不许再进作答视图改答案。
+     列表卡片只会跳结果页，但 URL 直开、结果页跳转、错题页链接都可能绕进来，
+     这里做统一拦截：所有进入 question 视图的路径先过这道闸。 */
+  function secSubmitted(sec) {
+    try { var st = A.secState(sec, false) || {}; return isTrueFlag(st.submitted); } catch (e) { return false; }
+  }
   /* 卡片左上角那个编号：4.5.TD 是练习册版的内部 id，直接印出来像乱码，
      用户认的号就是 4.5。其它（1.1、L2）保持原样。 */
   function codeOf(s) {
@@ -413,8 +419,7 @@
       }
       return '<article class="drill-result-row is-' + state + '">' +
         '<div class="drill-result-row-head"><span class="drill-result-num">' + (en ? 'Question ' + r.n : '第 ' + r.n + ' 题') + '</span>' +
-        '<span class="drill-result-state">' + icon + label + '</span>' +
-        '<a class="drill-result-jump" href="' + A.secUrl(sec, r.n) + '">' + (en ? 'View question' : '查看本题') + '</a></div>' +
+        '<span class="drill-result-state">' + icon + label + '</span></div>' +
         '<p class="drill-result-stem" title="' + esc(stem) + '">' + fmt(stem) + '</p>' +
         '<div class="drill-result-answers"><div><span>' + (en ? 'Your answer' : '你的答案') + '</span><b>' +
         fmt(answerLabel(r.q, r.given)) + '</b></div><div><span>' + (en ? 'Correct answer' : '正确答案') + '</span><b>' +
@@ -507,6 +512,8 @@
     var last = A.state.last && A.CATALOG[A.state.last.sec] ? A.state.last.sec : null;
     if (!last) { els.resumeSlot.innerHTML = ''; return; }
     var st = A.secState(last, false) || { cursor: 0 };
+    /* 已交卷的板块不再给「继续上次练习」：继续就是回去改答案。 */
+    if (isTrueFlag(st.submitted)) { els.resumeSlot.innerHTML = ''; return; }
     var cur = cursorIndex(st);
     els.resumeSlot.innerHTML = '<a class="drill-resume" href="' + A.secUrl(last, cur + 1) + '">' +
       '<span class="resume-kicker">继续上次练习</span><span class="resume-sep"> · </span>' +
@@ -1086,6 +1093,8 @@
     }
     if (!p.get('sec') || !A.CATALOG[p.get('sec')]) { renderLanding(); return; }
     var target = readLocation();
+    /* 已交卷的板块不许再进做题视图：直接送去成绩页。 */
+    if (secSubmitted(target.sec)) { location.replace(resultUrl(target.sec)); return; }
     showView('question');
     applyQuestion(target.sec, target.index, true, true);
   }
@@ -1135,8 +1144,10 @@
     if (inResultView) {
       renderResult(resultSec);
     } else if (inQuestionView) {
-      showView('question');
       var initial = readLocation();
+      /* 已交卷的板块不许再进做题视图（URL 直开/后退键），送去成绩页。 */
+      if (secSubmitted(initial.sec)) { location.replace(resultUrl(initial.sec)); return; }
+      showView('question');
       applyQuestion(initial.sec, initial.index, true, false);
     } else {
       routeFromUrl();

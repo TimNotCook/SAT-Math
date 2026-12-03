@@ -146,6 +146,9 @@
   var qs = [];
   function openSection(id, sec, at) {
     if (!J) { J = window.TD_JY; if (!J) { jyToast('讲义数据还在加载，稍等一下'); return; } }
+    /* 交卷锁定（2026-12 需求）：已交卷的小节一律不许再进作答视图改答案，
+       磁贴点击和 URL 直开（jiangyi.html?b=&s=&i=）都从这里拦下。 */
+    if (J.submittedOf && J.submittedOf(sec)) { jyToast(TT('本节已交卷，答案已锁定，不能再次作答', 'This section was submitted — answers are locked and cannot be answered again.')); return; }
     boardId = id; section = sec; qs = J.questionsOf(id, sec);
     var i = Math.min(Math.max(0, at || 0), Math.max(0, qs.length - 1));
     index = i;

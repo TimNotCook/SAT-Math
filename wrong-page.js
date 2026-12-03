@@ -348,13 +348,8 @@ function bankHint(q){
    /* 0 是合法 grid 答案：q.answer||'' 会把数字 0 吞成空串，正确答案变成「未作答」。 */
    if(right){var raw=q.answer==null?q.value:q.answer;v=raw==null?'':String(raw);}else v=x.given;
    if(!v)return'未作答';if(q.type==='mcq'){var t=choiceText(q,v);return v+(t?' · '+t:'');}return v;}
- function drillLink(q){
-   if(window.TD_JY&&q&&q.origin==='jiangyi'){
-     var i=window.TD_JY.questionsOf(q.board,q.section).findIndex(function(x){return x.id===q.id;});
-     return 'jiangyi.html?b='+q.board+'&s='+encodeURIComponent(q.section)+'&i='+(i>=0?i+1:1);
-   }
-   for(var i=0;i<A.SECS.length;i++){var s=A.SECS[i],k=A.CATALOG[s].findIndex(function(x){return x.id===q.id;});
-   if(k>=0)return A.secUrl(s,k+1);}return'drill.html';}
+ /* drillLink 已删除（2026-12 交卷锁定）：「回到本题重练」会跳回作答视图改已做的
+    答案，与「做完题后一律不能改答案」的需求冲突，入口连同 URL 生成器一起下线。 */
  var all=collect();
  document.getElementById('backPractice').href='drill.html';
  /* Unmatched imported items have no bank identity, so they can only live here
@@ -705,7 +700,7 @@ function importedGroupHtml(){
        draftBlock(q,x)+
        '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topic(q))+'</span>'+
        '<button type="button" class="link-btn" data-ignore="'+esc(q.id)+'" title="'+TT('这条不是我做的，从错题本里隐去（不改成绩）','Hide this record — it is not mine (grades untouched)')+'">'+TT('不是我的错题','Not mine')+'</button>'+
-       '<a class="btn sm" href="'+drillLink(q)+'">'+TT('回到本题重练','Redo this question')+'</a></div></article>';}).join('')+'</section>';});
+       '<div class="wrong-card-actions"><span class="wrong-locked-note">'+TT('作答已锁定，不能重做','Answer locked — cannot be redone')+'</span></div></article>';}).join('')+'</section>';});
    document.getElementById('wrongList').innerHTML=html+importedHtml;
    paintVecCards(document);
  }
