@@ -574,6 +574,38 @@
     }
   };
 
+  /* 03-012：iPad 切后台/锁屏时页面可能直接被系统回收，排队中的 IDB 事务
+     来不及提交。页面生命周期里主动 flush 一次；flush 完成后记录时间与结果，
+     下一次启动可以判断“上次隐藏时有没有落完”。这不是同步保证（浏览器不给
+     pagehide 等待异步事务），但能把队列从“等下一次写”提前到“现在写”。 */
+  function flushOnHide(reason) {
+    try {
+      var p = global.TD_BIG.flush();
+      if (!p || typeof p.then !== 'function') return p;
+      return p.then(function () {
+        global.TD_BIG.lastFlushAt = Date.now();
+        global.TD_BIG.lastFlushOk = true;
+        global.TD_BIG.lastFlushReason = reason || '';
+      }, function (e) {
+        global.TD_BIG.lastFlushAt = Date.now();
+        global.TD_BIG.lastFlushOk = false;
+        global.TD_BIG.lastFlushError = String(e && e.message || e);
+      });
+    } catch (e) {
+      try { global.TD_BIG.lastFlushError = String(e && e.message || e); } catch (e2) { }
+    }
+  }
+  global.TD_BIG.flushOnHide = flushOnHide;
+  if (global.document && global.document.addEventListener) {
+    global.document.addEventListener('visibilitychange', function () {
+      if (global.document.visibilityState === 'hidden') flushOnHide('visibilitychange');
+    });
+  }
+  if (global.addEventListener) {
+    global.addEventListener('pagehide', function () { flushOnHide('pagehide'); });
+    global.addEventListener('beforeunload', function () { flushOnHide('beforeunload'); });
+  }
+
   boot();
   start();
 })(window);
