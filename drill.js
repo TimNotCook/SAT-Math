@@ -46,7 +46,6 @@
     resultBlank: $('resultBlank'), resultTotal: $('resultTotal'),
     resultNotice: $('resultNotice'), resultNoticeText: $('resultNoticeText'),
     resultList: $('resultList'), resultPracticeLink: $('resultPracticeLink'),
-    finish: $('btnFinish'),
     unitPicker: $('unitPicker'), sectionList: $('sectionList'), resumeSlot: $('resumeSlot'),
     currentSection: $('currentSection'), save: $('saveStatus'),
     number: $('qNumber'), mark: $('btnMark'), markLabel: $('markLabel'), scratch: $('btnScratch'),
@@ -200,9 +199,6 @@
     /* 这个条是 inline style display:flex，只设 hidden 会被它自己覆盖，必须同时改 display。 */
     bar.style.display = on ? 'flex' : 'none';
     view.classList.toggle('q-readonly', !!on);
-    /* 只读模式下交卷/检查按钮没有意义，直接藏掉；上一题/下一题保留供翻看。 */
-    var fin = document.getElementById('btnFinish');
-    if (fin) fin.hidden = !!on;
   }
   /* 只读模式下把作答区所有按钮/输入框一并禁用（选项、划掉、填空框）——
      数据层 setAnswer 锁是双保险，这里是让 UI 本身就点不动。 */
@@ -1214,7 +1210,6 @@
     if (els.next.dataset.finish === '1') { if (!isReadonly()) openCheck(); return; }
     applyQuestion(els.next.dataset.sec, parseInt(els.next.dataset.index, 10), false, true);
   });
-  els.finish.addEventListener('click', function () { if (!isReadonly()) openCheck(); });
   els.checkBack.addEventListener('click', function () { returnToQuestion(checkReturnIndex); });
   els.checkSubmit.addEventListener('click', submitSection);
   els.checkGrid.addEventListener('click', function (event) {
