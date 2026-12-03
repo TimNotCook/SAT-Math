@@ -2219,6 +2219,21 @@
       'border-radius:9px!important;color:var(--navy,#0f2744)!important;',
       'font-size:14px!important;font-weight:600!important;text-align:left}',
       '.site-rail .td-acct-btn.rail-settings:hover{background:#f3f7fc!important;color:#1d4ed8!important}',
+      /* 齿轮图标要显示出来：bluebook.css 有 .td-acct-icon-btn svg{display:none!important}
+         的旧规则，把设置按钮的图标在所有页面都藏掉了，侧栏只剩一行小字「设置」，
+         新用户根本找不到入口。这里只在设置按钮上把图标放回来。 */
+      '.site-rail .td-acct-btn.rail-settings svg,.drill-context-right .td-acct-btn.ctx-settings svg,' +
+      '.exam-toolbar-actions .td-acct-btn.ctx-settings svg{display:block!important;width:16px;height:16px;stroke-width:1.6}',
+      /* 模考/抽查工具条：app.css 把设置收成 38px 幽灵方块（font-size:0 +
+         ::before 塞 11px 小字），跟「参考表 / 计算器」完全两种风格，用户反馈
+         找不到入口。这里用同等特异性（:has(#id)）+ 更晚注入赢回来，恢复成
+         同排一致的文字按钮：齿轮图标 + 13px 文字，hover 同参考表。 */
+      'html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings{font-size:13px!important;font-weight:500!important;' +
+      'gap:6px!important;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;' +
+      'padding:6px 9px!important;color:#2b3442!important;line-height:1.2!important;white-space:nowrap;order:0!important}',
+      'html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings::before{content:none!important}',
+      'html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings:hover{border-color:#e4e9f1!important;background:#f6f9ff!important;color:#1d4ed8!important}',
+      '@media(max-width:640px){html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings{width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;padding:5px 8px!important}}',
       '@media(max-width:999px){',
       /* 横条模式：整组（链接 + 按钮）靠右，按钮紧挨链接右侧；组内不换行、不分裂。
          无返回链接的页面（drill 列表）按钮保持常规流，不单独甩到行尾。 */
@@ -2791,7 +2806,8 @@
       n = Number(n) || 0;
       if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
       if (n >= 1024) return Math.round(n / 1024) + ' KB';
-      return n + ' B';
+      /* 字符估算几十字节时显示「49 B」只会让人困惑，统一从 KB 起步。 */
+      return n > 0 ? '<1 KB' : '0 KB';
     }
     var usageLine = el('div', 'td-acct-storage-usage', '');
     try { usageLine.style.cssText = 'font-size:12px;line-height:1.6;opacity:.75;margin:6px 0;'; } catch (e) { }
