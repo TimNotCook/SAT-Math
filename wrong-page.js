@@ -348,8 +348,12 @@ function bankHint(q){
    /* 0 是合法 grid 答案：q.answer||'' 会把数字 0 吞成空串，正确答案变成「未作答」。 */
    if(right){var raw=q.answer==null?q.value:q.answer;v=raw==null?'':String(raw);}else v=x.given;
    if(!v)return'未作答';if(q.type==='mcq'){var t=choiceText(q,v);return v+(t?' · '+t:'');}return v;}
- /* drillLink 已删除（2026-12 交卷锁定）：「回到本题重练」会跳回作答视图改已做的
-    答案，与「做完题后一律不能改答案」的需求冲突，入口连同 URL 生成器一起下线。 */
+  /* 只读查看（2026-12 恢复）：错题卡「查看本题」跳进本题的只读视图——
+     能看题干、选项、自己的答案，作答区全部禁用，改不了任何东西。 */
+  function drillLink(q) {
+    var sec = q.section || ('L' + q.unit);
+    return A.secUrl(sec, q.no || 1);
+  }
  var all=collect();
  document.getElementById('backPractice').href='drill.html';
  /* Unmatched imported items have no bank identity, so they can only live here
@@ -700,7 +704,7 @@ function importedGroupHtml(){
        draftBlock(q,x)+
        '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topic(q))+'</span>'+
        '<button type="button" class="link-btn" data-ignore="'+esc(q.id)+'" title="'+TT('这条不是我做的，从错题本里隐去（不改成绩）','Hide this record — it is not mine (grades untouched)')+'">'+TT('不是我的错题','Not mine')+'</button>'+
-       '<div class="wrong-card-actions"><span class="wrong-locked-note">'+TT('作答已锁定，不能重做','Answer locked — cannot be redone')+'</span></div></article>';}).join('')+'</section>';});
+       '<div class="wrong-card-actions"><a class="drill-result-jump wrong-view-link" href="'+esc(drillLink(q))+'">'+TT('查看本题','View question')+'</a></div></article>';}).join('')+'</section>';});
    document.getElementById('wrongList').innerHTML=html+importedHtml;
    paintVecCards(document);
  }

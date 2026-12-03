@@ -145,11 +145,40 @@
   function stateLabel(state){
     return state === 'is-done' ? '已完成' : state === 'is-active' ? '进行中' : '未开始';
   }
-  /* 交卷锁定（2026-12 需求）：做完的板块一律不许再进作答视图改答案。
-     列表卡片只会跳结果页，但 URL 直开、结果页跳转、错题页链接都可能绕进来，
-     这里做统一拦截：所有进入 question 视图的路径先过这道闸。 */
+  /* 交卷锁定（2026-12 需求）：做完的板块一律不能再改答案。
+     但查看保留——结果页「查看本题」、错题页链接可以进作答视图，
+     进入后是只读模式：选项/填空不可点、标记禁用、没有交卷按钮。 */
   function secSubmitted(sec) {
     try { var st = A.secState(sec, false) || {}; return isTrueFlag(st.submitted); } catch (e) { return false; }
+  }
+  function isReadonly() { return secSubmitted(section); }
+  function setReadonlyChrome(on) {
+    var view = els.questionView || document.getElementById('questionView');
+    if (!view) return;
+    var bar = document.getElementById('drillReadonlyBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'drillReadonlyBar';
+      bar.style.cssText = 'display:flex;align-items:center;gap:8px;margin:0 auto;max-width:1080px;' +
+        'padding:9px 16px;background:#fff8ea;color:#7a4d00;border:1px solid #f0dcb6;border-radius:10px;' +
+        'font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+      bar.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>本板块已交卷，答案已锁定——这里只能查看，不能修改。</span>';
+      view.insertBefore(bar, view.firstChild);
+    }
+    bar.hidden = !on;
+    view.classList.toggle('q-readonly', !!on);
+    /* 只读模式下交卷/检查按钮没有意义，直接藏掉；上一题/下一题保留供翻看。 */
+    var fin = document.getElementById('btnFinish');
+    if (fin) fin.hidden = !!on;
+  }
+  /* 只读模式下把作答区所有按钮/输入框一并禁用（选项、划掉、填空框）——
+     数据层 setAnswer 锁是双保险，这里是让 UI 本身就点不动。 */
+  function applyReadonlyAnswers() {
+    if (!isReadonly()) return;
+    Array.prototype.forEach.call(els.answers.querySelectorAll('button, input'), function (el) {
+      el.disabled = true;
+      el.setAttribute('aria-disabled', 'true');
+    });
   }
   /* 卡片左上角那个编号：4.5.TD 是练习册版的内部 id，直接印出来像乱码，
      用户认的号就是 4.5。其它（1.1、L2）保持原样。 */
@@ -425,7 +454,10 @@
         fmt(answerLabel(r.q, r.given)) + '</b></div><div><span>' + (en ? 'Correct answer' : '正确答案') + '</span><b>' +
         fmt(answerLabel(r.q, r.q.answer)) + '</b></div></div>' +
         (crossed.length ? '<div class="tiny muted crossout-note">' + (en ? 'Crossed out: ' + crossed.join(', ') : '划掉：' + crossed.join('、')) + '</div>' : '') +
-        causeHtml + '</article>';
+        causeHtml +
+        /* 只读查看（2026-12 恢复）：跳进本题只能看题干/选项/自己的答案，改不了。 */
+        '<a class="drill-result-jump" href="' + esc(A.secUrl(sec, r.n)) + '">' + (en ? 'View question' : '查看本题') + '</a>' +
+        '</article>';
     }).join('');
     els.resultPracticeLink.href = A.secUrl(sec, 1);
     var back = document.querySelector('#resultView .drill-result-actions .btn.primary');
@@ -615,6 +647,7 @@
     A.state.last = { sec: section, qid: currentQuestion().id, ts: Date.now() };
     saveDrill();
     if (window.TD_SAVE) window.TD_SAVE.autosave();
+    setReadonlyChrome(isReadonly());
     render();
     if (focusQuestion) {
       window.scrollTo(0, 0);
@@ -882,6 +915,7 @@
     appendLineToggle(els.answers, q);
   }
   function toggleChoice(letter) {
+    if (isReadonly()) return; /* 交卷锁定：只读模式不改答案 */
     var q = currentQuestion(), st = stateFor(section, false);
     var answer = st.answers[q.id], current = answer ? answer.v : '';
     A.setAnswer(section, q.id, current === letter ? '' : letter);
@@ -927,6 +961,8 @@
     }
   }
   function updateMark() {
+    /* hidden 属性会被工具条 display:flex 覆盖（按钮照样显示），必须用 style.display */
+    els.mark.style.display = isReadonly() ? 'none' : '';
     var marked = !!stateFor(section, false).marks[currentQuestion().id];
     els.mark.setAttribute('aria-pressed', String(marked));
     els.mark.title = marked ? '取消标记' : '标记本题';
@@ -971,7 +1007,7 @@
     var stemRaw = (text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
     els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
     scratchPad.clear();
-    updateFooter(); renderAnswers(); updateMark(); refreshSaveStatus();
+    updateFooter(); renderAnswers(); applyReadonlyAnswers(); updateMark(); refreshSaveStatus();
     insertFigure(q); // geometry figure block (inserted before #answerArea)
   }
   function insertFigure(q) {
@@ -1038,10 +1074,10 @@
   });
   els.next.addEventListener('click', function () {
     if (els.next.disabled) return;
-    if (els.next.dataset.finish === '1') { openCheck(); return; }
+    if (els.next.dataset.finish === '1') { if (!isReadonly()) openCheck(); return; }
     applyQuestion(els.next.dataset.sec, parseInt(els.next.dataset.index, 10), false, true);
   });
-  els.finish.addEventListener('click', function () { openCheck(); });
+  els.finish.addEventListener('click', function () { if (!isReadonly()) openCheck(); });
   els.checkBack.addEventListener('click', function () { returnToQuestion(checkReturnIndex); });
   els.checkSubmit.addEventListener('click', submitSection);
   els.checkGrid.addEventListener('click', function (event) {
@@ -1065,6 +1101,7 @@
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && !els.nav.hidden) closeNavigator(true);
     if (event.repeat || els.questionView.hidden || !section || !questions.length) return;
+    if (isReadonly()) return; /* 交卷锁定：只读模式禁用键盘划掉 */
     var letter = window.TD_CROSSOUT && window.TD_CROSSOUT.keyLetter(event);
     if (!letter || window.TD_CROSSOUT.isEditableTarget(event.target) || scratchPad.isOpen()) return;
     var q = currentQuestion();
@@ -1075,6 +1112,7 @@
     window.TD_CROSSOUT.toggleRow(row, q.id, letter);
   });
   els.mark.addEventListener('click', function () {
+    if (isReadonly()) return; /* 交卷锁定：只读模式不能改标记 */
     A.toggleMark(section, currentQuestion().id);
     setSaved(); updateMark();
     if (!els.nav.hidden) renderNavigator();
@@ -1093,8 +1131,7 @@
     }
     if (!p.get('sec') || !A.CATALOG[p.get('sec')]) { renderLanding(); return; }
     var target = readLocation();
-    /* 已交卷的板块不许再进做题视图：直接送去成绩页。 */
-    if (secSubmitted(target.sec)) { location.replace(resultUrl(target.sec)); return; }
+    /* 已交卷的板块进只读查看模式（2026-12 需求恢复）：能看题和自己的答案，不能改。 */
     showView('question');
     applyQuestion(target.sec, target.index, true, true);
   }
@@ -1145,8 +1182,7 @@
       renderResult(resultSec);
     } else if (inQuestionView) {
       var initial = readLocation();
-      /* 已交卷的板块不许再进做题视图（URL 直开/后退键），送去成绩页。 */
-      if (secSubmitted(initial.sec)) { location.replace(resultUrl(initial.sec)); return; }
+      /* 已交卷的板块进只读查看模式（URL 直开/后退键也一致）：能看不能改。 */
       showView('question');
       applyQuestion(initial.sec, initial.index, true, false);
     } else {
