@@ -2136,6 +2136,11 @@
       '.td-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;',
       'padding:11px 0;border-bottom:1px solid var(--line-soft,#eef3fb)}',
       '.td-set-row:last-child{border-bottom:0}',
+      /* 本机存储这行有三个元素（说明、占用、按钮），横向 flex 会把说明挤成
+         三四个字一行。它就是一块竖向信息区，单独走 block，占用分两行显示。 */
+      '.td-storage-row{display:block!important}',
+      '.td-storage-row .td-acct-storage-usage{font-size:12.5px!important;line-height:1.65!important;opacity:.78!important;margin:8px 0 10px!important;white-space:pre-line}',
+      '.td-storage-row .td-acct-btn2{margin-top:2px}',
       '.td-set-label{font-size:13.5px;font-weight:600;color:var(--ink,#12233f)}',
       '.td-set-desc{font-size:12px;color:var(--sub,#51648a);margin-top:2px;line-height:1.5}',
       '.td-set-seg{display:flex;gap:0;border:1px solid var(--line,#d2e0f1);border-radius:6px;overflow:hidden;flex:none}',
@@ -2810,6 +2815,7 @@
        先把草稿尽力搬上云端，再按「草稿 → 笔迹 → 同步基线 → SW 离线缓存」
        一次清空，并把释放量显示在按钮上。答题记录、作答、成绩永远不动。 */
     var r1 = row('本机存储', '草稿、笔迹和离线缓存共用这台设备的存储空间，写满时系统会自动清理最旧的草稿。下面的按钮会先备份草稿到云端，再一键清空全部缓存并显示释放了多少；答题记录不会被清。');
+    r1.classList.add('td-storage-row');
     function fmtBytes(n) {
       n = Number(n) || 0;
       if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
@@ -2824,21 +2830,22 @@
       p.then(function (est) {
         var chars = 0;
         try { chars = (window.TD_STORAGE && TD_STORAGE.totalUsage) ? TD_STORAGE.totalUsage() : 0; } catch (e) { }
-        var txt = '应用数据约 ' + fmtBytes(chars);
+        var appLine = '应用数据约 ' + fmtBytes(chars);
+        var browserLine = '';
         if (est && est.usage && est.quota) {
-          txt += ' · 浏览器站点占用 ' + fmtBytes(est.usage) + ' / 配额 ' + fmtBytes(est.quota);
+          browserLine = '浏览器站点占用 ' + fmtBytes(est.usage) + ' / 配额 ' + fmtBytes(est.quota);
         } else if (est && est.usage) {
-          txt += ' · 浏览器站点占用 ' + fmtBytes(est.usage);
+          browserLine = '浏览器站点占用 ' + fmtBytes(est.usage);
         }
         /* 让「到底是哪一层满了」一眼可见：大仓库（IndexedDB）没起来时，
            草稿只能挤 5MB 的 localStorage，那是无底洞，必须显示原因。 */
         try {
           var big = window.TD_BIG;
           if (big && typeof big.enabled === 'function') {
-            txt += big.enabled() ? ' · 大仓库已启用' : (' · 大仓库未启用' + (big.lastError ? '（' + big.lastError + '）' : ''));
+            appLine += big.enabled() ? ' · 大仓库已启用' : (' · 大仓库未启用' + (big.lastError ? '（' + big.lastError + '）' : ''));
           }
         } catch (e6) { }
-        usageLine.textContent = txt;
+        usageLine.textContent = browserLine ? appLine + '\n' + browserLine : appLine;
       });
     }
     updateUsage();
