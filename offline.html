@@ -139,8 +139,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
           /* 清单读不到时不能把补全按钮也锁死：warmOffline 自己会重新抓清单，
              这恰好是修复“所有文件下完但页面读不到清单”的唯一入口。 */
           warm.hidden=false;
-          warm.disabled=!navigator.onLine;
-          full.disabled=!navigator.onLine;
+          warm.disabled=!navigator.onLine||warming;
+          full.disabled=!navigator.onLine||warming;
           if(navigator.onLine) pollTimer=setTimeout(refresh,3000);
           return;
         }
@@ -157,8 +157,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
         detail.textContent='无法读取 offline-manifest.json；联网后点“重新检查”。';
         /* 清单为空同样不能把补全入口锁死；warmOffline 会重新抓清单。 */
         warm.hidden=false;
-        warm.disabled=!navigator.onLine;
-        full.disabled=!navigator.onLine;
+        warm.disabled=!navigator.onLine||warming;
+        full.disabled=!navigator.onLine||warming;
         if(navigator.onLine) pollTimer=setTimeout(refresh,3000);
         return;
       }
