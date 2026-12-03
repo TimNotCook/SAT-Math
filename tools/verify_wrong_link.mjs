@@ -89,6 +89,8 @@ await sleep(600);
 check('第一步：点错选项 A 生效', picked === 'A', `picked=${picked}`);
 
 await ev(`document.getElementById('btnFinish').click()`);
+await sleep(400);
+await ev(`(function(){ var b=document.getElementById('btnCheckSubmit'); if(b) b.click(); })()`);
 await waitFor(`document.getElementById('resultView').offsetParent!==null`, 15000);
 const res = await ev(`(function(){return {frac:(document.getElementById('resultFraction')||{}).textContent, wrong:(document.getElementById('resultWrong')||{}).textContent};})()`);
 check('交卷后成绩页记录 1 道错题', /0 \/ 25/.test(res?.frac || '') && String(res?.wrong).indexOf('1') >= 0, JSON.stringify(res));
