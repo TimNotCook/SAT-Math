@@ -104,6 +104,13 @@
   }
   try { window.addEventListener('td:script-failed', onScriptFailed); } catch (e) { }
   // 数据通道优先级：只有 Supabase 一条。
+  /* 会话缓存失效广播：answer-cloud / draft-cloud 各自缓存会话 Promise 5 分钟，
+     登出或切号后必须立刻作废，否则新账号会拿旧 uid 上传（审计 04-003）。 */
+  function notifyAuthChanged(kind) {
+    try {
+      window.dispatchEvent(new CustomEvent('td:auth-changed', { detail: { kind: kind, at: Date.now() } }));
+    } catch (e) { }
+  }
   function auth() {
     if (SB && SB.available && SB.available()) return SB;
     return null;
@@ -1578,6 +1585,7 @@
       setBusy(true); setError(''); needConfirm = false;
       pwdEmail = email;
       await SB.signInPassword(email, pw);
+      notifyAuthChanged('signin');
       loginSuccess('登录成功，正在读取你的学习档案…');
     } catch (e) {
       failed = true;
@@ -1919,6 +1927,7 @@
        这个标记不存在，切号分支就不会拿旧账号的未同步答案去污染新账号。 */
     try { localStorage.setItem(GUEST_KEY, prof.owner || ''); } catch (eG) { /* 存不了就按没有游客增量处理 */ }
     try { cleared = await auth().signOut(); } catch (e) { cleared = false; }
+    notifyAuthChanged('signout');
     user = null; nickname = '';
     // owner 保持原 uid：本机副本仍属于该账号，登录别的账号时才会切档。
     otpSent = false;

@@ -101,6 +101,19 @@
     var u = d && (d.user || d);
     return (u && (u.id || u.uid || u.userId || u.sub)) ? u : null;
   }
+  /* 同 answer-cloud：会话 Promise 必须随登出/切号立刻失效（审计 04-003）。 */
+  var authWatched = false;
+  function resetSession() { sessionPromise = null; sessionAt = 0; }
+  try {
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('td:auth-changed', resetSession);
+    }
+  } catch (eW) { }
+  function watchAuth() {
+    if (authWatched || !cloud || !cloud.auth || !cloud.auth.onAuthStateChange) return;
+    authWatched = true;
+    try { cloud.auth.onAuthStateChange(function () { resetSession(); }); } catch (eS) { }
+  }
   function ensureSession() {
     /* token 过期后别拿旧 Promise 一直撞 401：5 分钟后重查一次会话 */
     if (sessionPromise && Date.now() - sessionAt < 300000) return sessionPromise;
@@ -108,6 +121,7 @@
     sessionPromise = new Promise(function (resolve) {
       loadSdk(function (ok) {
         if (!ok) { resolve(null); return; }
+      watchAuth();
         Promise.resolve(cloud.auth.getSession()).then(function (r) {
           var u = sessionUser(r);
           if (u) { resolve(u); return; }
@@ -304,6 +318,7 @@
 
   /* 对外 API：put/get/remove/list/sync/meta/status/signIn/flush */
   var API = {
+    session: { ensureSession: ensureSession, reset: resetSession },
     put: function (qid, data, meta, opts) {
       if (!qid || !data) return Promise.resolve(null);
       meta = meta || { id: qid, ts: Date.now(), n: 0, pts: 0, bbox: [0, 0, 0, 0] };
