@@ -87,7 +87,6 @@
     '正在初始化识别内核…': 'Preparing the OCR engine…',
     '粘贴或拖入题目截图后，系统会自动识别文字与公式、自动匹配题库并写入错题回顾，无需任何额外操作。': 'Paste or drop a screenshot; the system reads the text, matches a question, and adds it to Wrong Answers automatically.',
     '点题号可直接跳回修改；也可以在下表里直接改答案。交卷后答案锁定。': 'Select a question number to jump back to it, or edit answers directly in the table below. Answers are locked after you submit.',
-    '完成本板块并查看结果': 'Finish section and view results',
     '检查你的作答': 'Check your work',
     '提交本板块': 'Submit section',
     '返回题目': 'Go back',
