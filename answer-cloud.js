@@ -28,7 +28,7 @@
   var SDK_SRI = 'sha384-6yxnkOdsYedUWX/Z+ulluqqMcfvl4EimVdKA7jFGD8P8a6yUWNPqK+du0PSKiGWJ';
 
   var cloud = null, sdkLoading = null, sessionPromise = null, sessionAt = 0;
-  var timer = null, busy = false, dirty = false;
+  var timer = null, busy = false, dirty = false, dirtyRetry = null;
 
   function loadSdk(done) {
     if (cloud) { done(true); return; }
@@ -197,13 +197,23 @@
     return String(text.length) + ':' + h;
   }
 
+  function armDirtyRetry() {
+    if (dirtyRetry || !dirty) return;
+    dirtyRetry = setTimeout(function () {
+      dirtyRetry = null;
+      if (dirty && !busy) backupNow('dirty');
+    }, 1500);
+  }
   function backupNow(reason) {
-    if (busy) { dirty = true; return Promise.resolve({ ok: false, busy: true }); }
+    if (busy) { dirty = true; armDirtyRetry(); return Promise.resolve({ ok: false, busy: true }); }
     var text = packText();
     if (!text) return Promise.resolve({ ok: false, empty: true });
+    /* 先把本次要传的内容取走再清 dirty：上传期间用户新答的题会重新把
+       dirty 置 true，传完后必须再排一次，不能被本次成功覆盖掉（04-009）。 */
+    dirty = false;
     busy = true;
     return ensureUser().then(function (u) {
-      if (!u || !u.id) { busy = false; mark(false, 0, 'needLogin'); return { ok: false, needLogin: true }; }
+      if (!u || !u.id) { busy = false; mark(false, 0, 'needLogin'); armDirtyRetry(); return { ok: false, needLogin: true }; }
       var fp = fingerprint(text);
       var prev = '';
       try { prev = localStorage.getItem(LAST_KEY) || ''; } catch (e) { }
@@ -224,18 +234,20 @@
         try { localStorage.setItem(COUNT_KEY, String(cnt)); } catch (e) { }
         return uploadDaily(u.id, text).then(function () {
           busy = false;
-          dirty = false;
           mark(true, text.length, '');
+          armDirtyRetry();
           return { ok: true, bytes: text.length };
         }, function (e2) {
           /* 日快照失败不影响最新包已经存好 */
           busy = false; mark(true, text.length, '');
+          armDirtyRetry();
           return { ok: true, bytes: text.length, daily: false };
         });
       }).catch(function (e) {
         busy = false;
         var msg = (e && (e.message || e.error_description || e.statusCode)) || '上传失败';
         mark(false, 0, String(msg).slice(0, 80));
+        armDirtyRetry();
         return { ok: false, err: String(msg) };
       });
     });

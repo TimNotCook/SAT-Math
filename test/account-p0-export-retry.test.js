@@ -1,0 +1,45 @@
+/* 04-005 导出不带匿名凭据；04-008 草稿失败后台重试；04-009 busy 期间 dirty 必须补传。 */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+
+test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
+  const s = read('cloud-account.js');
+  const block = s.slice(s.indexOf('function exportLocalBackup'), s.indexOf('function runCloudDiag'));
+  assert.match(block, /tdsat_anon_/, '没有排除匿名凭据');
+  assert.match(block, /tdsat_ans_cloud_/, '没有排除云答案缓存');
+});
+
+test('04-008 草稿上传失败后有后台重试，队列挤出有事件', () => {
+  const s = read('draft-cloud.js');
+  assert.match(s, /function armRetry\(\)/, '没有重试定时器');
+  assert.match(s, /retryTimer = setTimeout/, '没有设置重试定时器');
+  assert.match(s, /retryDelay = Math\.min\(600000, retryDelay \* 2\)/, '没有失败退避');
+  assert.match(s, /td-draft-evicted/, '队列挤出仍是静默丢弃');
+  assert.match(s, /if \(failed \|\| Object\.keys\(readOutbox\(\)\)\.length > ids\.length\) armRetry\(\)/, '失败/剩余队列没有排重试');
+});
+
+test('04-009 上传期间的新答案会重新置 dirty 并补传', () => {
+  const s = read('answer-cloud.js');
+  assert.match(s, /function armDirtyRetry\(\)/, '没有 dirty 补传调度');
+  assert.match(s, /var text = packText\(\);[\s\S]{0,220}?dirty = false;[\s\S]{0,120}?busy = true;/, '取走文本后没有先清 dirty，上传期间新答案会被吞');
+  assert.match(s, /armDirtyRetry\(\);/, '传完后没有检查 dirty');
+});
+
+test('04-006 注册断网后二次登录撞未确认，必须切到确认信分支', () => {
+  const s = read('cloud-account.js');
+  const block = s.slice(s.indexOf('if (netFail && SB && SB.signInPassword)'), s.indexOf('setError(friendlyError(e, email));', s.indexOf('if (netFail && SB && SB.signInPassword)')));
+  assert.match(block, /auth\/email-not-confirmed/, '未确认错误没有单独识别');
+  assert.match(block, /loginMode = 'password'/, '没有切回登录页');
+  assert.match(block, /needConfirm = true/, '没有置待确认状态');
+  assert.match(block, /不要重复注册/, '没有防止重复注册的提示');
+});
+
+test('04-010 启动拉资料非 401 失败时保留本地会话用户', () => {
+  const s = read('supa-cloud.js');
+  const boot = s.slice(s.indexOf('u = await raw(\'/auth/v1/user\''), s.indexOf('async function token()'));
+  assert.match(boot, /if \(!u && session\.user\) u = session\.user/, '断网时把 session.user 清空导致界面退回未登录');
+  assert.match(boot, /e\.status !== 401[\s\S]{0,120}?scheduleRetry/, '非 401 失败没有保留登录态重试');
+});

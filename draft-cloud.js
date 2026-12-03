@@ -18,7 +18,7 @@
   var SDK_SRI = 'sha384-6yxnkOdsYedUWX/Z+ulluqqMcfvl4EimVdKA7jFGD8P8a6yUWNPqK+du0PSKiGWJ';
 
   var cloud = null, sdkLoading = null, sessionPromise = null, sessionAt = 0, refreshing = null;
-  var timers = {}, flushing = false;
+  var timers = {}, flushing = false, retryTimer = null, retryDelay = 30000;
 
   function readObj(key) {
     try { var v = JSON.parse(localStorage.getItem(key) || '{}'); return v && typeof v === 'object' ? v : {}; }
@@ -214,8 +214,14 @@
     var ids = Object.keys(ob).sort(function (a, b) {
       return Number(ob[a].meta && ob[a].meta.ts || 0) - Number(ob[b].meta && ob[b].meta.ts || 0);
     });
-    while (ids.length > MAX_OUTBOX) delete ob[ids.shift()];
-    return writeOutbox(ob);
+    var evicted = 0;
+    while (ids.length > MAX_OUTBOX) { delete ob[ids.shift()]; evicted++; }
+    var ok = writeOutbox(ob);
+    if (evicted) {
+      /* 20 题上限挤掉的是最老草稿：不能静默丢，至少让界面知道丢了什么。 */
+      try { window.dispatchEvent(new CustomEvent('td-draft-evicted', { detail: { count: evicted, at: Date.now() } })); } catch (e) { }
+    }
+    return ok;
   }
   function dropOutbox(qid) { var ob = readOutbox(); delete ob[qid]; writeOutbox(ob); }
   /* 一题在本机可能留好几份副本：JPEG 本体、矢量笔画、
@@ -306,14 +312,37 @@
     if (force) run();
     else timers[qid] = setTimeout(run, 1200);
   }
+  function armRetry() {
+    if (retryTimer) return;
+    retryTimer = setTimeout(function () {
+      retryTimer = null;
+      ensureSession().then(function (u) {
+        if (!u) return;              /* 未登录不空转；登录成功后会走 sync */
+        if (Object.keys(readOutbox()).length) return flush();
+        retryDelay = 30000;
+      }).catch(function () { });
+    }, retryDelay);
+    /* 连续失败的退避：30s → 60s → 120s，最高 10 分钟，避免弱网时打满。 */
+    retryDelay = Math.min(600000, retryDelay * 2);
+  }
   function flush(only) {
     if (flushing) return Promise.resolve(false);
     var ob = readOutbox(), ids = only && only.length ? only : Object.keys(ob);
     if (!ids.length) return Promise.resolve(true);
     flushing = true;
+    var failed = 0;
     var chain = Promise.resolve(true);
-    ids.forEach(function (qid) { chain = chain.then(function () { return uploadOne(qid).catch(function () { return null; }); }); });
-    return chain.then(function () { flushing = false; return true; }, function () { flushing = false; return false; });
+    ids.forEach(function (qid) {
+      chain = chain.then(function () {
+        return uploadOne(qid).then(function (path) { if (!path) failed++; }, function () { failed++; });
+      });
+    });
+    return chain.then(function () {
+      flushing = false;
+      if (failed || Object.keys(readOutbox()).length > ids.length) armRetry();
+      if (!failed) retryDelay = 30000;
+      return !failed;
+    }, function () { flushing = false; armRetry(); return false; });
   }
 
   /* 对外 API：put/get/remove/list/sync/meta/status/signIn/flush */
