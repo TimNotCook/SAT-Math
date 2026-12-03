@@ -1,0 +1,137 @@
+/* 真实行为验证（不是断言"代码长什么样"）：把 sw.js 放进 vm 沙箱，
+ * 用内存版 CacheStorage + 可控 fetch 跑 swr()，复现「部署后首访」与「断网」两种场景。
+ * 场景 A：缓存里是上一版 drill.js，HTML 已引用新 ?v= —— 必须返回新版，而不是旧缓存。
+ * 场景 B：同一请求在断网时 —— 必须返回缓存里的旧版（保证离线能开），不许 504。
+ * 场景 C：在线但网络失败 —— 回缓存兜底，不许把用户卡住。 */
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const ROOT = path.join(__dirname, '..');
+const SRC = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+const ORIGIN = 'https://example.test';
+
+class FakeResponse {
+  constructor(body, init = {}) {
+    this._body = String(body == null ? '' : body);
+    this.status = init.status || 200;
+    this.ok = this.status >= 200 && this.status < 300;
+    this.statusText = init.statusText || '';
+  }
+  clone() { return new FakeResponse(this._body, { status: this.status, statusText: this.statusText }); }
+  text() { return Promise.resolve(this._body); }
+}
+
+function makeCaches() {
+  const store = new Map();
+  function norm(k) { return typeof k === 'string' ? k : (k && k.url) || String(k); }
+  return {
+    store,
+    open(name) {
+      if (!store.has(name)) store.set(name, new Map());
+      const m = store.get(name);
+      return Promise.resolve({
+        match(key) {
+          const k = norm(key);
+          if (m.has(k)) return Promise.resolve(m.get(k).clone());
+          // 支持 ignoreSearch 语义（cacheFirstIn 会用到）
+          const bare = k.split('?')[0];
+          if (m.has(bare)) return Promise.resolve(m.get(bare).clone());
+          return Promise.resolve(undefined);
+        },
+        put(key, res) { m.set(norm(key), res.clone()); return Promise.resolve(); },
+        delete(key) { m.delete(norm(key)); return Promise.resolve(true); },
+        keys() { return Promise.resolve([...m.keys()].map((u) => ({ url: u }))); },
+      });
+    },
+  };
+}
+
+function loadSw({ online, cacheSeed }) {
+  const caches = makeCaches();
+  const calls = [];
+  const sandbox = {
+    self: {
+      location: { pathname: '/SAT-Math/sw.js', origin: ORIGIN, href: ORIGIN + '/SAT-Math/sw.js' },
+      navigator: { onLine: online },
+      addEventListener() {},
+    },
+    navigator: { onLine: online },
+    location: { origin: ORIGIN, pathname: '/SAT-Math/sw.js' },
+    caches,
+    Response: FakeResponse,
+    Request: class { constructor(u) { this.url = String(u); } },
+    AbortController: class { constructor() { this.signal = {}; } abort() {} },
+    setTimeout, clearTimeout,
+    console,
+    URL,
+    fetch: (req, init) => {
+      const url = typeof req === 'string' ? req : req.url;
+      calls.push(url);
+      if (!online) return Promise.reject(new Error('offline'));
+      const v = new URL(url).searchParams.get('v');
+      // 服务端按版本号给内容：新版本 v2，老版本 v1
+      const body = v === 'NEWVERSION' ? 'content-v2' : 'content-v1';
+      return Promise.resolve(new FakeResponse(body));
+    },
+  };
+  sandbox.self.caches = caches;
+  vm.createContext(sandbox);
+  vm.runInContext(SRC, sandbox, { filename: 'sw.js' });
+  const ctx = vm.runInContext('({ swr: typeof swr === "function" ? swr : null, cacheKey: typeof cacheKey === "function" ? cacheKey : null })', sandbox);
+  return { caches, calls, swr: ctx.swr, sandbox };
+}
+
+test('场景A：缓存有旧版时，带新 ?v= 的请求必须拿到新版', async () => {
+  const env = loadSw({ online: true });
+  const cacheName = 'satmath-test';
+  // 预置上一版内容
+  const c = await env.caches.open(cacheName);
+  await c.put(ORIGIN + '/SAT-Math/drill.js', new FakeResponse('content-v1'));
+  // sw.js 内部的 VERSION 决定 caches.open(VERSION)，这里对齐它的名字
+  const version = (SRC.match(/var VERSION = '([^']+)'/) || [])[1];
+  const c2 = await env.caches.open(version);
+  await c2.put(ORIGIN + '/SAT-Math/drill.js', new FakeResponse('content-v1-old'));
+
+  const res = await env.swr({ url: ORIGIN + '/SAT-Math/drill.js?v=NEWVERSION' });
+  const body = await res.text();
+  assert.strictEqual(body, 'content-v2', '带新版本号却仍返回旧缓存：就是「新 HTML 配旧 JS」');
+  const cachedAfter = await (await env.caches.open(version)).match(ORIGIN + '/SAT-Math/drill.js');
+  assert.strictEqual(await cachedAfter.text(), 'content-v2', '刷新后的内容没写回缓存，下次离线又回退旧版');
+});
+
+test('场景B：断网时同一请求仍回缓存，能开页', async () => {
+  const env = loadSw({ online: false });
+  const version = (SRC.match(/var VERSION = '([^']+)'/) || [])[1];
+  const c = await env.caches.open(version);
+  await c.put(ORIGIN + '/SAT-Math/drill.js', new FakeResponse('content-v1-old'));
+
+  const res = await env.swr({ url: ORIGIN + '/SAT-Math/drill.js?v=NEWVERSION' });
+  assert.strictEqual(res.status, 200, '断网时必须回缓存 200，不能给 504 让页面白屏');
+  assert.strictEqual(await res.text(), 'content-v1-old');
+  assert.strictEqual(env.calls.length, 0, '明确离线时不该再发注定失败的请求');
+});
+
+test('场景C：在线但网络失败，回缓存兜底', async () => {
+  const env = loadSw({ online: true });
+  const version = (SRC.match(/var VERSION = '([^']+)'/) || [])[1];
+  const c = await env.caches.open(version);
+  await c.put(ORIGIN + '/SAT-Math/drill.js', new FakeResponse('content-v1-old'));
+  // 让 fetch 抛错，模拟弱网/502
+  env.sandbox.fetch = () => Promise.reject(new Error('502'));
+  vm.runInContext('fetch = ' + 'fetchStub', Object.assign(env.sandbox, { fetchStub: env.sandbox.fetch }));
+
+  const res = await env.swr({ url: ORIGIN + '/SAT-Math/drill.js?v=NEWVERSION' });
+  assert.strictEqual(res.status, 200, '网络失败必须回缓存，不能把用户卡在 504');
+});
+
+test('无 ?v= 的老请求仍走 SWR，缓存命中即返回', async () => {
+  const env = loadSw({ online: true });
+  const version = (SRC.match(/var VERSION = '([^']+)'/) || [])[1];
+  const c = await env.caches.open(version);
+  await c.put(ORIGIN + '/SAT-Math/drill.js', new FakeResponse('content-v1-old'));
+  const res = await env.swr({ url: ORIGIN + '/SAT-Math/drill.js' });
+  assert.strictEqual(await res.text(), 'content-v1-old', '无版本号时不该改变原有 SWR 行为');
+});
