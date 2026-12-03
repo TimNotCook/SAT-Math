@@ -2186,7 +2186,12 @@
       /* 本机存储这行有三个元素（说明、占用、按钮），横向 flex 会把说明挤成
          三四个字一行。它就是一块竖向信息区，单独走 block，占用分两行显示。 */
       '.td-storage-row{display:block!important}',
-      '.td-storage-row .td-acct-storage-usage{font-size:12.5px!important;line-height:1.65!important;opacity:.78!important;margin:8px 0 10px!important;white-space:pre-line}',
+      '.td-storage-row .td-acct-storage-usage{font-size:13px!important;line-height:1.7!important;opacity:1!important;margin:6px 0 10px!important;white-space:pre-line;color:var(--sub,#51648a)}',
+      '.td-storage-row .td-acct-storage-usage b{color:var(--ink,#12233f);font-weight:650}',
+      '.td-storage-bar{height:8px;border-radius:99px;background:#e9eff8;overflow:hidden;margin:9px 0 2px}',
+      '.td-storage-bar i{display:block;height:100%;width:0;min-width:2px;border-radius:99px;background:#2f6fed;transition:width .25s ease}',
+      '.td-storage-bar[data-level=warn] i{background:#d98a13}',
+      '.td-storage-bar[data-level=bad] i{background:#d33b3b}',
       '.td-storage-row .td-acct-btn2{margin-top:2px}',
       '.td-set-label{font-size:13.5px;font-weight:600;color:var(--ink,#12233f)}',
       '.td-set-desc{font-size:12px;color:var(--sub,#51648a);margin-top:2px;line-height:1.5}',
@@ -2885,41 +2890,63 @@
        （应用数据估算 + 浏览器站点配额），一个「一键清理全部缓存」——
        先把草稿尽力搬上云端，再按「草稿 → 笔迹 → 同步基线 → SW 离线缓存」
        一次清空，并把释放量显示在按钮上。答题记录、作答、成绩永远不动。 */
-    var r1 = row('本机存储', '草稿、笔迹和离线缓存共用这台设备的存储空间，写满时系统会自动清理最旧的草稿。下面的按钮会先备份草稿到云端，再一键清空全部缓存并显示释放了多少；答题记录不会被清。');
+    var r1 = row('本机存储', '草稿、笔迹和离线缓存共用本机空间，满了会自动清理旧草稿。清理前先把草稿备份到云端；答题记录不会动。');
     r1.classList.add('td-storage-row');
     function fmtBytes(n) {
       n = Number(n) || 0;
+      if (n >= 1024 * 1024 * 1024) return (n / 1024 / 1024 / 1024).toFixed(1) + ' GB';
       if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
       if (n >= 1024) return Math.round(n / 1024) + ' KB';
       /* 字符估算几十字节时显示「49 B」只会让人困惑，统一从 KB 起步。 */
       return n > 0 ? '<1 KB' : '0 KB';
     }
+    function escHTML(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+    var usageBar = el('div', 'td-storage-bar', '');
+    usageBar.setAttribute('data-level', 'ok');
+    usageBar.innerHTML = '<i></i>';
     var usageLine = el('div', 'td-acct-storage-usage', '');
-    try { usageLine.style.cssText = 'font-size:12px;line-height:1.6;opacity:.75;margin:6px 0;'; } catch (e) { }
     function updateUsage() {
       var p = (window.TD_BIG && typeof window.TD_BIG.estimate === 'function') ? window.TD_BIG.estimate() : Promise.resolve(null);
       p.then(function (est) {
         var chars = 0;
         try { chars = (window.TD_STORAGE && TD_STORAGE.totalUsage) ? TD_STORAGE.totalUsage() : 0; } catch (e) { }
-        var appLine = '应用数据约 ' + fmtBytes(chars);
+        var appLine = '应用数据约 <b>' + fmtBytes(chars) + '</b>';
         var browserLine = '';
+        var pct = 0;
         if (est && est.usage && est.quota) {
-          browserLine = '浏览器站点占用 ' + fmtBytes(est.usage) + ' / 配额 ' + fmtBytes(est.quota);
+          pct = Math.max(0, Math.min(100, Number(est.usage) / Number(est.quota) * 100));
+          var level = pct >= 85 ? 'bad' : (pct >= 60 ? 'warn' : 'ok');
+          var levelText = pct >= 85 ? '空间紧张，建议清理' : (pct >= 60 ? '余量偏少' : '余量充足');
+          var shownPct = pct > 0 && pct < 1 ? '<1' : String(Math.round(pct));
+          browserLine = '站点已用 <b>' + fmtBytes(est.usage) + '</b> / ' + fmtBytes(est.quota) + '（' + shownPct + '%） · ' + levelText;
+          try {
+            usageBar.style.display = '';
+            usageBar.setAttribute('data-level', level);
+            usageBar.querySelector('i').style.width = Math.max(2, pct) + '%';
+          } catch (e5) { }
         } else if (est && est.usage) {
-          browserLine = '浏览器站点占用 ' + fmtBytes(est.usage);
+          browserLine = '站点已用 <b>' + fmtBytes(est.usage) + '</b>';
+        } else {
+          browserLine = '站点占用暂时读不到';
         }
         /* 让「到底是哪一层满了」一眼可见：大仓库（IndexedDB）没起来时，
            草稿只能挤 5MB 的 localStorage，那是无底洞，必须显示原因。 */
         try {
           var big = window.TD_BIG;
           if (big && typeof big.enabled === 'function') {
-            appLine += big.enabled() ? ' · 大仓库已启用' : (' · 大仓库未启用' + (big.lastError ? '（' + big.lastError + '）' : ''));
+            appLine += big.enabled() ? ' · 大仓库已启用' : (' · 大仓库未启用' + (big.lastError ? '（' + escHTML(big.lastError) + '）' : ''));
           }
         } catch (e6) { }
-        usageLine.textContent = browserLine ? appLine + '\n' + browserLine : appLine;
+        usageLine.innerHTML = browserLine ? appLine + '<br>' + browserLine : appLine;
+        usageLine.title = '应用数据是按当前题库和草稿估算的字符量；站点占用取浏览器分配的磁盘配额。';
       });
     }
     updateUsage();
+    r1.appendChild(usageBar);
     r1.appendChild(usageLine);
     var clean = el('button', 'td-acct-btn2', '一键清理全部缓存');
     clean.type = 'button';
