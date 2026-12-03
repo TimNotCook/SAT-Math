@@ -1339,13 +1339,13 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
 
 /* 2026-11-27 触屏命中区：.crossout-toggle 本体只有 24×24（比 iOS HIG 的 44 差一半），
    手指点在图标边缘就落空。不改本体尺寸（练习页是白圆点、模考页是裸 ✕，放大都会变形），
-   用不可见的 ::before 把可点区域撑到 38×44：上下各外扩 10px、左 8px、右 6px。
+   用不可见的 ::before 把可点区域撑到 36×44：上下各外扩 12px、左 10px、右 6px。
    右侧只扩 6 是为了不越过卡片右缘（模考窄屏 right:6px 正好贴边，再多就出视口）；
-   左侧 8px 落在选项文字与 ✕ 之间原有的空隙里，不会抢正文的点击。
+   左侧 10px 落在选项文字与 ✕ 之间原有的空隙里，不会抢正文的点击。
    伪元素属于宿主按钮，点击仍冒泡成 .crossout-toggle 的 click，不影响 aria。 */
 @media (hover:none),(pointer:coarse){
   .crossout-toggle::before{
-    content:"";position:absolute;top:-10px;bottom:-10px;left:-8px;right:-6px;border-radius:999px;
+    content:"";position:absolute;top:-12px;bottom:-12px;left:-10px;right:-6px;border-radius:999px;
   }
 }
 

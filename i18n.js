@@ -11,10 +11,9 @@
     /* 2026-12-02：英文界面巡检发现这些整句没进字典，直接露中文（或被词块替换弄成中英混排）。
        整句映射优先于词块替换，必须进 EN 表而不是 PARTS。 */
     '离线可用': 'Offline',
+    '离线缓存保存在这台设备': 'Offline cache stays on this device',
     '全真结构 · 自适应': 'Full-length structure · adaptive',
     '自动保存': 'Saved automatically',
-    '右侧': 'Right-side',
-    '只划掉选项，不改答案。': 'crosses out an option — your answer stays the same.',
     '从截图补一道错题': 'Add a missed question from a screenshot',
     '上传题目照片，自动认出题干、选项和答案，直接进错题本。': 'Upload a photo — the stem, choices and answer are read automatically and saved to your mistake book.',
     '按单元过一遍核心概念，再做对应小节。卡上的「0/6 节」是已做进度，点进去会按小节顺序排好。': 'Review the core concepts unit by unit, then work through the matching sections. The “0/6 sections” on each card is your progress; tap in and the sections open in order.',
