@@ -982,7 +982,14 @@
     if (window.TD_SAVE) window.TD_SAVE.autosave();
   }
   function refreshSaveStatus() {
-    if (!window.TD_SAVE) return;
+    if (!window.TD_SAVE) {
+      /* TD_SAVE 是后加载的：这里不能直接 return，否则首屏会一直停在 HTML 的
+         「自动保存」，用户看不出到底是本机还是云端。先把本机口径画上。 */
+      saveBase = '本机自动保存';
+      saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
+      paintSaveState(saveBase, saveBaseTitle, false);
+      return;
+    }
     var st = window.TD_SAVE.inspect();
     if (st.status === 'ok') {
       saveBase = '本机自动保存';
