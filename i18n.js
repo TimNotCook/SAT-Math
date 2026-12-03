@@ -459,6 +459,14 @@
       'Once a password is set you can sign in on another device with email or phone + password, no email needed.',
     '账号模块未能加载，做题与进度照常保存，不受影响。':
       'The account module did not load. Practice and progress still save as usual.',
+    '账号脚本没下载下来（离线缓存里可能缺这个文件）。点下面的按钮重新加载账号模块，做题照常可用。':
+      'The account script never downloaded (the offline cache may be missing this file). Tap the button below to reload the account module; practice still works.',
+    '账号模块已下载，但云端通道还没就绪。点下面的按钮重新加载；仍不行就刷新页面，做题照常可用。':
+      'The account module downloaded, but the cloud channel is not ready. Tap the button below to reload; if it still fails, refresh the page. Practice still works.',
+    '当前处于离线状态，账号功能需要联网；做题与进度照常保存，不受影响。':
+      'You are offline, and the account feature needs a connection. Practice and progress still save as usual.',
+    '重新加载账号模块': 'Reload the account module',
+    '错误码：': 'Error code: ',
     '重置密码': 'Reset password',
     '注册时用的邮箱': 'The email you signed up with',
     '发送重置链接': 'Send reset link',
