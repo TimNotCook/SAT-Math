@@ -58,7 +58,7 @@ test('TD_EmergencyClean 保留答题/进度/导入，只清草稿缓存与旧笔
 
 test('存储警告里有可点的「立即清理空间」按钮', () => {
   const src = fs.readFileSync(path.join(ROOT, 'app-core.js'), 'utf8');
-  assert.ok(src.includes("btn.textContent = '立即清理空间'"), '警告条没有一键清理入口');
+  assert.ok(src.includes("'立即清理空间'") && src.includes('btn.onclick'), '警告条没有一键清理入口');
   assert.ok(src.includes('window.TD_EmergencyClean(1)'), '按钮没有调用紧急清理');
   assert.ok(src.includes('ok = save()'), '清理后没有重试保存当前作答');
 });
