@@ -58,7 +58,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
 (function(){
   var state=document.getElementById('state'), detail=document.getElementById('detail'), ocrLine=document.getElementById('ocrLine'), hint=document.getElementById('hint');
   var warm=document.getElementById('warm'), full=document.getElementById('full'), check=document.getElementById('check');
-  var pollTimer=null, ocrShort=0;
+  var pollTimer=null, ocrShort=0, warming=false;
   /* Safari 的 getRegistration().active 偶尔晚一拍；只要 ready 已经 resolve，
      就说明当前 SW 已经激活，别让页面一直卡在“准备中”。 */
   var swReady=false;
@@ -169,8 +169,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       else if(n>=total&&!active) setState('离线包准备中…','plain');
       else if(installing) setState('离线包正在下载…','plain');
       else setState('离线包还没下完整','warn');
-      warm.disabled=!navigator.onLine||!active;
-      full.disabled=!navigator.onLine||!active;
+      warm.disabled=!navigator.onLine||!active||warming;
+      full.disabled=!navigator.onLine||!active||warming;
       /* 已经 72/72 时，「补全离线包」按下去只是把清单再对一遍，用户会以为按钮坏了。
          隐藏它，只留「完整包（含图片识别）」和「重新检查」两个真正有用的入口。 */
       warm.hidden=ready;
@@ -196,10 +196,10 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       var sw=reg.active||navigator.serviceWorker.controller;
       if(!sw) throw new Error('Service Worker 尚未激活');
       sw.postMessage(Object.assign({type:type},extra||{}));
-    }).catch(function(e){setState('启动离线失败：'+(e&&e.message||e),'err');});
+    }).catch(function(e){warming=false; setState('启动离线失败：'+(e&&e.message||e),'err');});
   }
-  warm.addEventListener('click',function(){post('warm-offline'); setState('正在补全离线包…'); warm.disabled=true; full.disabled=true;});
-  full.addEventListener('click',function(){post('warm-offline',{full:true}); setState('正在下载完整包（含图片识别）…'); warm.disabled=true; full.disabled=true;});
+  warm.addEventListener('click',function(){warming=true; post('warm-offline'); setState('正在补全离线包…'); warm.disabled=true; full.disabled=true;});
+  full.addEventListener('click',function(){warming=true; post('warm-offline',{full:true}); setState('正在下载完整包（含图片识别）…'); warm.disabled=true; full.disabled=true;});
   check.addEventListener('click',refresh);
   window.addEventListener('online',refresh);
   window.addEventListener('offline',refresh);
@@ -211,6 +211,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       } else if(d.type==='offline-ocr'){
         setState('正在缓存图片识别引擎…');
       } else if(d.type==='offline-ready'){
+        warming=false;
         ocrShort=Number(d.ocrFailed)||0;
         if(d.failed){
           setState('还有 '+d.failed+' 个文件没缓存上','warn');
