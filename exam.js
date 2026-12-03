@@ -25,7 +25,12 @@
     try { return (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : ''; }
     catch (e) { return ''; }
   }
-  const KEY_SESSION = 'tdsat_exam_suite_session_v1', KEY_RESULTS = 'tdsat_exam_suite_results_v1', KEY_OLD = 'tdsat_state_v1';
+  /* 模考与单元抽查以前共用同一个会话键：先做一半模考、再点开抽查，抽查一开考就把
+     模考卷覆盖掉，换回来时上一次的作答凭空消失（审计 02-009）。
+     现在按模式分键，两边各自恢复各自的卷；旧版单键只作为迁移来源读取一次。 */
+  const KEY_SESSION_BASE = 'tdsat_exam_suite_session_v1';
+  const KEY_SESSION_LEGACY = KEY_SESSION_BASE;
+  const KEY_RESULTS = 'tdsat_exam_suite_results_v1', KEY_OLD = 'tdsat_state_v1';
   const KEY_ABANDONED = 'tdsat_exam_suite_abandoned_v1';
   /* Per-unit opt-in for the 专项练习 / 专项复习 blocks, and the previous
      paper's ids so a fresh sitting never repeats the same questions. */
@@ -38,6 +43,10 @@
   if (MODE_REQUESTED !== 'mock' && MODE_REQUESTED !== 'quiz') { location.replace('exam.html?mode=mock' + (QP.get('unit') ? '&unit=' + encodeURIComponent(QP.get('unit')) : '')); return; }
   const MODE = MODE_REQUESTED;
   let QUIZ_UNIT = clamp(parseInt(QP.get('unit'), 10) || 1, 1, 4);
+  /* 会话键必须按「模式 + 抽查单元」隔离：只按模式分键，Unit 1 的卷仍会被
+     Unit 2 开考覆盖（同一个 quiz 桶）。旧版单键只作为一次性迁移来源。 */
+  const KEY_SESSION = KEY_SESSION_BASE + '@' + String(MODE).trim().toLowerCase()
+    + (MODE === 'quiz' ? '@u' + QUIZ_UNIT : '');
 
   const MODE_NAME = { mock: 'SAT Math 模考', quiz: '单元抽查' };
   const OFFICIAL = MODE === 'mock';               // only the official mock may use Desmos
@@ -520,7 +529,21 @@
   window.addEventListener('pagehide', () => { try { archiveAbandoned(); } catch (e) {} });
 
   function restoreOrIntro() {
-    const saved = load(KEY_SESSION);
+    /* 旧版把两种模式存在一个键里：只有模式对得上才迁移到本模式的新键，
+       另一个模式的卷原样留在旧键里等它自己来接手，绝不覆盖。 */
+    let saved = load(KEY_SESSION);
+    if (!saved) {
+      const legacy = load(KEY_SESSION_LEGACY);
+      const legacyMode = String(legacy && legacy.mode || '').trim().toLowerCase();
+      const legacyUnit = legacyMode === 'quiz' ? Number(legacy && legacy.unitId) : null;
+      const sameScope = legacyMode === String(MODE).trim().toLowerCase()
+        && (MODE !== 'quiz' || legacyUnit === QUIZ_UNIT);
+      if (legacy && sameScope) {
+        saved = legacy;
+        save(KEY_SESSION, legacy);
+        try { localStorage.removeItem(KEY_SESSION_LEGACY); } catch (eMig) { }
+      }
+    }
     const fixed = repairSaved(saved);
     if (fixed.status === 'ok') {
       const s = fixed.session;
