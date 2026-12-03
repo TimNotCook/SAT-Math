@@ -1,14 +1,21 @@
 /* TD SAT Math · Service Worker（离线版）
    目标：把整站变成可离线使用的 PWA。
    - install：预缓存核心页面 + offline-manifest.json 里的全部运行时资源（脚本、题库、字体、vendor）。
-   - 导航：network-first，2.8s 内没网/太慢就回本机缓存；未缓存页给离线导航页，不再白屏。
+   - 导航：network-first，900ms 内没网/太慢就回本机缓存；明确离线直接回缓存，未缓存页给离线导航页。
    - 同源静态资源：stale-while-revalidate；?v= 只用于换版本，不作为缓存键，避免版本号对不上就 miss。
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-64fd8c5e3061';
-var NAV_TIMEOUT = 2800;
+var VERSION = 'satmath-c1e5c5d2a039';
+/* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
+   以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
+   静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
+var NAV_TIMEOUT = 900;
+
+/* 单个脚本/数据请求的上限。没有这个上限时，弱网下 fetch 可能一直挂着，
+   页面就停在「正在载入题库…」，看起来像死机。 */
+var ASSET_TIMEOUT = 4000;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
 var CORE_PAGES = [
@@ -269,6 +276,25 @@ function timeout(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
+/* 浏览器说“离线”时，别再去发一个注定挂住的请求。Android/iPad 的 Wi-Fi
+   有时候还连着路由器，但外网已经断了，navigator.onLine 仍可能是 true；
+   所以网络请求本身也必须带超时。 */
+function isOffline() {
+  try { return self.navigator && self.navigator.onLine === false; } catch (e) { return false; }
+}
+
+function timedFetch(req, ms) {
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms || ASSET_TIMEOUT);
+  return fetch(req, { signal: ctrl.signal }).then(function (res) {
+    clearTimeout(timer);
+    return res;
+  }, function (err) {
+    clearTimeout(timer);
+    throw err;
+  });
+}
+
 /* 缓存里可能躺着一次坏部署的 HTML（带 <<<<<<< HEAD 冲突标记、重复脚本），
    离线/慢网回退时绝不能再把它端给用户——那就成了“顶部一堆乱码 + 四个设置”。 */
 function pageIsBroken(res) {
@@ -298,7 +324,11 @@ function networkFirst(req) {
   var fallback = page === 'index.html' ? 'drill.html' : page;
   if (page === 'drill.html' || page === 'exam.html' || page === 'wrong.html') fallback = page;
   var cachedP = goodCached(key, fallback);
-  var netP = fetch(req).then(function (res) {
+  /* 明确离线：不发网络请求，直接回缓存；连 900ms 都不等。 */
+  if (isOffline()) {
+    return cachedP.then(function (m) { return m || offlineNotice(); });
+  }
+  var netP = timedFetch(req, 12000).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
       caches.open(VERSION).then(function (c) { c.put(key, copy); });
@@ -308,7 +338,7 @@ function networkFirst(req) {
   });
   return Promise.race([
     netP,
-    timeout(NAV_TIMEOUT).then(function () { return cachedP.then(function (m) { return m || Promise.reject(new Error('offline')); }); })
+    timeout(NAV_TIMEOUT).then(function () { return cachedP.then(function (m) { return m || Promise.reject(new Error('slow network')); }); })
   ]).catch(function () {
     return cachedP.then(function (m) { return m || offlineNotice(); });
   });
@@ -317,7 +347,10 @@ function networkFirst(req) {
 function versionFetch(req) {
   var key = BASE + 'version.json';
   var cachedP = caches.open(VERSION).then(function (c) { return c.match(key); });
-  var netP = fetch(req).then(function (res) {
+  if (isOffline()) {
+    return cachedP.then(function (m) { return m || new Response('{"v":"","offline":true}', { headers: { 'Content-Type': 'application/json' } }); });
+  }
+  var netP = timedFetch(req, 2000).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
       caches.open(VERSION).then(function (c) { c.put(key, copy); });
@@ -338,30 +371,38 @@ function swr(req, event) {
   var key = cacheKey(req);
   var cacheP = caches.open(VERSION);
   var cachedP = cacheP.then(function (c) { return c.match(key); });
-  var netP = fetch(req).then(function (res) {
-    if (res && res.ok) {
-      var copy = res.clone();
-      cacheP.then(function (c) { c.put(key, copy); });
-    }
-    return res;
-  }).catch(function () { return null; });
+  var netP = null;
+  function network() {
+    if (netP) return netP;
+    netP = timedFetch(req, ASSET_TIMEOUT).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        cacheP.then(function (c) { c.put(key, copy); });
+      }
+      return res;
+    }).catch(function () { return null; });
+    return netP;
+  }
   return cachedP.then(function (m) {
     if (m) {
-      if (event && event.waitUntil) event.waitUntil(netP.catch(function () {}));
+      if (event && event.waitUntil) event.waitUntil(network().catch(function () {}));
       return m;
     }
-    return netP.then(function (res) {
-      if (res) return res;
-      return new Response('', { status: 504, statusText: 'Offline and not cached' });
-    });
+    if (isOffline()) return missingAsset();
+    return network().then(function (res) { return res || missingAsset(); });
   });
+}
+
+function missingAsset() {
+  return new Response('', { status: 504, statusText: 'Offline and not cached' });
 }
 
 function cacheFirstIn(name, req) {
   return caches.open(name).then(function (c) {
     return c.match(req, { ignoreSearch: true }).then(function (m) {
       if (m) return m;
-      return fetch(req).then(function (res) {
+      if (isOffline()) return missingAsset();
+      return timedFetch(req, ASSET_TIMEOUT).then(function (res) {
         if (res && res.ok) c.put(req, res.clone());
         return res;
       });

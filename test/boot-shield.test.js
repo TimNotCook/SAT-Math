@@ -58,6 +58,21 @@ test('SW 导航有超时回落：缓存有货就不许干等网络', () => {
   assert.ok(body.includes('.catch('), 'networkFirst 少了下线兜底');
 });
 
+test('离线不当场等网络：导航 1 秒内回落，资源请求必须带超时', () => {
+  const sw = read('sw.js');
+  const nav = Number((sw.match(/var NAV_TIMEOUT = (\d+);/) || [])[1]);
+  assert.ok(nav > 0 && nav <= 1000, 'NAV_TIMEOUT 必须 <= 1000ms，不能每翻一页干等 2.8 秒');
+  const navFn = sw.slice(sw.indexOf('function networkFirst'));
+  const navBody = navFn.slice(0, navFn.indexOf('\n}') + 2);
+  /* navigator.onLine=false 时连网络请求都不该发，直接回缓存。 */
+  assert.ok(navBody.includes('if (isOffline())'), 'networkFirst 缺明确离线直回缓存');
+  const swrFn = sw.slice(sw.indexOf('function swr'), sw.indexOf('function missingAsset'));
+  assert.ok(swrFn.includes('timedFetch(req'), 'swr 缺带超时请求，弱网会一直挂着');
+  assert.ok(swrFn.includes('if (isOffline()) return missingAsset()'), 'swr 缺离线直回 504');
+  const cacheFn = sw.slice(sw.indexOf('function cacheFirstIn'), sw.indexOf('function offlineNotice'));
+  assert.ok(cacheFn.includes('timedFetch(req'), 'cacheFirstIn 缺带超时请求');
+});
+
 test('SW install 预热失败不能拖住新版本上岗', () => {
   const sw = read('sw.js');
   const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
