@@ -1137,14 +1137,22 @@
     } catch (e) { }
     try {
       if (document.getElementById('tdCloudHint')) return;
-      /* 2026-12-01：这条不再用整宽底栏——它会盖住「下一题」和选项。
-         改成右下角一枚小提示，8 秒自动消失，点一下就收，绝不常驻。 */
+      /* 2026-12-03：和存储提示统一成页内横幅——之前是右下角小浮层，
+         做题时正好压在「下一题」和选项上。现在插进内容区顶部一行，点一下即收。 */
+      var slot = document.getElementById('tdNoticeSlot');
+      if (!slot) {
+        slot = document.createElement('div');
+        slot.id = 'tdNoticeSlot';
+        var rail = document.querySelector('.site-rail');
+        if (rail && rail.parentNode) rail.parentNode.insertBefore(slot, rail.nextSibling);
+        else document.body.insertBefore(slot, document.body.firstChild);
+      }
       var d = document.createElement('button');
       d.id = 'tdCloudHint';
       d.type = 'button';
-      d.style.cssText = 'position:fixed;right:12px;bottom:66px;z-index:9998;max-width:300px;text-align:left;background:rgba(11,61,145,.94);color:#fff;padding:8px 12px;border:0;border-radius:10px;font:11.5px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
+      d.style.cssText = 'position:static;width:auto;max-width:none;margin:0;box-sizing:border-box;text-align:left;background:#eaf1fd;color:#1d4ed8;padding:9px 14px;border:0;border-bottom:1px solid #cfdcf3;border-radius:0;font:12px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;display:block';
       d.textContent = '还没云端账号：答案只在这一台设备上。点头像可登录备份。';
-      document.body.appendChild(d);
+      slot.appendChild(d);
       d.addEventListener('click', function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } });
       setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 8000);
     } catch (e) { }
