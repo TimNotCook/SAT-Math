@@ -51,8 +51,8 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-choice-placeholder{color:var(--bb-faint);font-style:italic}
 .drill-choice.is-figure{min-height:auto;padding-top:11px;padding-bottom:11px}
 .drill-choice-fig{display:block;max-width:100%;max-height:150px;width:auto;height:auto;margin:2px auto;object-fit:contain;border-radius:6px;background:var(--paper)}
-.drill-choice-check{width:20px;height:20px;flex:0 0 20px;color:var(--bb-accent);opacity:0;transition:opacity .15s var(--ease)}
-.drill-choice[aria-pressed="true"] .drill-choice-check, .drill-choice[aria-checked="true"] .drill-choice-check, .drill-choice.is-selected .drill-choice-check{opacity:1}
+.drill-choice-check{display:none!important}
+.drill-choice-check{display:none!important}
 .drill-gridin{max-width:400px}
 .drill-gridin label{display:block;margin:0 0 10px;color:var(--bb-sub);font-size:14px;font-weight:600}
 .drill-gridin input{width:100%;height:54px;padding:0 14px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--bb-ink);font:inherit;font-size:17px;box-shadow:var(--shadow-1)}
