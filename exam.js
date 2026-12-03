@@ -879,7 +879,6 @@
   const isLocked = uid => S.locked || S.answers[uid].locked;
   function editableRange() { return range(); }
 
-  const CHECK_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   function renderAll() {
     try { renderQuestion(); renderNavigator(); tick(); }
     catch (e) {
@@ -958,7 +957,7 @@
         return `<div class="drill-choice-row" data-choice="${L}">` +
           `<button type="button" class="drill-choice${cls}${image}${selected ? ' is-selected' : ''}" data-choice="${L}" role="radio" aria-checked="${selected}" ${locked ? 'disabled' : ''}>` +
           `<span class="drill-choice-letter">${L}</span><span class="drill-choice-text">${disp}</span>` +
-          `<span class="drill-choice-check" aria-hidden="true">${CHECK_ICON}</span></button>` +
+          `</button>` +
           (window.TD_CROSSOUT ? window.TD_CROSSOUT.buttonHtml(L, window.TD_CROSSOUT.has(q.id, L), locked) : '') +
           `</div>`;
       }).join('') + '</div>';
@@ -1784,3 +1783,4 @@
     get remaining() { return S && S.endsAt ? S.endsAt - Date.now() : 0; }
   };
 })();
+
