@@ -1,0 +1,124 @@
+#!/usr/bin/env node
+/* tools/verify_offline_fast.mjs — 断网后页面必须立刻从缓存起来，不能干等网络
+ *
+ * 契约：
+ *   1. 联网打开一次，SW 接管并写满离线包；
+ *   2. 切离线后重载做题页，3 秒内必须渲染出选项（旧版会停在「正在载入题库…」）；
+ *   3. 离线切到错题页也必须能打开，而不是浏览器断网页。
+ *
+ * 用法：
+ *   node tools/verify_offline_fast.mjs
+ *   node tools/verify_offline_fast.mjs --base http://127.0.0.1:8903
+ */
+import { spawn } from 'child_process';
+import { CHROME, HEADLESS_ARGS, tempProfile } from './lib/chrome.mjs';
+import { startStaticServer } from './lib/serve.mjs';
+
+const args = process.argv.slice(2);
+const argVal = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let BASE = argVal('--base', '');
+let server = null;
+if (!BASE) {
+  const srv = await startStaticServer(process.cwd(), { mark: '.verify-offline-marker' });
+  BASE = srv.base;
+  server = srv;
+}
+BASE = BASE.replace(/\/+$/, '');
+
+const results = [];
+const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail });
+
+const CDP = 9200 + Math.floor(Math.random() * 60);
+const proc = spawn(CHROME, [...HEADLESS_ARGS, `--remote-debugging-port=${CDP}`,
+  `--user-data-dir=${tempProfile('offline-')}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const cleanup = () => { try { proc.kill('SIGKILL'); } catch (e) {} };
+process.on('exit', cleanup);
+
+for (let i = 0; i < 100; i++) {
+  try { if ((await fetch(`http://127.0.0.1:${CDP}/json/version`)).ok) break; } catch (e) {}
+  await sleep(250);
+}
+const tabs = await (await fetch(`http://127.0.0.1:${CDP}/json/list`)).json();
+const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl);
+await new Promise((r) => ws.addEventListener('open', r));
+let mid = 0;
+const pending = new Map();
+const errors = [];
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(e.data);
+  if (m.method === 'Runtime.exceptionThrown') {
+    errors.push((m.params?.exceptionDetails?.exception?.description || m.params?.exceptionDetails?.text || '').slice(0, 160));
+  }
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result || {}); pending.delete(m.id); }
+});
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++mid;
+  pending.set(id, resolve);
+  ws.send(JSON.stringify({ id, method, params }));
+  setTimeout(() => { if (pending.has(id)) { pending.delete(id); reject(new Error(method + ' timeout')); } }, 30000);
+});
+const ev = async (expression, timeout = 30000) => {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text || 'eval failed');
+  return r.result?.value;
+};
+const waitFor = async (expr, timeout = 20000) => {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try { if (await ev(expr, timeout)) return true; } catch (e) {}
+    await sleep(100);
+  }
+  return false;
+};
+
+try {
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Network.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+
+  await send('Page.navigate', { url: `${BASE}/drill.html?sec=1.1&i=1` });
+  await waitFor(`document.readyState === 'complete'`, 30000);
+  await waitFor(`!!document.querySelector('#answerArea .drill-choice')`, 20000);
+  await waitFor(`!!(navigator.serviceWorker && navigator.serviceWorker.controller)`, 20000);
+  await waitFor(`(async function(){ var ks=await caches.keys(); if(!ks.length) return false;
+    var c=await caches.open(ks.find(function(k){return !/engine/.test(k);})); return (await c.keys()).length >= 70; })()`, 20000);
+  const warm = await ev(`(async function(){ var ks=await caches.keys();
+    var c=await caches.open(ks.find(function(k){return !/engine/.test(k);}));
+    return { caches:ks, entries:(await c.keys()).length, controlled:!!navigator.serviceWorker.controller }; })()`);
+  check('首次联网后 SW 接管并缓存整包', warm && warm.controlled && warm.entries >= 70, JSON.stringify(warm));
+
+  /* 断网。旧实现里 navigation 还等 2.8s，资源 fetch 没有超时，会一直卡住。 */
+  await send('Network.emulateNetworkConditions', {
+    offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1, connectionType: 'none'
+  });
+  const t0 = Date.now();
+  await send('Page.navigate', { url: `${BASE}/drill.html?sec=1.1&i=1` }).catch(() => {});
+  const rendered = await waitFor(`(function(){ var q=document.querySelector('#answerArea .drill-choice');
+    return !!q && document.getElementById('questionView').hidden === false; })()`, 10000);
+  const ms = Date.now() - t0;
+  check('离线重载 3 秒内渲染出题目', rendered && ms < 3000, `rendered=${rendered} ${ms}ms`);
+
+  const t1 = Date.now();
+  await send('Page.navigate', { url: `${BASE}/wrong.html` }).catch(() => {});
+  const wrong = await waitFor(`document.readyState === 'complete' && /错题回顾/.test(document.title)`, 10000);
+  const ms2 = Date.now() - t1;
+  check('离线切错题页不被浏览器断网页拦住', wrong && ms2 < 3000, `wrong=${wrong} ${ms2}ms`);
+
+  check('全程无 JS 异常', errors.length === 0, errors.join(' | '));
+} catch (err) {
+  check('离线验收脚本执行失败', false, String(err && err.message || err));
+} finally {
+  try { ws.close(); } catch (e) {}
+  cleanup();
+  if (server) { try { server.stop(); } catch (e) {} }
+}
+
+for (const r of results) {
+  console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name}${r.ok ? '' : ' — ' + r.detail}`);
+}
+const failed = results.filter((r) => !r.ok).length;
+console.log(`\n${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);
