@@ -9,6 +9,10 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
+  function uiEn() {
+    try { return !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); }
+    catch (e) { return false; }
+  }
 
   /* ------------------------------------------------------------------
      DIRECTIONS — exact English copy displayed in Bluebook Math modules
@@ -70,24 +74,44 @@
       '<span class="bb-formula-expr">' + expr + '</span></div>';
   }
   function referenceHTML() {
+    var en = uiEn();
+    /* 公式本身用 College Board 的写法不动；图注用“英文原名 + 中文”，
+       中文界面里的标题/分组/说明再给中文，避免整页像另一个英文产品。 */
+    var L = en ? {
+      circle: 'Circle', rectangle: 'Rectangle', triangle: 'Triangle',
+      right: 'Right triangle', prism: 'Rectangular prism', cylinder: 'Cylinder',
+      sphere: 'Sphere', cone: 'Cone', pyramid: 'Pyramid',
+      special: 'Special Right Triangles',
+      f1: 'The number of degrees of arc in a circle is 360.',
+      f2: 'The number of radians of arc in a circle is 2π.',
+      f3: 'The sum of the measures in degrees of the angles of a triangle is 180.'
+    } : {
+      circle: 'Circle 圆', rectangle: 'Rectangle 矩形', triangle: 'Triangle 三角形',
+      right: 'Right triangle 直角三角形', prism: 'Rectangular prism 长方体',
+      cylinder: 'Cylinder 圆柱', sphere: 'Sphere 球', cone: 'Cone 圆锥',
+      pyramid: 'Pyramid 棱锥', special: 'Special Right Triangles 特殊直角三角形',
+      f1: '圆一周的度数为 360。',
+      f2: '圆一周的弧度数为 2π。',
+      f3: '三角形内角和为 180°。'
+    };
     return '<div class="bb-refsheet">' +
       '<div class="bb-ref-grid">' +
-      formula('Circle', 'A = πr<sup>2</sup>&nbsp;&nbsp;&nbsp;C = 2πr') +
-      formula('Rectangle', 'A = ℓw') +
-      formula('Triangle', 'A = ½bh') +
-      formula('Right triangle', 'c<sup>2</sup> = a<sup>2</sup> + b<sup>2</sup>') +
-      formula('Rectangular prism', 'V = ℓwh') +
-      formula('Cylinder', 'V = πr<sup>2</sup>h') +
-      formula('Sphere', 'V = <sup>4</sup>⁄<sub>3</sub>πr<sup>3</sup>') +
-      formula('Cone', 'V = <sup>1</sup>⁄<sub>3</sub>πr<sup>2</sup>h') +
-      formula('Pyramid', 'V = <sup>1</sup>⁄<sub>3</sub>ℓwh') +
+      formula(L.circle, 'A = πr<sup>2</sup>&nbsp;&nbsp;&nbsp;C = 2πr') +
+      formula(L.rectangle, 'A = ℓw') +
+      formula(L.triangle, 'A = ½bh') +
+      formula(L.right, 'c<sup>2</sup> = a<sup>2</sup> + b<sup>2</sup>') +
+      formula(L.prism, 'V = ℓwh') +
+      formula(L.cylinder, 'V = πr<sup>2</sup>h') +
+      formula(L.sphere, 'V = <sup>4</sup>⁄<sub>3</sub>πr<sup>3</sup>') +
+      formula(L.cone, 'V = <sup>1</sup>⁄<sub>3</sub>πr<sup>2</sup>h') +
+      formula(L.pyramid, 'V = <sup>1</sup>⁄<sub>3</sub>ℓwh') +
       '</div>' +
-      '<h4 class="bb-ref-title">Special Right Triangles</h4>' +
+      '<h4 class="bb-ref-title">' + L.special + '</h4>' +
       '<div class="bb-ref-triangles"><div>' + TRI30 + '</div><div>' + TRI45 + '</div></div>' +
       '<div class="bb-ref-facts">' +
-      '<p>The number of degrees of arc in a circle is 360.</p>' +
-      '<p>The number of radians of arc in a circle is 2π.</p>' +
-      '<p>The sum of the measures in degrees of the angles of a triangle is 180.</p>' +
+      '<p>' + L.f1 + '</p>' +
+      '<p>' + L.f2 + '</p>' +
+      '<p>' + L.f3 + '</p>' +
       '</div></div>';
   }
 
@@ -118,13 +142,20 @@
   }
   function openModal(kind) {
     var layer = ensureModal(), body = layer.querySelector('#bbModalBody');
-    layer.querySelector('#bbModalTitle').textContent = kind === 'ref' ? 'Reference Sheet' : 'DIRECTIONS';
+    var en = uiEn();
+    layer.querySelector('#bbModalTitle').textContent = kind === 'ref'
+      ? (en ? 'Reference Sheet' : 'Reference Sheet · 公式参考')
+      : 'DIRECTIONS';
     body.innerHTML = kind === 'ref' ? referenceHTML() : directionsHTML();
     body.scrollTop = 0;
     layer.hidden = false;
     document.body.classList.add('bb-modal-open');
     var btn = layer.querySelector('.bb-modal-close');
-    if (btn) btn.focus();
+    if (btn) {
+      btn.textContent = en ? 'Close' : '关闭';
+      btn.setAttribute('aria-label', en ? 'Close' : '关闭');
+      btn.focus();
+    }
   }
   function closeModal() {
     if (!modal) return;
@@ -154,9 +185,50 @@
       '<div class="bb-calc-tabs"><button type="button" data-calc="graphing" class="on">' + (calcEn ? 'Graphing' : '绘图') + '</button>' +
       '<button type="button" data-calc="scientific">' + (calcEn ? 'Scientific' : '科学') + '</button></div>' +
       '<button type="button" class="bb-calc-close" data-calc-close aria-label="' + (calcEn ? 'Close calculator' : '关闭计算器') + '">' + (calcEn ? 'Close' : '关闭') + '</button></header>' +
-      '<div class="bb-calc-body"><iframe id="bbDesmosFrame" title="' + (calcEn ? 'Desmos Calculator' : 'Desmos 计算器') + '" allowfullscreen></iframe></div>' +
+      '<div class="bb-calc-body"><iframe id="bbDesmosFrame" title="' + (calcEn ? 'Desmos Calculator' : 'Desmos 计算器') + '" allowfullscreen></iframe>' +
+      '<div class="bb-calc-loading" id="bbCalcLoading" role="status" aria-live="polite">' +
+      '<span class="bb-calc-spinner" aria-hidden="true"></span>' +
+      '<span class="bb-calc-loading-text" id="bbCalcLoadingText">' + (calcEn ? 'Loading calculator…' : '正在加载计算器…') + '</span>' +
+      '<button type="button" class="bb-calc-retry" id="bbCalcRetry" hidden>' + (calcEn ? 'Retry' : '重试') + '</button>' +
+      '</div></div>' +
       '<div class="bb-calc-grip" aria-hidden="true"></div>';
     document.body.appendChild(p);
+    var frame = p.querySelector('#bbDesmosFrame');
+    var loading = p.querySelector('#bbCalcLoading');
+    var loadingText = p.querySelector('#bbCalcLoadingText');
+    var retry = p.querySelector('#bbCalcRetry');
+    var calcTimer = 0;
+    function showCalcLoading() {
+      clearTimeout(calcTimer);
+      loading.hidden = false;
+      loading.classList.remove('is-error');
+      loading.querySelector('.bb-calc-spinner').hidden = false;
+      retry.hidden = true;
+      loadingText.textContent = calcEn ? 'Loading calculator…' : '正在加载计算器…';
+      calcTimer = setTimeout(function () {
+        if (frame.dataset.ready === '1') return;
+        loading.classList.add('is-error');
+        loading.querySelector('.bb-calc-spinner').hidden = true;
+        loadingText.textContent = calcEn ? 'Calculator failed to load. Check your network and retry.' : '计算器加载失败，检查网络后重试。';
+        retry.hidden = false;
+      }, 12000);
+    }
+    function hideCalcLoading() {
+      clearTimeout(calcTimer);
+      loading.hidden = true;
+    }
+    frame.addEventListener('load', function () {
+      if (!frame.src || frame.src === 'about:blank') return;
+      frame.dataset.ready = '1';
+      hideCalcLoading();
+    });
+    retry.addEventListener('click', function () {
+      var active = p.querySelector('[data-calc].on').dataset.calc;
+      frame.dataset.ready = '';
+      showCalcLoading();
+      frame.src = DESMOS[active] + '&_r=' + Date.now();
+    });
+    p._showCalcLoading = showCalcLoading;
     p.querySelector('[data-calc-close]').addEventListener('click', function () {
       p.hidden = true;
       document.body.classList.remove('bb-calc-open');
@@ -164,7 +236,9 @@
     p.querySelectorAll('[data-calc]').forEach(function (b) {
       b.addEventListener('click', function () {
         p.querySelectorAll('[data-calc]').forEach(function (x) { x.classList.toggle('on', x === b); });
-        p.querySelector('#bbDesmosFrame').src = DESMOS[b.dataset.calc];
+        frame.dataset.ready = '';
+        showCalcLoading();
+        frame.src = DESMOS[b.dataset.calc];
       });
     });
     // Bluebook lets the calculator be dragged anywhere on the screen.
@@ -221,6 +295,7 @@
     document.body.classList.add('bb-calc-open');
     var frame = p.querySelector('#bbDesmosFrame');
     var active = p.querySelector('[data-calc].on').dataset.calc;
+    if (frame.dataset.ready !== '1') p._showCalcLoading();
     if (!frame.src || frame.src === 'about:blank') frame.src = DESMOS[active];
   }
 

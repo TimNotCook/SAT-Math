@@ -1003,7 +1003,10 @@
     }
     var suffix = '';
     if (!isError) {
-      if (c.kind === 'pending' || c.kind === 'warn') suffix = narrow ? ' · 待同步' : ' · 云端待同步';
+      /* 以前 pending / warn 都写“待同步”，看起来像在慢慢上传，其实是两种不同处境：
+         pending=云端还没有任何备份记录（多半是没登录），warn=备份真的失败了。 */
+      if (c.kind === 'pending') suffix = narrow ? ' · 未上云' : ' · 云端未备份';
+      else if (c.kind === 'warn') suffix = narrow ? ' · 同步失败' : ' · 云端同步失败';
       else if (c.kind === 'offline') suffix = narrow ? ' · 离线' : ' · 离线仅本机';
     }
     var action = '';
@@ -1326,6 +1329,21 @@
       saveResizeTimer = setTimeout(function () { paintSaveState(saveBase, saveBaseTitle, false); }, 120);
     });
   } catch (e) { console.warn('云端保存状态监听失败', e); }
+
+  /* 划掉说明只出现一次：用户点「×」后本机记住；不点则继续保留，不强制读。 */
+  try {
+    var crossHint = document.getElementById('crossoutHint');
+    var crossDismiss = document.getElementById('crossoutHintDismiss');
+    var CROSS_KEY = 'tdsat_crossout_hint_v1';
+    if (crossHint) {
+      try { if (localStorage.getItem(CROSS_KEY) === '1') crossHint.hidden = true; } catch (e) { }
+      if (crossDismiss) crossDismiss.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        crossHint.hidden = true;
+        try { localStorage.setItem(CROSS_KEY, '1'); } catch (e2) { }
+      });
+    }
+  } catch (e) { console.warn('划掉提示初始化失败', e); }
 
   A.nav('drill');
 
