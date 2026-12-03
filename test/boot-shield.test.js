@@ -19,7 +19,7 @@ test('做题页 head 不再同步阻塞：i18n.js 走 defer', () => {
   const blocking = [...head.matchAll(/<script\s+src="([^"]+)"[^>]*>/g)]
     .filter((m) => !/defer|async/.test(m[0]));
   const names = blocking.map((m) => m[1].split('?')[0]);
-  assert.deepStrictEqual(names, ['big-store.js', 'theme.js'], 'head 里只允许 big-store.js（异步仓库启动）和 theme.js（避免主题闪烁）同步，其余必须 defer');
+  assert.deepStrictEqual(names, [], 'head 里不能再有同步脚本：iPad 弱网下任何一个请求挂住都会让 body 不渲染，全部走 defer');
 });
 
 test('做题页有 bootShield：脚本失败 / 启动抛错 / 超时都有提示与重试', () => {

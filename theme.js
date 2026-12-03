@@ -35,7 +35,18 @@
               if (sessionStorage.getItem('tdsat_offline_selfcheck') === '1') return;
               sessionStorage.setItem('tdsat_offline_selfcheck', '1');
             } catch (e) {}
-            try { reg.active.postMessage({ type: 'warm-offline' }); } catch (e) {}
+            /* 等首屏题库/脚本先跑完再补包：iPad 上如果在 load 里立刻启动
+               79 文件下载，会和 747KB 题库抢带宽，表现就是“点题库一直转/白屏”。 */
+            var kick = function () {
+              if (navigator.onLine === false) return;
+              try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
+              try { reg.active.postMessage({ type: 'warm-offline' }); } catch (e) {}
+            };
+            if (window.requestIdleCallback) {
+              try { requestIdleCallback(kick, { timeout: 15000 }); } catch (e) { setTimeout(kick, 12000); }
+            } else {
+              setTimeout(kick, 12000);
+            }
           }).catch(function () {});
         }).catch(function () {});
       } catch (e) {}

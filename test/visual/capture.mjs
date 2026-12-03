@@ -19,7 +19,7 @@
  */
 import { spawn } from 'child_process';
 import { createHash } from 'crypto';
-import { mkdirSync, writeFileSync } from 'fs';
+import { mkdirSync, writeFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join, resolve } from 'path';
 
@@ -36,7 +36,8 @@ const OUT = resolve(ROOT, argVal('--out', 'test/visual/baseline'));
 const HAS_BASE = args.includes('--base');
 const BASE = argVal('--base', 'http://127.0.0.1:8477');
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = process.env.CHROME || (existsSync(macChrome) ? macChrome : '/usr/local/bin/chromium');
 const CDP_PORT = 9600 + Math.floor(Math.random() * 100);
 const WIDTH = 1280, HEIGHT = 900, DSF = 1;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
