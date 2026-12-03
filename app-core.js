@@ -833,6 +833,42 @@
       setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 12000);
     } catch (e) { /* 提示失败不影响找回 */ }
   }
+  /* 写盘失败提示：配额满/无痕模式下，这笔作答只活在内存里，刷新就没了。
+     旧版只往 console 打一行 warn，用户完全不知道，继续做几十题再刷新全丢。
+     这里给一条不会自动消失的红条，明确说清"没存上、会丢、怎么办"。 */
+  var storageWarnedCount = 0;
+  function showStorageUnsaved(detail) {
+    try {
+      if (typeof document === 'undefined' || !document.body) return;
+      /* 同一批失败只提示一次；计数变了说明又丢了一笔，重画一遍。 */
+      var count = (detail && detail.count) || 1;
+      if (count <= storageWarnedCount) return;
+      var old = document.getElementById('tdStorageUnsaved');
+      if (old) old.parentNode.removeChild(old);
+      var d = document.createElement('div');
+      d.id = 'tdStorageUnsaved';
+      d.setAttribute('role', 'alert');
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;' +
+        'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
+        'background:#fdecea;color:#8a1c12;border:1px solid #e7b4ad;border-radius:8px;' +
+        'padding:10px 34px 10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12)';
+      var why = (detail && detail.error) ? '（' + detail.error + '）' : '';
+      d.innerHTML = '<span><b>这次改动没能存到本机</b>' + why +
+        '：本机存储空间不足或被浏览器限制，现在刷新/关掉页面就会丢失。' +
+        '请先清理空间或用「导出备份」保存，再继续作答。</span>' +
+        '<button type="button" aria-label="关闭提示">×</button>';
+      d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
+      document.body.appendChild(d);
+      storageWarnedCount = count;
+    } catch (e) { /* 提示失败也不该挡住答题 */ }
+  }
+  try {
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('td:storage-write-failed', function (ev) {
+        showStorageUnsaved(ev && ev.detail);
+      });
+    }
+  } catch (e6) { }
   /* 启动即自动补回：日志是每次写盘同步生成的，语义与主状态一致，补它不会
      「复活」用户已经取消的作答。存档槽/云端备份只在显式 recoverAll() 里用：
      它们是更早的快照，自动跑会把用户后来刻意清掉的答案又翻出来。 */
