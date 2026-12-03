@@ -2032,19 +2032,7 @@ body.shell-wrong .wrong-toolbar.is-quiet{
   border:0!important;background:transparent!important;box-shadow:none!important;
   padding:0!important;margin-bottom:18px!important;
 }
-/* 错题页窄屏同屏只留一颗返回入口：实测 375/430 下顶部导航那条 rail-back 和标题旁
-   那颗 hero 都在，rail-back 还因为词长把「设置」挤到第三行（导航 109px）。
-   窄屏收掉 rail-back，只留页内那颗；宽屏反过来（见上面 @media(min-width:641px) 那条）。 */
-@media(max-width:640px){
-  html body .site-rail .rail-back{display:none!important}
-}
 
-/* 窄屏顶栏是横向 wrap，.rail-tail:has(.rail-back){margin-left:auto} 会把「设置」
-   单独顶到行末，和第二行的「模考 / 模考记录」之间裂出一大块空白（错题页已把
-   rail-back 收掉，:has 仍然命中）。窄屏一律取消自动左边距，让它接在导航后面。 */
-@media(max-width:640px){
-  html body .rail-tail{margin-left:0!important}
-}
 
 /* 记录展开后的「本次全部答对 / 暂无补强建议」沿用整页空状态的居中，
    横在卡片中间像一行孤字；只把 hist-body 里的空状态拉回左侧。 */
@@ -2886,24 +2874,6 @@ html[lang="en"] body.jy-page #jyBoardCards .jy-board-card{padding-bottom:18px!im
 }
 
 
-/* ===== 审美收尾 10：手机导航必须两行完整，别再退回 50px 横滑 ===== */
-@media(max-width:640px){
-  html body .site-rail{
-    height:auto!important;min-height:0!important;flex-wrap:wrap!important;
-    overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;
-    padding:4px 8px!important;row-gap:0!important;column-gap:0!important;
-  }
-  html body .site-rail .rail-brand{
-    display:inline-flex!important;align-items:center!important;order:-1!important;
-    height:34px!important;min-height:34px!important;font-size:12px!important;padding:0 8px 0 2px!important;
-  }
-  html body .site-rail .rail-break{display:block!important;flex:0 0 100%!important;width:100%!important;height:0!important}
-  html body .site-rail>a,
-  html body .site-rail .td-acct-btn.rail-settings{
-    height:34px!important;min-height:34px!important;padding:0 8px!important;font-size:12.5px!important;
-    display:inline-flex!important;align-items:center!important;white-space:nowrap!important;
-  }
-}
 
 
 /* 窄屏顶栏：保存状态再长也不许把「公式参考 / 退出」挤成竖排字 */
