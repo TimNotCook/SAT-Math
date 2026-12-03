@@ -549,6 +549,12 @@
     '请输入邮件里的 6 位数字验证码。': 'Enter the 6-digit code from the email.',
     '正在退出登录…': 'Signing out…',
     '本机存储': 'On-device storage',
+    '草稿、笔迹和离线缓存共用这台设备的存储空间，写满时系统会自动清理最旧的草稿。下面的按钮会先备份草稿到云端，再一键清空全部缓存并显示释放了多少；答题记录不会被清。': 'Scratch work, strokes and offline cache share this device\'s storage. When it fills up the oldest scratch work is cleared automatically. The button below backs drafts up to the cloud first, then clears all caches in one go and shows how much was freed. Answer records are never cleared.',
+    '一键清理全部缓存': 'Clear all caches',
+    '正在清理…': 'Clearing…',
+    '清理模块未就绪，刷新页面后再试': 'Cleanup isn\'t ready — refresh the page and try again.',
+    '清理失败，稍后再试': 'Clearing failed, try again later',
+    '没有可清理的缓存': 'Nothing to clear right now',
     '答题记录与草稿共用这台设备的存储空间。写满时系统会自动清理最旧的草稿，也可以现在手动清一次；答题记录不会被清。': 'Answer records and scratch work share this device\'s storage. When it fills up the oldest scratch work is cleared automatically — or clear it now. Answer records are never cleared.',
     '清理本机空间': 'Free up space',
     '清理完成': 'Cleaned up',
@@ -792,6 +798,12 @@
     [/^自检中：内核 (wasm[✓✗]) 缓存 (sw[✓✗])，正在识别测试图…$/, 'Self-test: kernel $1, cache $2 — reading the test image…'],
     [/^自检通过：(.+) 秒，认到「(.+)」，匹配分 (.+)%（这一条只是演示图，不会写进错题本）$/, 'Self-test passed: $1 s, read “$2”, match $3% (demo only — not written to the mistake book).'],
     [/^自检失败：(.+) 秒 · (.+)（这不是你的错，把这句话发我就行）$/, 'Self-test failed: $1 s · $2 (not your fault — just send me this line).'],
+    /* 存储面板：清理按钮的结果与水位是数字运行时拼进去的，整串命中不了字典 */
+    [/^已清理约 (.+) 缓存$/, 'Cleared about $1 of caches'],
+    [/^含离线缓存 (\d+) 项$/, 'includes $1 offline entries'],
+    [/^草稿已先备份到云端$/, 'Drafts backed up to the cloud first'],
+    [/^应用数据约 (.+)$/, 'App data about $1'],
+    [/^浏览器站点占用 (.+) \/ 配额 (.+)$/, 'Browser using $1 of $2 for this site'],
   ];
 
   var FORCED_LANG = null;

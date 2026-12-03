@@ -85,7 +85,9 @@
     return Math.max(0, before - after);
   }
   function trimResults(keep) {
-    keep = Math.max(4, Number(keep) || 10);
+    /* BigStore 把大键搬进 IndexedDB 后配额是几百 MB 起步，模考记录保留上限
+       同步放宽到 40 份（与 big-store 的合并上限一致），别再按 5MB 时代只留 10 份。 */
+    keep = Math.max(4, Number(keep) || 40);
     var arr = readJSON(RESULTS_KEY, null), before = usage();
     if (!Array.isArray(arr) || arr.length <= keep) return 0;
     var cut = arr.length - keep;
@@ -104,12 +106,13 @@
     var before = usage();
     compactResults();
     compactBase();
-    trimDrafts(keepDrafts > 0 ? keepDrafts : 3);
+    trimDrafts(keepDrafts > 0 ? keepDrafts : 12);
     /* 草稿之外，页面还可能有旧笔迹；交给 app-core 的紧急清理
        一起收，保持「只动可再生成数据」的边界。 */
     try { if (typeof window.TD_EmergencyClean === 'function') window.TD_EmergencyClean(keepDrafts > 0 ? keepDrafts : 3); } catch (e) { }
-    /* 4.0MB 是留给下一次答题的安全线；先压缩、清草稿，仍超才动旧记录。 */
-    if (usage() > 4.0 * MB) trimResults(keepResults > 0 ? keepResults : 10);
+    /* 4.0MB 是留给下一次答题的安全线；先压缩、清草稿，仍超才动旧记录。
+       大仓库时代模考记录放宽到 40 份，只在本机层真写不进时才裁剪。 */
+    if (usage() > 4.0 * MB) trimResults(keepResults > 0 ? keepResults : 40);
     /* 同步基线只是缓存：仍写不进时丢它，远比让用户刚做的题只活在内存里安全。
        下一次登录/同步会从云端重建。 */
     if (usage() > 4.35 * MB) dropBase();
@@ -119,9 +122,113 @@
     return { used: usage(), results: (readJSON(RESULTS_KEY, []) || []).length, base: !!localStorage.getItem(BASE_KEY) };
   }
 
+  /* ---------- 一键全清（设置面板「一键清理全部缓存」入口） ---------- */
+
+  /* 全量占用：原生层 + BigStore 大键（IndexedDB）。清理展示与全清统计用它；
+     配额保护（free 的 4MB 阈值）仍看 usage()——5MB 天花板只属于原生层。 */
+  function totalUsage() {
+    try {
+      if (window.TD_BIG && typeof window.TD_BIG.stats === 'function' && window.TD_BIG.enabled()) {
+        var s = window.TD_BIG.stats();
+        return (s.realChars || 0) + (s.bigChars || 0);
+      }
+    } catch (e) { }
+    return usage();
+  }
+
+  /* 笔迹（tdsat_scratch_*）：TD_TrimDrafts 不收这族键，全清时单独清。 */
+  function dropScratch() {
+    var before = usage(), i, k, keys = [];
+    try {
+      for (i = 0; i < localStorage.length; i++) {
+        k = localStorage.key(i) || '';
+        if (k.indexOf('tdsat_scratch_') === 0) keys.push(k);
+      }
+    } catch (e) { }
+    keys.forEach(function (kk) { try { localStorage.removeItem(kk); } catch (e) { } });
+    return Math.max(0, before - usage());
+  }
+
+  /* 清 Service Worker 的 satmath-* 缓存（离线整包 + 引擎 + 历史版本），
+     顺路把每项响应的字节数加出来，用于「清了多少」展示。
+     8 秒兜底：CacheStorage 个别浏览器实现卡住时不能让按钮永远转圈。
+     清空后不影响在线使用；联网启动时 SW 会自动把离线包重新补齐。 */
+  function clearSwCaches() {
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish(v) {
+        if (done) return;
+        done = true;
+        resolve(v || { bytes: 0, entries: 0, caches: 0 });
+      }
+      try {
+        if (typeof caches === 'undefined' || !caches.keys) { finish(); return; }
+        setTimeout(function () { finish(); }, 8000);
+        caches.keys().then(function (keys) {
+          var mine = keys.filter(function (k) { return /^satmath(?:-|$)/.test(k); });
+          if (!mine.length) { finish(); return; }
+          var bytes = 0, entries = 0;
+          return Promise.all(mine.map(function (name) {
+            return caches.open(name).then(function (c) {
+              return c.keys().then(function (reqs) {
+                entries += reqs.length;
+                return Promise.all(reqs.map(function (req) {
+                  return c.match(req).then(function (res) {
+                    if (!res) return 0;
+                    return res.clone().blob().then(function (b) { return b.size || 0; })
+                      .catch(function () { return 0; });
+                  });
+                })).then(function (sizes) {
+                  sizes.forEach(function (x) { bytes += x || 0; });
+                });
+              });
+            }).catch(function () { return null; });
+          })).then(function () {
+            return Promise.all(mine.map(function (name) { return caches.delete(name); }));
+          }).then(function () {
+            finish({ bytes: bytes, entries: entries, caches: mine.length });
+          });
+        }).catch(function () { finish(); });
+      } catch (e) { finish(); }
+    });
+  }
+
+  /* 一次把所有可再生缓存清空：草稿（矢量/JPEG/AI 缓存）→ 笔迹 → 同步基线
+     → SW 离线缓存。顺序上前置一步：已登录时先让草稿搬去云端，再删本机副本。
+     答题记录、作答主状态、导入错题一概不动（备考工具的红线）。 */
+  function freeAll() {
+    var before = totalUsage();
+    var cloudP;
+    try {
+      if (window.TD_DRAFT_CLOUD && window.TD_DRAFT_CLOUD.dropLocalCopies) {
+        cloudP = window.TD_DRAFT_CLOUD.dropLocalCopies()
+          .then(function (r) { return !!(r && r.cleared); })
+          .catch(function () { return false; });
+      } else cloudP = Promise.resolve(false);
+    } catch (e) { cloudP = Promise.resolve(false); }
+    return cloudP.then(function (cloud) {
+      try { if (typeof window.TD_TrimDrafts === 'function') window.TD_TrimDrafts(0); } catch (e) { }
+      dropScratch();
+      try { compactResults(); compactBase(); } catch (e) { }
+      dropBase();
+      return clearSwCaches().then(function (sw) {
+        var after = totalUsage();
+        var localFreed = Math.max(0, before - after);
+        return {
+          before: before, after: after, localFreed: localFreed,
+          swBytes: sw.bytes, swEntries: sw.entries, swCaches: sw.caches,
+          cloud: cloud,
+          /* 展示口径：本机释放（字符数）+ SW 缓存真实字节。 */
+          freed: localFreed + sw.bytes
+        };
+      });
+    });
+  }
+
   window.TD_STORAGE = {
     usage: usage, compactResults: compactResults, compactBase: compactBase,
     trimResults: trimResults, free: free, audit: audit,
+    totalUsage: totalUsage, freeAll: freeAll,
     RESULTS_KEY: RESULTS_KEY, BASE_KEY: BASE_KEY
   };
 

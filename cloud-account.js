@@ -2781,21 +2781,65 @@
     };
     r0.appendChild(sw); b.appendChild(r0);
 
-    /* 本机存储：答题记录、草稿、缓存共用浏览器给的 ~5MB。写满时 writeDisk 会
-       自动清草稿再试，但用户看不到、也没法马上腾空间。这里给一个手动入口，
-       按「最旧优先」清掉可再生草稿（TD_TrimDrafts(0)），答题记录一条不动。 */
-    var r1 = row('本机存储', '答题记录与草稿共用这台设备的存储空间。写满时系统会自动清理最旧的草稿，也可以现在手动清一次；答题记录不会被清。');
-    var clean = el('button', 'td-acct-btn2', '清理本机空间');
+    /* 本机存储：草稿/笔迹/离线缓存搬进 IndexedDB 与 SW 缓存后，配额按磁盘算
+       （几百 MB 起步），不再是 5MB 时代。这里给两件事：一条实时水位
+       （应用数据估算 + 浏览器站点配额），一个「一键清理全部缓存」——
+       先把草稿尽力搬上云端，再按「草稿 → 笔迹 → 同步基线 → SW 离线缓存」
+       一次清空，并把释放量显示在按钮上。答题记录、作答、成绩永远不动。 */
+    var r1 = row('本机存储', '草稿、笔迹和离线缓存共用这台设备的存储空间，写满时系统会自动清理最旧的草稿。下面的按钮会先备份草稿到云端，再一键清空全部缓存并显示释放了多少；答题记录不会被清。');
+    function fmtBytes(n) {
+      n = Number(n) || 0;
+      if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
+      if (n >= 1024) return Math.round(n / 1024) + ' KB';
+      return n + ' B';
+    }
+    var usageLine = el('div', 'td-acct-storage-usage', '');
+    try { usageLine.style.cssText = 'font-size:12px;line-height:1.6;opacity:.75;margin:6px 0;'; } catch (e) { }
+    function updateUsage() {
+      var p = (window.TD_BIG && typeof window.TD_BIG.estimate === 'function') ? window.TD_BIG.estimate() : Promise.resolve(null);
+      p.then(function (est) {
+        var chars = 0;
+        try { chars = (window.TD_STORAGE && TD_STORAGE.totalUsage) ? TD_STORAGE.totalUsage() : 0; } catch (e) { }
+        var txt = '应用数据约 ' + fmtBytes(chars);
+        if (est && est.usage && est.quota) {
+          txt += ' · 浏览器站点占用 ' + fmtBytes(est.usage) + ' / 配额 ' + fmtBytes(est.quota);
+        } else if (est && est.usage) {
+          txt += ' · 浏览器站点占用 ' + fmtBytes(est.usage);
+        }
+        usageLine.textContent = txt;
+      });
+    }
+    updateUsage();
+    r1.appendChild(usageLine);
+    var clean = el('button', 'td-acct-btn2', '一键清理全部缓存');
     clean.type = 'button';
     clean.onclick = function () {
-      var before = 0;
-      try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); before += (localStorage.getItem(k) || '').length; } } catch (e) {}
-      try { if (window.TD_TrimDrafts) window.TD_TrimDrafts(0); } catch (e) { console.warn('清理本机空间失败', e); }
-      var after = 0;
-      try { for (var j = 0; j < localStorage.length; j++) { var k2 = localStorage.key(j); after += (localStorage.getItem(k2) || '').length; } } catch (e) {}
-      var freed = Math.max(0, before - after);
-      clean.textContent = freed > 0 ? '清理完成' : '暂时没有可清理的草稿';
+      clean.disabled = true;
+      clean.textContent = '正在清理…';
+      var p = (window.TD_STORAGE && typeof TD_STORAGE.freeAll === 'function')
+        ? TD_STORAGE.freeAll() : Promise.resolve(null);
+      p.then(function (r) {
+        clean.disabled = false;
+        if (!r) { clean.textContent = '清理模块未就绪，刷新页面后再试'; return; }
+        var parts = [];
+        if (r.freed > 0) parts.push('已清理约 ' + fmtBytes(r.freed) + ' 缓存');
+        else parts.push('没有可清理的缓存');
+        if (r.swEntries) parts.push('含离线缓存 ' + r.swEntries + ' 项');
+        if (r.cloud) parts.push('草稿已先备份到云端');
+        clean.textContent = parts.join('，');
+        updateUsage();
+        /* 离线包刚被清掉：联网时让 SW 在后台把整包悄悄补回来。 */
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: 'warm-offline', full: false });
+          }
+        } catch (e) { }
+      }, function () {
+        clean.disabled = false;
+        clean.textContent = '清理失败，稍后再试';
+      });
     };
+    r1.appendChild(clean);
     /* 草稿本体其实早就在 Supabase Storage 里了，本机还留 JPEG/矢量/笔迹好几份。
        这个按钮把「云端已存」的题的本地副本清掉，等于把草稿整柜搬去云端。 */
     var move = el('button', 'td-acct-btn2', '草稿搬去云端');
