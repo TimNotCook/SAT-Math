@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-2a39047f27a1';
+var VERSION = 'satmath-c0f009d7f5ca';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -210,7 +210,7 @@ async function warmOffline(full, source) {
   if (full) {
     notify(source, { type: 'offline-ocr' });
     ocr = await warmOcr();
-    if (ocr && !ocr.ok) failed += ocr.failed;
+    /* OCR 失败单独算：缓存文件已经 79/79 时，不能把“图片识别缺组件”说成整包没下完。 */
   }
   notify(source, { type: 'offline-ready', done: done, total: list.length, failed: failed,
     ocrFailed: ocr ? ocr.failed : 0, ocrTotal: ocr ? ocr.total : 0, full: !!full });

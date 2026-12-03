@@ -3165,8 +3165,8 @@
       ? 'Offline cache lives in this browser. Check what is already stored, or download the whole site once so practice, quizzes, mock tests, wrong answers, history and notes still open without a network.'
       : '离线缓存保存在这台浏览器。可以查看已经存了哪些内容，或一次性补全整站离线包；补全后断网也能打开练习、单元抽查、模考、错题、模考记录和讲义。'));
     var r = row(en ? 'Offline availability' : '离线可用', en
-      ? 'Check cached files, fill in missing ones, or download the full package including OCR and PDF import.'
-      : '检查已缓存的文件、补齐缺的部分，或下载含图片识别与 PDF 导入的完整包。');
+      ? 'Check cached files, fill in missing ones, or download the full package with OCR.'
+      : '检查已缓存的文件、补齐缺的部分，或下载带图片识别的完整包。');
     var a = el('a', 'td-acct-btn2', en ? 'Open' : '打开离线页');
     a.href = 'offline.html';
     a.style.textDecoration = 'none';
