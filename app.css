@@ -469,15 +469,6 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
   .site-rail .rail-brand{padding:8px 10px}
   .site-rail .rail-sep{display:none}
 }
-/* 手机竖屏：导航收成一行横向滚动，别占掉三行、把题目区压到屏幕下半截。 */
-@media (max-width: 640px){
-  .site-rail{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 8px;gap:2px;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .site-rail::-webkit-scrollbar{display:none}
-  .site-rail .rail-brand{flex:0 0 auto;padding:6px 8px;font-size:12px;white-space:nowrap}
-  .site-rail a{flex:0 0 auto;padding:7px 9px;font-size:12.5px;white-space:nowrap}
-  .site-rail .rail-break{display:none!important}
-  .site-rail .rail-sep{display:none}
-}
 
 /* 离线状态胶囊：固定右下角，避开底部分页器/「下一题」；手机上再抬高到底栏之上。 */
 #offlineChip{position:fixed;left:auto;right:12px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:9998}
@@ -2068,18 +2059,6 @@ html body .entry-tile-grid .jy-board-card .jy-card-meta{
   font-variant-numeric:tabular-nums;white-space:nowrap;
 }
 
-/* 窄屏导航收紧：英文标签（Wrong Answers / Test History）14px 会顶成三行，
-   把字重与内边距略收，中英都稳定两行，不额外加第二排菜单。 */
-@media(max-width:640px){
-  .site-rail{padding:8px 10px;gap:2px}
-  .site-rail .rail-brand{font-size:13px;padding:6px 8px 10px}
-  .site-rail a{padding:7px 9px;font-size:12.5px}
-}
-/* 370 出头的小屏 + 英文：导航现在是一行横向滚动，品牌不能再独占整行，
-   否则会把后面 6 项全推出可视区（只剩一个 SAT Math Prep 挂在屏幕上）。 */
-@media (max-width: 640px){
-  html[lang="en"] .site-rail .rail-brand{flex:0 0 auto}
-}
 
 /* 图片导入面板：textarea/搜索框原本吃浏览器默认 cols 宽度，手机上窄成一条；改成整行。 */
 .imgimp-text-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
@@ -2189,13 +2168,7 @@ body.shell-wrong .wrong-toolbar .small.muted:not(#importFeedback){display:none!i
   html body.exam-page #stage-submit .exam-submit-main{margin-top:16px!important;padding-bottom:20px!important}
 }
 
-/* 390 的全站导航原本排成「SAT Prep 真题 单元 错题 模考 / 模考记录 设置」，
-   把「模考」和「模考记录」劈成两行。361–480px 在第三个导航项后强制换行，
-   变成「品牌 真题 单元 / 错题 模考 模考记录 设置」，320 与桌面不受影响。 */
 .site-rail .rail-break{display:none}
-@media(min-width:361px) and (max-width:480px){
-  .site-rail .rail-break{display:block;flex-basis:100%;height:0}
-}
 
 /* 320 图片识别面板的登录状态只有 184px 宽，「云端账号：未登录（用离线识别）」
    会断成「…用离线识 / 别）」，「别）」孤零零占一行。balance 让两行宽度接近，
@@ -2329,22 +2302,7 @@ html body .drill-resume{background:#fff!important;border:1px solid #dbe7fb!impor
   box-shadow:0 1px 2px rgba(15,35,63,.04)!important}
 html body .drill-resume:hover{border-color:#a9c4ef!important;box-shadow:0 2px 8px rgba(37,99,235,.10)!important}
 html body .drill-resume::after{content:"›";margin-left:8px;font-size:15px;opacity:.75}
-/* 手机：侧栏压成一条可横滑的粘性导航，别占掉四分之一屏 */
 @media(max-width:640px){
-  html body .site-rail{position:sticky!important;top:0!important;z-index:44!important;
-    flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
-    height:50px!important;padding:0 8px!important;gap:0!important;align-items:center!important;
-    background:#fff!important;scrollbar-width:none!important}
-  html body .site-rail::-webkit-scrollbar{display:none!important}
-  html body .site-rail .rail-brand{flex:0 0 auto!important;font-size:13px!important;padding:0 10px 0 4px!important;white-space:nowrap!important}
-  html body .site-rail>a{flex:0 0 auto!important;min-height:40px!important;display:flex!important;align-items:center!important;
-    padding:0 10px!important;font-size:13px!important;white-space:nowrap!important}
-  html body .site-rail .rail-break{display:none!important}
-  html body .site-rail .rail-sep{display:none!important}
-  html body .site-rail .rail-tail{flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;gap:0!important;margin:0!important}
-  html body .site-rail .rail-back{display:none!important}
-  html body .site-rail .td-acct-btn.rail-settings{flex:0 0 auto!important;min-height:40px!important;
-    padding:0 12px!important;justify-content:flex-start!important}
   /* 底栏按钮和题号胶囊同高；宽度跟随文字（44px 是下限），否则「上一题」会被压成两行。 */
   html body .drill-footer{height:64px!important}
   html body .drill-footer-inner{height:64px!important;padding:0 12px!important;gap:8px!important}
@@ -2373,14 +2331,8 @@ html body [data-manual-wrong]:hover{color:#1d4ed8!important;background:#f3f7fc!i
   html body .drill-page-button{width:46px!important;min-width:46px!important}
 }
 
-/* ===== 审美收尾 4：手机导航两行排布、底栏按钮不再出现折行文字 ===== */
+/* ===== 审美收尾 4：底栏按钮不再出现折行文字 ===== */
 @media(max-width:640px){
-  html body .site-rail{position:sticky!important;top:0!important;z-index:44!important;
-    flex-wrap:wrap!important;overflow:visible!important;height:auto!important;
-    padding:6px 10px!important;row-gap:0!important;column-gap:0!important;align-items:center!important;background:#fff!important}
-  html body .site-rail>a{flex:0 0 auto!important;min-height:36px!important;line-height:1.2!important;display:flex!important;align-items:center!important}
-  html body .site-rail .rail-brand{padding:0 10px 0 4px!important}
-  html body .site-rail .td-acct-btn.rail-settings{min-height:36px!important}
   /* 46px 宽里再塞「上一题」会折成两行；窄屏只留箭头，和底栏图标语义一致 */
   html body .drill-page-button .drill-nav-label{display:none!important}
   html body .drill-page-button{white-space:nowrap!important;overflow:hidden!important}
@@ -2421,12 +2373,6 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#5b6b82!im
   html body .drill-resume{white-space:normal!important;line-height:1.45!important;max-width:100%!important}
 }
 
-/* 320 顶栏收成两行：上面「审美收尾 4」那套 padding 是 !important 且更晚，
-   必须在文件末尾同特异性覆盖。只收左右 padding，36px 高度不动；
-   原本被挤到第三行单独一行的「离线可用」回到第二行，顶栏从 121px 降到 72px。 */
-@media(max-width:360px){
-  html body .site-rail>a,html body .site-rail .rail-brand{padding-left:6px!important;padding-right:6px!important}
-}
 
 /* 手机端不再浮这条离线状态：320/390 下它固定压在内容上——错题页压住空态说明、
    记录页压住「去做一次模考」、练习页压住「讲义复习」箭头。侧栏已有「离线可用」
@@ -2463,36 +2409,6 @@ html body #wrongHero:empty::before{content:"正在读取错题统计…";display
    标题/统计语义、空态辨识、Submit 危险动作降权
    ===================================================================== */
 
-/* ---- 1. 手机导航：8 个入口压成一条可横滑的 50px 导航 ----
-   原来两行 85px，占 568 高屏幕的 15%，第一行还让品牌和功能链接抢位置。
-   手机页面标题已经说明当前在哪，品牌可以撤；当前页仍在前四个入口内，
-   设置/离线可用向右滑即可，不再单独占一行。 */
-@media(max-width:640px){
-  html body .site-rail{
-    height:50px!important;min-height:50px!important;padding:0 6px!important;
-    flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
-    align-items:center!important;gap:0!important;scrollbar-width:none!important;
-    -webkit-overflow-scrolling:touch!important;
-  }
-  html body .site-rail::-webkit-scrollbar{display:none!important}
-  html body .site-rail .rail-brand{display:none!important}
-  /* 当前页永远排最左，横滑时不用往回找。 */
-  html body .site-rail>a[aria-current]{order:-1!important}
-  html body .site-rail>a,
-  html body .site-rail .td-acct-btn.rail-settings{
-    flex:0 0 auto!important;min-height:40px!important;height:40px!important;
-    display:inline-flex!important;align-items:center!important;
-    padding:0 10px!important;font-size:13px!important;line-height:1!important;
-    white-space:nowrap!important;border-radius:9px!important;
-  }
-  html body .site-rail .rail-tail{
-    flex:0 0 auto!important;display:flex!important;flex-direction:row!important;
-    align-items:center!important;gap:0!important;margin:0!important;
-  }
-  html body .site-rail .rail-sep,
-  html body .site-rail .rail-break,
-  html body .site-rail .rail-back{display:none!important}
-}
 
 /* ---- 2. 答题页：手机端不再被四层横条围住 ----
    原来 85px 站点导航 + 62px 上下文 + 16px PRACTICE TEST 带 + 79px 工具条，
@@ -2644,10 +2560,6 @@ html body.shell-history .hist-list>.hist-empty .btn{
   }
 }
 @media(max-width:640px){
-  /* 当前页不再抢到品牌后面：两行导航已经把全部入口铺开了，菜单顺序要固定，
-     不然每换一页「真题练习 / 单元抽查」就左右横跳，肌肉记忆全废。 */
-  html body .site-rail>a[aria-current]{order:0!important}
-
   /* 模考卡两个数字块：手机改两列网格，chip 独占一行；原来 flex 把 22/35 和标签压成一团。 */
   html body.exam-page .quiz-card-facts{
     display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
@@ -2681,21 +2593,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
     flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:32px!important;min-height:32px!important;margin-left:0!important;
   }
 }
-@media(max-width:640px){
-  /* 再收 3px 横向 padding：320 上「设置」露出，不再被挤到屏幕外只留半截；
-     离线可用仍在右侧，滑一下就到。 */
-  html body .site-rail>a,
-  html body .site-rail .td-acct-btn.rail-settings{
-    padding-left:7px!important;padding-right:7px!important;font-size:12.5px!important;
-  }
-}
-@media(max-width:640px){
-  /* 最后一档：320 宽下把「设置」完整留在首屏，再收 2px padding。 */
-  html body .site-rail>a,
-  html body .site-rail .td-acct-btn.rail-settings{
-    padding-left:5px!important;padding-right:5px!important;
-  }
-}
 
 /* 模考开场把「为什么一进来是英文」说在 Start 旁边，别等用户点完才在页面底下看到。 */
 .exam-lang-note{order:99;flex:0 0 100%;margin:0;font-size:11.5px;line-height:1.55;color:#8a96a8}
@@ -2705,25 +2602,43 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
 }
 
 
-/* ===== 审美收尾 6：页脚别再右移、模考两卡等高、错题空态动作成组 ===== */
-/* 模考右侧「考试结构」比左卡矮 14px，底边参差；min-height:100% 在 grid 里解析不到 */
-html body.exam-page #introParams{height:100%!important;align-self:stretch!important}
-/* 错题空态：两个次级入口并排，别一上一下像两条没做完的链接 */
-html body .wrong-empty-actions{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:10px!important;margin-top:6px!important}
-html body .wrong-empty-actions .link-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  min-height:38px!important;padding:0 16px!important;border:1px solid #e3eaf3!important;border-radius:9px!important;
-  background:#fff!important;color:#3d5478!important;font-size:13px!important;font-weight:600!important;margin:0!important}
-html body .wrong-empty-actions .link-btn:hover{border-color:#b9cdf0!important;background:#f6f9ff!important;color:#1d4ed8!important}
-
-/* ===== 审美收尾 7：模考模块签不再夹在数字中间 ===== */
-/* 2026-12-02：手机导航统一走上面「一条 50px 横滑」方案（当前页 order:-1 排最左，
-   入口不会被滚出屏幕）；这里原先覆盖成两行 wrap 的规则删掉——它压住了 50px 方案，
-   线上实际仍是两行，对应测试也一直红。 */
-/* 桌面：模块进度从「22 / 35」中间挪到统计下方单独一行，不再像第三个数 */
-html body.exam-page .quiz-card-facts{flex-wrap:wrap!important}
-html body.exam-page .quiz-card-facts .quiz-module-break{flex:0 0 100%!important;width:100%!important;height:0!important}
-html body.exam-page .quiz-card-facts .quiz-module-state{
-  flex:0 0 auto!important;align-self:flex-start!important;width:max-content!important;margin:12px 0 0!important;
+/* ===== 手机导航（≤640px）：唯一规则块 =====
+   历史上这里叠过四套互相否定的补丁（50px 横滑 → 两行 → 50px 横滑 → 两行），
+   2026-12-03 合并为这一套最终态，前面的死代码已全部删除。
+   行为：粘性顶栏、两行完整铺开全部入口（不横滑）、品牌独占第一行左侧、
+   rail-break 强制换行、各项 34px 高 / 12.5px / padding 0 8px。
+   要改手机导航只改这里；641–999 走文件前部的 max-width:999px 基础规则。 */
+@media(max-width:640px){
+  html body .site-rail{
+    position:sticky!important;top:0!important;z-index:44!important;
+    flex-wrap:wrap!important;overflow:visible!important;height:auto!important;min-height:0!important;
+    padding:4px 8px!important;row-gap:0!important;column-gap:0!important;
+    align-items:center!important;background:#fff!important;
+    scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important;
+  }
+  html body .site-rail::-webkit-scrollbar{display:none!important}
+  html body .site-rail .rail-brand{
+    display:inline-flex!important;align-items:center!important;order:-1!important;
+    flex:0 0 auto!important;height:34px!important;min-height:34px!important;
+    font-size:12px!important;padding:0 8px 0 2px!important;white-space:nowrap!important;
+  }
+  html body .site-rail .rail-break{display:block!important;flex:0 0 100%!important;width:100%!important;height:0!important}
+  html body .site-rail .rail-sep,
+  html body .site-rail .rail-back{display:none!important}
+  html body .site-rail>a,
+  html body .site-rail .td-acct-btn.rail-settings{
+    flex:0 0 auto!important;height:34px!important;min-height:34px!important;
+    padding:0 8px!important;font-size:12.5px!important;line-height:1!important;
+    display:inline-flex!important;align-items:center!important;white-space:nowrap!important;
+    border-radius:9px!important;
+  }
+  /* 当前页顺序固定（order:0），不抢到最左，换页时菜单不横跳。 */
+  html body .site-rail>a[aria-current]{order:0!important}
+  html body .site-rail .rail-tail{
+    flex:0 0 auto!important;display:flex!important;flex-direction:row!important;
+    align-items:center!important;gap:0!important;margin:0!important;
+  }
+  html body .site-rail .td-acct-btn.rail-settings{justify-content:flex-start!important}
 }
 
 
