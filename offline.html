@@ -182,6 +182,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       /* 已经 72/72 时，「补全离线包」按下去只是把清单再对一遍，用户会以为按钮坏了。
          隐藏它，只留「完整包（含图片识别）」和「重新检查」两个真正有用的入口。 */
       warm.hidden=ready;
+      /* 已就绪的旧用户也要补一次申请，否则只有刚点过补全的人受保护。 */
+      if(ready) askPersist();
       hint.textContent=ready
         ? (ocrShort ? (navigator.onLine ? '练习页和题库已可离线；图片识别还缺组件，保持联网再点一次“完整包”。' : '练习页和题库已可离线；联网后再点“完整包”补上图片识别。')
           : (ocr.n<ocr.total ? (navigator.onLine ? '练习页和题库已可离线；图片识别未下载，需要时联网点“完整包”。' : '练习页和题库已可离线；联网后再点“完整包”下载图片识别。')
