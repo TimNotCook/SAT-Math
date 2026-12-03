@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-13eaa140d45e';
+var VERSION = 'satmath-f8824cbbcdaa';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -22,6 +22,57 @@ var CORE_PAGES = [
   '', 'index.html', 'drill.html', 'exam.html', 'wrong.html',
   'history.html', 'jiangyi.html', 'recover.html', 'offline.html', 'reset.html'
 ];
+
+/* 「最后一次已知可用」标记。只有核心页面全部到位、缓存才配被叫作可用包。
+   没有这个标记的新桶一律按「半成品」对待：保留上一版、读请求回上一版，
+   绝不让用户吃新旧混合体。 */
+var LKG_MARK = '__offline-lkg__';
+
+async function bucketMissing(c) {
+  var missing = [];
+  for (var i = 0; i < CORE_PAGES.length; i++) {
+    var p = CORE_PAGES[i] || 'index.html';
+    var m = null;
+    try { m = await c.match(BASE + p); } catch (e) { m = null; }
+    if (!m) missing.push(p);
+  }
+  return missing;
+}
+
+async function markGood(c, note) {
+  try {
+    var body = String(Date.now()) + '|' + VERSION + '|' + String(note || '');
+    await c.put(BASE + LKG_MARK, new Response(body));
+  } catch (e) {}
+}
+
+/* 某个桶是否为「已知可用」：返回标记时间戳，0 表示没有。 */
+async function markTime(name) {
+  try {
+    var c = await caches.open(name);
+    var m = await c.match(BASE + LKG_MARK);
+    if (!m) return 0;
+    var t = await m.text();
+    return Number(String(t).split('|')[0]) || 0;
+  } catch (e) { return 0; }
+}
+
+/* 读路径统一入口：当前桶通过完整性校验就读它，否则回退到最近一次已知可用的旧桶。 */
+async function openRead() {
+  var cur = await caches.open(VERSION);
+  try { if (await cur.match(BASE + LKG_MARK)) return cur; } catch (e) {}
+  var keys = [];
+  try { keys = await caches.keys(); } catch (e) { return cur; }
+  var best = null, bestT = 0;
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (k === VERSION || k === ENGINE_CACHE || !/^satmath(?:-|$)/.test(k)) continue;
+    var t = await markTime(k);
+    if (t > bestT) { bestT = t; best = k; }
+  }
+  if (best) { try { return await caches.open(best); } catch (e) {} }
+  return cur;
+}
 
 self.addEventListener('install', function (e) {
   e.waitUntil((async function () {
@@ -53,6 +104,15 @@ self.addEventListener('install', function (e) {
         }
       }
     } catch (err) { /* 清单拿不到也要让 SW 装上；之后靠运行时缓存补齐 */ }
+    /* 装完先自检：核心页面没到齐就不打「已知可用」标记。
+       activate 只删有标记的旧桶，所以半成品装上来也毁不掉用户手里那份能用的包；
+       读路径 openRead() 会继续回退到上一版。 */
+    var miss = await bucketMissing(c);
+    if (miss.length) {
+      try { await c.put(BASE + '__offline-incomplete__', new Response(VERSION + '|' + miss.join(','))); } catch (e) {}
+    } else {
+      await markGood(c, 'install');
+    }
     await self.skipWaiting();
   })());
 });
@@ -60,9 +120,22 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil((async function () {
     var keys = await caches.keys();
-    await Promise.all(keys.filter(function (k) {
+    /* 只有当前桶通过完整性校验（有 LKG 标记）才允许删旧桶。
+       当前桶是半成品时，旧桶是用户唯一能打开的完整离线包，删了就是白屏。 */
+    var curGood = (await markTime(VERSION)) > 0;
+    var targets = keys.filter(function (k) {
       return k !== VERSION && k !== ENGINE_CACHE && /^satmath(?:-|$)/.test(k);
-    }).map(function (k) { return caches.delete(k); }));
+    });
+    if (!curGood) {
+      /* 半成品上岗：最多留一个旧的可用桶当回滚位，其余照删，避免缓存无限膨胀。 */
+      var keep = null, keepT = 0;
+      for (var i = 0; i < targets.length; i++) {
+        var t = await markTime(targets[i]);
+        if (t > keepT) { keepT = t; keep = targets[i]; }
+      }
+      targets = targets.filter(function (k) { return k !== keep; });
+    }
+    await Promise.all(targets.map(function (k) { return caches.delete(k); }));
     await self.clients.claim();
   })());
 });
@@ -327,7 +400,7 @@ function pageIsBroken(res) {
   }).catch(function () { return false; });
 }
 function goodCached(key, fallback) {
-  return caches.open(VERSION).then(function (c) {
+  return openRead().then(function (c) {
     return c.match(key).then(function (m) {
       if (!m) return c.match(BASE + fallback);
       return pageIsBroken(m).then(function (bad) {
@@ -354,7 +427,7 @@ function networkFirst(req) {
   var netP = timedFetch(req, 12000).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
-      caches.open(VERSION).then(function (c) { c.put(key, copy); });
+      openRead().then(function (c) { c.put(key, copy); });
       return injectHelpers(res);
     }
     return res;
@@ -369,7 +442,7 @@ function networkFirst(req) {
 
 function versionFetch(req) {
   var key = BASE + 'version.json';
-  var cachedP = caches.open(VERSION).then(function (c) { return c.match(key); });
+  var cachedP = openRead().then(function (c) { return c.match(key); });
   if (isOffline()) {
     /* 明确断网时连缓存的版本号也不返回：页面拿旧 token 去比对会以为自己是旧版，
        触发 location.reload()，而离线 reload 只会回到同一个缓存页。 */
@@ -378,7 +451,7 @@ function versionFetch(req) {
   var netP = timedFetch(req, 2000).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
-      caches.open(VERSION).then(function (c) { c.put(key, copy); });
+      openRead().then(function (c) { c.put(key, copy); });
     }
     return res;
   });
@@ -403,7 +476,7 @@ function hasVersionParam(req) {
 
 function swr(req, event) {
   var key = cacheKey(req);
-  var cacheP = caches.open(VERSION);
+  var cacheP = openRead();
   var cachedP = cacheP.then(function (c) { return c.match(key); });
   var netP = null;
   function network() {
@@ -425,8 +498,16 @@ function swr(req, event) {
     if (isOffline()) {
       return cachedP.then(function (m) { return m || missingAsset(); });
     }
-    return network().then(function (res) {
-      if (res && res.ok) return res;
+    /* 这里等落盘完成再回响应：SW 随时可能被系统回收，write-behind 没写完就丢，
+       下次离线又拿到旧文件，等于这次修好下一次又复发。 */
+    return timedFetch(req, ASSET_TIMEOUT).then(function (res) {
+      if (res && res.ok) {
+        return cacheP.then(function (c) { return c.put(key, res.clone()); })
+          .catch(function () {})
+          .then(function () { return res; });
+      }
+      return cachedP.then(function (m) { return m || missingAsset(); });
+    }).catch(function () {
       return cachedP.then(function (m) { return m || missingAsset(); });
     });
   }

@@ -21,10 +21,11 @@ test('带 ?v= 的资源请求能识别出版本号', () => {
 test('带版本号的请求走网络优先，不再先回旧缓存', () => {
   assert.ok(swrFn.includes('if (hasVersionParam(req))'), 'swr 未按版本号分流');
   const branch = swrFn.slice(swrFn.indexOf('if (hasVersionParam(req))'));
-  const netIdx = branch.indexOf('return network()');
+  const netIdx = branch.indexOf('timedFetch(req');
   assert.ok(netIdx > -1, '带版本号的分支没有发起网络请求');
   assert.ok(branch.indexOf('if (isOffline())') < netIdx, '离线短路必须在网络请求之前');
   assert.ok(branch.slice(netIdx).includes('cachedP'), '网络失败后缺缓存兜底');
+  assert.ok(branch.includes('c.put(key'), '网络取到的新内容没有写回缓存，下次离线会退回旧版');
 });
 
 test('带版本号时离线仍回缓存，不许因此打不开', () => {
