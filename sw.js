@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-0f2d2b9e20ef';
+var VERSION = 'satmath-13eaa140d45e';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -392,6 +392,15 @@ function versionFetch(req) {
   });
 }
 
+/* 请求带 ?v= 说明部署方在换内容：这一版的脚本/CSS/题库与缓存里那份未必是同一份。
+   版本号必须参与"取哪一份"的判断，否则 bump_assets.py 每次改的 ?v= 对缓存毫无作用。 */
+function hasVersionParam(req) {
+  try {
+    var v = new URL(req.url).searchParams.get('v');
+    return !!(v && v.length);
+  } catch (e) { return false; }
+}
+
 function swr(req, event) {
   var key = cacheKey(req);
   var cacheP = caches.open(VERSION);
@@ -407,6 +416,19 @@ function swr(req, event) {
       return res;
     }).catch(function () { return null; });
     return netP;
+  }
+  /* 带版本号的资源改成网络优先、缓存兜底。
+     原来的「先回缓存再后台刷新」在部署后首访必然返回上一版的 JS：
+     新 HTML 已经引用了新接口，旧 JS 一点就报错，用户看到的是"改了没生效"。
+     网络失败或超时仍回缓存，所以离线可用性不变。 */
+  if (hasVersionParam(req)) {
+    if (isOffline()) {
+      return cachedP.then(function (m) { return m || missingAsset(); });
+    }
+    return network().then(function (res) {
+      if (res && res.ok) return res;
+      return cachedP.then(function (m) { return m || missingAsset(); });
+    });
   }
   return cachedP.then(function (m) {
     if (m) {
