@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-642122b5d1e7';
+var VERSION = 'satmath-0d1080dc6343';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -306,7 +306,7 @@ function warmOcr() {
     BASE + 'vendor/tesseract/eng.traineddata.gz'
   ];
   return Promise.all(files.map(function (u) {
-    return caches.open(ENGINE_CACHE).then(function (c) { return c.match(u); }).then(function (m) {
+    return caches.open(ENGINE_CACHE).then(function (c) { return c.match(u, { ignoreSearch: true }); }).then(function (m) {
       if (m) return true;
       /* 弱网下 fetch 可能一直挂着，完整包按钮会永远停在“正在缓存图片识别引擎”。
          给单个文件 15 秒硬上限，失败就如实回报，别让整包等到天亮。 */

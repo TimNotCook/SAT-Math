@@ -369,6 +369,9 @@
   }
   function doEnsureSession() {
     return new Promise(function (resolve) {
+      /* 断网时不要为了“检查云端会话”去加载 SDK / 调 getSession：
+         这条会在页面加载时就跑，白白等 15 秒；面板状态直接显示“未登录（用离线识别）”。 */
+      if (navigator.onLine === false) { applyCloudSessionUI(false); resolve(false); return; }
       loadSdk(function (ok) {
         if (!ok) { applyCloudSessionUI(false); resolve(false); return; }
         var auth = cloud && cloud.auth;
@@ -413,6 +416,7 @@
   }
   function ensureCloudSession(cb) { ensureSession().then(cb, function () { cb(false); }); }
   function cloudSignIn() {
+    if (navigator.onLine === false) { status('当前离线，登录需要联网；先用本地识别，联网后再登录。'); return; }
     loadSdk(function (ok) {
       if (!ok) { status('云服务暂不可用，请稍后重试'); return; }
       var auth = cloud && cloud.auth;
@@ -455,6 +459,13 @@
 
   function discriminate(messages, candidates, model) {
     return new Promise(function (res, rej) {
+      /* 本地 OCR 在断网时已经出结果了；这里再去 loadSdk / 试 10 个视觉模型
+         只会把“图片识别”卡在比对阶段。直接返回 null，让下游走保守的文本匹配。 */
+      if (navigator.onLine === false) {
+        status('离线模式，用本地文字匹配题库…');
+        res(null);
+        return;
+      }
       loadSdk(function (ok) {
         if (!ok) { res(null); return; }
         // 会话层：无云端会话时不做模型判别，返回 null 让下游保守跳过（绝不硬导、不推给用户点选）
@@ -843,7 +854,9 @@
         document.head.appendChild(s);
       });
     }
-    // 不缓存 rejected 状态：失败后换镜像/允许重试，避免一次网络抖动永久锁死
+    // 不缓存 rejected 状态：失败后换镜像/允许重试，避免一次网络抖动永久锁死。
+    // 明确断网时只试同源 vendor/：jsdelivr/unpkg 的 script 必然失败，还会白等 DNS/超时。
+    if (navigator.onLine === false) return attempt(0);
     return attempt(0).catch(function () { return attempt(1).catch(function () { return attempt(2); }); });
   }
   /* 本地引擎常驻：worker 建一次一直用。
@@ -889,8 +902,8 @@
      优先复用上次成功的镜像；没有记录就按内置顺序逐个回落到可用镜像。
      真正性能来自单 worker 常驻 + 预取，不靠探测。 */
   function probeOrder() {
-    var all = [0, 1, 2];
-    var first = TESS_FAST >= 0 && TESS_FAST < 3 ? TESS_FAST : 0;
+    var all = navigator.onLine === false ? [0] : [0, 1, 2];
+    var first = (TESS_FAST >= 0 && all.indexOf(TESS_FAST) >= 0) ? TESS_FAST : 0;
     return Promise.resolve([first].concat(all.filter(function (i) { return i !== first; })));
   }
 
@@ -1504,6 +1517,16 @@
         localOcr(dataUrl).then(res, function (localErr) {
           rej((localErr && localErr.message) ? localErr : (why || localErr || new Error('云端与本地识别均失败')));
         });
+      }
+      /* 明确断网时不要去等 Cloud SDK：loadSdk 最长会空等 15 秒，签过云的账号
+         还会把 10 个视觉模型逐个试到 30 秒超时，用户看到的就是“一直正在识别”。
+         离线直接走本地 Tesseract；组件缺失时由 localOcr 报可操作错误。 */
+      if (navigator.onLine === false) {
+        status('离线模式，正在本地识别…');
+        localOcr(dataUrl).then(res, function (localErr) {
+          rej((localErr && localErr.message) ? localErr : new Error('离线本地识别失败'));
+        });
+        return;
       }
       loadSdk(function (ok) {
         if (!ok) { fallbackLocal(new Error('云服务不可用，已切换本地识别')); return; }

@@ -175,9 +175,9 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
          隐藏它，只留「完整包（含图片识别）」和「重新检查」两个真正有用的入口。 */
       warm.hidden=ready;
       hint.textContent=ready
-        ? (ocrShort ? '练习页和题库已可离线；图片识别还缺组件，保持联网再点一次“完整包”。'
-          : (ocr.n<ocr.total ? '练习页和题库已可离线；图片识别未下载，需要时联网点“完整包”。'
-            : '现在可以断网打开练习页试试。'))
+        ? (ocrShort ? (navigator.onLine ? '练习页和题库已可离线；图片识别还缺组件，保持联网再点一次“完整包”。' : '练习页和题库已可离线；联网后再点“完整包”补上图片识别。')
+          : (ocr.n<ocr.total ? (navigator.onLine ? '练习页和题库已可离线；图片识别未下载，需要时联网点“完整包”。' : '练习页和题库已可离线；联网后再点“完整包”下载图片识别。')
+            : (navigator.onLine ? '现在可以断网打开练习页试试。' : '现在就是离线状态，可以直接打开练习页。')))
         : (installing?'首次安装会自动下完，等进度到 '+total+' 再断网。':'联网时点“补全离线包”，等进度走完再断网。');
       /* 首装不会给页面发进度；这里自己轮询，别让用户盯着一个永远 0/72 的页面。 */
       if(!ready && navigator.onLine && total) pollTimer=setTimeout(refresh,1500);
