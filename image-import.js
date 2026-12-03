@@ -779,8 +779,12 @@
     }
     if (String(code).indexOf('gateway_') === 0 || String(code).indexOf('model_') === 0) return '模型服务暂时不可用' + tried + '，请重试。';
     if (code === 'ocr_timeout') return '识别超时，请换一张更清晰的图片重试。';
-    if (code === 'local_ocr_timeout') return '本地识别超时（网络过慢），请换个网络或稍后点「重试失败项」。';
-    if (code === 'local_stage_timeout') return '本地识别组件加载超时，请换个网络或稍后点「重试失败项」。';
+    if (code === 'local_ocr_timeout') return navigator.onLine === false
+      ? '本地识别超时：离线时请确认已下载图片识别完整包，或联网后重试。'
+      : '本地识别超时（网络过慢），请换个网络或稍后点「重试失败项」。';
+    if (code === 'local_stage_timeout') return navigator.onLine === false
+      ? '本地识别组件缺失：联网后在「设置 → 离线」点“完整包”下载图片识别，再重试。'
+      : '本地识别组件加载超时，请换个网络或稍后点「重试失败项」。';
     return (e && e.message) || '识别失败，请重试。';
   }
   // 单次调用：把一个模型的流式返回解析成 JSON，失败则抛错交给上层 fallback。

@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-0d1080dc6343';
+var VERSION = 'satmath-fb23898b800c';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -242,6 +242,8 @@ function notify(source, msg) {
    full=true 时再把 Tesseract 的四个大文件也写进引擎缓存。 */
 async function warmOffline(full, source) {
   var list = [];
+  /* 先开当前版本缓存：下面拿到清单要写进去，不能等文件循环前才 open。 */
+  var c = await caches.open(VERSION);
   try {
     /* 清单请求也要有超时，弱网下 fetch 可能一直挂着，补全按钮就永远不动。 */
     var ctrl = new AbortController();
@@ -262,7 +264,12 @@ async function warmOffline(full, source) {
   if (!list.length) {
     try {
       var cachedManifest = await caches.match(BASE + MANIFEST);
-      if (cachedManifest && cachedManifest.ok) list = await cachedManifest.json();
+      if (cachedManifest && cachedManifest.ok) {
+        var cmCopy = cachedManifest.clone();
+        list = await cachedManifest.json();
+        /* 把旧缓存里的清单也复制进当前版本；否则当前版本下完文件仍没有清单。 */
+        try { await c.put(BASE + MANIFEST, cmCopy); } catch (e) {}
+      }
     } catch (e) {}
   }
   if (!Array.isArray(list)) list = [];
@@ -271,7 +278,6 @@ async function warmOffline(full, source) {
   CORE_PAGES.forEach(function (p) {
     if (list.indexOf(p) < 0) list.push(p);
   });
-  var c = await caches.open(VERSION);
   try { await c.put(BASE + '__offline-version__', new Response(VERSION + '|' + Date.now())); } catch (e) {}
   var i = 0, done = 0, failed = 0;
   async function worker() {
