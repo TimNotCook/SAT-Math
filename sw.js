@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-267cadfa44ad';
+var VERSION = 'satmath-642122b5d1e7';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -496,7 +496,7 @@ function swr(req, event) {
      网络失败或超时仍回缓存，所以离线可用性不变。 */
   if (hasVersionParam(req)) {
     if (isOffline()) {
-      return cachedP.then(function (m) { return m || missingAsset(); });
+      return cachedP.then(function (m) { return m || missingAsset(req); });
     }
     /* 这里等落盘完成再回响应：SW 随时可能被系统回收，write-behind 没写完就丢，
        下次离线又拿到旧文件，等于这次修好下一次又复发。 */
@@ -506,9 +506,9 @@ function swr(req, event) {
           .catch(function () {})
           .then(function () { return res; });
       }
-      return cachedP.then(function (m) { return m || missingAsset(); });
+      return cachedP.then(function (m) { return m || missingAsset(req); });
     }).catch(function () {
-      return cachedP.then(function (m) { return m || missingAsset(); });
+      return cachedP.then(function (m) { return m || missingAsset(req); });
     });
   }
   return cachedP.then(function (m) {
@@ -516,20 +516,43 @@ function swr(req, event) {
       if (event && event.waitUntil) event.waitUntil(network().catch(function () {}));
       return m;
     }
-    if (isOffline()) return missingAsset();
-    return network().then(function (res) { return res || missingAsset(); });
+    if (isOffline()) return missingAsset(req);
+    return network().then(function (res) { return res || missingAsset(req); });
   });
 }
 
-function missingAsset() {
-  return new Response('', { status: 504, statusText: 'Offline and not cached' });
+/* 缓存没命中且网络不可用时的兜底。旧版一律返回空体 504：脚本/CSS 拿到空体后
+   直接解析失败，页面白屏且不告诉用户缺了哪个文件（审计 03-001）。
+   现在按资源类型给非空、可解析的占位：脚本给一段合法 JS 并广播 td:asset-missing，
+   CSS 给一条注释，其它给纯文本说明，同时带 X-TD-Missing 便于线上排查。 */
+function missingAsset(req) {
+  var url = '';
+  try { url = (req && req.url) || ''; } catch (e) { }
+  var dest = '';
+  try { dest = (req && req.destination) || ''; } catch (e2) { }
+  var h = function (ct) {
+    return { 'Content-Type': ct, 'Cache-Control': 'no-store', 'X-TD-Missing': '1' };
+  };
+  if (dest === 'script') {
+    return new Response(
+      '/* td-asset-missing: ' + url + ' */\n' +
+      'try{(window.dispatchEvent||self.dispatchEvent)(new CustomEvent("td:asset-missing",' +
+      '{detail:{url:"' + url + '",reason:"offline and not cached"}}))}catch(e){}\n',
+      { status: 503, statusText: 'Asset unavailable offline', headers: h('application/javascript; charset=utf-8') });
+  }
+  if (dest === 'style') {
+    return new Response('/* td-asset-missing: ' + url + ' */\n',
+      { status: 503, statusText: 'Asset unavailable offline', headers: h('text/css; charset=utf-8') });
+  }
+  return new Response('缺少离线副本：' + url + '\n当前网络不可用，联网刷新一次即可恢复。',
+    { status: 503, statusText: 'Asset unavailable offline', headers: h('text/plain; charset=utf-8') });
 }
 
 function cacheFirstIn(name, req) {
   return caches.open(name).then(function (c) {
     return c.match(req, { ignoreSearch: true }).then(function (m) {
       if (m) return m;
-      if (isOffline()) return missingAsset();
+      if (isOffline()) return missingAsset(req);
       return timedFetch(req, ASSET_TIMEOUT).then(function (res) {
         if (res && res.ok) c.put(req, res.clone());
         return res;
