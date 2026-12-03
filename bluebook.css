@@ -1415,3 +1415,12 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
 /* 放开 svg 溢出后 B 卡的曲线端会压到卡片外 5px；给图选项自己加回裁剪，
    让超出部分停在卡片边界内，而不是浮到下面的卡上。 */
 .drill-choice.is-image-option{overflow:hidden!important}
+
+/* 02-002：复查页迷你填空的格式反馈。非法中间态标红，错误文案紧跟输入框；
+   输入框本身仍保持 36px 高度，不挤压表格行。 */
+.gridmini-wrap{display:inline-flex;flex-direction:column;gap:2px;vertical-align:top}
+.gridmini-warn{color:#b42318;line-height:1.25;max-width:150px}
+.gridmini.is-invalid{border-color:#d92d20!important;background:#fff6f5!important}
+
+/* 02-006：双空题只填一空时，空着的那一格单独提示，不把空段过滤掉。 */
+.drill-gridin.drill-grid-multi input.is-missing{border-color:#d97706!important;background:#fffbeb!important}

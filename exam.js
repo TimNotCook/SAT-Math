@@ -16,7 +16,14 @@
     const ks = Object.keys(ch);
     return ks.length ? ks : ['A', 'B', 'C', 'D'];
   };
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* 填空答案的唯一清洗口径：只留数字、一个小数点、一个斜杠、首位负号。
+     作答页、多空题、复查页必须共用，避免复查页把 "5 meters"/"1,000" 原样落库。 */
+  const capGridText = v => {
+    const neg = v.charAt(0) === '-' ? '-' : '';
+    const body = (neg ? v.slice(1) : v).replace(/[^0-9./]/g, '').slice(0, 5);
+    return neg + body;
+  };
+  const gridTextOk = s => /^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s);
   // Bluebook-style MM:SS clock — minutes are never wrapped into hours (70 min => "70:00").
   const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   /* 成绩记录也记归属：错题本会把模考/抽查里的错题算进来，不标记的话
@@ -899,7 +906,17 @@
   const cur = () => S.paper[S.idx];
   const curQ = () => byId(cur().id);
   const curA = () => S.answers[cur().uid];
-  const isLocked = uid => S.locked || S.answers[uid].locked;
+  const isLocked = uid => {
+    if (S.locked || S.answers[uid].locked) return true;
+    /* 后台标签页的 setInterval 会被节流到分钟级：回到前台第一次作答/写盘前，
+       先用绝对截止时间补一次判定，避免“已经超时但还能改答案”的窗口。 */
+    if (!S.finished && S.startedAt) {
+      const timeout = C.sessionTimeout(S, Date.now());
+      if (timeout === 'module1') { tick(); return true; }
+      if (timeout === 'total') { finalize(true, 'time'); return true; }
+    }
+    return false;
+  };
   function editableRange() { return range(); }
 
   function renderAll() {
@@ -1014,20 +1031,22 @@
         '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
       const boxes = Array.from(area.querySelectorAll('.drill-grid-multi input'));
       const gridWarnM = $('gridWarn');
-      const capBox = v => {
-        const neg = v.charAt(0) === '-' ? '-' : '';
-        const body = (neg ? v.slice(1) : v).replace(/[^0-9./]/g, '').slice(0, 5);
-        return neg + body;
-      };
+      const capBox = capGridText;
       const commitMulti = () => {
-        const v = boxes.map(n => n.value.trim()).filter(x => x !== '').join(', ');
+        /* 两空题必须保留空段占位：只填第二空时落库 ",4"，不能 filter 成 "4"，
+           否则 dualCorrect 按长度直接判错，连“哪一空漏填”都看不出来。 */
+        const parts = boxes.map(n => n.value.trim());
+        const any = parts.some(x => x !== '');
+        const v = any ? parts.join(',') : '';
         curA().v = v; persist(); renderNavigator();
-        const bad = boxes.some(n => { const t = n.value.trim(); return t && !/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(t); });
-        gridWarnM.hidden = !bad;
+        const bad = parts.some(t => t && !gridTextOk(t));
+        const missing = any && parts.some(t => !t);
+        gridWarnM.hidden = !bad && !missing;
         gridWarnM.textContent = bad
           ? (EN_LANG() ? 'Each box accepts digits, a decimal point, a slash, or a minus sign only.' : '每一空只能写数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位')
-          : '';
+          : (missing ? (EN_LANG() ? 'One box is still empty; both boxes are required.' : '还有一空没填；两空都填完才算作答') : '');
         boxes.forEach(n => n.classList.toggle('is-invalid', bad && !!n.value.trim()));
+        boxes.forEach(n => n.classList.toggle('is-missing', missing && !n.value.trim()));
       };
       boxes.forEach(n => n.addEventListener('input', event => {
         if (isLocked(cur().uid)) return;
@@ -1052,12 +1071,7 @@
         '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
       const gridInput = $('gridAnswer'), gridWarn = $('gridWarn');
       /* 直接限制：负号不计入长度，正文最多 5 个字符；非法字符当场剔除 */
-      const capGrid = v => {
-        const neg = v.charAt(0) === '-' ? '-' : '';
-        let body = neg ? v.slice(1) : v;
-        body = body.replace(/[^0-9./]/g, '').slice(0, 5);
-        return neg + body;
-      };
+      const capGrid = capGridText;
       const refreshGridFeedback = () => {
         if (isLocked(cur().uid)) { gridWarn.hidden = true; gridInput.classList.remove('is-invalid'); return; }
         const s = gridInput.value.trim(); let warn = '';
@@ -1217,7 +1231,7 @@
       const ctl = locked ? `<b>${esc(safeText(a.v) || '—')}</b> <span class="tiny muted">${EN_LANG() ? 'Locked' : '已锁定'}</span>`
         : q.type === 'mcq'
           ? `<div class="miniopts">${optLetters(q.id).map(L => `<button class="${a.v === L ? 'on' : ''}" data-uid="${esc(inst.uid)}" data-l="${L}">${L}</button>`).join('')}</div>`
-          : `<input class="gridmini editable" data-uid="${esc(inst.uid)}" value="${esc(safeText(a.v))}" placeholder="${EN_LANG() ? 'Enter answer' : '输入答案'}">`;
+          : `<div class="gridmini-wrap"><input class="gridmini editable" data-uid="${esc(inst.uid)}" value="${esc(safeText(a.v))}" inputmode="decimal" maxlength="6" autocomplete="off" spellcheck="false" placeholder="${EN_LANG() ? 'Enter answer' : '输入答案'}"><span class="gridmini-warn tiny" hidden></span></div>`;
       /* 抽查层原本一律中文；英文模式下只留「U1」这类编号，不放中文主题/出处，
          否则一屏一半是字典里没有的题目标题，看着像没翻完。 */
       const EN_UI = document.documentElement.getAttribute('data-lang') === 'en';
@@ -1240,7 +1254,24 @@
       S.answers[b.dataset.uid].v = b.dataset.l || b.getAttribute('data-l'); persist(); renderReview();
     }));
     $('revBody').querySelectorAll('.gridmini').forEach(inp => inp.addEventListener('input', () => {
-      S.answers[inp.dataset.uid].v = inp.value; persist();
+      const uid = inp.dataset.uid;
+      const raw = inp.value;
+      const v = capGridText(raw);
+      if (v !== raw) inp.value = v;
+      const warn = inp.parentNode.querySelector('.gridmini-warn');
+      const valid = !v || gridTextOk(v);
+      inp.classList.toggle('is-invalid', !valid);
+      if (warn) {
+        warn.hidden = valid && v === raw;
+        warn.textContent = !valid
+          ? (EN_LANG() ? 'Use digits, a decimal point, a slash, or a minus sign only.' : '只能输入数字、小数点、斜杠和负号，不能带字母、单位或逗号')
+          : (v !== raw
+            ? (EN_LANG() ? 'Illegal characters were removed.' : '已剔除非法字符；答案最多 5 位（负号另占一位）')
+            : '');
+      }
+      /* 非法中间态（如单独的 "-"、"1/"）不落库：保留旧值，等用户补成合法答案再写。 */
+      if (!valid) return;
+      S.answers[uid].v = v; persist();
     }));
     $('revBody').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
       setStage('answer'); S.idx = +b.dataset.go; renderAll(); window.scrollTo(0, 0);
@@ -1270,11 +1301,24 @@
   /* =====================================================================
      MODULE 2 ROUTING
      ===================================================================== */
+  /* 路由样本只算「题库里还找得到」的题。旧实现把 byId 返回 undefined 的题
+     直接丢给 C.grade，grade(undefined) 恒 false，等于把已下架题按答错计入，
+     系统性地把学生压进 easy 分支（审计 02-005）。 */
+  function module2Path() {
+    let correct = 0, gradeable = 0, missing = 0;
+    for (let i = 0; i < S.m1Size; i++) {
+      const inst = S.paper[i], q = byId(inst.id);
+      if (!q) { missing++; continue; }
+      gradeable++;
+      if (C.grade(q, S.answers[inst.uid].v)) correct++;
+    }
+    const scaled = gradeable ? Math.round((correct / gradeable) * S.m1Size) : S.m1Size;
+    S.routing = { correct, gradeable, missing, scaled, path: C.routeModule2(scaled) };
+    return S.routing.path;
+  }
   function enterModule2() {
     if (MODE !== 'mock' || S.module !== 1) return;
-    let correct = 0;
-    for (let i = 0; i < S.m1Size; i++) { const inst = S.paper[i]; if (C.grade(byId(inst.id), S.answers[inst.uid].v)) correct++; }
-    const path = C.routeModule2(correct);
+    const path = module2Path();
     S.path = path;
     S.paper = S.paper.concat(S.m2Options[path]);
     S.m2Options[path].forEach(x => { S.answers[x.uid] = { v: '', marked: false, spent: 0, locked: false }; });
@@ -1297,9 +1341,7 @@
     // An early submit while still in Module 1 must still produce the official
     // 44-question paper: the unopened Module 2 counts as unanswered (0 points).
     if (MODE === 'mock' && S.module === 1 && S.m2Options) {
-      let m1c = 0;
-      for (let i = 0; i < S.m1Size; i++) if (C.grade(byId(S.paper[i].id), S.answers[S.paper[i].uid].v)) m1c++;
-      const path = C.routeModule2(m1c);
+      const path = module2Path();
       S.path = path;
       const rest = S.m2Options[path];
       S.paper = S.paper.concat(rest);
@@ -1592,16 +1634,23 @@
     ['copy', 'cut', 'paste', 'contextmenu', 'selectstart', 'dragstart'].forEach(evt =>
       document.addEventListener(evt, e => {
         const inTool = e.target.closest && e.target.closest('#bbModalLayer, #bbCalcPanel');
-        const editable = e.target.classList && e.target.classList.contains('editable');
+        /* 只放行「向自己的答案框粘贴」；题干、选项、图表面板仍然禁止。
+           input 事件会再跑 capGridText/gridTextOk，粘贴进来的逗号、单位、
+           字母仍会被清洗，不会原样落库（审计 02-002 / 02-008）。 */
+        const inAnswer = e.target && e.target.closest &&
+          e.target.closest('input.editable, textarea.editable, .gridmini, .drill-grid, .drill-grid-multi');
         if (inTool) return; // official reference sheet / Desmos must stay usable
-        if (editable && evt === 'selectstart') return;                    // allow caret selection in answer fields
+        if (inAnswer && (evt === 'paste' || evt === 'selectstart')) return;
         e.preventDefault(); e.stopPropagation();
         if (evt === 'paste' || evt === 'copy' || evt === 'cut') toast(EN_LANG() ? 'Copying or pasting test content is not allowed during the test.' : '考试期间禁止复制 / 粘贴题目与选项内容');
       }, true));
     document.addEventListener('keydown', e => {
       const mod = e.metaKey || e.ctrlKey, k = (e.key || '').toLowerCase();
+      const inAnswer = e.target && e.target.closest &&
+        e.target.closest('input.editable, textarea.editable, .gridmini, .drill-grid, .drill-grid-multi');
+      if (mod && k === 'v' && inAnswer) return;   // let the paste event sanitize the answer
       if (mod && ['c', 'v', 'x'].indexOf(k) >= 0) { e.preventDefault(); e.stopPropagation(); return; }
-      if (mod && k === 'a' && !(e.target.classList && e.target.classList.contains('editable'))) { e.preventDefault(); }
+      if (mod && k === 'a' && !inAnswer) { e.preventDefault(); }
       if (mod && k === 'p') e.preventDefault();
     }, true);
     // block programmatic clipboard reads too
@@ -1744,14 +1793,21 @@
     if (event && event.key && event.key !== KEY_SESSION) return;
     const cur = load(KEY_SESSION);
     if (!cur || !cur.paper || !cur.paper.length || !S) return;
-    /* Never adopt a session of another mode / another quiz unit (shared key). */
-    if (cur.mode !== MODE) return;
-    if (MODE === 'quiz' && cur.unitId !== QUIZ_UNIT) return;
+    /* 另一个标签页写坏/写了一半的会话不能直接灌进内存：先跑与启动恢复
+       完全相同的 parseSession 形状校验。坏存档只告警、不 adopt；合法存档
+       用校验后的归一化副本，别把原始对象里的脏字段带进来。 */
+    const fixed = repairSaved(cur);
+    if (fixed.status !== 'ok') {
+      console.warn('忽略另一标签页的损坏会话', fixed.reason);
+      try { toast(T('另一标签页的存档已损坏，本页保持当前进度', 'Another tab wrote a corrupted session; keeping this tab\'s progress')); } catch (e) {}
+      return;
+    }
+    const next = fixed.session;
     Object.keys(S).forEach(k => { delete S[k]; });
-    Object.keys(cur).forEach(k => { S[k] = cur[k]; });
-    BASE = snap(cur);
-    resumeStage = cur.finished && cur.result ? 'result'
-      : (cur.stage && cur.stage !== 'intro' ? cur.stage : null);
+    Object.keys(next).forEach(k => { S[k] = next[k]; });
+    BASE = snap(next);
+    resumeStage = next.finished && next.result ? 'result'
+      : (next.stage && next.stage !== 'intro' ? next.stage : null);
   });
 
   /* Practice mistakes live in other keys written by other tabs; rebuild the
