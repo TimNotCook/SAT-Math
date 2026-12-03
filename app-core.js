@@ -1031,16 +1031,24 @@
       }
       var old = document.getElementById('tdStorageWarn');
       if (old) old.parentNode.removeChild(old);
+      /* 页内横幅，不是浮层：以前 fixed 在右下角，iPad 横屏时正好压在单元卡上。
+         改成插进内容区顶部的一行提示，页面往下让一行，任何卡片都不会被盖住。 */
+      var slot = document.getElementById('tdNoticeSlot');
+      if (!slot) {
+        slot = document.createElement('div');
+        slot.id = 'tdNoticeSlot';
+        var rail = document.querySelector && document.querySelector('.site-rail');
+        if (rail && rail.parentNode) rail.parentNode.insertBefore(slot, rail.nextSibling);
+        else document.body.insertBefore(slot, document.body.firstChild);
+      }
       var d = document.createElement('div');
       d.id = 'tdStorageWarn';
-      /* 右下角浮层，不再左右撑满：横跨整宽会在 iPad 上正好压住单元卡。 */
-      d.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9000;' +
-        'max-width:min(430px,calc(100vw - 24px));box-sizing:border-box;' +
+      d.style.cssText = 'position:static;width:auto;max-width:none;margin:0;box-sizing:border-box;' +
         (danger
           ? 'background:#8a1f1f;color:#fff;'
-          : 'background:#fff8ea;color:#7a4d00;border:1px solid #f0dcb6;') +
-        'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
-        'box-shadow:0 6px 24px rgba(0,0,0,.18);display:flex;gap:10px;align-items:center';
+          : 'background:#fff8ea;color:#7a4d00;border-bottom:1px solid #f0dcb6;') +
+        'padding:10px 16px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
+        'display:flex;gap:10px;align-items:center;flex-wrap:wrap';
       var txt = document.createElement('span');
       txt.style.cssText = 'flex:1';
       var zh = msg || (danger
@@ -1071,7 +1079,7 @@
         }
       };
       d.appendChild(txt); d.appendChild(btn);
-      document.body.appendChild(d);
+      slot.appendChild(d);
       setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, danger ? 20000 : 12000);
     } catch (e) { }
   }
