@@ -135,7 +135,9 @@ for (const p of PAGES) {
       await sleep(400);
     }
     const fin = await ev(`(function(){ var b=document.getElementById('btnFinish'); if(!b) return false; b.click(); return true; })()`);
-    await sleep(1600);
+    await sleep(400);
+    await ev(`(function(){ var b=document.getElementById('btnCheckSubmit'); if(b) b.click(); })()`);
+    await sleep(1200);
     const view = await ev(`(function(){
       var rv=document.getElementById('resultView'), qv=document.getElementById('questionView');
       return { result: !!(rv && !rv.hidden), question: !!(qv && !qv.hidden) }; })()`);

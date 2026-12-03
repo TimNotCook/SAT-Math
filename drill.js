@@ -36,7 +36,7 @@
 
   var els = {
     selectView: $('selectView'), unitView: $('unitView'), specialView: $('specialView'),
-    questionView: $('questionView'), resultView: $('resultView'),
+    questionView: $('questionView'), resultView: $('resultView'), checkView: $('checkView'),
     boardNav: $('boardNav'), boardPanel: $('boardPanel'),
     specialUnitPicker: $('specialUnitPicker'),
     specialList: $('specialList'), specialResumeSlot: $('specialResumeSlot'),
@@ -53,7 +53,10 @@
     question: $('question'), stem: $('qStem'), answers: $('answerArea'),
     footerSection: $('footerSection'), position: $('questionPosition'),
     positionButton: $('btnQuestionNav'), previous: $('btnPrevious'), next: $('btnNext'),
-    nav: $('questionNav'), navTitle: $('questionNavTitle'), grid: $('questionGrid')
+    nav: $('questionNav'), navTitle: $('questionNavTitle'), grid: $('questionGrid'),
+    checkKicker: $('checkKicker'), checkTitle: $('checkTitle'), checkLead: $('checkLead'),
+    checkAnswered: $('checkAnswered'), checkUnanswered: $('checkUnanswered'), checkMarked: $('checkMarked'),
+    checkGrid: $('checkGrid'), checkBack: $('btnCheckBack'), checkSubmit: $('btnCheckSubmit')
   };
   var CHECK_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   var RIGHT_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -86,6 +89,7 @@
     els.specialView.hidden = which !== 'special';
     els.questionView.hidden = which !== 'question';
     els.resultView.hidden = which !== 'result';
+    els.checkView.hidden = which !== 'check';
   }
   function fmt(s) { return window.TD_FIG ? window.TD_FIG.fmtMath(s) : esc(s); }
   /* 成绩页「你的答案 / 正确答案」共用的显示函数。
@@ -427,16 +431,75 @@
     showView('result');
     window.scrollTo(0, 0);
   }
-  function finishSection() {
+  /* 交卷前的检查页。以前「完成本板块并查看结果」直接写 submitted 再跳成绩页，
+     没有回头补答的机会；现在先进 Check your work，确认后再提交。 */
+  var checkReturnIndex = 0;
+  function openCheck() {
+    if (!section) return;
+    checkReturnIndex = index;
+    closeNavigator(false);
+    renderCheck();
+    showView('check');
+    window.scrollTo(0, 0);
+    if (els.checkTitle) els.checkTitle.focus({ preventScroll: true });
+  }
+  function renderCheck() {
+    if (!section) return;
+    var en = document.documentElement.getAttribute('data-lang') === 'en';
+    var st = stateFor(section, false);
+    var answered = 0, marked = 0;
+    questions.forEach(function (q) {
+      var a = st.answers[q.id];
+      if (a && String(a.v).trim() !== '') answered++;
+      if (st.marks[q.id]) marked++;
+    });
+    var unanswered = questions.length - answered;
+    els.checkKicker.textContent = A.sectionLabel(section) + ' · ' + (en ? 'Review' : '检查');
+    els.checkTitle.textContent = en ? 'Check your work' : '检查你的作答';
+    els.checkLead.textContent = unanswered
+      ? (en
+        ? 'You have ' + unanswered + ' unanswered ' + (unanswered === 1 ? 'question' : 'questions') +
+          '. Select a question number to go back, or submit this section when you are ready.'
+        : '还有 ' + unanswered + ' 道题未答。点题号可以回去补答，确认后再提交本板块。')
+      : (en
+        ? 'All questions are answered. Select a question number to review, or submit this section.'
+        : '所有题目都已作答。点题号可以回看，确认后再提交本板块。');
+    els.checkAnswered.textContent = answered + ' / ' + questions.length;
+    els.checkUnanswered.textContent = String(unanswered);
+    els.checkMarked.textContent = String(marked);
+    els.checkGrid.innerHTML = questions.map(function (q, n) {
+      var a = st.answers[q.id];
+      var isAnswered = !!(a && String(a.v).trim() !== '');
+      var isMarked = !!st.marks[q.id];
+      var label = (en ? 'Question ' : '第 ') + (n + 1) +
+        (en ? ', ' + (isAnswered ? 'answered' : 'unanswered') : ' 题，' + (isAnswered ? '已答' : '未答')) +
+        (isMarked ? (en ? ', flagged' : '，已标记') : '');
+      return '<button type="button" class="' + (isAnswered ? 'is-answered' : '') +
+        (isMarked ? ' is-marked' : '') + '" data-index="' + n + '" aria-label="' + esc(label) + '">' +
+        (n + 1) + '</button>';
+    }).join('');
+    els.checkBack.textContent = en ? 'Go back' : '返回题目';
+    els.checkSubmit.textContent = en ? 'Submit section' : '提交本板块';
+  }
+  function returnToQuestion(n) {
+    var target = Math.max(0, Math.min(questions.length - 1, Number(n) || 0));
+    applyQuestion(section, target, true, true);
+    showView('question');
+  }
+  function submitSection() {
     if (!section) return;
     var st = A.secState(section, true);
     st.submitted = true;
     st.submittedAt = Date.now();
     if (!saveDrill()) {
       /* 交卷标记没落盘就跳成绩页，新页面会读回旧存档：这一节看起来没交，
-         用户以为白做。留在本题，等存储恢复后重点一次“交卷”。 */
+         用户以为白做。留在检查页，等存储恢复后再点一次提交。 */
       st.submitted = false;
-      delete st.submittedAt;      return;
+      delete st.submittedAt;
+      drillToast(document.documentElement.getAttribute('data-lang') === 'en'
+        ? 'Could not save this submission. Clear some browser storage, then submit again.'
+        : '交卷没有保存成功。先清理一点浏览器存储，再点一次提交。');
+      return;
     }
     if (window.TD_SAVE) window.TD_SAVE.manualSave();
     location.href = resultUrl(section);
@@ -969,10 +1032,17 @@
   });
   els.next.addEventListener('click', function () {
     if (els.next.disabled) return;
-    if (els.next.dataset.finish === '1') { finishSection(); return; }
+    if (els.next.dataset.finish === '1') { openCheck(); return; }
     applyQuestion(els.next.dataset.sec, parseInt(els.next.dataset.index, 10), false, true);
   });
-  els.finish.addEventListener('click', function () { closeNavigator(false); finishSection(); });
+  els.finish.addEventListener('click', function () { openCheck(); });
+  els.checkBack.addEventListener('click', function () { returnToQuestion(checkReturnIndex); });
+  els.checkSubmit.addEventListener('click', submitSection);
+  els.checkGrid.addEventListener('click', function (event) {
+    var button = event.target.closest('button[data-index]');
+    if (!button) return;
+    returnToQuestion(parseInt(button.dataset.index, 10));
+  });
   els.positionButton.addEventListener('click', openNavigator);
   els.nav.addEventListener('click', function (event) {
     /* 点叉时 event.target 是按钮里的 svg/path，不是按钮本身；

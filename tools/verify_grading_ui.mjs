@@ -135,7 +135,10 @@ for (const c of CASES) {
     await ev(`(function(){ var b=document.querySelector('#answerArea .drill-choice[data-choice="A"]'); if(b) b.click(); })()`);
     await sleep(500);
     await ev(`(function(){ var b=document.getElementById('btnFinish'); if(b) b.click(); })()`);
-    await sleep(1500);
+    await sleep(400);
+    /* 现在交卷先过检查页，必须再点提交才会生成成绩/错题记录 */
+    await ev(`(function(){ var b=document.getElementById('btnCheckSubmit'); if(b) b.click(); })()`);
+    await sleep(1200);
     await send('Page.navigate', { url: `${BASE}/drill.html?sec=${encodeURIComponent(c.sec)}&i=${c.i}` });
     await sleep(1400);
   }
@@ -156,6 +159,8 @@ for (const c of CASES) {
         inp.blur(); return 'ok'; })()`);
   await sleep(700);
   const fin = await ev(`(function(){ var b=document.getElementById('btnFinish'); if(!b) return 'no-finish'; b.click(); return 'ok'; })()`).catch(function () { return 'nav'; });
+  await sleep(400);
+  const submitted = await ev(`(function(){ var b=document.getElementById('btnCheckSubmit'); if(!b) return 'no-check'; b.click(); return 'ok'; })()`).catch(function () { return 'nav'; });
   /* 交卷后跳结果页，等结果计数真的画出来再读；固定 sleep 在题库大、
      首屏慢的时候会把"还没渲染"读成 right=null（历史红就是这个）。 */
   await sleep(400);
