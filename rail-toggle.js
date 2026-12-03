@@ -6,7 +6,7 @@
   var btn = null, rail = null, mo = null;
 
   function readCollapsed() {
-    try { var v = localStorage.getItem(KEY); return v === null ? true : v === '1'; }
+    try { var v = localStorage.getItem(KEY); return v === null ? false : v === '1'; }
     catch (e) { return true; }
   }
   function writeCollapsed(v) {
@@ -23,9 +23,9 @@
     var wide = window.innerWidth >= 1000;
     var collapsed = on && wide && readCollapsed();
     document.body.classList.toggle('rail-collapsed', !!collapsed);
-    /* 答题页可能自己就把 .site-rail 设成 display:none；这时把手点了也拉不出侧栏，
-       留在屏幕左边缘只是一颗孤零零的白片，直接收掉。 */
-    var railGone = !rail || getComputedStyle(rail).display === 'none';
+    /* 收起状态本来就是 display:none，不能把这种情况当成“侧栏坏了”把把手也藏掉；
+       否则一收起就没有任何办法再展开。只有“没收起却被别的页面规则藏掉”才收把手。 */
+    var railGone = !rail || (!collapsed && getComputedStyle(rail).display === 'none');
     var hide = !on || railGone;
     if (btn.hidden !== hide) btn.hidden = hide;
     btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');

@@ -1107,7 +1107,6 @@ body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="offline"]::
 body:has(#questionView:not([hidden])) .drill-save-status.is-error{border-color:#fecaca!important;background:#fef2f2!important;color:#b42318!important}
 body:has(#questionView:not([hidden])) .drill-save-status.is-error::before{background:#dc2626}
 body:has(#questionView:not([hidden])) .drill-question{max-width:980px!important;margin:0 auto!important;padding:36px 40px 40px!important;border:1px solid #e5ecf6!important;border-radius:18px!important;background:#fff!important;box-shadow:0 18px 50px rgba(15,39,68,.07)!important}
-body:has(#questionView:not([hidden])) .rail-toggle{display:none!important}
 body:has(#questionView:not([hidden])) .drill-position-button{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0!important;width:max-content!important;max-width:56vw!important;justify-self:start!important}
 body:has(#questionView:not([hidden])) .drill-position-button::after{content:"";flex:0 0 auto;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;opacity:.5;margin-left:1px}
 body:has(#questionView:not([hidden])) .drill-nav-icon{opacity:.7;flex:0 0 auto}
@@ -1155,6 +1154,10 @@ body:has(#questionView.q-readonly) #questionNav .drill-nav-footer{display:none!i
 .drill-crossout-hint{display:none;margin:0 0 10px;color:#5f6f85;font-size:12.5px;line-height:1.6}
 body:has(#questionView:not([hidden])):has(#answerArea .drill-choice) .drill-crossout-hint{display:block}
 body:has(#questionView.q-readonly) .drill-crossout-hint{display:none}
+/* 提示只教一次：给一个不显眼的「×」，点掉后本机记住，别在 28 道题上重复刷屏。 */
+.drill-crossout-hint[hidden]{display:none!important}
+.drill-crossout-dismiss{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;border:0;border-radius:50%;background:transparent;color:#8a98ab;font-size:14px;line-height:1;vertical-align:-3px;cursor:pointer}
+.drill-crossout-dismiss:hover{background:#eef3fa;color:#475569}
 body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;border-color:#b9c5d4!important}
 
 /* 手机站内导航：一行横向滑动，不再折成两行吃掉半屏。 */
@@ -1168,8 +1171,6 @@ body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;b
   /* 390 宽一行要塞下六个入口：字号和左右内边距各收一点，避免“模考记录”被切半个字。 */
   html body .site-rail a{padding-left:6px!important;padding-right:6px!important;font-size:12px!important}
   html body .site-rail .rail-brand{font-size:12px!important;padding-left:7px!important;padding-right:7px!important}
-  /* 设置入口留在横向滚动区里，但不让齿轮半个身子露在右边缘像被切坏。 */
-  html body .site-rail .rail-settings{margin-left:24px!important}
 }
 
 /* 手机顶栏给保存状态留不出 186px：12px 字 + 短句，右侧不再截字。 */
@@ -1178,3 +1179,22 @@ body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;b
     white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 }
 #saveStatus{cursor:pointer}
+
+/* 手机导航尾部：设置收成齿轮，别把 57px 的文字挤出屏幕；完整品牌和六个入口留在一行。 */
+@media(max-width:640px){
+  /* 390 宽下品牌 + 五个入口 + 齿轮必须一行放下：整组 gap、链接左右内边距各收 1–2px，
+     否则齿轮会像上一版那样只露左半边。 */
+  html body .site-rail{gap:0!important}
+  html body .site-rail a{padding-left:5px!important;padding-right:5px!important}
+  html body .site-rail .rail-brand{padding-left:5px!important;padding-right:5px!important}
+  html body .site-rail .td-acct-btn.rail-settings{
+    margin-left:0!important;width:32px!important;min-width:32px!important;height:36px!important;
+    padding:0!important;gap:0!important;justify-content:center!important;
+  }
+  html body .site-rail .td-acct-btn.rail-settings span{display:none!important}
+}
+
+/* ≤380 这类窄屏（例如 iPhone SE 375）：先让出品牌区，保证五个入口和设置齿轮仍然一行可达。 */
+@media(max-width:380px){
+  html body .site-rail .rail-brand{display:none!important}
+}
