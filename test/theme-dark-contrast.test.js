@@ -34,7 +34,8 @@ test('dark 做题页把题内表格 tint 锁回浅色（含 :root 展开值）',
 });
 
 test('dark 模考 answer 页保持 Bluebook 白纸与官方按钮', () => {
-  assert.match(css, /html\[data-theme="dark"\] body\.exam-page\{color-scheme:light\}/);
+  assert.match(css, /html\[data-theme="dark"\] body\.exam-page\{color-scheme:dark\}/);
+  assert.match(css, /html\[data-theme="dark"\] body\.exam-page \.exam-main\{color-scheme:light\}/);
   assert.match(css, /html\[data-theme="dark"\] body\.exam-page \.exam-submit-button,/);
   assert.match(css, /background:#111!important;border-color:#111!important;color:#fff!important/);
 });

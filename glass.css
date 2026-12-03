@@ -389,7 +389,10 @@ a:hover{color:var(--blue)}
 [data-theme="dark"] .bb-modal .bb-modal-close{color:var(--ink)!important;border-color:rgba(255,255,255,.16)!important}
 /* 模考/抽查页始终按 Bluebook 白纸呈现（不跟随暗黑反色），按钮不能被上面
    的浅银反色带走：Submit 保持黑底白字，Start / Review 主按钮保持蓝图蓝。 */
-html[data-theme="dark"] body.exam-page{color-scheme:light}
+/* 05-005：整页不再强制浅色（滚动条/原生控件跟随暗色），只把白纸题面
+   局部声明为 light，保证输入框、下拉在白纸上仍是浅色控件。 */
+html[data-theme="dark"] body.exam-page{color-scheme:dark}
+html[data-theme="dark"] body.exam-page .exam-main{color-scheme:light}
 html[data-theme="dark"] body.exam-page .exam-submit-button,
 html[data-theme="dark"] body.exam-page .exam-submit-button:hover{
   background:#111!important;border-color:#111!important;color:#fff!important;
