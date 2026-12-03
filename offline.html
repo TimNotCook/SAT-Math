@@ -135,8 +135,12 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
              实际整包可能根本没下完。 */
           setState('读不到离线清单，先别断网','warn');
           detail.textContent='无法读取 offline-manifest.json；联网后点“重新检查”。';
-          hint.textContent='保持联网，先不要断网。';
-          warm.disabled=true; full.disabled=true;
+          hint.textContent=navigator.onLine ? '联网时可以直接点“补全离线包”，会把清单一起补回来。' : '保持联网，先不要断网。';
+          /* 清单读不到时不能把补全按钮也锁死：warmOffline 自己会重新抓清单，
+             这恰好是修复“所有文件下完但页面读不到清单”的唯一入口。 */
+          warm.hidden=false;
+          warm.disabled=!navigator.onLine;
+          full.disabled=!navigator.onLine;
           if(navigator.onLine) pollTimer=setTimeout(refresh,3000);
           return;
         }
@@ -214,8 +218,14 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     navigator.serviceWorker.addEventListener('message',function(ev){
       var d=ev.data||{};
       if(d.type==='offline-progress'){
+        /* 页面刷新/另一个标签页触发补全时，也要把当前页的按钮锁住：
+           否则用户会同时开两次 79 文件下载。 */
+        warming=true;
+        warm.disabled=true; full.disabled=true;
         setState('正在缓存 '+d.done+'/'+d.total+'：'+d.current);
       } else if(d.type==='offline-ocr'){
+        warming=true;
+        warm.disabled=true; full.disabled=true;
         setState('正在缓存图片识别引擎…');
       } else if(d.type==='offline-ready'){
         warming=false;
