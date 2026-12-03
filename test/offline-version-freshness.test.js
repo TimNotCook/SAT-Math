@@ -32,7 +32,7 @@ test('带版本号时离线仍回缓存，不许因此打不开', () => {
   const branch = swrFn.slice(swrFn.indexOf('if (hasVersionParam(req))'));
   const head = branch.slice(0, branch.indexOf('return network()'));
   assert.ok(head.includes('if (isOffline())'), '版本号分支缺离线短路，断网会直接 504');
-  assert.ok(head.includes('missingAsset()'), '版本号分支离线且无缓存时必须回离线提示，不能给空响应');
+  assert.ok(head.includes('missingAsset(req)'), '版本号分支离线且无缓存时必须按资源类型给非空占位（审计 03-001），不能给空响应');
 });
 
 test('缓存写入仍用无 query 键，离线导航才能命中', () => {

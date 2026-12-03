@@ -68,7 +68,7 @@ test('离线不当场等网络：导航 1 秒内回落，资源请求必须带�
   assert.ok(navBody.includes('if (isOffline())'), 'networkFirst 缺明确离线直回缓存');
   const swrFn = sw.slice(sw.indexOf('function swr'), sw.indexOf('function missingAsset'));
   assert.ok(swrFn.includes('timedFetch(req'), 'swr 缺带超时请求，弱网会一直挂着');
-  assert.ok(swrFn.includes('if (isOffline()) return missingAsset()'), 'swr 缺离线直回 504');
+  assert.ok(swrFn.includes('if (isOffline()) return missingAsset(req)'), 'swr 离线短路必须带上请求，否则只能给空体 504（审计 03-001）');
   const cacheFn = sw.slice(sw.indexOf('function cacheFirstIn'), sw.indexOf('function offlineNotice'));
   assert.ok(cacheFn.includes('timedFetch(req'), 'cacheFirstIn 缺带超时请求');
 });

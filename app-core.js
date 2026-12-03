@@ -869,6 +869,36 @@
       });
     }
   } catch (e6) { }
+  /* 资源缺失（离线且没缓存）时 Service Worker 会给一段占位脚本并广播事件；
+     页面据此提示"有文件没加载成功"，而不是让功能默默失效、用户以为按钮坏了。 */
+  var assetWarned = '';
+  function showAssetMissing(detail) {
+    try {
+      if (typeof document === 'undefined' || !document.body) return;
+      var url = (detail && detail.url) || '';
+      if (assetWarned === url && document.getElementById('tdAssetMissing')) return;
+      assetWarned = url;
+      var old = document.getElementById('tdAssetMissing');
+      if (old) old.parentNode.removeChild(old);
+      var name = url.split('?')[0].split('/').pop() || url;
+      var d = document.createElement('div');
+      d.id = 'tdAssetMissing';
+      d.setAttribute('role', 'alert');
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;' +
+        'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
+        'background:#fff7e6;color:#7a4b00;border:1px solid #f0c98a;border-radius:8px;' +
+        'padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:10px;align-items:center';
+      d.innerHTML = '<span style="flex:1"><b>' + name + ' 没能加载</b>：当前离线且本机没有这一份副本，相关功能暂时不可用。联网后刷新一次即可恢复。</span>' +
+        '<button type="button" style="flex:none;padding:6px 10px;border-radius:6px;border:1px solid #d9a441;background:#fff;color:#7a4b00;font:inherit">重新加载</button>';
+      d.querySelector('button').addEventListener('click', function () { try { location.reload(); } catch (e) { } });
+      document.body.appendChild(d);
+    } catch (e) { /* 提示失败不影响其它功能 */ }
+  }
+  try {
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('td:asset-missing', function (ev) { showAssetMissing(ev && ev.detail); });
+    }
+  } catch (e7) { }
   /* 启动即自动补回：日志是每次写盘同步生成的，语义与主状态一致，补它不会
      「复活」用户已经取消的作答。存档槽/云端备份只在显式 recoverAll() 里用：
      它们是更早的快照，自动跑会把用户后来刻意清掉的答案又翻出来。 */
