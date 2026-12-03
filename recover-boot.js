@@ -146,6 +146,15 @@
   }
 
   global.TD_RECOVER_BOOT = { run: run, _test: { hasAns: hasAns, countSec: countSec } };
-  var got = run();
-  if (!got) { try { console.debug('[recover-boot] 没有需要找回的作答'); } catch (e) { } }
+  /* 03-007：必须等 BigStore 把 IDB 键灌进内存门面后再扫；否则 length/key()
+     只看到原生小键，自动找回会漏掉主记录，和 recover.html 得出不同结论。 */
+  function start() {
+    var got = run();
+    if (!got) { try { console.debug('[recover-boot] 没有需要找回的作答'); } catch (e) { } }
+  }
+  try {
+    if (global.TD_BIG && typeof global.TD_BIG.ready === 'function') {
+      global.TD_BIG.ready().then(start, start);
+    } else start();
+  } catch (e0) { start(); }
 })(window);

@@ -6,8 +6,10 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-623dcf373acf';
+/* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
+   activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
+var ENGINE_CACHE = 'satmath-engine-v2';
+var VERSION = 'satmath-480508b99cbf';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -129,6 +131,12 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil((async function () {
     var keys = await caches.keys();
+    /* 03-014：旧版本 OCR 引擎桶直接删，避免跨版本 wasm/worker 复用。 */
+    for (var e0 = 0; e0 < keys.length; e0++) {
+      if (keys[e0] !== ENGINE_CACHE && /^satmath-engine-/.test(keys[e0])) {
+        try { await caches.delete(keys[e0]); } catch (eE) { }
+      }
+    }
     /* 只有当前桶通过完整性校验（有 LKG 标记）才允许删旧桶。
        当前桶是半成品时，旧桶是用户唯一能打开的完整离线包，删了就是白屏。 */
     var curGood = (await markTime(VERSION)) > 0;

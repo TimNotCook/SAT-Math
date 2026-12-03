@@ -37,3 +37,15 @@ test('03-018 离线提示只列已缓存页面并给重试入口', () => {
   assert.match(fn, /联网后重试/, '没有就地重试');
   assert.match(fn, /offline\.html/, '没有离线包状态入口');
 });
+
+test('03-007 自动找回等 BigStore 的 IDB 键就绪后再扫', () => {
+  const s = read('recover-boot.js');
+  assert.match(s, /TD_BIG\.ready\(\).then\(start, start\)/, '没有等待 BigStore 就绪');
+  assert.match(s, /function start\(\)/, '没有统一的启动入口');
+});
+
+test('03-014 OCR 引擎桶带版本，并在 activate 清旧桶', () => {
+  const s = read('sw.js');
+  assert.match(s, /var ENGINE_CACHE = 'satmath-engine-v2'/, '引擎桶仍是无版本固定名');
+  assert.ok(s.includes("keys[e0] !== ENGINE_CACHE && /^satmath-engine-/"), 'activate 没有清旧引擎桶');
+});
