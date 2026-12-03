@@ -13,6 +13,8 @@
   var DEL_KEY = 'tdsat_draft_del_v1';
   var MAX_DRAFTS = 40;
   var MAX_OUTBOX = 20;
+  var MAX_OUTBOX_BYTES = 6 * 1024 * 1024;   // 队列总字节水位，不是只看条数
+  var MAX_ITEM_BYTES = 2.5 * 1024 * 1024;    // 单张 base64 草稿硬上限
   var SDK_LOCAL = 'vendor/cloud/workbuddy-cloud-sdk.js';
   var SDK_CDN = 'https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@0.1.4/lib/index.global.js';
   var SDK_SRI = 'sha384-6yxnkOdsYedUWX/Z+ulluqqMcfvl4EimVdKA7jFGD8P8a6yUWNPqK+du0PSKiGWJ';
@@ -207,18 +209,32 @@
     writeIndex(ix);
   }
   function dropIndex(qid) { var ix = readIndex(); delete ix[qid]; writeIndex(ix); }
+  function byteLen(v) { return String(v == null ? '' : v).length; }
+  function outboxBytes(ob) {
+    var n = 0;
+    Object.keys(ob).forEach(function (k) { n += byteLen(k) + byteLen(ob[k] && ob[k].data) + byteLen(JSON.stringify(ob[k] && ob[k].meta || {})); });
+    return n;
+  }
   function putOutbox(qid, data, meta) {
+    /* 03-006：队列成本是字节不是条数。单张超过硬上限直接拒存（本机矢量副本
+       还在，仍能本地回放），总水位超了从最老条目开始淘汰并广播。 */
+    if (byteLen(data) > MAX_ITEM_BYTES) {
+      try { window.dispatchEvent(new CustomEvent('td-draft-too-large', { detail: { qid: qid, bytes: byteLen(data) } })); } catch (e) { }
+      return false;
+    }
     var ob = readOutbox();
     ob[qid] = { data: data, meta: meta };
-    /* 未登录时本地只是待上传队列：留 20 题，别把 localStorage 撑爆 */
     var ids = Object.keys(ob).sort(function (a, b) {
       return Number(ob[a].meta && ob[a].meta.ts || 0) - Number(ob[b].meta && ob[b].meta.ts || 0);
     });
     var evicted = 0;
-    while (ids.length > MAX_OUTBOX) { delete ob[ids.shift()]; evicted++; }
+    while (ids.length > MAX_OUTBOX || (Object.keys(ob).length > 1 && outboxBytes(ob) > MAX_OUTBOX_BYTES)) {
+      var victim = ids.shift();
+      if (!victim || victim === qid) break;
+      delete ob[victim]; evicted++;
+    }
     var ok = writeOutbox(ob);
     if (evicted) {
-      /* 20 题上限挤掉的是最老草稿：不能静默丢，至少让界面知道丢了什么。 */
       try { window.dispatchEvent(new CustomEvent('td-draft-evicted', { detail: { count: evicted, at: Date.now() } })); } catch (e) { }
     }
     return ok;
@@ -352,8 +368,8 @@
       if (!qid || !data) return Promise.resolve(null);
       meta = meta || { id: qid, ts: Date.now(), n: 0, pts: 0, bbox: [0, 0, 0, 0] };
       meta.id = qid;
-      if (!putOutbox(qid, data, meta)) {
-        return Promise.resolve({ pending: true, error: new Error('本机草稿队列已满，登录云端后会自动同步'), meta: meta });
+      if (!putOutbox(qid, data, meta) || !readOutbox()[qid]) {
+        return Promise.resolve({ pending: true, error: new Error('这张草稿过大或本机队列已满；本机矢量笔迹仍保留'), meta: meta });
       }
       if (opts && opts.force) {
         if (timers[qid]) { clearTimeout(timers[qid]); delete timers[qid]; }

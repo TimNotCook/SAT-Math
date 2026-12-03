@@ -1077,6 +1077,47 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); try { a.parentNode.removeChild(a); } catch (e) { } }, 3000);
     } catch (e) { console.warn('导出本机备份失败', e); }
   }
+  /* 04-013：导出文件必须能导回。只接受本站备份结构，拒收会话/匿名钥匙，
+     避免把别人的登录态或凭据灌进本机；写入失败逐键计数，不谎报“已恢复”。 */
+  function importLocalBackupText(text) {
+    var obj;
+    try { obj = JSON.parse(String(text || '')); } catch (e) { return { ok: false, msg: '文件不是合法 JSON' }; }
+    if (!obj || obj.app !== 'SAT-Math' || !obj.keys || typeof obj.keys !== 'object') {
+      return { ok: false, msg: '这不是 SAT-Math 的本机备份文件' };
+    }
+    var okN = 0, failed = 0, skipped = 0;
+    Object.keys(obj.keys).forEach(function (k) {
+      if (!k || k.indexOf('tdsat_') !== 0) { skipped++; return; }
+      if (k === 'tdsat_auth_v1' || k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0) {
+        skipped++; return;
+      }
+      var v = obj.keys[k];
+      if (typeof v !== 'string') { skipped++; return; }
+      try { localStorage.setItem(k, v); okN++; } catch (e) { failed++; }
+    });
+    return { ok: failed === 0, imported: okN, failed: failed, skipped: skipped };
+  }
+  function pickLocalBackup() {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.style.display = 'none';
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var r = importLocalBackupText(fr.result);
+        if (!r.ok) { setStatus(r.msg || ('导入失败：' + r.failed + ' 个键写不进去'), 'warn'); return; }
+        setStatus(trTpl('已导入 {n} 个键（跳过 {skipped} 个凭据/损坏项），正在刷新…', { n: r.imported, skipped: r.skipped }), 'ok');
+        setTimeout(function () { try { location.reload(); } catch (e) { } }, 1000);
+      };
+      fr.onerror = function () { setStatus('读取备份文件失败', 'warn'); };
+      fr.readAsText(f);
+      try { inp.parentNode && inp.parentNode.removeChild(inp); } catch (e) { }
+    });
+    document.body.appendChild(inp); inp.click();
+  }
+
   /* 浏览器到云端到底通不通：用不需要登录的两个地址分别测。
      两条结果放在提示条里，用户不用开控制台也能看到真正的断点。 */
   function runCloudDiag(box) {
@@ -3087,6 +3128,14 @@
       }
     };
     rRec.appendChild(recBtn); advBody.appendChild(rRec);
+
+    /* 04-013：导出的 JSON 必须有导回入口；换机/清缓存后不靠客服。 */
+    var rImp = row('导入本机备份', '选择之前导出的 SAT-Math JSON；会跳过登录会话与匿名凭据，导入后刷新页面生效。');
+    var impBtn = el('button', 'td-acct-btn2', '选择备份文件');
+    impBtn.type = 'button';
+    impBtn.setAttribute('data-neutral', '1');
+    impBtn.onclick = pickLocalBackup;
+    rImp.appendChild(impBtn); advBody.appendChild(rImp);
 
     /* 云端备份：答案包单列一条云通道（WorkBuddy Storage），本机那 ~5MB 不再
        决定答案能存多少；每天另留一份快照，保留最近 12 天。与 Supabase 的账号
