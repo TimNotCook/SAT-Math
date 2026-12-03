@@ -77,12 +77,27 @@
     var u = d && (d.user || d);
     return (u && (u.id || u.uid || u.userId || u.sub)) ? u : null;
   }
+  /* 登出/切号后必须立刻失效：旧实现只按 5 分钟时间窗复用 Promise，
+     切换账号后 5 分钟内仍拿旧 uid 上传，答案会串到上一个账号（审计 04-003）。 */
+  var authWatched = false;
+  function resetSession() { sessionPromise = null; sessionAt = 0; }
+  try {
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('td:auth-changed', resetSession);
+    }
+  } catch (eW) { }
+  function watchAuth() {
+    if (authWatched || !cloud || !cloud.auth || !cloud.auth.onAuthStateChange) return;
+    authWatched = true;
+    try { cloud.auth.onAuthStateChange(function () { resetSession(); }); } catch (eS) { }
+  }
   function ensureUser() {
     if (sessionPromise && Date.now() - sessionAt < 300000) return sessionPromise;
     if (sessionPromise && Date.now() - sessionAt >= 300000) sessionPromise = null;
     sessionPromise = new Promise(function (resolve) {
       loadSdk(function (ok) {
         if (!ok) { resolve(null); return; }
+      watchAuth();
         Promise.resolve(cloud.auth.getSession()).then(function (r) {
           var u = sessionUser(r);
           if (u) { resolve(u); return; }
@@ -381,6 +396,7 @@
   }
 
   window.TD_ANSWER_CLOUD = {
+    session: { ensureUser: ensureUser, reset: resetSession },
     noteSave: noteSave,
     backupNow: backupNow,
     restore: restore,
