@@ -82,9 +82,9 @@ try {
   await send('Page.navigate', { url: `${BASE}/drill.html?sec=1.1&i=1` });
   await waitFor(`document.readyState === 'complete'`, 30000);
   await waitFor(`!!document.querySelector('#answerArea .drill-choice')`, 20000);
-  await waitFor(`!!(navigator.serviceWorker && navigator.serviceWorker.controller)`, 20000);
+  await waitFor(`!!(navigator.serviceWorker && navigator.serviceWorker.controller)`, 40000);
   await waitFor(`(async function(){ var ks=await caches.keys(); if(!ks.length) return false;
-    var c=await caches.open(ks.find(function(k){return !/engine/.test(k);})); return (await c.keys()).length >= 70; })()`, 20000);
+    var c=await caches.open(ks.find(function(k){return !/engine/.test(k);})); return (await c.keys()).length >= 78; })()`, 40000);
   const warm = await ev(`(async function(){ var ks=await caches.keys();
     var c=await caches.open(ks.find(function(k){return !/engine/.test(k);}));
     return { caches:ks, entries:(await c.keys()).length, controlled:!!navigator.serviceWorker.controller }; })()`);
