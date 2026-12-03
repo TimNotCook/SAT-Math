@@ -25,8 +25,8 @@ test('错题页：计数/卡片/答案标签按界面语言出', () => {
     "TT('你的答案','Your answer')",
     "TT('正确答案','Correct answer')",
     "TT('薄弱点：','Weak spot: ')",
-    /* 2026-12 交卷锁定：「回到本题重练」连同重答入口一起下线，换成锁定提示。 */
-    "TT('作答已锁定，不能重做','Answer locked — cannot be redone')",
+    /* 2026-12 恢复只读查看：「查看本题」跳只读视图（看题干/选项/自己的答案，改不了）。 */
+    "TT('查看本题','View question')",
     "TT(' 道',' missed')",
   ]) assert.ok(s.includes(frag), '错题页丢了英文分支：' + frag);
   assert.ok(!s.includes("textContent='显示 '+rows.length+' 道"), '计数文案又变回硬编码中文');
