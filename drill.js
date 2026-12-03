@@ -927,11 +927,45 @@
     });
     if (!els.nav.hidden) renderNavigator();
   }
-  function cloudTail() {
-    /* 离线时不能谎称“正在同步云端”；答案只在本机，联网后才补备份。 */
-    return navigator.onLine === false
-      ? ' 离线期间只保存在本机，联网后会备份到云端设备档案。'
-      : ' 并会自动备份到云端设备档案。';
+  /* 保存状态不能只写「自动保存」：那可能是本机，也可能是云端，用户分不清。
+     这里读 answer-cloud 的真实最近一次备份结果，本机/云端分开说；云端没备份
+     或失败时给琥珀点，别拿绿点兜底。 */
+  function clockOf(ts) {
+    var d = new Date(Number(ts) || 0);
+    if (!d.getTime()) return '';
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function cloudInfo() {
+    try {
+      if (navigator.onLine === false) {
+        return { kind: 'offline', hint: '当前离线：答案只在本机，联网后会自动补备份。' };
+      }
+      var A = window.TD_ANSWER_CLOUD;
+      var st = (A && typeof A.status === 'function') ? A.status() : null;
+      if (!st || !st.at) {
+        return { kind: 'pending', hint: '本机已保存；云端还没有备份记录，登录或联网后会自动补。' };
+      }
+      if (st.ok) {
+        return { kind: 'ok', hint: '本机已保存；云端最近备份：' + clockOf(st.at) + '。' };
+      }
+      return { kind: 'warn', hint: '本机已保存；云端备份失败：' + (st.err || '未知原因') + '，稍后会自动重试。' };
+    } catch (e) {
+      return { kind: 'pending', hint: '本机已保存；云端状态暂时读不到。' };
+    }
+  }
+  var saveBase = '本机自动保存';
+  var saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
+  function paintSaveState(base, title, isError) {
+    if (!els.save) return;
+    var c = isError ? { kind: 'local', hint: '' } : cloudInfo();
+    var suffix = '';
+    if (!isError) {
+      if (c.kind === 'pending' || c.kind === 'warn') suffix = ' · 云端待同步';
+      else if (c.kind === 'offline') suffix = ' · 离线仅本机';
+    }
+    els.save.textContent = base + suffix;
+    els.save.title = title + (c.hint ? ' ' + c.hint : '');
+    els.save.setAttribute('data-cloud', c.kind);
   }
   function setSaved() {
     /* A.save() 现在返回真实写入结果：配额满/无痕下不能再无条件写「已保存」，
@@ -940,8 +974,9 @@
     var narrow = (function () { try { return window.matchMedia('(max-width:420px)').matches; } catch (e) { return false; } })();
     var now = new Date();
     var hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
-    els.save.textContent = ok ? ('已保存 ' + hm) : (narrow ? '保存失败' : '保存失败：本地存储不可写');
-    els.save.title = ok ? ('答案已保存（' + hm + '），刷新或退出不会丢。' + cloudTail()) : '答案未能写入本机，请检查浏览器存储空间。';
+    saveBase = ok ? ('本机已保存 ' + hm) : (narrow ? '保存失败' : '保存失败：本地存储不可写');
+    saveBaseTitle = ok ? ('答案已保存（' + hm + '），刷新或退出不会丢。') : '答案未能写入本机，请检查浏览器存储空间。';
+    paintSaveState(saveBase, saveBaseTitle, !ok);
     els.save.classList.toggle('is-error', !ok);
     els.save.classList.toggle('is-save-error', !ok);
     if (window.TD_SAVE) window.TD_SAVE.autosave();
@@ -950,14 +985,17 @@
     if (!window.TD_SAVE) return;
     var st = window.TD_SAVE.inspect();
     if (st.status === 'ok') {
-      els.save.textContent = '已自动保存';
-      els.save.title = '每次作答都会自动保存。' + cloudTail();
+      saveBase = '本机自动保存';
+      saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
+      paintSaveState(saveBase, saveBaseTitle, false);
     } else if (st.status === 'corrupt' || st.status === 'version-mismatch') {
-      els.save.textContent = '存档异常';
-      els.save.title = '本机存档格式异常；答案仍会写入本机备份，建议先导出本机备份。';
+      saveBase = '存档异常';
+      saveBaseTitle = '本机存档格式异常；答案仍会写入本机备份，建议先导出本机备份。';
+      paintSaveState(saveBase, saveBaseTitle, true);
     } else {
-      els.save.textContent = '已自动保存';
-      els.save.title = '每次作答都会自动保存。' + cloudTail();
+      saveBase = '本机自动保存';
+      saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
+      paintSaveState(saveBase, saveBaseTitle, false);
     }
   }
   function updateMark() {
@@ -987,6 +1025,7 @@
     els.footerSection.textContent = A.sectionLabel(section);
     els.currentSection.textContent = A.sectionLabel(section);
     els.position.textContent = '第 ' + (index + 1) + ' / ' + questions.length + ' 题';
+    els.positionButton.setAttribute('aria-label', '题目导航：第 ' + (index + 1) + ' / ' + questions.length + ' 题');
     els.number.textContent = String(index + 1);
     /* 板块内标题带板块名（页签/分享卡能看出在哪一板块）；题号不进标题，
        逐题改标题会让标题栏闪。 */
@@ -1175,6 +1214,15 @@
   } catch (e) { console.warn('监听计算器偏好失败', e); }
   /* Manual "save / restore" buttons were removed: every answer is auto-saved
      to disk (and the desktop shell mirrors it every 5s). No user action needed. */
+  try {
+    setInterval(function () {
+      if (!els.save || els.save.classList.contains('is-error')) return;
+      paintSaveState(saveBase, saveBaseTitle, false);
+    }, 20000);
+    window.addEventListener('online', function () { paintSaveState(saveBase, saveBaseTitle, false); });
+    window.addEventListener('offline', function () { paintSaveState(saveBase, saveBaseTitle, false); });
+  } catch (e) { console.warn('云端保存状态监听失败', e); }
+
   A.nav('drill');
 
   try {
