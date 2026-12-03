@@ -232,21 +232,24 @@
     return out.replace(/\uE000(\d+)\uE000/g, function (_, i) { return numStash[+i] || ''; });
   }
 
-  /* 题干首行若是裸公式（"ax + by = b"），单独包成块级 .stem-eq，给公式一个
-     居中排版位；首行是普通句子则不动。drill 与 exam 共用，避免只有练习页
-     改了、模考页仍是老版紧凑排版。 */
+  /* 题干开头若是连续的裸公式行（"ax + by = b"），逐行包成块级 .stem-eq，
+     给公式组一个统一的排版位：衬线、大一号、上下留白，和正文明显分层。
+     之前只包第一行，"8x+7y=9 / 24x+21y=27" 这种两行方程组会一行粗一行细。 */
   function stemHTML(raw) {
     var s = String(raw || '题干文字暂缺。').trim() || '题干文字暂缺。';
-    var html = fmtMath(s);
     var lines = s.split('\n');
-    if (lines.length > 1) {
-      var first = lines[0].trim();
-      if (first.length <= 40 && /[=<>]/.test(first) && !/[,.;:]/.test(first)) {
-        var nl = html.indexOf('\n');
-        if (nl > 0) html = '<span class="stem-eq">' + html.slice(0, nl).trim() + '</span>' + html.slice(nl + 1);
-      }
+    function eqLine(t) {
+      return t.length <= 40 && /[=<>]/.test(t) && !/[,.;:?!]/.test(t);
     }
-    return html;
+    if (lines.length < 2) return fmtMath(s);
+    var lead = 0;
+    while (lead < lines.length && lead < 4 && eqLine(lines[lead].trim())) lead++;
+    if (!lead) return fmtMath(s);
+    var head = lines.slice(0, lead).map(function (t) {
+      return '<span class="stem-eq">' + fmtMath(t.trim()) + '</span>';
+    }).join('');
+    var rest = lines.slice(lead).join('\n').trim();
+    return rest ? head + fmtMath(rest) : head;
   }
 
   /* EXACT whitelist. The user's rule: only geometry-figure / table / chart
