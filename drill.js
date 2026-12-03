@@ -975,7 +975,10 @@
   els.finish.addEventListener('click', function () { closeNavigator(false); finishSection(); });
   els.positionButton.addEventListener('click', openNavigator);
   els.nav.addEventListener('click', function (event) {
-    if (event.target === els.nav || event.target.hasAttribute('data-nav-close')) closeNavigator(true);
+    /* 点叉时 event.target 是按钮里的 svg/path，不是按钮本身；
+       必须向上找 [data-nav-close]，否则叉看起来完全没反应。 */
+    if (event.target.closest && event.target.closest('[data-nav-close]')) { closeNavigator(true); return; }
+    if (event.target === els.nav) closeNavigator(true);
   });
   els.grid.addEventListener('click', function (event) {
     var button = event.target.closest('button[data-index]');
