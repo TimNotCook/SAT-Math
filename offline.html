@@ -196,10 +196,17 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       var sw=reg.active||navigator.serviceWorker.controller;
       if(!sw) throw new Error('Service Worker 尚未激活');
       sw.postMessage(Object.assign({type:type},extra||{}));
-    }).catch(function(e){warming=false; setState('启动离线失败：'+(e&&e.message||e),'err');});
+    }).catch(function(e){
+      warming=false;
+      setState('启动离线失败：'+(e&&e.message||e),'err');
+      /* post 失败（SW 尚未激活/注册被拒）时不能把两个按钮永久锁死：
+         重新按当前在线状态放开，让用户能重试或点“重新检查”。 */
+      warm.disabled=!navigator.onLine||!swReady;
+      full.disabled=!navigator.onLine||!swReady;
+    });
   }
-  warm.addEventListener('click',function(){warming=true; post('warm-offline'); setState('正在补全离线包…'); warm.disabled=true; full.disabled=true;});
-  full.addEventListener('click',function(){warming=true; post('warm-offline',{full:true}); setState('正在下载完整包（含图片识别）…'); warm.disabled=true; full.disabled=true;});
+  warm.addEventListener('click',function(){warming=true; ocrShort=0; post('warm-offline'); setState('正在补全离线包…'); warm.disabled=true; full.disabled=true;});
+  full.addEventListener('click',function(){warming=true; ocrShort=0; post('warm-offline',{full:true}); setState('正在下载完整包（含图片识别）…'); warm.disabled=true; full.disabled=true;});
   check.addEventListener('click',refresh);
   window.addEventListener('online',refresh);
   window.addEventListener('offline',refresh);
