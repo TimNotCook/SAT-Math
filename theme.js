@@ -23,34 +23,40 @@
      避免 file:// 或非标准环境下报错；注册失败静默忽略，不影响正常浏览。
      updateViaCache:'none' 让浏览器每次导航都重新校验 sw.js，避免旧 SW 卡住离线更新。 */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    window.addEventListener('load', function () {
+    var bootSW = function () {
       try {
         navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function () {
           /* 每次联网启动让 SW 静默核对一遍离线清单：只补缺，不重复下载。
              iPad Safari 可能在空间紧张时清掉部分 Cache，用户下次联网打开就自愈。 */
           navigator.serviceWorker.ready.then(function (reg) {
-            if (!reg || !reg.active || navigator.onLine === false) return;
+            if (!reg || !reg.active) return;
             if (/offline\.html$/.test(location.pathname)) return;
-            try {
-              if (sessionStorage.getItem('tdsat_offline_selfcheck') === '1') return;
-              sessionStorage.setItem('tdsat_offline_selfcheck', '1');
-            } catch (e) {}
-            /* 等首屏题库/脚本先跑完再补包：iPad 上如果在 load 里立刻启动
-               79 文件下载，会和 747KB 题库抢带宽，表现就是“点题库一直转/白屏”。 */
             var kick = function () {
               if (navigator.onLine === false) return;
+              try { if (sessionStorage.getItem('tdsat_offline_selfcheck') === '1') return; sessionStorage.setItem('tdsat_offline_selfcheck', '1'); } catch (e) {}
               try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
               try { reg.active.postMessage({ type: 'warm-offline' }); } catch (e) {}
             };
-            if (window.requestIdleCallback) {
-              try { requestIdleCallback(kick, { timeout: 15000 }); } catch (e) { setTimeout(kick, 12000); }
-            } else {
-              setTimeout(kick, 12000);
-            }
+            /* 整包必须等首屏题库/脚本跑完再补，否则 42MB 会和 747KB 题库抢带宽。
+               但 SW 注册本身要尽早：iPad 上题库慢到 20 秒时，晚注册等于离线没装上。 */
+            var later = function () {
+              if (window.requestIdleCallback) {
+                try { requestIdleCallback(kick, { timeout: 15000 }); } catch (e) { setTimeout(kick, 12000); }
+              } else {
+                setTimeout(kick, 12000);
+              }
+            };
+            if (document.readyState === 'complete') later();
+            else window.addEventListener('load', later, { once: true });
           }).catch(function () {});
         }).catch(function () {});
       } catch (e) {}
-    });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootSW, { once: true });
+    } else {
+      bootSW();
+    }
   }
 
   /* 离线状态：断网时显示「离线模式」；联网但缓存没下完时显示进度并链接到离线页。
