@@ -152,6 +152,27 @@
     try { var st = A.secState(sec, false) || {}; return isTrueFlag(st.submitted); } catch (e) { return false; }
   }
   function isReadonly() { return secSubmitted(section); }
+  function redoSection() {
+    if (!section) return;
+    var en = document.documentElement.getAttribute('data-lang') === 'en';
+    var msg = en
+      ? 'Redo this section? Current answers and marks will be cleared; your mistake history stays.'
+      : '重新作答会清空本节当前答案和标记；历史错题记录会保留，确定吗？';
+    if (typeof window.confirm === 'function' && !window.confirm(msg)) return;
+    var st = A.secState(section, true);
+    st.answers = {};
+    st.marks = {};
+    st.submitted = false;
+    delete st.submittedAt;
+    st.cursor = 0;
+    if (!saveDrill()) {
+      drillToast(en ? 'Could not reset this section. Free some browser storage and try again.' : '重新作答没有保存成功：先清理一点浏览器存储，再试。');
+      return;
+    }
+    if (window.TD_SAVE) window.TD_SAVE.manualSave();
+    location.href = A.secUrl(section, 1) + '&fresh=' + Date.now();
+  }
+
   function setReadonlyChrome(on) {
     var view = els.questionView || document.getElementById('questionView');
     if (!view) return;
@@ -159,13 +180,25 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'drillReadonlyBar';
-      bar.style.cssText = 'display:flex;align-items:center;gap:8px;margin:0 auto;max-width:1080px;' +
-        'padding:9px 16px;background:#fff8ea;color:#7a4d00;border:1px solid #f0dcb6;border-radius:10px;' +
-        'font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
-      bar.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>本板块已交卷，答案已锁定——这里只能查看，不能修改。</span>';
+      bar.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0 auto 8px;max-width:1080px;' +
+        'padding:6px 10px 6px 12px;background:#fff8ea;color:#7a4d00;border:1px solid #f0dcb6;border-radius:10px;' +
+        'font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+      bar.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' +
+        '<span class="drill-ro-label">只读回顾 · 已锁定</span>' +
+        '<span class="drill-ro-actions"><a id="drillRoResult" class="drill-ro-link" href="' + resultUrl(section) + '">查看结果</a>' +
+        '<button type="button" id="btnRedoSection" class="drill-ro-redo">重新作答</button></span>';
       view.insertBefore(bar, view.firstChild);
     }
+    var roResult = bar.querySelector('#drillRoResult');
+    if (roResult && section) roResult.href = resultUrl(section);
+    var redo = bar.querySelector('#btnRedoSection');
+    if (redo && !redo.dataset.bound) {
+      redo.dataset.bound = '1';
+      redo.addEventListener('click', redoSection);
+    }
     bar.hidden = !on;
+    /* 这个条是 inline style display:flex，只设 hidden 会被它自己覆盖，必须同时改 display。 */
+    bar.style.display = on ? 'flex' : 'none';
     view.classList.toggle('q-readonly', !!on);
     /* 只读模式下交卷/检查按钮没有意义，直接藏掉；上一题/下一题保留供翻看。 */
     var fin = document.getElementById('btnFinish');
@@ -955,17 +988,72 @@
   }
   var saveBase = '本机自动保存';
   var saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
+  var saveBusy = false;
   function paintSaveState(base, title, isError) {
     if (!els.save) return;
     var c = isError ? { kind: 'local', hint: '' } : cloudInfo();
+    var narrow = false;
+    try { narrow = window.matchMedia('(max-width:640px)').matches; } catch (e) { }
+    var shown = base;
+    /* 390 宽顶栏只给保存状态约 170px。完整句子会被截成「云端待同...」，
+       手机上把本机那半句压到「已存 14:32」，云端只留「待同步」。 */
+    if (narrow) {
+      if (base.indexOf('存档异常') >= 0 || base.indexOf('保存失败') >= 0) {
+        shown = base;
+      } else {
+        var hm = (base.match(/\d{1,2}:\d{2}/) || [''])[0];
+        shown = hm ? ('已存本机 ' + hm) : '已存本机';
+      }
+    }
     var suffix = '';
     if (!isError) {
-      if (c.kind === 'pending' || c.kind === 'warn') suffix = ' · 云端待同步';
-      else if (c.kind === 'offline') suffix = ' · 离线仅本机';
+      if (c.kind === 'pending' || c.kind === 'warn') suffix = narrow ? ' · 待同步' : ' · 云端待同步';
+      else if (c.kind === 'offline') suffix = narrow ? ' · 离线' : ' · 离线仅本机';
     }
-    els.save.textContent = base + suffix;
-    els.save.title = title + (c.hint ? ' ' + c.hint : '');
+    var action = '';
+    if (!isError && c.kind === 'pending') action = ' 点此打开设置，登录后自动备份。';
+    else if (!isError && c.kind === 'warn') action = ' 点此立即重试云端备份。';
+    els.save.textContent = shown + suffix;
+    els.save.title = title + (c.hint ? ' ' + c.hint : '') + action;
+    els.save.setAttribute('aria-label', title + suffix + action);
     els.save.setAttribute('data-cloud', c.kind);
+  }
+  function retryCloud() {
+    if (saveBusy || !els.save) return;
+    if (els.save.classList.contains('is-error')) {
+      drillToast('本机存储写入失败：先清理一点空间或导出本机备份，再试。');
+      return;
+    }
+    var c = cloudInfo();
+    if (c.kind === 'ok' || c.kind === 'offline') return;
+    if (c.kind === 'pending') {
+      /* 没登录/还没备份时，直接开设置里的账户页，比让用户自己找齿轮快。 */
+      var gear = document.querySelector('button[aria-label="设置"]');
+      if (gear) { gear.click(); return; }
+      drillToast('登录后会自动开启云端备份。');
+      return;
+    }
+    var A = window.TD_ANSWER_CLOUD;
+    if (!A || typeof A.backupNow !== 'function') {
+      drillToast('云端模块还没加载完，稍后再点一次。');
+      return;
+    }
+    saveBusy = true;
+    els.save.textContent = '正在重试云端…';
+    els.save.title = '正在把本机答案补传到云端。';
+    var done = function () {
+      saveBusy = false;
+      paintSaveState(saveBase, saveBaseTitle, false);
+    };
+    try {
+      var p = A.backupNow('manual');
+      if (p && typeof p.then === 'function') p.then(done, done);
+      else setTimeout(done, 1200);
+    } catch (e) {
+      saveBusy = false;
+      paintSaveState(saveBase, saveBaseTitle, false);
+      drillToast('云端重试失败：' + (e && e.message ? e.message : '未知原因'));
+    }
   }
   function setSaved() {
     /* A.save() 现在返回真实写入结果：配额满/无痕下不能再无条件写「已保存」，
@@ -1103,6 +1191,9 @@
   function openNavigator() {
     navOpener = document.activeElement;
     renderNavigator();
+    /* 只读回顾里“完成并查看结果”没有意义；不能只靠 CSS class，打开时强制同步一次。 */
+    var roBar = document.getElementById('drillReadonlyBar');
+    if (els.finish) els.finish.hidden = isReadonly() || !!(roBar && !roBar.hidden);
     els.nav.hidden = false;
     document.body.classList.add('drill-nav-open');
     var current = els.grid.querySelector('.is-current') || els.grid.querySelector('button');
@@ -1221,6 +1312,12 @@
   } catch (e) { console.warn('监听计算器偏好失败', e); }
   /* Manual "save / restore" buttons were removed: every answer is auto-saved
      to disk (and the desktop shell mirrors it every 5s). No user action needed. */
+  if (els.save) {
+    els.save.addEventListener('click', retryCloud);
+    els.save.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); retryCloud(); }
+    });
+  }
   try {
     setInterval(function () {
       if (!els.save || els.save.classList.contains('is-error')) return;
@@ -1228,6 +1325,11 @@
     }, 20000);
     window.addEventListener('online', function () { paintSaveState(saveBase, saveBaseTitle, false); });
     window.addEventListener('offline', function () { paintSaveState(saveBase, saveBaseTitle, false); });
+    var saveResizeTimer = 0;
+    window.addEventListener('resize', function () {
+      clearTimeout(saveResizeTimer);
+      saveResizeTimer = setTimeout(function () { paintSaveState(saveBase, saveBaseTitle, false); }, 120);
+    });
   } catch (e) { console.warn('云端保存状态监听失败', e); }
 
   A.nav('drill');

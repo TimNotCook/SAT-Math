@@ -2948,8 +2948,10 @@
     updateUsage();
     r1.appendChild(usageBar);
     r1.appendChild(usageLine);
-    var clean = el('button', 'td-acct-btn2', '一键清理全部缓存');
+    var clean = el('button', 'td-acct-btn2 td-acct-clean', langEn() ? 'Clear cached files' : '清理缓存（保留答题）');
     clean.type = 'button';
+    /* 清缓存不是主操作：做成描边次要按钮，避免和「草稿搬去云端」抢同一个视觉权重。 */
+    clean.setAttribute('data-neutral', '1');
     clean.onclick = function () {
       clean.disabled = true;
       clean.textContent = '正在清理…';
