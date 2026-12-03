@@ -2191,6 +2191,13 @@
       '.td-storage-bar{height:8px;border-radius:99px;background:#e9eff8;overflow:hidden;margin:9px 0 2px}',
       '.td-storage-bar i{display:block;height:100%;width:0;min-width:2px;border-radius:99px;background:#2f6fed;transition:width .25s ease}',
       '.td-storage-bar[data-level=warn] i{background:#d98a13}',
+      /* 设置页先给「现在要做什么」，诊断数字和钥匙收进折叠层，别让普通用户看运维台。 */
+      '.td-advanced{margin-top:14px;border-top:1px solid var(--line-soft,#eef3fb);padding-top:6px}',
+      '.td-advanced summary{list-style:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--sub,#51648a);padding:7px 0;display:flex;align-items:center;gap:6px}',
+      '.td-advanced summary::-webkit-details-marker{display:none}',
+      '.td-advanced summary::before{content:"▸";font-size:11px;color:#7c8db0}',
+      '.td-advanced[open] summary::before{content:"▾"}',
+      '.td-adv-body{padding-top:2px}',
       '.td-storage-bar[data-level=bad] i{background:#d33b3b}',
       '.td-storage-row .td-acct-btn2{margin-top:2px}',
       '.td-set-label{font-size:13.5px;font-weight:600;color:var(--ink,#12233f)}',
@@ -2885,6 +2892,11 @@
     };
     r0.appendChild(sw); b.appendChild(r0);
 
+    var advBody = el('div', 'td-adv-body');
+    var adv = el('details', 'td-advanced');
+    var advSum = el('summary', '', '高级：本机存储、找回与云端钥匙');
+    adv.appendChild(advSum); adv.appendChild(advBody);
+
     /* 本机存储：草稿/笔迹/离线缓存搬进 IndexedDB 与 SW 缓存后，配额按磁盘算
        （几百 MB 起步），不再是 5MB 时代。这里给两件事：一条实时水位
        （应用数据估算 + 浏览器站点配额），一个「一键清理全部缓存」——
@@ -2996,7 +3008,7 @@
         move.textContent = r.cleared ? '已搬上云端' : '本机已无副本';
       }, function () { move.disabled = false; move.textContent = '搬家失败，稍后再试'; });
     };
-    r1.appendChild(move); r1.appendChild(clean); b.appendChild(r1);
+    r1.appendChild(move); r1.appendChild(clean); advBody.appendChild(r1);
 
     /* 答案找回：云端旧档覆盖 / 浏览器清理数据 / 配额写盘失败之后，
        把本机日志、存档槽、云端上一版备份里的作答「只补不减」地合回主状态。 */
@@ -3015,7 +3027,7 @@
         setStatus('没有可找回的作答，这台设备上的进度已经是最全的一份', 'plain');
       }
     };
-    rRec.appendChild(recBtn); b.appendChild(rRec);
+    rRec.appendChild(recBtn); advBody.appendChild(rRec);
 
     /* 云端备份：答案包单列一条云通道（WorkBuddy Storage），本机那 ~5MB 不再
        决定答案能存多少；每天另留一份快照，保留最近 12 天。与 Supabase 的账号
@@ -3023,6 +3035,9 @@
     var cs = null;
     try { cs = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.status) ? TD_ANSWER_CLOUD.status() : null; } catch (e) { cs = null; }
     var en = langEn();
+    /* 先拿本机云端账号的真实状态，后面判断 needLogin 到底是“另一条通道要登录”还是“真的没登录”。 */
+    var an2 = null;
+    try { an2 = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonState) ? TD_ANSWER_CLOUD.anonState() : null; } catch (eAn) { an2 = null; }
     var cDesc = en
       ? 'Syncs automatically after every answer — restore on any device.'
       : '每答一题自动上云，换设备也能找回。';
@@ -3034,14 +3049,14 @@
          写成“失败”只会让用户以为答案没存上。中英共用一套判断，别再漂移。 */
       var okTxt = cs.ok ? Math.max(1, Math.round(cs.bytes / 1024)) + ' KB'
         : (cs.err === 'needLogin'
-          ? (en ? 'synced via the device cloud account' : '已通过本机云端账号同步')
+          ? ((an2 && an2.ok)
+            ? (en ? 'synced via the device cloud account' : '已通过本机云端账号同步')
+            : (en ? 'sign-in expired — sign in again' : '登录已失效，请重新登录'))
           : (en ? 'failed: ' + (cs.err || 'unknown') : '失败：' + (cs.err || '未知原因')));
       cDesc = (en ? 'Last backup: ' : '上次备份：') + when + ' · ' + okTxt;
     }
     /* 匿名账号的真实状态比 WorkBuddy 那个「需要登录」更能说明问题：
        开通了就告诉用户会自动同步，没开通就把原因摆出来——别让人以为已经存好了。 */
-    var an2 = null;
-    try { an2 = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonState) ? TD_ANSWER_CLOUD.anonState() : null; } catch (e) { an2 = null; }
     if (!(cs && cs.at)) {
       if (an2 && an2.ok) {
         cDesc = en ? 'Cloud account active — syncing automatically.'
@@ -3050,17 +3065,7 @@
         cDesc = (en ? 'Cloud account not ready: ' : '云端账号还没开通：') + an2.err + (en ? ' (retrying automatically)' : '（会自动重试）');
       }
     }
-    /* 对账：本机几条、云端几条，差几条直接写在脸上，别让用户自己猜。 */
-    var mineN = 0, remN = -1;
-    try { mineN = (window.TD_APP && TD_APP.countAnswers) ? TD_APP.countAnswers(TD_APP.state) : 0; } catch (eN) { mineN = 0; }
-    try { remN = Number(localStorage.getItem(REMOTE_COUNT_KEY)); } catch (eR) { remN = -1; }
-    if (remN >= 0 && mineN > 0) {
-      cDesc = (cDesc || '') + (remN >= mineN
-        ? (en ? ' · device ' + mineN + ' / cloud ' + remN + ' · in sync'
-          : ' · 本机 ' + mineN + ' / 云端 ' + remN + ' · 一致')
-        : (en ? ' · device ' + mineN + ' / cloud ' + remN + ' · ' + (mineN - remN) + ' uploading'
-          : ' · 本机 ' + mineN + ' / 云端 ' + remN + ' · 待上传 ' + (mineN - remN) + ' 条'));
-    }
+    /* 本机/云端的条数只适合诊断，不再塞进首屏说明；首屏只回答「最近备份成没成」。 */
     var rC = row('云端备份', cDesc);
     /* 这一行按钮多，横排会互相挤：改成「说明在上、按钮在下」，按钮组占满整行。 */
     try { rC.style.flexDirection = 'column'; rC.style.alignItems = 'stretch'; } catch (eRow) { }
@@ -3206,10 +3211,14 @@
     if (anon && anon.ok && anon.email) {
       var acc2 = null;
       try { acc2 = JSON.parse(localStorage.getItem('tdsat_anon_acct_v1') || 'null'); } catch (e) { acc2 = null; }
-      var code = (acc2 && acc2.pass) ? (anon.email + ' / ' + acc2.pass) : anon.email;
+      var pass = (acc2 && acc2.pass) ? String(acc2.pass) : '';
+      /* 页面上只给邮箱和掩码：完整密码只留在本机存储和「复制」剪贴板里。
+         以前直接把 email / password 印在设置页，截图、投屏、旁边的人都能登录。 */
+      var code = pass ? (anon.email + ' / ' + pass) : anon.email;
+      var masked = pass ? (anon.email + ' / ••••••••') : anon.email;
       var rK = row(en ? 'Cloud key' : '云端钥匙', (en
-        ? 'A cloud account was created automatically — no signup. Keep this line somewhere safe; it is the only way back if this device is wiped: '
-        : '已自动为你开了云端账号，无需注册。把这一行存下来，换设备或清掉浏览器数据后凭它找回：') + code);
+        ? 'A cloud account was created automatically — the password is hidden here. Use Copy to put the full key on the clipboard when moving to another device: '
+        : '已自动为你开了云端账号，密码不在页面上明文显示。换设备时点「复制」，把完整账号和密码带到新设备登录：') + masked);
       var kC = el('button', 'td-acct-link', en ? 'Copy' : '复制');
       kC.type = 'button';
       kC.onclick = function () {
@@ -3231,7 +3240,7 @@
         px.then(function () { kL.textContent = en ? 'Signed in' : '已登录'; try { location.reload(); } catch (e) { } },
           function () { kL.disabled = false; kL.textContent = en ? 'Sign-in failed' : '登录失败'; });
       };
-      rK.appendChild(kC); rK.appendChild(kL); b.appendChild(rK);
+      rK.appendChild(kC); rK.appendChild(kL); advBody.appendChild(rK);
     }
     /* 容量不再是玄学：把「已存多少、还能放多少人」直接写出来。
        答案包是纯文本（一人几十 KB），免费额度就够放上万人；
@@ -3247,9 +3256,10 @@
     var capTxt = capPeople >= 10000
       ? (en ? (Math.round(capPeople / 1000) + ',000') : ((Math.round(capPeople / 1000) / 10) + ' 万'))
       : String(capPeople);
-    b.appendChild(row(en ? 'Cloud capacity' : '云端容量', en
+    advBody.appendChild(row(en ? 'Cloud capacity' : '云端容量', en
       ? 'This account holds ' + packKB + ' KB. The free plan is 1000 MB — enough for about ' + capTxt + ' people with every question answered (75 KB each, measured). Answers are small text; the old 5 MB ceiling only ever capped drafts on this device.'
       : '这个账号已存 ' + packKB + ' KB。云端免费额度 1000 MB，按「做满全题库」约 75 KB/人（实测 73 KB）估算，能放下约 ' + capTxt + '人的完整作答。答案是小文本，原来那个 5MB 只限制本机草稿，不限制云端。'));
+    b.appendChild(adv);
   }
 
   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，
@@ -3535,6 +3545,9 @@
          不能只靠字符串 grep 验证。 */
       acctFailure: acctFailure };
   } catch (e) { console.warn('合并诊断钩子注册失败', e); }
+
+  /* 顶栏保存状态只能给一个入口；登录失效时直接开账户页，别让用户自己找齿轮。 */
+  window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); } };
 
   function boot() {
     refreshSB();
