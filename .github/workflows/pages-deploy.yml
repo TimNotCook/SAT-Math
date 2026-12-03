@@ -18,11 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: 语法与关键守卫
+      - name: 全量测试与发布前检查
         run: |
           node --check exam.js
           node --check drill.js
-          node --test test/conflict-markers.test.js test/version-sync.test.js test/assets.test.js
+          node --test test/*.test.js
+          node tools/preflight.mjs
   build:
     needs: test
     runs-on: ubuntu-latest
