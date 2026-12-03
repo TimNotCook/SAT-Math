@@ -804,7 +804,12 @@
      ===================================================================== */
   function scoreSession(questions, answers) {
     return questions.map((q, i) => {
-      const a = answers[q.id] || {};
+      /* 作答键统一：finalize 一直按卷面 uid 存（quiz 实例是 QZ-1 而不是题库 id），
+         scoreSession 却只按 q.id 取，凡是按 uid 存的答案在这里全读不到，
+         整卷 given 为空、correct 全 false，看起来像"一题没答"。
+         实例带 uid 时以 uid 为准，没有 uid 才回退 id。 */
+      const key = (typeof q.uid === 'string' && q.uid) ? q.uid : q.id;
+      const a = answers[key] || {};
       /* 作答值是对象/数组/布尔时按空答处理：旧实现 String() 一下就把
          "[object Object]" 写进成绩单和错题本。 */
       const given = (typeof a.v === 'string' || (typeof a.v === 'number' && Number.isFinite(a.v))) ? String(a.v) : '';
