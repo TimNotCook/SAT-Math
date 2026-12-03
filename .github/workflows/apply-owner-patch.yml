@@ -23,12 +23,23 @@ jobs:
           git apply --index --3way /tmp/owner.patch || git apply --index --3way --recount /tmp/owner.patch || { patch -p1 -l --forward < /tmp/owner.patch && git add -A; }
       - name: 重刷资源版本
         run: python3 bump_assets.py
+      - name: 保护文件守卫（补丁不得自动覆盖 SW / 账号面板基线）
+        run: |
+          git diff --name-only HEAD > /tmp/changed.txt
+          for f in sw.js cloud-account.js test/boot-shield.test.js test/visual-mobile-polish.test.js; do
+            if grep -qx "$f" /tmp/changed.txt; then
+              echo "::error::补丁触碰受保护文件 $f，已阻断自动提交；请人工审查后再合。"
+              exit 1
+            fi
+          done
       - name: 全量测试
         id: test
-        continue-on-error: true
         run: |
-          node --test test/*.test.js > /tmp/t.log 2>&1
+          set -o pipefail
+          node --test test/*.test.js 2>&1 | tee /tmp/t.log
           echo $? > /tmp/rc
+      - name: 预检
+        run: node tools/preflight.mjs
       - name: 测试失败留日志
         if: steps.test.outcome == 'failure'
         run: |
@@ -51,7 +62,7 @@ jobs:
           for i in 1 2 3 4 5; do
             if git push origin HEAD:main; then ok=1; break; fi
             sleep $((i*10))
-            git pull --rebase -X ours origin main || true
+            git pull --rebase origin main || true
             git rm -q -f patches/owner.patch 2>/dev/null || true
             git add -A
             git commit -m "chore(apply): 应用补丁（续）" --allow-empty || true
