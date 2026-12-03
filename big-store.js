@@ -474,6 +474,17 @@
       var big = 0, n = 0;
       Object.keys(mem).forEach(function (k) { big += k.length + String(mem[k] == null ? '' : mem[k]).length; n++; });
       return { enabled: enabled, keys: n, bigChars: big, realChars: global.TD_BIG.realUsage() };
+    },
+    /* 浏览器给这个站点源的实际配额与占用（含 IndexedDB + CacheStorage），
+       设置面板的存储水位用它展示；拿不到就回 null，面板只显示字符估算。 */
+    estimate: function () {
+      return new Promise(function (resolve) {
+        try {
+          var nav = global.navigator;
+          if (!nav || !nav.storage || typeof nav.storage.estimate !== 'function') { resolve(null); return; }
+          nav.storage.estimate().then(function (e) { resolve(e || null); }, function () { resolve(null); });
+        } catch (e) { resolve(null); }
+      });
     }
   };
 
