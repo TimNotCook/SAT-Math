@@ -61,13 +61,13 @@
 
   var css = document.createElement('style');
   css.textContent = [
-    '.rail-toggle{position:fixed;left:216px;top:50%;transform:translateY(-50%);z-index:46;width:26px;height:54px;padding:0;border:1px solid var(--line,#e6eaf0);border-left:0;border-radius:0 10px 10px 0;background:rgba(255,255,255,.88);color:#64748b;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.4;box-shadow:2px 0 10px rgba(15,23,42,.04);transition:opacity .16s ease,left .2s ease,background .16s ease}',
+    '.rail-toggle{position:fixed;left:216px;top:50%;transform:translateY(-50%);z-index:46;width:28px;height:58px;padding:0;border:1px solid var(--line,#e6eaf0);border-left:0;border-radius:0 10px 10px 0;background:rgba(255,255,255,.9);color:#64748b;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.6;box-shadow:2px 0 10px rgba(15,23,42,.06);transition:opacity .16s ease,left .2s ease,background .16s ease}',
     '.rail-toggle:hover,.rail-toggle:focus-visible{opacity:1;background:#fff;color:#334155;outline:none}',
     '.rail-toggle svg{width:16px;height:16px;display:block;transition:transform .2s ease}',
     '.rail-toggle .rail-chev{transition:transform .2s ease}',
     '.rail-toggle[hidden]{display:none!important}',
-    'body.rail-collapsed .rail-toggle{left:0;border-left:1px solid var(--line,#e6eaf0);opacity:.32}',
-    'body.rail-collapsed .rail-toggle:hover{opacity:.95}',
+    'body.rail-collapsed .rail-toggle{left:0;border-left:1px solid var(--line,#e6eaf0);opacity:.5}',
+    'body.rail-collapsed .rail-toggle:hover{opacity:1}',
     'body.rail-collapsed .rail-toggle svg{transform:rotate(180deg)}',
     '@media(min-width:1000px){body.site-shell.rail-collapsed{padding-left:0!important}}',
     'body.site-shell.rail-collapsed .site-rail{display:none!important;width:0!important;padding:0!important;border:0!important}',

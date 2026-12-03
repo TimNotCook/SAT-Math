@@ -24,9 +24,11 @@ test('边缘把手可展开/收起，且状态跨题记住', () => {
   assert.match(js, /MutationObserver/);
 });
 
-test('按钮低对比、移动端不显示，不会成为第二个导航', () => {
+test('按钮低对比（半透明但可发现）、移动端不显示，不会成为第二个导航', () => {
   const js = read('rail-toggle.js');
-  assert.match(js, /opacity:\.4/);
+  /* 2026-12：按用户反馈把对比度从 .4 提到 .6——仍低于导航项、hover 才全亮，
+     但答题时能一眼找到出口；「不是第二个导航」的约束不变。 */
+  assert.match(js, /opacity:\.6/);
   assert.match(js, /max-width:999px/);
   assert.match(js, /rail-toggle\[hidden\]/);
   assert.match(js, /body\.site-shell\.rail-collapsed .site-rail\{display:none/);
