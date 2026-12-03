@@ -207,6 +207,8 @@
   function save() { var ok = write(KEY, S); lastSaveFailed = !ok; return ok; }
   function answerOf(qid) { return S.answers[qid] || null; }
   function answerQ(q, v) {
+    /* 交卷锁定（2026-12 需求）：小节一旦提交，不允许再写这道题的作答。 */
+    if (q && q.section && isRightFlag(S.submitted[q.section])) return false;
     var correct = window.TDGrade ? window.TDGrade.isCorrect(q, v) : false;
     S.answers[q.id] = { v: v == null ? '' : String(v), correct: correct, ts: Date.now(),
       /* 归属戳：错题回顾会把讲义错题算进来，不标就会在换账号后串到别人名下。 */
@@ -215,7 +217,13 @@
     return correct;
   }
   function saveFailed() { return lastSaveFailed; }
-  function clearQ(qid) { delete S.answers[qid]; save(); }
+  function clearQ(qid) {
+    /* 锁定态同样不许清：找到题目所属小节判断即可（讲义题都带 section 字段）。 */
+    var q = null;
+    for (var i = 0; i < ALL.length; i++) { if (ALL[i] && ALL[i].id === qid) { q = ALL[i]; break; } }
+    if (q && q.section && isRightFlag(S.submitted[q.section])) return;
+    delete S.answers[qid]; save();
+  }
   function setCursor(boardId, section, i) {
     S.last = { board: boardId, section: section, i: i }; S.cursor = i; save();
   }

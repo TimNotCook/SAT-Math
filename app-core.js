@@ -1154,6 +1154,12 @@
     if (!CATALOG[id]) return null;
     var q = (CATALOG[id] || []).find(function (x) { return x.id === qid; });
     if (!q) return null;
+    /* 交卷锁定（2026-12 需求）：板块一旦提交，任何入口都不允许再写或清这道题的
+       作答——结果页跳转、错题回顾、URL 直开、控制台调用统统到不了写盘那一步。
+       这是数据层的最后一道闸，UI 入口在 drill.js / wrong-page.js / jiangyi-page.js
+       各自关掉，但就算哪天漏了一个入口，答案也改不掉。 */
+    var cur = secIn(S, id, false) || {};
+    if (isRightFlag(cur.submitted)) return null;
     return mutateSection(id, function (st, D) {
       if (v == null || String(v).trim() === '') { delete st.answers[qid]; try { pinTomb(id, qid); } catch (eTomb) { } }
       else {
