@@ -65,6 +65,44 @@
   })();
   var sbRetryTimer = null;
   var sbLoadExpired = false;
+  /* 账号链路失败的三种成因，对应三个码。用码而不是一句“暂时不可用”，
+     用户报障时能直接说“我这是 E-ACCT-01”，我们也不必再猜。 */
+  function acctFailure() {
+    var reg = {};
+    try { reg = window.__TD_LOAD_FAIL || {}; } catch (e) { reg = {}; }
+    var miss = ['cloud-config.js', 'supa-cloud.js'].filter(function (n) { return reg[n]; });
+    if (miss.length) return { code: 'E-ACCT-01', script: miss.join(' / ') };
+    if (navigator.onLine === false) return { code: 'E-ACCT-03', script: '' };
+    return { code: 'E-ACCT-02', script: '' };
+  }
+  /* 面板内自救：重新插入账号链路脚本，成功就接着用，失败就再报一次码。 */
+  function retryAccountModule(btn) {
+    if (btn) { btn.disabled = true; btn.setAttribute('data-busy', '1'); }
+    var loader = window.tdReloadScript;
+    if (typeof loader !== 'function') { location.reload(); return; }
+    sbLoadExpired = false;
+    Promise.all(['cloud-config.js', 'supa-cloud.js'].map(function (n) { return loader(n); }))
+      .then(function (rs) {
+        refreshSB();
+        if (rs.indexOf(false) < 0 && SB && SB.available && SB.available()) {
+          try { renderBody(); } catch (e) { }
+          return;
+        }
+        sbLoadExpired = true;
+        try { renderBody(); } catch (e) { }
+      })
+      .catch(function () { sbLoadExpired = true; try { renderBody(); } catch (e) { } });
+  }
+  /* 脚本失败事件：不必等满 60 秒轮询，立刻把面板切成“可诊断 + 可重试”。 */
+  function onScriptFailed(ev) {
+    var d = ev && ev.detail || {};
+    var n = String(d.src || '').split('/').pop().split('?')[0];
+    if (!/cloud-config\.js|supa-cloud\.js/.test(n)) return;
+    if (activeTab !== 'account' || !ui || !ui.layer || ui.layer.getAttribute('data-open') !== '1') return;
+    sbLoadExpired = true;
+    try { renderBody(); } catch (e) { }
+  }
+  try { window.addEventListener('td:script-failed', onScriptFailed); } catch (e) { }
   // 数据通道优先级：只有 Supabase 一条。
   function auth() {
     if (SB && SB.available && SB.available()) return SB;
@@ -2452,8 +2490,32 @@
         b.appendChild(el('p', 'td-acct-note', '账号脚本还在下载，稍等几秒；做题与进度照常保存，不受影响。'));
         return;
       }
+      /* 走到这里必须说清楚“为什么不可用”，三种成因给三个码：
+         脚本根本没下来（离线缓存缺文件）/ 脚本下来了但通道没起 / 现在离线。
+         统一说一句“暂时不可用”，用户唯一能做的就是关掉面板，等于放弃账号功能。 */
+      var why = acctFailure();
       setStatus('登录暂时不可用', 'warn');
-      b.appendChild(el('p', 'td-acct-note', '账号模块未能加载，做题与进度照常保存，不受影响。'));
+      if (why.code === 'E-ACCT-01') {
+        b.appendChild(el('p', 'td-acct-note',
+          '账号脚本没下载下来（离线缓存里可能缺这个文件）。点下面的按钮重新加载账号模块，做题照常可用。'));
+      } else if (why.code === 'E-ACCT-03') {
+        b.appendChild(el('p', 'td-acct-note',
+          '当前处于离线状态，账号功能需要联网；做题与进度照常保存，不受影响。'));
+      } else {
+        b.appendChild(el('p', 'td-acct-note',
+          '账号模块已下载，但云端通道还没就绪。点下面的按钮重新加载；仍不行就刷新页面，做题照常可用。'));
+      }
+      var codeLine = el('p', 'td-acct-code', '错误码：');
+      codeLine.appendChild(document.createTextNode(why.code + (why.script ? ' · ' + why.script : '')));
+      b.appendChild(codeLine);
+      if (why.code !== 'E-ACCT-03') {
+        var retryRow = el('div', 'td-acct-actions');
+        var retryBtn = el('button', 'td-acct-btn2 td-acct-btn--wide', '重新加载账号模块');
+        retryBtn.type = 'button';
+        retryBtn.onclick = function () { retryAccountModule(retryBtn); };
+        retryRow.appendChild(retryBtn);
+        b.appendChild(retryRow);
+      }
       return;
     }
 
@@ -3430,7 +3492,10 @@
       isPlainPayload: isPlainPayload, applyPayload: applyPayload, applyArchive: applyArchive, applyDraft: applyDraft,
       saveDraft: saveDraft, loadDraft: loadDraft, clearDraft: clearDraft, snapshot: snapshot, localHash: localHash,
       BASE_KEY: BASE_KEY, loadBase: loadBase, saveBase: saveBase, clearBase: clearBase,
-      diffTree: diffTree, guestDelta: guestDelta, mergeIntoPayload: mergeIntoPayload };
+      diffTree: diffTree, guestDelta: guestDelta, mergeIntoPayload: mergeIntoPayload,
+      /* 账号失败成因判定暴露给测试：这句判断决定用户看到哪个码、有没有自救按钮，
+         不能只靠字符串 grep 验证。 */
+      acctFailure: acctFailure };
   } catch (e) { console.warn('合并诊断钩子注册失败', e); }
 
   function boot() {

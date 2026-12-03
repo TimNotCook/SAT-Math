@@ -446,13 +446,48 @@
       if (tag.getAttribute('crossorigin')) s.crossOrigin = tag.getAttribute('crossorigin');
       if (tag.getAttribute('integrity')) s.integrity = tag.getAttribute('integrity');
       s.onload = done;
+      /* 单个脚本失败只打一行 console，等于把用户丢进黑盒：
+         面板只能盲等 60 秒然后说一句“登录暂时不可用”，既不知道是没下下来
+         还是下下来但通道没起，也没有任何自救按钮。这里把失败事实登记到
+         全局表并广播事件，任何模块都能立刻拿到“谁没加载、什么时候、当时在不在线”。 */
       s.onerror = function () {
         try { console.error('业务脚本加载失败：' + s.src); } catch (e) { }
+        try {
+          var name = String(s.src || '').split('/').pop().split('?')[0];
+          var reg = (global.__TD_LOAD_FAIL = global.__TD_LOAD_FAIL || {});
+          reg[name] = { src: String(s.src || ''), at: Date.now(), online: navigator.onLine !== false };
+          global.dispatchEvent(new CustomEvent('td:script-failed', { detail: reg[name] }));
+        } catch (e) { }
         done();
       };
       (document.head || document.documentElement).appendChild(s);
     });
   }
+
+  /* 供账号面板自救：重新插入单个业务脚本（带时间戳绕开旧缓存），
+     返回 Promise<boolean>。加载成功就从失败表里抹掉，失败则刷新记录。 */
+  function reloadScript(name) {
+    return new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = String(name) + '?r=' + Date.now();
+      s.async = false;
+      s.onload = function () {
+        try {
+          if (global.__TD_LOAD_FAIL) delete global.__TD_LOAD_FAIL[String(name)];
+        } catch (e) { }
+        resolve(true);
+      };
+      s.onerror = function () {
+        try {
+          var reg = (global.__TD_LOAD_FAIL = global.__TD_LOAD_FAIL || {});
+          reg[String(name)] = { src: s.src, at: Date.now(), online: navigator.onLine !== false };
+        } catch (e) { }
+        resolve(false);
+      };
+      (document.head || document.documentElement).appendChild(s);
+    });
+  }
+  try { global.tdReloadScript = reloadScript; } catch (e) { }
 
   function start() {
     installShim();

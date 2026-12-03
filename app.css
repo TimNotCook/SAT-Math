@@ -2181,6 +2181,14 @@ html[data-theme="dark"] #imgimpSearch::placeholder{color:#a8a8ad!important;opaci
    两句各自成行，320 两行 192/168px，390 不再出现末行只有三个字。 */
 html body .td-acct-note .td-acct-note-line{display:block}
 
+/* 账号失败的错误码（E-ACCT-01/02/03）是给用户照着念给客服的，必须一眼能认出、
+   又要压过正文的视觉重量：等宽字体 + 次要色，长码在窄屏可换行不撑破面板。 */
+html body .td-acct-code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12px;line-height:1.5;letter-spacing:.02em;
+  opacity:.72;margin:6px 0 0;word-break:break-word;
+}
+
 /* 320 模考记录空态说明在 206px 卡里断成 189/189/41，末行只有「这里。」三个字。
    balance 把三行摊成 149/135/135，390 两行 216/203，不再有孤零零的尾行。 */
 html body .hist-empty .he-d{text-wrap:balance}
