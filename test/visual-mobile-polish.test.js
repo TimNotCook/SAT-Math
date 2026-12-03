@@ -33,9 +33,13 @@ test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按�
 });
 
 test('手机顶栏两行铺开，菜单顺序固定、当前页不再跳到最左', () => {
-  assert.match(app, /html body \.site-rail\{\s*height:50px!important;min-height:50px!important;padding:0 6px!important;\s*flex-wrap:nowrap!important;overflow-x:auto!important/);
-  assert.match(app, /html body \.site-rail \.rail-brand\{display:none!important\}/);
+  // 2026-12-03 四套导航补丁合并为唯一规则块（app.css 末尾「手机导航（≤640px）：唯一规则块」）。
+  assert.match(app, /html body \.site-rail\{[\s\S]*?flex-wrap:wrap!important;overflow:visible!important;height:auto!important/);
+  assert.match(app, /html body \.site-rail \.rail-break\{display:block!important;flex:0 0 100%!important/);
   assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:0!important\}/);
+  // 死代码不得复活：50px 单行横滑、品牌隐藏这两套旧方案不允许再出现。
+  assert.doesNotMatch(app, /\.site-rail\{[^}]*height:50px!important/);
+  assert.doesNotMatch(app, /\.site-rail \.rail-brand\{display:none!important\}/);
 });
 
 test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () => {
@@ -232,7 +236,10 @@ test('390 全站导航在第三个导航项后换行，不劈开「模考/模考
     const html = readFileSync(resolve(ROOT, page), 'utf8');
     assert.ok(html.includes('rail-break'), page + ' 缺 rail-break');
   }
-  assert.match(app, /\.site-rail \.rail-break\{display:none\}[\s\S]*?@media\(min-width:361px\) and \(max-width:480px\)\{[\s\S]*?\.site-rail \.rail-break\{display:block;flex-basis:100%;height:0\}/);
+  // 361–480 的单独断点已删除：≤640 统一由唯一规则块强制换行，桌面仍 display:none。
+  assert.match(app, /\.site-rail \.rail-break\{display:none\}/);
+  assert.match(app, /html body \.site-rail \.rail-break\{display:block!important;flex:0 0 100%!important;width:100%!important;height:0!important\}/);
+  assert.doesNotMatch(app, /@media\(min-width:361px\) and \(max-width:480px\)/);
 });
 
 test('320 图片识别登录状态用 balance，避免「别）」孤字成行', () => {
