@@ -2830,6 +2830,14 @@
         } else if (est && est.usage) {
           txt += ' · 浏览器站点占用 ' + fmtBytes(est.usage);
         }
+        /* 让「到底是哪一层满了」一眼可见：大仓库（IndexedDB）没起来时，
+           草稿只能挤 5MB 的 localStorage，那是无底洞，必须显示原因。 */
+        try {
+          var big = window.TD_BIG;
+          if (big && typeof big.enabled === 'function') {
+            txt += big.enabled() ? ' · 大仓库已启用' : (' · 大仓库未启用' + (big.lastError ? '（' + big.lastError + '）' : ''));
+          }
+        } catch (e6) { }
         usageLine.textContent = txt;
       });
     }

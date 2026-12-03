@@ -36,6 +36,11 @@
     'tdsat_cloud_hint_at': 1,
     '__tdsat_write_probe__': 1
   };
+  /* 可再生的重物：草稿 JPEG、矢量草稿、笔迹。这些丢了只影响「草稿板」，
+     不影响答案与进度；IDB 打不开时坚决不写回 5MB 原生层，
+     否则一张手写草稿就能把答题记录挤到写不进去。 */
+  var REGEN = /^tdsat_(draft_v1_|draft_vec_v1_|scratch_)/;
+  function isRegenerable(k) { return REGEN.test(k || ''); }
   function isBig(k) {
     if (!k) return false;
     if (SMALL_EXACT[k]) return false;
@@ -78,7 +83,9 @@
     if (!enabled) {
       pending[k] = v;
       if (bootDone) {
-        /* IDB 打不开（无痕/被禁用）就退回原生 localStorage；能写多少算多少。 */
+        /* IDB 打不开（无痕/被禁用/设备没空间）。答案类照旧退回原生 localStorage，
+           能写多少算多少；草稿/笔迹这类可再生数据只留内存，绝不占那 5MB。 */
+        if (isRegenerable(k)) return Promise.resolve();
         try {
           if (v == null) real.removeItem(k); else real.setItem(k, v);
           delete pending[k];
@@ -90,8 +97,9 @@
     queues[k] = prev.then(function () {
       return v == null ? deleteOne(k) : putOne(k, v);
     }).catch(function (e) {
-      /* IDB 写失败（配额/被系统回收/事务中止）时，能塞回原生 localStorage 就塞：
-         只留在 mem 里，刷新一次就没了，这是最不该发生的丢答案路径。 */
+      /* IDB 写失败（配额/被系统回收/事务中止）时，答案类能塞回原生就塞；
+         草稿/笔迹不回退，宁可这块草稿不跨刷新，也不能挤掉答题记录。 */
+      if (isRegenerable(k)) return;
       try {
         if (v == null) real.removeItem(k); else real.setItem(k, v);
       } catch (e2) {
@@ -228,9 +236,28 @@
     return String(b).length >= String(a).length ? b : a;
   }
 
+  /* IDB 起不来时，把原生层里历史留下的草稿/笔迹清掉：
+     它们本来就是可再生的，留着只会把 5MB 挤满、让答案写不进去。 */
+  function purgeRegenerable() {
+    var n = 0, del = [];
+    try {
+      for (var i = 0; i < real.length; i++) {
+        var k = real.key(i);
+        if (k && isRegenerable(k)) del.push(k);
+      }
+      del.forEach(function (x) { try { real.removeItem(x); n++; } catch (e) { } });
+    } catch (e) { }
+    return n;
+  }
+
   function boot() {
     return open().then(function (ok) {
-      if (!ok) { enabled = false; finish(false); return false; }
+      if (!ok) {
+        enabled = false;
+        global.TD_BIG.lastError = 'IndexedDB 打不开（隐私模式/配额受限）';
+        try { global.TD_BIG.purgedChars = purgeRegenerable(); } catch (e0) { }
+        finish(false); return false;
+      }
       return readAll().then(function (rows) {
         var map = Object.create(null), hasMeta = false;
         rows.forEach(function (r) {
@@ -274,6 +301,8 @@
     }).catch(function (e) {
       try { console.warn('BigStore 启动失败，回退 localStorage', e); } catch (e2) { }
       enabled = false;
+      global.TD_BIG.lastError = String(e && e.message || e);
+      try { global.TD_BIG.purgedChars = purgeRegenerable(); } catch (e0) { }
       finish(false);
       return false;
     });
