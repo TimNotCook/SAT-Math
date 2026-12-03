@@ -247,12 +247,14 @@
 
   function isCorrect(q, v) {
     if (v == null || String(v).trim() === '') return false;
-    /* 选择题不止 'mcq' 一种：图形选择题写作 'mcq-graph'（讲义 8 道四选一图题），
-       原来只认精确的 'mcq'，这些题选对了也掉进数值分支 → gridEntry 解析字母失败 →
-       恒判错。答对的题被记成错题，错题本里就长出一批「不是你做错的题」。 */
-    if (/^mcq/i.test(String(q.type || '')) || (String(q.answer == null ? '' : q.answer).trim().length === 1 &&
-        /^[A-D]$/i.test(String(q.answer).trim()) && !q.values && q.value == null))
-      return String(v).trim().toUpperCase() === String(q.answer).trim().toUpperCase();
+    /* 题型必须以 q.type 为准，不能靠“答案长得像 A/B/C/D”反推。
+       旧兜底会把 {type:"grid", answer:"A"} 当选择题，输入字母 A 直接判对；
+       反过来 {type:"mcq", answer:""} 又会被当填空。未知类型一律不判对，
+       让脏数据在扫描里暴露，而不是静默给出两套结论。 */
+    var type = String(q.type || '').trim().toLowerCase();
+    if (/^mcq/i.test(type))
+      return String(v).trim().toUpperCase() === String(q.answer == null ? '' : q.answer).trim().toUpperCase();
+    if (type !== 'grid') return false;
     if (q.values && q.values.length > 1) return dualCorrect(q, v);
     var entry = gridEntry(v);
     if (entry == null) return false;
