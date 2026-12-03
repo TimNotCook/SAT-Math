@@ -71,7 +71,7 @@
     '总题数': 'Total',
     '查看错题回顾': 'View Wrong Answers',
     '板块结果': 'Section result',
-    '查看本题': 'View question',
+    /* '查看本题' 已随结果页跳转链接一起删除（交卷锁定，不许再回本题）。 */
     '前往': 'Go',
     '敲几个词或数字，比如 4x 或 slope': 'Search keywords, e.g. 4x',
     '两种用法：': 'Two ways: ',
