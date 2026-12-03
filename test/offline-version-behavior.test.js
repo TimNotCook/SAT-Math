@@ -26,9 +26,15 @@ class FakeResponse {
 
 function makeCaches() {
   const store = new Map();
-  function norm(k) { return typeof k === 'string' ? k : (k && k.url) || String(k); }
+  function norm(k) {
+    const raw = typeof k === 'string' ? k : (k && k.url) || String(k);
+    // 真实 CacheStorage 会用 SW scope 把 '/SAT-Math/x' 解析成绝对 URL
+    return raw.startsWith('/') ? ORIGIN + raw : raw;
+  }
   return {
     store,
+    keys() { return Promise.resolve([...store.keys()]); },
+    delete(name) { store.delete(name); return Promise.resolve(true); },
     open(name) {
       if (!store.has(name)) store.set(name, new Map());
       const m = store.get(name);
@@ -134,4 +140,57 @@ test('无 ?v= 的老请求仍走 SWR，缓存命中即返回', async () => {
   await c.put(ORIGIN + '/SAT-Math/drill.js', new FakeResponse('content-v1-old'));
   const res = await env.swr({ url: ORIGIN + '/SAT-Math/drill.js' });
   assert.strictEqual(await res.text(), 'content-v1-old', '无版本号时不该改变原有 SWR 行为');
+});
+
+/* ---------- staging / last-known-good ---------- */
+
+function loadSwRaw({ online = true } = {}) {
+  const caches = makeCaches();
+  const sandbox = {
+    self: {
+      location: { pathname: '/SAT-Math/sw.js', origin: ORIGIN, href: ORIGIN + '/SAT-Math/sw.js' },
+      navigator: { onLine: online },
+      addEventListener() {},
+    },
+    navigator: { onLine: online },
+    location: { origin: ORIGIN, pathname: '/SAT-Math/sw.js' },
+    caches, Response: FakeResponse,
+    Request: class { constructor(u) { this.url = String(u); } },
+    AbortController: class { constructor() { this.signal = {}; } abort() {} },
+    setTimeout, clearTimeout, console, URL,
+    fetch: () => Promise.reject(new Error('offline')),
+  };
+  sandbox.self.caches = caches;
+  vm.createContext(sandbox);
+  vm.runInContext(SRC, sandbox, { filename: 'sw.js' });
+  return sandbox;
+}
+
+test('半成品新桶不得顶替上一版可用包：读路径回退到带 LKG 标记的旧桶', async () => {
+  const box = loadSwRaw();
+  const VERSION = (SRC.match(/var VERSION = '([^']+)'/) || [])[1];
+  const OLD = 'satmath-000000000000';
+  const old = await box.caches.open(OLD);
+  for (const p of ['', 'index.html', 'drill.html', 'exam.html']) {
+    await old.put(ORIGIN + '/SAT-Math/' + (p || 'index.html'), new FakeResponse('old-' + (p || 'index')));
+  }
+  await old.put(ORIGIN + '/SAT-Math/__offline-lkg__', new FakeResponse('1700000000000|' + OLD + '|install'));
+
+  const cur = await box.caches.open(VERSION);
+  await cur.put(ORIGIN + '/SAT-Math/index.html', new FakeResponse('new-index-only'));
+
+  const read = await vm.runInContext('openRead()', box);
+  const drill = await read.match(ORIGIN + '/SAT-Math/drill.html');
+  assert.ok(drill, '新桶不完整时应能读到旧桶的 drill.html，否则离线打不开');
+  assert.strictEqual(await drill.text(), 'old-drill.html', '读到的应是上一版完整包，而不是新桶里的半份');
+});
+
+test('新桶核心页齐全才打 LKG 标记，缺页则记为不完整', async () => {
+  const box = loadSwRaw();
+  const VERSION = (SRC.match(/var VERSION = '([^']+)'/) || [])[1];
+  const cur = await box.caches.open(VERSION);
+  await cur.put(ORIGIN + '/SAT-Math/index.html', new FakeResponse('ok'));
+  const miss = await vm.runInContext('(async () => bucketMissing(await caches.open(' + JSON.stringify(VERSION) + ')))()', box);
+  assert.ok(miss.length > 0, '只缓存了一页却被判定为齐全');
+  assert.ok(miss.includes('drill.html'), '缺页清单必须点名具体页面');
 });
