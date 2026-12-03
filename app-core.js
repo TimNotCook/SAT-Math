@@ -1109,8 +1109,12 @@
       isCorrect = function (q, v) {
         var g = window.TDGrade;
         if (g && g.isCorrect) return g.isCorrect(q, v);
-        try { console.error('判分模块未加载，暂时无法判定对错'); } catch (e) { }
-        return false;
+        /* 判分器没到 ≠ 答错。这里必须交回 null（未判分），绝不能 return false：
+           旧实现在 grade-core 404 / 弱网晚到时把每一道作答都判成错，
+           于是成绩单 0 分、错题台账凭空变长（wrongLog 只增不删，擦都擦不掉）。
+           作答文本照常保存，等判分器到位后由 refreshVerdict 重判。 */
+        try { console.error('判分模块未加载，本次作答记为未判分（不影响已有成绩）'); } catch (e) { }
+        return null;
       };
 
   /* Re-grade a HISTORIC stored answer against the CURRENT bank answer.
@@ -1165,8 +1169,9 @@
       else {
         var correctNow = isCorrect(q, v);
         /* 错题台账：答错的那一刻落到 st.wrongLog（只增不删），
-           之后订正/清空作答都不会把「曾经错过」抹掉，错题回顾据此保留已订正记录。 */
-        if (!correctNow) {
+           之后订正/清空作答都不会把「曾经错过」抹掉，错题回顾据此保留已订正记录。
+           correctNow 为 null 表示判分器缺失、这次没判分：不记错题，也不写 correct:false。 */
+        if (correctNow === false) {
           st.wrongLog = st.wrongLog || {};
           if (!st.wrongLog[qid] || !String((st.wrongLog[qid]||{}).v || '').trim()) st.wrongLog[qid] = { v: String(v), ts: Date.now(), o: ownerNow() };
         }
@@ -1190,7 +1195,11 @@
       var a = st.answers[qid];
       if (!q || !a) return false;
       var answered = a.v != null && String(a.v).trim() !== '';
-      a.correct = answered ? isCorrect(q, a.v) : false;
+      /* 判分器缺失时 isCorrect 返回 null：保留原记录（可能已经是正确答案），
+         不要把它改写成一个新的"错"。 */
+      var now = answered ? isCorrect(q, a.v) : false;
+      if (now === null) return null;
+      a.correct = now;
       return a.correct;
     });
   }
