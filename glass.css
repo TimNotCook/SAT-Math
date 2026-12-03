@@ -1105,7 +1105,6 @@ body:has(#questionView:not([hidden])) .drill-save-status.is-error{border-color:#
 body:has(#questionView:not([hidden])) .drill-save-status.is-error::before{background:#dc2626}
 body:has(#questionView:not([hidden])) .drill-question{max-width:980px!important;margin:0 auto!important;padding:36px 40px 40px!important;border:1px solid #e5ecf6!important;border-radius:18px!important;background:#fff!important;box-shadow:0 18px 50px rgba(15,39,68,.07)!important}
 body:has(#questionView:not([hidden])) .rail-toggle{display:none!important}
-body:has(#questionView:not([hidden])) .drill-position-button{display:inline-flex!important;align-items:center!important;gap:8px!important}
+body:has(#questionView:not([hidden])) .drill-position-button{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0!important;width:max-content!important;max-width:56vw!important;justify-self:start!important}
 body:has(#questionView:not([hidden])) .drill-nav-icon{opacity:.7;flex:0 0 auto}
-body:has(#questionView:not([hidden])) .drill-nav-caption{padding-left:8px;border-left:1px solid #dbe4f0;color:#475569;font-weight:600;white-space:nowrap}
-@media (max-width:640px){body:has(#questionView:not([hidden])) .drill-question{padding:22px 18px 26px!important;border-radius:14px!important}body:has(#questionView:not([hidden])) .drill-nav-caption{display:none}body:has(#questionView:not([hidden])) .drill-nav-icon{display:none}}
+@media (max-width:640px){body:has(#questionView:not([hidden])) .drill-question{padding:22px 18px 26px!important;border-radius:14px!important}body:has(#questionView:not([hidden])) .drill-nav-icon{display:none}}
