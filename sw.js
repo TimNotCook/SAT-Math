@@ -7,7 +7,7 @@
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 var ENGINE_CACHE = 'satmath-engine-v1';
-var VERSION = 'satmath-320cecc11fd3';
+var VERSION = 'satmath-831f6229724b';
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -77,6 +77,9 @@ async function openRead() {
 self.addEventListener('install', function (e) {
   e.waitUntil((async function () {
     var c = await caches.open(VERSION);
+    /* 同一版本重装时，旧 LKG 可能还留在这个桶里；先清掉，等本轮核心页面
+       校验通过再重新打标，避免半成品借旧标记冒充完整包。 */
+    try { await c.delete(BASE + LKG_MARK); await c.delete(BASE + '__offline-incomplete__'); } catch (e) {}
     /* 新版本安装时先把上一版完整缓存“继承”过来，再用网络逐项覆盖。
        iPad 弱网 / GitHub Pages 刚部署时，79 个文件里只要有一个抓失败，
        旧代码也会 skipWaiting 并在 activate 里删掉旧缓存，离线包就缺页。
@@ -183,7 +186,12 @@ async function inheritPrevious(c) {
     for (var j = 0; j < reqs.length; j++) {
       var req = reqs[j];
       try {
-        if (String(req.url).indexOf('__offline-version__') >= 0) continue;
+        /* 版本戳/LKG/半成品标记必须按当前桶重新生成：把上一版的 LKG 抄进来，
+           会让一个核心页面缺失的新桶被误判为“已知可用”，activate 随即删掉旧完整包，
+           离线时就会拿到新旧混合体。 */
+        if (String(req.url).indexOf('__offline-version__') >= 0 ||
+            String(req.url).indexOf('__offline-incomplete__') >= 0 ||
+            String(req.url).indexOf(LKG_MARK) >= 0) continue;
         if (await c.match(req)) continue;
         var res = await oc.match(req);
         if (res && res.ok) await c.put(req, res.clone());
