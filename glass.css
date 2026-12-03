@@ -1125,3 +1125,56 @@ body.drill-page .bb-calc-panel{
 @media (max-width:720px){
   body.drill-page .bb-calc-panel{width:calc(100vw - 24px);right:12px;top:auto;bottom:86px;height:min(420px,52vh)}
 }
+
+/* 2026-12-03 UX 二轮：只读条压成一条，给出「查看结果 / 重新作答」；
+   导航弹层的交卷按钮降级；手机站内导航收成单行；保存状态可点；划掉提示前置。 */
+#drillReadonlyBar .drill-ro-label{flex:0 1 auto;min-width:0;font-weight:600}
+#drillReadonlyBar .drill-ro-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex:0 0 auto}
+#drillReadonlyBar .drill-ro-link,
+#drillReadonlyBar .drill-ro-redo{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:0 10px;border-radius:8px;font:inherit;font-size:12px;font-weight:650;line-height:1;text-decoration:none;cursor:pointer;white-space:nowrap}
+#drillReadonlyBar .drill-ro-link{color:#7a4d00;border:1px solid #e6c98f;background:#fffdf8}
+#drillReadonlyBar .drill-ro-redo{color:#fff;border:1px solid #b97800;background:#b97800}
+#drillReadonlyBar .drill-ro-redo:hover{background:#9a6500;border-color:#9a6500}
+@media (max-width:640px){
+  #drillReadonlyBar{gap:5px 6px!important;padding:6px 8px!important}
+}
+
+/* 导航是拿来跳题的，不是拿来交卷的：底部按钮改成次要描边，只读时直接藏。 */
+#questionNav #btnFinish{
+  width:auto!important;min-height:34px!important;padding:0 13px!important;
+  margin-left:auto!important;border:1px solid #cfdbea!important;
+  background:#fff!important;color:#33507a!important;box-shadow:none!important;
+  font-size:12.5px!important;font-weight:650!important;border-radius:8px!important;
+}
+#questionNav #btnFinish:hover{background:#f3f7fc!important;border-color:#aebfd6!important}
+#questionNav .drill-nav-footer{display:flex!important;justify-content:flex-end!important;margin-top:14px!important;padding-top:12px!important}
+body:has(#questionView.q-readonly) #btnFinish{display:none!important}
+body:has(#questionView.q-readonly) #questionNav .drill-nav-footer{display:none!important}
+
+/* 划掉提示放在选项前面：用户点 ✕ 之前就能看到“这是划掉，不改答案”。 */
+.drill-crossout-hint{display:none;margin:0 0 10px;color:#5f6f85;font-size:12.5px;line-height:1.6}
+body:has(#questionView:not([hidden])):has(#answerArea .drill-choice) .drill-crossout-hint{display:block}
+body:has(#questionView.q-readonly) .drill-crossout-hint{display:none}
+body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;border-color:#b9c5d4!important}
+
+/* 手机站内导航：一行横向滑动，不再折成两行吃掉半屏。 */
+@media (max-width:999px){
+  html body .site-rail{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
+    justify-content:flex-start!important;gap:2px!important;padding:8px 10px!important;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  html body .site-rail::-webkit-scrollbar{display:none}
+  html body .site-rail > *{flex:0 0 auto!important}
+  html body .site-rail .rail-break{display:none!important}
+  /* 390 宽一行要塞下六个入口：字号和左右内边距各收一点，避免“模考记录”被切半个字。 */
+  html body .site-rail a{padding-left:6px!important;padding-right:6px!important;font-size:12px!important}
+  html body .site-rail .rail-brand{font-size:12px!important;padding-left:7px!important;padding-right:7px!important}
+  /* 设置入口留在横向滚动区里，但不让齿轮半个身子露在右边缘像被切坏。 */
+  html body .site-rail .rail-settings{margin-left:24px!important}
+}
+
+/* 手机顶栏给保存状态留不出 186px：12px 字 + 短句，右侧不再截字。 */
+@media (max-width:640px){
+  #saveStatus{font-size:12px!important;padding:4px 8px!important;max-width:190px!important;
+    white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+}
+#saveStatus{cursor:pointer}

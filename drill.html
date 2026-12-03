@@ -269,7 +269,7 @@
         </div>
         <div class="drill-context-right">
           <a class="drill-context-link" href="drill.html">选择板块</a>
-          <span class="drill-save-status" id="saveStatus" role="status" aria-live="polite">自动保存</span>
+          <button type="button" class="drill-save-status" id="saveStatus" aria-live="polite" aria-label="保存状态" title="保存状态">自动保存</button>
         </div>
       </div>
     </header>
@@ -303,6 +303,7 @@
     <main class="drill-main">
       <article class="drill-question" id="question" tabindex="-1" aria-labelledby="qStem">
         <div class="drill-stem" id="qStem"></div>
+        <p class="drill-crossout-hint" id="crossoutHint">选项右侧的 ✕ 是“划掉”，再点一次恢复；答案不会被改。</p>
         <div id="answerArea"></div>
       </article>
     </main>

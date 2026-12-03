@@ -112,6 +112,8 @@
       var rs = $('btnReference');
       if (sb) { var sp = sb.querySelector('span'); if (sp) sp.textContent = '草稿'; }
       if (rs) { var rp = rs.querySelector('span'); if (rp) rp.textContent = '公式参考'; }
+      var cb = $('btnCalculator');
+      if (cb) { var cp = cb.querySelector('span'); if (cp) cp.textContent = '计算器'; }
     }
     setText($('markLabel'), forceEn() ? 'Mark for Review' : '标记');
     dressFooter();
