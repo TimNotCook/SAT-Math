@@ -162,6 +162,9 @@
     '计算器': 'Calculator',
     '隐藏': 'Hide',
     '公式参考': 'Reference',
+    '更多': 'More',
+    '题目菜单': 'Question Menu',
+    '检查答案': 'Check Answers',
     '草稿': 'Scratch',
     '临时': 'Temp',
 

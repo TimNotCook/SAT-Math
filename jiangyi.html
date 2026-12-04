@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
-<script defer src="big-store.js?v=c39c5ba7613f"></script>
-<link rel="preload" as="script" href="cloud-account.js?v=c39c5ba7613f">
+<script defer src="big-store.js?v=aaba94d45ae7"></script>
+<link rel="preload" as="script" href="cloud-account.js?v=aaba94d45ae7">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="讲义复习：按原书小节顺序练习讲义题目，题卡标注 讲义 p{页} #{页内题号}，与真题板块完全分开。">
   <meta name="theme-color" content="#1a2d5a">
@@ -21,10 +21,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="preload" as="style" href="app.css?v=c39c5ba7613f" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="app.css?v=c39c5ba7613f"></noscript>
-  <link rel="preload" as="style" href="bluebook.css?v=c39c5ba7613f" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="bluebook.css?v=c39c5ba7613f"></noscript>
-  <link rel="preload" as="style" href="glass.css?v=c39c5ba7613f" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="glass.css?v=c39c5ba7613f"></noscript>
-  <script defer src="theme.js?v=c39c5ba7613f"></script><script defer src="i18n.js?v=c39c5ba7613f"></script>
+  <link rel="preload" as="style" href="app.css?v=aaba94d45ae7" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="app.css?v=aaba94d45ae7"></noscript>
+  <link rel="preload" as="style" href="bluebook.css?v=aaba94d45ae7" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="bluebook.css?v=aaba94d45ae7"></noscript>
+  <link rel="preload" as="style" href="glass.css?v=aaba94d45ae7" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="glass.css?v=aaba94d45ae7"></noscript>
+  <script defer src="theme.js?v=aaba94d45ae7"></script><script defer src="i18n.js?v=aaba94d45ae7"></script>
   <style>
     .jy-position{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
     .jy-table{border-collapse:collapse;margin:14px 0;font-size:14px;font-variant-numeric:tabular-nums}
@@ -44,10 +44,10 @@
     .jy-result-row{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line-soft)}
     .jy-result-row .s{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums;min-width:120px}
   </style>
-<link rel="preload" as="style" href="site-chrome.css?v=c39c5ba7613f" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="site-chrome.css?v=c39c5ba7613f"></noscript>
+<link rel="preload" as="style" href="site-chrome.css?v=aaba94d45ae7" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="site-chrome.css?v=aaba94d45ae7"></noscript>
 </head>
 <body class="drill-page jy-page site-shell">
-<script defer src="boot-skeleton.js?v=c39c5ba7613f"></script>
+<script defer src="boot-skeleton.js?v=aaba94d45ae7"></script>
   <aside class="site-rail" aria-label="全站导航">
   <a class="rail-brand" href="drill.html">SAT Math</a>
   <a href="drill.html">真题练习</a>
@@ -67,14 +67,6 @@
       <p class="jiangyi-lead">按单元过一遍核心概念，再做对应小节。卡上的「0/6 节」是已做进度，点进去会按小节顺序排好。</p>
       <!-- 冷启动占位：数据脚本未就绪前先给一句话，避免整页空白（renderBoards 会整段覆盖） -->
       <div class="entry-tile-grid" id="jyBoardCards"><p class="jy-empty" id="jyLoading">正在载入讲义题目…</p></div>
-      <section class="jiangyi-how" aria-label="讲义用法">
-        <h2>怎么用这一页</h2>
-        <ol>
-          <li><b>先选板块。</b>四个板块对应 SAT 数学的四类考点，不用按顺序，从最近错得多的那块开始。</li>
-          <li><b>一次一小节。</b>每节 5–8 题，做完立刻看解析；卡上的「0/6 节」会记住你走到哪。</li>
-          <li><b>回真题验一遍。</b>讲义里做顺了，再去「真题练习」找同类题，确认不是只记住了步骤。</li>
-        </ol>
-      </section>
       <p class="jy-empty" id="jyDataNotice" hidden>讲义题目正在补充，稍后再来。</p>
     </div>
   </main>
@@ -152,18 +144,18 @@
   <!-- 讲义页与真题题库隔离：不加载 data/questions.js（560K），只给 app-core 一个空题库，
        这样导航栏仍由 app-core 单一来源渲染，讲义进度也不会碰到教材 CATALOG。 -->
   <script>window.TD_BANK = window.TD_BANK || { units: [], questions: [] };</script>
-  <script src="grade-core.js?v=c39c5ba7613f" defer></script>
+  <script src="grade-core.js?v=aaba94d45ae7" defer></script>
   
-  <script type="text/plain" data-td-app src="storage-guard.js?v=c39c5ba7613f" defer></script><script type="text/plain" data-td-app src="app-core.js?v=c39c5ba7613f" defer></script>
-  <script src="data/jiangyi.js?v=c39c5ba7613f" defer></script>
-  <script src="data/jiangyi_figures.js?v=c39c5ba7613f" defer></script>
-  <script type="text/plain" data-td-app src="choice-figures.js?v=c39c5ba7613f" defer></script>
-  <script type="text/plain" data-td-app src="jiangyi-core.js?v=c39c5ba7613f" defer></script>
-  <script type="text/plain" data-td-app src="jiangyi-page.js?v=c39c5ba7613f" defer></script>
+  <script type="text/plain" data-td-app src="storage-guard.js?v=aaba94d45ae7" defer></script><script type="text/plain" data-td-app src="app-core.js?v=aaba94d45ae7" defer></script>
+  <script src="data/jiangyi.js?v=aaba94d45ae7" defer></script>
+  <script src="data/jiangyi_figures.js?v=aaba94d45ae7" defer></script>
+  <script type="text/plain" data-td-app src="choice-figures.js?v=aaba94d45ae7" defer></script>
+  <script type="text/plain" data-td-app src="jiangyi-core.js?v=aaba94d45ae7" defer></script>
+  <script type="text/plain" data-td-app src="jiangyi-page.js?v=aaba94d45ae7" defer></script>
   <!-- 账户面板：与 drill.html 同一套 Supabase 通道（配置 → 会话 → 面板），顺序不可乱。 -->
-  <script type="text/plain" data-td-app src="cloud-config.js?v=c39c5ba7613f" defer></script><script type="text/plain" data-td-app src="supa-cloud.js?v=c39c5ba7613f" defer></script>
-  <script type="text/plain" data-td-app src="cloud-account.js?v=c39c5ba7613f" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=c39c5ba7613f" defer></script>
-<script defer src="folder-backup.js?v=c39c5ba7613f"></script>
+  <script type="text/plain" data-td-app src="cloud-config.js?v=aaba94d45ae7" defer></script><script type="text/plain" data-td-app src="supa-cloud.js?v=aaba94d45ae7" defer></script>
+  <script type="text/plain" data-td-app src="cloud-account.js?v=aaba94d45ae7" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=aaba94d45ae7" defer></script>
+<script defer src="folder-backup.js?v=aaba94d45ae7"></script>
 <script>
 (function(){
   var OLD='\uff08\u68c0\u67e5\u767b\u5f55\u662f\u5426\u8fc7\u671f\u6216\u7f51\u7edc\uff09';
@@ -180,6 +172,6 @@
   setInterval(fix,1500);
 })();
 </script>
-<link rel="preload" as="style" href="feedback-box.css?v=c39c5ba7613f" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="feedback-box.css?v=c39c5ba7613f"></noscript><script defer src="feedback-box.js?v=c39c5ba7613f"></script><script defer src="site-chrome.js?v=c39c5ba7613f"></script>
+<link rel="preload" as="style" href="feedback-box.css?v=aaba94d45ae7" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="feedback-box.css?v=aaba94d45ae7"></noscript><script defer src="feedback-box.js?v=aaba94d45ae7"></script><script defer src="site-chrome.js?v=aaba94d45ae7"></script>
 </body>
 </html>

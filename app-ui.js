@@ -203,7 +203,7 @@
     var calcEn = false;
     try { calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
     p.setAttribute('aria-label', calcEn ? 'Calculator' : '计算器');
-    p.innerHTML = '<header class="bb-calc-head"><b>' + (calcEn ? 'Calculator' : '计算器') + '</b>' +
+    p.innerHTML = '<header class="bb-calc-head">' +
       '<div class="bb-calc-tabs"><button type="button" data-calc="graphing" class="on">' + (calcEn ? 'Graphing' : '绘图') + '</button>' +
       '<button type="button" data-calc="scientific">' + (calcEn ? 'Scientific' : '科学') + '</button></div>' +
       '<button type="button" class="bb-calc-close" data-calc-close aria-label="' + (calcEn ? 'Close calculator' : '关闭计算器') + '">' + (calcEn ? 'Close' : '关闭') + '</button></header>' +
