@@ -344,6 +344,23 @@
     s.paper.forEach(x => { s.answers[x.uid] = { v: '', marked: false, spent: 0, locked: false }; });
     return s;
   }
+  /* 真机是全屏应用：点开始就吃掉浏览器框，退出全屏也能继续（失败静默）。 */
+  function enterFullscreen() {
+    try {
+      var el = document.documentElement;
+      if (document.fullscreenElement || !el.requestFullscreen) return;
+      var p = el.requestFullscreen();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  /* 官方流程：模块开始前先给一页 Directions，计时从「开始答题」才算。
+     这页不写进存档（S.stage 仍是 intro），刷新回来还是开场页，不会多跑时间。 */
+  function showDirections() {
+    var mins = $('dirMinutes');
+    if (mins) mins.textContent = String(Math.round((O.secondsPerModule || 2100) / 60));
+    showStage('directions');
+    window.scrollTo(0, 0);
+  }
   function startSession() {
     /* 旧卷留档没写成功时，磁盘里的原会话是唯一一份卷面。先挡在 Start 前面：
        清出空间后刷新，recoverInvalid 会再试一次留档；存储可写才放行新卷。 */
@@ -393,6 +410,12 @@
       if (!OFFICIAL && !S.finished) toast('计时继续，不可暂停或重置');
       return;
     }
+    enterFullscreen();
+    showDirections();
+  }
+  /* 「开始答题」：唯一把计时拨到 0 的入口。重复点击直接忽略。 */
+  function beginAnsweringRun() {
+    if (S && S.startedAt) return;
     S.startedAt = Date.now();
     S.endsAt = S.startedAt + S.durationSec * 1000;                 // absolute, never reset
     S.moduleEndsAt = S.startedAt + Math.min(O.secondsPerModule, S.durationSec) * 1000;
@@ -649,7 +672,7 @@
   /* =====================================================================
      Stage machine
      ===================================================================== */
-  const STAGE_LABEL = { intro: 'START', answer: 'ANSWER', review: 'REVIEW', submit: 'SUBMIT', result: 'RESULT' };
+  const STAGE_LABEL = { intro: 'START', directions: 'DIRECTIONS', answer: 'ANSWER', review: 'REVIEW', submit: 'SUBMIT', result: 'RESULT' };
   /* Single source of truth for visibility: the `hidden` attribute is a hard
      guarantee, so even if a stylesheet is missing the other stages cannot leak. */
   function showStage(name) {
@@ -662,7 +685,8 @@
        guarantee as the stages, so a page load, refresh, module switch or
        bfcache restore can never leak the remaining time on the main screen. */
     const clockGroup = document.querySelector('.exam-clock-group');
-    if (clockGroup) clockGroup.hidden = name === 'intro';
+    if (clockGroup) clockGroup.hidden = name === 'intro' || name === 'directions';
+    document.body.classList.toggle('is-directions', name === 'directions');
     /* 计算器只在答题阶段出现；抽查与模考均可用，其它阶段收起。 */
     const calcBtn = $('btnCalculator');
     if (calcBtn) calcBtn.hidden = name !== 'answer';
@@ -1683,6 +1707,7 @@
      i18n 只认整段纯文本，会漏掉它，英文界面就剩一个中文「题」字。 */
   window.addEventListener('td-lang-change', () => { try { paintBankPill(); } catch (e) {} });
   $('btnStart').addEventListener('click', startSession);
+  $('btnDirContinue') && $('btnDirContinue').addEventListener('click', function () { beginAnsweringRun(); });
   $('btnPrev').addEventListener('click', () => goTo(S.idx - 1));
   $('btnNext').addEventListener('click', () => goTo(S.idx + 1));
   $('btnQuestionNav').addEventListener('click', openNavigator);
