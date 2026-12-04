@@ -100,15 +100,12 @@
 
   /* ── 上传与投递 ───────────────────────────────────── */
   function uploadShot(blob, name) {
-    /* ntfy 靠 Content-Type 判断能不能内联预览：不带就会存成 octet-stream，图打不开。
-       扩展名也跟着真实类型走（Safari 的 canvas 给不出 webp 时会回退 png）。 */
-    var type = (blob && blob.type) || 'image/png';
-    var ext = type.indexOf('webp') >= 0 ? 'webp' : (type.indexOf('jpeg') >= 0 ? 'jpg' : 'png');
-    var fname = String(name).replace(/\.[a-z0-9]+$/i, '') + '.' + ext;
     return fetch(ENDPOINT + TOPIC, {
       method: 'PUT',
       body: blob,
-      headers: { 'Filename': fname, 'Content-Type': type, 'Cache': 'no' }
+      /* 不要 Cache: no —— 那样附件立刻不能取，归档器来不及抄。
+         默认缓存下 ntfy 会保留约 12 小时，够 SAT-Math-feedback 那个仓库每半小时来收一次。 */
+      headers: { 'Filename': name }
     }).then(function (r) {
       if (!r.ok) throw new Error('upload ' + r.status);
       return r.json();
@@ -119,13 +116,12 @@
 
   function deliver(item) {
     var urls = [];
-    var missed = 0;
     var chain = Promise.resolve();
     (item.shots || []).forEach(function (dataUrl, i) {
       chain = chain.then(function () {
         return dataURLToBlob(dataUrl).then(function (blob) {
           return uploadShot(blob, 'fb-' + item.id + '-' + i + '.webp');
-        }).then(function (u) { if (u) urls.push(u); else missed++; }).catch(function () { missed++; });
+        }).then(function (u) { if (u) urls.push(u); }).catch(function () { });
       });
     });
     return chain.then(function () {
@@ -151,7 +147,7 @@
       });
     }).then(function (r) {
       if (!r.ok) throw new Error('post ' + r.status);
-      return { missed: missed };
+      return true;
     });
   }
 
@@ -313,13 +309,10 @@
       shots: shots.slice()
     };
 
-    deliver(item).then(function (res) {
+    deliver(item).then(function () {
       busy = false;
       sendEl.disabled = false;
-      var missed = (res && res.missed) || 0;
-      setStatus(missed ? 'err' : 'ok',
-        missed ? T('文字收到了，但有 ' + missed + ' 张图没传上去。', 'Text received — ' + missed + ' image(s) failed to upload.')
-               : T('收到了，谢谢。', 'Got it — thank you.'));
+      setStatus('ok', T('收到了，谢谢。', 'Got it — thank you.'));
       textarea.value = '';
       shots = [];
       renderShots();
