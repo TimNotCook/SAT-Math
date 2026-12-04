@@ -22,4 +22,6 @@ test('06-008：rollback 只恢复运行时文件，不再 read-tree 整树覆盖
   assert.match(rollback, /rollback_runtime\.py/, 'rollback 没接运行时回滚工具');
   assert.match(rbTool, /\.github/, '回滚工具应显式说明保护 CI 目录');
   assert.match(rbTool, /RUNTIME_DIRS/, '回滚工具缺少运行时目录白名单');
+  assert.match(rollback, /gh workflow run pages-deploy\.yml --ref "\$BRANCH"/,
+    'GITHUB_TOKEN 建的 PR 不触发 pull_request，回滚必须手动 dispatch test');
 });
