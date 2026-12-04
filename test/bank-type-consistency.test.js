@@ -21,3 +21,20 @@ test('退役题也必须有 answer，不能只靠 value 兜底', () => {
   const bad = bank.filter(q => q.answer == null).map(q => q.id);
   assert.deepEqual(bad, [], 'answer 为 null：' + bad.join(', '));
 });
+
+
+test('选择题的非空选项不得逐字重复', () => {
+  const bad = [];
+  for (const q of bank) {
+    const t = text[q.id];
+    if (!t || !t.choices) continue;
+    const seen = new Map();
+    for (const [k, v] of Object.entries(t.choices)) {
+      const clean = String(v == null ? '' : v).trim();
+      if (!clean) continue;
+      if (seen.has(clean)) bad.push(q.id + ':' + seen.get(clean) + '=' + k);
+      else seen.set(clean, k);
+    }
+  }
+  assert.deepEqual(bad, [], '选项逐字重复：' + bad.join(', '));
+});
