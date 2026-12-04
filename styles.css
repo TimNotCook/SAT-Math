@@ -6660,4 +6660,40 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool{justify-
 
 /* 复查入口已移到题目菜单底部：菜单内的 #btnReview 必须可见可点，
    旧规则把答题态 #btnReview 全局隐藏，不能连菜单里这颗一起藏掉。 */
-html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important}/* ===== 2026-12-04 考试态第六轮：把工具条收成考试应用，不再像网页 =====
+   ① 右上角不许有设置齿轮（那是网站的东西，考试里没有）
+   ② 题号条真机是「题号在左、Mark for Review 在最右」，不是三个控件挤左边
+   ③ 底栏 Back/Next 是两颗实心胶囊，不是灰色文字链 */
+html body.exam-page #stage-answer .ctx-settings,
+html body.exam-page #stage-answer .mock-corner{display:none!important}
+html body.exam-page #stage-answer .drill-questionbar-left{flex:1 1 auto!important;min-width:0!important}
+html body.exam-page #stage-answer #btnMark{margin-left:auto!important}
+html body.exam-page #stage-answer .exam-toolbar-actions .exam-tool-link,
+html body.exam-page #stage-answer .exam-toolbar-actions button:not(.ctx-settings){
+  text-decoration:none!important;font-size:14px!important;font-weight:600!important;color:#2b3442!important;
+  padding:7px 10px!important;border-radius:4px!important;background:transparent!important;border:0!important;
+}
+html body.exam-page #stage-answer .exam-toolbar-actions .exam-tool-link:hover,
+html body.exam-page #stage-answer .exam-toolbar-actions button:hover{background:#0b1f440f!important}
+html body.exam-page #stage-answer #btnPrev{
+  height:46px!important;min-width:110px!important;padding:0 22px!important;border-radius:23px!important;
+  background:#e8ebf0!important;color:#39424e!important;border:0!important;box-shadow:none!important;
+  font-size:15px!important;font-weight:600!important;opacity:1!important;
+}
+html body.exam-page #stage-answer #btnPrev:disabled{background:#eef0f4!important;color:#9aa3b0!important}
+html body.exam-page #stage-answer #btnNext{
+  height:46px!important;min-width:110px!important;padding:0 22px!important;border-radius:23px!important;
+  background:#1f4fd8!important;color:#fff!important;border:0!important;font-size:15px!important;font-weight:600!important;
+}
+/* 说明入口照真机做成纯文字 + 下拉箭头，不要按钮壳 */
+html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  color:#26313d!important;font-size:15px!important;font-weight:600!important;
+  padding:4px 2px!important;margin-left:10px!important;border-radius:0!important;
+  display:inline-flex!important;align-items:center!important;gap:5px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections::after{
+  content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;
+  transform:rotate(45deg) translateY(-1px);display:inline-block;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections:hover{text-decoration:underline!important;text-underline-offset:3px}
