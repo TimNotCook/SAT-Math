@@ -14,7 +14,7 @@ function load(file, key) {
 }
 
 const TXT = load('data/text.js', 'TD_TEXT');
-const CSS = fs.readFileSync(path.join(ROOT, 'bluebook.css'), 'utf8');
+const CSS = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 
 test('多行选项：SR-214 四个选项都是两条方程分两行', () => {
   const ch = TXT['SR-214'].choices;

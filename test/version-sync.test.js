@@ -21,7 +21,7 @@ test('bump_assets.py --check：五页 ?v= 同值且对齐内容哈希', () => {
 test('版本守卫能抓住五页不同值', async () => {
   const { summarize, PAGES } = await import('../tools/versions.mjs');
   const html = Object.fromEntries(PAGES.map(n => [n, '<script src="app.js?v=aaa"></script>']));
-  html['jiangyi.html'] = '<link rel="stylesheet" href="app.css?v=bbb">';
+  html['jiangyi.html'] = '<link rel="stylesheet" href="styles.css?v=bbb">';
   const r = summarize(html);
   assert.strictEqual(r.ok, false);
   assert.match(r.errors.join('；'), /五页不同值/);

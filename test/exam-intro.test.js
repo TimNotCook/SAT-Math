@@ -72,7 +72,7 @@ test('模考页：Start 在脚本绑好前必须禁用，绑好后与兜底 Relo
    2026-11-29 用户实测：点「模考」整站变英文、设置入口消失；这里锁住修复口径。 */
 test('模考屏：试题区英文，站点侧栏保持用户语言且设置入口可见', () => {
   const html = read('exam.html');
-  const css = read('app.css');
+  const css = read('styles.css');
   assert.ok(!/function enNav\(/.test(html), '不得再把侧栏五条中文翻成英文');
   assert.ok(!/MutationObserver\(function\(\)\{enChoices\(\);enNav\(\);\}\)/.test(html),
     'enNav 不能挂进 MutationObserver');

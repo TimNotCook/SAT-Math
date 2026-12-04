@@ -5,9 +5,9 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const css = fs.readFileSync(path.join(__dirname, '..', 'app.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
 const block = css.match(/@media\(max-width:640px\)\{[\s\S]*?\n\}/);
-assert.ok(block, 'app.css 里找不到记录页窄屏样式块');
+assert.ok(block, 'styles.css 里找不到记录页窄屏样式块');
 
 test('窄屏卡片头把分数挪到标题下一行，标题吃满整行', () => {
   assert.match(block[0], /\.hist-bar-head\{grid-template-columns:14px minmax\(0,1fr\) 22px;/,

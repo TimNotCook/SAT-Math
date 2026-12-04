@@ -11,11 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const app = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+const app = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
 const examjs = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
 const scratch = readFileSync(resolve(ROOT, 'scratch-pad.js'), 'utf8');
 const drilljs = readFileSync(resolve(ROOT, 'drill.js'), 'utf8');
-const bluebook = readFileSync(resolve(ROOT, 'bluebook.css'), 'utf8');
+const bluebook = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
 const histjs = readFileSync(resolve(ROOT, 'history-page.js'), 'utf8');
 const accjs = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
 const wrongjs = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
@@ -33,13 +33,15 @@ test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按�
 });
 
 test('手机顶栏两行铺开，菜单顺序固定、当前页不再跳到最左', () => {
-  // 2026-12-03 四套导航补丁合并为唯一规则块（app.css 末尾「手机导航（≤640px）：唯一规则块」）。
+  // 2026-12-03 四套导航补丁合并为唯一规则块（styles.css 末尾「手机导航（≤640px）：唯一规则块」）。
   assert.match(app, /html body \.site-rail\{[\s\S]*?flex-wrap:wrap!important;overflow:visible!important;height:auto!important/);
   assert.match(app, /html body \.site-rail \.rail-break\{display:block!important;flex:0 0 100%!important/);
   assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:0!important\}/);
   // 死代码不得复活：50px 单行横滑、品牌隐藏这两套旧方案不允许再出现。
   assert.doesNotMatch(app, /\.site-rail\{[^}]*height:50px!important/);
-  assert.doesNotMatch(app, /\.site-rail \.rail-brand\{display:none!important\}/);
+  const brandHideCount = app.split('.rail-brand{display:none!important}').length - 1;
+  assert.strictEqual(brandHideCount, 1, '品牌隐藏只保留 ≤380 窄屏那一处');
+  assert.match(app, /@media\(max-width:380px\)\{[\s\S]{0,120}?\.site-rail \.rail-brand\{display:none!important\}/);
 });
 
 test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () => {
@@ -281,7 +283,7 @@ test('账户错误条使用 balance，320 长错误不再只剩「改密码。�
 });
 
 test('模考记录空态说明使用 balance，320 不再只剩「这里。」三个字', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('html body .hist-empty .he-d{text-wrap:balance}'));
 });
 
@@ -304,24 +306,24 @@ test('568px 矮屏压缩账号面板留白，英文注册底部不再被切掉',
 });
 
 test('320×568 模考开场 Start 按钮完整落在视口内', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('body.exam-page:has(#stage-intro.active) .mock-entry{padding-top:8px!important}'));
 });
 
 test('320×568 错题空态主按钮完整落在首屏', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('body.shell-wrong .empty-panel{padding-top:32px!important}'));
   assert.ok(css.includes('body.shell-wrong .empty-panel .empty-art{width:90px!important'));
 });
 
 test('320×568 英文记录空态主按钮完整落在首屏', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('html body.shell-history .hist-list>.hist-empty{padding:14px 20px!important}'));
   assert.ok(css.includes('html body.shell-history .hist-list>.hist-empty .empty-art{width:82px!important'));
 });
 
 test('320×568 英文错题空态主按钮完整落在首屏', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('html[lang="en"] body.shell-wrong .empty-panel{padding-top:8px!important}'));
   assert.ok(css.includes('html[lang="en"] body.shell-wrong .empty-panel .empty-art{display:none!important}'));
 });
@@ -333,7 +335,7 @@ test('320 设置项标签与控件纵向排列，不被挤成窄列', () => {
 });
 
 test('320 成绩报告副标题按日期与状态分块，不在短语中间断行', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   const src = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
   assert.ok(css.includes('html body .res-sub-sep{display:none!important}'));
   assert.ok(css.includes('html body .res-sub-state{display:block}'));
@@ -342,14 +344,14 @@ test('320 成绩报告副标题按日期与状态分块，不在短语中间断�
 });
 
 test('375/390 交卷确认按钮等宽竖排，矮屏卡片不顶出视口', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('@media(max-width:400px){'));
   assert.ok(css.includes('@media(max-height:640px) and (min-width:361px) and (max-width:399px){'));
   assert.ok(css.includes('html body.exam-page #stage-submit .exam-submit-main{margin-top:16px!important;padding-bottom:20px!important}'));
 });
 
 test('320 模考原始分与自适应路径分块，不把 easier 甩成孤词', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   const src = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
   assert.ok(css.includes('html body .res-path-sep{display:none!important}'));
   assert.ok(css.includes('html body .res-path-adaptive{display:block}'));
@@ -358,7 +360,7 @@ test('320 模考原始分与自适应路径分块，不把 easier 甩成孤词',
 });
 
 test('320 成绩报告多答案药丸按内容增高，标签与答案不拆行', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   const src = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
   assert.ok(css.includes('html body .rev-chip{height:auto!important;min-height:30px!important;flex-shrink:0!important;padding:0 9px!important;gap:6px!important}'));
   assert.ok(css.includes('html body .rev-chip-label,html body .rev-chip i{white-space:nowrap}'));
@@ -366,7 +368,7 @@ test('320 成绩报告多答案药丸按内容增高，标签与答案不拆行'
 });
 
 test('320/390 成绩页单元薄弱行名字整行、进度条与计数不重叠', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('@media (max-width:700px){\n  html body.exam-page #stage-result .kp-row{display:flex!important'));
   assert.ok(css.includes('html body.exam-page #stage-result .kp-row{display:flex!important;flex-wrap:wrap!important;gap:6px 10px!important}'));
   assert.ok(css.includes('html body.exam-page #stage-result .kp-row>.nm{flex:0 0 100%!important;width:100%!important}'));
@@ -374,24 +376,24 @@ test('320/390 成绩页单元薄弱行名字整行、进度条与计数不重叠
 });
 
 test('桌面成绩页 Wrong 计数列放宽并禁止拆行', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 168px 84px!important'));
   assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 100px 84px!important'));
   assert.ok(css.includes('.kp-row .pct{font-size:12px!important;color:#7b8798!important;text-align:right!important;white-space:nowrap!important'));
 });
 
 test('320 分数标签与多答案胶囊收进 214px 内容列', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('#stage-result #resScoreLabel{font-size:11.5px!important}'));
   assert.ok(css.includes('html body .rev-chip{height:auto!important;min-height:30px!important;flex-shrink:0!important;padding:0 9px!important;gap:6px!important}'));
 });
 
 test('320 结果页两枚答案胶囊统一竖排', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('html body .rev-ans{flex-direction:column!important;align-items:flex-start!important;gap:6px!important}'));
 });
 test('901–1100 成绩页头部：标题与按钮上下排，副标题不再被按钮挤断', () => {
-  const css = readFileSync(resolve(ROOT, 'app.css'), 'utf8');
+  const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
   assert.match(css, /@media \(min-width:901px\) and \(max-width:1100px\)\{[\s\S]{0,320}#stage-result \.exam-stage-head\{flex-direction:column!important\}/,
     '缺少 901–1100 成绩页头部堆叠规则');
   assert.match(css, /#stage-result \.exam-stage-head \.exam-button-row\{flex-direction:row!important;margin-top:14px!important\}/,

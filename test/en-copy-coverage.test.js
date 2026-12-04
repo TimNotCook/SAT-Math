@@ -70,7 +70,7 @@ test('记录页时间跟界面语言走，别在英文界面印中文日期格�
 });
 
 test('窄屏排版：成绩页 meta 可折行、320 主标题不折成两行', () => {
-  const css = read('app.css');
+  const css = read('styles.css');
   assert.ok(/@media \(max-width:430px\)\{[\s\S]{0,200}\.rev-meta\{white-space:normal/.test(css), '窄屏成绩页 meta 又被写回 nowrap');
   assert.ok(/@media \(max-width:360px\)\{[\s\S]{0,160}site-shell h1\{font-size:26px/.test(css), '320 主标题字号守卫丢了');
 });
@@ -116,7 +116,7 @@ test('板块标题永不出 undefined：旧编号 2.6 也报得出名字', () =>
 });
 
 test('成绩页/做题页 body 不能因为 :has() 变成 flex 横排（会整页横向溢出）', () => {
-  const css = read('app.css');
+  const css = read('styles.css');
   assert.ok(!/body\.site-shell:has\(#(questionView|resultView)[^)]*\)\s*\{/.test(css),
     'body 又被 :has() 挂上 {display:flex}，做题/成绩页在手机上会横向铺开');
   assert.ok(!/body\.site-shell:has\(#resultView[^\n]*\) #appnav\{display:block/.test(css),
@@ -124,7 +124,7 @@ test('成绩页/做题页 body 不能因为 :has() 变成 flex 横排（会整�
 });
 
 test('「改进方向：」前缀不能写死中文：英文界面要换成 How to improve', () => {
-  const css = read('app.css');
+  const css = read('styles.css');
   assert.ok(css.includes('html[data-lang=\"en\"] .cause-box .fix::before'), '缺英文前缀');
   const wp = read('wrong-page.js');
   assert.ok(!wp.includes("' 改进方向：'"), '错题页又自己拼了一遍中文前缀');

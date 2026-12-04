@@ -60,10 +60,10 @@ test('断网且没缓存时，script 请求不能回空体：必须是可解析�
 
 test('断网且没缓存时，style 请求不能回空体', async () => {
   const { swr } = loadSw({ online: false });
-  const res = await swr({ url: ORIGIN + '/SAT-Math/app.css?v=abc', destination: 'style', mode: 'no-cors' });
+  const res = await swr({ url: ORIGIN + '/SAT-Math/styles.css?v=abc', destination: 'style', mode: 'no-cors' });
   const body = await res.text();
   assert.ok(body.trim().length > 0, 'CSS 返回空体，样式直接丢，且无任何痕迹（审计 03-001）');
-  assert.ok(body.includes('app.css'), 'CSS 体没说明缺哪个文件');
+  assert.ok(body.includes('styles.css'), 'CSS 体没说明缺哪个文件');
 });
 
 test('导航页断网且没缓存：仍给可读的离线说明页，不是空体', async () => {

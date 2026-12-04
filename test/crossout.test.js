@@ -98,7 +98,7 @@ describe('cross-out：按钮与快捷键契约', () => {
 test('窄屏下划掉按钮不得溢出选项行', () => {
   const fs = require('fs');
   const path = require('path');
-  const css = fs.readFileSync(path.join(__dirname, '..', 'bluebook.css'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
   assert.match(css, /@media \(max-width:640px\)[\s\S]*?\.crossout-toggle\{right:6px\}/,
     '640 以下必须把 .crossout-toggle 的 right 从 -28px 收回行内');
 });

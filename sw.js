@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-c39c5ba7613f';
+var VERSION = 'satmath-45cf27e6d347';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -33,7 +33,7 @@ var CORE_ASSETS = [
   'data/figures.js', 'data/figure_crops.js', 'data/choice_crops.js',
   'i18n.js', 'boot-skeleton.js', 'theme.js', 'big-store.js',
   'app-core.js', 'drill.js', 'grade-core.js', 'storage-guard.js',
-  'app.css', 'bluebook.css', 'glass.css', 'site-chrome.css'
+  'styles.css'
 ];
 var CORE_MARK = '__offline-core__';
 

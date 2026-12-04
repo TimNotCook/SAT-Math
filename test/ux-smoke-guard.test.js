@@ -40,9 +40,9 @@ test('体验冒烟工具在位，并且 npm run smoke 指向它', () => {
 });
 
 test('模考开场卡不许再靠「绝对定位 + 超宽 padding-right」绕过布局（那是把内容压成 26px 的元凶）', () => {
-  const css = read('app.css');
+  const css = read('styles.css');
   assert.ok(!/introStartCard[^{]*\{[^}]*padding-right:\s*3\d\dpx/.test(css),
-    'app.css 又给开场卡加了 300px 以上的右侧内边距，1024 下会把内容压扁');
+    'styles.css 又给开场卡加了 300px 以上的右侧内边距，1024 下会把内容压扁');
   assert.ok(!/is-mock #introStartCard#introStartCard #btnStart\s*\{[^}]*position:\s*absolute/.test(css),
-    'app.css 又用绝对定位把开始按钮钉在开场卡上，会重新盖住文案');
+    'styles.css 又用绝对定位把开始按钮钉在开场卡上，会重新盖住文案');
 });
