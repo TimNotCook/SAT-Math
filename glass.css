@@ -1111,6 +1111,8 @@ body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="offline"]::
 body:has(#questionView:not([hidden])) .drill-save-status.is-error{border-color:#fecaca!important;background:#fef2f2!important;color:#b42318!important}
 body:has(#questionView:not([hidden])) .drill-save-status.is-error::before{background:#dc2626}
 body:has(#questionView:not([hidden])) .drill-question{max-width:980px!important;margin:0 auto!important;padding:36px 40px 40px!important;border:1px solid #e5ecf6!important;border-radius:18px!important;background:#fff!important;box-shadow:0 18px 50px rgba(15,39,68,.07)!important}
+/* 页头已经写着小节名，页脚不必再念一遍。 */
+body:has(#questionView:not([hidden])) .drill-footer-section{visibility:hidden!important}
 body:has(#questionView:not([hidden])) .drill-position-button{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0!important;width:max-content!important;max-width:56vw!important;justify-self:start!important}
 body:has(#questionView:not([hidden])) .drill-position-button::after{content:"";flex:0 0 auto;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;opacity:.5;margin-left:1px}
 body:has(#questionView:not([hidden])) .drill-nav-icon{opacity:.7;flex:0 0 auto}
@@ -1204,13 +1206,6 @@ body:has(#questionView.q-readonly) #btnFinish{display:none!important}
 body:has(#questionView.q-readonly) #questionNav .drill-nav-footer{display:none!important}
 
 /* 划掉提示放在选项前面：用户点 ✕ 之前就能看到“这是划掉，不改答案”。 */
-.drill-crossout-hint{display:none;margin:0 0 10px;color:#5f6f85;font-size:12.5px;line-height:1.6}
-body:has(#questionView:not([hidden])):has(#answerArea .drill-choice) .drill-crossout-hint{display:block}
-body:has(#questionView.q-readonly) .drill-crossout-hint{display:none}
-/* 提示只教一次：给一个不显眼的「×」，点掉后本机记住，别在 28 道题上重复刷屏。 */
-.drill-crossout-hint[hidden]{display:none!important}
-.drill-crossout-dismiss{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;border:0;border-radius:50%;background:transparent;color:#8a98ab;font-size:14px;line-height:1;vertical-align:-3px;cursor:pointer}
-.drill-crossout-dismiss:hover{background:#eef3fa;color:#475569}
 body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;border-color:#b9c5d4!important}
 
 /* 手机站内导航：一行横向滑动，不再折成两行吃掉半屏。 */

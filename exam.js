@@ -744,7 +744,6 @@
       /* 参数并进主卡左侧；右侧换成「考试结构」，别再空着 */
       $('introParams').classList.remove('mock-stats', 'exam-start-meta');
       $('introParams').innerHTML = '<span class="quiz-scope-h">考试规则</span>' +
-        '<div class="ms-total"><span>结构</span><b>2 个模块 · 自适应</b></div>' +
         '<ul class="ms-included">' +
         '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>所有题可用计算器</li>' +
         '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>参考表随时可看</li>' +

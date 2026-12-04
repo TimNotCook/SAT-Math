@@ -53,8 +53,7 @@
     footerSection: $('footerSection'), position: $('questionPosition'),
     positionButton: $('btnQuestionNav'), previous: $('btnPrevious'), next: $('btnNext'),
     nav: $('questionNav'), navTitle: $('questionNavTitle'), grid: $('questionGrid'), finish: $('btnFinish'),
-    checkKicker: $('checkKicker'), checkTitle: $('checkTitle'), checkLead: $('checkLead'),
-    checkAnswered: $('checkAnswered'), checkUnanswered: $('checkUnanswered'), checkMarked: $('checkMarked'),
+    checkKicker: $('checkKicker'), checkTitle: $('checkTitle'),     checkAnswered: $('checkAnswered'), checkUnanswered: $('checkUnanswered'), checkMarked: $('checkMarked'),
     checkGrid: $('checkGrid'), checkBack: $('btnCheckBack'), checkSubmit: $('btnCheckSubmit')
   };
   var RIGHT_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -521,14 +520,6 @@
     var unanswered = questions.length - answered;
     els.checkKicker.textContent = A.sectionLabel(section) + ' · ' + (en ? 'Review' : '检查');
     els.checkTitle.textContent = en ? 'Check your work' : '检查你的作答';
-    els.checkLead.textContent = unanswered
-      ? (en
-        ? 'You have ' + unanswered + ' unanswered ' + (unanswered === 1 ? 'question' : 'questions') +
-          '. Select a question number to go back, or submit this section when you are ready.'
-        : '还有 ' + unanswered + ' 道题未答。点题号可以回去补答，确认后再提交本板块。')
-      : (en
-        ? 'All questions are answered. Select a question number to review, or submit this section.'
-        : '所有题目都已作答。点题号可以回看，确认后再提交本板块。');
     els.checkAnswered.textContent = answered + ' / ' + questions.length;
     els.checkUnanswered.textContent = String(unanswered);
     els.checkMarked.textContent = String(marked);
@@ -1279,6 +1270,12 @@
     if (els.next.dataset.finish === '1') { if (!isReadonly()) openCheck(); return; }
     applyQuestion(els.next.dataset.sec, parseInt(els.next.dataset.index, 10), false, true);
   });
+  /* 题号弹层底部的「检查作答」：以前只剩个按钮壳子，点了没反应。 */
+  if (els.finish) els.finish.addEventListener('click', function () {
+    if (isReadonly() || els.finish.hidden) return;
+    closeNavigator(false);
+    openCheck();
+  });
   els.checkBack.addEventListener('click', function () { returnToQuestion(checkReturnIndex); });
   els.checkSubmit.addEventListener('click', submitSection);
   els.checkGrid.addEventListener('click', function (event) {
@@ -1405,21 +1402,6 @@
       saveResizeTimer = setTimeout(function () { paintSaveState(saveBase, saveBaseTitle, false); }, 120);
     });
   } catch (e) { console.warn('云端保存状态监听失败', e); }
-
-  /* 划掉说明只出现一次：用户点「×」后本机记住；不点则继续保留，不强制读。 */
-  try {
-    var crossHint = document.getElementById('crossoutHint');
-    var crossDismiss = document.getElementById('crossoutHintDismiss');
-    var CROSS_KEY = 'tdsat_crossout_hint_v1';
-    if (crossHint) {
-      try { if (localStorage.getItem(CROSS_KEY) === '1') crossHint.hidden = true; } catch (e) { }
-      if (crossDismiss) crossDismiss.addEventListener('click', function (e) {
-        e.preventDefault(); e.stopPropagation();
-        crossHint.hidden = true;
-        try { localStorage.setItem(CROSS_KEY, '1'); } catch (e2) { }
-      });
-    }
-  } catch (e) { console.warn('划掉提示初始化失败', e); }
 
   A.nav('drill');
 
