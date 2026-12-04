@@ -9,7 +9,7 @@
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
 var ENGINE_CACHE = 'satmath-engine-v2';
-var VERSION = 'satmath-2083123f5009';
+var VERSION = 'satmath-a5caa84b48f9';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -521,55 +521,69 @@ function hasVersionParam(req) {
   } catch (e) { return false; }
 }
 
+function matchExact(c, key) {
+  /* Cache.match() 在部分实现/测试桩里会 ignoreSearch 回退到无 query 副本；
+     版本化请求必须确认“这个 ?v= 的键真的在”，否则新 HTML 会配旧 JS。 */
+  if (!c || typeof c.keys !== 'function') return c.match(key);
+  return c.keys().then(function (keys) {
+    var hit = false;
+    for (var i = 0; i < keys.length; i++) {
+      var u = (keys[i] && keys[i].url) || String(keys[i] || '');
+      if (u === key) { hit = true; break; }
+    }
+    return hit ? c.match(key) : undefined;
+  }).catch(function () { return undefined; });
+}
+
 function swr(req, event) {
-  var versioned = hasVersionParam(req);
-  /* 在线且带 ?v= 时，版本号参与缓存键；离线仍回落到无版本离线包。 */
-  var key = cacheKey(req, versioned && !isOffline());
-  var fallbackKey = cacheKey(req);
+  var key = cacheKey(req);
   var cacheP = openRead();
   var cachedP = cacheP.then(function (c) { return c.match(key); });
-  var netP = null;
-  function network() {
-    if (netP) return netP;
-    netP = timedFetch(req, ASSET_TIMEOUT).then(function (res) {
-      if (res && res.ok) {
-        var copy = res.clone();
-        var copy2 = res.clone();
-        var put = cacheP.then(function (c) {
-          return Promise.all([c.put(key, copy), c.put(fallbackKey, copy2)]).catch(function () {});
-        });
-        if (event && event.waitUntil) event.waitUntil(put); else put.catch(function () {});
-      }
-      return res;
-    }).catch(function () { return null; });
-    return netP;
-  }
-  /* 带版本号的资源：先看同版本缓存，命中立刻回；未命中才联网。
-     以前这里无条件网络优先并等满 4 秒，导致每次翻页/点按钮都把
-     所有 JS/CSS/题库重新等一遍——iPad 上就是“什么都慢”。 */
-  if (versioned) {
+  /* 带 ?v= 说明部署方在换内容：这一版的脚本/CSS/题库与缓存里那份未必是同一份。
+     版本号必须参与“取哪一份”的判断，否则 bump_assets.py 每次改的 ?v= 对缓存毫无作用。
+     但每次点按都等网络 4 秒也不可接受：同版本缓存已存在就立刻回，只有首次换版才联网。 */
+  if (hasVersionParam(req)) {
+    var vkey = cacheKey(req, true);
+    var exactP = cacheP.then(function (c) { return matchExact(c, vkey); });
     if (isOffline()) {
-      return cachedP.then(function (m) {
-        if (m) return m;
-        return cacheP.then(function (c) { return c.match(fallbackKey); });
-      }).then(function (m) { return m || missingAsset(req); });
+      return cachedP.then(function (m) { return m || missingAsset(req); });
     }
-    return cachedP.then(function (m) {
+    return exactP.then(function (m) {
       if (m) return m;
-      return network().then(function (res) {
-        return res || cacheP.then(function (c) { return c.match(fallbackKey); }).then(function (m2) { return m2 || missingAsset(req); });
+      return timedFetch(req, ASSET_TIMEOUT).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          var copy2 = res.clone();
+          var put = cacheP.then(function (c) {
+            return Promise.all([c.put(vkey, copy), c.put(key, copy2)]).catch(function () {});
+          });
+          if (event && event.waitUntil) event.waitUntil(put); else put.catch(function () {});
+        }
+        return res;
+      }).catch(function () { return null; }).then(function (res) {
+        return res || cachedP.then(function (m2) { return m2 || missingAsset(req); });
       });
     }).catch(function () {
-      return cacheP.then(function (c) { return c.match(fallbackKey); }).then(function (m) { return m || missingAsset(req); });
+      return cachedP.then(function (m) { return m || missingAsset(req); });
     });
   }
+  /* 不带版本号：维持 stale-while-revalidate，离线直接回缓存。 */
   return cachedP.then(function (m) {
     if (m) {
-      if (event && event.waitUntil) event.waitUntil(network().catch(function () {}));
+      if (event && event.waitUntil) event.waitUntil(
+        timedFetch(req, ASSET_TIMEOUT).then(function (res) {
+          if (res && res.ok) {
+            var copy = res.clone();
+            cacheP.then(function (c) { c.put(key, copy); });
+          }
+          return res;
+        }).catch(function () { return null; })
+      );
       return m;
     }
     if (isOffline()) return missingAsset(req);
-    return network().then(function (res) { return res || missingAsset(req); });
+    return timedFetch(req, ASSET_TIMEOUT).then(function (res) { return res || missingAsset(req); })
+      .catch(function () { return missingAsset(req); });
   });
 }
 
