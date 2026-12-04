@@ -10,6 +10,9 @@
  *   1) 任何页面都不允许抛未捕获异常 / console.error（半初始化 = 事故）
  *   2) 每个可见的主按钮，点它中心必须命中它自己（被文字/浮层盖住 = 点不动）
  *   3) 模考页的「开始模考」必须是可点的（disabled=false），且尺寸像样
+ *   4) 点进答题态后，版面得是「Bluebook 相」：题干衬线、正文列不撑满、
+ *      题号灰带只盖正文列、底栏两个翻页按钮的文字不许被裁成圆点
+ *      （Tim 2026-12-04：「模考页面内部不像真的模考」）
  *
  * 用法：
  *   node tools/ux_smoke.mjs                 # 全站默认档
@@ -166,6 +169,28 @@ const CANDIDATES = `(function(){
     overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth });
 })()`;
 
+/* 答题态探针：真机版面不是「配色问题」，是比例问题。
+   量四件看得见的事，全部用计算样式/几何，不看源码文本。 */
+const ANSWER_STAGE = `(function(){
+  var q = document.getElementById('qStem');
+  var bar = document.querySelector('.drill-questionbar-inner');
+  var prev = document.getElementById('btnPrev'), next = document.getElementById('btnNext');
+  var stage = document.getElementById('stage-answer');
+  if (!q || !bar || !prev || !next || !stage) return JSON.stringify({ missing: true });
+  var cs = getComputedStyle(q), r = bar.getBoundingClientRect();
+  var label = prev.querySelector('.drill-nav-label');
+  return JSON.stringify({
+    hidden: stage.hasAttribute('hidden'),
+    font: cs.fontFamily, size: parseFloat(cs.fontSize),
+    barW: Math.round(r.width), barL: Math.round(r.left),
+    vw: document.documentElement.clientWidth,
+    labelDisplay: label ? getComputedStyle(label).display : 'none',
+    prevW: Math.round(prev.getBoundingClientRect().width),
+    prevClip: prev.scrollWidth - prev.clientWidth,
+    nextClip: next.scrollWidth - next.clientWidth
+  });
+})()`;
+
 async function main() {
   const { server, port: webPort } = await serve();
   const chrome = await launchChrome();
@@ -219,6 +244,34 @@ async function main() {
       }
       console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}  buttons=${buttons.length}`);
     }
+  }
+
+  /* 第二趟：进答题态，量版面比例（模考页才点得进去） */
+  for (const [w, h] of SIZES) {
+    const where = `答题态 @${w}`;
+    await c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
+    errors.length = 0;
+    await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/exam.html?mode=mock&_smoke=${Date.now()}` });
+    await sleep(9000);
+    await c.send('Runtime.evaluate', { expression: `document.getElementById('btnStart') && document.getElementById('btnStart').click()` });
+    await sleep(3500);
+    const res = await c.send('Runtime.evaluate', { expression: ANSWER_STAGE, returnByValue: true });
+    const raw = res.result?.result?.value;
+    if (!raw) { bad(where, '点开始之后页面没渲染出答题态'); continue; }
+    const r = JSON.parse(raw);
+    if (r.missing) { bad(where, '答题态缺少 #qStem / 题号条 / 翻页按钮，结构被改了'); continue; }
+    for (const e of [...new Set(errors)]) bad(where, e);
+    if (r.hidden) bad(where, '#stage-answer 还挂着 hidden，点了开始没进答题态');
+    if (!/Georgia/i.test(r.font)) bad(where, `题干字体不是衬线：${r.font}（真机数学题是 Georgia 一类）`);
+    if (r.size < 16) bad(where, `题干字号只有 ${r.size}px，小得像网页正文`);
+    /* 手机档（<640）工具条满宽是刻意的：一行要塞下题号 + 说明 + 标记 + 四个工具 */
+    const maxBar = w < 640 ? r.vw : Math.min(r.vw - 32, 760);
+    if (r.barW > maxBar) bad(where, `题号灰带宽 ${r.barW}，超过了正文列上限 ${maxBar}（真机只盖正文列）`);
+    if (w >= 1024 && r.barL < 40) bad(where, `题号灰带左起只有 ${r.barL}px，正文又贴到屏幕边上了`);
+    if (r.labelDisplay === 'none') bad(where, '翻页按钮的文字被隐藏了，只剩两个看不懂的圆点');
+    if (r.prevW < 56) bad(where, `上一题按钮只有 ${r.prevW}px 宽，字挤不下`);
+    if (r.prevClip > 1 || r.nextClip > 1) bad(where, `翻页按钮文字被裁：prev ${r.prevClip}px / next ${r.nextClip}px`);
+    console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}  bar=${r.barW}@${r.barL} font=${r.size}px`);
   }
 
   c.ws.close();
