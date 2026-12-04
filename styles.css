@@ -929,7 +929,7 @@ body.exam-page:has(#stage-intro.active) #backPractice{min-height:38px;border-rad
 /* 分段控件：四个单元一条，选中格白底蓝字 */
 .quiz-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:5px;margin:0 0 14px;
   background:#eceff6;border:1px solid #e4e9f1;border-radius:12px;grid-auto-rows:44px}
-.quiz-tab{display:flex;align-items:center;justify-content:center;gap:8px;;padding:0 12px;
+.quiz-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 12px;
   border:0;border-radius:9px;background:transparent;cursor:pointer;color:#64748b;
   height:44px;min-height:0;line-height:1;font-size:14px;font-weight:700;transition:background-color .14s,color .14s,box-shadow .14s}
 .quiz-tab:hover{color:#1f2937}
@@ -3436,7 +3436,7 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-context select:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
 .drill-context option{background:var(--paper);color:var(--bb-ink)}
 .drill-save-status{flex:0 0 auto;font-size:12.5px;color:rgba(238,243,250,.78)}
-.drill-questionbar{height:64px;background:var(--paper);border-bottom:1px solid var(--bb-line)}
+.drill-questionbar{height:64px;;}
 .drill-questionbar-inner{height:64px;max-width:1240px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .drill-questionbar-left{display:flex;align-items:center;gap:14px;min-width:0}
 .drill-mark-button{min-width:44px;height:40px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub);font-size:13.5px;font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
@@ -3454,11 +3454,11 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-choice-placeholder{color:var(--bb-faint);font-style:italic}
 .drill-choice.is-figure{min-height:auto;padding-top:11px;padding-bottom:11px}
 .drill-choice-fig{display:block;max-width:100%;max-height:150px;width:auto;height:auto;margin:2px auto;object-fit:contain;border-radius:6px;background:var(--paper)}
-.drill-choice-check{display:none!important}
+.drill-choice-check{}
 .drill-choice-check{display:none!important}
 .drill-gridin{max-width:400px}
 .drill-gridin label{display:block;margin:0 0 10px;color:var(--bb-sub);font-size:14px;font-weight:600}
-.drill-gridin input{width:100%;height:54px;padding:0 14px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--bb-ink);font:inherit;font-size:17px;box-shadow:var(--shadow-1)}
+.drill-gridin input{width:100%;height:54px;padding:0 14px;;;;color:var(--bb-ink);font:inherit;font-size:17px;}
 .drill-gridin input:hover{border-color:var(--bb-faint)}
 /* 两空 grid-in（练习/模考同款）：两个框竖排，间距与单框一致 */
 .drill-gridin.drill-grid-multi input{margin-bottom:12px;max-width:260px}
@@ -3467,7 +3467,7 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-gridin .drill-input-note{margin:8px 0 0;color:var(--bb-faint);font-size:12.5px}
 .drill-gridin input.is-invalid{border-color:var(--bad);outline:2px solid var(--bad-soft);outline-offset:0}
 .drill-gridin .drill-input-warn{margin:8px 0 0;color:var(--bad);font-size:12.5px;line-height:1.5}
-.drill-footer{position:sticky;bottom:0;z-index:15;height:66px;background:var(--paper);border-top:1px solid var(--bb-line);box-shadow:0 -6px 20px rgba(15,42,82,.06)}
+.drill-footer{position:sticky;bottom:0;z-index:15;height:66px;;;}
 .drill-footer-inner{height:66px;max-width:1240px;margin:0 auto;padding:0 28px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
 .drill-position-button:hover{border-color:var(--bb-accent);background:var(--bb-hover)}
 .drill-footer-actions{display:flex;justify-content:flex-end;gap:8px}
@@ -3519,16 +3519,16 @@ body.drill-nav-open{overflow:hidden}
 .exam-action-button:hover{border-color:var(--bb-accent);background:var(--bb-hover)}
 .exam-stage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--bb-line)}
 .rev-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--bb-line);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:26px;box-shadow:var(--shadow-1)}
-.rev-summary .s{padding:18px;border-right:1px solid var(--bb-line-soft);border-bottom:0;text-align:left;background:var(--paper)}
-.rev-summary .s:last-child{border-right:0}
+.rev-summary .s{padding:18px;;border-bottom:0;text-align:left;background:var(--paper)}
+.rev-summary .s:last-child{}
 .rev-summary .s b{display:block;margin-bottom:3px;color:var(--bb-ink);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
 .rev-summary .s span{color:var(--bb-sub);font-size:12px}
 .exam-table-wrap{overflow:auto;border:1px solid var(--bb-line);border-radius:var(--radius-lg);box-shadow:var(--shadow-1)}
 .rev-table{width:100%;min-width:760px;border-collapse:collapse;font-size:13px}
-.rev-table th{padding:12px 14px;border-bottom:1px solid var(--bb-line);color:var(--sub);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:left;background:var(--wash)}
-.rev-table td{padding:12px 14px;border-bottom:1px solid var(--bb-line-soft);vertical-align:middle}
+.rev-table th{padding:12px 14px;;color:var(--sub);font-size:11.5px;font-weight:700;;;text-align:left;}
+.rev-table td{padding:12px 14px;;vertical-align:middle}
 .rev-table tr:last-child td{border-bottom:0}
-.rev-table tbody tr:hover{background:var(--wash)}
+.rev-table tbody tr:hover{}
 .pill{display:inline-block;padding:3px 10px;border:1px solid var(--line);border-radius:var(--radius-pill);font-size:11px;font-weight:600;background:var(--wash)}
 .pill.wait{border-color:var(--blue-line);color:var(--blue);background:var(--blue-soft)}
 .pill.no{border-color:var(--bad-line);color:var(--bad);background:var(--bad-soft)}
@@ -3545,7 +3545,7 @@ body.drill-nav-open{overflow:hidden}
 #resScoreLabel{white-space:nowrap}
 .score-num small{color:var(--bb-sub);font-size:16px;font-weight:400}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
-.kv div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--bb-line-soft);font-size:12.5px}
+.kv div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;;font-size:12.5px}
 .kv span{color:var(--bb-sub)}
 .kv b{font-weight:700}
 .res-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
@@ -3556,9 +3556,9 @@ body.drill-nav-open{overflow:hidden}
 .prio-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--bb-line-soft);font-size:12.5px}
 .prio-item:last-child{border-bottom:0}
 .prio-lv{width:34px;height:24px;display:grid;place-items:center;flex:none;border:1px solid var(--blue-line);border-radius:var(--radius-sm);color:var(--bb-accent);font-size:11px;font-weight:700;background:var(--bb-accent-soft)}
-.exam-tabs{display:flex;gap:4px;border-bottom:1px solid var(--bb-line);margin-bottom:16px}
-.exam-tabs .tab{min-height:40px;padding:8px 12px;border-bottom:2px solid transparent;color:var(--bb-sub);font-size:13px}
-.exam-tabs .tab.on{border-bottom-color:var(--bb-accent);color:var(--bb-ink);font-weight:700}
+.exam-tabs{display:flex;;;margin-bottom:16px}
+.exam-tabs .tab{min-height:40px;;;;font-size:13px}
+.exam-tabs .tab.on{border-bottom-color:var(--bb-accent);;}
 .rev-item{display:flex;gap:12px;padding:15px 0;border-bottom:1px solid var(--bb-line-soft)}
 .rev-item .badge{width:24px;height:24px;display:grid;place-items:center;flex:none;border-radius:50%;font-size:12px;font-weight:700}
 .rev-item.ok .badge{background:var(--ok-soft);color:var(--ok)}
@@ -3579,7 +3579,7 @@ body.drill-nav-open{overflow:hidden}
 .drill-crumb span{color:var(--line)}
 .drill-crumb b{color:var(--ink);font-weight:600}
 .drill-select h1{margin:0 0 10px;font-size:clamp(28px,3vw,36px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
-.drill-resume{display:inline-flex;align-items:center;gap:8px;margin-bottom:32px;padding:11px 16px;border:1px solid var(--blue-line);border-radius:var(--radius-sm);background:var(--blue-soft);color:var(--blue-strong);font-size:13px;font-weight:600;text-decoration:none}
+.drill-resume{;;gap:8px;margin-bottom:32px;;border:1px solid var(--blue-line);border-radius:var(--radius-sm);background:var(--blue-soft);;font-size:13px;font-weight:600;}
 .drill-resume:hover{background:var(--blue-soft);border-color:var(--blue)}
 .drill-select-h{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:12px;font-weight:800;color:var(--sub);letter-spacing:.08em;text-transform:uppercase}
 .drill-context-section{color:var(--bb-context-text);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3605,8 +3605,8 @@ body.drill-nav-open{overflow:hidden}
 .drill-result-jump{margin-left:auto;color:var(--bb-accent);font-size:12.5px;font-weight:600;white-space:nowrap}
 .drill-result-stem{margin:0 0 14px;color:var(--ink);font-family:var(--serif);font-size:14px;line-height:1.5;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .drill-result-row:hover .drill-result-stem{-webkit-line-clamp:unset;overflow:visible}
-.drill-result-answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.drill-result-answers>div{display:flex;flex-direction:column;gap:4px;padding:11px 14px;border:1px solid var(--bb-line-soft);border-radius:var(--radius-sm);background:var(--wash)}
+.drill-result-answers{display:grid;;}
+.drill-result-answers>div{display:flex;flex-direction:column;gap:4px;;;;}
 .drill-result-answers span{color:var(--sub);font-size:11px;font-weight:600;letter-spacing:.03em}
 .drill-result-answers b{color:var(--ink);font-size:13.5px;font-weight:700;overflow-wrap:anywhere}
 .drill-result-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
@@ -3685,9 +3685,9 @@ body.bb-modal-open{overflow:hidden}
 .bb-calc-panel[hidden]{display:none!important}
 .bb-calc-head b{font-size:13px;font-weight:700;white-space:nowrap}
 .bb-calc-tabs{display:flex;gap:2px;flex:1}
-.bb-calc-tabs button{height:30px;padding:0 9px;border:0;border-radius:var(--radius-sm);background:transparent;color:rgba(255,255,255,.72);font-size:12px;cursor:pointer}
-.bb-calc-tabs button.on{background:rgba(255,255,255,.18);color:var(--paper)}
-.bb-calc-close{height:30px;padding:0 10px;border:1px solid rgba(255,255,255,.45);border-radius:var(--radius-sm);background:transparent;color:var(--paper);font-size:12px;cursor:pointer}
+.bb-calc-tabs button{height:30px;padding:0 9px;border:0;border-radius:var(--radius-sm);background:transparent;;font-size:12px;cursor:pointer}
+.bb-calc-tabs button.on{}
+.bb-calc-close{height:30px;padding:0 10px;;border-radius:var(--radius-sm);background:transparent;;font-size:12px;cursor:pointer}
 /* 官方 Bluebook 计算器窗口没有 Desmos 测试页的绿色品牌条（.dcg-sample-calculator__header，高50px），
    用裁剪容器把顶部50px移出可视区，iframe整体加高50px避免底部被裁。 */
 .bb-calc-body{flex:1;position:relative;overflow:hidden}
@@ -3808,7 +3808,7 @@ body.td-save-open{overflow:hidden}
 .exam-special-chip input{width:15px;height:15px;accent-color:var(--blue);cursor:pointer;margin:0}
 .exam-special-chip small{font-size:11px;font-weight:400;opacity:.8}
 .exam-special-chip:focus-within{outline:2px solid var(--blue);outline-offset:2px}
-body::before{content:"";position:fixed;inset:14px;z-index:-1;pointer-events:none;border:1px solid var(--frame)}
+body::before{;position:fixed;inset:14px;z-index:-1;pointer-events:none;border:1px solid var(--frame)}
 body::after{content:"";position:fixed;inset:14px;z-index:-1;pointer-events:none;background:linear-gradient(var(--frame),var(--frame)) left top/16px 1px no-repeat,
     linear-gradient(var(--frame),var(--frame)) left top/1px 16px no-repeat,
     linear-gradient(var(--frame),var(--frame)) right top/16px 1px no-repeat,
@@ -3821,13 +3821,13 @@ body:has(#questionView:not([hidden])){background-image:none!important}
 body:has(#questionView:not([hidden]))::before, body:has(#questionView:not([hidden]))::after{display:none!important}
 body:has(#stage-answer:not([hidden])){background-image:none!important}
 body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidden]))::after{display:none!important}
-.appbar{background:var(--navy);border-bottom:1px solid rgba(120,200,255,.22);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.appbar{;;}
 .brand{color:#fff}
-.brand b{color:#fff}
+.brand b{}
 .brand:hover{color:#fff;text-decoration:none}
-.mainnav a{color:rgba(220,235,255,.82)}
-.mainnav a:hover{color:#fff;background:rgba(120,200,255,.14);text-decoration:none}
-.mainnav a.on{color:#fff;background:rgba(31,111,224,.35)}
+.mainnav a{}
+.mainnav a:hover{;;text-decoration:none}
+.mainnav a.on{}
 .mainnav a.on::after{background:var(--hud)}
 .appbar .more{color:rgba(220,235,255,.7)}
 .drill-page .brand, .exam-page .brand, .drill-page .brand:hover, .exam-page .brand:hover{color:#fff;text-decoration:none}
@@ -3869,7 +3869,7 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .drill-unit-button:hover{border-color:var(--blue);background:var(--blue-soft);transform:translateY(-1px);box-shadow:var(--shadow-2)}
 .drill-unit-button.on{border-color:var(--blue);background:var(--blue-soft);box-shadow:var(--shadow-2)}
 .drill-section-list{border:1px solid var(--bb-line);border-radius:var(--radius-lg);overflow:hidden;background:var(--paper);box-shadow:var(--shadow-1)}
-.drill-section-row{display:flex;grid-template-columns:64px minmax(0,1fr) auto 48px;align-items:center;gap:16px;padding:16px 18px;border-bottom:1px solid var(--bb-line-soft);color:var(--ink);text-decoration:none;font-size:14px;transition:background-color .12s var(--ease),box-shadow .12s var(--ease)}
+.drill-section-row{display:flex;grid-template-columns:64px minmax(0,1fr) auto 48px;align-items:center;gap:16px;;border-bottom:1px solid var(--bb-line-soft);color:var(--ink);text-decoration:none;font-size:14px;transition:background-color .12s var(--ease),box-shadow .12s var(--ease)}
 .drill-section-row:last-child{border-bottom:0}
 .drill-section-meta{color:var(--sub);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:auto}
 .drill-section-go{color:var(--blue-strong);font-size:12.5px;text-align:right;font-weight:700;white-space:nowrap}
@@ -3878,7 +3878,7 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .unit-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:12px}
 .unit-pick button .tiny{display:block;margin-top:6px;font-size:12px;font-weight:600;color:var(--sub)}
 .unit-pick button:hover{border-color:var(--blue);background:var(--blue-soft);box-shadow:var(--shadow-2)}
-.unit-pick button.on{border-color:var(--blue);background:var(--blue-soft);box-shadow:var(--shadow-2)}
+.unit-pick button.on{border-color:var(--blue);background:var(--blue-soft);}
 .drill-result-summary{display:grid;grid-template-columns:240px minmax(0,1fr);gap:0;align-items:stretch;margin:0 0 28px;border:1px solid var(--bb-line);border-radius:var(--radius-lg);background:var(--paper);overflow:hidden;box-shadow:var(--shadow-1);margin-bottom:30px}
 .drill-result-score-label{color:rgba(220,235,255,.8);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .drill-result-score strong{color:#fff;font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
@@ -3896,19 +3896,19 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .page-head{position:relative}
 .wrong-page h1{margin:0 0 6px}
 .wrong-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:24px 0}
-.unit-stat{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-1);cursor:pointer;text-align:left;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
-.unit-stat small{font-size:12px;color:var(--sub)}
-.weak-panel h2{margin:0 0 12px;font-size:16px;font-weight:800;color:var(--navy)}
+.unit-stat{display:flex;flex-direction:column;gap:4px;;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-1);cursor:pointer;text-align:left;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.unit-stat small{}
+.weak-panel h2{margin:0 0 12px;font-size:16px;font-weight:800;}
 .weak-topic{display:inline-flex;align-items:center;gap:8px;margin:0 14px 8px 0;font-size:13.5px;color:var(--ink)}
 .weak-topic b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--blue);color:#fff;font-size:12px;font-weight:800}
 .wrong-unit{margin:28px 0}
 .wrong-unit>h2 span{font-size:12px;color:var(--sub);font-weight:600}
 .wrong-card-head{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--sub);flex-wrap:wrap}
 .wrong-card-head b{color:var(--navy);font-size:13.5px;font-weight:700}
-.answer-compare{white-space:pre-wrap;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.answer-compare{;display:grid;;;margin:14px 0}
 .answer-compare span{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub)}
 .answer-compare b{font-size:14px;font-weight:700;color:var(--ink)}
-.answer-compare .your-answer{color:var(--bad)}
+.answer-compare .your-answer{}
 .cause-box b{display:block;color:var(--blue-strong);font-size:14px;margin-bottom:4px}
 .cause-box p{margin:0;color:var(--ink-2);font-size:13.5px;line-height:1.7}
 .wrong-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;font-size:12px;color:var(--sub);flex-wrap:wrap}
@@ -3938,7 +3938,7 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-select-h, .exam-section-title{font-size:14px!important;font-weight:650!important;color:var(--ink)!important;letter-spacing:0!important}
 .panel, .card, .exam-panel, .drill-section-list, .wrong-card, .unit-stat, .weak-panel, .exam-special-panel, .bb-modal, .drill-nav-panel, .bb-calc-panel{border:1px solid var(--line)!important;border-radius:12px!important;background:#fff!important;box-shadow:var(--shadow-1)!important}
 .panel:hover, .card:hover, .exam-panel:hover{border-color:#c9dcf8!important;box-shadow:var(--shadow-2)!important;transform:none!important}
-.wrong-card{position:relative;background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--blue)!important;border-radius:var(--radius-lg);padding:22px 24px;margin-bottom:14px;box-shadow:var(--shadow-1)}
+.wrong-card{position:relative;background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--blue)!important;border-radius:var(--radius-lg);;;box-shadow:var(--shadow-1)}
 .wrong-card.corrected{border-left-color:var(--ok)!important}
 .weak-panel{margin:18px 0 26px;padding:20px 22px;border:1px solid var(--blue-line);border-radius:var(--radius-lg);background:var(--blue-soft)!important;box-shadow:var(--shadow-1);border-color:#dbe8ff!important}
 .drill-unit-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px!important;margin-bottom:36px!important}
@@ -3947,14 +3947,14 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-unit-button span{display:block;margin:4px 0 8px;color:var(--ink)!important;font-size:16px!important;font-weight:650!important;line-height:1.35!important}
 .drill-unit-button small{color:#8a99ae!important;font-size:12px!important;font-variant-numeric:tabular-nums}
 .drill-unit-button:hover, .drill-unit-button.on{border-color:var(--blue)!important;background:#f5f9ff!important;box-shadow:0 4px 14px rgba(37,99,235,.08)!important}
-.drill-section-code{color:var(--blue-strong)!important;font-weight:700;font-variant-numeric:tabular-nums;font-family:var(--mono);display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:34px;padding:0 10px;border-radius:8px!important;background:var(--blue-soft)!important;font:800 14px/1 var(--mono);letter-spacing:.02em}
+.drill-section-code{;;font-variant-numeric:tabular-nums;font-family:var(--mono);display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:34px;;;;font:800 14px/1 var(--mono);letter-spacing:.02em}
 .drill-section-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600!important;font-size:15px!important;color:var(--ink)}
-.drill-section-row:hover{background:#f7faff!important;text-decoration:none}
+.drill-section-row:hover{;text-decoration:none}
 .unit-pick button{min-height:68px;padding:18px 14px;border:1px solid var(--line)!important;border-radius:12px!important;background:#fff!important;color:var(--ink);font-size:12.5px;line-height:1.5;box-shadow:var(--shadow-1)!important;transition:border-color .15s var(--ease),box-shadow .15s var(--ease),background-color .15s var(--ease);cursor:pointer;font:700 16px/1.3 var(--sans);text-align:center}
 .unit-pick button:hover, .unit-pick button.on{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .btn, .btn.primary, .exam-page .btn.primary, .exam-submit-button, .drill-page-button.drill-next-button{border-radius:8px!important;font-weight:600!important;box-shadow:none!important}
-.btn{background:#fff!important;color:#2b3d57!important;border:1px solid #dde5ef!important}
-.btn:hover{border-color:#a9c4ef!important;background:var(--blue-soft)!important;color:var(--blue-strong)!important;text-decoration:none}
+.btn{;;}
+.btn:hover{border-color:#a9c4ef!important;;;}
 .btn.primary, .exam-page .btn.primary, .exam-submit-button, .drill-page-button.drill-next-button{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
 .btn.primary:hover, .exam-page .btn.primary:hover, .exam-submit-button:hover, .drill-page-button.drill-next-button:hover{background:var(--blue-strong)!important;border-color:var(--blue-strong)!important;color:#fff!important}
 .drill-next-button:disabled{background:#fff!important;border-color:var(--line)!important;color:var(--faint)!important}
@@ -3972,13 +3972,13 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-result-summary, .drill-result-list{border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:var(--shadow-1)!important}
 .drill-result-score{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:28px;border-right:1px solid var(--bb-line);background:var(--blue)!important;color:#fff!important}
 .drill-result-score strong, .drill-result-score-label, .drill-result-score-sub{color:#fff!important}
-.drill-result-tallies dd{margin:6px 0 0;color:var(--ink);font-size:24px!important;font-weight:800;font-variant-numeric:tabular-nums}
-.unit-stat b{font-size:26px!important;font-weight:800;color:var(--ink)!important;font-variant-numeric:tabular-nums}
-.unit-stat span{font-size:11.5px;font-weight:800;letter-spacing:.1em;color:#7a8aa2!important}
+.drill-result-tallies dd{margin:6px 0 0;;;font-weight:800;font-variant-numeric:tabular-nums}
+.unit-stat b{;font-weight:800;color:var(--ink)!important;font-variant-numeric:tabular-nums}
+.unit-stat span{;;;}
 .unit-stat.on{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .wrong-unit>h2{display:flex;justify-content:space-between;align-items:center;font-size:16px!important;font-weight:800;letter-spacing:.02em;color:var(--ink)!important;border-bottom:1px solid var(--line)!important;padding-bottom:12px;margin-bottom:16px}
-.answer-compare>div{padding:12px 14px;border:1px solid var(--line-soft)!important;border-radius:10px!important;background:#fafcff!important}
-.cause-box{margin-top:6px;padding:14px 16px;border-radius:10px!important;background:var(--blue-soft)!important;border:1px solid var(--blue-line);border-color:#dbe8ff!important}
+.answer-compare>div{;;;}
+.cause-box{margin-top:6px;;;;;border-color:#dbe8ff!important}
 .bb-modal-head, .bb-calc-head{background:#fff!important;color:var(--ink)!important;box-shadow:none!important;border-bottom:1px solid var(--line)!important}
 .bb-calc-tabs button{color:var(--sub)!important}
 .bb-calc-tabs button.on{background:var(--blue-soft)!important;color:var(--blue-strong)!important}
@@ -3992,7 +3992,7 @@ body:has(#questionView:not([hidden])) #appbar, body:has(#questionView:not([hidde
 body:has(#questionView:not([hidden])) .appbar-inner, body.exam-page:has(#stage-answer:not([hidden])) .appbar-inner{height:26px!important;min-height:26px!important;padding:0 14px!important;justify-content:flex-end!important}
 body:has(#questionView:not([hidden])) .appbar .brand, body:has(#questionView:not([hidden])) .appbar .mainnav, body.exam-page:has(#stage-answer:not([hidden])) .appbar .brand, body.exam-page:has(#stage-answer:not([hidden])) .appbar .mainnav, body:has(#questionView:not([hidden])) .appbar .td-acct-btn, body.exam-page:has(#stage-answer:not([hidden])) .appbar .td-acct-btn{display:none!important}
 body:has(#questionView:not([hidden])) .appbar .appbar-exit, body.exam-page:has(#stage-answer:not([hidden])) .appbar .appbar-exit{font-size:11px!important;color:#6b7686!important;border:0!important;background:transparent!important;height:22px!important;padding:0 6px!important}
-body:has(#questionView:not([hidden])) .drill-context, body.exam-page:has(#stage-answer:not([hidden])) .exam-context{height:84px!important;min-height:84px!important;background:var(--bb-official-bar)!important;color:var(--bb-official-ink)!important;box-shadow:none!important;border:0!important;position:relative!important}
+body:has(#questionView:not([hidden])) .drill-context, body.exam-page:has(#stage-answer:not([hidden])) .exam-context{height:84px!important;min-height:84px!important;;color:var(--bb-official-ink)!important;;border:0!important;position:relative!important}
 body:has(#questionView:not([hidden])) .drill-context-inner, body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{height:64px!important;min-height:64px!important;max-width:none!important;padding:0 22px!important;display:grid!important;grid-template-columns:1fr auto 1fr!important;align-items:center!important;gap:12px}
 .drill-context-left, .exam-context-left{display:flex;align-items:center;gap:8px;min-width:0}
 .drill-context-title, .exam-context-meta, #contextTitle, #tbSection{font-family:var(--bb-official-ui)!important;font-size:15px!important;font-weight:700!important;color:var(--bb-official-ink)!important;letter-spacing:0!important;text-transform:none!important}
@@ -4005,7 +4005,7 @@ body:has(#questionView:not([hidden])) .drill-context-inner, body.exam-page:has(#
 .exam-hide-timer{border:1px solid var(--bb-official-line)!important;background:#fff!important;color:var(--bb-official-ink)!important;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:16px!important;font:12px var(--bb-official-ui)!important;padding:4px 12px!important}
 #tbTotal{display:none!important}
 body:has(#questionView:not([hidden])) .drill-context-inner::after{content:none!important;display:none!important}
-body:has(#questionView:not([hidden])) .drill-questionbar, body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar{height:52px!important;min-height:52px!important;background:#fff!important;border:0!important;box-shadow:none!important}
+body:has(#questionView:not([hidden])) .drill-questionbar, body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar{height:52px!important;min-height:52px!important;;border:0!important;box-shadow:none!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar{margin-top:0!important}
 body:has(#questionView:not([hidden])) .drill-questionbar-inner, body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-questionbar-inner{height:52px!important;max-width:1180px!important;margin:0 auto!important;padding:0 26px!important;border-bottom:1px dashed var(--bb-official-line)!important}
 .drill-qnumber{width:26px!important;height:26px!important;display:grid;place-items:center;background:#fff!important;color:var(--blue-strong,#12233f)!important;border:1px solid var(--line-strong,#bcd0e8)!important;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:2px!important;box-shadow:none!important;min-width:26px!important;font:700 13px var(--bb-official-ui)!important}
@@ -4013,14 +4013,14 @@ body:has(#questionView:not([hidden])) .drill-questionbar-inner, body.exam-page:h
 .drill-mark-button svg{width:16px!important;height:16px!important}
 .drill-question-tools .exam-tool-link, .exam-toolbar-actions .exam-tool-link{color:#2b3442!important;text-decoration:underline!important;text-underline-offset:2px}
 .exam-action-button, .exam-submit-button{border-radius:6px!important;font-family:var(--bb-official-ui)!important}
-body:has(#questionView:not([hidden])) .drill-main, body.exam-page:has(#stage-answer:not([hidden])) .exam-main{background:#fff!important;padding:26px 20px 120px!important}
+body:has(#questionView:not([hidden])) .drill-main, body.exam-page:has(#stage-answer:not([hidden])) .exam-main{;padding:26px 20px 120px!important}
 body:has(#questionView:not([hidden])) .drill-question, body.exam-page:has(#stage-answer:not([hidden])) .drill-question{max-width:1000px!important;margin:0 auto!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
 .drill-stem{margin:0 0 26px!important;color:var(--bb-official-ink)!important;font-family:var(--bb-official-ui)!important;font-size:17px!important;line-height:1.62!important;white-space:pre-wrap;word-break:break-word;font-weight:400!important}
 .drill-choices{display:flex;flex-direction:column;gap:12px!important;max-width:820px!important}
-.drill-choice{width:100%;min-height:52px!important;padding:10px 16px!important;display:flex;align-items:center;gap:14px!important;border:1px solid #b8c0cc!important;border-radius:9px!important;background:#fff!important;color:var(--bb-ink);text-align:left;font-size:16px;line-height:1.6;box-shadow:none!important;transition:border-color .15s var(--ease),background-color .15s var(--ease),box-shadow .15s var(--ease);font-family:var(--bb-official-ui)!important}
-.drill-choice:hover{border-color:#7e8ba0!important;background:#fafbfc!important;box-shadow:none!important}
+.drill-choice{width:100%;min-height:52px!important;padding:10px 16px!important;display:flex;align-items:center;gap:14px!important;;;;color:var(--bb-ink);text-align:left;font-size:16px;line-height:1.6;;;font-family:var(--bb-official-ui)!important}
+.drill-choice:hover{;;}
 .drill-choice[aria-pressed="true"], .drill-choice[aria-checked="true"], .drill-choice.is-selected{border-color:#0057b8!important;background:#eaf2ff!important;box-shadow:inset 0 0 0 1px #0057b8!important}
-.drill-choice-letter{width:28px!important;height:28px!important;flex:0 0 30px;display:grid;place-items:center;border:1px solid #9aa3b2!important;border-radius:50%!important;background:#fff!important;color:#39424f!important;font-size:13px;font-weight:700;transition:border-color .15s var(--ease),background-color .15s var(--ease),color .15s var(--ease);flex-basis:28px!important;font:700 13px var(--bb-official-ui)!important}
+.drill-choice-letter{width:28px!important;height:28px!important;flex:0 0 30px;display:grid;place-items:center;;border-radius:50%!important;;;font-size:13px;font-weight:700;transition:border-color .15s var(--ease),background-color .15s var(--ease),color .15s var(--ease);flex-basis:28px!important;font:700 13px var(--bb-official-ui)!important}
 .drill-choice[aria-pressed="true"] .drill-choice-letter, .drill-choice[aria-checked="true"] .drill-choice-letter, .drill-choice.is-selected .drill-choice-letter{border-color:#0057b8!important;background:#0057b8!important;color:#fff!important}
 .drill-choice-text{flex:1;min-width:0;word-break:break-word;white-space:pre-wrap;font-family:var(--bb-official-ui)!important;font-size:15px!important}
 /* 选项里的小表格（原书的 x｜y 表）：矢量 HTML 表，不打任何截图 */
@@ -4033,7 +4033,7 @@ body:has(#questionView:not([hidden])) .drill-question, body.exam-page:has(#stage
 .drill-choice-text .td-choice-brace::before{content:"{"}
 .drill-choice-text .td-choice-system-lines{display:inline-flex;flex-direction:column;gap:2px}
 .drill-choice-text .td-choice-eq{white-space:nowrap}
-body:has(#questionView:not([hidden])) .drill-footer, body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{height:70px!important;background:#fff!important;border-top:1px solid #d7dde6!important;box-shadow:0 -3px 12px rgba(0,0,0,.04)!important}
+body:has(#questionView:not([hidden])) .drill-footer, body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{height:70px!important;;;}
 body:has(#questionView:not([hidden])) .drill-footer-inner, body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{height:70px!important;max-width:1180px!important;padding:0 26px!important}
 .drill-footer-section{overflow:hidden;color:#6b7686!important;font-size:12px!important;text-overflow:ellipsis;white-space:nowrap;font-family:var(--bb-official-ui)!important}
 .drill-position-button{min-width:170px!important;height:36px!important;padding:0 18px!important;border:1px solid var(--line-strong,#bcd0e8)!important;border-radius:18px!important;background:#fff!important;color:var(--ink,#12233f)!important;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;box-shadow:none!important;transition:border-color .15s var(--ease),background-color .15s var(--ease);font:600 13px var(--bb-official-ui)!important}
@@ -4085,7 +4085,7 @@ body::before, body::after, body:has(#questionView:not([hidden]))::before, body:h
 .drill-context, .exam-page .drill-context{background:#fff!important;background-image:none!important;box-shadow:none!important;border-bottom:1px solid var(--line,#d2e0f1)!important;color:var(--ink,#12233f)!important}
 .drill-context-title, .exam-eyebrow{text-transform:none!important;letter-spacing:0!important;color:#e8eef7!important;font-weight:600!important}
 .exam-context-stage{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff!important;white-space:nowrap;background:rgba(255,255,255,.12)!important;padding:4px 9px;border-radius:var(--radius-sm)}
-.exam-clock{height:42px;padding:5px 14px!important;display:flex;align-items:baseline;gap:8px!important;border:1px solid var(--bb-official-line)!important;border-radius:20px!important;border-color:rgba(255,255,255,.28)!important;background:#fff!important}
+.exam-clock{height:42px;padding:5px 14px!important;display:flex;align-items:baseline;gap:8px!important;;;border-color:rgba(255,255,255,.28)!important;}
 .brand::before, .exam-submit-button, .btn.primary, .drill-page-button.drill-next-button, .bb-modal-head{background-image:none!important;box-shadow:none!important}
 .bb-modal-head{height:58px;flex:0 0 58px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#fff!important;color:var(--ink,#12233f);box-shadow:none;border-bottom:1px solid var(--line)}
 .bb-modal-backdrop, .drill-nav-backdrop{backdrop-filter:none!important;background:rgba(18,35,63,.42)!important}
@@ -4109,10 +4109,10 @@ body::before, body::after, body:has(#questionView:not([hidden]))::before, body:h
 .mist-layer{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;transition:opacity .18s var(--ease, ease);background:rgba(255,255,255,.30);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .mist-layer.show{opacity:1}
 .mist-canvas{position:fixed;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}
-.mist-toolbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:61;pointer-events:auto;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:var(--bb-radius,10px);background:var(--bb-white,#fff);box-shadow:var(--bb-shadow,0 4px 16px rgba(0,0,0,.1));border:1px solid var(--bb-line,#e5e7eb)}
+.mist-toolbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:61;pointer-events:auto;display:flex;gap:6px;align-items:center;padding:6px 8px;;;;}
 .mist-toolbar button{min-width:44px;height:34px;padding:0 10px;border:1px solid transparent;border-radius:calc(var(--bb-radius,10px) - 2px);background:transparent;color:var(--bb-sub,#6b7280);font-size:13px;font-weight:500;cursor:pointer}
 .mist-toolbar button:hover{background:var(--bb-hover,#f3f4f6);color:var(--bb-ink,#111827)}
-.mist-toolbar button.on{color:var(--bb-navy,#1e3a8a);border-color:var(--bb-accent-soft,#dbe4ff);background:var(--bb-accent-soft,#dbe4ff);font-weight:600}
+.mist-toolbar button.on{color:var(--bb-navy,#1e3a8a);;;font-weight:600}
 .mist-toolbar .mist-tool-sep{width:1px;height:18px;background:var(--bb-line,#e5e7eb);margin:0 4px}
 .mist-toolbar .mist-done{background:var(--bb-navy,#1e3a8a);color:#fff;border-color:var(--bb-navy,#1e3a8a)}
 body.scratch-on #answerArea{position:relative;z-index:65}
@@ -4495,21 +4495,13 @@ body.exam-page:has(#stage-answer:not([hidden])) #appbar,body.exam-page:has(#stag
   background:rgba(255,255,255,.5)!important;
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:none!important}
 body:has(#questionView:not([hidden])) .drill-context,
-body.exam-page:has(#stage-answer:not([hidden])) .exam-context{
-  background:rgba(255,255,255,.55)!important;
-  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
-  border-bottom:1px solid var(--glass-line)!important;box-shadow:none!important}
+body.exam-page:has(#stage-answer:not([hidden])) .exam-context{;;;;}
 body:has(#questionView:not([hidden])) .drill-questionbar,
-body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar{
-  background:rgba(255,255,255,.6)!important;
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar{;;}
 body:has(#questionView:not([hidden])) .drill-main,
-body.exam-page:has(#stage-answer:not([hidden])) .exam-main{background:transparent!important}
+body.exam-page:has(#stage-answer:not([hidden])) .exam-main{}
 body:has(#questionView:not([hidden])) .drill-footer,
-body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
-  background:rgba(255,255,255,.62)!important;
-  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
-  border-top:1px solid var(--glass-line)!important;box-shadow:0 -8px 24px rgba(31,45,61,.07)!important}
+body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{;;;;}
 
 /* ============================================================
    做题页 1:1 官方 Bluebook 精确还原（2026-11-22）
@@ -5961,7 +5953,8 @@ body:has(#questionView:not([hidden])) .drill-nav-icon{opacity:.7;flex:0 0 auto}
 /* 计算器默认窗口原来 430×520，右缘会压住选项末列。桌面端默认缩到 360 宽、
    贴右侧留 16px，选项区（最宽 820px）基本不再被盖；用户仍可拖动/缩放。 */
 body.drill-page .bb-calc-panel{
-  width:min(360px,92vw);;
+  width:min(360px,92vw);
+  height:min(460px,calc(100vh - 180px));
   height:min(460px,calc(100dvh - 180px));
   right:16px;
   top:96px;
@@ -6652,7 +6645,7 @@ html[lang="en"] body.jy-page #jyBoardCards .jy-card-bar{
 html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{background:transparent!important;border:0!important;box-shadow:none!important}
 
 /* 计算器面板收窄贴右，不压题干与选项 */
-.bb-calc-panel{position:fixed;right:20px;top:100px;z-index:75;width:min(380px,88vw);;height:min(460px,calc(100dvh - 180px))}
+.bb-calc-panel{position:fixed;right:20px;top:100px;z-index:75;width:min(380px,88vw);height:min(460px,calc(100vh - 180px));height:min(460px,calc(100dvh - 180px))}
 
 /* 顶栏与藏青带分离：头部内容（标题/计时/工具）落在上方 inner 区，
    藏青通栏只占底部 20px，不再压住工具图标下的文字标签。 */

@@ -22,7 +22,7 @@ const ENTRY = 'styles.css';
 const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css'];
 const BUDGET = {
   'app.css': 2605,
-  'bluebook.css': 999,
+  'bluebook.css': 953,
   'glass.css': 549,
   'site-chrome.css': 55,
   'feedback-box.css': 262,
