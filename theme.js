@@ -33,6 +33,9 @@
             if (/offline\.html$/.test(location.pathname)) return;
             var kick = function () {
               if (navigator.onLine === false) return;
+              /* 只有用户主动进过「设置 → 离线」并点过补全，才允许后台下整包。
+                 默认自动下 8MB 会把 iPad 的带宽占满，表现就是“点任何按钮都要等”。 */
+              try { if (localStorage.getItem('tdsat_offline_interest') !== '1') return; } catch (e) {}
               try { if (sessionStorage.getItem('tdsat_offline_selfcheck') === '1') return; sessionStorage.setItem('tdsat_offline_selfcheck', '1'); } catch (e) {}
               try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
               try { reg.active.postMessage({ type: 'warm-offline' }); } catch (e) {}
