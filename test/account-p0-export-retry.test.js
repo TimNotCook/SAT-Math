@@ -66,3 +66,13 @@ test('03-006 草稿队列按字节淘汰，单条超大拒存', () => {
   assert.match(s, /outboxBytes\(ob\) > MAX_OUTBOX_BYTES/, '淘汰仍只看条数');
   assert.match(s, /td-draft-too-large/, '超大草稿静默丢弃');
 });
+
+test('04-007 云端进度条件写：基线不一致返回冲突并重拉合并一次', () => {
+  const supa = read('supa-cloud.js');
+  assert.match(supa, /pushProgress: async function \(payload, baseUpdatedAt\)/, 'pushProgress 没有接收基线版本');
+  assert.match(supa, /updated_at=eq\.' \+ encodeURIComponent/, '没有按基线更新时间做条件更新');
+  assert.match(supa, /PROGRESS_CONFLICT/, '冲突没有专用错误码');
+  const cloud = read('cloud-account.js');
+  assert.match(cloud, /ePush\.code !== 'PROGRESS_CONFLICT'/, '调用方没有识别冲突');
+  assert.match(cloud, /var mergedFresh = mergeLocalWithCloud\(fresh\.payload\)/, '冲突后没有重新合并云端');
+});

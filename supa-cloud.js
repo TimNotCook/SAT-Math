@@ -840,7 +840,7 @@
       };
     },
 
-    pushProgress: async function (payload) {
+    pushProgress: async function (payload, baseUpdatedAt) {
       var uid = currentUser && currentUser.uid;
       if (!uid) throw new Error('请先登录');
       var row = {
@@ -850,6 +850,24 @@
         updated_at: new Date().toISOString()
       };
       if (currentUser && currentUser.displayName) row.nickname = currentUser.displayName;
+      /* 04-007：拿到过基线时间戳就走条件更新（CAS），只有云端仍是这份基线才写。
+         两台设备同时基于旧快照推送时，后到者会拿到 0 行 → 冲突，由调用方
+         重新拉取+合并，而不是整行静默覆盖先到者的并集。 */
+      if (baseUpdatedAt) {
+        var patched = await restAuthed('/progress?user_id=eq.' + encodeURIComponent(uid) +
+          '&updated_at=eq.' + encodeURIComponent(String(baseUpdatedAt)), {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: row,
+          timeout: 20000
+        });
+        if (!patched || !patched.length) {
+          var conflict = new Error('云端进度已被另一台设备更新');
+          conflict.code = 'PROGRESS_CONFLICT';
+          throw conflict;
+        }
+        return true;
+      }
       await restAuthed('/progress?on_conflict=user_id', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
