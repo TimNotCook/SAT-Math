@@ -43,6 +43,9 @@ const RANGE_LOWER_BOUNDS = [360, 640, 900, 1100];
 /* 区间上界（形如 min-width:361px and max-width:399px 的手机横屏区间）。 */
 const RANGE_UPPER_BOUNDS = [399, 899];
 
+/* 答题态版面规则总数棘轮：模考答题态的版面被四代补丁叠过，谁生效全靠文件顺序。
+   现在把总量钉死在当前值，只许减 —— 再想「顺手加一条」就得先拆一条旧的。 */
+const ANSWER_STAGE_LAYOUT_RULES = 252;
 const errors = [];
 const stats = {};
 
@@ -150,6 +153,19 @@ const css = checkSingleEntry();
 checkLinks();
 checkBudget(css);
 checkBreakpoints(css);
+
+/* 答题态版面规则计数（只许降） */
+{
+  const ruleRe = /(?:^|\n)([^{}@\/\n][^{}]*)\{([^{}]*)\}/g;
+  let n = 0, m;
+  while ((m = ruleRe.exec(css))) {
+    if (m[1].includes('#stage-answer') && /(width|margin|padding|font|border-radius|display|flex|grid|gap)/.test(m[2])) n++;
+  }
+  stats.answerStageRules = n;
+  if (n > ANSWER_STAGE_LAYOUT_RULES) {
+    errors.push(`答题态版面规则涨到 ${n} 条（上限 ${ANSWER_STAGE_LAYOUT_RULES}）：要改版面就先拆旧规则，别再叠一层。`);
+  }
+}
 
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify({ ok: errors.length === 0, errors, stats }, null, 2));
