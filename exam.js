@@ -4,6 +4,10 @@
 (function () {
   'use strict';
   const BANK = window.TD_BANK.questions, UNITS = window.TD_BANK.units, C = window.TD_EXAM_CORE, O = C.OFFICIAL;
+  /* 本文件自带的钳制工具：以前这里裸调 clamp()，而全站根本没定义它，
+     IIFE 第 52 行就抛 ReferenceError，后面 btnStart 解禁那行永远到不了，
+     模考页表现成「按钮灰着点不动、开场卡歪」。工具放本文件内，别再依赖外部。 */
+  function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const byId = id => BANK.find(q => q.id === id);
