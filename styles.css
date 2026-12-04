@@ -6273,9 +6273,8 @@ body.site-shell .td-site-foot { margin-top: auto; }
   -webkit-tap-highlight-color: transparent;
 }
 #fbBox:hover {
-  transform: translateY(-2px);
+  /* 反馈：面板有点卡。固定元素上做位移+阴影动画会整屏重绘，改成只换边框色 */
   border-color: #c7d7ef;
-  box-shadow: 0 6px 18px rgba(15, 39, 68, .14);
 }
 #fbBox:active { transform: translateY(0); }
 #fbBox:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
@@ -6298,6 +6297,7 @@ body.fb-open #fbBox { opacity: 0; pointer-events: none; }
   border-radius: 16px;
   box-shadow: 0 18px 50px rgba(15, 39, 68, .18);
   padding: 16px;
+  contain: layout paint;
   display: none;
   box-sizing: border-box;
   font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
