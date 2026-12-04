@@ -6645,3 +6645,51 @@ html body.exam-page.is-directions .exam-context::after{display:none!important}
   #stage-directions .exam-directions-sheet li{font-size:16px}
   #stage-directions .exam-directions-bar{padding:10px 16px}
 }
+
+/* ===== 2026-12-04 最终收口：一套布局，照 1600×1248 实拍量（别再左一条右一条） =====
+   量到的比例：页边距 5.3%（1600 下 85），灰带/虚线几乎通栏，题干列 740，选项行比题干更宽。
+   选项行没有字母圈：把官拍选项行放大到 4 倍，行内只有内容，左边 25px 内缩，没有 A/B/C/D。
+   上一版把 max-width 加在 .exam-main 上，结果藏青带和灰带只有 840px 宽，右侧空一大块——这才是「不像」。 */
+html body.exam-page:has(#stage-answer:not([hidden])){
+  --bb-gutter:clamp(16px,5.3vw,90px);
+  --bb-col:740px;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
+  max-width:none!important;width:100%!important;margin:0!important;
+  padding:22px var(--bb-gutter) 120px!important;box-sizing:border-box!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) article.drill-question{
+  max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar{
+  background:transparent!important;border:0!important;height:auto!important;padding:0!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
+  max-width:none!important;width:100%!important;margin:0!important;
+  height:54px!important;padding:0 12px!important;
+  background:#f2f3f5!important;border-bottom:2px dashed #454b55!important;
+  justify-content:flex-start!important;gap:16px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #qStem{
+  max-width:var(--bb-col)!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #answerArea,
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choices{
+  max-width:none!important;
+}
+/* 选项行：通栏、无字母圈、细灰框 */
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{display:none!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{margin-left:0!important}
+/* 头部与藏青带跟着页边距走，但带子本身通栏 */
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context-inner{
+  padding-left:var(--bb-gutter)!important;padding-right:var(--bb-gutter)!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{
+  left:0!important;right:0!important;
+}
+@media(max-width:639px){
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding:14px 14px 96px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
+    max-width:none!important;height:44px!important;padding:0 8px!important;
+  }
+}
