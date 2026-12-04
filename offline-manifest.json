@@ -29,6 +29,8 @@
  "exam-core.js",
  "exam.html",
  "exam.js",
+ "feedback-box.css",
+ "feedback-box.js",
  "figure_crops.js",
  "figures.js",
  "folder-backup.js",

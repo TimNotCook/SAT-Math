@@ -1,0 +1,107 @@
+/* TD SAT Math · 意见箱
+   右下角一颗安静的盒子按钮，点开是一张白卡。刻意不抢正文：
+   默认只有 44px、无文字、无边框色块，悬停才浮起来。 */
+
+#fbBox {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 9997;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1d4ed8;
+  box-shadow: 0 2px 10px rgba(15, 39, 68, .08);
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+#fbBox:hover {
+  transform: translateY(-2px);
+  border-color: #c7d7ef;
+  box-shadow: 0 6px 18px rgba(15, 39, 68, .14);
+}
+#fbBox:active { transform: translateY(0); }
+#fbBox:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+#fbBox svg { width: 21px; height: 21px; display: block; }
+/* 做题页 / 模考页有固定底栏，抬到它上面，别压住「下一题」 */
+body.has-drill-foot #fbBox { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+/* 面板开着的时候按钮收进去，避免和卡片边缘叠两层影子 */
+body.fb-open #fbBox { opacity: 0; pointer-events: none; }
+
+/* ── 面板 ───────────────────────────────────────────── */
+#fbPanel {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 9999;
+  width: 348px;
+  max-width: calc(100vw - 28px);
+  background: #fff;
+  border: 1px solid #e6eaf0;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(15, 39, 68, .18);
+  padding: 16px;
+  display: none;
+  box-sizing: border-box;
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+  color: #0f2744;
+}
+#fbPanel[data-open="1"] { display: block; }
+
+.fb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.fb-title { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.fb-sub { font-size: 12px; color: #8c9bb1; margin-top: 2px; font-weight: 400; }
+.fb-x {
+  flex: 0 0 auto; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: transparent; color: #8c9bb1; cursor: pointer; font-size: 18px; line-height: 1;
+}
+.fb-x:hover { background: #f1f5fa; color: #0f2744; }
+
+.fb-text {
+  width: 100%; min-height: 72px; max-height: 180px; resize: vertical; box-sizing: border-box;
+  border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 12px;
+  font: 14px/1.65 inherit; color: #0f2744; background: #fbfcfe; outline: none;
+}
+.fb-text::placeholder { color: #a6b3c4; }
+.fb-text:focus { border-color: #b9cdf0; background: #fff; box-shadow: 0 0 0 3px rgba(29, 78, 216, .08); }
+
+.fb-shots { display: none; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.fb-shot { position: relative; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; border: 1px solid #e6eaf0; background: #f6f8fb; }
+.fb-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fb-shot button {
+  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(15, 39, 68, .55); color: #fff;
+  font-size: 11px; line-height: 18px; cursor: pointer;
+}
+.fb-pick {
+  height: 34px; padding: 0 14px; border: 1px dashed #d3dcea; border-radius: 17px;
+  background: #fbfcfe; color: #7590b3; cursor: pointer; font: 13px/1 inherit;
+}
+.fb-pick:hover:not(:disabled) { border-color: #b9cdf0; color: #1d4ed8; background: #f7faff; }
+.fb-pick:disabled { opacity: .55; cursor: default; }
+
+.fb-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.fb-hint { font-size: 12px; color: #94a3b8; }
+.fb-send {
+  flex: 0 0 auto; height: 38px; padding: 0 20px; border: 0; border-radius: 19px;
+  background: #1d4ed8; color: #fff; font: 600 14px/1 inherit; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, .22);
+}
+.fb-send:hover { background: #1a45c2; }
+.fb-send:disabled { opacity: .55; cursor: default; box-shadow: none; }
+.fb-status { margin-top: 10px; font-size: 12.5px; min-height: 18px; }
+.fb-status[data-kind="ok"] { color: #15803d; }
+.fb-status[data-kind="err"] { color: #b42318; }
+.fb-status[data-kind="busy"] { color: #6b7c93; }
+
+@media (max-width: 480px) {
+  #fbPanel { left: 12px; right: 12px; width: auto; padding: 16px; }
+  #fbBox { right: 12px; }
+}
