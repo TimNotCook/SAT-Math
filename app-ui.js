@@ -268,6 +268,7 @@
       b.addEventListener('click', function () {
         p.querySelectorAll('[data-calc]').forEach(function (x) { x.classList.toggle('on', x === b); });
         p.dataset.mode = b.dataset.calc;
+        syncCalcWidth();
         frame.dataset.ready = '';
         showCalcLoading();
         frame.src = DESMOS[b.dataset.calc];
@@ -289,6 +290,7 @@
     });
     head.addEventListener('pointerup', function () { drag = null; });
     // Bluebook 允许拖拽右下角手柄调整计算器窗口大小。
+    window.addEventListener('resize', syncCalcWidth);
     var grip = p.querySelector('.bb-calc-grip');
     grip.addEventListener('pointerdown', function (e) {
       e.preventDefault();
@@ -302,6 +304,7 @@
         var h = Math.max(220, Math.min(window.innerHeight - 8, startH + ev.clientY - sy));
         p.style.width = w + 'px';
         p.style.height = h + 'px';
+        syncCalcWidth();
       }
       function onUp() {
         grip.removeEventListener('pointermove', onMove);
@@ -313,11 +316,18 @@
     calcPanel = p;
     return p;
   }
+  function syncCalcWidth() {
+    if (!calcPanel) return;
+    try {
+      document.body.style.setProperty('--bb-calc-width', Math.round(calcPanel.getBoundingClientRect().width) + 'px');
+    } catch (e) { }
+  }
   function closeCalculator() {
     var p = calcPanel;
     if (!p) return;
     p.hidden = true;
     document.body.classList.remove('bb-calc-open');
+    try { document.body.style.removeProperty('--bb-calc-width'); } catch (e) { }
     if (calcAnchor && typeof calcAnchor.focus === 'function') {
       try { calcAnchor.focus(); } catch (e) { }
     }
@@ -330,6 +340,7 @@
     try { calcAnchor = document.activeElement; } catch (e) { calcAnchor = null; }
     p.hidden = false;
     document.body.classList.add('bb-calc-open');
+    syncCalcWidth();
     var frame = p.querySelector('#bbDesmosFrame');
     var active = p.querySelector('[data-calc].on').dataset.calc;
     p.dataset.mode = active;
