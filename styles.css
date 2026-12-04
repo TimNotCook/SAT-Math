@@ -2259,10 +2259,16 @@ html body #tdCloudFail{
 /* 长标题按词平衡换行，避免「应用/题」这种单字孤行 */
 .tile-name,.tile-lg .tile-name{text-wrap:balance}
 /* 练习页划叉按钮：默认淡显，鼠标经过该选项才实色，避免一排黑叉抢视觉 */
-html body:not(.exam-page) .crossout-toggle{opacity:.45;transition:opacity .15s ease}
+html body:not(.exam-page) .crossout-toggle{opacity:0;color:#b3bcc9;transition:opacity .15s ease}
 html body:not(.exam-page) .drill-choice-row:hover .crossout-toggle,
+html body:not(.exam-page) .drill-choice-row:focus-within .crossout-toggle,
 html body:not(.exam-page) .crossout-toggle:focus-visible,
 html body:not(.exam-page) .crossout-toggle.is-on{opacity:1}
+/* 触屏没有悬停：留一个更淡的 ✕，功能还能被发现，但不像一排钉子 */
+@media (hover:none),(pointer:coarse){
+  html body:not(.exam-page) .crossout-toggle{opacity:.3;color:#9aa4b2}
+  html body:not(.exam-page) .crossout-toggle.is-on{opacity:1;color:#4b5563}
+}
 
 /* ===== 审美收尾 2：侧栏对齐、顶部状态、手机导航与底栏 ===== */
 /* 桌面侧栏：设置按钮左对齐、与导航同一内边距；返回项也按导航节奏排 */
@@ -5915,13 +5921,15 @@ html body.exam-page:not(.is-mock) #stage-result .exam-section-title:has(+ .res-g
 
 /* 2026-12-02 UX：保存状态可读化、题卡收边界、导航可发现、划掉有解释。 */
 body:has(#questionView:not([hidden])) .drill-context-link{font-size:14px!important;font-weight:600!important;color:#33507a!important}
-body:has(#questionView:not([hidden])) .drill-save-status{display:inline-flex!important;align-items:center!important;gap:6px!important;padding:5px 10px!important;border:1px solid #e2e9f4!important;border-radius:999px!important;background:#f6f8fc!important;color:#475569!important;font-size:13px!important;font-weight:600!important}
-body:has(#questionView:not([hidden])) .drill-save-status::before{content:'';width:6px;height:6px;border-radius:50%;background:#16a34a;flex:0 0 auto}
+/* 2026-12-04：这条保存状态原来是描边+浅底的胶囊，压在「公式参考 / 退出」旁边太吵
+   （反馈：右上角那玩意难看）。降成灰字 + 小圆点，信息不少、视觉不抢；出错仍红字红底。 */
+body:has(#questionView:not([hidden])) .drill-save-status{display:inline-flex!important;align-items:center!important;gap:5px!important;padding:2px 0 2px 8px!important;border:0!important;background:transparent!important;color:#8492a6!important;font-size:12px!important;font-weight:500!important}
+body:has(#questionView:not([hidden])) .drill-save-status::before{content:'';width:5px;height:5px;border-radius:50%;background:#b6c2d2;flex:0 0 auto}
 body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="pending"]::before,
 body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="auth"]::before,
 body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="warn"]::before,
 body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="offline"]::before{background:#d98a13}
-body:has(#questionView:not([hidden])) .drill-save-status.is-error{border-color:#fecaca!important;background:#fef2f2!important;color:#b42318!important}
+body:has(#questionView:not([hidden])) .drill-save-status.is-error{border:1px solid #fecaca!important;background:#fef2f2!important;color:#b42318!important;font-weight:600!important}
 body:has(#questionView:not([hidden])) .drill-save-status.is-error::before{background:#dc2626}
 body:has(#questionView:not([hidden])) .drill-question{max-width:980px!important;margin:0 auto!important;padding:36px 40px 40px!important;border:1px solid #e5ecf6!important;border-radius:18px!important;background:#fff!important;box-shadow:0 18px 50px rgba(15,39,68,.07)!important}
 body:has(#questionView:not([hidden])) .drill-position-button{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0!important;width:max-content!important;max-width:56vw!important;justify-self:start!important}

@@ -179,6 +179,8 @@ const ANSWER_STAGE = `(function(){
   if (!q || !bar || !prev || !next || !stage) return JSON.stringify({ missing: true });
   var cs = getComputedStyle(q), r = bar.getBoundingClientRect();
   var label = prev.querySelector('.drill-nav-label');
+  var nav = document.getElementById('btnQuestionNav');
+  var acts = document.querySelector('#stage-answer .drill-footer-actions');
   return JSON.stringify({
     hidden: stage.hasAttribute('hidden'),
     font: cs.fontFamily, size: parseFloat(cs.fontSize),
@@ -187,7 +189,10 @@ const ANSWER_STAGE = `(function(){
     labelDisplay: label ? getComputedStyle(label).display : 'none',
     prevW: Math.round(prev.getBoundingClientRect().width),
     prevClip: prev.scrollWidth - prev.clientWidth,
-    nextClip: next.scrollWidth - next.clientWidth
+    nextClip: next.scrollWidth - next.clientWidth,
+    navW: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
+    navH: nav ? Math.round(nav.getBoundingClientRect().height) : 0,
+    actsShown: acts ? getComputedStyle(acts).display !== 'none' : false
   });
 })()`;
 
@@ -254,7 +259,11 @@ async function main() {
     await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/exam.html?mode=mock&_smoke=${Date.now()}` });
     await sleep(9000);
     await c.send('Runtime.evaluate', { expression: `document.getElementById('btnStart') && document.getElementById('btnStart').click()` });
-    await sleep(3500);
+    await sleep(1500);
+    /* 2026-12 起模考先过一页 Directions（#22）：点「开始模考」只到说明页，
+       不点「开始答题」就永远量不到答题态——旧冒烟因此对整条链路失明。 */
+    await c.send('Runtime.evaluate', { expression: `(function(){var d=document.getElementById('stage-directions'),b=document.getElementById('btnDirContinue');if(b&&d&&!d.hidden){b.click();return 1}return 0})()`, returnByValue: true });
+    await sleep(3000);
     const res = await c.send('Runtime.evaluate', { expression: ANSWER_STAGE, returnByValue: true });
     const raw = res.result?.result?.value;
     if (!raw) { bad(where, '点开始之后页面没渲染出答题态'); continue; }
@@ -268,10 +277,14 @@ async function main() {
     const maxBar = w < 640 ? r.vw : Math.min(r.vw - 32, 760);
     if (r.barW > maxBar) bad(where, `题号灰带宽 ${r.barW}，超过了正文列上限 ${maxBar}（真机只盖正文列）`);
     if (w >= 1024 && r.barL < 40) bad(where, `题号灰带左起只有 ${r.barL}px，正文又贴到屏幕边上了`);
-    if (r.labelDisplay === 'none') bad(where, '翻页按钮的文字被隐藏了，只剩两个看不懂的圆点');
-    if (r.prevW < 56) bad(where, `上一题按钮只有 ${r.prevW}px 宽，字挤不下`);
+    /* 2026-12-04 官考收口（a403d5e）：答题态底栏只留居中的「第 n / N 题」胶囊，
+       前后题按钮按实拍隐去。这里量那颗胶囊——它必须真的可见、可点、够大；
+       并且两条导航路里至少有一条是开着的，别两边都藏掉。 */
+    if (!r.actsShown && r.navW === 0) bad(where, '底栏既没有前后题按钮，也没有题号胶囊——两条路都断了');
+    if (r.navW < 88) bad(where, `题号胶囊只有 ${r.navW}px 宽，点不中`);
+    if (r.navH < 34) bad(where, `题号胶囊只有 ${r.navH}px 高，低于可点下限`);
     if (r.prevClip > 1 || r.nextClip > 1) bad(where, `翻页按钮文字被裁：prev ${r.prevClip}px / next ${r.nextClip}px`);
-    console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}  bar=${r.barW}@${r.barL} font=${r.size}px`);
+    console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}  bar=${r.barW}@${r.barL} font=${r.size}px nav=${r.navW}x${r.navH}`);
   }
 
   c.ws.close();

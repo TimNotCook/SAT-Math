@@ -125,17 +125,17 @@
   }
 
   function deliver(item) {
-    var urls = [];
     var missed = 0;
-    var chain = Promise.resolve();
-    (item.shots || []).forEach(function (dataUrl, i) {
-      chain = chain.then(function () {
-        return dataURLToBlob(dataUrl).then(function (blob) {
-          return uploadShot(blob, 'fb-' + item.id + '-' + i + '.webp');
-        }).then(function (u) { if (u) urls.push(u); else missed++; }).catch(function () { missed++; });
-      });
+    /* 三张图并行上传：串行时弱网一张 3–5 秒，点完「发送」要干等十几秒，
+       用户体感就是「卡死」（2026-12-04 反馈）。谁先到都行，顺序不影响阅读。 */
+    var ups = (item.shots || []).map(function (dataUrl, i) {
+      return dataURLToBlob(dataUrl).then(function (blob) {
+        return uploadShot(blob, 'fb-' + item.id + '-' + i + '.webp');
+      }).then(function (u) { return u || ''; }).catch(function () { return ''; });
     });
-    return chain.then(function () {
+    return Promise.all(ups).then(function (list) {
+      var urls = list.filter(Boolean);
+      missed = list.length - urls.length;
       var payload = JSON.stringify({
         kind: 'satmath-feedback',
         v: 1,

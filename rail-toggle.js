@@ -38,9 +38,44 @@
     writeCollapsed(!readCollapsed());
     sync();
   }
+  /* 手机（<1000px）上侧栏会横过来、换行成三排，把首屏挤掉一大截。
+     2026-12-04 反馈：旁边的东西能不能收回去。手机上默认收成「品牌 + 菜单」一行，
+     点菜单再展开；展开状态按浏览器记住。桌面逻辑（答题时让出 216px）不变。 */
+  var MKEY = 'tdsat_rail_mobile_open_v1';
+  var menuBtn = null;
+  function mobile() { return window.innerWidth < 1000; }
+  function syncMobile() {
+    if (!rail) return;
+    var open = false;
+    try { open = localStorage.getItem(MKEY) === '1'; } catch (e) { }
+    var on = mobile() && open;
+    document.body.classList.toggle('rail-open', !!on);
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  }
+  function mountMenu() {
+    if (!rail || menuBtn) return;
+    menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.className = 'rail-menu';
+    menuBtn.setAttribute('aria-expanded', 'false');
+    menuBtn.innerHTML = '<span>菜单</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    menuBtn.addEventListener('click', function () {
+      var open = !document.body.classList.contains('rail-open');
+      try { localStorage.setItem(MKEY, open ? '1' : '0'); } catch (e) { }
+      document.body.classList.toggle('rail-open', open);
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    var brand = rail.querySelector('.rail-brand');
+    if (brand && brand.parentNode) brand.parentNode.insertBefore(menuBtn, brand.nextSibling);
+    else rail.insertBefore(menuBtn, rail.firstChild);
+  }
+
   function mount() {
     rail = document.querySelector('.site-rail');
     if (!rail) return;
+    mountMenu();
+    syncMobile();
+    window.addEventListener('resize', syncMobile);
     if (!document.getElementById('btnRailToggle')) {
       btn = document.createElement('button');
       btn.type = 'button';
@@ -73,7 +108,20 @@
     'body.rail-collapsed .rail-toggle svg{transform:rotate(180deg)}',
     '@media(min-width:1000px){body.site-shell.rail-collapsed{padding-left:0!important}}',
     'body.site-shell.rail-collapsed .site-rail{display:none!important;width:0!important;padding:0!important;border:0!important}',
-    '@media(max-width:999px){.rail-toggle{display:none!important}body.site-shell.rail-collapsed{padding-left:0!important}}'
+    '@media(max-width:999px){.rail-toggle{display:none!important}body.site-shell.rail-collapsed{padding-left:0!important}}',
+    /* 手机导航折叠：默认只留品牌 + 菜单一行；点开才铺出链接 */
+    '.site-rail .rail-menu{display:none;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line,#e6eaf0);border-radius:999px;background:#fff;color:#334155;font:600 13px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:pointer;min-height:36px}',
+    '.site-rail .rail-menu svg{width:16px;height:16px;display:block}',
+    '@media(max-width:999px){',
+    '.site-rail{position:relative}',
+    '.site-rail .rail-brand{flex:1 0 100%;padding-right:96px}',
+    '.site-rail .rail-menu{display:inline-flex!important;position:absolute;top:8px;right:12px;margin:0}',
+    'body.site-shell:not(.rail-open) .site-rail>a:not(.rail-brand),',
+    'body.site-shell:not(.rail-open) .site-rail .rail-break,',
+    'body.site-shell:not(.rail-open) .site-rail .rail-sep,',
+    'body.site-shell:not(.rail-open) .site-rail .td-acct-btn{display:none!important}',
+    '}',
+    '@media(min-width:1000px){.site-rail .rail-menu{display:none!important}}'
   ].join('');
   document.head.appendChild(css);
 

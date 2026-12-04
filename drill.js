@@ -1414,7 +1414,8 @@
     });
   } catch (e) { console.warn('云端保存状态监听失败', e); }
 
-  /* 划掉说明只出现一次：用户点「×」后本机记住；不点则继续保留，不强制读。 */
+  /* 划掉说明只出现一次：用户点「×」后本机记住；不点也会在几秒后退场，
+     不再让一句操作说明长久占在题目和选项之间（2026-12-04 反馈：中间那段话是废话）。 */
   try {
     var crossHint = document.getElementById('crossoutHint');
     var crossDismiss = document.getElementById('crossoutHintDismiss');
@@ -1427,6 +1428,7 @@
         crossHint.hidden = true;
         try { localStorage.setItem(CROSS_KEY, '1'); } catch (e2) { }
       });
+      if (!crossHint.hidden) setTimeout(function () { crossHint.hidden = true; }, 6000);
     }
   } catch (e) { console.warn('划掉提示初始化失败', e); }
 
