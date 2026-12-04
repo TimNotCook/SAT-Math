@@ -765,15 +765,9 @@
       const k0 = $('introKicker');
       if (k0) { k0.hidden = false; k0.textContent = '全真结构 · 自适应'; }
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
-      /* 参数并进主卡左侧；右侧换成「考试结构」，别再空着 */
-      $('introParams').classList.remove('mock-stats', 'exam-start-meta');
-      $('introParams').innerHTML = '<span class="quiz-scope-h">考试规则</span>' +
-        '<div class="ms-total"><span>结构</span><b>2 个模块 · 自适应</b></div>' +
-        '<ul class="ms-included">' +
-        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>所有题可用计算器</li>' +
-        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>参考表随时可看</li>' +
-        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>模块 2 结束后锁定答案</li>' +
-        '</ul>';
+      /* 考试规则与主卡描述重复，不再单列一张规则卡；准备页只留主卡 + 考前检查。 */
+      $('introParams').hidden = true;
+      $('introParams').innerHTML = '';
       let mt = document.getElementById('mockCardTitle');
       const copy0 = document.querySelector('#introStartCard .mock-card-copy');
       if (copy0 && !mt) {
@@ -791,10 +785,12 @@
       if (mf) {
         mf.hidden = false;
         mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b><span>题 / 模块</span></span>' +
-          '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>分钟 / 模块</span></span>' +
-          /* 模块进度做成状态签，不再伪装成第三个「大数字」题量。 */
-          '<span class="quiz-facts-break" aria-hidden="true"></span>' +
-          '<span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
+          '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>分钟 / 模块</span></span>';
+        /* 只有接着旧卷回来才标当前模块；新开卷的准备页不暴露模块进度。 */
+        if (resumeStage) {
+          mf.innerHTML += '<span class="quiz-facts-break" aria-hidden="true"></span>' +
+            '<span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
+        }
       }
       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
     } else {
@@ -1142,9 +1138,9 @@
     }
     $('btnMark').setAttribute('aria-pressed', String(!!a.marked));
     $('btnMark').disabled = locked;
-    $('markLabel').textContent = a.marked ? '已标记' : '标记';
+    $('markLabel').textContent = EN_LANG() ? (a.marked ? 'Marked for Review' : 'Mark for Review') : (a.marked ? '已标记' : '标记');
     $('btnSubmit').textContent = '交卷';
-    $('btnReview').textContent = '复查';
+    $('btnReview').textContent = EN_LANG() ? 'Review & Submit' : '复查与交卷';
     $('btnPrev').disabled = S.idx <= lo;
     $('btnNext').disabled = S.idx >= hi;
     $('btnPrev').querySelector('.drill-nav-label').textContent = '上一题';
@@ -1252,55 +1248,27 @@
      ===================================================================== */
   function renderReview() {
     const [lo, hi] = range();
-    const rows = [];
+    const EN_UI = document.documentElement.getAttribute('data-lang') === 'en';
+    const EN = EN_LANG();
+    const cells = [];
     for (let i = lo; i <= hi; i++) {
-      const inst = S.paper[i], q = byId(inst.id), a = S.answers[inst.uid], locked = isLocked(inst.uid);
-      const crossed = window.TD_CROSSOUT ? window.TD_CROSSOUT.list(q.id) : [];
-      const ctl = locked ? `<b>${esc(safeText(a.v) || '—')}</b> <span class="tiny muted">${EN_LANG() ? 'Locked' : '已锁定'}</span>`
-        : q.type === 'mcq'
-          ? `<div class="miniopts">${optLetters(q.id).map(L => `<button class="${a.v === L ? 'on' : ''}" data-uid="${esc(inst.uid)}" data-l="${L}">${L}</button>`).join('')}</div>`
-          : `<div class="gridmini-wrap"><input class="gridmini editable" data-uid="${esc(inst.uid)}" value="${esc(safeText(a.v))}" inputmode="decimal" maxlength="6" autocomplete="off" spellcheck="false" placeholder="${EN_LANG() ? 'Enter answer' : '输入答案'}"><span class="gridmini-warn tiny" hidden></span></div>`;
-      /* 抽查层原本一律中文；英文模式下只留「U1」这类编号，不放中文主题/出处，
-         否则一屏一半是字典里没有的题目标题，看着像没翻完。 */
-      const EN_UI = document.documentElement.getAttribute('data-lang') === 'en';
-      const meta = [`U${q.unit}`];
-      if (!OFFICIAL && !EN_UI) meta.push(esc(q.source));
-      if (inst.from === 'wrong') meta.push(EN_UI ? 'Previously missed' : '历史错题');
-      if (a.marked) meta.push(EN_UI ? 'Marked' : '已标记');
-      if (crossed.length) meta.push((EN_UI ? 'Crossed out: ' : '已划掉：') + crossed.join(', '));
-      rows.push(`<tr><td><b>Q${i - lo + 1}</b></td>
-        <td>${(EN_UI) ? '' : esc(q.topic)}<div class="tiny muted">${meta.join(' · ')}</div></td>
-        <td><span class="pill ${a.v ? 'wait' : 'no'}">${EN_LANG() ? (a.v ? 'Answered' : 'Not answered') : (a.v ? '已作答' : '未作答')}</span></td>
-        <td>${ctl}</td><td><button class="btn slim" data-go="${i}">${(EN_UI) ? 'Go' : '前往'}</button></td></tr>`);
+      const inst = S.paper[i], a = S.answers[inst.uid];
+      const answered = !!String(a.v || '').trim(), marked = !!a.marked, current = i === S.idx;
+      const label = (EN_UI ? 'Question ' : '第 ') + (i - lo + 1) + (EN_UI ? ', ' : ' 题，') +
+        (answered ? (EN_UI ? 'answered' : '已作答') : (EN_UI ? 'not answered' : '未作答')) +
+        (marked ? (EN_UI ? ', marked' : '，已标记') : '') +
+        (current ? (EN_UI ? ', current' : '，当前题') : '');
+      const cls = ['rev-cell', answered ? 'is-answered' : '', marked ? 'is-marked' : '', current ? 'is-current' : ''].join(' ');
+      cells.push(`<button type="button" class="${cls}" data-go="${i}" aria-label="${esc(label)}"${current ? ' aria-current="step"' : ''}>${i - lo + 1}</button>`);
     }
-    $('revBody').innerHTML = rows.join('');
-    const answered = rows.length && Array.from({ length: hi - lo + 1 }, (_, k) => S.answers[S.paper[lo + k].uid].v).filter(Boolean).length;
+    $('revBody').innerHTML = cells.join('');
+
+    const answered = cells.length && Array.from({ length: hi - lo + 1 }, (_, k) => S.answers[S.paper[lo + k].uid].v).filter(Boolean).length;
     const marked = Array.from({ length: hi - lo + 1 }, (_, k) => S.answers[S.paper[lo + k].uid].marked).filter(Boolean).length;
-    const RS = (document.documentElement.getAttribute('data-lang') === 'en') ? ['Answered', 'Not answered', 'Marked', 'Current section'] : ['已作答', '未作答', '已标记', '当前范围'];
+    const RS = EN ? ['Answered', 'Not answered', 'Marked', 'Current section'] : ['已作答', '未作答', '已标记', '当前范围'];
     $('revSummary').innerHTML = `<div class="rev-meta"><span>${RS[0]} <b>${answered}</b></span><i></i><span>${RS[1]} <b>${hi - lo + 1 - answered}</b></span><i></i><span>${RS[2]} <b>${marked}</b></span><i></i><span>${RS[3]} <b>${MODE === 'mock' ? 'Module ' + S.module : MODE_NAME[MODE]}</b></span></div>`;
-    $('revBody').querySelectorAll('.miniopts button').forEach(b => b.addEventListener('click', () => {
-      S.answers[b.dataset.uid].v = b.dataset.l || b.getAttribute('data-l'); persist(); renderReview();
-    }));
-    $('revBody').querySelectorAll('.gridmini').forEach(inp => inp.addEventListener('input', () => {
-      const uid = inp.dataset.uid;
-      const raw = inp.value;
-      const v = capGridText(raw);
-      if (v !== raw) inp.value = v;
-      const warn = inp.parentNode.querySelector('.gridmini-warn');
-      const valid = !v || gridTextOk(v);
-      inp.classList.toggle('is-invalid', !valid);
-      if (warn) {
-        warn.hidden = valid && v === raw;
-        warn.textContent = !valid
-          ? (EN_LANG() ? 'Use digits, a decimal point, a slash, or a minus sign only.' : '只能输入数字、小数点、斜杠和负号，不能带字母、单位或逗号')
-          : (v !== raw
-            ? (EN_LANG() ? 'Illegal characters were removed.' : '已剔除非法字符；答案最多 5 位（负号另占一位）')
-            : '');
-      }
-      /* 非法中间态（如单独的 "-"、"1/"）不落库：保留旧值，等用户补成合法答案再写。 */
-      if (!valid) return;
-      S.answers[uid].v = v; persist();
-    }));
+
+    /* 复查页只做跳转回看，不在网格内嵌作答控件；改答案回到答题页。 */
     $('revBody').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
       setStage('answer'); S.idx = +b.dataset.go; renderAll(); window.scrollTo(0, 0);
     }));
@@ -1712,6 +1680,8 @@
   $('btnNext').addEventListener('click', () => goTo(S.idx + 1));
   $('btnQuestionNav').addEventListener('click', openNavigator);
   $('btnReviewNav').addEventListener('click', openNavigator);
+  var btnMore = $('btnMore');
+  if (btnMore) btnMore.addEventListener('click', openNavigator);
   $('questionNav').addEventListener('click', event => {
     if (event.target === $('questionNav') || event.target.closest('[data-nav-close]')) closeNavigator(true);
   });
@@ -1737,7 +1707,7 @@
     window.TD_CROSSOUT.toggleRow(row, q.id, letter);
   });
     $('btnMark').addEventListener('click', () => { const a = curA(); if (!isLocked(cur().uid)) { a.marked = !a.marked; persist(); renderQuestion(); renderNavigator(); } });
-  $('btnReview').addEventListener('click', () => { accumulateTime(); renderReview(); setStage('review'); window.scrollTo(0, 0); });
+  $('btnReview').addEventListener('click', () => { accumulateTime(); closeNavigator(); renderReview(); setStage('review'); window.scrollTo(0, 0); });
   $('btnBackAnswer').addEventListener('click', () => { setStage('answer'); renderAll(); window.scrollTo(0, 0); });
   $('btnSubmit').addEventListener('click', () => { accumulateTime(); renderSubmit(); setStage('submit'); });
   $('btnGoSubmit').addEventListener('click', () => { renderSubmit(); setStage('submit'); });
@@ -1752,20 +1722,30 @@
     if (MODE === 'mock' && S.module === 1) { enterModule2(); return; }
     finalize(false, 'manual');
   });
-  /* Directions 仅官方模考可见；计算器在抽查与模考都可用。 */
+  /* 工具文案跟随站点语言设置：中文/英文界面各自一致，不再一半英文一半中文。
+     Directions 仅官方模考可见；计算器在抽查与模考都可用。 */
+  const UI_EN = EN_LANG();
+  const setToolLabel = (id, en, zh) => {
+    const el = $(id); if (!el) return;
+    const s = el.querySelector('span') || el;
+    s.textContent = UI_EN ? en : zh;
+  };
+  setToolLabel('btnCalculator', 'Calculator', '计算器');
+  setToolLabel('btnReference', 'Reference', '公式参考');
+  setToolLabel('btnMore', 'More', '更多');
+  $('btnHideTimer').textContent = UI_EN ? 'Hide' : '隐藏';
+  $('clockLabel').textContent = UI_EN ? 'Remaining' : '剩余时间';
   if (!OFFICIAL) {
-    $('btnCalculator').textContent = '计算器';
-    $('btnHideTimer').textContent = '隐藏';
-    $('clockLabel').textContent = '剩余时间';
     $('btnDirections').hidden = true;
-    $('btnReference').textContent = '公式参考';
-    $('navLegend').innerHTML = EN_LANG()
-      ? '<span><i class="is-answered"></i>Answered</span><span><i></i>Not answered</span>' +
-        '<span><i class="is-marked"></i>Marked for review</span><span><i class="is-current"></i>Current</span>'
-      : '<span><i class="is-answered"></i>已答</span><span><i></i>未答</span>' +
-        '<span><i class="is-marked"></i>已标记</span><span><i class="is-current"></i>当前</span>';
-    $('btnReviewNav').textContent = '打开题目导航';
+  } else {
+    $('btnDirections').textContent = UI_EN ? 'Directions' : '考试说明';
   }
+  $('navLegend').innerHTML = UI_EN
+    ? '<span><i class="is-answered"></i>Answered</span><span><i></i>Not answered</span>' +
+      '<span><i class="is-marked"></i>Marked for review</span><span><i class="is-current"></i>Current</span>'
+    : '<span><i class="is-answered"></i>已答</span><span><i></i>未答</span>' +
+      '<span><i class="is-marked"></i>已标记</span><span><i class="is-current"></i>当前</span>';
+  if (!OFFICIAL) $('btnReviewNav').textContent = UI_EN ? 'Open question menu' : '打开题目导航';
   /* app-ui.js 未加载成功时（弱网/首屏被截断）不能让整个初始化中断：
      紧跟着的答题区/计时绑定都在这个块里，一抛错整页按钮就全死。 */
   if (window.TD_UI && typeof window.TD_UI.bindTools === 'function') {

@@ -407,7 +407,7 @@
     }
     abandoned = abandoned.concat(salvaged).sort(byDateDesc);
     if (!results.length && !abandoned.length) {
-      box.innerHTML = '<div class="hist-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><circle cx="54" cy="44" r="25" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M54 30v15l10 6" stroke="#8fb3e8" stroke-width="2" stroke-linecap="round"/><path d="M38 19l-6-6M70 19l6-6" stroke="#cfe0f8" stroke-width="2" stroke-linecap="round"/><circle cx="78" cy="68" r="16" fill="#eaf2ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="m71 68 4.6 4.6L85 63" stroke="#4d84ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      box.innerHTML = '<div class="hist-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><circle cx="54" cy="44" r="25" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M54 30v15l10 6" stroke="#8fb3e8" stroke-width="2" stroke-linecap="round"/><path d="M38 19l-6-6M70 19l6-6" stroke="#cfe0f8" stroke-width="2" stroke-linecap="round"/></svg>' +
         '<div class="he-t">还没有模考或抽查记录</div>' +
         '<p class="he-d">做完一次模考或抽查，交卷后成绩、错题和补强报告都会出现在这里。</p>' +
         '<a class="btn primary" href="exam.html?mode=mock">去做一次模考</a>' +

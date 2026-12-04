@@ -237,7 +237,7 @@
       (done ? ' data-result="1"' : '') + '>' +
       '<span class="tile-code">' + esc(codeOf(s)) + '</span>' +
       '<span class="tile-name">' + esc(name) + '</span>' +
-      '<span class="tile-state ' + state + '">' + stateLabel(state) + '</span></a>';
+      (state === 'is-new' ? '' : '<span class="tile-state ' + state + '">' + stateLabel(state) + '</span>') + '</a>';
   }
   function rowsHtml(ids) {
     return ids.map(sectionTile).join('');
@@ -259,8 +259,7 @@
     return [1, 2, 3, 4].map(function (n) {
       return '<a class="tile-section drill-section-row tile-sm is-new" href="jiangyi.html?b=JY' + n + '&i=1">' +
         '<span class="tile-code">JY' + n + '</span>' +
-        '<span class="tile-name">讲义 JY' + n + '</span>' +
-        '<span class="tile-state is-new">未开始</span></a>';
+        '<span class="tile-name">讲义 JY' + n + '</span></a>';
     }).join('');
   }
   function jiangyiTiles() {
@@ -287,15 +286,14 @@
           '&s=' + encodeURIComponent(sec) + '&i=' + cur + '">' +
           '<span class="tile-code">' + esc(sec) + '</span>' +
           '<span class="tile-name">' + esc(ss.cn || sec) + '</span>' +
-          '<span class="tile-state ' + state + '">' + stateLabel(state) + '</span></a>';
+          (state === 'is-new' ? '' : '<span class="tile-state ' + state + '">' + stateLabel(state) + '</span>') + '</a>';
       }).join('');
       var g = J.groupStats(b.id);
       if (g && g.total) {
         rows += '<a class="tile-section drill-section-row tile-sm is-new" href="jiangyi.html?b=' + b.id +
           '&s=' + encodeURIComponent(g.key) + '&i=1">' +
           '<span class="tile-code">' + esc(g.key) + '</span>' +
-          '<span class="tile-name">' + esc(g.label) + '</span>' +
-          '<span class="tile-state is-new">未开始</span></a>';
+          '<span class="tile-name">' + esc(g.label) + '</span></a>';
       }
       html += '<div class="tile-group"><h2 class="drill-group-h">' + esc(b.cn || b.en) + '</h2><div class="tile-grid">' + rows + '</div></div>';
     });

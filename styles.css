@@ -3442,26 +3442,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questi
   }
 }
 
-/* ===== 2026-12-04 第四轮：把选项做成真机那样「没有字母圆圈」 =====
-   把 1600×1248 的真机截图放大看：Bluebook 的选项行里根本没有 A/B/C/D 圆圈，
-   就是一条浅灰细框 + 内容，选中整行变蓝。带圆圈是我们最像「网页题库」的地方。
-   同时把边框改回浅灰（真机是 #b8bcc2 级别的细线，不是黑线），
-   题号条里的 说明/标记 放大到 16px，跟真机 "Mark for Review" 的字号对齐。 */
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{
-  border:1px solid #b8bcc2!important;padding:14px 22px!important;
-}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected{
-  border:3px solid #2450b8!important;padding:12px 20px!important;
-}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{display:none!important}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{margin-left:0!important}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button,
-html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections{font-size:16px!important}
-@media(max-width:900px){
-  html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button,
-  html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections{font-size:14px!important}
-}
-
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -6125,19 +6105,6 @@ body:has(#questionView.q-readonly) .drill-crossout-hint{display:none}
 .drill-crossout-dismiss:hover{background:#eef3fa;color:#475569}
 body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;border-color:#b9c5d4!important}
 
-/* 手机站内导航：一行横向滑动，不再折成两行吃掉半屏。 */
-@media (max-width:999px){
-  html body .site-rail{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
-    justify-content:flex-start!important;gap:2px!important;padding:8px 10px!important;
-    -webkit-overflow-scrolling:touch;scrollbar-width:none}
-  html body .site-rail::-webkit-scrollbar{display:none}
-  html body .site-rail > *{flex:0 0 auto!important}
-  html body .site-rail .rail-break{display:none!important}
-  /* 390 宽一行要塞下六个入口：字号和左右内边距各收一点，避免“模考记录”被切半个字。 */
-  html body .site-rail a{padding-left:6px!important;padding-right:6px!important;font-size:12px!important}
-  html body .site-rail .rail-brand{font-size:12px!important;padding-left:7px!important;padding-right:7px!important}
-}
-
 /* 手机顶栏给保存状态留不出 186px：12px 字 + 短句，右侧不再截字。 */
 @media (max-width:640px){
   /* 390 宽顶栏只给状态胶囊约 150px：文案已压成「仅本机 · 需登录」，
@@ -6146,30 +6113,6 @@ body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;b
     min-height:44px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 }
 #saveStatus{cursor:pointer}
-
-/* 手机导航尾部：设置收成齿轮，别把 57px 的文字挤出屏幕；完整品牌和六个入口留在一行。 */
-@media(max-width:640px){
-  /* 390 宽下品牌 + 五个入口 + 齿轮必须一行放下：整组 gap、链接左右内边距各收 1–2px，
-     否则齿轮会像上一版那样只露左半边。 */
-  html body .site-rail{gap:0!important}
-  html body .site-rail a{padding-left:5px!important;padding-right:5px!important}
-  html body .site-rail .rail-brand{padding-left:5px!important;padding-right:5px!important}
-  html body .site-rail a{min-height:44px!important;display:inline-flex!important;align-items:center!important}
-  html body .site-rail .td-acct-btn.rail-settings{
-    margin-left:0!important;width:44px!important;min-width:44px!important;height:44px!important;
-    padding:0!important;gap:0!important;justify-content:center!important;position:relative!important;
-  }
-  /* 图标按钮视觉宽 36，热区向左右各借 4px 到 44，不再只靠一个 32×36 的小方块。 */
-  html body .site-rail .td-acct-btn.rail-settings::after{
-    content:""!important;position:absolute!important;inset:-2px 0!important;border-radius:8px!important;
-  }
-  html body .site-rail .td-acct-btn.rail-settings span{display:none!important}
-}
-
-/* ≤380 这类窄屏（例如 iPhone SE 375）：先让出品牌区，保证五个入口和设置齿轮仍然一行可达。 */
-@media(max-width:380px){
-  html body .site-rail .rail-brand{display:none!important}
-}
 
 /* ==================== site-chrome.css ==================== */
 /* TD SAT Math · 站点身份层样式
@@ -6693,3 +6636,95 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{
     max-width:none!important;height:44px!important;padding:0 8px!important;
   }
 }
+
+/* =====================================================================
+   2026-12-04 官考对齐收口层（A–G 批次，对照 Bluebook 真机做题面）
+   本层后写覆盖历史多文件合并残留的旧规则；只作用于考场流程与列表收口，
+   不动站点导航/成绩页既有样式。
+   ===================================================================== */
+
+/* ---- A 组：答题态顶栏三栏，右侧工具簇靠右 ---- */
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tools{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:22px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool{
+  display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;
+  background:transparent!important;border:0!important;padding:4px 2px!important;color:#2a3444!important;cursor:pointer!important;
+  font-size:11px!important;font-weight:600!important;line-height:1!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool svg{width:20px!important;height:20px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool:hover{color:#1b2a6b!important}
+
+/* 答题态不挂站点设置入口 */
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings,
+html body.exam-page:has(#stage-answer:not([hidden])) .floating-settings.mock-corner{display:none!important}
+
+/* 题目菜单底部复查入口 */
+html body.exam-page .drill-nav-footer{
+  display:flex!important;justify-content:flex-end!important;padding:14px 18px 4px!important;
+}
+
+/* 窄屏：工具只留图标，Directions 收起，题区贴边留 16px */
+@media(max-width:640px){
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{padding:0 12px!important;gap:8px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tools{gap:14px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool{gap:0!important;padding:2px}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool span{display:none!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-directions-link{display:none!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-left:16px!important;padding-right:16px!important}
+}
+
+/* ---- B 组：开场页清空的规则卡完全不占位；准备页不露站点设置入口 ---- */
+#introParams[hidden]{display:none!important}
+html body.exam-page #introParams[hidden],
+html body.exam-page #introParams[hidden]:empty{display:none!important;min-height:0!important;height:0!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important}
+html body.exam-page #introParams[hidden]::before,
+html body.exam-page #introParams[hidden]::after{content:none!important;display:none!important}
+html body.exam-page.is-mock:has(#stage-intro:not([hidden])) .ctx-settings,
+html body.exam-page.is-mock:has(#stage-intro:not([hidden])) .floating-settings{display:none!important}
+
+/* ---- 复查 / 交卷确认同属作答闭环：不外露站点设置入口 ---- */
+html body.exam-page.is-mock:has(#stage-review:not([hidden])) .ctx-settings,
+html body.exam-page.is-mock:has(#stage-review:not([hidden])) .floating-settings,
+html body.exam-page.is-mock:has(#stage-submit:not([hidden])) .ctx-settings,
+html body.exam-page.is-mock:has(#stage-submit:not([hidden])) .floating-settings{display:none!important}
+
+/* ---- C 组：目录页栅格铺满；未开始卡不挂文字标签；底部给意见箱留白 ---- */
+html body.shell-drill .drill-select{width:min(1120px,calc(100% - 88px))!important}
+@media(min-width:481px){
+  html body .tile-grid .tile-state.is-new{display:none!important}
+}
+html body.shell-drill .drill-select-inner{padding-bottom:96px!important}
+
+/* ---- D 组：空态卡水平居中，不再贴左偏窄 ---- */
+html body .empty-panel{max-width:720px!important;margin-left:auto!important;margin-right:auto!important;padding:46px 32px 40px!important}
+html body .hist-list>.hist-empty{max-width:720px!important;margin-left:auto!important;margin-right:auto!important;padding:46px 32px 40px!important}
+
+/* ---- E 组：讲义进度细进度条（已完成占比），替代小方块点阵 ---- */
+body.jy-page #jyBoardCards .jy-card-bar{position:absolute;left:22px;right:22px;bottom:16px;margin:0!important;height:5px;border-radius:999px;background:#e6ecf4;overflow:hidden;display:block!important}
+body.jy-page #jyBoardCards .jy-card-bar i{display:block;height:100%;border-radius:999px;background:#1d4ed8}
+html[lang="en"] body.jy-page #jyBoardCards .jy-card-bar{
+  position:static!important;left:auto!important;right:auto!important;bottom:auto!important;
+  display:block!important;margin:10px 0 0!important;height:5px!important;
+}
+
+/* 配图直接落在白纸面上，不垫浅蓝底板 */
+html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{background:transparent!important;border:0!important;box-shadow:none!important}
+
+/* 计算器面板收窄贴右，不压题干与选项 */
+.bb-calc-panel{position:fixed;right:20px;top:100px;z-index:75;width:min(380px,88vw);height:min(460px,calc(100vh - 180px));height:min(460px,calc(100dvh - 180px))}
+
+/* 顶栏与藏青带分离：头部内容（标题/计时/工具）落在上方 inner 区，
+   藏青通栏只占底部 20px，不再压住工具图标下的文字标签。 */
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context{height:112px!important;min-height:112px!important}
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context-inner{height:92px!important;min-height:92px!important;align-items:center!important}
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context::after{height:20px!important;bottom:0!important;top:auto!important}
+/* 工具簇脱离 inner 的 grid 对齐，固定在头部右侧、垂直居中，
+   避免历史 grid 规则把它压到底部、探进藏青通栏压住文字标签。 */
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-context{position:relative!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tools{position:absolute!important;right:26px!important;top:50%!important;transform:translateY(-50%)!important;align-items:center!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool{justify-content:center!important}
+
+/* 复查入口已移到题目菜单底部：菜单内的 #btnReview 必须可见可点，
+   旧规则把答题态 #btnReview 全局隐藏，不能连菜单里这颗一起藏掉。 */
+html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important}

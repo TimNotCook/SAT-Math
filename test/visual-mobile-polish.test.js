@@ -33,15 +33,13 @@ test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按�
 });
 
 test('手机顶栏两行铺开，菜单顺序固定、当前页不再跳到最左', () => {
-  // 2026-12-03 四套导航补丁合并为唯一规则块（styles.css 末尾「手机导航（≤640px）：唯一规则块」）。
+  // 2026-12-03 四套导航补丁合并为唯一规则块（app.css 末尾「手机导航（≤640px）：唯一规则块」）。
   assert.match(app, /html body \.site-rail\{[\s\S]*?flex-wrap:wrap!important;overflow:visible!important;height:auto!important/);
   assert.match(app, /html body \.site-rail \.rail-break\{display:block!important;flex:0 0 100%!important/);
   assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:0!important\}/);
   // 死代码不得复活：50px 单行横滑、品牌隐藏这两套旧方案不允许再出现。
   assert.doesNotMatch(app, /\.site-rail\{[^}]*height:50px!important/);
-  const brandHideCount = app.split('.rail-brand{display:none!important}').length - 1;
-  assert.strictEqual(brandHideCount, 1, '品牌隐藏只保留 ≤380 窄屏那一处');
-  assert.match(app, /@media\(max-width:380px\)\{[\s\S]{0,120}?\.site-rail \.rail-brand\{display:none!important\}/);
+  assert.doesNotMatch(app, /\.site-rail \.rail-brand\{display:none!important\}/);
 });
 
 test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () => {
@@ -407,9 +405,11 @@ test('手机答题页：撤站点导航、上下文 50px、隐藏 PRACTICE TEST 
   assert.match(readFileSync(resolve(ROOT, 'exam.html'), 'utf8'), /class="exam-mobile-exit"/);
 });
 
-test('答题页 Submit 降成描边危险按钮，Review 才是蓝色主操作', () => {
-  assert.match(app, /\.exam-submit-button\{\s*background:#fff!important;border-color:#e7c6cc!important;color:#b42318!important/);
-  assert.match(app, /#btnReview\{\s*background:#eef4ff!important/);
+test('复查/交卷入口收进题目菜单底部，答题工具条不再挂 Review/Submit', () => {
+  const html = readFileSync(resolve(ROOT, 'exam.html'), 'utf8');
+  assert.match(html, /<footer class="drill-nav-footer">[\s\S]*?id="btnReview"/, '复查按钮必须在题目菜单 footer 内');
+  assert.match(app, /#btnSubmit\{display:none!important\}/, '交卷按钮不挂答题工具条');
+  assert.match(app, /\.drill-nav-footer/, '题目菜单底部保留复查入口槽位');
 });
 
 test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着', () => {
@@ -445,8 +445,7 @@ test('错题与记录空态不再共用同一张文档图标', () => {
   assert.match(hist, /<circle cx="54" cy="44" r="25"/);
 });
 
-test('答题工具条的设置收成小号「设置」按钮，不夹在 Reference 前当裸文字', () => {
-  assert.match(app, /\.exam-toolbar-actions \.ctx-settings\{/);
-  assert.match(app, /content:"设置"/);
-  assert.match(app, /order:99!important/);
+test('答题态隐藏站点设置入口，不夹在做题工具条里', () => {
+  assert.match(app, /\.exam-toolbar-actions \.ctx-settings[^{]*\{[^}]*display:none!important/,
+    '答题工具条里的设置钮必须隐藏');
 });
