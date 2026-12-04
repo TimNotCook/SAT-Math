@@ -3434,3 +3434,23 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questi
     width:auto!important;max-width:none!important;margin:0!important;
   }
 }
+
+/* ===== 2026-12-04 第四轮：把选项做成真机那样「没有字母圆圈」 =====
+   把 1600×1248 的真机截图放大看：Bluebook 的选项行里根本没有 A/B/C/D 圆圈，
+   就是一条浅灰细框 + 内容，选中整行变蓝。带圆圈是我们最像「网页题库」的地方。
+   同时把边框改回浅灰（真机是 #b8bcc2 级别的细线，不是黑线），
+   题号条里的 说明/标记 放大到 16px，跟真机 "Mark for Review" 的字号对齐。 */
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{
+  border:1px solid #b8bcc2!important;padding:14px 22px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected{
+  border:3px solid #2450b8!important;padding:12px 20px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{display:none!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{margin-left:0!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button,
+html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections{font-size:16px!important}
+@media(max-width:900px){
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button,
+  html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections{font-size:14px!important}
+}
