@@ -9,7 +9,7 @@
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
 var ENGINE_CACHE = 'satmath-engine-v2';
-var VERSION = 'satmath-4789ac6a08de';
+var VERSION = 'satmath-0310be4654e3';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
