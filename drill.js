@@ -491,11 +491,20 @@
     showView('result');
     window.scrollTo(0, 0);
   }
+  /* 检查页只认 questions 这一份题目表。它平时由 applyQuestion 填，
+     但从题号弹层直接跳进检查页时可能还没填过，页面上就是「0 / 0」——
+     Tim 说的「检查加载不出来，退出重来又好了」就是这个。
+     这里缺了就从目录补，保证检查页永远有满格的题号。 */
+  function ensureQuestions() {
+    if (!questions.length && section && A.CATALOG[section]) questions = A.CATALOG[section];
+  }
+
   /* 交卷前的检查页。以前「完成本板块并查看结果」直接写 submitted 再跳成绩页，
      没有回头补答的机会；现在先进 Check your work，确认后再提交。 */
   var checkReturnIndex = 0;
   function openCheck() {
     if (!section) return;
+    ensureQuestions();
     checkReturnIndex = index;
     closeNavigator(false);
     renderCheck();
@@ -505,6 +514,7 @@
   }
   function renderCheck() {
     if (!section) return;
+    ensureQuestions();
     var en = document.documentElement.getAttribute('data-lang') === 'en';
     var st = stateFor(section, false);
     var answered = 0, marked = 0;
@@ -1000,7 +1010,7 @@
       return { kind: 'pending', hint: '本机已保存；云端状态暂时读不到。' };
     }
   }
-  var saveBase = '本机自动保存';
+  var saveBase = '已存';
   var saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
   var saveBusy = false;
   function paintSaveState(base, title, isError) {
@@ -1027,16 +1037,20 @@
     if (!isError) {
       /* 以前 pending / warn 都写“待同步”，看起来像在慢慢上传，其实是两种不同处境：
          pending=云端还没有任何备份记录（多半是没登录），warn=备份真的失败了。 */
-      if (c.kind === 'pending') suffix = narrow ? ' · 未上云' : ' · 云端未备份';
-      else if (c.kind === 'auth') suffix = narrow ? ' · 需登录' : ' · 云端需登录';
-      else if (c.kind === 'warn') suffix = narrow ? ' · 同步失败' : ' · 云端同步失败';
+      if (c.kind === 'pending') suffix = narrow ? ' · 未上云' : '';
+      else if (c.kind === 'auth') suffix = narrow ? ' · 需登录' : ' · 需登录';
+      else if (c.kind === 'warn') suffix = narrow ? ' · 同步失败' : ' · 同步失败';
       else if (c.kind === 'offline') suffix = narrow ? ' · 离线' : ' · 离线仅本机';
     }
     var action = '';
     if (!isError && c.kind === 'pending') action = ' 点此打开设置，登录后自动备份。';
     else if (!isError && c.kind === 'auth') action = ' 点此打开设置，重新登录云端账号。';
     else if (!isError && c.kind === 'warn') action = ' 点此立即重试云端备份。';
-    els.save.textContent = shown + suffix;
+    var enUi = false;
+    try { enUi = document.documentElement.getAttribute('data-lang') === 'en'; } catch (eEn) { }
+    els.save.textContent = enUi
+      ? (shown + suffix).replace('已存', 'Saved').replace('· 需登录', '· sign-in needed').replace('· 同步失败', '· sync failed').replace('· 离线', '· offline')
+      : shown + suffix;
     els.save.title = title + (c.hint ? ' ' + c.hint : '') + action;
     els.save.setAttribute('aria-label', title + suffix + action);
     els.save.setAttribute('data-cloud', c.kind);
@@ -1095,7 +1109,7 @@
     var narrow = (function () { try { return window.matchMedia('(max-width:420px)').matches; } catch (e) { return false; } })();
     var now = new Date();
     var hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
-    saveBase = ok ? ('本机已保存 ' + hm) : (narrow ? '保存失败' : '保存失败：本地存储不可写');
+    saveBase = ok ? ('已存 ' + hm) : (narrow ? '保存失败' : '保存失败：本地存储不可写');
     saveBaseTitle = ok ? ('答案已保存（' + hm + '），刷新或退出不会丢。') : '答案未能写入本机，请检查浏览器存储空间。';
     paintSaveState(saveBase, saveBaseTitle, !ok);
     els.save.classList.toggle('is-error', !ok);
@@ -1106,14 +1120,14 @@
     if (!window.TD_SAVE) {
       /* TD_SAVE 是后加载的：这里不能直接 return，否则首屏会一直停在 HTML 的
          「自动保存」，用户看不出到底是本机还是云端。先把本机口径画上。 */
-      saveBase = '本机自动保存';
+      saveBase = '已存';
       saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
       paintSaveState(saveBase, saveBaseTitle, false);
       return;
     }
     var st = window.TD_SAVE.inspect();
     if (st.status === 'ok') {
-      saveBase = '本机自动保存';
+      saveBase = '已存';
       saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
       paintSaveState(saveBase, saveBaseTitle, false);
     } else if (st.status === 'corrupt' || st.status === 'version-mismatch') {
@@ -1121,7 +1135,7 @@
       saveBaseTitle = '本机存档格式异常；答案仍会写入本机备份，建议先导出本机备份。';
       paintSaveState(saveBase, saveBaseTitle, true);
     } else {
-      saveBase = '本机自动保存';
+      saveBase = '已存';
       saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
       paintSaveState(saveBase, saveBaseTitle, false);
     }

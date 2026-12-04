@@ -7,7 +7,9 @@
  * 为什么不用 Supabase：站点只有 anon publishable key，建表 / 建桶都要
  * service key；而这个箱子只需要「匿名可写、站长可读」，公共 topic 正合适。
  *
- * 发不出去不丢：先进 localStorage 队列，下次打开任意页面自动重试。
+ * 图片一律先压到 1280px / webp，内存里只留 Blob + objectURL，
+ * 不再来回转 base64 —— 那是之前「点开箱子发卡」的主因。
+ * 发不出去不丢：文字与图片一起进 localStorage 队列，下次打开任意页面自动重试。
  */
 (function () {
   'use strict';
@@ -15,8 +17,8 @@
   var TOPIC = 'satmath-fb-9k4x7m2q';
   var ENDPOINT = 'https://ntfy.sh/';
   var MAX_SHOTS = 3;
-  var MAX_EDGE = 1400;
-  var QUALITY = 0.82;
+  var MAX_EDGE = 1280;
+  var QUALITY = 0.8;
   var QKEY = 'tdsat_fb_queue_v1';
   var QBUDGET = 3 * 1024 * 1024; /* localStorage 里图片队列的总预算 */
 
@@ -64,10 +66,10 @@
     writeQueue(readQueue().filter(function (x) { return x.id !== id; }));
   }
 
-  /* ── 图片压缩 ─────────────────────────────────────── */
+  /* ── 图片 ─────────────────────────────────────────── */
   function compress(file) {
     return new Promise(function (resolve) {
-      var url = URL.createObjectURL(file);
+      var src = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function () {
         try {
@@ -77,12 +79,17 @@
           cv.width = Math.max(1, Math.round(w * s));
           cv.height = Math.max(1, Math.round(h * s));
           cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-          cv.toBlob(function (blob) { resolve(blob); }, 'image/webp', QUALITY);
-        } catch (e) { resolve(null); }
-        URL.revokeObjectURL(url);
+          cv.toBlob(function (blob) {
+            URL.revokeObjectURL(src);
+            resolve(blob);
+          }, 'image/webp', QUALITY);
+        } catch (e) {
+          URL.revokeObjectURL(src);
+          resolve(null);
+        }
       };
-      img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
-      img.src = url;
+      img.onerror = function () { URL.revokeObjectURL(src); resolve(null); };
+      img.src = src;
     });
   }
 
@@ -95,57 +102,94 @@
     });
   }
   function dataURLToBlob(dataUrl) {
-    return fetch(dataUrl).then(function (r) { return r.blob(); });
+    try {
+      var cut = String(dataUrl).indexOf(',');
+      var head = String(dataUrl).slice(0, cut);
+      var bin = atob(String(dataUrl).slice(cut + 1));
+      var n = bin.length, buf = new Uint8Array(n);
+      for (var i = 0; i < n; i++) buf[i] = bin.charCodeAt(i);
+      var mime = (head.match(/data:([^;]+)/) || [])[1] || 'image/webp';
+      return Promise.resolve(new Blob([buf], { type: mime }));
+    } catch (e) { return Promise.resolve(null); }
   }
 
-  /* ── 上传与投递 ───────────────────────────────────── */
-  function uploadShot(blob, name) {
+  /* ── 投递 ─────────────────────────────────────────── */
+  function payloadOf(item, urls) {
+    return JSON.stringify({
+      kind: 'satmath-feedback',
+      v: 1,
+      at: item.at,
+      page: item.page,
+      text: item.text,
+      shots: urls || [],
+      ua: navigator.userAgent
+    });
+  }
+
+  /* 纯文字：一条 POST */
+  function postText(payload) {
+    return fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: TOPIC,
+        message: payload,
+        title: 'SAT Math 反馈',
+        tags: ['inbox_tray'],
+        priority: 3
+      })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('post ' + r.status);
+      return true;
+    });
+  }
+
+  /* 图片单独 PUT 到同一 topic 拿 url，正文再 POST 一条消息带上。
+     不把中文正文塞进 Message 头：fetch 的 header 只收 ASCII，
+     塞进去浏览器直接抛 TypeError，整条反馈会一起发不出去。 */
+  function putImage(blob, name) {
     return fetch(ENDPOINT + TOPIC, {
       method: 'PUT',
       body: blob,
-      headers: { 'Filename': name, 'Cache': 'no' }
+      headers: { 'Filename': name }
     }).then(function (r) {
       if (!r.ok) throw new Error('upload ' + r.status);
       return r.json();
     }).then(function (j) {
-      return (j && j.attachment && j.attachment.url) || '';
+      var url = (j && j.attachment && j.attachment.url) || '';
+      if (!url) throw new Error('no attachment');
+      return url;
     });
   }
 
+  /* 图片传失败不连坐文字：图丢掉、字照发，回来告诉用户哪几张没上去。 */
   function deliver(item) {
+    var blobs = item.blobs || [];
     var urls = [];
     var chain = Promise.resolve();
-    (item.shots || []).forEach(function (dataUrl, i) {
+    blobs.forEach(function (blob, i) {
       chain = chain.then(function () {
-        return dataURLToBlob(dataUrl).then(function (blob) {
-          return uploadShot(blob, 'fb-' + item.id + '-' + i + '.webp');
-        }).then(function (u) { if (u) urls.push(u); }).catch(function () { });
+        return putImage(blob, 'fb-' + item.id + '-' + i + '.webp')
+          .then(function (u) { urls.push(u); })
+          .catch(function () { });
       });
     });
     return chain.then(function () {
-      var payload = JSON.stringify({
-        kind: 'satmath-feedback',
-        v: 1,
-        at: item.at,
-        page: item.page,
-        text: item.text,
-        shots: urls,
-        ua: navigator.userAgent
+      return postText(payloadOf(item, urls)).then(function () {
+        return { sent: urls.length, total: blobs.length };
       });
-      return fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: TOPIC,
-          message: payload,
-          title: 'SAT Math 反馈',
-          tags: ['inbox_tray'],
-          priority: 3
-        })
-      });
-    }).then(function (r) {
-      if (!r.ok) throw new Error('post ' + r.status);
-      return true;
+    });
+  }
+
+  /* 队列里的旧条目只存了 base64（localStorage 不能放 Blob），补转一下 */
+  function hydrate(it) {
+    if (it.blobs && it.blobs.length) return Promise.resolve(it);
+    var shots = it.shots || [];
+    return Promise.all(shots.map(function (d) {
+      return dataURLToBlob(d).then(function (b) { return b || null; });
+    })).then(function (list) {
+      it.blobs = list.filter(Boolean);
+      return it;
     });
   }
 
@@ -155,14 +199,17 @@
     var p = Promise.resolve();
     arr.forEach(function (it) {
       p = p.then(function () {
-        return deliver(it).then(function () { dropItem(it.id); }).catch(function () { });
+        return hydrate(it)
+          .then(function (full) { return deliver(full); })
+          .then(function () { dropItem(it.id); })
+          .catch(function () { });
       });
     });
     return p;
   }
 
   /* ── UI ───────────────────────────────────────────── */
-  var shots = [];
+  var shots = [];   /* [{blob, url}] */
   var busy = false;
   var btn, panel, textarea, shotWrap, statusEl, sendEl, pickBtn, fileInput;
 
@@ -211,7 +258,13 @@
     btn.addEventListener('click', open);
     panel.querySelector('.fb-x').addEventListener('click', close);
     sendEl.addEventListener('click', submit);
-    pickBtn.addEventListener('click', function () { if (shots.length < MAX_SHOTS) fileInput.click(); });
+    pickBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (shots.length < MAX_SHOTS) fileInput.click();
+    });
+    /* 选完图，input 的 click 会冒到 document，被「点外面就关箱子」接住。
+       之前就是这个把面板连同刚贴的图一起收走了。 */
+    fileInput.addEventListener('click', function (e) { e.stopPropagation(); });
     fileInput.addEventListener('change', onFiles);
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('keydown', function (e) {
@@ -228,7 +281,7 @@
   function open() {
     panel.setAttribute('data-open', '1');
     document.body.classList.add('fb-open');
-    setTimeout(function () { textarea.focus(); }, 60);
+    setTimeout(function () { if (textarea) textarea.focus(); }, 60);
   }
   function close() {
     panel.removeAttribute('data-open');
@@ -240,20 +293,30 @@
     shots.forEach(function (s, i) {
       var box = document.createElement('div');
       box.className = 'fb-shot';
-      box.innerHTML = '<img alt="" src="' + s + '">';
+      var img = document.createElement('img');
+      img.alt = '';
+      img.src = s.url;
+      box.appendChild(img);
       var del = document.createElement('button');
       del.type = 'button';
       del.textContent = '✕';
       del.setAttribute('aria-label', T('移除这张图', 'Remove image'));
-      del.addEventListener('click', function () { shots.splice(i, 1); renderShots(); });
+      del.addEventListener('click', function (e) {
+        e.stopPropagation();
+        URL.revokeObjectURL(s.url);
+        shots.splice(i, 1);
+        renderShots();
+      });
       box.appendChild(del);
       shotWrap.appendChild(box);
     });
     shotWrap.style.display = shots.length ? 'flex' : 'none';
-    if (pickBtn) pickBtn.disabled = shots.length >= MAX_SHOTS;
-    if (pickBtn) pickBtn.textContent = shots.length >= MAX_SHOTS
-      ? T('图已满 3 张', 'Up to 3 images')
-      : T('＋ 贴图', '＋ Image');
+    if (pickBtn) {
+      pickBtn.disabled = shots.length >= MAX_SHOTS;
+      pickBtn.textContent = shots.length >= MAX_SHOTS
+        ? T('图已满 3 张', 'Up to 3 images')
+        : T('＋ 贴图', '＋ Image');
+    }
   }
 
   function onFiles() {
@@ -263,10 +326,9 @@
     files.slice(0, room).forEach(function (f) {
       if (!/^image\//.test(f.type)) return;
       compress(f).then(function (blob) {
-        if (!blob) return;
-        return blobToDataURL(blob).then(function (d) {
-          if (d && shots.length < MAX_SHOTS) { shots.push(d); renderShots(); }
-        });
+        if (!blob || shots.length >= MAX_SHOTS) return;
+        shots.push({ blob: blob, url: URL.createObjectURL(blob) });
+        renderShots();
       });
     });
   }
@@ -293,23 +355,34 @@
       at: new Date().toISOString(),
       page: location.pathname.split('/').pop() || 'index.html',
       text: text,
-      shots: shots.slice()
+      blobs: shots.map(function (s) { return s.blob; })
     };
 
-    deliver(item).then(function () {
+    deliver(item).then(function (res) {
       busy = false;
       sendEl.disabled = false;
-      setStatus('ok', T('收到了，谢谢。', 'Got it — thank you.'));
+      var lost = res && res.total > res.sent;
+      setStatus('ok', lost
+        ? T('收到了。图片没传上去，文字已到。', 'Got it. The image did not upload; your text arrived.')
+        : T('收到了，谢谢。', 'Got it — thank you.'));
       textarea.value = '';
+      shots.forEach(function (s) { URL.revokeObjectURL(s.url); });
       shots = [];
       renderShots();
       setTimeout(close, 1200);
     }).catch(function () {
-      enqueue(item);
+      /* 发不出去才转 base64 存队列，正常路径不碰 base64 */
+      Promise.all(item.blobs.map(blobToDataURL)).then(function (list) {
+        enqueue({
+          id: item.id, at: item.at, page: item.page,
+          text: item.text, shots: list.filter(Boolean)
+        });
+      });
       busy = false;
       sendEl.disabled = false;
       setStatus('err', T('没发出去，已存在本机，下次打开会自动再试。', 'Could not send. Saved locally and will retry automatically.'));
       textarea.value = '';
+      shots.forEach(function (s) { URL.revokeObjectURL(s.url); });
       shots = [];
       renderShots();
     });
