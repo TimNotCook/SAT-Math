@@ -3064,3 +3064,23 @@ html body.exam-page #introStartCard#introStartCard#introStartCard{height:auto!im
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{min-height:48px!important;padding:9px 16px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-bottom:88px!important}
 }
+
+/* ===== 模考答题态对齐 Bluebook 官考做题面 =====
+   对标官方 Bluebook：题干直接落在白底页面上（不包外卡），选项为整行浅灰卡片，
+   选中态左侧 3px 强调竖条 + 底色提亮；复查/交卷不占答题工具位（交卷从复查面板进）。 */
+html body.exam-page:has(#stage-answer:not([hidden])) #question{
+  background:transparent!important;border:0!important;border-radius:0!important;
+  padding:0!important;box-shadow:none!important;max-width:100%!important;width:100%!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choices{gap:10px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{
+  min-height:56px!important;padding:12px 18px!important;border-radius:10px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected{
+  border-color:#2563eb!important;background:#f5f9ff!important;
+  box-shadow:inset 3px 0 0 #2563eb!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnReview,
+html body.exam-page:has(#stage-answer:not([hidden])) #btnSubmit{display:none!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #footerSection{display:none!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{max-width:780px!important}
