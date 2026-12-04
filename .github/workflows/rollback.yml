@@ -72,5 +72,19 @@ jobs:
           git push origin "HEAD:refs/heads/$BRANCH"
           PR=$(gh pr create --base main --head "$BRANCH"             --title "revert: 回滚到 ${TARGET:0:7}"             --body "自动回滚。目标：${TARGET}；原因：${REASON:-线上告警}。只恢复运行时文件，CI/测试/文档保持当前版本。")
           echo "PR=$PR" >> "$GITHUB_ENV"
+          # GITHUB_TOKEN 创建的 PR 不会触发 pull_request 工作流，必须手动 dispatch 一次 test，
+          # 否则分支保护要求的 "test" 永远不出现，gh pr checks 会等到天荒地老。
+          gh workflow run pages-deploy.yml --ref "$BRANCH"
+          RUN=""
+          for i in $(seq 1 30); do
+            RUN=$(gh run list -w pages-deploy.yml --branch "$BRANCH" -L 1 --json databaseId -q '.[0].databaseId // empty')
+            [ -n "$RUN" ] && break
+            sleep 5
+          done
+          if [ -z "$RUN" ]; then
+            echo "::error::回滚 PR 的 test 工作流没有启动"
+            exit 1
+          fi
+          gh run watch "$RUN" --exit-status
           gh pr checks "$PR" --watch --interval 20
           gh pr merge "$PR" --merge --delete-branch
