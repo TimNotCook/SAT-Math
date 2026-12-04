@@ -21,11 +21,11 @@ const ENTRY = 'styles.css';
    迁移一段就同步把这里的数字改小，CI 才会挡住回涨。 */
 const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css'];
 const BUDGET = {
-  'app.css': 2862,
+  'app.css': 2605,
   'bluebook.css': 999,
-  'glass.css': 554,
+  'glass.css': 549,
   'site-chrome.css': 55,
-  'feedback-box.css': 288,
+  'feedback-box.css': 262,
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。
