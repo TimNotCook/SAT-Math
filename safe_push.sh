@@ -156,7 +156,7 @@ echo "    PR: $PR"
 gh workflow run pages-deploy.yml --ref "$NEW_BRANCH" || { echo "!! dispatch test 失败"; exit 4; }
 RUN=""
 for i in $(seq 1 30); do
-  RUN=$(gh run list -w pages-deploy.yml --branch "$NEW_BRANCH" -L 1 --json databaseId -q '.[0].databaseId // empty')
+  RUN=$(gh run list -w pages-deploy.yml -L 20 --json databaseId,headBranch -q "[.[] | select(.headBranch == \"$NEW_BRANCH\")][0].databaseId // empty")
   [ -n "$RUN" ] && break
   sleep 5
 done
