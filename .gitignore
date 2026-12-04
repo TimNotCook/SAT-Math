@@ -19,3 +19,6 @@ _dark*.html
 
 # 回归脚本默认截图目录（跑一次就变，别让工作区脏到 rebase 动不了）
 .verify-out/
+
+# pages-deploy 只发布 _site（运行时子集），构建产物不入库
+_site/

@@ -57,10 +57,22 @@ jobs:
           node-version: '20'
       - name: 写入发布清单（canary 用来核对线上到底是哪一版）
         run: node tools/release-manifest.mjs
+      - name: 只打包运行时（06-010：不再把整个仓库推上 CDN）
+        run: |
+          set -euo pipefail
+          python3 tools/build_site.py
+          # 工件里出现内部目录就直接失败：docs 里是历史审计与截图，
+          # test/tools/patches 是源码工具，都不该被匿名下载。
+          leaked=$(cd _site && ls -A | grep -E '^(docs|test|tools|patches|shots-live.*|\.github|supabase|AGENTS\.md|package(-lock)?\.json|ci-ocr\.log)$' || true)
+          if [ -n "$leaked" ]; then
+            echo "::error::发布工件混入内部文件：$leaked"
+            exit 1
+          fi
+          du -sh _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
   deploy:
     needs: build
     if: github.event_name == 'push'
