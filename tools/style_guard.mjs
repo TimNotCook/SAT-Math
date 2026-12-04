@@ -19,13 +19,15 @@ const ENTRY = 'styles.css';
 
 /* 各段落 !important 预算。数字 = 当前实测值，只许往下改。
    迁移一段就同步把这里的数字改小，CI 才会挡住回涨。 */
-const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css'];
+const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css', 'exam-answer.css'];
 const BUDGET = {
-  'app.css': 2605,
+  'app.css': 2554,
   'bluebook.css': 953,
   'glass.css': 549,
   'site-chrome.css': 0,
-  'feedback-box.css': 262,
+  /* 答题态唯一来源段：模考/做题页答题态版面全在这段，别处只许减不许加补丁；预算=实测，只许降。 */
+  'exam-answer.css': 99,
+  'feedback-box.css': 244,
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。
@@ -43,6 +45,8 @@ const RANGE_LOWER_BOUNDS = [360, 640, 900, 1100];
 /* 区间上界（形如 min-width:361px and max-width:399px 的手机横屏区间）。 */
 const RANGE_UPPER_BOUNDS = [399, 899];
 
+/* 答题态版面只在 exam-answer.css 段写；段外历史补丁只许减，计数一涨就红。 */
+const ANSWER_STAGE_RULES_OUTSIDE = 236;
 const errors = [];
 const stats = {};
 
@@ -150,6 +154,20 @@ const css = checkSingleEntry();
 checkLinks();
 checkBudget(css);
 checkBreakpoints(css);
+
+/* 段外答题态版面规则计数棘轮 */
+{
+  const seg = splitSegments(css);
+  const outside = Object.entries(seg).filter(([name]) => name !== 'exam-answer.css')
+    .map(([, body]) => body).join('\n');
+  const ruleRe = /(?:^|\n)([^{}@\/\n][^{}]*)\{([^{}]*)\}/g;
+  let n = 0, m;
+  while ((m = ruleRe.exec(outside))) {
+    if (m[1].includes('#stage-answer') && /(width|margin|padding|font|border-radius|display|flex|grid|gap)/.test(m[2])) n++;
+  }
+  stats.answerOutside = n;
+  if (n > ANSWER_STAGE_RULES_OUTSIDE) errors.push(`答题态版面规则跑到 exam-answer.css 段外了：${n} 条 > 上限 ${ANSWER_STAGE_RULES_OUTSIDE}。改版面去那一段，别摞补丁。`);
+}
 
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify({ ok: errors.length === 0, errors, stats }, null, 2));

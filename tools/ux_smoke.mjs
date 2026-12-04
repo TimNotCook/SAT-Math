@@ -187,7 +187,12 @@ const ANSWER_STAGE = `(function(){
     labelDisplay: label ? getComputedStyle(label).display : 'none',
     prevW: Math.round(prev.getBoundingClientRect().width),
     prevClip: prev.scrollWidth - prev.clientWidth,
-    nextClip: next.scrollWidth - next.clientWidth
+    nextClip: next.scrollWidth - next.clientWidth,
+    stemL: Math.round(q.getBoundingClientRect().left),
+    stemW: Math.round(q.getBoundingClientRect().width),
+    letter: (function(){ var l = document.querySelector('.drill-choice-letter'); if (!l) return 'missing';
+      var lc = getComputedStyle(l); return lc.display + '|' + Math.round(l.getBoundingClientRect().width); })(),
+    radius: (function(){ var c = document.querySelector('.drill-choice'); return c ? getComputedStyle(c).borderTopLeftRadius : 'missing'; })()
   });
 })()`;
 
@@ -254,7 +259,10 @@ async function main() {
     await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/exam.html?mode=mock&_smoke=${Date.now()}` });
     await sleep(9000);
     await c.send('Runtime.evaluate', { expression: `document.getElementById('btnStart') && document.getElementById('btnStart').click()` });
-    await sleep(3500);
+    await sleep(1800);
+    /* 官方流程：Start → Directions（说明页）→ 开始答题 */
+    await c.send('Runtime.evaluate', { expression: `(function(){var b=document.getElementById('btnDirContinue');if(b&&!b.hidden)b.click();})()` });
+    await sleep(2500);
     const res = await c.send('Runtime.evaluate', { expression: ANSWER_STAGE, returnByValue: true });
     const raw = res.result?.result?.value;
     if (!raw) { bad(where, '点开始之后页面没渲染出答题态'); continue; }
@@ -264,10 +272,14 @@ async function main() {
     if (r.hidden) bad(where, '#stage-answer 还挂着 hidden，点了开始没进答题态');
     if (!/Georgia/i.test(r.font)) bad(where, `题干字体不是衬线：${r.font}（真机数学题是 Georgia 一类）`);
     if (r.size < 16) bad(where, `题干字号只有 ${r.size}px，小得像网页正文`);
-    /* 手机档（<640）工具条满宽是刻意的：一行要塞下题号 + 说明 + 标记 + 四个工具 */
-    const maxBar = w < 640 ? r.vw : Math.min(r.vw - 32, 760);
-    if (r.barW > maxBar) bad(where, `题号灰带宽 ${r.barW}，超过了正文列上限 ${maxBar}（真机只盖正文列）`);
-    if (w >= 1024 && r.barL < 40) bad(where, `题号灰带左起只有 ${r.barL}px，正文又贴到屏幕边上了`);
+    /* 真机契约：题号灰带和正文列是同一根左边缘、同一个宽度；手机档满宽是刻意的例外 */
+    if (w >= 640) {
+      if (Math.abs(r.barL - r.stemL) > 2) bad(where, `题号灰带左起 ${r.barL}px，正文列左起 ${r.stemL}px，两者没对齐（真机是同一条线）`);
+      if (Math.abs(r.barW - r.stemW) > 2) bad(where, `题号灰带宽 ${r.barW}px，正文列 ${r.stemW}px，灰带没有跟正文列同宽`);
+      if (r.stemW > 780) bad(where, `正文列宽 ${r.stemW}px，超了真机上限 740 一档，又变成通栏大框`);
+    }
+    if (r.letter === 'missing' || r.letter.startsWith('none')) bad(where, '选项字母被藏了：真机每行都有 A/B/C/D');
+    if (parseFloat(r.radius) > 8) bad(where, `选项圆角 ${r.radius}，真机是 6px 直边细框`);
     if (r.labelDisplay === 'none') bad(where, '翻页按钮的文字被隐藏了，只剩两个看不懂的圆点');
     if (r.prevW < 56) bad(where, `上一题按钮只有 ${r.prevW}px 宽，字挤不下`);
     if (r.prevClip > 1 || r.nextClip > 1) bad(where, `翻页按钮文字被裁：prev ${r.prevClip}px / next ${r.nextClip}px`);
