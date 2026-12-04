@@ -9,13 +9,13 @@
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
 var ENGINE_CACHE = 'satmath-engine-v2';
-var VERSION = 'satmath-9314834d277c';
+var VERSION = 'satmath-036bf5e7a565';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
-   静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
-var NAV_TIMEOUT = 900;
+   静态题库不需要实时性；250ms 内拿不到新部署就先看缓存，别让每次点导航都卡 1 秒。 */
+var NAV_TIMEOUT = 250;
 
 /* 单个脚本/数据请求的上限。没有这个上限时，弱网下 fetch 可能一直挂着，
    页面就停在「正在载入题库…」，看起来像死机。 */
