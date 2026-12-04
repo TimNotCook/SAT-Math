@@ -39,12 +39,14 @@ function makeCaches() {
       if (!store.has(name)) store.set(name, new Map());
       const m = store.get(name);
       return Promise.resolve({
-        match(key) {
+        match(key, options) {
           const k = norm(key);
           if (m.has(k)) return Promise.resolve(m.get(k).clone());
-          // 支持 ignoreSearch 语义（cacheFirstIn 会用到）
-          const bare = k.split('?')[0];
-          if (m.has(bare)) return Promise.resolve(m.get(bare).clone());
+          // 真实 CacheStorage 默认不会忽略查询串；只有显式 ignoreSearch 才允许。
+          if (options && options.ignoreSearch) {
+            const bare = k.split('?')[0];
+            if (m.has(bare)) return Promise.resolve(m.get(bare).clone());
+          }
           return Promise.resolve(undefined);
         },
         put(key, res) { m.set(norm(key), res.clone()); return Promise.resolve(); },
