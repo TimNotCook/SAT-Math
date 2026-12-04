@@ -1,4 +1,4 @@
-/* 题库裁定守门测试（裁定源 = docs/transcribe/bank-rulings.json，总监 2026-11-25 口径）：
+/* 题库裁定守门测试（裁定源 = content/bank-rulings.json，总监 2026-11-25 口径）：
    - retire/merge 目标必须真实存在，alias 必须指向活着（非 retired/merged）的 canonical；
    - hideSections 的节点必须存在且已标 hidden；
    - labels 的群组节点 cn/sub 必须与裁定一致；
@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const RULINGS = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/transcribe/bank-rulings.json'), 'utf8'));
+const RULINGS = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/bank-rulings.json'), 'utf8'));
 
 function loadBank() {
   const sandbox = { window: {} };

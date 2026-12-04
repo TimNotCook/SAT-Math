@@ -1,4 +1,4 @@
-/* 3.1–4.5 开工材料包的一致性校验：docs/jiangyi-prep/ 不许跟数据漂移。
+/* 3.1–4.5 开工材料包的一致性校验：content/jiangyi-prep/ 不许跟数据漂移。
    跑：node --test test/jiangyi-prep.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -27,7 +27,7 @@ test('3.x–4.x 共 11 节、120 道，每节一页材料', () => {
   const total = SECS.reduce((n, s) => n + KEY[s.section].maxNo, 0);
   assert.strictEqual(total, 120, '3.x–4.x 应为 120 道');
   SECS.forEach(s => {
-    assert.ok(fs.existsSync(path.join(ROOT, 'docs/jiangyi-prep', s.section + '.md')), '缺材料页：' + s.section);
+    assert.ok(fs.existsSync(path.join(ROOT, 'content/jiangyi-prep', s.section + '.md')), '缺材料页：' + s.section);
   });
 });
 
@@ -35,7 +35,7 @@ test('每节开工表的行数 = 该节缺题数，且 id 全库不重复', () =
   const taken = new Set(JY.JY_BANK.map(q => q.id));
   const seen = new Set();
   SECS.forEach(s => {
-    const md = fs.readFileSync(path.join(ROOT, 'docs/jiangyi-prep', s.section + '.md'), 'utf8');
+    const md = fs.readFileSync(path.join(ROOT, 'content/jiangyi-prep', s.section + '.md'), 'utf8');
     const rows = md.split('\n').filter(l => /^\| JY[34]-\d{3} \| #\d+ \|/.test(l));
     const miss = missOf(s.section);
     assert.strictEqual(rows.length, miss.length, s.section + ' 开工表行数与缺题数不符');
@@ -51,7 +51,7 @@ test('每节开工表的行数 = 该节缺题数，且 id 全库不重复', () =
 
 test('答案键逐条照抄答案页，不自己算', () => {
   SECS.forEach(s => {
-    const md = fs.readFileSync(path.join(ROOT, 'docs/jiangyi-prep', s.section + '.md'), 'utf8');
+    const md = fs.readFileSync(path.join(ROOT, 'content/jiangyi-prep', s.section + '.md'), 'utf8');
     const k = KEY[s.section];
     missOf(s.section).forEach(n => {
       assert.ok(md.includes('`' + k.answers[String(n)] + '`'), s.section + ' #' + n + ' 的答案键与答案页不一致');
@@ -60,7 +60,7 @@ test('答案键逐条照抄答案页，不自己算', () => {
 });
 
 test('README 索引的合计与真实缺号数一致', () => {
-  const md = fs.readFileSync(path.join(ROOT, 'docs/jiangyi-prep/README.md'), 'utf8');
+  const md = fs.readFileSync(path.join(ROOT, 'content/jiangyi-prep/README.md'), 'utf8');
   const miss = SECS.reduce((n, s) => n + missOf(s.section).length, 0);
   const row = md.split('\n').find(l => l.startsWith('| **合计** |'));
   assert.ok(row, 'README 缺合计行');

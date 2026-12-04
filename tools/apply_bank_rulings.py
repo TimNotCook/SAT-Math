@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""把 docs/transcribe/bank-rulings.json 的裁定幂等地落到 data/questions.js。
+"""把 content/bank-rulings.json 的裁定幂等地落到 data/questions.js。
 
-裁定源 = docs/transcribe/bank-rulings.json（总监口径，唯一真相）。
+裁定源 = content/bank-rulings.json（总监口径，唯一真相）。
 执行时机 = CI 在「合并题包」之后、「答案补丁」之前；也可本地手动跑。
 
 处理档位（都不删数据行，只加字段 / 换挂载点）：
@@ -23,7 +23,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BANK = os.path.join(ROOT, 'data/questions.js')
-RULINGS = os.path.join(ROOT, 'docs/transcribe/bank-rulings.json')
+RULINGS = os.path.join(ROOT, 'content/bank-rulings.json')
 
 
 def load_rulings():
