@@ -63,6 +63,19 @@ test('仓库不跟踪发布产物与本地截图', () => {
   assert.deepStrictEqual(bad, [], '这些文件不该入库：' + bad.slice(0, 5).join(', '));
 });
 
+test('页面文案闸门：禁句 / 残留结构 / 中文正文预算', () => {
+  /* 文案不是「测试」而是「闸门」：读源码的判断放在 tools/copy-guard.mjs，
+     这里只负责在 CI 里把它跑起来。判定口径与 Tim 的原话都写在那个文件里。 */
+  const { execFileSync } = require('child_process');
+  let out = '';
+  try {
+    out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'copy-guard.mjs')], { encoding: 'utf8' });
+  } catch (e) {
+    assert.fail(String(e.stderr || e.stdout || e.message));
+  }
+  assert.match(out, /文案闸门通过/);
+});
+
 test('源码字符串断言型测试只降不升（禁止用假绿堆数量）', () => {
   const baseline = { files: 74, cases: 545 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))

@@ -224,7 +224,6 @@ body.drill-nav-open{overflow:hidden}
 .drill-check-stats > div{padding:16px 18px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);box-shadow:var(--shadow-1)}
 .drill-check-stats dt{color:var(--bb-sub);font-size:11px;font-weight:700;letter-spacing:.04em}
 .drill-check-stats dd{margin:6px 0 0;color:var(--ink);font-size:clamp(22px,2.4vw,28px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-.drill-check-legend{justify-content:flex-start;margin:0 0 14px}
 .drill-check-grid{justify-content:flex-start;margin:0}
 .drill-check-actions{margin-top:32px}
 .drill-check-actions .btn{min-width:132px;min-height:44px;font-size:14px}
@@ -488,7 +487,7 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .drill-result-score-label{color:rgba(220,235,255,.8);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .drill-result-score strong{color:#fff;font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .drill-result-score-sub{color:rgba(220,235,255,.85);font-size:13px}
-.drill-result-tallies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:18px}
+.drill-result-tallies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;padding:18px}
 .drill-result-tallies div{text-align:center;position:relative;padding:10px 6px}
 .drill-result-tallies div::before{content:"";position:absolute;top:14px;bottom:14px;left:0;width:1px;background:var(--bb-line-soft)}
 .drill-result-tallies div:first-child::before{display:none}

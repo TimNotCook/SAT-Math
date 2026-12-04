@@ -1204,13 +1204,7 @@ body:has(#questionView.q-readonly) #btnFinish{display:none!important}
 body:has(#questionView.q-readonly) #questionNav .drill-nav-footer{display:none!important}
 
 /* 划掉提示放在选项前面：用户点 ✕ 之前就能看到“这是划掉，不改答案”。 */
-.drill-crossout-hint{display:none;margin:0 0 10px;color:#5f6f85;font-size:12.5px;line-height:1.6}
-body:has(#questionView:not([hidden])):has(#answerArea .drill-choice) .drill-crossout-hint{display:block}
-body:has(#questionView.q-readonly) .drill-crossout-hint{display:none}
 /* 提示只教一次：给一个不显眼的「×」，点掉后本机记住，别在 28 道题上重复刷屏。 */
-.drill-crossout-hint[hidden]{display:none!important}
-.drill-crossout-dismiss{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;border:0;border-radius:50%;background:transparent;color:#8a98ab;font-size:14px;line-height:1;vertical-align:-3px;cursor:pointer}
-.drill-crossout-dismiss:hover{background:#eef3fa;color:#475569}
 body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;border-color:#b9c5d4!important}
 
 /* 手机站内导航：一行横向滑动，不再折成两行吃掉半屏。 */

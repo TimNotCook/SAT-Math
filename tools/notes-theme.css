@@ -14,7 +14,7 @@ html:not([data-theme="dark"]) body.jy-page #jyBoardCards .entry-tile:focus-visib
 html:not([data-theme="dark"]) body.jy-page #jyBoardCards .entry-tile b{display:block!important;font-size:15.5px!important;font-weight:600!important;letter-spacing:-.005em!important;line-height:1.45!important;color:#20242b!important;margin:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:100%!important}
 html:not([data-theme="dark"]) body.jy-page #jyBoardCards .entry-tile .entry-arrow,
 html:not([data-theme="dark"]) body.jy-page #jyBoardCards .entry-tile svg{display:none!important}
-html:not([data-theme="dark"]) body.jy-page #jyBoardCards .entry-tile::after{content:"›";position:absolute;right:17px;bottom:14px;font-size:14px;line-height:1;color:#c9c3b7;font-weight:400}
+html:not([data-theme="dark"]) body.jy-page #jyBoardCards .entry-tile::after{content:"›";position:absolute;right:17px;top:50%;transform:translateY(-50%);font-size:14px;line-height:1;color:#c9c3b7;font-weight:400}
 html:not([data-theme="dark"]) body.jy-page #jyBoardCards .tile-empty-badge{font-size:10px!important;letter-spacing:.08em!important;color:#a8acb4!important;font-weight:600!important;background:transparent!important;border:0!important;padding:0!important;margin-top:8px!important;display:block!important}
 
 /* 空态/加载：一行灰字就够，不要虚线盒子 */

@@ -22,3 +22,6 @@ _dark*.html
 
 # pages-deploy 只发布 _site（运行时子集），构建产物不入库
 _site/
+
+# 依赖目录（验收脚本用 playwright-core，跑完不该进仓库）
+node_modules/

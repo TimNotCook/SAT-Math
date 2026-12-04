@@ -139,6 +139,15 @@ for (const c of CASES) {
     /* 现在交卷先过检查页，必须再点提交才会生成成绩/错题记录 */
     await ev(`(function(){ var b=document.getElementById('btnCheckSubmit'); if(b) b.click(); })()`);
     await sleep(1200);
+    /* 交卷后板块只读，答案在数据层就被锁死（setAnswer 对 submitted 直接 return null）。
+       要验证「订正」只能走产品真实入口：只读条上的「重新作答」——它清空本节作答、保留历史错题。 */
+    await send('Page.navigate', { url: `${BASE}/drill.html?sec=${encodeURIComponent(c.sec)}&i=${c.i}` });
+    await sleep(1400);
+    await ev(`window.confirm = function(){ return true; }`);
+    const redo = await ev(`(function(){ var b=document.getElementById('btnRedoSection'); if(!b) return 'no-redo'; b.click(); return 'ok'; })()`);
+    if (redo !== 'ok') { fails.push(c.name + ': 只读条目缺少「重新作答」'); continue; }
+    await sleep(1800);
+    /* 「重新作答」回到第 1 题，用例考的是第 i 题，再定位回去 */
     await send('Page.navigate', { url: `${BASE}/drill.html?sec=${encodeURIComponent(c.sec)}&i=${c.i}` });
     await sleep(1400);
   }
@@ -174,6 +183,9 @@ for (const c of CASES) {
     return { right:+r, wrong:+w, blank:+b, notice:n }; })()`);
   let ok, extra = '';
   if (c.expect.wrongbook || c.expect.corrected) {
+    /* 订正标记写在 IndexedDB 里，异步落盘；navigate 前必须显式 flush，否则读到的是上一次快照 */
+    await ev(`(function(){ return window.TD_BIG && window.TD_BIG.flush ? window.TD_BIG.flush() : null; })()`);
+    await sleep(700);
     await send('Page.navigate', { url: `${BASE}/wrong.html` });
     for (let k = 0; k < 80; k++) { await sleep(120); if ((await ev('document.readyState')) === 'complete') break; }
     await sleep(1200);

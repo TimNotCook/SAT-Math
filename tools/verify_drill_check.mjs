@@ -107,7 +107,6 @@ try {
     var cv=document.getElementById('checkView');
     return {
       title:(document.getElementById('checkTitle')||{}).textContent,
-      lead:(document.getElementById('checkLead')||{}).textContent,
       answered:(document.getElementById('checkAnswered')||{}).textContent,
       unanswered:(document.getElementById('checkUnanswered')||{}).textContent,
       marked:(document.getElementById('checkMarked')||{}).textContent,
@@ -117,7 +116,7 @@ try {
   check('检查页标题正确', stats && stats.title === '检查你的作答', JSON.stringify(stats));
   check('检查页统计 1 已答 / 24 未答 / 25 题号',
     stats && stats.answered === '1 / 25' && stats.unanswered === '24' && stats.grid === 25, JSON.stringify(stats));
-  check('检查页点明未答数量', stats && /还有 24 道题未答/.test(stats.lead || ''), stats && stats.lead);
+  check('检查页未答数字与题号一致', stats && stats.unanswered === '24' && stats.answered === '1 / 25', JSON.stringify(stats));
 
   const submittedEarly = await ev(`(function(){
     try { var s=JSON.parse(localStorage.getItem('tdsat_drill_v1')||'{}');
@@ -138,8 +137,12 @@ try {
   check('回到的是第 2 题', /2\s*\/\s*25/.test(back.pos || ''), back.pos);
 
   /* 再交卷，这次从检查页提交，才允许出现成绩页 */
+  await ev(`(function(){var b=document.querySelector('#answerArea .drill-choice'); if(b) b.click();})()`);
+  await sleep(500);
+  await ev(`document.getElementById('btnQuestionNav').click()`);
+  await sleep(300);
   await ev(`document.getElementById('btnFinish').click()`);
-  await sleep(400);
+  await sleep(500);
   const second = await ev(`(function(){ return { check:!document.getElementById('checkView').hidden,
     result:!document.getElementById('resultView').hidden }; })()`);
   check('再次交卷仍先进检查页', second.check === true && second.result === false, JSON.stringify(second));
@@ -150,19 +153,23 @@ try {
     return !!(r && !r.hidden && document.getElementById('resultRight')); })()`, 20000);
   check('点提交后才进成绩页', resultShown, `check=${await ev(`!document.getElementById('checkView').hidden`)}`);
 
-  const frac = await ev(`(document.getElementById('resultFraction')||{}).textContent`);
-  check('成绩页有本轮记录', /0 \/ 25/.test(frac || ''), frac || 'empty');
+  const stat = await ev(`(function(){var g=function(id){var e=document.getElementById(id);return e?e.textContent.trim():''};
+    return g('resultAccuracy')+'|'+g('resultBlank')+'|'+g('resultRight');})()`);
+  check('成绩页有本轮记录', /^0%\|(2[0-9]|[0-9])\|0$/.test(stat || ''), stat || 'empty');
 
-  /* 英文界面（用户截图就是英文按钮）同样先停在 Check your work */
+  /* 英文界面：走真实交卷路径（最后一题点「下一题」）同样先停在 Check your work */
   await ev(`localStorage.setItem('tdsat_lang','en')`);
-  await send('Page.navigate', { url: `${BASE}/drill.html?sec=1.1&i=1` });
-  await waitFor(`document.readyState === 'complete'`, 30000);
+  await send('Page.navigate', { url: `${BASE}/drill.html?sec=1.3&unit=1&i=99` });
+  await waitFor(`location.search.indexOf('sec=1.3') > -1 && document.readyState === 'complete'`, 30000);
   await waitFor(`!!document.querySelector('#answerArea .drill-choice')`, 20000);
-  await ev(`document.getElementById('btnFinish').click()`);
   await sleep(400);
+  await ev(`(function(){var b=document.querySelector('#answerArea .drill-choice'); if(b) b.click();})()`);
+  await sleep(500);
+  await ev(`document.getElementById('btnNext').click()`);
+  await sleep(600);
   const en = await ev(`(function(){ return {
     title:(document.getElementById('checkTitle')||{}).textContent,
-    lead:(document.getElementById('checkLead')||{}).textContent,
+    answered:(document.getElementById('checkAnswered')||{}).textContent,
     submit:(document.getElementById('btnCheckSubmit')||{}).textContent,
     back:(document.getElementById('btnCheckBack')||{}).textContent,
     visible:!document.getElementById('checkView').hidden,
@@ -170,7 +177,7 @@ try {
   }; })()`);
   check('英文界面同样先进检查页', en && en.visible && !en.result, JSON.stringify(en));
   check('英文检查页标题/按钮', en && en.title === 'Check your work' && en.submit === 'Submit section' && en.back === 'Go back', JSON.stringify(en));
-  check('英文检查页提示未答', en && /unanswered question/.test(en.lead || ''), en && en.lead);
+  check('英文检查页统计行无中文', en && !/[\u4e00-\u9fa5]/.test((en.answered||'')+(en.submit||'')+(en.back||'')), JSON.stringify(en));
 
   check('无脚本异常', errors.length === 0, errors.join(' | '));
 } catch (err) {

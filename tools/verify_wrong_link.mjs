@@ -92,14 +92,22 @@ await ev(`document.getElementById('btnFinish').click()`);
 await sleep(400);
 await ev(`(function(){ var b=document.getElementById('btnCheckSubmit'); if(b) b.click(); })()`);
 await waitFor(`document.getElementById('resultView').offsetParent!==null`, 15000);
-const res = await ev(`(function(){return {frac:(document.getElementById('resultFraction')||{}).textContent, wrong:(document.getElementById('resultWrong')||{}).textContent};})()`);
-check('交卷后成绩页记录 1 道错题', /0 \/ 25/.test(res?.frac || '') && String(res?.wrong).indexOf('1') >= 0, JSON.stringify(res));
+const res = await ev(`(function(){var g=function(id){var e=document.getElementById(id);return e?e.textContent.trim():''};
+  return {acc:g('resultAccuracy'), right:g('resultRight'), blank:g('resultBlank'), wrong:g('resultWrong')};})()`);
+check('交卷后成绩页记录 1 道错题', res?.acc === '0%' && res?.right === '0' && res?.wrong === '1', JSON.stringify(res));
 
-/* 2. 错题页卡片指向原题 */
+/* 2. 错题页卡片指向原题
+   错题账本在 IndexedDB（big-store 门面）里异步落盘；直接 navigate 会丢掉未 flush 的写入，
+   错题页于是显示空态。先显式 flush 并确认 wrongLog 真的写进去了再跳。 */
+await ev(`(function(){ return window.TD_BIG && window.TD_BIG.flush ? window.TD_BIG.flush() : null; })()`);
+await waitFor(`(function(){ try { var raw = localStorage.getItem('tdsat_wronglog_v1') || localStorage.getItem('tdsat_progress_v1');
+  return !!raw && raw.length > 2; } catch (e) { return false; } })()`, 8000);
+await sleep(600);
 await send('Page.navigate', { url: `${BASE}/wrong.html` });
 await waitFor(`document.querySelectorAll('.wrong-card').length>=1`, 20000);
-const card = await ev(`(function(){var a=document.querySelector('.wrong-card .btn.sm');
-  return a?{href:a.getAttribute('href'),n:document.querySelectorAll('.wrong-card').length}:null})()`);
+const card = await ev(`(function(){var a=document.querySelector('.wrong-card .wrong-view-link');
+  return a?{href:a.getAttribute('href'),text:a.textContent.trim(),n:document.querySelectorAll('.wrong-card').length}:null})()`);
+check('卡片按钮是「查看本题」（不是旧的「回到本题重练」）', /查看本题/.test(card?.text || ''), card?.text || 'null');
 check('错题页出现 1 张卡片', card?.n === 1, JSON.stringify(card));
 check('卡片链接回到 1.1 第 1 题', /sec=1\.1/.test(card?.href || '') && /i=1\b/.test(card?.href || ''), `href=${card?.href}`);
 

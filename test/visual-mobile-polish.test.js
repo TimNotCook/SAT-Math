@@ -410,12 +410,13 @@ test('答题页 Submit 降成描边危险按钮，Review 才是蓝色主操作',
   assert.match(app, /#btnReview\{\s*background:#eef4ff!important/);
 });
 
-test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着', () => {
+test('模考开场不再有「开始前」三条清单（2026-12-04 整块删除）', () => {
+  /* 原来是三张灰卡片：草稿纸和笔 / 电量与网络 / 进度会自动保存。
+     Tim 的判定是「人人都懂」——机考自备纸笔、别让设备没电，属于常识；
+     页面上留三块空盒子只增加噪音。要恢复得先说服他，再同步改这条。 */
   const html = readFileSync(resolve(ROOT, 'exam.html'), 'utf8');
-  assert.match(html, /class="exam-preflight"/);
-  assert.match(html, /草稿纸和笔/);
-  assert.match(html, /进度会自动保存/);
-  assert.match(app, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\);gap:12px/);
+  assert.doesNotMatch(html, /exam-preflight/);
+  assert.doesNotMatch(html, /草稿纸和笔/);
 });
 
 test('模考卡只留两个数字，模块进度改成状态签', () => {

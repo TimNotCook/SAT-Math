@@ -82,8 +82,6 @@
     'Directions': '考试说明',
     'Check Answers': '检查答题',
     'CHECK YOUR WORK': '检查答题',
-    'Select a question number to jump back to it, or edit answers directly in the table below. Answers are locked after you submit.':
-      '点题号可直接跳回修改；也可以在下表里直接改答案。交卷后答案锁定。',
     'Question Menu': '题目导航',
     'Question': '题号',
     'Topic / Source': '题目 / 出处',
@@ -723,8 +721,6 @@
     const official = MODE === 'mock';
     /* introNotice 只留启动失败那条兜底（见 exam.html 的 load 体检），正常流程不写。 */
     const introMod = official && S && S.module === 2 ? 2 : 1;
-    const preflight = $('introPreflight');
-    if (preflight) preflight.hidden = !official;
     $('introTitle').textContent = official ? '模考' : '单元抽查';
     const quizTitle = $('introQuizTitle');
     if (quizTitle) quizTitle.hidden = official;
@@ -739,12 +735,12 @@
     if (official) {
       $('introUnitPick').innerHTML = '';
       const k0 = $('introKicker');
-      if (k0) { k0.hidden = false; k0.textContent = '全真结构 · 自适应'; }
+      /* 顶部那颗胶囊是标签化的废话（术语 + 结构说明），下面 22 题 / 35 分钟已经说清。 */
+      if (k0) { k0.hidden = true; k0.textContent = ''; }
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
       /* 参数并进主卡左侧；右侧换成「考试结构」，别再空着 */
       $('introParams').classList.remove('mock-stats', 'exam-start-meta');
       $('introParams').innerHTML = '<span class="quiz-scope-h">考试规则</span>' +
-        '<div class="ms-total"><span>结构</span><b>2 个模块 · 自适应</b></div>' +
         '<ul class="ms-included">' +
         '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>所有题可用计算器</li>' +
         '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>参考表随时可看</li>' +
@@ -758,10 +754,6 @@
         mt.textContent = '数学';
         const k = document.getElementById('introKicker');
         copy0.insertBefore(mt, k ? k.nextSibling : copy0.firstChild);
-        const md = document.createElement('p');
-        md.id = 'mockCardDesc'; md.className = 'quiz-unit-desc';
-        md.textContent = '两个模块，每模块 ' + O.questionsPerModule + ' 题；模块 2 会根据模块 1 的表现自适应。全程可用计算器与参考表，模块 2 结束后锁定答案。';
-        mt.parentNode.insertBefore(md, mt.nextSibling);
       }
       const mf = $('quizCardFacts');
       if (mf) {
@@ -770,7 +762,7 @@
           '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>分钟 / 模块</span></span>' +
           /* 模块进度做成状态签，不再伪装成第三个「大数字」题量。 */
           '<span class="quiz-facts-break" aria-hidden="true"></span>' +
-          '<span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
+          (S && S.startedAt ? ('<span class="quiz-module-state">模块 ' + ((Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>') : '');
       }
       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
     } else {

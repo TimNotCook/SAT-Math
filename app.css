@@ -1006,10 +1006,6 @@ body.jy-page #jyBoardCards .entry-tile b{font-size:14.5px;font-weight:600;white-
    四张卡不再像四个等大的空盒子。 */
 body.jy-page #jyBoardCards .entry-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:17px 18px!important;min-height:0!important}
 body.jy-page #jyBoardCards .entry-tile b{grid-column:1;grid-row:1;min-width:0}
-body.jy-page #jyBoardCards .jy-card-meta{grid-column:2;grid-row:1;justify-self:end;white-space:nowrap}
-body.jy-page #jyBoardCards .jy-card-dots{grid-column:1/-1;grid-row:2;display:flex;gap:5px;margin-top:1px}
-body.jy-page #jyBoardCards .jy-card-dots i{width:8px;height:8px;border-radius:2.5px;background:#dde5ef;display:block}
-body.jy-page #jyBoardCards .jy-card-dots i.on{background:#1d4ed8}
 body.jy-page #jyBoardCards .entry-tile .entry-arrow{grid-column:2;grid-row:2;justify-self:end;align-self:center}
 }
 @media(max-width:900px){body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -2050,12 +2046,6 @@ html body.shell-history .hist-body .hist-empty{
 }
 
 /* 讲义板块卡右侧的「已交几节 / 共几节」：贴住箭头，暗色下用 --sub 跟着主题走。 */
-html body .entry-tile-grid .jy-board-card .jy-card-meta{
-  margin-left:auto;font-size:12px;font-weight:600;color:var(--sub,#5b6b85);
-  font-variant-numeric:tabular-nums;white-space:nowrap;
-}
-
-
 /* 图片导入面板：textarea/搜索框原本吃浏览器默认 cols 宽度，手机上窄成一条；改成整行。 */
 .imgimp-text-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 #imgimpText { flex: 1 1 100%; width: 100%; min-height: 88px; resize: vertical; box-sizing: border-box; }
@@ -2493,25 +2483,6 @@ html body.exam-page .quiz-card-facts .quiz-fact:nth-child(2){
 }
 
 /* ---- 5. 开场下半屏：补「开始前 30 秒」检查，不再留 400px 死白 ---- */
-.exam-preflight{
-  margin-top:14px;padding:18px 22px 20px;background:#fff;
-  border:1px solid #e6ebf3;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.04);
-}
-.exam-preflight-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:14px}
-.exam-preflight-head h2{margin:0;font-size:14px;font-weight:800;color:#12233f;letter-spacing:-.01em;white-space:nowrap}
-.exam-preflight-head p{margin:0;font-size:12px;line-height:1.55;color:#8b97a8;text-align:right}
-.exam-preflight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.exam-preflight-item{padding:14px 16px;background:#f7f9fd;border:1px solid #edf1f7;border-radius:10px}
-.exam-preflight-item b{display:block;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#9aa6b8;margin-bottom:6px}
-.exam-preflight-item h3{margin:0 0 4px;font-size:13.5px;font-weight:700;color:#12233f}
-.exam-preflight-item p{margin:0;font-size:12px;line-height:1.55;color:#66788f}
-@media(max-width:760px){
-  .exam-preflight{padding:16px 18px 18px}
-  .exam-preflight-head{display:block;margin-bottom:12px}
-  .exam-preflight-head p{margin-top:4px;text-align:left}
-  .exam-preflight-grid{grid-template-columns:1fr;gap:8px}
-  .exam-preflight-item{padding:12px 14px}
-}
 
 /* ---- 6. 空态辨识 + 图片导入不再悬空 ---- */
 /* 错题空态：图片导入收进卡里，作为次级入口；外面的工具栏在 0 条错题时收起。 */
@@ -2599,10 +2570,8 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
 }
 
 /* 模考开场把「为什么一进来是英文」说在 Start 旁边，别等用户点完才在页面底下看到。 */
-.exam-lang-note{order:99;flex:0 0 100%;margin:0;font-size:11.5px;line-height:1.55;color:#8a96a8}
 @media(max-width:560px){
   /* 窄屏主卡改成了 column：flex-basis:100% 会变成 100% 高度，必须改回自然高度 */
-  .exam-lang-note{flex:0 0 auto!important;width:100%!important;align-self:stretch!important}
 }
 
 
@@ -2695,20 +2664,6 @@ html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-re
 /* 2. 模考开场：手机不再把「模块 1 / 模块 2 / 合计」重复第二遍；桌面的右卡只留总计和清单。 */
 @media(max-width:640px){
   html body.exam-page:has(#stage-intro.active) #introParams{display:none!important}
-  .exam-preflight{padding:14px 16px!important;margin-top:10px!important}
-  .exam-preflight-grid{grid-template-columns:1fr!important;gap:0!important}
-  .exam-preflight-item{
-    display:grid!important;grid-template-columns:22px minmax(0,1fr)!important;
-    grid-template-areas:"n t" "n d"!important;gap:0 8px!important;
-    padding:9px 0!important;border:0!important;border-top:1px solid #edf1f7!important;
-    border-radius:0!important;background:transparent!important;
-  }
-  .exam-preflight-item:first-child{border-top:0!important;padding-top:2px!important}
-  .exam-preflight-item b{grid-area:n!important;margin:0!important;font-size:10px!important;line-height:1.6!important}
-  .exam-preflight-item h3{grid-area:t!important;margin:0!important;font-size:13px!important}
-  .exam-preflight-item p{grid-area:d!important;margin:1px 0 0!important;font-size:11.5px!important;line-height:1.5!important}
-  .exam-preflight-head{margin-bottom:4px!important}
-  .exam-preflight-head p{font-size:11px!important}
 }
 
 /* 3. 空态收身：桌面不再用 1136px 的白卡装 200px 内容。 */
@@ -2745,12 +2700,6 @@ html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-re
 #offlineChip{display:none!important}
 
 /* 6. 讲义页：补一句这页怎么用，别让四张卡浮在空白里。 */
-.jiangyi-lead{
-  max-width:720px;margin:-8px 0 18px;color:#66788f;font-size:13px;line-height:1.7;
-}
-@media(max-width:640px){
-  .jiangyi-lead{font-size:12.5px;margin:0 0 14px}
-}
 
 /* 7. 手机答题卡再让 60px：题干、选项、卡片内边距一起收，图不变形。
       目标是题干带图时，A–D 四个选项也能进 844 首屏。 */
@@ -2771,54 +2720,25 @@ html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-re
   html body.exam-page #introParams{align-self:start!important;height:auto!important;min-height:0!important}
 }
 
-/* 8. 讲义页不再只有四张 80px 横条：2×2 板块卡写出范围，底部补「怎么用」。 */
+/* 8. 讲义页：2×2 板块卡，只写板块名和一句考点范围。 */
 @media(min-width:761px){
   body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
 }
 body.jy-page #jyBoardCards .jy-board-card{
-  position:relative!important;height:auto!important;min-height:126px!important;
+  position:relative!important;height:auto!important;min-height:0!important;
   flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;
-  padding:20px 22px!important;gap:0!important;
+  padding:18px 22px 20px!important;gap:0!important;
 }
 body.jy-page #jyBoardCards .jy-board-card b{font-size:19px!important;line-height:1.3!important;max-width:calc(100% - 30px);white-space:normal!important;overflow:visible!important}
 body.jy-page #jyBoardCards .jy-board-desc{
   display:block;margin:7px 0 0;font-size:12.5px;line-height:1.55;color:#66788f;max-width:92%;
 }
-body.jy-page #jyBoardCards .jy-card-meta{
-  position:absolute;left:22px;bottom:17px;margin:0!important;font-size:12px!important;color:#8a9ab0!important;
-}
-body.jy-page #jyBoardCards .jy-board-card .entry-arrow{position:absolute;right:18px;top:22px;margin:0!important}
-/* 讲义卡的小节点阵原本按 grid 第二行排，但这套卡改成了绝对定位的 meta + 箭头，
-   点阵被压到卡外/被「0/6 节」盖住，等于白加。改成右下角绝对定位，和 meta 分居两端。 */
-body.jy-page #jyBoardCards .jy-card-dots{position:absolute;right:20px;bottom:19px;margin:0!important;gap:4px!important;display:flex!important;align-items:center!important}
-body.jy-page #jyBoardCards .jy-card-dots i{width:7px;height:7px;border-radius:2px;background:#fff!important;box-shadow:inset 0 0 0 1px #a9bad0}
-/* 英文界面的板块描述会折成两三行，底部绝对定位的「0/6 sections」与点阵就压在文字上。
-   只在 html[lang="en"] 里把这两样放回文档流，中文版面一点不动。 */
-html[lang="en"] body.jy-page #jyBoardCards .jy-card-meta{
-  position:static!important;left:auto!important;bottom:auto!important;
-  display:inline-block!important;margin:10px 0 0!important;
-}
-html[lang="en"] body.jy-page #jyBoardCards .jy-card-dots{
-  position:static!important;right:auto!important;bottom:auto!important;
-  display:inline-flex!important;margin:0 0 0 10px!important;vertical-align:middle!important;
-}
-html[lang="en"] body.jy-page #jyBoardCards .jy-board-card{padding-bottom:18px!important}
-.jiangyi-how{
-  max-width:976px;margin:18px 0 26px;padding:22px 26px 20px;background:#fff;
-  border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04);
-}
-.jiangyi-how h2{margin:0 0 12px;font-size:16px;font-weight:650;color:#12233f}
-.jiangyi-how ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
-.jiangyi-how li{font-size:12.5px;line-height:1.65;color:#66788f;padding-top:10px;border-top:2px solid #eef3fb}
-.jiangyi-how li b{display:block;margin-bottom:3px;font-size:13px;color:#1f3350}
+body.jy-page #jyBoardCards .jy-board-card .entry-arrow{position:absolute!important;right:18px!important;top:50%!important;transform:translateY(-50%)!important;margin:0!important}
 @media(max-width:640px){
   body.jy-page #jyBoardCards{grid-template-columns:1fr!important}
-  body.jy-page #jyBoardCards .jy-board-card{min-height:112px!important;padding:16px 18px!important}
+  body.jy-page #jyBoardCards .jy-board-card{min-height:0!important;padding:16px 18px!important}
   body.jy-page #jyBoardCards .jy-board-card b{font-size:17px!important}
   body.jy-page #jyBoardCards .jy-board-desc{font-size:12px;margin-top:5px;max-width:100%}
-  body.jy-page #jyBoardCards .jy-card-meta{left:18px;bottom:14px}
-  .jiangyi-how{margin-top:14px;padding:18px 18px 16px;border-radius:14px}
-  .jiangyi-how ol{grid-template-columns:1fr;gap:12px}
 }
 
 /* 手机 390 的 Check Answers：5 列表格挤不下，Status 被裁成「Not answer…」，
@@ -2946,13 +2866,6 @@ html[data-theme="dark"] body.shell-wrong .wrong-toolbar .btn{
 
 
 /* 暗色：讲义页底部「怎么用这一页」还是固定白卡，标题深藏青等于隐形 */
-html[data-theme="dark"] body.jy-page .jiangyi-how{
-  background:#141a24!important;border-color:#30394a!important;box-shadow:none!important;
-}
-html[data-theme="dark"] body.jy-page .jiangyi-how h2{color:#e9eff8!important}
-html[data-theme="dark"] body.jy-page .jiangyi-how li{color:#9aa8bc!important;border-top-color:#27303f!important}
-html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
-
 /* 2026-12-03：手机小节卡 1.1 的标题离编号 45px、1.3 卡 57px，肉眼参差。
    居中改成顶对齐 + 固定内边距，所有卡的编号到标题间距一致。 */
 @media(max-width:640px){
@@ -3017,11 +2930,6 @@ html body.exam-page #introStartCard#introStartCard#introStartCard #btnStart{
   align-self:flex-start!important;justify-self:start!important;
   margin:4px 0 0!important;grid-area:auto!important;
 }
-html body.exam-page #introStartCard#introStartCard#introStartCard .exam-lang-note{
-  position:static!important;right:auto!important;bottom:auto!important;
-  width:100%!important;max-width:none!important;margin:0!important;
-  text-align:left!important;grid-area:auto!important;
-}
 html body.exam-page #introStartCard#introStartCard#introStartCard #quizScope{
   width:100%!important;max-width:none!important;margin:6px 0 0!important;
   padding:14px 0 0!important;border:0!important;border-top:1px solid #edf1f7!important;
@@ -3043,9 +2951,6 @@ html body.exam-page #introStartCard#introStartCard#introStartCard>.mock-card-cop
 }
 html body.exam-page #introStartCard#introStartCard#introStartCard #btnStart{
   order:1!important;flex:0 0 auto!important;
-}
-html body.exam-page #introStartCard#introStartCard#introStartCard .exam-lang-note{
-  order:2!important;flex:0 0 auto!important;min-height:0!important;
 }
 html body.exam-page #introStartCard#introStartCard#introStartCard #introOptions{
   order:3!important;flex:0 0 auto!important;
@@ -3454,3 +3359,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections{font-size:16
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button,
   html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections{font-size:14px!important}
 }
+
+/* 模考开场不再有顶部胶囊（「全真结构 · 自适应」已删）：JS 给 span 设了 hidden，
+   但上面几条 display:inline-flex!important 会把它变回一个空的圆角块。给 hidden 真正兜底。 */
+html body.exam-page .exam-card-kicker[hidden]{display:none!important}

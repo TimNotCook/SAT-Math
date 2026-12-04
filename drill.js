@@ -41,9 +41,9 @@
     specialUnitPicker: $('specialUnitPicker'),
     specialList: $('specialList'), specialResumeSlot: $('specialResumeSlot'),
     resultTitle: $('resultTitle'), resultLead: $('resultLead'),
-    resultAccuracy: $('resultAccuracy'), resultFraction: $('resultFraction'),
+    resultAccuracy: $('resultAccuracy'),
     resultRight: $('resultRight'), resultWrong: $('resultWrong'),
-    resultBlank: $('resultBlank'), resultTotal: $('resultTotal'),
+    resultBlank: $('resultBlank'),
     resultNotice: $('resultNotice'), resultNoticeText: $('resultNoticeText'),
     resultList: $('resultList'), resultPracticeLink: $('resultPracticeLink'),
     unitPicker: $('unitPicker'), sectionList: $('sectionList'), resumeSlot: $('resumeSlot'),
@@ -53,8 +53,7 @@
     footerSection: $('footerSection'), position: $('questionPosition'),
     positionButton: $('btnQuestionNav'), previous: $('btnPrevious'), next: $('btnNext'),
     nav: $('questionNav'), navTitle: $('questionNavTitle'), grid: $('questionGrid'), finish: $('btnFinish'),
-    checkKicker: $('checkKicker'), checkTitle: $('checkTitle'), checkLead: $('checkLead'),
-    checkAnswered: $('checkAnswered'), checkUnanswered: $('checkUnanswered'), checkMarked: $('checkMarked'),
+    checkKicker: $('checkKicker'), checkTitle: $('checkTitle'),     checkAnswered: $('checkAnswered'), checkUnanswered: $('checkUnanswered'), checkMarked: $('checkMarked'),
     checkGrid: $('checkGrid'), checkBack: $('btnCheckBack'), checkSubmit: $('btnCheckSubmit')
   };
   var RIGHT_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -421,11 +420,9 @@
       ? 'No record of this practice on this device — it may have been cleared, or done on another device.'
       : '这台设备上没有这次练习的记录（可能换过设备或清过缓存），所以没有成绩可看。';
     els.resultAccuracy.textContent = '—';
-    els.resultFraction.textContent = en ? 'No record' : '无记录';
     els.resultRight.textContent = '—';
     els.resultWrong.textContent = '—';
     els.resultBlank.textContent = '—';
-    els.resultTotal.textContent = '—';
     els.resultNotice.hidden = true;
     els.resultList.innerHTML = '<div class="empty-panel"><p>' +
       (en ? 'You can start this section from question 1.' : '可以从第 1 题重新做一遍这一节。') +
@@ -452,11 +449,9 @@
     els.resultTitle.textContent = A.sectionLabel(sec) + ' · ' + (en ? 'Section result' : '板块结果');
     els.resultLead.textContent = '';
     els.resultAccuracy.textContent = pct + '%';
-    els.resultFraction.textContent = en ? 'Correct ' + right + ' / ' + total : '答对 ' + right + ' / ' + total + ' 题';
     els.resultRight.textContent = String(right);
     els.resultWrong.textContent = String(wrong);
     els.resultBlank.textContent = String(blank);
-    els.resultTotal.textContent = String(total);
     els.resultNotice.hidden = wrong === 0;
     els.resultNoticeText.textContent = wrong
       ? (en ? wrong + (wrong === 1 ? ' missed question' : ' missed questions') + ' added to Wrong Answers.' : wrong + ' 道错题已加入错题回顾。')
@@ -521,14 +516,6 @@
     var unanswered = questions.length - answered;
     els.checkKicker.textContent = A.sectionLabel(section) + ' · ' + (en ? 'Review' : '检查');
     els.checkTitle.textContent = en ? 'Check your work' : '检查你的作答';
-    els.checkLead.textContent = unanswered
-      ? (en
-        ? 'You have ' + unanswered + ' unanswered ' + (unanswered === 1 ? 'question' : 'questions') +
-          '. Select a question number to go back, or submit this section when you are ready.'
-        : '还有 ' + unanswered + ' 道题未答。点题号可以回去补答，确认后再提交本板块。')
-      : (en
-        ? 'All questions are answered. Select a question number to review, or submit this section.'
-        : '所有题目都已作答。点题号可以回看，确认后再提交本板块。');
     els.checkAnswered.textContent = answered + ' / ' + questions.length;
     els.checkUnanswered.textContent = String(unanswered);
     els.checkMarked.textContent = String(marked);
@@ -1279,6 +1266,12 @@
     if (els.next.dataset.finish === '1') { if (!isReadonly()) openCheck(); return; }
     applyQuestion(els.next.dataset.sec, parseInt(els.next.dataset.index, 10), false, true);
   });
+  /* 题号弹层底部的「检查作答」：以前只剩个按钮壳子，点了没反应。 */
+  if (els.finish) els.finish.addEventListener('click', function () {
+    if (isReadonly() || els.finish.hidden) return;
+    closeNavigator(false);
+    openCheck();
+  });
   els.checkBack.addEventListener('click', function () { returnToQuestion(checkReturnIndex); });
   els.checkSubmit.addEventListener('click', submitSection);
   els.checkGrid.addEventListener('click', function (event) {
@@ -1405,21 +1398,6 @@
       saveResizeTimer = setTimeout(function () { paintSaveState(saveBase, saveBaseTitle, false); }, 120);
     });
   } catch (e) { console.warn('云端保存状态监听失败', e); }
-
-  /* 划掉说明只出现一次：用户点「×」后本机记住；不点则继续保留，不强制读。 */
-  try {
-    var crossHint = document.getElementById('crossoutHint');
-    var crossDismiss = document.getElementById('crossoutHintDismiss');
-    var CROSS_KEY = 'tdsat_crossout_hint_v1';
-    if (crossHint) {
-      try { if (localStorage.getItem(CROSS_KEY) === '1') crossHint.hidden = true; } catch (e) { }
-      if (crossDismiss) crossDismiss.addEventListener('click', function (e) {
-        e.preventDefault(); e.stopPropagation();
-        crossHint.hidden = true;
-        try { localStorage.setItem(CROSS_KEY, '1'); } catch (e2) { }
-      });
-    }
-  } catch (e) { console.warn('划掉提示初始化失败', e); }
 
   A.nav('drill');
 
