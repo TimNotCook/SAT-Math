@@ -759,7 +759,7 @@
         copy0.insertBefore(mt, k ? k.nextSibling : copy0.firstChild);
         const md = document.createElement('p');
         md.id = 'mockCardDesc'; md.className = 'quiz-unit-desc';
-        md.textContent = '两个模块，每模块 ' + O.questionsPerModule + ' 题；模块 2 会根据模块 1 的表现自适应。全程可用计算器与参考表，模块 2 结束后锁定答案。';
+        md.textContent = '两个模块，每模块 ' + O.questionsPerModule + ' 题；模块 2 会根据模块 1 的表现自适应。';
         mt.parentNode.insertBefore(md, mt.nextSibling);
       }
       const mf = $('quizCardFacts');
@@ -769,7 +769,7 @@
           '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>分钟 / 模块</span></span>' +
           /* 模块进度做成状态签，不再伪装成第三个「大数字」题量。 */
           '<span class="quiz-facts-break" aria-hidden="true"></span>' +
-          '<span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
+          (S && S.startedAt ? ('<span class="quiz-module-state">模块 ' + ((Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>') : '');
       }
       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
     } else {
