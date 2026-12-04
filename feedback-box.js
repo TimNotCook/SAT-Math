@@ -164,7 +164,7 @@
   /* ── UI ───────────────────────────────────────────── */
   var shots = [];
   var busy = false;
-  var btn, panel, textarea, shotWrap, statusEl, sendEl, pickBtn, fileInput;
+  var btn, panel, textarea, shotWrap, statusEl, sendEl, pickBtn, fileInput, picking = false;
 
   function build() {
     btn = document.createElement('button');
@@ -211,13 +211,24 @@
     btn.addEventListener('click', open);
     panel.querySelector('.fb-x').addEventListener('click', close);
     sendEl.addEventListener('click', submit);
-    pickBtn.addEventListener('click', function () { if (shots.length < MAX_SHOTS) fileInput.click(); });
+    /* 选图时别把面板关掉：Safari/Chrome 在选择框关闭后会把那次点击补发到 document 上，
+       旧逻辑「点面板外就关」于是把整个面板收了（用户反馈：导入图片后面板消失）。 */
+    pickBtn.addEventListener('click', function () {
+      if (shots.length >= MAX_SHOTS) return;
+      picking = true;
+      fileInput.click();
+    });
+    window.addEventListener('focus', function () {
+      setTimeout(function () { picking = false; }, 400);
+    });
     fileInput.addEventListener('change', onFiles);
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && panel.getAttribute('data-open') === '1') close();
     });
     document.addEventListener('click', function (e) {
+      if (picking) return;                       // 选图流程中不判「点外面」
+      if (e.target === fileInput) return;
       if (panel.getAttribute('data-open') === '1' && !panel.contains(e.target) && !btn.contains(e.target)) close();
     });
 

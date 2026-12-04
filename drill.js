@@ -9,7 +9,17 @@
   function isTrueFlag(v) { v = flagKey(v); return v === true || v === 1 || v === 'true' || v === '1'; }
   /* 加载失败兜底：题库或核心脚本缺失时给出明确的"刷新重试"横幅，
      绝不让页面停留在静默空白（所有视图保持 hidden）。 */
+  var LOAD_RETRY_KEY = 'tdsat_load_retry_v1';
   function fatalLoadError() {
+    /* 反馈：加载不出来，退出重进就好 —— 那是整页重载赌赢了一次竞态。
+       这里直接替用户做一次自动重载，第二次还失败才出说明面板。 */
+    try {
+      if (!sessionStorage.getItem(LOAD_RETRY_KEY)) {
+        sessionStorage.setItem(LOAD_RETRY_KEY, '1');
+        setTimeout(function () { location.reload(); }, 500);
+        return;
+      }
+    } catch (e) { }
     try {
       ['selectView', 'unitView', 'specialView', 'questionView', 'resultView'].forEach(function (id) {
         var e = document.getElementById(id); if (e) e.hidden = true;
@@ -1410,6 +1420,7 @@
     var crossDismiss = document.getElementById('crossoutHintDismiss');
     var CROSS_KEY = 'tdsat_crossout_hint_v1';
     if (crossHint) {
+      crossHint.hidden = true;   /* 反馈：这行小字挡视线。默认收起，功能本身不变。 */
       try { if (localStorage.getItem(CROSS_KEY) === '1') crossHint.hidden = true; } catch (e) { }
       if (crossDismiss) crossDismiss.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
@@ -1419,6 +1430,7 @@
     }
   } catch (e) { console.warn('划掉提示初始化失败', e); }
 
+  try { sessionStorage.removeItem(LOAD_RETRY_KEY); } catch (e) { }
   A.nav('drill');
 
   try {
