@@ -80,11 +80,15 @@ test('320/390 首页板块行标题两行均分，不把「方程」拆开、不
   assert.match(app, /html body \.tile-grid>\.tile-section\.drill-section-row\{/);
 });
 
-test('320 首页状态列收成三态圆点，标题列回到 122px', () => {
-  assert.match(app, /html body \.tile-grid>\.tile-section\.drill-section-row \.tile-state\.tile-state\{/);
-  assert.match(app, /width:8px!important;min-width:8px!important;height:8px!important/);
-  assert.match(app, /\.tile-state\.tile-state\.is-active::after\{background:#2563eb\}/);
-  assert.match(app, /\.tile-state\.tile-state\.is-done::after\{background:#16a34a\}/);
+/* 2026-12-04 反转：320 曾经把状态收成 8px 圆点（为了给标题让 36px），
+   但圆点没有图例，用户看不出这是进度还是装饰。进度是单元卡上唯一的决策
+   信息，宁可标题折行也要保留文字三态。 */
+test('任何宽度都不许把状态退回圆点', () => {
+  assert.doesNotMatch(app, /\.tile-state\.tile-state\{/, '状态又被收成点了（双类提权）');
+  assert.doesNotMatch(app, /width:8px!important;min-width:8px!important;height:8px!important/,
+    '状态又变成 8px 圆点');
+  assert.match(app, /@media\(max-width:480px\)\{[\s\S]{0,400}?\.tile-state\{[^}]*font-size:10\.5px/,
+    '窄屏缺文字状态的字号档');
 });
 
 test('320「继续上次练习」允许折行，不再截断小节名', () => {
@@ -182,8 +186,8 @@ test('390 错题筛选条拉满面板宽度，不再挤在左边', () => {
   assert.match(app, /@media\(max-width:400px\)\{[\s\S]*?body\.shell-wrong \.unit-filter\{[^}]*width:100%!important\}/);
 });
 test('窄屏提示条改成底部 snackbar，不盖导航/计时/工具条', () => {
-  assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;/);
-  assert.match(app, /#toast#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;[\s\S]*?left:50%!important;right:auto!important;width:max-content!important;/);
+  assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;/);
+  assert.match(app, /#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;[\s\S]*?left:50%!important;right:auto!important;width:max-content!important;/);
 });
 
 test('答题页题号占位不留英文初始值（中文界面读屏会念到）', () => {

@@ -103,12 +103,24 @@
       button.title = label(letter, on, locked);
     }
   }
+  /* 划掉说明是「解释这个 ✕ 是什么」的一次性提示：用户真的用了一次划掉之后
+     它就没有存在意义了，继续留在题干和选项中间只会挤占读题空间。 */
+  function retireHint() {
+    try {
+      var hint = root.document && root.document.getElementById('crossoutHint');
+      if (hint && !hint.hidden) {
+        hint.hidden = true;
+        if (root.localStorage) root.localStorage.setItem('tdsat_crossout_hint_v1', '1');
+      }
+    } catch (e) { /* 提示收不起来不影响划掉本身 */ }
+  }
   function toggleRow(row, qid, letter) {
     if (!row || !qid) return false;
     var choice = row.querySelector('.drill-choice');
     letter = letter || (choice && choice.dataset.choice);
     if (!letter) return false;
     var on = toggle(qid, letter);
+    if (on) retireHint();
     syncRow(row, qid);
     try {
       row.dispatchEvent(new CustomEvent('td:crossout', {

@@ -20,7 +20,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'   # tools/ux_smoke.mjs 用全局 WebSocket（Node 22+）
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+        with:
+          install-chromedriver: false
       - name: 构建产物必须与源码一致（06-009）
         run: |
           python3 bump_assets.py
@@ -35,6 +39,15 @@ jobs:
           node --check drill.js
           node --test test/*.test.js
           node tools/preflight.mjs
+      # 真浏览器冒烟：单测只读源码字符串，证明不了「页面打得开、按钮点得动」。
+      # 2026-12-04 exam.js 调了不存在的 clamp()，1145 条单测全绿、线上模考页全废；
+      # 同一轮还出现翻页键一圆一方、单元卡进度被 display:none 吃掉（后者在
+      # 后续一轮里又被人加回去了，说明光靠自觉没用）。这些只有真浏览器能量出来，
+      # 所以它必须是必需检查的一部分。
+      - name: 真浏览器体验冒烟（390 / 1024）
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: node tools/ux_smoke.mjs --quick
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:

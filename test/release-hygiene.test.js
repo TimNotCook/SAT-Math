@@ -80,3 +80,68 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
   assert.ok(nFiles <= baseline.files, `静态断言型测试文件从 ${baseline.files} 涨到 ${nFiles}；新增请写行为测试（vm/jsdom/起服务）`);
   assert.ok(nCases <= baseline.cases, `静态断言型用例从 ${baseline.cases} 涨到 ${nCases}；请改写为行为断言`);
 });
+
+/* =====================================================================
+   样式纪律（2026-12-04）：防的不是「写错一条 CSS」，是「没人知道谁说了算」。
+   ---------------------------------------------------------------------
+   仓库已把 5 张样式表合成单一入口 styles.css（顺序 = 原加载顺序）。
+   合成一个文件并不自动治好「改了没反应」：只要同一个控件还散着几段互相否决
+   的规则，改哪一段都要先猜「会不会被后面那段盖回去」。史实：
+     · .drill-page-button 被 34 条规则覆盖（36/38/40/44 四种高度、三种圆角），
+       同一排两颗键一个圆一个方；
+     · #introStartCard 被 9 段布局反复覆盖，最后靠 #introStartCard#introStartCard
+       提权；把重复 id 归一（本该是正确的清理）后整卡塌成 2670px 宽。
+   下面每条都是机器能一眼判定的硬规则，并且都极易被「顺手加一条」破坏。
+   ===================================================================== */
+const cssRead = () => fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+const bareCss = () => cssRead().replace(/\/\*[\s\S]*?\*\//g, ' ');
+
+/* !important 只许降不许升：想加就先删旧的。 */
+const IMPORTANT_CEILING = 4411;
+
+test('样式表里不许有重复 id 选择器（#a#a 这类提权写法）', () => {
+  const dups = [];
+  const re = /#([A-Za-z][\w-]*)(?:#\1)+/g;
+  let m;
+  const css = bareCss();
+  while ((m = re.exec(css))) dups.push(m[0]);
+  assert.deepEqual(dups, [], `仍有重复 id 提权选择器：${dups.slice(0, 5).join('、')}`);
+});
+
+test('!important 只许降不许升', () => {
+  const n = (cssRead().match(/!important/g) || []).length;
+  assert.ok(n <= IMPORTANT_CEILING, `!important 从 ${IMPORTANT_CEILING} 涨到 ${n}：先删旧的再加新的`);
+});
+
+test('语义状态元素不许被 display:none 整条藏掉', () => {
+  /* 「未开始 / 进行中 / 已完成」是用户判断进度的唯一线索；
+     2026-12-04 有规则让它在 390 宽整条消失，修好之后又被后续提交加回去过。 */
+  for (const sel of ['.tile-state', '.drill-save-status', '.jy-card-bar']) {
+    const re = new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^{}]*\\{[^{}]*display\\s*:\\s*none');
+    assert.doesNotMatch(bareCss(), re, `把 ${sel} 藏了`);
+  }
+});
+
+test('翻页键只有一处定义（样式表末尾那段）', () => {
+  const css = bareCss();
+  /* 旧写法：按 id / 按钮类单独钉尺寸，会和唯一来源抢同一批像素 */
+  assert.doesNotMatch(css, /#btnPrev\s*\{/, '#btnPrev 又被单独定义了一次');
+  assert.doesNotMatch(css, /(?:^|[},])\s*\.drill-next-button\s*\{/, '.drill-next-button 又被单独定义了一次');
+  const main = (css.match(/\.drill-footer \.drill-page-button\{[^}]*\}/g) || [])
+    .filter((b) => /border-radius:999px!important/.test(b));
+  assert.equal(main.length, 1, `翻页键主体规则应只有 1 条，实际 ${main.length} 条`);
+  assert.match(main[0], /border-radius:999px!important/);
+});
+
+test('单元抽查开场卡的本体只有一份布局定义（单栏）', () => {
+  const css = bareCss();
+  const bodies = [];
+  for (const part of css.split('}')) {
+    if (!part.includes('{')) continue;
+    const [sel, body] = [part.slice(0, part.indexOf('{')), part.slice(part.indexOf('{') + 1)];
+    const own = sel.split(',').map((x) => x.trim()).filter((x) => x.endsWith('#introStartCard'));
+    if (own.length) bodies.push(body);
+  }
+  const displays = bodies.flatMap((b) => (b.match(/display:\s*[a-z-]+/g) || []));
+  assert.deepEqual(displays, ['display:block'], `开场卡又出现了多套布局：${displays.join(' / ')}`);
+});

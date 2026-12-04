@@ -71,18 +71,16 @@
       }
       /* 卡上带「已交几节 / 共几节」：首屏只有四个板块名，看不出进度；
          单位按当前界面语言给，英文模式下不能留个中文「节」。
-         2026-12-02：再加一排小节进度点——四个板块卡此前只有一行字，
-         在手机单列下像四块空地，点阵让「还差几节」一眼可见。 */
-      var dots = '';
-      for (var k = 0; k < st.sections && k < 10; k++) {
-        dots += '<i' + (k < st.completeSections ? ' class="on"' : '') + '></i>';
-      }
+         2026-12-04：原来的小节点阵换成一条细进度条——点阵没有图例，
+         用户看到四个灰方块不知道是「做了 0 节」还是装饰。 */
+      /* 一排空心小方块看不出「几节是满的」，也没有图例；换成一条细进度条。 */
+      var pct = st.sections ? Math.round(100 * st.completeSections / st.sections) : 0;
       return '<button type="button" class="entry-tile jy-board-card" data-board="' + st.board + '">' +
         '<b>' + esc(st.cn) + '</b>' +
         '<span class="jy-board-desc">' + esc(JY_BLURB[st.board] || '') + '</span>' +
         '<span class="jy-card-meta">' + st.completeSections + '/' + st.sections +
         (isEn() ? ' sections' : ' 节') + '</span>' +
-        '<span class="jy-card-dots" aria-hidden="true">' + dots + '</span>' + JY_ARROW + '</button>';
+        '<span class="jy-card-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' + JY_ARROW + '</button>';
     }).join('');
     els.jyBoardCards.querySelectorAll('[data-board]').forEach(function (b) {
       b.addEventListener('click', function () { openBoard(b.dataset.board); });
