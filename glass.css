@@ -1144,7 +1144,7 @@ body.drill-page .bb-calc-panel{
     width:auto!important;
     max-width:860px!important;
     margin-left:auto!important;
-    margin-right:470px!important;
+    margin-right:calc(var(--bb-calc-width,430px) + 40px)!important;
   }
 }
 @media (max-width:720px){

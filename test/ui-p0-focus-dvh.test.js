@@ -33,7 +33,8 @@ test('05-010 科学计算器键盘不被遮罩截断、窗口不与题干重叠'
   assert.match(glass, /\.bb-calc-panel\[data-mode="scientific"\]\{[\s\S]{0,180}?min-height:min\(620px/, '科学模式没有给足 620px 高度');
   assert.match(js, /p\.dataset\.mode = b\.dataset\.calc/, '切换科学/绘图时没有更新面板模式');
   assert.match(js, /p\.dataset\.mode = active/, '打开计算器时没有同步面板模式');
-  assert.match(glass, /body\.drill-page\.bb-calc-open[\s\S]{0,160}?margin-right:470px/, '桌面端打开计算器后题干没有避让');
+  assert.ok(glass.includes('margin-right:calc(var(--bb-calc-width,430px) + 40px)!important'), '桌面端打开计算器后题干没有按实际面板宽度避让');
+  assert.match(js, /--bb-calc-width/, '计算器没有同步实际面板宽度');
 });
 
 test('05-004 主弹窗有 dvh 兜底', () => {
