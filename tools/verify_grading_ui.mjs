@@ -173,7 +173,11 @@ for (const c of CASES) {
   /* 交卷后跳结果页，等结果计数真的画出来再读；固定 sleep 在题库大、
      首屏慢的时候会把"还没渲染"读成 right=null（历史红就是这个）。 */
   await sleep(400);
-  await waitFor(`(function(){ return !!document.getElementById('resultRight'); })()`, 15000);
+  /* 只看元素在不在会被骗：结果区一直在 DOM 里、只是 hidden，交卷还没跳过去时
+     读到的是三个 0（本轮那条「mcq 答对」的红就是这么来的）。必须等真的落到
+     result=1 且结果区可见。 */
+  await waitFor(`(function(){ var v=document.getElementById('resultView');
+    return location.search.indexOf('result=1')>=0 && v && !v.hidden && !!document.getElementById('resultRight'); })()`, 15000);
   await sleep(300);
   const got = await ev(`(function(){
     var r=(document.getElementById('resultRight')||{}).textContent||'?';

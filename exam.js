@@ -1726,11 +1726,6 @@
     $('clockLabel').textContent = '剩余时间';
     $('btnDirections').hidden = true;
     $('btnReference').textContent = '公式参考';
-    $('navLegend').innerHTML = EN_LANG()
-      ? '<span><i class="is-answered"></i>Answered</span><span><i></i>Not answered</span>' +
-        '<span><i class="is-marked"></i>Marked for review</span><span><i class="is-current"></i>Current</span>'
-      : '<span><i class="is-answered"></i>已答</span><span><i></i>未答</span>' +
-        '<span><i class="is-marked"></i>已标记</span><span><i class="is-current"></i>当前</span>';
     $('btnReviewNav').textContent = '打开题目导航';
   }
   /* app-ui.js 未加载成功时（弱网/首屏被截断）不能让整个初始化中断：

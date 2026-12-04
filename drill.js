@@ -435,9 +435,16 @@
     showView('result');
     window.scrollTo(0, 0);
   }
+  var resultRetry = 0;
   function renderResult(sec) {
     var en0 = document.documentElement.getAttribute('data-lang') === 'en';
     if (!A.secState(sec, false)) { renderResultNoRecord(sec, en0); return; }
+    if (!(A.CATALOG[sec] || []).length && resultRetry < 40) {
+      resultRetry++;
+      setTimeout(function () { renderResult(sec); }, 50);
+      return;
+    }
+    resultRetry = 0;
     var rows = gradeSection(sec), total = rows.length;
     var right = rows.filter(function (r) { return r.correct; }).length;
     var wrong = rows.filter(function (r) { return r.answered && !r.correct; }).length;
@@ -548,8 +555,19 @@
     applyQuestion(section, target, true, true);
     showView('question');
   }
+  var submitting = false;
   function submitSection() {
-    if (!section) return;
+    if (!section || submitting) return;
+    submitting = true;
+    /* 冷启动第一次开 IndexedDB 是异步的（无痕模式 / 首次访问更慢）。
+       以前这里同步就写，写不进去就当失败，用户点「提交本板块」毫无反应、
+       退出去重进才正常 —— Tim 报的「检查加载不出来」里就有这一半。 */
+    var gate = (window.TD_BIG && window.TD_BIG.ready && typeof window.TD_BIG.ready.then === 'function')
+      ? Promise.race([window.TD_BIG.ready, new Promise(function (r) { setTimeout(r, 1500); })])
+      : Promise.resolve();
+    gate.then(function () { doSubmitSection(); }, function () { doSubmitSection(); });
+  }
+  function doSubmitSection() {
     var st = A.secState(section, true);
     st.submitted = true;
     st.submittedAt = Date.now();
@@ -558,6 +576,7 @@
          用户以为白做。留在检查页，等存储恢复后再点一次提交。 */
       st.submitted = false;
       delete st.submittedAt;
+      submitting = false;
       drillToast(document.documentElement.getAttribute('data-lang') === 'en'
         ? 'Could not save this submission. Clear some browser storage, then submit again.'
         : '交卷没有保存成功。先清理一点浏览器存储，再点一次提交。');

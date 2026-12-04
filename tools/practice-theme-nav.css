@@ -7,4 +7,3 @@ html:not([data-theme="dark"]) #questionNav #questionGrid button.is-current,
 html:not([data-theme="dark"]) #questionNav #questionGrid button:focus{outline:0!important;outline-offset:0!important;outline-width:0!important}
 html:not([data-theme="dark"]) #questionNav #questionGrid button[aria-current="step"]{color:#2563eb!important;font-weight:700!important;box-shadow:inset 0 -2px 0 #20242b!important;border:0!important;border-radius:0!important;background:transparent!important}
 html:not([data-theme="dark"]) #questionNav #questionGrid button:focus-visible{outline:1px solid #2563eb!important;outline-offset:-3px!important}
-html:not([data-theme="dark"]) #questionNav .drill-nav-legend i{box-shadow:none!important;outline:0!important;border:0!important}

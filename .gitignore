@@ -25,3 +25,14 @@ _site/
 
 # 依赖目录（验收脚本用 playwright-core，跑完不该进仓库）
 node_modules/
+
+# 根目录的历史调试脚本（probe_* / loss* / expire* 等），从没打算入库
+/probe_*.mjs
+/loss*.mjs
+/expire*.mjs
+/backB.mjs
+/dumpbtn.mjs
+/guestflow.mjs
+/leak3.mjs
+/sw.mjs
+/clean_a.py

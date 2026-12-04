@@ -57,6 +57,8 @@ const BANNED_SELECTORS = [
   'jiangyi-lead',
   'checkLead',
   'drill-check-legend',
+  'drill-nav-legend',
+  'navLegend',
   'jy-card-meta',
   'jy-card-dots'
 ];
