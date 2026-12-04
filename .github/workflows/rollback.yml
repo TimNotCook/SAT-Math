@@ -14,6 +14,7 @@ on:
 permissions:
   contents: write
   actions: write
+  pull-requests: write
 concurrency:
   group: rollback
   cancel-in-progress: false
@@ -50,24 +51,26 @@ jobs:
           fi
           echo "TARGET=$TARGET" >> "$GITHUB_ENV"
           echo "回滚目标：$TARGET
-      - name: 恢复目标提交的文件树
+      - name: 恢复目标提交的运行时文件（06-008：不再整树覆盖）
         run: |
           set -euo pipefail
-          git read-tree -u --reset "$TARGET"
-          python3 bump_assets.py
+          python3 tools/rollback_runtime.py "$TARGET" --apply
       - name: 回滚前必须全绿
         run: npm test
-      - name: 提交并触发 Pages 发布
+      - name: 通过 PR 回滚（06-004：不再直推 main）
         env:
           REASON: ${{ inputs.reason }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "satmath-bot"
           git config user.email "bot@satmath.local"
+          BRANCH="rollback/${TARGET:0:7}-$(date +%s)"
+          git switch -c "$BRANCH"
           git add -A
           git commit -m "revert: 回滚到 ${TARGET:0:7}（${REASON:-线上告警}）"
-          git push origin HEAD:main
-      - name: 触发 Pages 发布（GITHUB_TOKEN 的 push 不会自动触发下游工作流）
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages-deploy.yml --ref main
+          git push origin "HEAD:refs/heads/$BRANCH"
+          PR=$(gh pr create --base main --head "$BRANCH"             --title "revert: 回滚到 ${TARGET:0:7}"             --body "自动回滚。目标：${TARGET}；原因：${REASON:-线上告警}。只恢复运行时文件，CI/测试/文档保持当前版本。")
+          echo "PR=$PR" >> "$GITHUB_ENV"
+          gh pr checks "$PR" --watch --interval 20
+          gh pr merge "$PR" --merge --delete-branch
