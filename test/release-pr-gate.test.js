@@ -24,4 +24,6 @@ test('06-008：rollback 只恢复运行时文件，不再 read-tree 整树覆盖
   assert.match(rbTool, /RUNTIME_DIRS/, '回滚工具缺少运行时目录白名单');
   assert.match(rollback, /gh workflow run pages-deploy\.yml --ref "\$BRANCH"/,
     'GITHUB_TOKEN 建的 PR 不触发 pull_request，回滚必须手动 dispatch test');
+  assert.ok(!rollback.includes('gh run list -w pages-deploy.yml --branch'),
+    'gh run list 没有 --branch 参数，必须按 headBranch 过滤');
 });

@@ -122,28 +122,55 @@ fi
 echo "==> [3/4] 基于双方最新代码重算资源版本号"
 python3 bump_assets.py || { echo "!! bump_assets.py 失败，停止"; exit 1; }
 
-echo "==> [4/4] 重算版本号并入提交后推送"
+echo "==> [4/4] 重算版本号，推分支并走 PR 发布"
 if [ -n "$(git status --porcelain)" ]; then
   git add -A
   git commit --amend --no-edit || { echo "!! amend 失败，停止"; exit 1; }
 fi
+
+# main 已开分支保护：直推会被 GH006 拒绝。这里统一改成「推分支 -> 开 PR ->
+# 手动 dispatch test（GITHUB_TOKEN 建的 PR 不触发 pull_request）-> 等绿 -> 合并」。
+command -v gh >/dev/null 2>&1 || { echo "!! 需要 gh CLI（并设置 GH_TOKEN）才能走 PR 发布"; exit 1; }
+: "${GH_TOKEN:?!! 需要 GH_TOKEN（repo + workflow 权限）}"
+
+NEW_BRANCH="agent/$(date +%Y%m%d-%H%M%S)-$RANDOM"
+git switch -c "$NEW_BRANCH" >/dev/null || { echo "!! 创建分支失败，停止"; exit 1; }
+
 pushed=0
 for i in 1 2 3; do
-  if g push "$REMOTE" "$BRANCH"; then pushed=1; break; fi
-  # commit_refs_rules / 502 等抖动：报错不代表没推上，用 ls-remote 核对线上真实 HEAD
-  local_head=$(git rev-parse HEAD)
-  remote_head=$(git ls-remote "$REMOTE" "$BRANCH" 2>/dev/null | awk '{print $1}')
-  if [ -n "$remote_head" ] && [ "$remote_head" = "$local_head" ]; then
-    echo "    push 报错但线上 HEAD 已与本地一致（网络抖动），视为成功。"
-    pushed=1; break
-  fi
+  if g push -u "$REMOTE" "HEAD:refs/heads/$NEW_BRANCH"; then pushed=1; break; fi
   echo "    push 第 $i 次失败，重试…"
   sleep 3
 done
 if [ "$pushed" -ne 1 ]; then
-  echo "!! push 未成功。请用 git ls-remote origin main 核对线上 HEAD。"
+  echo "!! 分支 push 未成功，未创建 PR。"
   exit 2
 fi
 
-echo "完成。本地 HEAD: $(git rev-parse HEAD)"
+PR=$(gh pr create --base main --head "$NEW_BRANCH" --title "$MSG" \
+  --body "由 safe_push.sh 自动创建：本地已 rebase 到最新 main 并重算资源版本。" 2>&1) || {
+  echo "!! 创建 PR 失败：$PR"; exit 3;
+}
+echo "    PR: $PR"
+
+gh workflow run pages-deploy.yml --ref "$NEW_BRANCH" || { echo "!! dispatch test 失败"; exit 4; }
+RUN=""
+for i in $(seq 1 30); do
+  RUN=$(gh run list -w pages-deploy.yml -L 20 --json databaseId,headBranch -q "[.[] | select(.headBranch == \"$NEW_BRANCH\")][0].databaseId // empty")
+  [ -n "$RUN" ] && break
+  sleep 5
+done
+if [ -z "$RUN" ]; then
+  echo "!! PR 的 test 工作流没有启动"; exit 4
+fi
+gh run watch "$RUN" --exit-status || { echo "!! test 未通过，PR 保留待修"; exit 5; }
+gh pr checks "$PR" --watch --interval 20 || { echo "!! PR 检查未全绿，PR 保留待修"; exit 5; }
+gh pr merge "$PR" --merge || { echo "!! 合并 PR 失败"; exit 6; }
+
+git switch main >/dev/null 2>&1 || true
+git pull --rebase origin main >/dev/null 2>&1 || true
+git branch -D "$NEW_BRANCH" >/dev/null 2>&1 || true
+git push origin --delete "$NEW_BRANCH" >/dev/null 2>&1 || true
+
+echo "完成。PR 已合并；本地 main: $(git rev-parse HEAD)"
 git status -sb | head -1
