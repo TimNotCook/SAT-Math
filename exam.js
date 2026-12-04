@@ -1785,7 +1785,7 @@
   /* Exit to the previous page. Answers are auto-saved on every edit, so no
      manual save is needed; a live timed session keeps its absolute deadline,
      which we disclose rather than silently pretending it was paused. */
-  const exitBtn = $('btnExamExit');
+  const exitBtn = $('btnExamExit') || $('btnAppExit');
   if (exitBtn) exitBtn.addEventListener('click', e => {
     if (S && S.startedAt && !S.finished && S.stage !== 'intro') {
       if (!window.confirm(EN_LANG() ? 'The timer will not pause. Your answers and progress are saved. Exit the test?' : '退出后计时不会暂停，但作答与进度已自动保存。确定退出吗？')) {

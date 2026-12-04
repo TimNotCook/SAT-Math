@@ -76,7 +76,7 @@ test('模考屏：试题区英文，站点侧栏保持用户语言且设置入�
   assert.ok(!/function enNav\(/.test(html), '不得再把侧栏五条中文翻成英文');
   assert.ok(!/MutationObserver\(function\(\)\{enChoices\(\);enNav\(\);\}\)/.test(html),
     'enNav 不能挂进 MutationObserver');
-  assert.ok(html.includes('<a href="drill.html">真题练习</a>'), '侧栏中文必须保留');
+  assert.ok(read('site-nav.js').includes("label: '真题练习'"), '导航中文必须保留');
   assert.ok(html.includes('<h1 id="introTitle">模考</h1>'), '模考开场标题要用中文，别像整站被切英文');
   assert.ok(!/body\.exam-page:has\(#stage-intro\.active\) \.td-acct-btn\{display:none/.test(css),
     '模考开场不许再藏设置按钮');

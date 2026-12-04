@@ -21,10 +21,10 @@ test('dark 分段控件选中字跟随 --paper，而不是写死 #fff', () => {
   assert.match(acct, /\[data-theme="dark"\] \.td-set-switch\[data-on="1"\]::after\{background:#1c1c1e\}/);
 });
 
-test('dark 下 site-rail 顶栏/左栏有深色覆盖', () => {
-  assert.match(css, /html\[data-theme="dark"\] \.site-rail\{/);
-  assert.match(css, /background:#141416!important/);
-  assert.match(css, /html\[data-theme="dark"\] \.site-rail a\[aria-current\]/);
+test('dark 下顶部导航有深色覆盖（左栏已删除，别再补 rail 配色）', () => {
+  assert.match(css, /html\[data-theme="dark"\] \.appbar,/);
+  assert.match(css, /html\[data-theme="dark"\] \.appbar \.mainnav a\.on,/);
+  assert.doesNotMatch(css, /\.site-rail\{/, '左栏样式不该复活');
 });
 
 test('dark 做题页把题内表格 tint 锁回浅色（含 :root 展开值）', () => {
@@ -134,6 +134,7 @@ test('dark 账号输入占位符提亮', () => {
   assert.match(css, /html\[data-theme="dark"\] \.td-acct-input::placeholder\{[^}]*color:#a8a8ad!important/);
 });
 
-test('dark 桌面侧栏设置按钮深玻璃底', () => {
-  assert.match(css, /html\[data-theme="dark"\] \.site-rail \.td-acct-btn\.rail-settings\{[^}]*background:rgba\(255,255,255,\.06\)!important/);
+test('dark 顶部导航里的账号按钮有深色底', () => {
+  assert.match(css, /html\[data-theme="dark"\] \.appbar-inner \.td-acct-btn/);
+  assert.doesNotMatch(css, /rail-settings\{/, '左栏设置按钮样式不该复活');
 });

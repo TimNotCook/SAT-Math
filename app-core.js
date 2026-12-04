@@ -1103,9 +1103,7 @@
       if (!slot) {
         slot = document.createElement('div');
         slot.id = 'tdNoticeSlot';
-        var rail = document.querySelector && document.querySelector('.site-rail');
-        if (rail && rail.parentNode) rail.parentNode.insertBefore(slot, rail.nextSibling);
-        else document.body.insertBefore(slot, document.body.firstChild);
+        document.body.insertBefore(slot, document.body.firstChild);
       }
       var d = document.createElement('div');
       d.id = 'tdStorageWarn';
@@ -1309,25 +1307,14 @@
 
   /* ---------- the whole app has exactly four modules ---------- */
   function nav(active) {
-    var host = document.getElementById('appnav');
-    if (!host) return;
-    var mode = new URLSearchParams(location.search).get('mode') || '';
-    if (active === 'exam') active = mode === 'quiz' ? 'quiz' : 'mock';
-    var items = [
-      { id: 'drill', label: '真题练习', href: 'drill.html' },
-      { id: 'quiz', label: '单元抽查', href: 'exam.html?mode=quiz&unit=1' },
-      { id: 'wrong', label: '错题回顾', href: 'wrong.html' },
-      { id: 'mock', label: '模考', href: 'exam.html?mode=mock' },
-      { id: 'history', label: '模考记录', href: 'history.html' }
-    ];
-    host.innerHTML = '<header class="appbar"><div class="appbar-inner">' +
-      '<a class="brand" href="drill.html"><b>SAT Math</b></a>' +
-      '<nav class="mainnav" aria-label="主要功能">' + items.map(function (n) {
-        return '<a href="' + n.href + '" class="' + (n.id === active ? 'on' : '') + '"' +
-          (n.id === active ? ' aria-current="page"' : '') + '>' + n.label + '</a>';
-      }).join('') +       '</nav>' +
-      '<a class="appbar-exit" id="btnAppExit" href="drill.html" title="退出本模块，返回上一个页面">退出</a>' +
-      '</div></header>';
+    /* 全站导航只有一处实现：site-nav.js。这里保留旧的调用签名（drill/wrong 仍在调），
+       但不再自己拼一份五项导航 —— 两份 innerHTML 抢同一个 #appnav 就是「讲义页少一项」。 */
+    if (!window.TD_NAV) return;
+    if (active === 'exam') {
+      var mode = new URLSearchParams(location.search).get('mode') || '';
+      active = mode === 'quiz' ? 'quiz' : 'mock';
+    }
+    window.TD_NAV.render(active);
   }
 
   function crumb(parts) {

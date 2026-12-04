@@ -26,8 +26,11 @@ test('开场页 introParams 隐藏时有高特异性规则压过历史 mock-stat
 });
 
 /* ---- C 组：目录页 ---- */
-test('目录容器放宽到 1120，右侧不再留大片空白', () => {
-  assert.match(app, /html body\.shell-drill \.drill-select\{width:min\(1120px/);
+test('目录容器放宽到版心 1160，右侧不再留大片空白', () => {
+  /* 2026-12-04 五页统一版心：宽度不再各页各写一个数（976 / 1120 / 满宽），
+     统一吃 :root 的 --page-max，这样导航左边线和正文左边线永远是同一条。 */
+  assert.match(app, /:root\{[^}]*--page-max:1160px/);
+  assert.match(app, /html body main:not\(\[hidden\]\)\{[^}]*max-width:var\(--page-max\)/);
 });
 test('未开始的目录卡不挂「未开始」文字标签', () => {
   assert.match(app, /html body \.tile-grid \.tile-state\.is-new\{display:none!important\}/);
@@ -38,8 +41,10 @@ test('空态图标不再带蓝色对勾完成徽章（空态语义矛盾已根�
   assert.ok(!/m71 68 4\.6 4\.6L85 63/.test(histjs), '模考记录空态仍残留对勾');
   assert.ok(!/m71 68 4\.6 4\.6L85 63/.test(wrongjs), '错题回顾空态仍残留对勾');
 });
-test('空态卡片在内容区水平居中，不再贴左偏窄', () => {
-  assert.match(app, /\.empty-panel\{max-width:720px!important;margin-left:auto!important;margin-right:auto!important/);
+test('空态信息板与版心同宽，不再是一张贴左的 720 窄卡', () => {
+  /* 2026-12-04：空态从「居中一张 720 卡」改成与页面栅格同宽的信息板，
+     否则 1440 下右侧空掉一半、390 下还会因为 720 上限变成 302 的偏左小卡。 */
+  assert.match(app, /html body \.empty-panel\{max-width:100%!important;width:100%!important;margin-left:0!important;margin-right:0!important/);
 });
 
 /* ---- E 组：讲义页 ---- */
