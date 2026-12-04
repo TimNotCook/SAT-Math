@@ -4,6 +4,8 @@
   "private": true,
   "description": "TD SAT Math static app - zero-dependency grading regression harness",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "smoke": "node tools/ux_smoke.mjs",
+    "smoke:quick": "node tools/ux_smoke.mjs --quick"
   }
 }
