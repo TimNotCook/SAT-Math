@@ -24,6 +24,18 @@ test('05-002 计算器支持 Esc、焦点归还，窄屏改底部抽屉', () => 
   assert.match(css, /body\.bb-calc-open \.exam-main\{padding-bottom:calc\(42dvh/, '正文没有为底部抽屉留出空间');
 });
 
+test('05-010 科学计算器键盘不被遮罩截断、窗口不与题干重叠', () => {
+  const css = root('bluebook.css');
+  const glass = root('glass.css');
+  const js = root('app-ui.js');
+  assert.match(css, /\.bb-calc-body::after\{[\s\S]{0,140}?height:44px/, '水印遮罩不是缩到 44px，仍会盖住科学键盘');
+  assert.ok(!/\.bb-calc-body::after\{[\s\S]{0,120}?height:72px/.test(css), '72px 遮罩又回来了');
+  assert.match(glass, /\.bb-calc-panel\[data-mode="scientific"\]\{[\s\S]{0,180}?min-height:min\(620px/, '科学模式没有给足 620px 高度');
+  assert.match(js, /p\.dataset\.mode = b\.dataset\.calc/, '切换科学/绘图时没有更新面板模式');
+  assert.match(js, /p\.dataset\.mode = active/, '打开计算器时没有同步面板模式');
+  assert.match(glass, /body\.drill-page\.bb-calc-open[\s\S]{0,160}?margin-right:470px/, '桌面端打开计算器后题干没有避让');
+});
+
 test('05-004 主弹窗有 dvh 兜底', () => {
   assert.match(root('bluebook.css'), /\.bb-modal\{[^}]*max-height:86vh;max-height:86dvh/, 'bb-modal 仍只写 vh');
 });

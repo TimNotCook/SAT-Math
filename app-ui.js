@@ -198,6 +198,7 @@
     var p = document.createElement('section');
     p.className = 'bb-calc-panel';
     p.id = 'bbCalcPanel';
+    p.dataset.mode = 'graphing';
     p.hidden = true;
     var calcEn = false;
     try { calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
@@ -266,6 +267,7 @@
     p.querySelectorAll('[data-calc]').forEach(function (b) {
       b.addEventListener('click', function () {
         p.querySelectorAll('[data-calc]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        p.dataset.mode = b.dataset.calc;
         frame.dataset.ready = '';
         showCalcLoading();
         frame.src = DESMOS[b.dataset.calc];
@@ -330,6 +332,7 @@
     document.body.classList.add('bb-calc-open');
     var frame = p.querySelector('#bbDesmosFrame');
     var active = p.querySelector('[data-calc].on').dataset.calc;
+    p.dataset.mode = active;
     if (frame.dataset.ready !== '1') p._showCalcLoading();
     if (!frame.src || frame.src === 'about:blank') frame.src = DESMOS[active];
     var closeBtn = p.querySelector('[data-calc-close]');
