@@ -8,7 +8,7 @@
 用法：python3 bump_assets.py [项目根]
       python3 bump_assets.py --check [项目根]   # 只校验五页版本，不写文件
 """
-import os, re, io, sys, hashlib
+import os, re, io, sys, hashlib, json
 from build_offline_manifest import build as build_offline_manifest
 
 CHECK = '--check' in sys.argv[1:]
@@ -174,8 +174,18 @@ def main():
     if stamp_sw(v):
         changed.append('sw.js')
     # 版本哨兵：任何页面都能拿它检查自己是不是旧版（含已开了很久、不会自己刷新的标签页）
-    io.open(os.path.join(ROOT, 'version.json'), 'w', encoding='utf-8').write(
-        '{"v":"%s","t":%d}\n' % (v, int(__import__('time').time())))
+    # 内容哈希没变时保留原时间戳，否则每次 CI 跑 bump 都会重写 version.json，
+    # 06-009 的 `git diff --quiet` 永远失败（Pages 发布门禁自己被自己挡住）。
+    version_path = os.path.join(ROOT, 'version.json')
+    old_v, old_t = None, 0
+    try:
+        old = json.loads(io.open(version_path, encoding='utf-8').read())
+        old_v, old_t = old.get('v'), int(old.get('t') or 0)
+    except Exception:
+        pass
+    if old_v != v or not old_t:
+        io.open(version_path, 'w', encoding='utf-8').write(
+            '{"v":"%s","t":%d}\n' % (v, int(__import__('time').time())))
     print('asset version:', v)
     print('updated files :', changed if changed else 'none (already current)')
     print('sw cache       :', sw_version())
