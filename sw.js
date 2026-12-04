@@ -26,16 +26,27 @@ var CORE_PAGES = [
   '', 'index.html', 'drill.html', 'exam.html', 'wrong.html',
   'history.html', 'jiangyi.html', 'recover.html', 'offline.html', 'reset.html'
 ];
+/* 首屏离线必需件：题库和做题脚本必须在安装阶段就落地。
+   只缓存 HTML 会出现在线能打开、断网却报“keycard.js 没加载下来”的假离线。 */
+var CORE_ASSETS = [
+  'keycard.js', 'polish.js', 'data/questions.js', 'data/text.js',
+  'data/figures.js', 'data/figure_crops.js', 'data/choice_crops.js',
+  'i18n.js', 'boot-skeleton.js', 'theme.js', 'big-store.js',
+  'app-core.js', 'drill.js', 'grade-core.js', 'storage-guard.js',
+  'app.css', 'bluebook.css', 'glass.css', 'site-chrome.css'
+];
+var CORE_MARK = '__offline-core__';
 
 /* 「最后一次已知可用」标记。只有核心页面全部到位、缓存才配被叫作可用包。
    没有这个标记的新桶一律按「半成品」对待：保留上一版、读请求回上一版，
    绝不让用户吃新旧混合体。 */
 var LKG_MARK = '__offline-lkg__';
 
-async function bucketMissing(c) {
+async function bucketMissing(c, list) {
   var missing = [];
-  for (var i = 0; i < CORE_PAGES.length; i++) {
-    var p = CORE_PAGES[i] || 'index.html';
+  list = list || CORE_PAGES;
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i] || 'index.html';
     var m = null;
     try { m = await c.match(BASE + p); } catch (e) { m = null; }
     if (!m) missing.push(p);
@@ -65,6 +76,7 @@ async function markTime(name) {
 async function openRead() {
   var cur = await caches.open(VERSION);
   try { if (await cur.match(BASE + LKG_MARK)) return cur; } catch (e) {}
+  try { if (await cur.match(BASE + CORE_MARK)) return cur; } catch (e) {}
   var keys = [];
   try { keys = await caches.keys(); } catch (e) { return cur; }
   var best = null, bestT = 0;
@@ -96,6 +108,11 @@ self.addEventListener('install', function (e) {
     /* 页面逐个抓，不用 addAll：iPad/弱网下某一个页面卡住会让整个 install 一起挂，
       SW 永远不激活。每个请求都有超时，失败的页面留给后续补全。 */
     await mapLimit(CORE_PAGES, 4, function (p) { return cacheOne(c, p); });
+    await mapLimit(CORE_ASSETS, 4, function (p) { return cacheOne(c, p); });
+    var coreMiss = await bucketMissing(c, CORE_PAGES.concat(CORE_ASSETS));
+    if (!coreMiss.length) {
+      try { await c.put(BASE + CORE_MARK, new Response(VERSION + '|' + Date.now())); } catch (e) {}
+    }
     /* 首装只缓存核心页。整包 79 个文件在 iPad 上会和 747KB 题库抢带宽，
        表现就是“题库一直转、页面白”，也经常下到一半就失败。
        用户打开「设置 → 离线」后，再由 offline.html 按清单补全或下完整包。 */
@@ -106,10 +123,17 @@ self.addEventListener('install', function (e) {
       var res = await fetch(BASE + MANIFEST + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
       clearTimeout(timer);
       if (res && res.ok) {
-        /* 清单只缓存自己，不在这里预下 79 个文件：iPad 首屏会和 747KB 题库抢带宽。
-           整包由 warmOffline 在页面空闲后补；这里只负责让 SW 有明确的安装目标。 */
+        /* 清单自己入缓存；同时按清单补全整包。只缓存核心页会让第一次离线打开
+           停在“正在载入题库”，所以题库和页面脚本必须在安装时就位。 */
+        var manifest = null;
+        try { manifest = await res.clone().json(); } catch (e) {}
         await c.put(BASE + MANIFEST, res.clone());
         manifestOk = true;
+        if (Array.isArray(manifest) && manifest.length) {
+          await mapLimit(manifest, 4, function (p) {
+            return c.match(BASE + p).then(function (have) { return have ? null : cacheOne(c, p); });
+          });
+        }
       }
     } catch (err) {
       /* 03-017：清单都拿不到时，安装目标本身不明确；不要 skipWaiting 接管，
