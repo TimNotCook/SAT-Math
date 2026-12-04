@@ -82,3 +82,19 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
   assert.ok(nFiles <= baseline.files, `静态断言型测试文件从 ${baseline.files} 涨到 ${nFiles}；新增请写行为测试（vm/jsdom/起服务）`);
   assert.ok(nCases <= baseline.cases, `静态断言型用例从 ${baseline.cases} 涨到 ${nCases}；请改写为行为断言`);
 });
+
+/* ===== 样式守卫：单一入口 / 单一链接 / !important 预算 / 断点白名单 ===== */
+test('每页只引一个 styles.css，不再回退成多样式表', () => {
+  for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    const hrefs = [...html.matchAll(/<link[^>]+rel=["'](?:stylesheet|preload)["'][^>]*href=["']([^"']+\.css[^"']*)["']/g)].map((m) => m[1]);
+    const uniq = new Set(hrefs);
+    assert.ok(uniq.size <= 1, `${page} 引了多个样式表：${[...uniq].join(', ')}`);
+    for (const h of uniq) assert.match(h, /^styles\.css\?v=/, `${page} 引的不是 styles.css：${h}`);
+  }
+});
+
+test('样式守卫脚本本身通过（!important 预算 + 断点白名单 + 段序）', () => {
+  const out = require('child_process').execFileSync(process.execPath, ['tools/style_guard.mjs'], { cwd: ROOT, encoding: 'utf8' });
+  assert.match(out, /PASS 单一入口/);
+});

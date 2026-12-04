@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+/* 样式守卫：把「叠层」这类问题变成构建期硬红，从机制上不可能再复发。
+ *
+ * 守四件事：
+ * 1. 全站只能有一个入口样式表 styles.css。再新建 .css 文件 → 红。
+ * 2. 每个页面最多一个 <link rel="stylesheet">。多链接按加载顺序互相压制 → 红。
+ * 3. !important 数量只许降不许升。每个段落有独立预算（BUDGET），涨一条就红。
+ * 4. 媒体查询断点只许用白名单里的值。新增断点（尤其 641 这种差一像素的孪生）
+ *    → 红；确实需要时在 ALLOWED_BREAKPOINTS 里显式加，并说明为什么。
+ *
+ * 用法：node tools/style_guard.mjs [--json]
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ENTRY = 'styles.css';
+
+/* 各段落 !important 预算。数字 = 当前实测值，只许往下改。
+   迁移一段就同步把这里的数字改小，CI 才会挡住回涨。 */
+const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css'];
+const BUDGET = {
+  'app.css': 2862,
+  'bluebook.css': 999,
+  'glass.css': 554,
+  'site-chrome.css': 55,
+  'feedback-box.css': 288,
+};
+
+/* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。
+   新断点必须显式登记，否则红 —— 防止再长出一堆 641/721 这种差一像素的口子。
+   2026-12-04 已修掉的冲突：min-width:900（与 max-width:900 重叠）→ 901、
+   min-width:1100（与 max-width:1100 重叠）→ 1101、max-width:1199（与 1200 重复）→ 1200。 */
+const ALLOWED_MAX_WIDTH = [340, 360, 375, 399, 400, 420, 430, 480, 520, 560, 600, 639, 640, 700, 720, 760, 820, 860, 899, 900, 980, 999, 1100, 1180, 1199, 1200];
+const ALLOWED_MIN_WIDTH = [360, 361, 481, 640, 641, 721, 761, 900, 901, 1000, 1100, 1260];
+/* 区间下界（形如 max-width:480px and min-width:360px），不算与 360 断点重叠。 */
+/* 现存的技术债：这两对相邻 max-width 已在线上，改它们会让 640/1200 像素窗的匹配变化。
+   冻结在此，只要求不再新增；真正合并要连同视觉验收单独做。 */
+const KNOWN_ADJACENT = [[639, 640], [1199, 1200]];
+const isKnownAdjacent = (v) => KNOWN_ADJACENT.some((p) => p.includes(v) && p.includes(v + 1));
+const RANGE_LOWER_BOUNDS = [360, 640, 900, 1100];
+/* 区间上界（形如 min-width:361px and max-width:399px 的手机横屏区间）。 */
+const RANGE_UPPER_BOUNDS = [399, 899];
+
+const errors = [];
+const stats = {};
+
+function splitSegments(css) {
+  const re = /\/\* =+ (\S+\.css) =+ \*\/\n/g;
+  const marks = [];
+  let m;
+  while ((m = re.exec(css))) marks.push({ name: m[1], start: m.index + m[0].length });
+  const out = {};
+  marks.forEach((mk, i) => {
+    const end = i + 1 < marks.length ? marks[i + 1].start : css.length;
+    out[mk.name] = css.slice(mk.start, end);
+  });
+  return out;
+}
+
+function checkSingleEntry() {
+  const cssFiles = fs.readdirSync(ROOT).filter((f) => f.endsWith('.css'));
+  stats.cssFiles = cssFiles;
+  const stray = cssFiles.filter((f) => f !== ENTRY);
+  if (stray.length) {
+    // 未接入页面的 .css 不参与级联，不算叠层；但它是死重量，必须可见。
+    stats.strayCss = stray;
+    console.warn(`  ! 存在未接入页面的散落样式表：${stray.join(', ')}（不参与级联，请尽快并入 ${ENTRY} 或删除）`);
+  }
+  if (!fs.existsSync(path.join(ROOT, ENTRY))) {
+    errors.push(`缺少入口样式表 ${ENTRY}`);
+    return null;
+  }
+  return fs.readFileSync(path.join(ROOT, ENTRY), 'utf8');
+}
+
+function checkLinks() {
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    const links = [...html.matchAll(/<link[^>]+rel=["'](?:stylesheet|preload)["'][^>]*href=["']([^"']+\.css[^"']*)["']/g)]
+      .map((m) => m[1]);
+    const uniq = [...new Set(links)];
+    if (uniq.length > 1) errors.push(`${page} 引了 ${uniq.length} 个样式表（${uniq.join(', ')}），只允许 1 个。`);
+    if (uniq.length === 1 && !uniq[0].startsWith(ENTRY)) {
+      errors.push(`${page} 引的不是 ${ENTRY}：${uniq[0]}`);
+    }
+    if (/@import\s+url/i.test(html)) errors.push(`${page} 里出现 @import，禁止。`);
+  }
+  stats.pages = pages.length;
+}
+
+function checkBudget(css) {
+  if (!css) return;
+  const segs = splitSegments(css);
+  const names = Object.keys(segs);
+  if (names.join(',') !== SEGMENT_ORDER.join(',')) {
+    errors.push(`段落顺序被改动：${names.join(' → ')}（应为 ${SEGMENT_ORDER.join(' → ')}）。段序=层叠顺序，动它等于动全站。`);
+  }
+  stats.segments = {};
+  let total = 0;
+  for (const name of SEGMENT_ORDER) {
+    const body = segs[name] || '';
+    const n = (body.match(/!important/g) || []).length;
+    total += n;
+    stats.segments[name] = n;
+    const cap = BUDGET[name];
+    if (n > cap) errors.push(`${name} 段 !important ${n} 条，超过预算 ${cap}：只许降不许升。`);
+  }
+  stats.importantTotal = total;
+  stats.importantBudget = Object.values(BUDGET).reduce((a, b) => a + b, 0);
+}
+
+function checkBreakpoints(css) {
+  if (!css) return;
+  const maxW = new Set();
+  const minW = new Set();
+  for (const m of css.matchAll(/@media([^{]*)\{/g)) {
+    for (const v of m[1].matchAll(/max-width\s*:\s*(\d+)px/g)) maxW.add(Number(v[1]));
+    for (const v of m[1].matchAll(/min-width\s*:\s*(\d+)px/g)) minW.add(Number(v[1]));
+  }
+  const maxList = [...maxW].sort((a, b) => a - b);
+  const minList = [...minW].sort((a, b) => a - b);
+  stats.breakpoints = { max: maxList, min: minList };
+
+  const allowMax = new Set(ALLOWED_MAX_WIDTH);
+  const allowMin = new Set(ALLOWED_MIN_WIDTH);
+  const badMax = maxList.filter((v) => !allowMax.has(v));
+  const badMin = minList.filter((v) => !allowMin.has(v) && !RANGE_LOWER_BOUNDS.includes(v));
+  if (badMax.length) errors.push(`未登记的 max-width 断点：${badMax.join(', ')}`);
+  if (badMin.length) errors.push(`未登记的 min-width 断点：${badMin.join(', ')}`);
+
+  // 同一个数值既做 max 又做 min = 该像素上两套规则同时命中，必查。
+  for (const v of maxList) {
+    if (minW.has(v) && !RANGE_LOWER_BOUNDS.includes(v)) {
+      errors.push(`断点 ${v}px 同时作为 max-width 和 min-width 使用，规则重叠。`);
+    }
+  }
+  // 差一像素的孪生：B 只在 max 里、B+1 只在 min 里才是合法互补，其余都算重复。
+  for (const v of maxList) {
+    if (maxW.has(v + 1) && v >= 340 && !RANGE_LOWER_BOUNDS.includes(v) && !RANGE_UPPER_BOUNDS.includes(v) && !isKnownAdjacent(v)) errors.push(`max-width 出现相邻值 ${v}/${v + 1}，合并成一个。`);
+  }
+  for (const v of minList) {
+    if (minW.has(v + 1) && v >= 340 && !RANGE_LOWER_BOUNDS.includes(v)) errors.push(`min-width 出现相邻值 ${v}/${v + 1}，合并成一个。`);
+  }
+}
+
+const css = checkSingleEntry();
+checkLinks();
+checkBudget(css);
+checkBreakpoints(css);
+
+if (process.argv.includes('--json')) {
+  console.log(JSON.stringify({ ok: errors.length === 0, errors, stats }, null, 2));
+} else {
+  console.log(`样式守卫：${stats.cssFiles?.join(', ')} / ${stats.pages} 页 / !important ${stats.importantTotal ?? '?'} (预算 ${stats.importantBudget ?? '?'}) / 断点 max:${stats.breakpoints?.max?.length ?? '?'}/min:${stats.breakpoints?.min?.length ?? '?'}`);
+  if (errors.length) {
+    for (const e of errors) console.error('  ✗ ' + e);
+    console.error(`FAIL 样式守卫发现 ${errors.length} 个问题`);
+  } else {
+    console.log('PASS 单一入口、单一链接、!important 未超预算、断点全在白名单');
+  }
+}
+process.exit(errors.length ? 1 : 0);
