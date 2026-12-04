@@ -1,0 +1,46 @@
+name: repo-hygiene
+
+# 防止"内部资料"再从任何一条路回到仓库。
+# 触发面故意宽：任何 PR 都要过；一旦树里出现 docs/、旧补丁机器人、或有脚本直推 main，直接红，
+# 配合分支保护把它设成 required check 后，这类 PR 根本合不进去。
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 仓库里不许有 docs/（内部资料，已迁出）
+        run: |
+          if [ -d docs ]; then
+            echo "::error::docs/ 又回来了：内部资料只许放本机，不进仓库"
+            git ls-files docs | head -20
+            exit 1
+          fi
+
+      - name: 不许有直推 main 的机器人工作流
+        run: |
+          bad=$(ls .github/workflows | grep -E '^(apply-|store-fix|ocr-patch|ingest-transcribe)' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::补丁机器人工作流复活：$bad"
+            exit 1
+          fi
+
+      - name: 工作流与脚本不得直推 main（PR 是唯一入库口）
+        run: |
+          if grep -rnE 'git +push[^\n]*(origin +)?(main|HEAD:main)' --exclude=repo-hygiene.yml .github/workflows *.sh 2>/dev/null; then
+            echo "::error::发现直推 main 的写法，唯一入库路径是 PR"
+            exit 1
+          fi
+
+      - name: 发布工件必须来自白名单构建
+        run: |
+          grep -q 'tools/build_site.py' .github/workflows/pages-deploy.yml
+          grep -qE "path: *'?_site'?" .github/workflows/pages-deploy.yml
