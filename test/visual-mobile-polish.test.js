@@ -32,14 +32,17 @@ test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按�
   assert.match(app, /body\.exam-page #offlineChip\{display:none!important\}/);
 });
 
-test('手机顶栏两行铺开，菜单顺序固定、当前页不再跳到最左', () => {
-  // 2026-12-03 四套导航补丁合并为唯一规则块（app.css 末尾「手机导航（≤640px）：唯一规则块」）。
-  assert.match(app, /html body \.site-rail\{[\s\S]*?flex-wrap:wrap!important;overflow:visible!important;height:auto!important/);
-  assert.match(app, /html body \.site-rail \.rail-break\{display:block!important;flex:0 0 100%!important/);
-  assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:0!important\}/);
-  // 死代码不得复活：50px 单行横滑、品牌隐藏这两套旧方案不允许再出现。
-  assert.doesNotMatch(app, /\.site-rail\{[^}]*height:50px!important/);
-  assert.doesNotMatch(app, /\.site-rail \.rail-brand\{display:none!important\}/);
+test('手机顶部导航：≤640 换两字短标签，单行不折、当前页顺序不动', () => {
+  const nav = readFileSync(resolve(ROOT, 'site-nav.js'), 'utf8');
+  /* 六项四字标签在 390 宽一行里放不下，硬塞就是把最后一项切半个字；
+     解法是短标签（真题/讲义/抽查/错题/模考/记录），不是换行也不是横滑半截。 */
+  ['真题', '讲义', '抽查', '错题', '模考', '记录'].forEach(t => {
+    assert.ok(nav.includes("short: '" + t + "'"), '缺短标签 ' + t);
+  });
+  assert.match(app, /@media\(max-width:640px\)\{[\s\S]*?\.mainnav a \.nav-full\{display:none\}/,
+    '≤640 必须切短标签');
+  assert.match(app, /@media\(max-width:640px\)\{[\s\S]*?\.mainnav a \.nav-short\{display:inline\}/);
+  assert.match(app, /\.appbar \.mainnav a \.nav-short\{display:none\}/, '桌面默认只显示全称');
 });
 
 test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () => {
@@ -79,14 +82,14 @@ test('320/390 首页板块行标题两行均分，不把「方程」拆开、不
 });
 
 test('320 首页状态列收成三态圆点，标题列回到 122px', () => {
-  assert.match(app, /html body \.tile-grid>\.tile-section\.drill-section-row \.tile-state\.tile-state\{/);
+  assert.match(app, /html body \.tile-grid>\.tile-section\.drill-section-row \.tile-state\{/);
   assert.match(app, /width:8px!important;min-width:8px!important;height:8px!important/);
-  assert.match(app, /\.tile-state\.tile-state\.is-active::after\{background:#2563eb\}/);
-  assert.match(app, /\.tile-state\.tile-state\.is-done::after\{background:#16a34a\}/);
+  assert.match(app, /\.tile-state\.is-active::after\{background:#2563eb\}/);
+  assert.match(app, /\.tile-state\.is-done::after\{background:#16a34a\}/);
 });
 
 test('320「继续上次练习」允许折行，不再截断小节名', () => {
-  assert.match(app, /html body \.drill-resume\.drill-resume\{/);
+  assert.match(app, /html body \.drill-resume\{/);
   assert.match(app, /white-space:normal!important/);
   assert.match(app, /text-overflow:clip!important/);
 });
@@ -180,8 +183,8 @@ test('390 错题筛选条拉满面板宽度，不再挤在左边', () => {
   assert.match(app, /@media\(max-width:400px\)\{[\s\S]*?body\.shell-wrong \.unit-filter\{[^}]*width:100%!important\}/);
 });
 test('窄屏提示条改成底部 snackbar，不盖导航/计时/工具条', () => {
-  assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;/);
-  assert.match(app, /#toast#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;[\s\S]*?left:50%!important;right:auto!important;width:max-content!important;/);
+  assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;/);
+  assert.match(app, /#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;[\s\S]*?left:50%!important;right:auto!important;width:max-content!important;/);
 });
 
 test('答题页题号占位不留英文初始值（中文界面读屏会念到）', () => {
@@ -231,15 +234,25 @@ test('320 交卷确认按钮竖排等宽，不再右对齐参差两行', () => {
   assert.match(app, /#stage-submit \.exam-submit-actions \.btn\{width:100%!important/);
 });
 
-test('390 全站导航在第三个导航项后换行，不劈开「模考/模考记录」', () => {
+test('讲义卡的 › 箭头必须落在卡内右上角，不许悬在卡下沿', () => {
+  /* 卡片是 grid，箭头是绝对定位子元素：不写 grid-area:auto 时它的包含块是
+     「第 2 行第 2 列」那一格，top/right 相对那格算，箭头就跑到卡片外面。 */
+  assert.match(app, /body\.jy-page #jyBoardCards \.jy-board-card \.entry-arrow\{[^}]*grid-area:auto(?:!important)?/);
+  assert.match(app, /body\.jy-page #jyBoardCards \.jy-board-card \.entry-arrow\{[^}]*top:22px(?:!important)?/);
+});
+
+test('390 导航不劈词：长标签有短标签兜底，页面里没有手工换行锚点', () => {
+  const nav = readFileSync(resolve(ROOT, 'site-nav.js'), 'utf8');
+  /* 旧做法是在第 3、4 项之间插 rail-break 手工换行，结果 390 下变成两行。
+     现在改为「全称 + 短标签」，由 CSS 在 ≤520 切换，页面里不再需要换行锚点。 */
+  assert.doesNotMatch(nav, /rail-break/);
   for (const page of ['drill.html', 'exam.html', 'wrong.html', 'history.html', 'jiangyi.html']) {
     const html = readFileSync(resolve(ROOT, page), 'utf8');
-    assert.ok(html.includes('rail-break'), page + ' 缺 rail-break');
+    assert.ok(!html.includes('rail-break'), page + ' 仍有 rail-break 残留');
   }
-  // 361–480 的单独断点已删除：≤640 统一由唯一规则块强制换行，桌面仍 display:none。
-  assert.match(app, /\.site-rail \.rail-break\{display:none\}/);
-  assert.match(app, /html body \.site-rail \.rail-break\{display:block!important;flex:0 0 100%!important;width:100%!important;height:0!important\}/);
-  assert.doesNotMatch(app, /@media\(min-width:361px\) and \(max-width:480px\)/);
+  /* 单行是硬要求：旧样式在 ≤640 把 .mainnav 钉成 flex:0 0 100%!important，新规则
+     必须在同一断点内以更高特异度覆盖它，否则窄屏又会折成两行。 */
+  assert.match(app, /@media\(max-width:640px\)\{[\s\S]*?\.mainnav\{[\s\S]{0,120}?flex:1 1 auto(?:!important)?/);
 });
 
 test('320 图片识别登录状态用 balance，避免「别）」孤字成行', () => {
@@ -398,10 +411,15 @@ test('901–1100 成绩页头部：标题与按钮上下排，副标题不再被
     '动作按钮应回横排并带 14px 间距');
 });
 
-test('手机答题页：撤站点导航、上下文 50px、隐藏 PRACTICE TEST 装饰带', () => {
-  assert.match(app, /body\.exam-page:has\(#stage-answer:not\(\[hidden\]\)\) \.site-rail\{display:none!important\}/);
-  assert.match(app, /height:50px!important;min-height:50px!important;position:sticky!important/);
-  assert.match(app, /exam-context::after\{\s*display:none!important;content:none!important/);
+test('手机答题页：撤全站导航，只留考试上下文条', () => {
+  /* 答题时页面上只能有一条顶栏（本次考试的上下文），否则手机上两条挤压 100px+。
+     判据锁在「答题态隐藏 #appnav」这条根规则上，而不是各页零散补丁。 */
+  const block = app.slice(app.indexOf('答题/复查/交卷/开场说明这些「考试态」页面不挂站点导航'));
+  assert.ok(block.length > 0, '缺「考试态隐藏站点导航」规则块');
+  assert.match(block, /body\.exam-page:has\(#stage-answer:not\(\[hidden\]\)\) #appnav/);
+  assert.match(block, /body\.exam-page:has\(#stage-review:not\(\[hidden\]\)\) #appnav/);
+  assert.match(block, /#appnav\{display:none(?:!important)?\}/, '规则块必须以隐藏 #appnav 收口');
+  assert.ok(!app.includes('.site-rail'), 'styles.css 里不该再有 site-rail');
   assert.match(readFileSync(resolve(ROOT, 'exam.html'), 'utf8'), /class="exam-mobile-exit"/);
 });
 

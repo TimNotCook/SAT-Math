@@ -176,16 +176,15 @@ ENTRIES.forEach(href => {
   check(`nav/exam-quiz·${href}`, `可见入口 ${href}`, hasEntry(quizLinks, href) ? '有' : `缺失（共 ${quizLinks.length} 个可见链接）`,
     hasEntry(quizLinks, href));
 });
-const quizCur = await ev(`(() => { const a = document.querySelector('.site-rail a[aria-current="page"]'); return a ? a.textContent.trim() : ''; })()`);
-check('nav/exam-quiz·高亮', '侧栏高亮「单元抽查」', `实际 ${quizCur || '无'}`, quizCur === '单元抽查');
-const brandHref = await ev(`(() => { const a = document.querySelector('.site-rail .rail-brand'); return a ? a.getAttribute('href') : ''; })()`);
-check('nav/brand·直指 drill', '侧栏品牌 href=drill.html', `实际 ${brandHref || '无'}`, brandHref === 'drill.html');
+const quizCur = await ev(`(() => { const a = document.querySelector('#appnav a[aria-current="page"]'); return a ? a.textContent.trim() : ''; })()`);
+check('nav/exam-quiz·高亮', '顶栏高亮「单元抽查」', `实际 ${quizCur || '无'}`, quizCur === '单元抽查');
+const brandHref = await ev(`(() => { const a = document.querySelector('#appnav .brand'); return a ? a.getAttribute('href') : ''; })()`);
+check('nav/brand·直指 drill', '品牌 href=drill.html', `实际 ${brandHref || '无'}`, brandHref === 'drill.html');
 
-/* 讲义页返回导航 */
+/* 讲义页：不再有第二份返回入口（顶栏「真题练习」已经承担） */
 await goto(`${BASE}/jiangyi.html`);
-const back = await ev(`(() => { const a = document.querySelector('a.rail-back'); return a ? { href: a.getAttribute('href'), text: a.textContent.trim(), w: a.offsetWidth } : null; })()`);
-check('nav/jiangyi·返回导航', '返回真题练习链接可见', back ? `${back.text} → ${back.href} (w=${back.w})` : '缺失',
-  !!back && back.href === 'drill.html' && back.w > 0);
+const dupBack = await ev(`document.querySelectorAll('.rail-back,#backPractice').length`);
+check('nav/jiangyi·单一返回入口', '无侧栏返回链接残留', `实际 ${dupBack}`, dupBack === 0);
 
 /* 选项闸门：全量数据缺选项数必须为 0（四个来源：文字 / 裁图 / 矢量图 / 图题）。
    TD-22-14 曾报「四个空按钮」，现在应渲染 4 个矢量图选项而不是空壳。 */

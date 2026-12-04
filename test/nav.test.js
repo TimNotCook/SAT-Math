@@ -11,6 +11,7 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const FIVE = ['drill.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam.html?mode=mock', 'history.html'];
 const LABELS = ['真题练习', '单元抽查', '错题回顾', '模考', '模考记录'];
+const SIX = ['drill.html', 'jiangyi.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam.html?mode=mock', 'history.html'];
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 test('空首页已删：站点根只剩一跳，所有访问（含 OAuth 回调）直接进真题练习', () => {
@@ -21,60 +22,76 @@ test('空首页已删：站点根只剩一跳，所有访问（含 OAuth 回调�
   assert.ok(s.includes('href="drill.html"'), '无脚本时也要能手动进真题练习');
 });
 
-test('讲义页 jiangyi.html 有五项导航 + 返回真题练习（讲义入口并入 landing，不再单列）', () => {
-  const s = read('jiangyi.html');
-  FIVE.forEach(href => assert.ok(s.includes('href="' + href + '"'), 'jiangyi 缺少 ' + href));
-  LABELS.forEach(l => assert.ok(s.includes('>' + l + '</a>'), 'jiangyi 缺少导航项 ' + l));
-  assert.ok(s.includes('rail-back') && s.includes('返回真题练习'), 'jiangyi 缺少返回导航');
-  assert.ok(!s.includes('id="appnav"'), '讲义页不要同时挂顶部导航，避免同一组链接重复两遍');
+test('五个内容页都挂同一份顶部导航：site-nav.js 注入 #appnav，页面里不再有第二套侧栏', () => {
+  /* 2026-12-04：左侧 216px 的 .site-rail 删除，全站只保留顶部一条导航。
+     判据是「容器 + 唯一脚本」，不是页面里写死几个 <a>——写死就是第二份真相。 */
+  ['drill.html', 'exam.html', 'wrong.html', 'jiangyi.html', 'history.html'].forEach(f => {
+    const s = read(f);
+    assert.ok(s.includes('id="appnav"'), f + ' 缺 #appnav 容器，导航不会出现');
+    assert.ok(s.includes('site-nav.js'), f + ' 未加载 site-nav.js');
+    assert.ok(!s.includes('site-rail'), f + ' 仍在用左栏 site-rail（同一批链接会出现两遍）');
+  });
 });
 
-test('app-core 顶部导航输出合法属性：class 引号闭合，aria-current 是属性', () => {
-  const host = { innerHTML: '' };
+test('app-core 不再自己拼导航：TD_APP.nav 只转发给 site-nav.js', () => {
+  const core = read('app-core.js');
+  assert.ok(!/innerHTML = '<header class="appbar">/.test(core), 'app-core 里又有第二份导航 innerHTML');
+  assert.match(core, /window\.TD_NAV\.render\(active\)/, 'TD_APP.nav 必须转发给 TD_NAV.render');
+  /* 真跑一遍：空 DOM 下调 nav() 不能抛错（各页在题库未就绪时也会调）。 */
   const store = {};
   const sandbox = {
     console,
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
     location: { search: '', hash: '', pathname: '/drill.html' },
-    document: { getElementById: id => (id === 'appnav' ? host : null), body: { classList: { add() {}, remove() {} } }, addEventListener() {} },
+    document: { getElementById: () => null, body: { classList: { add() {}, remove() {} } }, addEventListener() {} },
     window: {}, URLSearchParams, navigator: { language: 'zh' }, addEventListener() {},
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   ['data/questions.js', 'data/aliases.js', 'grade-core.js', 'app-core.js'].forEach(f =>
     vm.runInContext(read(f), sandbox));
-  sandbox.window.TD_APP.nav('drill');
-  assert.match(host.innerHTML, /class="on"/, '当前页导航项没有被正确标成 class="on"');
-  assert.match(host.innerHTML, /aria-current="page"/, 'aria-current 没有作为属性输出');
-  assert.ok(!/class="on>/.test(host.innerHTML), 'class 属性的引号没有闭合，浏览器会把 aria-current 吞进 class');
+  assert.doesNotThrow(() => sandbox.window.TD_APP.nav('drill'));
 });
 
-test('app-core 顶部导航含五项（唯一真相），drill / wrong / exam 因此都能看到同一组入口', () => {
+test('六项导航的 href 只在 site-nav.js 里出现一次（唯一真相）', () => {
+  const nav = read('site-nav.js');
+  SIX.forEach(href => assert.ok(nav.includes("href: '" + href + "'"), 'site-nav 缺少 ' + href));
   const core = read('app-core.js');
-  FIVE.forEach(href => assert.ok(core.includes("href: '" + href + "'"), 'app-core nav 缺少 ' + href));
+  SIX.forEach(href => assert.ok(!core.includes("href: '" + href + "'"), 'app-core 仍有第二份入口 ' + href));
   ['drill.html', 'wrong.html'].forEach(f => {
-    assert.ok(read(f).includes('app-core.js'), f + ' 未加载 app-core（导航不会出现）');
+    assert.ok(read(f).includes('site-nav.js'), f + ' 未加载 site-nav.js（导航不会出现）');
   });
+  /* exam.html 不再自己画一条 appbar：页内硬编码只会造出第二条顶栏。 */
   const exam = read('exam.html');
-  FIVE.forEach(href => assert.ok(exam.includes('href="' + href + '"'), 'exam.html 缺少 ' + href));
+  assert.ok(!exam.includes('<header class="appbar">'), 'exam.html 不该再手写 appbar');
+  assert.ok(exam.includes('id="appnav"'), 'exam.html 必须有 #appnav 容器');
 });
 
-test('四页侧栏与顶部同字面、同顺序；不再有「错题本」和 index 落地链接', () => {
-  ['drill.html', 'exam.html', 'wrong.html', 'jiangyi.html'].forEach(f => {
-    const s = read(f);
-    const aside = s.slice(s.indexOf('class="site-rail"'), s.indexOf('</aside>', s.indexOf('class="site-rail"')));
-    assert.ok(aside, f + ' 缺少 site-rail');
-    let at = -1;
-    LABELS.forEach(l => {
-      const i = aside.indexOf('>' + l + '</a>');
-      assert.ok(i > at, f + ' 侧栏导航项缺失或顺序不对：' + l);
-      at = i;
-    });
-    assert.ok(!/错题本/.test(aside), f + ' 侧栏仍在用旧名「错题本」');
-    assert.ok(!aside.includes('href="index.html"'), f + ' 侧栏仍拿 index.html 当落地页');
-    assert.ok(aside.includes('class="rail-brand" href="drill.html"'), f + ' 品牌必须直指 drill.html');
+test('导航唯一真相是 site-nav.js：六项同字面同顺序，品牌直指 drill.html', () => {
+  const nav = read('site-nav.js');
+  const ITEMS = [
+    ['真题练习', 'drill.html'],
+    ['讲义复习', 'jiangyi.html'],
+    ['单元抽查', 'exam.html?mode=quiz&unit=1'],
+    ['错题回顾', 'wrong.html'],
+    ['模考', 'exam.html?mode=mock'],
+    ['模考记录', 'history.html'],
+  ];
+  let at = -1;
+  ITEMS.forEach(([label, href]) => {
+    const i = nav.indexOf("label: '" + label + "'");
+    assert.ok(i > at, 'site-nav.js 导航项缺失或顺序不对：' + label);
+    at = i;
+    assert.ok(nav.includes("href: '" + href + "'"), 'site-nav.js 缺少入口 ' + href);
   });
-  assert.ok(!read('drill.html').includes('rail-back'), '练习页是真题练习本身，不该有「返回真题练习」死入口');
+  assert.ok(nav.includes("class=\"brand\" href=\"drill.html\""), '品牌必须直指 drill.html');
+  assert.ok(!nav.includes("label: '错题本'"), '导航仍用旧名「错题本」');
+  assert.ok(!nav.includes("label: '错题回顾'") === false, '导航应使用「错题回顾」');
+  assert.ok(!nav.includes("href: 'index.html'"), '导航仍拿 index.html 当落地页');
+  /* 页面里不许再写死这套链接：两处链接 = 两套高亮 = 换页时导航跳位。 */
+  ['drill.html', 'exam.html', 'wrong.html', 'jiangyi.html', 'history.html'].forEach(f => {
+    assert.ok(!read(f).includes('class="rail-back"'), f + ' 仍有 rail-back 残留');
+  });
 });
 
 test('验收脚本 tools/verify_nav.mjs 存在并覆盖四页', () => {
