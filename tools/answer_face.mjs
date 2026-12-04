@@ -12,14 +12,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, normalize, join, extname } from 'node:path';
-/* chrome.mjs 找不到浏览器会直接 process.exit(2)；在 CI 上没装 Chrome 不该把整条流水线判死，
-   但也不能假装验过 —— 明确打一行「跳过」让人看见。 */
-let chromeLib = null;
-try { chromeLib = await import('./lib/chrome.mjs'); } catch (e) {
-  console.log('⏭  本机没有 Chrome/Chromium，答题态真机相跳过（本地跑才有像素级门禁）');
-  process.exit(0);
-}
-const { CHROME, HEADLESS_ARGS, tempProfile } = chromeLib;
+import { CHROME, HEADLESS_ARGS, tempProfile } from './lib/chrome.mjs';
 import { spawn } from 'node:child_process';
 
 const ROOT = resolve(import.meta.dirname, '..');

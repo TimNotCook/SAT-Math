@@ -37,8 +37,6 @@ jobs:
           node tools/preflight.mjs
           node tools/style_guard.mjs
           node tools/site_guard.mjs
-          # 答题态必须还是「真机相」：灰带=正文列同线同宽、衬线、字母在、6px 圆角
-          node tools/answer_face.mjs
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:
