@@ -9,7 +9,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const js = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
 const html = fs.readFileSync(path.join(ROOT, 'drill.html'), 'utf8');
-const css = fs.readFileSync(path.join(ROOT, 'app.css'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 
 test('叉按钮的关闭判定向上找 [data-nav-close]', () => {
   assert.match(js, /closest\('\[data-nav-close\]'\)/);

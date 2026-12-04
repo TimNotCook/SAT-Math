@@ -1,7 +1,7 @@
 /* test/theme-dark-contrast.test.js — 暗黑主题可读性守门
  * 这些组合都曾在真机/截图里出现过「浅底浅字 / 黑底深字」：
  * 1) 设置面板分段控件选中态：--blue 在 dark 变成浅银，白字直接消失；
- * 2) 移动端 site-rail 顶栏/桌面左栏：app.css 写死白底 + navy 字，暗黑下留一条白栏；
+ * 2) 移动端 site-rail 顶栏/桌面左栏：styles.css 写死白底 + navy 字，暗黑下留一条白栏；
  * 3) 做题页题内表格：--bb-figure-tint 在 :root 就被展开成暗色，只改 --wash 救不回来；
  * 4) 模考 Submit：dark 的浅银反色带到始终白纸的 exam 页，官方黑底被冲掉。
  * 这是一组静态 CSS 断言，防止后续改主题时又把这些行删掉。
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const css = readFileSync(resolve(ROOT, 'glass.css'), 'utf8');
+const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
 const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
 
 test('dark 分段控件选中字跟随 --paper，而不是写死 #fff', () => {

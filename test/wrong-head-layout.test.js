@@ -4,7 +4,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const css = fs.readFileSync(require('node:path').join(__dirname, '..', 'app.css'), 'utf8');
+const css = fs.readFileSync(require('node:path').join(__dirname, '..', 'styles.css'), 'utf8');
 
 test('错题页单元头计数不换行', () => {
   const m = css.match(/\.wrong-unit>h2 span\{([^}]*)\}/);
@@ -20,11 +20,11 @@ test('错题页中文界面的单元标签写「单元 N」，不再全大写 UN
 });
 
 test('390 长单元名不在统计卡里断出单独一个「析」字', () => {
-  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'app.css'), 'utf8');
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'styles.css'), 'utf8');
   assert.match(css, /@media\(max-width:400px\)\{[\s\S]*?body\.shell-wrong \.unit-stat small\{font-size:12px!important;letter-spacing:-\.02em!important;text-wrap:balance\}/);
 });
 
 test('320 错题统计四张卡同高，不因长单元名一高一矮', () => {
-  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'app.css'), 'utf8');
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'styles.css'), 'utf8');
   assert.match(css, /@media\(max-width:360px\)\{[\s\S]*?body\.shell-wrong \.unit-stat\{min-height:130px!important\}/);
 });

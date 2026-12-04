@@ -34,7 +34,7 @@ test('手写矢量图都会带上宽度约束类', () => {
 });
 
 test('图卡把直接子 svg 锁在容器宽度内', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'bluebook.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   assert.match(css, /\.td-figure--svg>svg\{[^}]*width:100%/, '缺少 .td-figure--svg>svg 宽度规则');
   const figs = fs.readFileSync(path.join(ROOT, 'figures.js'), 'utf8');
   assert.ok(figs.includes("'<svg class=\"td-figsvg\" '"), 'rawSvg 未给裸 svg 注入类');

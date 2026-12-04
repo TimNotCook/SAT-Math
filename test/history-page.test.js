@@ -79,7 +79,7 @@ test('记录页副标题不把标题里的模式名再拼一遍', () => {
 });
 
 test('记录展开后的空状态左对齐，不横跨卡片居中', () => {
-  const css = read('app.css');
+  const css = read('styles.css');
   assert.ok(css.includes('body.shell-history .hist-body .hist-empty'), '缺 hist-body 作用域');
   assert.ok(css.includes('text-align:left!important'), '展开空状态仍会居中');
 });

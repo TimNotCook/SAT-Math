@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const css = readFileSync(resolve(ROOT, 'bluebook.css'), 'utf8');
+const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
 
 test('窄屏模考题头工具组允许换行，Submit 不许被挤出屏幕', () => {
   assert.match(css, /\.exam-questionbar\s+\.exam-toolbar-actions\s*\{[^}]*flex-wrap\s*:\s*wrap/,

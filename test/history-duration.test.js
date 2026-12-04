@@ -56,7 +56,7 @@ test('中文界面异常单元号不再硬拼英文 Unit', () => {
 
 
 test('空态文案可读、标题不孤字', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'app.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   assert.ok(css.includes('body.shell-history .hist-list>.hist-empty .he-d{font-size:13.5px!important;color:#66788f!important;'));
   assert.ok(css.includes('html body .hist-empty .he-t{text-wrap:balance}'));
   assert.ok(css.includes('html body.shell-wrong .empty-panel h2{font-size:19px!important}'));

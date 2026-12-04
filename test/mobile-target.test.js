@@ -1,7 +1,7 @@
 /* test/mobile-target.test.js — 窄屏点击热区的守门断言
  *
  * 背景：Bluebook 桌面版按钮 36px 高，在 375 宽下 Next 只有 36px、Start 41px，
- * 手指点偏一点就落空（低于 iOS HIG 44pt）。bluebook.css 末尾有窄屏/触屏媒体查询把它抬到 44px；
+ * 手指点偏一点就落空（低于 iOS HIG 44pt）。styles.css 末尾有窄屏/触屏媒体查询把它抬到 44px；
  * 这个测试防止以后有人「为了还原截图」把这段删掉。
  */
 const test = require('node:test');
@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const css = fs.readFileSync(path.join(ROOT, 'bluebook.css'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 
 test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /@media\s*\(max-width:820px\)\s*,\s*\(pointer:coarse\)/, '缺窄屏/触屏媒体查询');
@@ -22,7 +22,7 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
 });
 
 test('窄屏记录页错题题干允许两行（不再单行截成半句）', () => {
-  const appCss = fs.readFileSync(path.join(ROOT, 'app.css'), 'utf8');
+  const appCss = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   const block = appCss.slice(appCss.search(/@media\(max-width:640px\)\{\s*\n\s*\.hist-wrong-row/));
   assert.ok(block && block.length > 0, '缺窄屏 hist-wrong-row 媒体查询（注意要放在 .hist-wrong-stem 原定义之后）');
   assert.match(block, /\.hist-wrong-stem\{white-space:normal;display:-webkit-box;-webkit-line-clamp:2/, '题干没有改成两行截断');

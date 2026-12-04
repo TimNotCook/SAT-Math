@@ -31,5 +31,5 @@ test('模考页 exam.js 有两空 grid-in 分支', () => {
 });
 
 test('多空输入框有样式（不与单框挤成一行）', () => {
-  assert.match(read('bluebook.css'), /drill-grid-multi/, 'bluebook.css 缺多空样式');
+  assert.match(read('styles.css'), /drill-grid-multi/, 'styles.css 缺多空样式');
 });
