@@ -653,6 +653,7 @@
     '这个手机号已经注册过了，直接点「登录」。': 'This phone number is already registered — tap “Sign in”.',
     '账号已建立，正在读取你的学习档案…': 'Account created. Loading your study profile…',
     '选择备份文件': 'Choose backup file',
+    '云端进度已被另一台设备更新': 'Cloud progress was updated by another device',
     '已导入 {n} 个键（跳过 {skipped} 个凭据/损坏项），正在刷新…':
       'Imported {n} keys (skipped {skipped} credential/corrupt items). Refreshing…',
     '读取备份文件失败': 'Couldn’t read the backup file',

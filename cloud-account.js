@@ -1003,7 +1003,25 @@
         }
       }
       var h = hashOf(snap);
-      await A.pushProgress(snap);
+      /* 04-007：带基线时间戳做条件写；冲突就重新拉取并合并一次，再重试。
+         最多重试一次：第二次仍冲突说明另一台在持续写，宁可本轮失败交给
+         后台重试，也不无限循环把两台设备卡死。 */
+      var baseAt = pulled && pulled.updated_at ? pulled.updated_at : '';
+      var pushTries = 0;
+      for (;;) {
+        try {
+          await A.pushProgress(snap, baseAt);
+          break;
+        } catch (ePush) {
+          if (!ePush || ePush.code !== 'PROGRESS_CONFLICT' || pushTries++ >= 1) throw ePush;
+          var fresh = await A.getArchive();
+          if (fresh && fresh.payload && Object.keys(fresh.payload).length) {
+            var mergedFresh = mergeLocalWithCloud(fresh.payload);
+            if (hashOf(mergedFresh) !== hashOf(snap) && applyArchive(mergedFresh)) snap = snapshot() || mergedFresh;
+          }
+          baseAt = fresh && fresh.updated_at ? fresh.updated_at : '';
+        }
+      }
       /* 推上去的是 startUid 的档案：如果这期间已退出/切号，不能再把
          owner 和基线写到新会话名下。 */
       if (!user || user.uid !== startUid) return false;
