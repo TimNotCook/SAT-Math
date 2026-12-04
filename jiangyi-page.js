@@ -69,20 +69,19 @@
         return '<button type="button" class="entry-tile jy-board-card is-empty" data-board="' + st.board + '">' +
           '<b>' + esc(st.cn) + '</b><span class="tile-empty-badge">待录入</span></button>';
       }
-      /* 卡上带「已交几节 / 共几节」：首屏只有四个板块名，看不出进度；
-         单位按当前界面语言给，英文模式下不能留个中文「节」。
-         2026-12-02：再加一排小节进度点——四个板块卡此前只有一行字，
-         在手机单列下像四块空地，点阵让「还差几节」一眼可见。 */
-      var dots = '';
-      for (var k = 0; k < st.sections && k < 10; k++) {
-        dots += '<i' + (k < st.completeSections ? ' class="on"' : '') + '></i>';
-      }
+      /* 卡的结构固定成三段：标题 / 一句话范围 / 底部进度条。
+         2026-12-04：原先是「标题 + 右侧窄栏描述 + 绝对定位的 0/6 节 + 一排方点」，
+         描述被挤在 195px 的窄栏里折成两行，点阵像一排小方块，整张卡散架。
+         现在描述独占一行（两行截断），进度用一根 3px 细条，信息一样但不堆色块。 */
+      var pct = st.sections ? Math.round(st.completeSections / st.sections * 100) : 0;
       return '<button type="button" class="entry-tile jy-board-card" data-board="' + st.board + '">' +
         '<b>' + esc(st.cn) + '</b>' +
         '<span class="jy-board-desc">' + esc(JY_BLURB[st.board] || '') + '</span>' +
-        '<span class="jy-card-meta">' + st.completeSections + '/' + st.sections +
-        (isEn() ? ' sections' : ' 节') + '</span>' +
-        '<span class="jy-card-dots" aria-hidden="true">' + dots + '</span>' + JY_ARROW + '</button>';
+        '<span class="jy-card-foot">' +
+          '<span class="jy-card-meta">' + st.completeSections + ' / ' + st.sections +
+          (isEn() ? ' sections' : ' 节') + '</span>' +
+          '<span class="jy-card-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
+        '</span></button>';
     }).join('');
     els.jyBoardCards.querySelectorAll('[data-board]').forEach(function (b) {
       b.addEventListener('click', function () { openBoard(b.dataset.board); });
@@ -328,6 +327,7 @@
       if (sec) return openSection(wantBoard, sec, isNaN(wantI) ? (J.state.last && J.state.last.i) || 0 : wantI - 1);
       return openBoard(wantBoard);
     }
+    if (A && A.nav) A.nav('jiangyi');
     renderBoards();
   }
   /* 切语言时重绘当前视图：板块卡的「0/6 节 / 0/6 sections」是 JS 拼出来的，

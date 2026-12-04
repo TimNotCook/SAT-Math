@@ -355,7 +355,7 @@ function bankHint(q){
     return A.secUrl(sec, q.no || 1);
   }
  var all=collect();
- document.getElementById('backPractice').href='drill.html';
+ /* 顶部的「返回真题练习」按钮已撤：顶栏第一项就是真题练习。 */
  /* Unmatched imported items have no bank identity, so they can only live here
     (they are deliberately excluded from the quiz drawing pool). */
 function bankFor(id){

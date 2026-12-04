@@ -427,6 +427,8 @@
   }
   /* 三路启动：defer 执行时 DOM 通常已就绪，直接渲染；万一 readyState 判断
      或时序意外，DOMContentLoaded / load 再各兜一次（render 自带指纹去重）。 */
+  /* 全站导航只有一份：app-core 渲染进 #appnav。 */
+  if (window.TD_APP && TD_APP.nav) TD_APP.nav('history');
   render();
   document.addEventListener('DOMContentLoaded', render);
   window.addEventListener('load', render);

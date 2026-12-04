@@ -135,10 +135,9 @@
     if (!k) return '';
     return (EN_LANG() ? UNIT_EN : UNIT_CN)[k] || '';
   }
-  document.querySelectorAll('.exam-modules a').forEach(a => {
-    const on = a.dataset.module === MODE;
-    a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page');
-  });
+  /* 全站导航只有一份：由 app-core 的 nav() 渲染进 #appnav，高亮按模式算。
+     以前这里还维护一份 exam.html 的静态顶栏，两份导航各有各的高亮逻辑。 */
+  if (window.TD_APP && TD_APP.nav) TD_APP.nav('exam');
   const save = (k, v) => {
     const raw = JSON.stringify(v);
     const put = () => {
@@ -738,39 +737,37 @@
 
     if (official) {
       $('introUnitPick').innerHTML = '';
+      /* 2026-12-04：开场页原来是一堆重复信息——「全真结构 · 自适应」色块、
+         四行长解释、右侧「结构/3 条勾选」清单、「当前模块 1/共 2 模块」状态签，
+         同一件事说四遍。现在只留：名字、一行说明、三个数、一个开始按钮。 */
       const k0 = $('introKicker');
-      if (k0) { k0.hidden = false; k0.textContent = '全真结构 · 自适应'; }
+      if (k0) { k0.hidden = true; k0.style.display = 'none'; k0.textContent = ''; }
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
-      /* 参数并进主卡左侧；右侧换成「考试结构」，别再空着 */
-      $('introParams').classList.remove('mock-stats', 'exam-start-meta');
-      $('introParams').innerHTML = '<span class="quiz-scope-h">考试规则</span>' +
-        '<div class="ms-total"><span>结构</span><b>2 个模块 · 自适应</b></div>' +
-        '<ul class="ms-included">' +
-        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>所有题可用计算器</li>' +
-        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>参考表随时可看</li>' +
-        '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>模块 2 结束后锁定答案</li>' +
-        '</ul>';
+      /* 右栏整块撤掉：它的三条勾选和主卡说明是同一批字 */
+      /* #introParams 已从 DOM 删除：官方的「结构 + 三条勾选」和主卡说明重复，
+         抽查模式的参数并进主卡 facts 行。 */
       let mt = document.getElementById('mockCardTitle');
       const copy0 = document.querySelector('#introStartCard .mock-card-copy');
       if (copy0 && !mt) {
         mt = document.createElement('strong');
         mt.id = 'mockCardTitle'; mt.className = 'quiz-unit-name';
         mt.textContent = '数学';
-        const k = document.getElementById('introKicker');
-        copy0.insertBefore(mt, k ? k.nextSibling : copy0.firstChild);
+        /* 标题必须排在题量之前：appendChild 会把它塞到 facts 后面，
+           结果页面上先出现「2 模块 / 44 题 / 70 分钟」再出现「数学」。 */
+        const mf0 = document.getElementById('quizCardFacts');
+        copy0.insertBefore(mt, mf0 || null);
         const md = document.createElement('p');
         md.id = 'mockCardDesc'; md.className = 'quiz-unit-desc';
-        md.textContent = '两个模块，每模块 ' + O.questionsPerModule + ' 题；模块 2 会根据模块 1 的表现自适应。全程可用计算器与参考表，模块 2 结束后锁定答案。';
-        mt.parentNode.insertBefore(md, mt.nextSibling);
+        md.textContent = '2 个模块 · 自适应 · 全程可用计算器和参考表';
+        copy0.insertBefore(md, mt.nextSibling);
       }
       const mf = $('quizCardFacts');
       if (mf) {
         mf.hidden = false;
-        mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b><span>题 / 模块</span></span>' +
-          '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>分钟 / 模块</span></span>' +
-          /* 模块进度做成状态签，不再伪装成第三个「大数字」题量。 */
-          '<span class="quiz-facts-break" aria-hidden="true"></span>' +
-          '<span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
+        mf.innerHTML =
+          '<span class="quiz-fact"><b>2</b><span>模块</span></span>' +
+          '<span class="quiz-fact"><b>' + (O.questionsPerModule * 2) + '</b><span>题</span></span>' +
+          '<span class="quiz-fact"><b>' + (O.secondsPerModule * 2 / 60) + '</b><span>分钟</span></span>';
       }
       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
     } else {
@@ -793,7 +790,6 @@
       const t = S.plan;
       /* 题量与时限不再单列一排（会从卡片里漏出去）：并进主卡左侧的 facts 行。
          total 是错题总量（与错题本同数），不是必抽配额。 */
-      $('introParams').innerHTML = '';
       const facts = $('quizCardFacts');
       if (facts) {
         facts.hidden = false;
@@ -1106,7 +1102,7 @@
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'td-line-toggle';
       btn.setAttribute('aria-expanded', 'false');
-      btn.textContent = T('查看图形答案 · Show graph answer', 'Show graph answer');
+      btn.textContent = T('查看图形答案', 'Show graph answer');
       const box = document.createElement('div');
       box.className = 'td-lineanswer'; box.hidden = true;
       area.appendChild(btn); area.appendChild(box);

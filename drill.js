@@ -243,10 +243,12 @@
     return ids.map(sectionTile).join('');
   }
   var activeBoard = 'unit';
+  /* 只留两格：讲义复习在顶栏已经有独立入口（jiangyi.html），这里再放一格
+     就是同一条路在首屏出现两次。board=jiangyi 的旧链接仍然能打开（下面 render
+     仍认这个 key），只是不再从首屏给第三个入口。 */
   var ENTRY_TITLES = [
     { key: 'unit', title: '单元练习' },
-    { key: 'special', title: '专项训练' },
-    { key: 'jiangyi', title: '讲义复习' }
+    { key: 'special', title: '专项训练' }
   ];
   var ENTRY_ARROW = '<svg class="entry-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
   function entryTile(item) {
@@ -1206,7 +1208,7 @@
     btn.type = 'button';
     btn.className = 'td-line-toggle';
     btn.setAttribute('aria-expanded', 'false');
-    btn.textContent = '查看图形答案 · Show graph answer';
+    btn.textContent = '查看图形答案';
     var box = document.createElement('div');
     box.className = 'td-lineanswer';
     box.hidden = true;
@@ -1406,20 +1408,9 @@
     });
   } catch (e) { console.warn('云端保存状态监听失败', e); }
 
-  /* 划掉说明只出现一次：用户点「×」后本机记住；不点则继续保留，不强制读。 */
-  try {
-    var crossHint = document.getElementById('crossoutHint');
-    var crossDismiss = document.getElementById('crossoutHintDismiss');
-    var CROSS_KEY = 'tdsat_crossout_hint_v1';
-    if (crossHint) {
-      try { if (localStorage.getItem(CROSS_KEY) === '1') crossHint.hidden = true; } catch (e) { }
-      if (crossDismiss) crossDismiss.addEventListener('click', function (e) {
-        e.preventDefault(); e.stopPropagation();
-        crossHint.hidden = true;
-        try { localStorage.setItem(CROSS_KEY, '1'); } catch (e2) { }
-      });
-    }
-  } catch (e) { console.warn('划掉提示初始化失败', e); }
+  /* 划掉说明已撤（2026-12-04）：每个选项右侧本来就有 ✕，再挂一条四行长句
+     等于把「怎么用」写在题干和选项之间，遮住的正是要读的题。
+     无障碍名称仍在（crossout.js 的 aria-label）。 */
 
   A.nav('drill');
 

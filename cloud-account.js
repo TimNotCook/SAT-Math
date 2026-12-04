@@ -1293,9 +1293,7 @@
       if (!slot) {
         slot = document.createElement('div');
         slot.id = 'tdNoticeSlot';
-        var rail = document.querySelector('.site-rail');
-        if (rail && rail.parentNode) rail.parentNode.insertBefore(slot, rail.nextSibling);
-        else document.body.insertBefore(slot, document.body.firstChild);
+        document.body.insertBefore(slot, document.body.firstChild);
       }
       var d = document.createElement('button');
       d.id = 'tdCloudHint';
@@ -2277,9 +2275,9 @@
       'color:#51648a!important;background:transparent!important}',
       /* 已登录时别把侧栏「设置」整块刷成实心蓝：glass/bluebook 对 [data-on="1"] 写了蓝底，
          特异性比这里高，必须用四段选择器压回去，保持和未登录时一样的安静样式。 */
-      'html:not([data-theme="dark"]) .site-rail .td-acct-btn.rail-settings[data-on="1"]{',
+      'html:not([data-theme="dark"]) .appbar-actions .td-acct-btn[data-on="1"]{',
       'background:rgba(255,255,255,.5)!important;color:var(--navy,#0f2744)!important}',
-      'html:not([data-theme="dark"]) .site-rail .td-acct-btn.rail-settings[data-on="1"]:hover{',
+      'html:not([data-theme="dark"]) .appbar-actions .td-acct-btn[data-on="1"]:hover{',
       'background:#f3f7fc!important;color:#1d4ed8!important}',
       '.drill-context-right .td-acct-btn.ctx-settings[data-on="1"]{background:transparent!important;color:#51648a!important}',
       '.td-acct-layer{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;',
@@ -2403,16 +2401,14 @@
       /* 侧栏版设置入口：与「← 返回真题练习」收进同一个 .rail-tail 组（DOM 锚点在
          分隔线之后；有返回链接则链接在前、按钮紧跟其后）。宽屏不再被 margin:auto
          顶到侧栏底，窄屏不再 margin-left:auto 单独飞到横条最右；视觉沿用导航项同款。 */
-      '.rail-tail{display:flex;flex-direction:column;gap:4px;margin-top:6px}',
-      '.site-rail .td-acct-btn.rail-settings{margin:0;width:100%;justify-content:flex-start;gap:8px;',
-      'padding:10px 12px!important;border:0!important;box-shadow:none!important;background:transparent!important;',
-      'border-radius:9px!important;color:var(--navy,#0f2744)!important;',
-      'font-size:14px!important;font-weight:600!important;text-align:left}',
-      '.site-rail .td-acct-btn.rail-settings:hover{background:#f3f7fc!important;color:#1d4ed8!important}',
+      '.appbar-actions .td-acct-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;',
+      'margin:0;padding:0 10px!important;border-radius:var(--radius-pill)!important;background:var(--paper)!important;',
+      'border:1px solid var(--line)!important;color:var(--sub)!important;font-size:12.5px!important;font-weight:500!important}',
+      '.appbar-actions .td-acct-btn:hover{background:var(--wash)!important;color:var(--navy)!important;border-color:var(--blue-line)!important}',
       /* 齿轮图标要显示出来：bluebook.css 有 .td-acct-icon-btn svg{display:none!important}
          的旧规则，把设置按钮的图标在所有页面都藏掉了，侧栏只剩一行小字「设置」，
          新用户根本找不到入口。这里只在设置按钮上把图标放回来。 */
-      '.site-rail .td-acct-btn.rail-settings svg,.drill-context-right .td-acct-btn.ctx-settings svg,' +
+      '.appbar-actions .td-acct-btn svg,.drill-context-right .td-acct-btn.ctx-settings svg,' +
       '.exam-toolbar-actions .td-acct-btn.ctx-settings svg{display:block!important;width:16px;height:16px;stroke-width:1.6}',
       /* 模考/抽查工具条：app.css 把设置收成 38px 幽灵方块（font-size:0 +
          ::before 塞 11px 小字），跟「参考表 / 计算器」完全两种风格，用户反馈
@@ -2427,10 +2423,7 @@
       '@media(max-width:999px){',
       /* 横条模式：整组（链接 + 按钮）靠右，按钮紧挨链接右侧；组内不换行、不分裂。
          无返回链接的页面（drill 列表）按钮保持常规流，不单独甩到行尾。 */
-      '.rail-tail{flex-direction:row;align-items:center;gap:8px;margin-top:0}',
-      '.rail-tail:has(.rail-back){margin-left:auto}',
-      '.site-rail .td-acct-btn.rail-settings{margin:0;width:auto;',
-      'padding:8px 10px!important;font-size:13px!important}}',
+      '}',
       /* 做题视图顶栏版：跟 Reference / 退出 同一排的幽灵按钮 */
       '.drill-context-right .td-acct-btn.ctx-settings{padding:6px 8px!important;margin:0 2px 0 0!important}',
       '@media(max-width:640px){.td-acct-btn{font-size:12px;padding:5px 9px}}',
@@ -3475,14 +3468,15 @@
   function mountButton(btn) {
     function vis(el) { return !!el && el.getClientRects().length > 0; }
     function host() {
-      // 全站侧栏（app.css 的 .site-rail）：列表视图下唯一稳定可见的导航容器。
-      var rail = document.querySelector('.site-rail');
-      if (vis(rail)) return { node: rail, cls: 'rail-settings', first: false };
-      // 做题视图：侧栏被冻结规则整块 display:none，入口改挂顶部工具条右侧（Reference / 退出 那一排）。
+      /* 顶栏右侧的固定操作位（site-nav.js 渲染）：全站唯一导航，设置/登录挂这里。
+         以前挂在左侧 .site-rail 上，侧栏拆掉后如果这里不接，按钮会掉到右下角浮着。 */
+      var slot = document.querySelector('#appnav .appbar-actions') || document.querySelector('.appbar-actions');
+      if (vis(slot)) return { node: slot, cls: 'ctx-settings', first: false };
+      // 做题视图：全站导航在答题时让位隐藏，入口改挂顶部工具条右侧（Reference / 退出 那一排）。
       var ctx = document.querySelector('.drill-context-right');
       if (vis(ctx)) return { node: ctx, cls: 'ctx-settings', first: true };
       // 模考作答：题号条右侧那一排（Directions / Reference / Calculator / Review / Submit）。
-      // 侧栏在 stage-answer 起就被 app.css 的 :has 规则藏掉，这里必须有自己的落点。
+      // 模考进入 stage-answer 后顶栏让位，这里必须有自己的落点。
       var examTools = document.querySelector('.exam-toolbar-actions');
       if (vis(examTools)) return { node: examTools, cls: 'ctx-settings', first: true };
       // 真题结果页：底部的「返回板块列表 / 继续练习 / 查看错题」那一排。
@@ -3490,44 +3484,16 @@
       if (vis(resultActions)) return { node: resultActions, cls: 'ctx-settings', first: false };
       return null;
     }
-    function railTail(rail) {
-      // 明确插入锚点：在分隔线之后建一个 .rail-tail 组；有「← 返回真题练习」就把
-      // 链接收进组内排在前面，按钮紧跟其后；没有返回链接（drill 列表）组里只放按钮。
-      // 不靠 appendChild 到宿主末尾硬凑位置。
-      var tail = rail.querySelector('.rail-tail');
-      if (!tail) {
-        tail = el('div', 'rail-tail');
-        var back = rail.querySelector('.rail-back');
-        if (back) {
-          back.parentNode.insertBefore(tail, back);
-          tail.appendChild(back);
-        } else {
-          var seps = rail.querySelectorAll('.rail-sep');
-          var anchor = seps.length ? seps[seps.length - 1] : null;
-          rail.insertBefore(tail, anchor ? anchor.nextSibling : null);
-        }
-      }
-      return tail;
-    }
     function placeIn(h) {
-      if (h.cls === 'rail-settings') {
-        var tail = railTail(h.node);
-        var back = tail.querySelector('.rail-back');
-        var next = back ? back.nextSibling : null;
-        var atAnchor = back ? btn.previousElementSibling === back : btn.parentNode === tail;
-        if (btn.parentNode !== tail || !atAnchor) tail.insertBefore(btn, next);
-      } else {
-        if (btn.parentNode !== h.node) {
-          if (h.node.firstChild) h.node.insertBefore(btn, h.node.firstChild);
-          else h.node.appendChild(btn);
-        }
-      }
+      if (btn.parentNode === h.node) return;
+      if (h.first && h.node.firstChild) h.node.insertBefore(btn, h.node.firstChild);
+      else h.node.appendChild(btn);
     }
     function park() {
       // 最后一个兜底：既没有侧栏、也没有任何工具条时（如模考检查/交卷/成绩页），
       // 按钮不许「存在但宽 0」——挂回 body 并固定在右下角，切回有宿主的视图时 place() 会自动收回。
       if (btn.classList.contains('floating-settings')) return true;
-      btn.classList.remove('rail-settings', 'ctx-settings');
+      btn.classList.remove('ctx-settings');
       btn.classList.add('floating-settings');
       btn.style.position = 'fixed'; btn.style.right = '14px'; btn.style.bottom = '14px';
       btn.style.zIndex = '8999'; btn.style.background = 'var(--paper,#fff)';
@@ -3542,7 +3508,7 @@
         /* 模考开考/成绩等没有工具条的屏：按 Bluebook 把入口固定右上角；
            不 park() 到右下角（会跟计时器/题号条打架）。 */
         if (document.body && document.body.classList.contains('is-mock')) {
-          btn.classList.remove('rail-settings', 'ctx-settings', 'floating-settings');
+          btn.classList.remove('ctx-settings', 'floating-settings');
           btn.classList.add('floating-settings', 'mock-corner');
           btn.setAttribute('style', 'position:fixed;top:10px;right:16px;z-index:8999;display:flex');
           if (btn.parentNode !== document.body) document.body.appendChild(btn);
@@ -3552,7 +3518,7 @@
       }
       btn.style.display = '';
       if (btn.parentNode !== h.node || btn.classList.contains('floating-settings')) {
-        btn.classList.remove('rail-settings', 'ctx-settings', 'floating-settings');
+        btn.classList.remove('ctx-settings', 'floating-settings');
         btn.classList.add(h.cls);
         btn.removeAttribute('style');
       } else if (!btn.classList.contains(h.cls)) {
@@ -3562,14 +3528,7 @@
       return true;
     }
     function attach() {
-      var rail = document.querySelector('.site-rail');
-      if (rail && !btn.isConnected) {
-        if (!btn.classList.contains('rail-settings')) btn.classList.add('rail-settings');
-        var tail = railTail(rail);
-        var back = tail.querySelector('.rail-back');
-        tail.insertBefore(btn, back ? back.nextSibling : null);
-        return true;
-      }
+      /* 侧栏已删除：入口直接进顶栏操作位/.mainnav，不再有二选一的宿主链。 */
       // 顶部导航栏由 app-ui.js 渲染进 #appnav（内含 .appbar-inner）。
       // 注意：.drill-nav-header 是题号弹层的 header（默认 hidden），不能挂这里。
       var bar = document.querySelector('#appnav .mainnav') ||

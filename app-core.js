@@ -1308,26 +1308,12 @@
   }
 
   /* ---------- the whole app has exactly four modules ---------- */
+  /* 导航只有一份实现（site-nav.js）。这里保留 nav() 只是为了兼容旧调用点，
+     不再自己拼 HTML：以前本文件和 exam.html 各画一条，两条都会高亮，谁也没错。 */
   function nav(active) {
+    if (window.TD_NAV && window.TD_NAV.render) { window.TD_NAV.render(active); return; }
     var host = document.getElementById('appnav');
     if (!host) return;
-    var mode = new URLSearchParams(location.search).get('mode') || '';
-    if (active === 'exam') active = mode === 'quiz' ? 'quiz' : 'mock';
-    var items = [
-      { id: 'drill', label: '真题练习', href: 'drill.html' },
-      { id: 'quiz', label: '单元抽查', href: 'exam.html?mode=quiz&unit=1' },
-      { id: 'wrong', label: '错题回顾', href: 'wrong.html' },
-      { id: 'mock', label: '模考', href: 'exam.html?mode=mock' },
-      { id: 'history', label: '模考记录', href: 'history.html' }
-    ];
-    host.innerHTML = '<header class="appbar"><div class="appbar-inner">' +
-      '<a class="brand" href="drill.html"><b>SAT Math</b></a>' +
-      '<nav class="mainnav" aria-label="主要功能">' + items.map(function (n) {
-        return '<a href="' + n.href + '" class="' + (n.id === active ? 'on' : '') + '"' +
-          (n.id === active ? ' aria-current="page"' : '') + '>' + n.label + '</a>';
-      }).join('') +       '</nav>' +
-      '<a class="appbar-exit" id="btnAppExit" href="drill.html" title="退出本模块，返回上一个页面">退出</a>' +
-      '</div></header>';
   }
 
   function crumb(parts) {

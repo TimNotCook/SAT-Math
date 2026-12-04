@@ -32,14 +32,18 @@ test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按�
   assert.match(app, /body\.exam-page #offlineChip\{display:none!important\}/);
 });
 
-test('手机顶栏两行铺开，菜单顺序固定、当前页不再跳到最左', () => {
-  // 2026-12-03 四套导航补丁合并为唯一规则块（app.css 末尾「手机导航（≤640px）：唯一规则块」）。
-  assert.match(app, /html body \.site-rail\{[\s\S]*?flex-wrap:wrap!important;overflow:visible!important;height:auto!important/);
-  assert.match(app, /html body \.site-rail \.rail-break\{display:block!important;flex:0 0 100%!important/);
-  assert.match(app, /html body \.site-rail>a\[aria-current\]\{order:0!important\}/);
-  // 死代码不得复活：50px 单行横滑、品牌隐藏这两套旧方案不允许再出现。
-  assert.doesNotMatch(app, /\.site-rail\{[^}]*height:50px!important/);
-  assert.doesNotMatch(app, /\.site-rail \.rail-brand\{display:none!important\}/);
+test('手机顶栏单行不换行：菜单横滑、顺序固定、当前页不跳到最左', () => {
+  // 2026-12-04 起导航只有一条横向顶栏（site-chrome.css「站点骨架」段）。
+  // 单行是硬约束：一换行，导航高度就在 54–100px 之间随页面跳。
+  const chrome = readFileSync(resolve(ROOT, 'site-chrome.css'), 'utf8');
+  assert.match(chrome, /body \.appbar-inner\{display:flex;flex-wrap:nowrap/);
+  assert.match(chrome, /body \.mainnav\{display:flex;flex-wrap:nowrap/);
+  assert.match(chrome, /body \.mainnav a\{white-space:nowrap;flex:0 0 auto\}/);
+  assert.match(chrome, /body \.mainnav\{[\s\S]{0,120}overflow-x:auto/);
+  // 高亮只改样式不改顺序：不许有 order 参与重排。
+  assert.doesNotMatch(chrome, /mainnav a\[aria-current\][^}]*order:/);
+  assert.doesNotMatch(app, /\.site-rail/);
+  assert.doesNotMatch(bluebook, /appbar-inner\{[^}]*flex-wrap:wrap/);
 });
 
 test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () => {
@@ -231,15 +235,15 @@ test('320 交卷确认按钮竖排等宽，不再右对齐参差两行', () => {
   assert.match(app, /#stage-submit \.exam-submit-actions \.btn\{width:100%!important/);
 });
 
-test('390 全站导航在第三个导航项后换行，不劈开「模考/模考记录」', () => {
+test('390 窄屏：导航横滑而不折行，右缘渐隐提示可滑', () => {
   for (const page of ['drill.html', 'exam.html', 'wrong.html', 'history.html', 'jiangyi.html']) {
     const html = readFileSync(resolve(ROOT, page), 'utf8');
-    assert.ok(html.includes('rail-break'), page + ' 缺 rail-break');
+    assert.ok(!html.includes('rail-break'), page + ' 还留着换行占位块');
   }
-  // 361–480 的单独断点已删除：≤640 统一由唯一规则块强制换行，桌面仍 display:none。
-  assert.match(app, /\.site-rail \.rail-break\{display:none\}/);
-  assert.match(app, /html body \.site-rail \.rail-break\{display:block!important;flex:0 0 100%!important;width:100%!important;height:0!important\}/);
-  assert.doesNotMatch(app, /@media\(min-width:361px\) and \(max-width:480px\)/);
+  const chrome = readFileSync(resolve(ROOT, 'site-chrome.css'), 'utf8');
+  assert.match(chrome, /@media\(max-width:720px\)\{[\s\S]{0,600}?-webkit-mask-image:linear-gradient\(90deg,#000 calc\(100% - 18px\),transparent\)/);
+  // 品牌名在 480 以下让位，但 Σ 标必须留着（没有它就只剩一排链接）。
+  assert.match(chrome, /@media\(max-width:480px\)\{[\s\S]{0,120}?body \.brand b\{display:none\}/);
 });
 
 test('320 图片识别登录状态用 balance，避免「别）」孤字成行', () => {
@@ -398,10 +402,18 @@ test('901–1100 成绩页头部：标题与按钮上下排，副标题不再被
     '动作按钮应回横排并带 14px 间距');
 });
 
-test('手机答题页：撤站点导航、上下文 50px、隐藏 PRACTICE TEST 装饰带', () => {
-  assert.match(app, /body\.exam-page:has\(#stage-answer:not\(\[hidden\]\)\) \.site-rail\{display:none!important\}/);
-  assert.match(app, /height:50px!important;min-height:50px!important;position:sticky!important/);
-  assert.match(app, /exam-context::after\{\s*display:none!important;content:none!important/);
+test('手机答题页：撤全站导航、上下文 52px、隐藏 PRACTICE TEST 装饰带', () => {
+  const chrome = readFileSync(resolve(ROOT, 'site-chrome.css'), 'utf8');
+  assert.match(chrome, /body\.exam-page:has\(#stage-answer\.active\) \.appbar[,{]/,
+    '答题时全站顶栏必须让位；判据要用 .active，exam 的 stage 没有 hidden 属性');
+  /* 2026-12-04：考场顶栏原来是 app.css 里 34 条 height 补丁互相 !important 对砍，
+     最后 104 那条赢（手机一条顶栏吃 104px）。现在只有 site-chrome.css 一份口径：
+     桌面 60 / 手机 52，app.css 不许再出现 exam-context 的高度补丁。 */
+  assert.match(chrome, /@media\(max-width:720px\)\{[\s\S]{0,400}?body\.exam-page \.exam-context\{height:52px!important;min-height:52px!important\}/,
+    '手机考场顶栏应为 52px，且只由 site-chrome.css 定义');
+  assert.match(chrome, /body\.exam-page \.exam-context::after\{content:none!important;display:none!important\}/,
+    'PRACTICE TEST 藏青装饰带必须撤掉（它会压住标题）');
+  assert.ok(!/exam-context\{[^}]*height:\d+px/.test(app), 'app.css 里不许再叠 exam-context 高度补丁');
   assert.match(readFileSync(resolve(ROOT, 'exam.html'), 'utf8'), /class="exam-mobile-exit"/);
 });
 
@@ -410,22 +422,28 @@ test('答题页 Submit 降成描边危险按钮，Review 才是蓝色主操作',
   assert.match(app, /#btnReview\{\s*background:#eef4ff!important/);
 });
 
-test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着', () => {
+test('开始前检查收进「考试说明」，首屏不再堆三段长文案', () => {
   const html = readFileSync(resolve(ROOT, 'exam.html'), 'utf8');
-  assert.match(html, /class="exam-preflight"/);
-  assert.match(html, /草稿纸和笔/);
-  assert.match(html, /进度会自动保存/);
-  assert.match(app, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\);gap:12px/);
+  /* 2026-12-04：原来「考试说明」和「开始前 30 秒」是两张卡、六段话，
+     首屏被说明占满、开始按钮得滚才看见。现在三件事收进 details，默认收起。 */
+  assert.match(html, /<details class="mock-directions" id="introDirections">/);
+  const a = html.indexOf('id="introDirections"');
+  const body = html.slice(a, html.indexOf('</details>', a));
+  assert.match(body, /class="exam-preflight-grid"/, '三件事应该收在说明里');
+  assert.match(body, /草稿纸和笔/);
+  assert.match(body, /进度会自动保存/);
+  assert.ok(!/<section class="exam-preflight"/.test(html), '不要再把检查项单独做成一整张卡');
 });
 
-test('模考卡只留两个数字，模块进度改成状态签', () => {
-  assert.match(examjs, /题 \/ 模块/);
-  assert.match(examjs, /分钟 \/ 模块/);
-  assert.match(examjs, /quiz-module-state/);
-  /* 2026-12-02：原断言 /quiz-fact.*共 2 模块/ 会把新增的 quiz-facts-break 前缀
-     当成 quiz-fact，误报成「第三个大数字」。按完整 class 名判，别用前缀。 */
-  assert.ok(!/quiz-fact"[\s\S]{0,220}共 2 模块/.test(examjs), '模块进度不再伪装成第三个大数字');
-  assert.match(app, /\.quiz-module-state\{\s*display:inline-flex!important/);
+
+test('模考卡只留三个数：模块 / 题 / 分钟', () => {
+  /* 2026-12-04：口径改成整卷规模（2 模块 · 44 题 · 70 分钟），
+     不再出现「题 / 模块」「分钟 / 模块」这种半句，也没有模块状态签。 */
+  assert.match(examjs, /<b>2<\/b><span>模块<\/span>/);
+  assert.match(examjs, /<span>题<\/span>/);
+  assert.match(examjs, /<span>分钟<\/span>/);
+  assert.ok(!/quiz-module-state/.test(examjs), '模块状态签已经撤掉');
+  assert.ok(!/题 \/ 模块|分钟 \/ 模块/.test(examjs), '不要再回到「xx / 模块」的半句');
 });
 
 test('错题空态把图片导入收进卡里，0 条时外面工具栏不悬空', () => {

@@ -1,7 +1,7 @@
 /* test/theme-dark-contrast.test.js — 暗黑主题可读性守门
  * 这些组合都曾在真机/截图里出现过「浅底浅字 / 黑底深字」：
  * 1) 设置面板分段控件选中态：--blue 在 dark 变成浅银，白字直接消失；
- * 2) 移动端 site-rail 顶栏/桌面左栏：app.css 写死白底 + navy 字，暗黑下留一条白栏；
+ * 2) 全站顶栏：app.css 写死白底 + navy 字，暗黑下留一条白栏；
  * 3) 做题页题内表格：--bb-figure-tint 在 :root 就被展开成暗色，只改 --wash 救不回来；
  * 4) 模考 Submit：dark 的浅银反色带到始终白纸的 exam 页，官方黑底被冲掉。
  * 这是一组静态 CSS 断言，防止后续改主题时又把这些行删掉。
@@ -21,10 +21,12 @@ test('dark 分段控件选中字跟随 --paper，而不是写死 #fff', () => {
   assert.match(acct, /\[data-theme="dark"\] \.td-set-switch\[data-on="1"\]::after\{background:#1c1c1e\}/);
 });
 
-test('dark 下 site-rail 顶栏/左栏有深色覆盖', () => {
-  assert.match(css, /html\[data-theme="dark"\] \.site-rail\{/);
-  assert.match(css, /background:#141416!important/);
-  assert.match(css, /html\[data-theme="dark"\] \.site-rail a\[aria-current\]/);
+test('dark 下全站顶栏有深色覆盖（导航字色/选中胶囊/账号按钮）', () => {
+  assert.match(css, /html\[data-theme="dark"\] \.appbar,\nhtml\[data-theme="dark"\] body \.appbar\{/,
+    '顶栏在暗色下会留一条白栏');
+  assert.match(css, /html\[data-theme="dark"\] \.mainnav a,[\s\S]{0,160}color:#b8b8bd!important/, '导航字色没有跟暗色走');
+  assert.match(css, /html\[data-theme="dark"\] \.appbar \.mainnav a\.on,[\s\S]{0,200}color:#fff!important/, '选中项在暗色下不可读');
+  assert.match(css, /html\[data-theme="dark"\] \.appbar-inner \.td-acct-btn,/, '账号按钮没有暗色覆盖');
 });
 
 test('dark 做题页把题内表格 tint 锁回浅色（含 :root 展开值）', () => {
@@ -134,6 +136,7 @@ test('dark 账号输入占位符提亮', () => {
   assert.match(css, /html\[data-theme="dark"\] \.td-acct-input::placeholder\{[^}]*color:#a8a8ad!important/);
 });
 
-test('dark 桌面侧栏设置按钮深玻璃底', () => {
-  assert.match(css, /html\[data-theme="dark"\] \.site-rail \.td-acct-btn\.rail-settings\{[^}]*background:rgba\(255,255,255,\.06\)!important/);
+test('dark 顶栏设置按钮深玻璃底', () => {
+  assert.match(css, /html\[data-theme="dark"\] \.td-acct-btn,\nhtml\[data-theme="dark"\] \.appbar-inner \.td-acct-btn,[\s\S]{0,200}?background:rgba\(255,255,255,\.10\)!important/,
+    '顶栏账号/设置按钮在暗色下必须有深玻璃底，否则会白底浅字');
 });

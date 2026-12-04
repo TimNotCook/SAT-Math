@@ -15,10 +15,12 @@ test('模考首页不再硬编码单一模块的题数/时长', () => {
   assert.ok(!html.includes('exam-card-sub'), '重复的卡片小字已删除');
 });
 
-test('模考说明与参数行从 OFFICIAL 配置取值', () => {
+test('模考开场三个数从 OFFICIAL 配置算，不写死', () => {
   const js = read('exam.js');
-  assert.ok(/O\.questionsPerModule/.test(js), '题数必须读 O.questionsPerModule');
-  assert.ok(/O\.secondsPerModule\s*\/\s*60/.test(js), '分钟数必须由 O.secondsPerModule 换算');
+  /* 2026-12-04 起开场只留「模块 / 题 / 分钟」三个数，全部由 OFFICIAL 推出：
+     题 = 每模块题数 × 模块数，分钟 = 每模块秒数 × 模块数 ÷ 60。 */
+  assert.ok(/O\.questionsPerModule\s*\*\s*2/.test(js), '题数必须由 O.questionsPerModule 推算');
+  assert.ok(/O\.secondsPerModule\s*\*\s*2\s*\/\s*60/.test(js), '分钟数必须由 O.secondsPerModule 推算');
   assert.ok(!/'<span>22 Questions<\/span>/.test(js), '不得写死 22 Questions');
 });
 
@@ -68,15 +70,16 @@ test('模考页：Start 在脚本绑好前必须禁用，绑好后与兜底 Relo
   assert.match(html, /btn\.textContent = 'Reload'; btn\.disabled = false/, '兜底变 Reload 时必须解禁');
 });
 
-/* 模考屏语言：试题区按 Bluebook 全英文，但站点侧栏与设置继续跟用户语言。
+/* 模考屏语言：试题区按 Bluebook 全英文，但全站顶栏与设置继续跟用户语言。
    2026-11-29 用户实测：点「模考」整站变英文、设置入口消失；这里锁住修复口径。 */
-test('模考屏：试题区英文，站点侧栏保持用户语言且设置入口可见', () => {
+test('模考屏：试题区英文，全站顶栏保持用户语言且设置入口可见', () => {
   const html = read('exam.html');
   const css = read('app.css');
-  assert.ok(!/function enNav\(/.test(html), '不得再把侧栏五条中文翻成英文');
+  assert.ok(!/function enNav\(/.test(html), '不得再把导航五条中文翻成英文');
   assert.ok(!/MutationObserver\(function\(\)\{enChoices\(\);enNav\(\);\}\)/.test(html),
     'enNav 不能挂进 MutationObserver');
-  assert.ok(html.includes('<a href="drill.html">真题练习</a>'), '侧栏中文必须保留');
+  const nav = read('site-nav.js');
+  assert.ok(nav.includes("label: '真题练习'"), '顶栏中文必须保留');
   assert.ok(html.includes('<h1 id="introTitle">模考</h1>'), '模考开场标题要用中文，别像整站被切英文');
   assert.ok(!/body\.exam-page:has\(#stage-intro\.active\) \.td-acct-btn\{display:none/.test(css),
     '模考开场不许再藏设置按钮');
@@ -93,15 +96,14 @@ test('模考屏：不再把整页 lang 切成英文', () => {
   assert.match(js, /return \(EN_LANG\(\) \? UNIT_EN : UNIT_CN\)/, '模考单元名仍要按 EN_LANG 出英文');
 });
 
-/* 开场页三个参数（题数 / 时长 / 模块）里，模块那格必须按「当前在第几个模块」显示。
-   固定写死 2 Modules 时，模块一已到期、刷新回开始页的人看不出自己已经在模块二，
-   点 Start 才发现（11-24 修过一次，渲染迁到 facts 行时又丢了）。 */
-test('模考开场页：模块参数按当前模块显示，不再固定写死模块总数', () => {
+/* 开场页不再显示「当前模块 1 / 共 2 模块」——那个状态签和按钮「继续这卷」
+   说的是同一件事，两个都摆在首屏反而让人怀疑点了会开新卷。
+   现在的口径：开场只说这卷有几块，当前进度交给按钮文案表达。 */
+test('模考开场不再显示模块状态签，进度改用按钮文案表达', () => {
   const js = read('exam.js');
-  assert.ok(!/'\s*\+\s*(?:\(2\)|2)\s*\+\s*'<\/b>Modules<\/span>'/.test(js),
-    '模块格不能固定写死 2 Modules');
-  assert.ok(/Number\(S\.module\)\s*===\s*2/.test(js), '模块格要按 S.module 取 1 / 2');
-  assert.ok(/共 2 模块/.test(js), '文案要能读出「第几个模块，共 2 模块」');
+  assert.ok(!/quiz-module-state/.test(js), '模块状态签已从开场撤掉，不要又加回来');
+  assert.match(js, /resumeStage\s*\?\s*'继续这卷'/, '第 2 模块/中途刷新要靠按钮说明是接着做');
+  assert.ok(/O\.questionsPerModule\s*\*\s*2/.test(js), '模块数 × 每模块题数仍要由配置推');
 });
 
 test('刷新重进时开始按钮写「继续这卷」，不冒充开新卷', () => {

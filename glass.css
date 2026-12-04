@@ -441,21 +441,6 @@ html[data-theme="dark"] body.exam-page .exam-start-actions .btn.primary:hover{
   outline:2px solid rgba(232,232,234,.55)!important;outline-offset:2px;
 }
 
-/* site-rail（移动端顶栏 / 桌面左栏）在 dark 下补深色：app.css 里
-   background:#fff 与文字 --navy 都是写死浅色，不补会在黑底上留一整条白栏。 */
-html[data-theme="dark"] .site-rail{
-  background:#141416!important;
-  border-color:rgba(255,255,255,.10)!important;
-}
-html[data-theme="dark"] .site-rail .rail-brand,
-html[data-theme="dark"] .site-rail a{color:#d8d8dc!important}
-html[data-theme="dark"] .site-rail a:hover{background:rgba(255,255,255,.08)!important;color:#fff!important}
-html[data-theme="dark"] .site-rail a[aria-current]{background:rgba(255,255,255,.14)!important;color:#fff!important}
-html[data-theme="dark"] .site-rail .rail-sep{background:rgba(255,255,255,.12)!important}
-html[data-theme="dark"] .site-rail .rail-back{color:#fff!important}
-html[data-theme="dark"] .site-rail .td-acct-btn.rail-settings{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.16)!important;color:#d8d8dc!important}
-html[data-theme="dark"] .site-rail .td-acct-btn.rail-settings:hover{background:rgba(255,255,255,.08)!important;color:#fff!important}
-
 /* 三入口「当前板块」：app.css 写死了浅色态 #1d4ed8 蓝字，dark 下叠在
    深玻璃底上只有 2.95:1。保留品牌蓝块，字改成浅银，hover 再提一档。 */
 html[data-theme="dark"] body .entry-tile-grid .entry-tile.on{
@@ -490,14 +475,6 @@ html[data-theme="dark"] body.exam-page{
   --appbar-bg:rgba(255,255,255,.55);
   color:var(--ink)!important;
 }
-html[data-theme="dark"] body.exam-page .site-rail{background:#fff!important;border-color:#e6eaf0!important}
-html[data-theme="dark"] body.exam-page .site-rail .rail-brand,
-html[data-theme="dark"] body.exam-page .site-rail a{color:#0f2744!important}
-html[data-theme="dark"] body.exam-page .site-rail a:hover{background:#f3f7fc!important;color:#1d4ed8!important}
-html[data-theme="dark"] body.exam-page .site-rail a[aria-current]{background:#eaf1fd!important;color:#1d4ed8!important}
-html[data-theme="dark"] body.exam-page .site-rail .rail-sep{background:#e6eaf0!important}
-html[data-theme="dark"] body.exam-page .site-rail .rail-back{color:#1d4ed8!important}
-html[data-theme="dark"] body.exam-page .site-rail .td-acct-btn.rail-settings{background:#fff!important;border-color:#e4e9f1!important;color:#4b5b70!important}
 /* 普通 .btn 的暗黑补丁（rgba(255,255,255,.08) 底 + #e8e8ea 字）同样只适合深底；
    exam 页是白纸，成绩页「Review Missed Questions / Take Another Test」会变成白底浅字。
    这里把 exam 页的次要按钮整体还原成浅色主题观感，danger 仍保留红底白字。 */
@@ -1204,27 +1181,8 @@ body:has(#questionView.q-readonly) #btnFinish{display:none!important}
 body:has(#questionView.q-readonly) #questionNav .drill-nav-footer{display:none!important}
 
 /* 划掉提示放在选项前面：用户点 ✕ 之前就能看到“这是划掉，不改答案”。 */
-.drill-crossout-hint{display:none;margin:0 0 10px;color:#5f6f85;font-size:12.5px;line-height:1.6}
-body:has(#questionView:not([hidden])):has(#answerArea .drill-choice) .drill-crossout-hint{display:block}
-body:has(#questionView.q-readonly) .drill-crossout-hint{display:none}
 /* 提示只教一次：给一个不显眼的「×」，点掉后本机记住，别在 28 道题上重复刷屏。 */
-.drill-crossout-hint[hidden]{display:none!important}
-.drill-crossout-dismiss{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;border:0;border-radius:50%;background:transparent;color:#8a98ab;font-size:14px;line-height:1;vertical-align:-3px;cursor:pointer}
-.drill-crossout-dismiss:hover{background:#eef3fa;color:#475569}
 body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;border-color:#b9c5d4!important}
-
-/* 手机站内导航：一行横向滑动，不再折成两行吃掉半屏。 */
-@media (max-width:999px){
-  html body .site-rail{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
-    justify-content:flex-start!important;gap:2px!important;padding:8px 10px!important;
-    -webkit-overflow-scrolling:touch;scrollbar-width:none}
-  html body .site-rail::-webkit-scrollbar{display:none}
-  html body .site-rail > *{flex:0 0 auto!important}
-  html body .site-rail .rail-break{display:none!important}
-  /* 390 宽一行要塞下六个入口：字号和左右内边距各收一点，避免“模考记录”被切半个字。 */
-  html body .site-rail a{padding-left:6px!important;padding-right:6px!important;font-size:12px!important}
-  html body .site-rail .rail-brand{font-size:12px!important;padding-left:7px!important;padding-right:7px!important}
-}
 
 /* 手机顶栏给保存状态留不出 186px：12px 字 + 短句，右侧不再截字。 */
 @media (max-width:640px){
@@ -1234,27 +1192,3 @@ body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;b
     min-height:44px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 }
 #saveStatus{cursor:pointer}
-
-/* 手机导航尾部：设置收成齿轮，别把 57px 的文字挤出屏幕；完整品牌和六个入口留在一行。 */
-@media(max-width:640px){
-  /* 390 宽下品牌 + 五个入口 + 齿轮必须一行放下：整组 gap、链接左右内边距各收 1–2px，
-     否则齿轮会像上一版那样只露左半边。 */
-  html body .site-rail{gap:0!important}
-  html body .site-rail a{padding-left:5px!important;padding-right:5px!important}
-  html body .site-rail .rail-brand{padding-left:5px!important;padding-right:5px!important}
-  html body .site-rail a{min-height:44px!important;display:inline-flex!important;align-items:center!important}
-  html body .site-rail .td-acct-btn.rail-settings{
-    margin-left:0!important;width:44px!important;min-width:44px!important;height:44px!important;
-    padding:0!important;gap:0!important;justify-content:center!important;position:relative!important;
-  }
-  /* 图标按钮视觉宽 36，热区向左右各借 4px 到 44，不再只靠一个 32×36 的小方块。 */
-  html body .site-rail .td-acct-btn.rail-settings::after{
-    content:""!important;position:absolute!important;inset:-2px 0!important;border-radius:8px!important;
-  }
-  html body .site-rail .td-acct-btn.rail-settings span{display:none!important}
-}
-
-/* ≤380 这类窄屏（例如 iPhone SE 375）：先让出品牌区，保证五个入口和设置齿轮仍然一行可达。 */
-@media(max-width:380px){
-  html body .site-rail .rail-brand{display:none!important}
-}
