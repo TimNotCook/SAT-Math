@@ -76,3 +76,11 @@ test('04-007 云端进度条件写：基线不一致返回冲突并重拉合并�
   assert.match(cloud, /ePush\.code !== 'PROGRESS_CONFLICT'/, '调用方没有识别冲突');
   assert.match(cloud, /var mergedFresh = mergeLocalWithCloud\(fresh\.payload\)/, '冲突后没有重新合并云端');
 });
+
+test('04-008 失败草稿优先保留，整队失败时拒收新草稿', () => {
+  const s = read('draft-cloud.js');
+  assert.match(s, /meta\.fails/, '没有记录失败次数');
+  assert.match(s, /function noteFail/, '失败没有回写条目状态');
+  assert.match(s, /fa !== fb\) return fa - fb/, '淘汰没有优先挑未尝试条目');
+  assert.match(s, /td-draft-full/, '整队失败时没有明确告知');
+});

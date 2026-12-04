@@ -227,15 +227,27 @@
     var ids = Object.keys(ob).sort(function (a, b) {
       return Number(ob[a].meta && ob[a].meta.ts || 0) - Number(ob[b].meta && ob[b].meta.ts || 0);
     });
-    var evicted = 0;
+    var evicted = 0, droppedNew = false;
+    /* 04-008：已经上传失败过的条目优先保留，先挤掉还没尝试过的新条目；
+       如果整队都是失败条目，就拒绝这张新草稿并明确告知，而不是静默丢旧的。 */
     while (ids.length > MAX_OUTBOX || (Object.keys(ob).length > 1 && outboxBytes(ob) > MAX_OUTBOX_BYTES)) {
-      var victim = ids.shift();
-      if (!victim || victim === qid) break;
-      delete ob[victim]; evicted++;
+      var victim = ids.slice().sort(function (a, b) {
+        var fa = Number(ob[a].meta && ob[a].meta.fails || 0);
+        var fb = Number(ob[b].meta && ob[b].meta.fails || 0);
+        if (fa !== fb) return fa - fb;   // 0 次失败的最先淘汰
+        return Number(ob[a].meta && ob[a].meta.ts || 0) - Number(ob[b].meta && ob[b].meta.ts || 0);
+      })[0];
+      if (!victim) break;
+      if (victim === qid) { delete ob[qid]; droppedNew = true; break; }
+      delete ob[victim]; ids = ids.filter(function (x) { return x !== victim; }); evicted++;
     }
     var ok = writeOutbox(ob);
     if (evicted) {
       try { window.dispatchEvent(new CustomEvent('td-draft-evicted', { detail: { count: evicted, at: Date.now() } })); } catch (e) { }
+    }
+    if (droppedNew) {
+      try { window.dispatchEvent(new CustomEvent('td-draft-full', { detail: { qid: qid, at: Date.now() } })); } catch (e) { }
+      return false;
     }
     return ok;
   }
@@ -328,6 +340,15 @@
     if (force) run();
     else timers[qid] = setTimeout(run, 1200);
   }
+  function noteFail(qid, err) {
+    var ob = readOutbox();
+    if (!ob[qid]) return;
+    ob[qid].meta = ob[qid].meta || {};
+    ob[qid].meta.fails = Number(ob[qid].meta.fails || 0) + 1;
+    ob[qid].meta.lastError = String(err && err.message || err || '').slice(0, 120);
+    ob[qid].meta.lastFailAt = Date.now();
+    writeOutbox(ob);
+  }
   function armRetry() {
     if (retryTimer) return;
     retryTimer = setTimeout(function () {
@@ -350,7 +371,9 @@
     var chain = Promise.resolve(true);
     ids.forEach(function (qid) {
       chain = chain.then(function () {
-        return uploadOne(qid).then(function (path) { if (!path) failed++; }, function () { failed++; });
+        return uploadOne(qid).then(function (path) {
+          if (!path) { failed++; noteFail(qid, 'empty'); }
+        }, function (e) { failed++; noteFail(qid, e); });
       });
     });
     return chain.then(function () {
