@@ -46,8 +46,18 @@ jobs:
             echo "::error::main 上的发布提交必须来自已合并 PR；直推会被拒绝发布。"
             exit 1
           fi
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 卫生闸：冲突标记 / 空文件 / 语法（preflight）
+        run: node tools/preflight.mjs
+
   build:
-    needs: test
+    needs: [test, hygiene]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
