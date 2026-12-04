@@ -8,8 +8,8 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
+var VERSION = 'satmath-27a07e8f6eff';
 var ENGINE_CACHE = 'satmath-engine-v2';
-var VERSION = 'satmath-2e73305c8b8e';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -440,6 +440,15 @@ function timeout(ms) {
 /* 浏览器说“离线”时，别再去发一个注定挂住的请求。Android/iPad 的 Wi-Fi
    有时候还连着路由器，但外网已经断了，navigator.onLine 仍可能是 true；
    所以网络请求本身也必须带超时。 */
+/* 4 秒上限只用来「别让页面干等」，不能拿来判死。
+   以前的写法是超时即 503（Asset unavailable offline），于是弱网 / VPN / 刚部署
+   的 CDN 节点上，一个其实 6 秒能下来的 questions.js 会被永久判成缺失：
+   页面报「脚本没加载下来」，用户只能清缓存重试。改成超时后再给一次不掐表的
+   直连，只有真离线才回 503。 */
+function slowRetry(req) {
+  if (isOffline()) return Promise.resolve(null);
+  return fetch(req).catch(function () { return null; });
+}
 function isOffline() {
   try { return self.navigator && self.navigator.onLine === false; } catch (e) { return false; }
 }
@@ -584,7 +593,7 @@ function swr(req, event) {
           if (event && event.waitUntil) event.waitUntil(put); else put.catch(function () {});
         }
         return res;
-      }).catch(function () { return null; }).then(function (res) {
+      }).catch(function () { return slowRetry(req); }).then(function (res) {
         return res || cachedP.then(function (m2) { return m2 || missingAsset(req); });
       });
     }).catch(function () {
