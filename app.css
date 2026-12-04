@@ -2813,36 +2813,6 @@ html[lang="en"] body.jy-page #jyBoardCards .jy-board-card{padding-bottom:18px!im
   .jiangyi-how ol{grid-template-columns:1fr;gap:12px}
 }
 
-/* 9. 桌面模考主卡：左说明、右开始，别让 910px 的卡右半张全空。 */
-@media(min-width:900px){
-  html body.exam-page #introStartCard{
-    display:grid!important;grid-template-columns:minmax(0,1fr) 260px;
-    grid-template-areas:"copy cta" "copy note" "opts opts";
-    align-content:center!important;column-gap:48px!important;row-gap:8px!important;
-  }
-  html body.exam-page #introStartCard .mock-card-copy{grid-area:copy;align-self:center}
-  html body.exam-page #introStartCard #btnStart{grid-area:cta;align-self:end;width:100%!important;max-width:260px;justify-self:end}
-  html body.exam-page #introStartCard .exam-lang-note{grid-area:note;align-self:start;margin:8px 0 0!important;text-align:right}
-  html body.exam-page #introStartCard #introOptions{grid-area:opts}
-}
-
-/* 桌面模考主卡改用绝对定位放开始键，绕开开场 flex 规则的高权重纠缠。 */
-@media(min-width:900px){
-  html body.exam-page.is-mock #introStartCard#introStartCard{
-    display:flex!important;flex-wrap:wrap!important;position:relative!important;
-    align-items:flex-start!important;padding-right:336px!important;
-  }
-  html body.exam-page.is-mock #introStartCard#introStartCard .mock-card-copy{max-width:100%!important;width:100%!important}
-  html body.exam-page.is-mock #introStartCard#introStartCard #btnStart{
-    position:absolute!important;right:36px!important;top:50%!important;transform:translateY(-50%)!important;
-    width:260px!important;max-width:260px!important;margin:0!important;
-  }
-  html body.exam-page.is-mock #introStartCard#introStartCard .exam-lang-note{
-    position:absolute!important;right:36px!important;bottom:48px!important;width:260px!important;
-    margin:0!important;text-align:left!important;line-height:1.55!important;
-  }
-}
-
 /* 手机 390 的 Check Answers：5 列表格挤不下，Status 被裁成「Not answer…」，
    统计条第 4 项也被切掉半个字。Topic 列（U1/U4 这种内部单元号）对用户没意义，
    窄屏直接去掉它，让 Question / Status / Your Answer / Go 完整显示；
@@ -3007,4 +2977,76 @@ html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{min-height:44px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{width:32px!important;height:32px!important;min-width:32px!important}
+}
+/* =====================================================================
+   2026-12-04 开场卡收口：只保留一层纵向布局
+   历史上 #introStartCard 先被 .mock-main-card 的 flex 管，又被 grid
+   "copy/cta/scope/opts" 四套模板和绝对定位按钮反复覆盖，模拟/抽查开场
+   出现竖排文字、按钮压在标题上。这里用唯一一套 flex 纵向布局收口，
+   不再让按钮和文案抢同一块 grid area；页面功能不变。
+   ===================================================================== */
+html body.exam-page #introStartCard#introStartCard#introStartCard{
+  display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;justify-content:flex-start!important;
+  position:static!important;grid-area:auto!important;
+  grid-template-columns:none!important;grid-template-areas:none!important;
+  gap:10px!important;width:100%!important;min-height:0!important;
+  padding:26px 30px!important;
+}
+html body.exam-page #introStartCard#introStartCard#introStartCard>.mock-card-copy{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  grid-area:auto!important;align-self:stretch!important;text-align:left!important;
+}
+html body.exam-page #introStartCard#introStartCard#introStartCard #btnStart{
+  position:static!important;inset:auto!important;transform:none!important;
+  width:auto!important;max-width:none!important;min-width:168px!important;
+  align-self:flex-start!important;justify-self:start!important;
+  margin:4px 0 0!important;grid-area:auto!important;
+}
+html body.exam-page #introStartCard#introStartCard#introStartCard .exam-lang-note{
+  position:static!important;right:auto!important;bottom:auto!important;
+  width:100%!important;max-width:none!important;margin:0!important;
+  text-align:left!important;grid-area:auto!important;
+}
+html body.exam-page #introStartCard#introStartCard#introStartCard #quizScope{
+  width:100%!important;max-width:none!important;margin:6px 0 0!important;
+  padding:14px 0 0!important;border:0!important;border-top:1px solid #edf1f7!important;
+  grid-area:auto!important;
+}
+html body.exam-page #introStartCard#introStartCard#introStartCard #introOptions{
+  width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+  border:0!important;grid-area:auto!important;
+}
+html body.exam-page:has(#stage-intro.active) .mock-grid{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  gap:18px!important;align-items:start!important;
+}
+html body.exam-page:has(#stage-intro.active) #introParams{margin:0!important;width:100%!important}
+
+/* 开场卡纵向顺序：文案 → 开始按钮 → 语言说明 → 组卷选项，避免历史 order 把按钮顶到最上面 */
+html body.exam-page #introStartCard#introStartCard#introStartCard>.mock-card-copy{
+  order:0!important;flex:0 0 auto!important;min-height:0!important;
+}
+html body.exam-page #introStartCard#introStartCard#introStartCard #btnStart{
+  order:1!important;flex:0 0 auto!important;
+}
+html body.exam-page #introStartCard#introStartCard#introStartCard .exam-lang-note{
+  order:2!important;flex:0 0 auto!important;min-height:0!important;
+}
+html body.exam-page #introStartCard#introStartCard#introStartCard #introOptions{
+  order:3!important;flex:0 0 auto!important;
+}
+html body.exam-page #introStartCard#introStartCard#introStartCard{height:auto!important}
+
+/* 2026-12-04 触屏/iPad 底栏：44px 方键塞「上一题」会把三个字折成竖排并溢出到按钮外。
+   平板保持 44 高，但宽度跟文字走；手机仍只留箭头。 */
+@media (min-width:641px) and (hover:none),(min-width:641px) and (pointer:coarse){
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{
+    width:auto!important;min-width:44px!important;padding:0 14px!important;
+    white-space:nowrap!important;overflow:hidden!important;
+  }
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-nav-label{
+    display:inline-block!important;white-space:nowrap!important;writing-mode:horizontal-tb!important;
+  }
 }
