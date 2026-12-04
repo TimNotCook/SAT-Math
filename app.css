@@ -2978,6 +2978,7 @@ html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{min-height:44px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{width:32px!important;height:32px!important;min-width:32px!important}
 }
+
 /* =====================================================================
    2026-12-04 开场卡收口：只保留一层纵向布局
    历史上 #introStartCard 先被 .mock-main-card 的 flex 管，又被 grid
@@ -3049,4 +3050,17 @@ html body.exam-page #introStartCard#introStartCard#introStartCard{height:auto!im
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-nav-label{
     display:inline-block!important;white-space:nowrap!important;writing-mode:horizontal-tb!important;
   }
+}
+
+/* ===== 模考答题页：窄屏收紧纵向留白 =====
+   实测 807×810 下，题干+图+1 个选项就占满一屏，B/C/D 全被挤到滚动区外，
+   整页看上去"大量留白"其实是留白吃掉了选项的可见性。
+   只在窄屏动：图缩到 340、题干距图 14、选项 48 高 8 间距。
+   桌面 ≥900px 不受影响（那边一屏本来装得下）。 */
+@media(max-width:900px){
+  html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{margin:10px auto 8px!important;max-width:min(340px,74vw)!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-stem{margin:0 0 14px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-choices{gap:8px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{min-height:48px!important;padding:9px 16px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-bottom:88px!important}
 }
