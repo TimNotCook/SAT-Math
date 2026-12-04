@@ -4,7 +4,7 @@
      2. answer 逐字等于答案页 p191–196 的键（不自己算）
      3. 选择题答案落在 A–D，选项恰好四个
      4. 没有空题干、没有排版病（f (x)、"(2/3)"、问号前空格）
-     5. 每题都有原页对照图 docs/jiangyi-proof/{id}.png
+     5. 每题都有原页对照图（本地证据目录，不入公开仓库）
      6. 各节 declared 数 = 答案页该节最大题号
      7. 图形只走矢量 spec，没有讲义裁图混进来
    跑：node --test test/jiangyi.test.js */
@@ -157,9 +157,15 @@ test('题干不空，且没有排版病：f (x)、括起来的分数、问号前
   });
 });
 
-test('每题都有原页对照图 docs/jiangyi-proof/{id}.png', () => {
+/* 原页对照图不再入公开仓库（含教材原页，属内部资料）。
+   图放在本地证据目录，默认 ~/satm-archive/jiangyi-proof，可用 SATM_EVIDENCE 指定。
+   目录不存在时显式 skip——不许假装通过。 */
+const EVIDENCE = process.env.SATM_EVIDENCE || path.join(require('os').homedir(), 'satm-archive', 'jiangyi-proof');
+const hasEvidence = fs.existsSync(EVIDENCE);
+
+test('每题都有原页对照图 {evidence}/{id}.png', { skip: hasEvidence ? false : `本机没有证据目录 ${EVIDENCE}，跳过` }, () => {
   BANK.forEach(q => {
-    const p = path.join(ROOT, 'docs/jiangyi-proof', q.id + '.png');
+    const p = path.join(EVIDENCE, q.id + '.png');
     assert.ok(fs.existsSync(p), q.id + ' 缺原页对照图 ' + p);
     assert.ok(fs.statSync(p).size > 20000, q.id + ' 对照图太小，可能是空图');
   });

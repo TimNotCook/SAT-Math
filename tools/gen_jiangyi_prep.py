@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 3.1–4.5 的录入前置资料包：docs/jiangyi-prep/
+"""生成 3.1–4.5 的录入前置资料包：content/jiangyi-prep/
 
 只读，绝不写 data/jiangyi.js（α 正在操作该文件）。
 
@@ -10,8 +10,8 @@
   - docs/jiangyi-backlog.md   → 缺号口径同源（同一个 maxNo 减法），本脚本自己重算并断言一致
 
 产出：
-  docs/jiangyi-prep/README.md   索引 + 开工规则
-  docs/jiangyi-prep/3.1.md … 4.5.md   每节一页
+  content/jiangyi-prep/README.md   索引 + 开工规则
+  content/jiangyi-prep/3.1.md … 4.5.md   每节一页
 """
 import json, re, pathlib, collections
 

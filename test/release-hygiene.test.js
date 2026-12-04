@@ -52,7 +52,7 @@ test('发布工件只能由 build_site.py 构建并上传 _site', () => {
   assert.ok(!/path:\s*['"]?\.['"]?\s*$/m.test(deploy), '又在整仓上传');
 
   const build = fs.readFileSync(path.join(ROOT, 'tools', 'build_site.py'), 'utf8');
-  for (const p of ['docs/', 'test/', 'tools/', 'patches/', 'shots-live', 'supabase/']) {
+  for (const p of ['docs/', 'content/', 'test/', 'tools/', 'patches/', 'shots-live', 'supabase/']) {
     assert.ok(build.includes(p), 'build_site 黑名单缺 ' + p);
   }
 });

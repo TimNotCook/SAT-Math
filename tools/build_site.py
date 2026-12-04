@@ -33,7 +33,7 @@ EXTRA_FILES = ('sw.js', 'offline-manifest.json', 'version.json',
 EXTRA_DIRS = ('vendor', 'og')
 
 # 这些目录/文件绝不允许出现在发布工件里（防止有人把清单改宽了）。
-FORBIDDEN_PREFIX = ('docs/', 'test/', 'tools/', 'patches/', 'shots-live', 'supabase/',
+FORBIDDEN_PREFIX = ('docs/', 'content/', 'test/', 'tools/', 'patches/', 'shots-live', 'supabase/',
                     '.github/', '.git/')
 
 
