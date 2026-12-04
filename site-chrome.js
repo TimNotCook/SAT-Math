@@ -91,6 +91,12 @@
   /* 页脚等正文就绪再挂：业务脚本还在加载时，视图是 hidden 的，
      页脚会被顶到页面中段，看起来像“排版坏了”。 */
   function boot() {
+    /* 页脚吸底的前提是 body 是 flex 列（styles.css 里 body.site-shell 那组规则）。
+       以前只有 drill/wrong 的 HTML 手写了这个类，about/terms/404 没有，
+       于是同样一条页脚在这几页会悬在屏幕中段。类由注入方自己加，页面不用记。 */
+    if (document.body && !document.body.classList.contains('is-mock')) {
+      document.body.classList.add('site-shell');
+    }
     var done = false;
     function once() { if (done) return; done = true; footer(); }
     document.addEventListener('td:apps-ready', once, { once: true });

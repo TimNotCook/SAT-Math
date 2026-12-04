@@ -37,6 +37,8 @@ jobs:
           node tools/preflight.mjs
           node tools/style_guard.mjs
           node tools/site_guard.mjs
+          # 2026-12-05：批斗六项根因的常驻判据（版心/页脚/说明腔/状态色/首屏预算/404/浮层）
+          python3 tools/ui_invariants.py
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:

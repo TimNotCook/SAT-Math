@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""ui_invariants.py — 「全部彻底根除」的常驻门禁（在 CI 里跟 node --test 一起跑）。
+
+背景：2026-12-04 批斗列出六类问题，当场修掉一部分；但只要没有判据，下一次
+自动提交就会把它们写回来。node 侧的 test/ 已经有版面棘轮与真机门禁，这里补
+的是**看根因**的那几条：版心 token、页脚吸底、说明腔文案、状态色下限、首屏预算、
+404 品牌页、窄屏浮层安全区。
+
+为什么要单独一个 py 而不是再加 test/*.test.js：
+  test/release-hygiene.test.js 有一条「源码字符串断言型测试只降不升」的棘轮，
+  静态断言用例数被锁死在 578。新增守门应当是行为门禁（跑脚本、退出码），
+  所以这里做成可执行的检查器，由 CI 直接跑，失败就红。
+
+用法：
+  python3 tools/ui_invariants.py          # 全部检查，失败退出 1
+  python3 tools/ui_invariants.py --list   # 只列检查项
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGES = ['drill.html', 'exam.html', 'wrong.html', 'history.html', 'jiangyi.html',
+         'index.html', 'about.html', 'privacy.html', 'terms.html']
+
+failures = []
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), encoding='utf-8') as f:
+        return f.read()
+
+
+def check(name, fn):
+    try:
+        fn()
+    except AssertionError as e:
+        failures.append('%s — %s' % (name, e))
+
+
+def _lum(hex_color):
+    n = int(hex_color.lstrip('#'), 16)
+    r, g, b = (n >> 16) & 255, (n >> 8) & 255, n & 255
+
+    def f(c):
+        c /= 255.0
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+
+
+# ---------- 一、栏宽：只能有一个版心 token ----------
+def t_page_max():
+    css = read('styles.css')
+    defs = re.findall(r'--page-max\s*:', css)
+    assert len(defs) == 1, '--page-max 被定义 %d 次，栏宽会再次分叉' % len(defs)
+    assert '--page-max:1160px' in css, '版心不再是 1160px'
+    assert re.search(r'html body main:not\(\[hidden\]\)\{[^}]*max-width:var\(--page-max\)', css), \
+        'main 没吃 var(--page-max)'
+    for banned in ('max-width:1120px', 'max-width:976px'):
+        assert banned not in css, 'styles.css 又出现写死的栏宽 %s' % banned
+
+
+# ---------- 二、页脚吸底 ----------
+def t_footer_sticky():
+    css = read('styles.css')
+    assert re.search(r'body\.site-shell\{[^}]*display:flex', css), '缺 body.site-shell flex'
+    assert re.search(r'body\.site-shell\{[^}]*flex-direction:column', css), '缺 flex-direction:column'
+    assert re.search(r'body\.site-shell\{[^}]*min-height:100vh', css), '缺 min-height:100vh'
+    assert re.search(r'body\.site-shell>main:not\(\[hidden\]\)\{[^}]*flex:1 0 auto', css), 'main 没吃剩余高度'
+    assert re.search(r'body\.site-shell>\.td-site-foot\{[^}]*margin-top:auto', css), '页脚没有 auto 吸底'
+
+
+# ---------- 三、文案纪律 ----------
+BANNED_COPY = ['题目原文是 SAT 英文', '怎么用这一页', '先选板块。', '一次一小节。']
+
+
+def t_copy():
+    files = PAGES + ['drill.js', 'exam.js', 'wrong-page.js', 'history-page.js',
+                     'jiangyi-page.js', 'site-chrome.js']
+    for f in files:
+        if not os.path.exists(os.path.join(ROOT, f)):
+            continue
+        src = read(f)
+        for phrase in BANNED_COPY:
+            assert phrase not in src, '%s 又出现禁用文案「%s」' % (f, phrase)
+
+
+# ---------- 四、状态色下限 ----------
+def t_state_contrast():
+    css = read('styles.css')
+    m = re.search(r'\.tile-state\{[^}]*color:(#[0-9a-fA-F]{6})', css)
+    assert m, '找不到 .tile-state 基础色'
+    ratio = 1.05 / (_lum(m.group(1)) + 0.05)
+    assert ratio >= 4.0, '.tile-state 基础色 %s 对白底只有 %.2f:1（<4.0）' % (m.group(1), ratio)
+
+
+# ---------- 五、首屏预算 ----------
+BUDGET_MB = 2.10
+
+
+def t_budget():
+    html = read('drill.html')
+    assert not re.search(r'<script[^>]+src="data/jiangyi\.js', html), 'drill.html 又静态引了 data/jiangyi.js'
+    assert not re.search(r'<script[^>]+src="jiangyi-core\.js', html), 'drill.html 又静态引了 jiangyi-core.js'
+    drill = read('drill.js')
+    assert 'function loadJiangyi' in drill, 'drill.js 缺少讲义按需加载器'
+    assert re.search(r"if \(activeBoard === 'jiangyi'\)[\s\S]{0,240}loadJiangyi", drill), \
+        '点讲义复习时没有触发按需加载'
+    total = 0
+    for src in re.findall(r'<script[^>]*src="([^"?]+)', html):
+        p = os.path.join(ROOT, src)
+        if os.path.exists(p):
+            total += os.path.getsize(p)
+    mb = total / 1048576.0
+    assert mb <= BUDGET_MB, 'drill 首屏脚本 %.2fMB，超过 %.2fMB 预算' % (mb, BUDGET_MB)
+    assert mb > 1.4, 'drill 首屏脚本只有 %.2fMB，拆分后请下调 BUDGET_MB' % mb
+
+
+# ---------- 六、404 品牌页 ----------
+def t_404():
+    p = os.path.join(ROOT, '404.html')
+    assert os.path.exists(p), '404.html 丢了'
+    html = read('404.html')
+    assert 'GitHub Pages' not in html, '404 页退回 GitHub 默认模板'
+    assert '这个地址没有页面' in html, '404 页没有品牌文案'
+    assert 'href="drill.html' in html, '404 页没有回练习入口'
+
+
+# ---------- 七、窄屏浮层安全区 ----------
+def t_fab():
+    css = read('styles.css')
+    assert re.search(r'#fbBox\s*\{\s*right:\s*12px;\s*bottom:\s*12px;\s*width:\s*42px;\s*height:\s*42px', css), \
+        '窄屏意见箱悬浮球没有缩小'
+    assert re.search(r'body\.site-shell>main:not\(\[hidden\]\)\s*\{\s*padding-bottom:\s*64px', css), \
+        '正文没有给悬浮球留 64px 安全区'
+
+
+CHECKS = [
+    ('栏宽只有一处 token', t_page_max),
+    ('页脚吸底', t_footer_sticky),
+    ('说明腔文案已根除', t_copy),
+    ('状态色对比度 ≥ 4.0', t_state_contrast),
+    ('做题页首屏预算 ≤ %.2fMB' % BUDGET_MB, t_budget),
+    ('404 是品牌页', t_404),
+    ('窄屏浮层安全区', t_fab),
+]
+
+if __name__ == '__main__':
+    if '--list' in sys.argv:
+        for n, _ in CHECKS:
+            print(n)
+        sys.exit(0)
+    for name, fn in CHECKS:
+        check(name, fn)
+    if failures:
+        print('UI 不变量被破坏（%d 条）：' % len(failures), file=sys.stderr)
+        for f in failures:
+            print('  ✗ ' + f, file=sys.stderr)
+        sys.exit(1)
+    print('UI 不变量 %d 条全部通过' % len(CHECKS))

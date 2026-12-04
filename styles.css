@@ -1331,7 +1331,7 @@ html body .tile-grid .tile-name{font-size:15.5px!important;font-weight:650!impor
   padding-right:0!important;margin:0!important}
 html body .tile-grid .tile-name::after{content:"";display:none}
 html body .tile-grid .tile-state{position:absolute;left:18px;bottom:14px;font-size:11px;font-weight:700;
-  letter-spacing:.02em;color:#b4bfcd;line-height:1}
+  letter-spacing:.02em;color:#6b7c93;line-height:1}
 html body .tile-grid .tile-state.is-active{color:#2563eb}
 html body .tile-grid .tile-state.is-done{color:#0f9d58}
 html body .tile-grid .tile-dot{display:none!important}
@@ -2527,11 +2527,9 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
 }
 
 /* 模考开场把「为什么一进来是英文」说在 Start 旁边，别等用户点完才在页面底下看到。 */
-.exam-lang-note{order:99;flex:0 0 100%;margin:0;font-size:11.5px;line-height:1.55;color:#8a96a8}
 @media(max-width:560px){
   /* 窄屏主卡改成了 column：flex-basis:100% 会变成 100% 高度，必须改回自然高度 */
-  .exam-lang-note{flex:0 0 auto!important;width:100%!important;align-self:stretch!important}
-}
+  }
 
 /* ===== 手机导航（≤640px）：唯一规则块 =====
    历史上这里叠过四套互相否定的补丁（50px 横滑 → 两行 → 50px 横滑 → 两行），
@@ -2694,23 +2692,13 @@ html[lang="en"] body.jy-page #jyBoardCards .jy-card-dots{
   display:inline-flex!important;margin:0 0 0 10px!important;vertical-align:middle!important;
 }
 html[lang="en"] body.jy-page #jyBoardCards .jy-board-card{padding-bottom:18px!important}
-.jiangyi-how{
-  max-width:976px;margin:18px 0 26px;padding:22px 26px 20px;background:#fff;
-  border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04);
-}
-.jiangyi-how h2{margin:0 0 12px;font-size:16px;font-weight:650;color:#12233f}
-.jiangyi-how ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
-.jiangyi-how li{font-size:12.5px;line-height:1.65;color:#66788f;padding-top:10px;border-top:2px solid #eef3fb}
-.jiangyi-how li b{display:block;margin-bottom:3px;font-size:13px;color:#1f3350}
 @media(max-width:640px){
   body.jy-page #jyBoardCards{grid-template-columns:1fr!important}
   body.jy-page #jyBoardCards .jy-board-card{min-height:112px!important;padding:16px 18px!important}
   body.jy-page #jyBoardCards .jy-board-card b{font-size:17px!important}
   body.jy-page #jyBoardCards .jy-board-desc{font-size:12px;margin-top:5px;max-width:100%}
   body.jy-page #jyBoardCards .jy-card-meta{left:18px;bottom:14px}
-  .jiangyi-how{margin-top:14px;padding:18px 18px 16px;border-radius:14px}
-  .jiangyi-how ol{grid-template-columns:1fr;gap:12px}
-}
+    }
 
 /* 手机 390 的 Check Answers：5 列表格挤不下，Status 被裁成「Not answer…」，
    统计条第 4 项也被切掉半个字。Topic 列（U1/U4 这种内部单元号）对用户没意义，
@@ -2829,13 +2817,7 @@ html[data-theme="dark"] body.shell-wrong .wrong-toolbar .btn{
 }
 
 /* 暗色：讲义页底部「怎么用这一页」还是固定白卡，标题深藏青等于隐形 */
-html[data-theme="dark"] body.jy-page .jiangyi-how{
-  background:#141a24!important;border-color:#30394a!important;box-shadow:none!important;
-}
-html[data-theme="dark"] body.jy-page .jiangyi-how h2{color:#e9eff8!important}
-html[data-theme="dark"] body.jy-page .jiangyi-how li{color:#9aa8bc!important;border-top-color:#27303f!important}
-html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
-
+html[data-theme="dark"] body.jy-page html[data-theme="dark"] body.jy-page html[data-theme="dark"] body.jy-page html[data-theme="dark"] body.jy-page 
 /* 2026-12-03：手机小节卡 1.1 的标题离编号 45px、1.3 卡 57px，肉眼参差。
    居中改成顶对齐 + 固定内边距，所有卡的编号到标题间距一致。 */
 @media(max-width:640px){
@@ -2898,12 +2880,7 @@ html body.exam-page #introStartCard #btnStart{
   align-self:flex-start!important;justify-self:start!important;
   margin:4px 0 0!important;grid-area:auto!important;
 }
-html body.exam-page #introStartCard .exam-lang-note{
-  position:static!important;right:auto!important;bottom:auto!important;
-  width:100%!important;max-width:none!important;margin:0!important;
-  text-align:left!important;grid-area:auto!important;
-}
-html body.exam-page #introStartCard #quizScope{
+html body.exam-page #introStartCard html body.exam-page #introStartCard #quizScope{
   width:100%!important;max-width:none!important;margin:6px 0 0!important;
   padding:14px 0 0!important;border:0!important;border-top:1px solid #edf1f7!important;
   grid-area:auto!important;
@@ -2918,17 +2895,14 @@ html body.exam-page:has(#stage-intro.active) .mock-grid{
 }
 html body.exam-page:has(#stage-intro.active) #introParams{margin:0!important;width:100%!important}
 
-/* 开场卡纵向顺序：文案 → 开始按钮 → 语言说明 → 组卷选项，避免历史 order 把按钮顶到最上面 */
+/* 开场卡纵向顺序：文案 → 开始按钮 → 组卷选项，避免历史 order 把按钮顶到最上面 */
 html body.exam-page #introStartCard>.mock-card-copy{
   order:0!important;flex:0 0 auto!important;min-height:0!important;
 }
 html body.exam-page #introStartCard #btnStart{
   order:1!important;flex:0 0 auto!important;
 }
-html body.exam-page #introStartCard .exam-lang-note{
-  order:2!important;flex:0 0 auto!important;min-height:0!important;
-}
-html body.exam-page #introStartCard #introOptions{
+html body.exam-page #introStartCard html body.exam-page #introStartCard #introOptions{
   order:3!important;flex:0 0 auto!important;
 }
 html body.exam-page #introStartCard{height:auto!important}
@@ -5939,6 +5913,12 @@ body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;b
 }
 .td-notice-x:hover { background: rgba(255, 255, 255, .24); }
 
+/* 2026-12-05：内容短的页面（about/terms/空态）页脚会悬在屏幕中段。
+   body 做 flex 列、main 吃剩余高度、footer auto 吸底；长页面不受影响。 */
+body.site-shell{display:flex;flex-direction:column;min-height:100vh;box-sizing:border-box}
+body.site-shell>main:not([hidden]){flex:1 0 auto;width:100%}
+body.site-shell>.td-site-foot{margin-top:auto}
+
 .td-site-foot {
   margin-top: 40px;
   border-top: 1px solid #e5e9f1;
@@ -6127,7 +6107,7 @@ body.shell-drill #btnAppExit{display:none}
     height:auto;flex-wrap:nowrap;overflow:visible;
     gap:0;justify-content:space-between;padding-bottom:0;margin-left:0;margin-right:0}
   body .appbar .appbar-inner .mainnav a{
-    height:auto;padding:7px 2px;font-size:11.5px;min-width:0;flex:1 1 0;
+    height:auto;padding:10px 2px;font-size:12.5px;min-width:0;flex:1 1 0;
     justify-content:center;text-align:center;white-space:nowrap}
   body .appbar .appbar-inner .mainnav a .nav-full{display:none}
   body .appbar .appbar-inner .mainnav a .nav-short{display:inline}
@@ -6367,7 +6347,10 @@ body.fb-open #fbBox { opacity: 0; pointer-events: none; }
 
 @media (max-width: 480px) {
   #fbPanel { left: 12px; right: 12px; width: auto; padding: 16px; }
-  #fbBox { right: 12px; }
+  #fbBox { right: 12px; bottom: 12px; width: 42px; height: 42px; opacity: .72; }
+  #fbBox:hover, #fbBox:focus-visible { opacity: 1; }
+  /* 悬浮球是 fixed 的，滚到底会压住最后一张卡：正文留一条 64px 安全区 */
+  body.site-shell>main:not([hidden]) { padding-bottom: 64px; }
 }
 
 /* ===== 2026-12-04 第五轮：拿 Bluebook 1600×1263 实拍逐项对（上一轮把工具搬到头部右上是对的，
