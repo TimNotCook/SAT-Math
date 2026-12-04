@@ -98,3 +98,19 @@ test('样式守卫脚本本身通过（!important 预算 + 断点白名单 + 段
   const out = require('child_process').execFileSync(process.execPath, ['tools/style_guard.mjs'], { cwd: ROOT, encoding: 'utf8' });
   assert.match(out, /PASS 单一入口/);
 });
+
+/* ===== 站点守卫：标签配对 / viewport / 单一样式入口 / 离线清单全覆盖 =====
+   白屏这一类事故（弱网、标签被切坏、断网少一个资源）在这里变成构建期红。 */
+test('站点守卫脚本本身通过（标签配对 + 离线清单覆盖每页资源）', () => {
+  const out = require('child_process').execFileSync(process.execPath, ['tools/site_guard.mjs'], { cwd: ROOT, encoding: 'utf8' });
+  assert.match(out, /站点守卫：\d+ 页.*PASS/);
+});
+
+test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）', () => {
+  const plain = new Set(['offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html']);
+  for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))) {
+    if (plain.has(page)) continue;
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.match(html, /boot-skeleton\.js/, `${page} 没有首屏骨架`);
+  }
+});
