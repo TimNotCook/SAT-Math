@@ -6168,13 +6168,13 @@ html[data-theme="dark"] .tdf-links a { color: #b7c4da; }
 /* ===== 说明/条款页：从裸文本变成一张安静的纸 ===== */
 html body:has(.doc-page){background:#f6f8fc}
 html body .doc-page{
-  max-width:880px!important;margin:40px auto 48px!important;
-  padding:44px 56px 46px!important;background:#fff;
+  max-width:880px;margin:40px auto 48px;
+  padding:44px 56px 46px;background:#fff;
   border:1px solid #e6ebf3;border-radius:16px;
   box-shadow:0 10px 30px rgba(20,40,70,.06);
 }
-html body .doc-page h1{font-size:28px!important}
-html body .doc-page h2{margin-top:32px!important}
+html body .doc-page h1{font-size:28px}
+html body .doc-page h2{margin-top:32px}
 html body .doc-page table{
   width:100%;border-collapse:collapse;margin:10px 0 22px;
   font-size:13.5px;line-height:1.65;table-layout:auto;
@@ -6188,44 +6188,44 @@ html body .doc-page td{
 }
 html body .doc-page tr:last-child td{border-bottom:0}
 @media(max-width:640px){
-  html body .doc-page{margin:16px 12px 28px!important;padding:28px 20px 30px!important;border-radius:14px}
-  html body .doc-page h1{font-size:24px!important}
+  html body .doc-page{margin:16px 12px 28px;padding:28px 20px 30px;border-radius:14px}
+  html body .doc-page h1{font-size:24px}
   /* 四列表格在 390 宽下每格只剩 77px，中文被拆成「邮 / 箱 / 地 / 址」。
      窄屏改成一行一卡：左边字段名，右边值，整段能顺着读。 */
-  html body .doc-page table{display:block!important;border:0!important;margin:12px 0 18px!important;font-size:12.5px!important}
-  html body .doc-page table tr:first-child{display:none!important}
-  html body .doc-page table tr{display:block!important;border:1px solid #e6ebf3!important;border-radius:12px!important;
-    background:#fff!important;padding:10px 12px!important;margin:0 0 10px!important;box-shadow:0 1px 2px rgba(15,23,42,.03)!important}
-  html body .doc-page table tr:last-child{margin-bottom:0!important}
-  html body .doc-page table td{display:grid!important;grid-template-columns:74px minmax(0,1fr)!important;gap:8px!important;
-    padding:5px 0!important;border:0!important;background:none!important;text-align:left!important;
-    font-size:12.5px!important;line-height:1.65!important;word-break:break-word!important;overflow-wrap:anywhere!important}
+  html body .doc-page table{display:block;border:0;margin:12px 0 18px;font-size:12.5px}
+  html body .doc-page table tr:first-child{display:none}
+  html body .doc-page table tr{display:block;border:1px solid #e6ebf3;border-radius:12px;
+    background:#fff;padding:10px 12px;margin:0 0 10px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+  html body .doc-page table tr:last-child{margin-bottom:0}
+  html body .doc-page table td{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;
+    padding:5px 0;border:0;background:none;text-align:left;
+    font-size:12.5px;line-height:1.65;word-break:break-word;overflow-wrap:anywhere}
   html body .doc-page table td::before{font-weight:700;color:#8a96a8;font-size:11.5px;line-height:1.9}
   html body .doc-page table td:nth-child(1)::before{content:"数据"}
   html body .doc-page table td:nth-child(2)::before{content:"什么时候"}
   html body .doc-page table td:nth-child(3)::before{content:"用途"}
   html body .doc-page table td:nth-child(4)::before{content:"存放位置"}
-  .tdf-br{display:block!important;flex-basis:100%!important;height:0!important;margin:0!important}
+  .tdf-br{display:block;flex-basis:100%;height:0;margin:0}
 }
 
 
 /* 暗色下的说明/条款页：纸面跟着主题走，别从暗色站点点进来突然一整屏白光。 */
-html[data-theme="dark"] body:has(.doc-page){background:#0b1220!important}
+html[data-theme="dark"] body:has(.doc-page){background:#0b1220}
 html[data-theme="dark"] body .doc-page{
-  background:#121a29!important;border-color:#283243!important;box-shadow:none!important;color:#c8d2e2!important;
+  background:#121a29;border-color:#283243;box-shadow:none;color:#c8d2e2;
 }
 html[data-theme="dark"] body .doc-page h1,
-html[data-theme="dark"] body .doc-page h2{color:#e9eff8!important}
-html[data-theme="dark"] body .doc-page .doc-sub{color:#95a4ba!important}
+html[data-theme="dark"] body .doc-page h2{color:#e9eff8}
+html[data-theme="dark"] body .doc-page .doc-sub{color:#95a4ba}
 html[data-theme="dark"] body .doc-page p,
-html[data-theme="dark"] body .doc-page li{color:#c8d2e2!important}
-html[data-theme="dark"] body .doc-page a{color:#8fb5ff!important}
-html[data-theme="dark"] body .doc-page .back{color:#a8b7cc!important}
-html[data-theme="dark"] body .doc-page th{background:#1a2434!important;color:#dbe4f2!important;border-bottom-color:#2c3b4f!important}
-html[data-theme="dark"] body .doc-page td{color:#c8d2e2!important;border-bottom-color:#26303f!important}
+html[data-theme="dark"] body .doc-page li{color:#c8d2e2}
+html[data-theme="dark"] body .doc-page a{color:#8fb5ff}
+html[data-theme="dark"] body .doc-page .back{color:#a8b7cc}
+html[data-theme="dark"] body .doc-page th{background:#1a2434;color:#dbe4f2;border-bottom-color:#2c3b4f}
+html[data-theme="dark"] body .doc-page td{color:#c8d2e2;border-bottom-color:#26303f}
 @media(max-width:640px){
-  html[data-theme="dark"] body .doc-page table tr{background:#162032!important;border-color:#2c3b4f!important;box-shadow:none!important}
-  html[data-theme="dark"] body .doc-page table td::before{color:#8d9ab0!important}
+  html[data-theme="dark"] body .doc-page table tr{background:#162032;border-color:#2c3b4f;box-shadow:none}
+  html[data-theme="dark"] body .doc-page table td::before{color:#8d9ab0}
 }
 
 
