@@ -19,25 +19,25 @@ test('带 ?v= 的资源请求能识别出版本号', () => {
 });
 
 test('带版本号的请求先查同版本缓存，未命中再联网', () => {
-  assert.ok(swrFn.includes('var versioned = hasVersionParam(req)'), 'swr 未按版本号分流');
-  assert.ok(swrFn.includes('var key = cacheKey(req, versioned && !isOffline())'), '版本号没有参与在线缓存键');
-  const branch = swrFn.slice(swrFn.indexOf('if (versioned)'));
-  assert.ok(branch.includes('return cachedP.then'), '版本分支没有先查同版本缓存');
-  assert.ok(branch.includes('network()'), '版本分支缓存未命中后没有联网');
-  assert.ok(branch.indexOf('if (isOffline())') < branch.indexOf('return cachedP.then'), '离线短路必须在缓存/网络判断之前');
-  assert.ok(branch.includes('fallbackKey'), '网络失败后缺无版本离线包兜底');
-  assert.ok(swrFn.includes('c.put(key, copy)'), '网络取到的新内容没有写回版本缓存');
+  assert.ok(swrFn.includes('if (hasVersionParam(req))'), 'swr 未按版本号分流');
+  assert.ok(swrFn.includes('var vkey = cacheKey(req, true)'), '版本号没有参与精确缓存键');
+  const branch = swrFn.slice(swrFn.indexOf('if (hasVersionParam(req))'));
+  assert.ok(branch.includes('var exactP = cacheP.then'), '版本分支没有先查同版本缓存');
+  assert.ok(branch.includes('timedFetch(req, ASSET_TIMEOUT)'), '版本分支缓存未命中后没有联网');
+  assert.ok(branch.indexOf('if (isOffline())') < branch.indexOf('return exactP.then'), '离线短路必须在网络请求之前');
+  assert.ok(branch.includes('cachedP'), '网络失败后缺无版本离线包兜底');
+  assert.ok(swrFn.includes('c.put(vkey, copy)'), '网络取到的新内容没有写回版本缓存');
 });
 
 test('带版本号时离线仍回缓存，不许因此打不开', () => {
-  const branch = swrFn.slice(swrFn.indexOf('if (versioned)'));
+  const branch = swrFn.slice(swrFn.indexOf('if (hasVersionParam(req))'));
   assert.ok(branch.includes('if (isOffline())'), '版本号分支缺离线短路，断网会直接 504');
   assert.match(branch, /if \(isOffline\(\)\) \{[\s\S]{0,260}?missingAsset\(req\)/, '版本号分支离线且无缓存时必须按资源类型给非空占位（审计 03-001），不能给空响应');
 });
 
 test('缓存写入同时保留无 query 键，离线导航才能命中', () => {
-  assert.ok(swrFn.includes('var fallbackKey = cacheKey(req);'), 'swr 不再保留无 query 兜底键，离线会整片 miss');
-  assert.ok(swrFn.includes('c.put(fallbackKey, copy2)'), '联网刷新没有写无 query 副本');
+  assert.ok(swrFn.includes('var key = cacheKey(req);'), 'swr 不再保留无 query 兜底键，离线会整片 miss');
+  assert.ok(swrFn.includes('c.put(key, copy2)'), '联网刷新没有写无 query 副本');
   const cacheOne = sw.slice(sw.indexOf('async function cacheOne'), sw.indexOf('function notify'));
   assert.ok(cacheOne.includes('c.put(url'), 'cacheOne 必须以无 query 的 url 落盘');
 });
