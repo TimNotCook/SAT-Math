@@ -175,3 +175,15 @@ html[data-theme="dark"] body .doc-page td{color:#c8d2e2!important;border-bottom-
 @media (hover:none),(pointer:coarse){
   .td-notice-x{width:44px;height:44px}
 }
+
+/* 内容短的页面（错题空态、模考记录空态）页脚会停在屏幕中段，下面露一条灰底，
+   看着像页面没渲染完。壳层撑满视口，页脚用 margin-top:auto 压到底。 */
+body.site-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+body.site-shell > main,
+body.site-shell > .wrap { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
+body.site-shell .td-site-foot { margin-top: auto; }

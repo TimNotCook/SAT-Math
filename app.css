@@ -116,7 +116,7 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
   transition:border-color .15s var(--ease),background-color .15s var(--ease),color .15s var(--ease),transform .15s var(--ease)}
 .btn:hover{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-strong);text-decoration:none}
 .btn:active{transform:translateY(1px)}
-.btn.primary{background:var(--navy);border-color:var(--navy);color:var(--paper)}
+.btn.primary{background:var(--navy,#1a2d5a);border-color:var(--navy,#1a2d5a);color:var(--paper,#fff)}
 .btn.primary:hover{background:var(--navy-2);border-color:var(--navy-2);color:var(--paper)}
 .btn.danger{background:var(--bad);border-color:var(--bad);color:var(--paper)}
 .btn.danger:hover{background:var(--bad);border-color:var(--bad);filter:brightness(.94);color:var(--paper)}
