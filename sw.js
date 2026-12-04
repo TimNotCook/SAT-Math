@@ -9,7 +9,9 @@
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
 var ENGINE_CACHE = 'satmath-engine-v2';
-var VERSION = 'satmath-06d33e6220a0';
+var VERSION = 'satmath-2083123f5009';
+/* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
+var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
    以前是 2.8s：Wi-Fi 连着但没外网时，每翻一页都像“网卡”一样停 3 秒。
    静态题库不需要实时性，900ms 足够拿到新部署；拿不到就先看缓存。 */
@@ -230,7 +232,7 @@ async function cacheOne(c, path) {
   var url = BASE + String(path || '').replace(/^\.?\//, '');
   /* 带 ?v= 抓，绕开 GitHub Pages CDN 上同 URL 的旧副本；缓存键仍用无 query 的 url，
      导航回退时才能命中。 */
-  var fetchUrl = url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION;
+  var fetchUrl = url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + ASSET_VERSION;
   /* 弱网 / 刚部署时单个资源可能 502 或超时一次；重试一次，别让一页缺失
      把整包判成“已就绪但断网打不开”。 */
   for (var attempt = 0; attempt < 2; attempt++) {
@@ -240,7 +242,11 @@ async function cacheOne(c, path) {
       var res = await fetch(fetchUrl, { cache: 'reload', signal: ctrl.signal });
       clearTimeout(timer);
       if (res && res.ok) {
+        /* 同时写无版本副本（离线页/旧页面回退）和当前 ?v= 副本。
+           否则第一次点导航时，版本化请求全部 miss，又要把每个 JS/CSS
+           等满 4 秒网络超时——iPad 上就是“每个按钮都慢”。 */
         await c.put(url, res.clone());
+        try { await c.put(url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + ASSET_VERSION, res.clone()); } catch (e) {}
         return true;
       }
     } catch (e) {
@@ -392,11 +398,13 @@ self.addEventListener('fetch', function (e) {
 /* 同源缓存键：去掉 ?v= / ?t= / ?unit= 等查询串。
    页面 HTML 与脚本内容本身不依赖查询串；查询是给前端 JS 读的。
    这样换版本号、换 unit 都不会造成缓存 miss。 */
-function cacheKey(req) {
+function cacheKey(req, keepVersion) {
   try {
     var url = new URL(req.url);
     if (url.origin !== self.location.origin) return req;
-    url.search = '';
+    /* 版本化的 JS/CSS 必须按 ?v= 分开存：同一个路径改版后，
+       旧缓存不能拿来冒充新文件。离线包里的无版本副本仍走 keepVersion=false。 */
+    if (!keepVersion) url.search = '';
     return url.href;
   } catch (err) { return req; }
 }
@@ -514,7 +522,10 @@ function hasVersionParam(req) {
 }
 
 function swr(req, event) {
-  var key = cacheKey(req);
+  var versioned = hasVersionParam(req);
+  /* 在线且带 ?v= 时，版本号参与缓存键；离线仍回落到无版本离线包。 */
+  var key = cacheKey(req, versioned && !isOffline());
+  var fallbackKey = cacheKey(req);
   var cacheP = openRead();
   var cachedP = cacheP.then(function (c) { return c.match(key); });
   var netP = null;
@@ -523,31 +534,33 @@ function swr(req, event) {
     netP = timedFetch(req, ASSET_TIMEOUT).then(function (res) {
       if (res && res.ok) {
         var copy = res.clone();
-        cacheP.then(function (c) { c.put(key, copy); });
+        var copy2 = res.clone();
+        var put = cacheP.then(function (c) {
+          return Promise.all([c.put(key, copy), c.put(fallbackKey, copy2)]).catch(function () {});
+        });
+        if (event && event.waitUntil) event.waitUntil(put); else put.catch(function () {});
       }
       return res;
     }).catch(function () { return null; });
     return netP;
   }
-  /* 带版本号的资源改成网络优先、缓存兜底。
-     原来的「先回缓存再后台刷新」在部署后首访必然返回上一版的 JS：
-     新 HTML 已经引用了新接口，旧 JS 一点就报错，用户看到的是"改了没生效"。
-     网络失败或超时仍回缓存，所以离线可用性不变。 */
-  if (hasVersionParam(req)) {
+  /* 带版本号的资源：先看同版本缓存，命中立刻回；未命中才联网。
+     以前这里无条件网络优先并等满 4 秒，导致每次翻页/点按钮都把
+     所有 JS/CSS/题库重新等一遍——iPad 上就是“什么都慢”。 */
+  if (versioned) {
     if (isOffline()) {
-      return cachedP.then(function (m) { return m || missingAsset(req); });
+      return cachedP.then(function (m) {
+        if (m) return m;
+        return cacheP.then(function (c) { return c.match(fallbackKey); });
+      }).then(function (m) { return m || missingAsset(req); });
     }
-    /* 这里等落盘完成再回响应：SW 随时可能被系统回收，write-behind 没写完就丢，
-       下次离线又拿到旧文件，等于这次修好下一次又复发。 */
-    return timedFetch(req, ASSET_TIMEOUT).then(function (res) {
-      if (res && res.ok) {
-        return cacheP.then(function (c) { return c.put(key, res.clone()); })
-          .catch(function () {})
-          .then(function () { return res; });
-      }
-      return cachedP.then(function (m) { return m || missingAsset(req); });
+    return cachedP.then(function (m) {
+      if (m) return m;
+      return network().then(function (res) {
+        return res || cacheP.then(function (c) { return c.match(fallbackKey); }).then(function (m2) { return m2 || missingAsset(req); });
+      });
     }).catch(function () {
-      return cachedP.then(function (m) { return m || missingAsset(req); });
+      return cacheP.then(function (c) { return c.match(fallbackKey); }).then(function (m) { return m || missingAsset(req); });
     });
   }
   return cachedP.then(function (m) {
