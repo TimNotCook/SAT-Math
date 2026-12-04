@@ -1,0 +1,40 @@
+/* 06-010：发布工件曾经是 `.`，整个仓库（docs 122MB、test、tools、patches、
+ * shots-live 截图、ci-ocr.log、AGENTS.md）都被推到 CDN，任何人都能匿名下载。
+ * 这里钉住"只发布运行时"：工作流必须构建 _site 并上传它，构建脚本必须拒绝内部目录。
+ */
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const test = require('node:test');
+
+const ROOT = path.join(__dirname, '..');
+const deploy = fs.readFileSync(path.join(ROOT, '.github/workflows/pages-deploy.yml'), 'utf8');
+const build = fs.readFileSync(path.join(ROOT, 'tools/build_site.py'), 'utf8');
+
+test('06-010：pages-deploy 上传的是 _site，不再是整个仓库', () => {
+  assert.match(deploy, /python3 tools\/build_site\.py/, '构建步骤没有生成精简工件');
+  assert.match(deploy, /path: '_site'/, "upload-pages-artifact 仍在传 '.'");
+  assert.ok(!/path: '\.'/.test(deploy), "还留着一处 path: '.'");
+  assert.match(deploy, /发布工件混入内部文件/, '工件缺内部文件泄漏检查');
+});
+
+test('06-010：构建脚本的禁止清单覆盖 docs/test/tools/patches/截图', () => {
+  for (const p of ["'docs/'", "'test/'", "'tools/'", "'patches/'", "'shots-live'", "'.github/'"]) {
+    assert.ok(build.includes(p), '禁止清单缺 ' + p);
+  }
+  assert.match(build, /--check/, '构建脚本没有只校验不写入的模式');
+});
+
+test('06-010：离线清单里的运行时文件都真实存在，公告也在发布范围里', () => {
+  const out = execFileSync('python3', ['tools/build_site.py', '--check'], { cwd: ROOT, encoding: 'utf8' });
+  assert.match(out, /发布清单 OK/, '发布清单校验失败：' + out.slice(0, 200));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'offline-manifest.json'), 'utf8'));
+  assert.ok(manifest.includes('drill.html') && manifest.includes('data/questions.js'), '离线清单缺核心页面/题库');
+  assert.ok(build.includes("'notice.json'"), '公告 notice.json 没进发布范围（每页会 404）');
+});
+
+test('06-010：_site 与构建产物不入库', () => {
+  const ignore = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
+  assert.match(ignore, /^_site\/$/m, '_site 没被 gitignore，构建后工作区会脏');
+});
