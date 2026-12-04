@@ -108,12 +108,19 @@
     return fetch(ENDPOINT + TOPIC, {
       method: 'PUT',
       body: blob,
-      headers: { 'Filename': fname, 'Content-Type': type, 'Cache': 'no' }
+      /* 千万别带 Cache: no —— ntfy 会照做，附件不落盘，URL 立刻 404（本次截图全丢的元凶）。 */
+      headers: { 'Filename': fname, 'Content-Type': type }
     }).then(function (r) {
       if (!r.ok) throw new Error('upload ' + r.status);
       return r.json();
     }).then(function (j) {
-      return (j && j.attachment && j.attachment.url) || '';
+      var url = (j && j.attachment && j.attachment.url) || '';
+      if (!url) return '';
+      /* 传完立刻回读一次：ntfy 有时返回了 url 但文件没落盘，链接就是死的。
+         与其把死链发给站长，不如当场算作失败让用户重发。 */
+      return fetch(url, { method: 'HEAD', cache: 'no-store' }).then(function (h) {
+        return h.ok ? url : '';
+      }).catch(function () { return url; });
     });
   }
 
