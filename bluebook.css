@@ -297,8 +297,10 @@ body.bb-modal-open{overflow:hidden}
    用裁剪容器把顶部50px移出可视区，iframe整体加高50px避免底部被裁。 */
 .bb-calc-body{flex:1;position:relative;overflow:hidden}
 .bb-calc-body iframe{position:absolute;top:-50px;left:0;width:100%;height:calc(100% + 50px);border:0;background:var(--paper)}
-/* 盖住测试页底部的 powered-by-desmos 水印条（跨域iframe无法直接隐藏） */
-.bb-calc-body::after{content:'';position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--paper);z-index:2;pointer-events:none}
+/* 2026-12-04：原来用 72px 白块盖 Desmos 水印，但白块同时盖住科学计算器最下面一排键，
+   窗口一矮就只剩半截键盘 + 一块死白。水印实际只有约 40px，缩到 44px，
+   并把科学模式窗口加到 620px，键盘完整后才遮水印。 */
+.bb-calc-body::after{content:'';position:absolute;left:0;right:0;bottom:0;height:44px;background:var(--paper);z-index:2;pointer-events:none}
 /* Desmos iframe 慢的时候不能只剩一块白板：给加载中/失败两种明确状态。 */
 .bb-calc-loading{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:var(--paper);color:#5b6b82;font-size:13px;line-height:1.5;text-align:center}
 .bb-calc-loading[hidden]{display:none!important}

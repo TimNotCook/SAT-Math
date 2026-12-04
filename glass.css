@@ -1128,6 +1128,49 @@ body.drill-page .bb-calc-panel{
 @media (max-width:720px){
   body.drill-page .bb-calc-panel{width:calc(100vw - 24px);right:12px;top:auto;bottom:86px;height:min(420px,52vh)}
 }
+/* 科学计算器页面的完整键盘约 600px 高；460px 的绘图窗口高度会把最下面一排键裁掉。
+   科学模式单独给足高度，并保留 430px 的官方版宽度；绘图模式仍用紧凑窗口。 */
+@media (min-width:721px){
+  body.drill-page .bb-calc-panel[data-mode="scientific"]{
+    width:min(430px,92vw);
+    height:min(620px,calc(100dvh - 120px));
+    min-height:min(620px,calc(100dvh - 120px));
+  }
+}
+/* 桌面端计算器打开后，题干区让出右侧面板宽度，避免面板直接盖住题干和选项。
+   1280 宽实测题干卡右缘 1197px、面板左缘 904px，重叠 293px。 */
+@media (min-width:1100px){
+  body.drill-page.bb-calc-open:has(#questionView:not([hidden])) .drill-main{
+    width:auto!important;
+    max-width:860px!important;
+    margin-left:auto!important;
+    margin-right:470px!important;
+  }
+}
+@media (max-width:720px){
+  /* 手机上 64dvh 的抽屉会让科学键盘少两排；科学模式直接给足高度，保证所有键可见。 */
+  body.drill-page .bb-calc-panel[data-mode="scientific"]{
+    top:8px!important;
+    bottom:auto!important;
+    height:min(660px,calc(100dvh - 16px))!important;
+    min-height:0!important;
+    max-height:none!important;
+  }
+}
+/* 科学计算器是 430px 宽的官方版布局；手机窄于 430 时按比例缩放，避免 main/abc/func 挤在一起。 */
+@media (max-width:430px){
+  body.drill-page .bb-calc-panel[data-mode="scientific"] #bbDesmosFrame{
+    width:430px!important;
+    height:700px!important;
+    zoom:.87;
+  }
+}
+@media (max-width:375px){
+  body.drill-page .bb-calc-panel[data-mode="scientific"] #bbDesmosFrame{zoom:.78}
+}
+@media (max-width:340px){
+  body.drill-page .bb-calc-panel[data-mode="scientific"] #bbDesmosFrame{zoom:.68}
+}
 
 /* 2026-12-03 UX 二轮：只读条压成一条，给出「查看结果 / 重新作答」；
    导航弹层的交卷按钮降级；手机站内导航收成单行；保存状态可点；划掉提示前置。 */
