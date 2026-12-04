@@ -1,7 +1,7 @@
 # AGENTS.md — 给接手这个项目的 AI 编程助手
 
 这是一个 **SAT 数学刷题网站**，纯静态原生 JS 站点，无构建步骤、无 npm 依赖。
-托管在 GitHub Pages（classic 构建）：push 到 `main` 分支后 Pages 自动发布，**不需要任何人工发布**。
+托管在 GitHub Pages（**GitHub Actions 构建**）：`main` 已开启分支保护，只能通过 PR 合并；PR 的 `test` 全绿后合并，`pages-deploy` 才会发布。
 
 ## 🚨 铁律：一切成果只认线上仓库（优先级最高，任何会话都必须遵守）
 
@@ -15,6 +15,7 @@
 4. **临时验证文件用完即删**：截图、探针页、审计产物不得当交付物留在本地长久堆积；确需长期保留的，入库并写清用途，不要靠 `.gitignore` 藏起来当私产。
 5. **跨会话共享只能走仓库**：不同 AI 用的是不同的机器/文件系统，A 端的本地文件 B 端看不到。要交接，先 push；接手的人先 pull。
 6. **每人每天开工第一件事**：`git pull --rebase origin main`，确认自己在最新提交上再动手。
+7. **禁止直推 `main`**：分支保护会拒绝。所有改动走分支 + PR，等 `test` 绿了再合并；`pages-deploy` 只在合并后的 `main` 上部署。
 
 ## ⚠️ 多 AI 并行协作（改代码前先看，多位助手共用此仓库）
 
@@ -24,17 +25,18 @@
 真实冲突风险：
 - 两人各自改完都跑 `bump_assets.py`，都会重写 3 个 HTML 的 `?v=` 哈希行 → push 冲突，
   或后推的人版本号基于旧快照 → 先推的人的改动被浏览器缓存挡住。
-- 直接 `git push` 常遇到 non-fast-forward / `commit_refs_rules` / 502 被拒。
+- 直接 `git push` 常遇到 non-fast-forward / `commit_refs_rules` / GH006 分支保护被拒。
 
 ### 统一推送入口（两位都建议用这个）
 
 ```bash
-bash safe_push.sh "fix(ui): 这次改了什么"
+GH_TOKEN=<token> bash safe_push.sh "fix(ui): 这次改了什么"
 ```
 
 它按安全顺序做完：先 `commit`（工作区干净才能 rebase）→ `pull --rebase`（吸收对方提交）
 → **rebase 后重新跑 `bump_assets.py`**（关键：版本号基于双方最新代码重算，谁的改动都不会被缓存挡住）
-→ `commit --amend` → `push`（网络抖动自动重试 3 次）。遇到真冲突会停在冲突态等人工处理，**绝不自动强推**。
+→ `commit --amend` → 推 `agent/*` 分支 → 开 PR → dispatch `test` → 等绿 → 合并回 `main`。
+遇到真冲突会停在冲突态等人工处理，**绝不自动强推**。
 
 ### 如果不用脚本，手动流程必须遵守
 
@@ -42,8 +44,10 @@ bash safe_push.sh "fix(ui): 这次改了什么"
 2. `git pull --rebase origin main` 吸收同事改动；有冲突就人工解决后 `git rebase --continue`。
 3. rebase 后**再跑一次** `python3 bump_assets.py`，然后 `git add -A && git commit --amend --no-edit`，
    让版本号基于双方最新代码。
-4. push 被拒**不要强推**：先 `git fetch origin` 看线上 HEAD，确认提交链线性后重试。
-5. **绝不** `git push --force`。
+4. `git push origin HEAD:refs/heads/agent/<短名>`，然后 `gh pr create --base main --head agent/<短名>`。
+5. `gh workflow run pages-deploy.yml --ref agent/<短名>`（GITHUB_TOKEN 建的 PR 不触发 pull_request），
+   再 `gh pr checks --watch`，全绿后 `gh pr merge --merge`。
+6. **绝不** `git push origin main`，**绝不** `git push --force`。
 
 ### 分工建议（减少同文件冲突）
 
@@ -67,11 +71,17 @@ git 网络通道常报 `502` / `Empty reply`，但 push 可能其实已成功。
    ```
    它会给 3 个 HTML 里的 `<script src>` / `<link href>` 加上内容哈希版本号，
    防止浏览器缓存旧代码导致修改不生效。改完即跑，避免缓存旧代码。
-3. 提交并推送：
+3. 提交并通过 PR 发布：
    ```
-   git add -A && git commit -m "说明这次改了什么" && git push origin main
+   git switch -c fix/<简短说明>
+   git add -A && git commit -m "说明这次改了什么"
+   git push origin HEAD
+   gh pr create --base main --head "$(git branch --show-current)" \
+     --title "fix: 说明这次改了什么" --body "改了什么、怎么验证"
+   gh pr checks --watch
+   gh pr merge --merge --delete-branch
    ```
-   push 后约 1–2 分钟，GitHub Pages 自动更新，**不用通知任何人、不用手动发布**。
+   合并后 `pages-deploy` 会自动跑 `test` → `build` → `deploy`；失败不会发布。
 
 ## 项目结构
 
@@ -240,4 +250,13 @@ python3 -m http.server 8000
 1. `python3 bump_assets.py` 已运行。
 2. 4 个页面能打开：`index.html` / `drill.html` / `exam.html?mode=mock` / `wrong.html`。
 3. 浏览器控制台无报错。
-4. `git push origin main` 后等 1–2 分钟，用线上链接验证页面与控制台无报错。
+4. PR 合并后等 `pages-deploy` 的 `deploy` job 变绿，用线上链接验证页面与控制台无报错。
+
+## 回滚
+
+```bash
+gh workflow run rollback.yml -f target_sha=<完整SHA> -f reason="线上告警/原因"
+```
+
+回滚只恢复运行时文件（页面、脚本、题库、字体、vendor），保留 `.github/`、`test/`、`tools/`、`docs/`；
+回滚提交同样走 PR，工作流会先列出 `TARGET..HEAD` 的提交清单，再手动 dispatch `test`，全绿后合并。
