@@ -1,6 +1,7 @@
-/* 02-002：复查页迷你填空框不能再把原始输入直接写进答案。
-   `5 meters`、`1,000`、`abc` 必须先过与作答页相同的清洗/校验；
-   非法中间态（单独的负号、半个分数）不得落库。 */
+/* 复查页口径（2026-12-04 对齐 Bluebook）：
+   复查屏只做题号网格 + 跳转回看，不在网格内嵌作答控件；改答案必须回到答题页。
+   清洗/校验口径（capGridText / gridTextOk）仍由答题页共用，不能因为复查页
+   拆掉内嵌框就把统一清洗函数一起删掉。 */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -8,19 +9,23 @@ const path = require('path');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
 
-test('填空清洗只有一个口径，作答页和复查页共用', () => {
+test('填空清洗只有一个口径，答题页共用 capGridText / gridTextOk', () => {
   assert.match(SRC, /const capGridText = v =>/, '缺少统一的 capGridText');
   assert.match(SRC, /const gridTextOk = s =>/, '缺少统一的 gridTextOk');
-  assert.ok((SRC.match(/capGridText/g) || []).length >= 3, '复查页/作答页没有共用 capGridText');
+  assert.ok((SRC.match(/capGridText/g) || []).length >= 2, '答题页没有共用 capGridText');
 });
 
-test('复查页不再把 inp.value 原样落库', () => {
-  assert.ok(!/S\.answers\[inp\.dataset\.uid\]\.v = inp\.value/.test(SRC), '复查页仍然直写原始输入');
-  assert.match(SRC, /const v = capGridText\(raw\);/, '复查页没有调用 capGridText');
-  assert.match(SRC, /if \(!valid\) return;\s*\n\s*S\.answers\[uid\]\.v = v; persist\(\);/, '非法中间态仍然落库');
+test('复查页是题号网格，不渲染内嵌作答控件', () => {
+  /* 抽出 renderReview 函数体，确认里面不再拼 miniopts 字母钮或 gridmini 填空框 */
+  const body = SRC.slice(SRC.indexOf('function renderReview()'), SRC.indexOf('function renderSubmit()'));
+  assert.ok(body.length > 0, '找不到 renderReview');
+  assert.ok(!/miniopts/.test(body), '复查页仍内嵌 A/B/C/D 字母钮');
+  assert.ok(!/gridmini/.test(body), '复查页仍内嵌填空输入框');
+  assert.ok(!/<input/.test(body), '复查页仍内嵌可编辑输入框');
 });
 
-test('复查页有格式反馈，非法值标红而不是静默接受', () => {
-  assert.match(SRC, /gridmini-warn/, '复查页缺少格式提示容器');
-  assert.match(SRC, /classList\.toggle\('is-invalid', !valid\)/, '复查页没有标红非法值');
+test('复查网格按钮只负责跳转回看', () => {
+  const body = SRC.slice(SRC.indexOf('function renderReview()'), SRC.indexOf('function renderSubmit()'));
+  assert.match(body, /data-go=/, '复查格缺少跳转目标');
+  assert.match(body, /setStage\('answer'\)/, '点击复查格没有回到答题页');
 });

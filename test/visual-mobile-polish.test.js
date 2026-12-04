@@ -405,9 +405,11 @@ test('手机答题页：撤站点导航、上下文 50px、隐藏 PRACTICE TEST 
   assert.match(readFileSync(resolve(ROOT, 'exam.html'), 'utf8'), /class="exam-mobile-exit"/);
 });
 
-test('答题页 Submit 降成描边危险按钮，Review 才是蓝色主操作', () => {
-  assert.match(app, /\.exam-submit-button\{\s*background:#fff!important;border-color:#e7c6cc!important;color:#b42318!important/);
-  assert.match(app, /#btnReview\{\s*background:#eef4ff!important/);
+test('复查/交卷入口收进题目菜单底部，答题工具条不再挂 Review/Submit', () => {
+  const html = readFileSync(resolve(ROOT, 'exam.html'), 'utf8');
+  assert.match(html, /<footer class="drill-nav-footer">[\s\S]*?id="btnReview"/, '复查按钮必须在题目菜单 footer 内');
+  assert.match(app, /#btnSubmit\{display:none!important\}/, '交卷按钮不挂答题工具条');
+  assert.match(app, /\.drill-nav-footer/, '题目菜单底部保留复查入口槽位');
 });
 
 test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着', () => {
@@ -443,8 +445,7 @@ test('错题与记录空态不再共用同一张文档图标', () => {
   assert.match(hist, /<circle cx="54" cy="44" r="25"/);
 });
 
-test('答题工具条的设置收成小号「设置」按钮，不夹在 Reference 前当裸文字', () => {
-  assert.match(app, /\.exam-toolbar-actions \.ctx-settings\{/);
-  assert.match(app, /content:"设置"/);
-  assert.match(app, /order:99!important/);
+test('答题态隐藏站点设置入口，不夹在做题工具条里', () => {
+  assert.match(app, /\.exam-toolbar-actions \.ctx-settings[^{]*\{[^}]*display:none!important/,
+    '答题工具条里的设置钮必须隐藏');
 });
