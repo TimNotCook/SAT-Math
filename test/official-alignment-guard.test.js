@@ -51,6 +51,7 @@ test('讲义进度用细进度条 jy-card-bar，不再排小方块点阵 jy-card
 });
 test('讲义页重复的「怎么用这一页」说明块已从 HTML 根除', () => {
   assert.ok(!/jiangyi-how/.test(jiangyihtml), '讲义 HTML 仍保留用法说明块');
+  assert.ok(!/jiangyi-lead/.test(jiangyihtml), '讲义标题下仍残留一行用法说明');
 });
 
 /* ---- F 组：复查面板 ---- */
@@ -79,6 +80,37 @@ test('复查与交卷确认态隐藏注入的设置按钮', () => {
   assert.match(app, /#stage-review:not\(\[hidden\]\)\)\s*\.ctx-settings/);
   assert.match(app, /#stage-review:not\(\[hidden\]\)\)\s*\.floating-settings/);
   assert.match(app, /#stage-submit:not\(\[hidden\]\)\)\s*\.floating-settings/);
+});
+
+/* ---- A 组：答题面（对照 Bluebook 纯做题态）---- */
+test('答题态题区/选项/题头条/底栏收口到 720px 居中，不拉到屏幕边', () => {
+  const answerScope = /#stage-answer:not\(\[hidden\]\)/;
+  /* 题区 #question、选项列表、题头条、底栏四条容器都必须有 720 上限并居中 */
+  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*#question\{[^}]*max-width:720px/);
+  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-choices\{[^}]*max-width:720px/);
+  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-questionbar-inner\{[^}]*max-width:720px/);
+  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-footer-inner\{[^}]*max-width:720px/);
+  assert.ok(answerScope.test(app), '答题态作用域选择器缺失');
+});
+test('答题态隐藏「上一题/下一题」前后题按钮，底栏只留居中题号胶囊', () => {
+  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*#stage-answer \.drill-footer-actions\{display:none/);
+});
+test('答题态选项右侧外露的划掉 ✕ 钮已隐藏（仅练习/抽查态保留）', () => {
+  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.crossout-toggle\{display:none/);
+});
+test('答题态选项保留官考同款 A/B/C/D 空心字母圆钮，不得整行藏起字母圈', () => {
+  /* 6610 段必须是显示态，不能出现答题态 .drill-choice-letter{display:none} */
+  const letterBlock = app.match(/#stage-answer:not\(\[hidden\]\)\)\s*\.drill-choice-letter\{[^}]*\}/g) || [];
+  for (const rule of letterBlock) {
+    assert.ok(!/display:none/.test(rule), '答题态字母圈又被整体隐藏');
+  }
+});
+test('答题态选中项保持白底（蓝框 + 实心蓝圆钮），不得回退浅蓝软底', () => {
+  const selBlocks = app.match(/#stage-answer:not\(\[hidden\]\)\)\s*\.drill-choice\.is-selected\{[^}]*\}/g) || [];
+  assert.ok(selBlocks.length > 0, '找不到答题态选中项规则');
+  /* 最后生效的那条选中规则必须显式给白底，避免回落到全局 blue-soft */
+  const last = selBlocks[selBlocks.length - 1];
+  assert.match(last, /background:#fff/, '最后一条选中规则未锁白底');
 });
 
 /* ---- 回归守卫：历史废弃锚点不得回流 ---- */
