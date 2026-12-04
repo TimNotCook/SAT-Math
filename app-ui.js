@@ -291,6 +291,7 @@
     head.addEventListener('pointerup', function () { drag = null; });
     // Bluebook 允许拖拽右下角手柄调整计算器窗口大小。
     window.addEventListener('resize', syncCalcWidth);
+    if (typeof ResizeObserver !== 'undefined') { new ResizeObserver(syncCalcWidth).observe(p); }
     var grip = p.querySelector('.bb-calc-grip');
     grip.addEventListener('pointerdown', function (e) {
       e.preventDefault();
