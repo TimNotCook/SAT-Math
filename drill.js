@@ -264,6 +264,30 @@
       '" data-board="' + item.key + '">' +
       '<b>' + esc(item.title) + '</b>' + ENTRY_ARROW + '</button>';
   }
+  /* 讲义数据（112KB）原来是首屏就下：做题页只用它的磁贴，却让每次进入
+     都多背一个数据文件。现在改成点「讲义复习」时才拉，先出四条降级磁贴，
+     数据到齐再重画；失败也留在降级态，不阻塞做题。 */
+  var jyLoading = false;
+  function drillAssetV() {
+    var s = document.querySelector('script[src*="drill.js"]');
+    var m = s && s.src.match(/[?&]v=([^&]+)/);
+    return m ? m[1] : '';
+  }
+  function loadJiangyi(onReady) {
+    if (window.TD_JY) { onReady(); return; }
+    if (jyLoading) return;
+    jyLoading = true;
+    var v = drillAssetV(), files = ['data/jiangyi.js', 'jiangyi-core.js'], i = 0;
+    (function next() {
+      if (i >= files.length) { onReady(); return; }
+      var s = document.createElement('script');
+      s.src = files[i++] + (v ? '?v=' + v : '');
+      s.onload = next;
+      s.onerror = function () { jyLoading = false; };
+      document.head.appendChild(s);
+    })();
+  }
+
   /* 讲义数据未就绪时的降级：四条直达磁贴，跳转路径不变。 */
   function jiangyiFallbackTiles() {
     return [1, 2, 3, 4].map(function (n) {
@@ -337,7 +361,14 @@
     els.boardNav.innerHTML = ENTRY_TITLES.map(entryTile).join('');
     var panelHtml;
     if (activeBoard === 'special') panelHtml = groupTiles(sp, specialUnits(), true);
-    else if (activeBoard === 'jiangyi') panelHtml = jiangyiTiles();
+    else if (activeBoard === 'jiangyi') {
+      panelHtml = jiangyiTiles();
+      if (!window.TD_JY) {
+        loadJiangyi(function () {
+          if (activeBoard === 'jiangyi') renderLanding('jiangyi');
+        });
+      }
+    }
     else panelHtml = groupTiles(reg, A.UNITS.map(function (u) { return u.id; }));
     els.boardPanel.innerHTML = panelHtml || emptyNotice('题库暂未加载板块列表，请刷新页面重试。');
     els.boardNav.querySelectorAll('[data-board]').forEach(function (b) {
