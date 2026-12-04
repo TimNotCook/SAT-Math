@@ -1102,6 +1102,10 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-section{font-
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{height:40px;padding:0 18px;border:1px solid #e4e9f1;border-radius:99px;
   background:#fff;color:#12233f;font-size:13px;font-weight:600;box-shadow:none}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button:hover{border-color:#c3d8fb;background:#f6f9ff}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-actions{margin-left:auto!important;gap:8px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
+  position:absolute!important;left:4px!important;top:50%!important;transform:translateY(-50%)!important;
+}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{height:40px;min-width:96px;border-radius:9px;font-size:13px;font-weight:600;
   border:1px solid #e4e9f1!important;background:#fff!important;color:#5b6678!important;box-shadow:none!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:hover{border-color:#c3d8fb!important;background:#f6f9ff!important;color:#1d4ed8!important}
@@ -1199,7 +1203,11 @@ html body.exam-page #stage-submit .exam-submit-actions{display:flex!important;ga
     height:38px!important;padding:0 16px!important;font-size:12.5px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-actions{grid-column:3!important;justify-self:end!important;gap:8px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-nav-label{display:none}
-  html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{width:40px!important;min-width:40px!important;padding:0!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-actions{margin-left:auto!important;gap:8px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
+  position:absolute!important;left:4px!important;top:50%!important;transform:translateY(-50%)!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{width:40px!important;min-width:40px!important;padding:0!important}
   html body.exam-page #stage-review .exam-table-wrap{overflow-x:auto!important}
   html body.exam-page #stage-submit .exam-submit-main{margin:24px 16px 0!important;padding:24px 20px 26px!important}
   html body.exam-page #stage-result .exam-stage-main{padding:20px 16px 80px!important}
@@ -2970,7 +2978,11 @@ html[data-theme="dark"] body.jy-page .jiangyi-how li b{color:#dce6f4!important}
    手指点不中。只在粗指针设备上把可点目标抬到 44px（HIG 最小触控尺寸）；
    桌面端保持原来的紧凑视觉，不被这条影响。 */
 @media (hover:none),(pointer:coarse){
-  html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{width:44px!important;min-width:44px!important;height:44px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-actions{margin-left:auto!important;gap:8px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
+  position:absolute!important;left:4px!important;top:50%!important;transform:translateY(-50%)!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{width:44px!important;min-width:44px!important;height:44px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{height:44px!important;min-height:44px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link,
@@ -3043,7 +3055,11 @@ html body.exam-page #introStartCard#introStartCard#introStartCard{height:auto!im
 /* 2026-12-04 触屏/iPad 底栏：44px 方键塞「上一题」会把三个字折成竖排并溢出到按钮外。
    平板保持 44 高，但宽度跟文字走；手机仍只留箭头。 */
 @media (min-width:641px) and (hover:none),(min-width:641px) and (pointer:coarse){
-  html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-actions{margin-left:auto!important;gap:8px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
+  position:absolute!important;left:4px!important;top:50%!important;transform:translateY(-50%)!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{
     width:auto!important;min-width:44px!important;padding:0 14px!important;
     white-space:nowrap!important;overflow:hidden!important;
   }
@@ -3084,3 +3100,155 @@ html body.exam-page:has(#stage-answer:not([hidden])) #btnReview,
 html body.exam-page:has(#stage-answer:not([hidden])) #btnSubmit{display:none!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #footerSection{display:none!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{max-width:780px!important}
+
+/* =====================================================================
+   2026-12-04 模考答题态：按 Bluebook 真机版面重排
+   查出来的真问题不是配色，是版面结构：
+   1) mock 时左侧导航被隐藏，但 body.site-shell 的 216px 左内边距还在，
+      整个考场被挤到右边、左边留一条空槽 —— 一眼就不像考试软件；
+   2) 藏青横幅是绝对定位叠在头部里的，压住「剩余时间」和隐藏按钮；
+   3) 题号是空心方框、选项圆角 10px、底部题号是白底大胶囊。
+   真机：头部浅蓝灰底 + 居中大计时 + 下方 Hide 胶囊，紧接一条通栏藏青带
+   （下缘一条白色虚线），题号实心黑方块，选项直边细框，底部居中藏青胶囊
+   「Question 1 of 22 ^」+ 右侧实心 Next。以下只作用于答题态。 */
+
+/* 1. 考场占满整幅，不再给左侧留空槽 */
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])){padding-left:0!important}
+
+/* 2. 头部：浅蓝灰底、大计时居中、隐藏胶囊在计时下方 */
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context{
+  height:92px!important;min-height:92px!important;background:#e7eef8!important;
+  border-bottom:0!important;position:relative!important;overflow:visible!important;
+}
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context-inner{
+  height:72px!important;min-height:72px!important;padding:0 26px!important;grid-template-columns:1fr!important;
+}
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])) #tbSection{
+  font-weight:700!important;font-size:16px!important;color:#14181d!important;letter-spacing:0!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock-group{
+  position:absolute!important;left:50%!important;top:1px!important;transform:translateX(-50%)!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;width:auto!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{
+  background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;display:block!important;min-height:0!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #clockText{
+  font:700 30px/35px "Inter",-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
+  color:#14181d!important;letter-spacing:.5px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #clockLabel,
+html body.exam-page:has(#stage-answer:not([hidden])) #tbTotal{display:none!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnHideTimer{
+  height:22px!important;min-height:22px!important;padding:0 13px!important;border-radius:999px!important;
+  border:1px solid #6f7c92!important;background:#fff!important;color:#2a3444!important;
+  font-size:11px!important;font-weight:600!important;line-height:20px!important;
+}
+
+/* 3. 藏青带通栏贴底，下缘一条白虚线（真机就有这条线） */
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{
+  left:0!important;right:0!important;bottom:0!important;height:20px!important;
+  background:#1b2a6b!important;border-radius:0!important;color:#fff!important;
+  border-bottom:1px dashed rgba(255,255,255,.85)!important;
+  font:600 8.5px/19px "Inter",-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
+  letter-spacing:.16em!important;
+}
+
+/* 4. 题目工具条：与题区同宽居中，下缘虚线，题号实心黑方块 */
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar{
+  background:#fff!important;border-bottom:1px dashed #a7b0bd!important;
+  height:46px!important;min-height:46px!important;padding:0!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
+  max-width:1080px!important;margin:0 auto!important;height:46px!important;min-height:46px!important;
+  padding:0!important;align-items:center!important;width:100%!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{
+  background:#14181d!important;color:#fff!important;border:0!important;border-radius:2px!important;
+  width:24px!important;height:24px!important;min-width:24px!important;font-size:12px!important;
+  font-weight:700!important;display:grid!important;place-items:center!important;
+}
+
+/* 5. 题干与选项：衬线正文、直边细框、选中变实心藏青圆 */
+html body.exam-page:has(#stage-answer:not([hidden])) #qStem{
+  font-family:"Times New Roman",Times,"Iowan Old Style",Georgia,serif!important;
+  font-size:18.5px!important;line-height:1.6!important;color:#14181d!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #qStem .drill-choice-text,
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{
+  font-family:"Times New Roman",Times,"Iowan Old Style",Georgia,serif!important;
+  font-size:17.5px!important;line-height:1.5!important;color:#14181d!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choices{gap:10px!important;max-width:none!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{
+  border:1px solid #c2c8d2!important;border-radius:4px!important;background:#fff!important;
+  min-height:52px!important;padding:9px 16px!important;box-shadow:none!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice:hover{border-color:#8b93a3!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected{
+  border:2px solid #1b2a6b!important;background:#f7f9ff!important;box-shadow:none!important;
+  padding:8px 15px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{
+  width:24px!important;height:24px!important;flex:0 0 24px!important;border:1px solid #8b93a3!important;
+  background:#fff!important;color:#2a3444!important;font:700 12px "Inter",Arial,sans-serif!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected .drill-choice-letter{
+  background:#1b2a6b!important;border-color:#1b2a6b!important;color:#fff!important;
+}
+
+/* 6. 题区宽度与底部条：居中藏青胶囊题号 + 实心 Next */
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
+  max-width:1080px!important;min-height:0!important;padding-top:24px!important;padding-bottom:96px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-stem{margin:0 0 18px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{margin:10px auto 12px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
+  border-top:1px solid #d8dde5!important;background:#f2f5f9!important;height:64px!important;min-height:64px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-inner{
+  position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+  max-width:1080px!important;margin:0 auto!important;padding:0 4px!important;height:64px!important;gap:0!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{
+  position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  height:38px!important;min-height:38px!important;padding:0 18px!important;border:0!important;
+  border-radius:999px!important;background:#1b2a6b!important;color:#fff!important;
+  font-size:13px!important;font-weight:600!important;box-shadow:0 1px 2px rgba(18,35,63,.18)!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button *{color:#fff!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-actions{margin-left:auto!important;gap:8px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
+  position:absolute!important;left:4px!important;top:50%!important;transform:translateY(-50%)!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{
+  height:38px!important;min-height:38px!important;border:0!important;background:transparent!important;
+  color:#2a3444!important;border-radius:999px!important;font-weight:600!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:disabled{color:#9aa3b2!important;background:transparent!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{
+  background:#1b2a6b!important;color:#fff!important;padding:0 22px!important;
+}
+
+/* 窄屏收口：考场贴边会让题干和选项顶到屏幕边缘，左右留 16px；
+   头部内层要撑满整宽，否则会被 flex 收缩成窄条并居中，标题压到计时上。 */
+@media(max-width:900px){
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{width:100%!important;box-sizing:border-box!important;padding:0 16px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-left:16px!important;padding-right:16px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{padding:0 16px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #clockText{font-size:26px!important;line-height:30px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #tbSection{font-size:14px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #qStem{font-size:17px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{font-size:16px!important}
+}
+
+/* 「复查」必须留在工具条里：上一轮把它和「交卷」一起 display:none 了，
+   而 #btnReview 是进入复查/交卷的唯一入口（exam.js 1715 行），藏掉等于永远交不了卷。
+   这里恢复成和「参考表/计算器」同级的灰色文字链，交卷仍从复查面板进。 */
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnReview{
+  display:inline-flex!important;align-items:center!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  color:#2a3444!important;font-size:13px!important;font-weight:600!important;
+  height:32px!important;padding:0 6px!important;border-radius:6px!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnReview:hover{background:#eef2f8!important}
