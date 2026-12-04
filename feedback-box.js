@@ -165,6 +165,7 @@
   var shots = [];
   var busy = false;
   var btn, panel, textarea, shotWrap, statusEl, sendEl, pickBtn, fileInput;
+  var picking = false, pickingTimer = 0;
 
   function build() {
     btn = document.createElement('button');
@@ -211,13 +212,30 @@
     btn.addEventListener('click', open);
     panel.querySelector('.fb-x').addEventListener('click', close);
     sendEl.addEventListener('click', submit);
-    pickBtn.addEventListener('click', function () { if (shots.length < MAX_SHOTS) fileInput.click(); });
-    fileInput.addEventListener('change', onFiles);
+    /* 选图期间不许按"点了外面"关面板：macOS Safari 在系统选图框关闭后
+       会往 document 补一次 click（target 是 body），旧逻辑据此把面板关了，
+       用户感觉"导完图就收回去"。 */
+    pickBtn.addEventListener('click', function () {
+      if (shots.length >= MAX_SHOTS) return;
+      picking = true;
+      clearTimeout(pickingTimer);
+      pickingTimer = setTimeout(function () { picking = false; }, 120000);
+      fileInput.click();
+    });
+    /* 系统选图框关闭后 Safari/Chrome 都会补一次 click（有些版本落在 body 上），
+       这里留 700ms 宽限期，过了才允许"点外面关闭"。 */
+    function endPicking() {
+      clearTimeout(pickingTimer);
+      pickingTimer = setTimeout(function () { picking = false; }, 700);
+    }
+    fileInput.addEventListener('change', function () { onFiles(); endPicking(); });
+    fileInput.addEventListener('cancel', endPicking);
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && panel.getAttribute('data-open') === '1') close();
     });
     document.addEventListener('click', function (e) {
+      if (picking) return;
       if (panel.getAttribute('data-open') === '1' && !panel.contains(e.target) && !btn.contains(e.target)) close();
     });
 
@@ -260,14 +278,21 @@
     var files = Array.prototype.slice.call(fileInput.files || []);
     fileInput.value = '';
     var room = MAX_SHOTS - shots.length;
-    files.slice(0, room).forEach(function (f) {
-      if (!/^image\//.test(f.type)) return;
+    var todo = files.slice(0, room).filter(function (f) { return /^image\//.test(f.type); });
+    if (!todo.length) return;
+    setStatus('busy', T('正在处理图片…', 'Processing image…'));
+    var left = todo.length;
+    function done() {
+      left -= 1;
+      if (left <= 0 && !busy) setStatus('', '');
+    }
+    todo.forEach(function (f) {
       compress(f).then(function (blob) {
         if (!blob) return;
         return blobToDataURL(blob).then(function (d) {
           if (d && shots.length < MAX_SHOTS) { shots.push(d); renderShots(); }
         });
-      });
+      }).catch(function () { }).then(done);
     });
   }
 
