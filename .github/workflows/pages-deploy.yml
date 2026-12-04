@@ -36,6 +36,7 @@ jobs:
           node --test test/*.test.js
           node tools/preflight.mjs
           node tools/style_guard.mjs
+          node tools/site_guard.mjs
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:
