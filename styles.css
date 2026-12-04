@@ -2569,7 +2569,7 @@ html body.shell-history .hist-list>.hist-empty .btn{
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings{
   order:99!important;flex:0 0 38px!important;width:38px!important;min-width:38px!important;
   height:38px!important;min-height:38px!important;padding:0!important;margin-left:4px!important;
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  display:none!important;align-items:center!important;justify-content:center!important;
   border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;
   color:#64748b!important;font-size:0!important;line-height:1!important;box-shadow:none!important;
 }
@@ -6414,12 +6414,12 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer
   height:76px!important;min-height:76px!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
-  height:44px!important;background:transparent!important;border:0!important;
-  color:#5c6675!important;font-size:15px!important;font-weight:600!important;padding:0 12px!important;
+  height:46px!important;background:#e8ebf0!important;border:0!important;border-radius:23px!important;
+  color:#39424e!important;font-size:15px!important;font-weight:600!important;padding:0 22px!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{
-  height:44px!important;background:var(--bb-blue)!important;border:0!important;color:#fff!important;
-  border-radius:6px!important;font-size:15px!important;font-weight:600!important;padding:0 18px!important;
+  height:46px!important;background:#1f4fd8!important;border:0!important;color:#fff!important;
+  border-radius:23px!important;font-size:15px!important;font-weight:600!important;padding:0 22px!important;
 }
 /* 6. 平板/手机：留白按比例缩，手机才满宽；底栏三列网格，谁也不压谁 */
 @media(min-width:640px) and (max-width:899px){
@@ -6468,15 +6468,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{font-size:12.5px!important;gap:2px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button svg{width:14px!important;height:14px!important}
 }
-/* 选项字母还是要看得见：真机每一行都带 A/B/C/D（1600×1263 实拍是带细圈的），
-   只把圈画细、画浅，别做成网页题库那种实心胶囊。 */
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{;place-items:center!important;
-  width:26px!important;height:26px!important;flex:0 0 26px!important;
-  border:1px solid #a9b1bb!important;border-radius:50%!important;background:transparent!important;
-  font-size:13.5px!important;color:#3b444f!important;
-}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{}
-
 /* ===== 2026-12-04：模块前 Directions 页（真机流程：先说明，后计时） ===== */
 html body.exam-page.is-directions{padding-left:0!important;background:#fff!important}
 html body.exam-page.is-directions .site-rail,
@@ -6661,3 +6652,18 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool{justify-
 /* 复查入口已移到题目菜单底部：菜单内的 #btnReview 必须可见可点，
    旧规则把答题态 #btnReview 全局隐藏，不能连菜单里这颗一起藏掉。 */
 html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important}
+/* 题号条：真机 Mark for Review 贴最右，不跟题号挤一起（margin 无竞争，不加 !important） */
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left #btnMark{margin-left:auto}
+
+/* 说明入口照真机做成纯文字 + 下拉箭头（按钮壳=网页味） */
+html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections{
+  background:transparent!important;border:0!important;border-radius:0!important;
+}
+html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections::after{
+  content:"";width:6px;height:6px;margin-left:7px;border-right:1.6px solid currentColor;
+  border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-1px);display:inline-block;
+}
+/* 题号条左块铺满，标记才能被 margin-left:auto 推到最右 */
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
+  flex:1 1 auto!important;min-width:0!important;
+}
