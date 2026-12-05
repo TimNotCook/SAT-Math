@@ -217,7 +217,7 @@ test('抽查相关页面的单元编号统一写「单元 N」，不再写「第
   assert.match(examjs, /kicker.textContent = \(EN_LANG\(\) \? 'Unit ' : '单元 '\) \+ QUIZ_UNIT;/);
   assert.ok(!/kicker.textContent = '单元 ' \+ QUIZ_UNIT;/.test(examjs), '抽查介绍页 kicker 英文模式又显示中文「单元 N」');
   assert.match(examjs, /modeName\(MODE\) \+ ' · 单元 ' \+ QUIZ_UNIT\)/);
-  assert.match(examjs, /'单元抽查 · 单元 ' \+ QUIZ_UNIT \+ ' · '/);
+  assert.match(examjs, /T\('单元抽查 · 单元 ', 'Unit quiz · Unit '\) \+ QUIZ_UNIT/);
 });
 
 test('小节卡片名称不重复左上角编号（4.5 / 4.5 圆（练习册））', () => {
@@ -440,8 +440,8 @@ test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着'
 });
 
 test('模考卡只留两个数字，模块进度改成状态签', () => {
-  assert.match(examjs, /题 \/ 模块/);
-  assert.match(examjs, /分钟 \/ 模块/);
+  assert.match(examjs, /questions \/ module/);
+  assert.match(examjs, /minutes \/ module/);
   assert.match(examjs, /quiz-module-state/);
   /* 2026-12-02：原断言 /quiz-fact.*共 2 模块/ 会把新增的 quiz-facts-break 前缀
      当成 quiz-fact，误报成「第三个大数字」。按完整 class 名判，别用前缀。 */

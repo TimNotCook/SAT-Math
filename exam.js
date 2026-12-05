@@ -60,6 +60,15 @@
   if (MODE_REQUESTED !== 'mock' && MODE_REQUESTED !== 'quiz') { location.replace('exam.html?mode=mock' + (QP.get('unit') ? '&unit=' + encodeURIComponent(QP.get('unit')) : '')); return; }
   const MODE = MODE_REQUESTED;
   if (MODE === 'mock') document.body.classList.add('is-mock');
+  /* 官方模考对齐 Bluebook：强制本页界面为英文（只影响本页，不改全站偏好），
+     静态 HTML 中文标签由 i18n 字典就地翻成英文，后续动态节点由 observer 补翻。 */
+  if (MODE === 'mock' && window.TDI18n && typeof window.TDI18n.force === 'function') {
+    window.TDI18n.force('en');
+    /* 站点导航 / skip 先于本脚本渲染，强制英文后重绘一次，否则导航短标签仍留中文。 */
+    if (window.TD_NAV && typeof window.TD_NAV.render === 'function') window.TD_NAV.render();
+    var sk = document.getElementById('tdSkip');
+    if (sk) sk.textContent = 'Skip to content';
+  }
   let QUIZ_UNIT = clamp(parseInt(QP.get('unit'), 10) || 1, 1, 4);
   /* 会话键必须按「模式 + 抽查单元」隔离：只按模式分键，Unit 1 的卷仍会被
      Unit 2 开考覆盖（同一个 quiz 桶）。旧版单键只作为一次性迁移来源。 */
@@ -68,9 +77,9 @@
 
   const MODE_NAME = { mock: 'SAT Math 模考', quiz: '单元抽查' };
   const OFFICIAL = MODE === 'mock';               // only the official mock may use Desmos
-  /* 抽查层当年是「一律中文」设计，英文界面于是留下了「单元抽查 · 第 1 单元」「第 3 / 20 题」
-     这类中文标签。现在统一判定：官方模考本来就全英文，英文界面也算英文。 */
-  const EN_LANG = () => !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
+  /* 官方模考（mock）对齐 Bluebook 真考：整套流程界面恒为英文，不跟随站点中文偏好；
+     单元抽查（quiz）仍跟随用户选的界面语言。 */
+  const EN_LANG = () => MODE === 'mock' || !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
   const MODE_NAME_EN = { mock: 'Full-length SAT Math mock', quiz: 'Unit quiz' };
   const modeName = (m) => (EN_LANG() ? (MODE_NAME_EN[m] || MODE_NAME_EN.quiz) : (MODE_NAME[m] || MODE_NAME.quiz));
 
@@ -767,21 +776,21 @@
     const introMod = official && S && S.module === 2 ? 2 : 1;
     const preflight = $('introPreflight');
     if (preflight) preflight.hidden = !official;
-    $('introTitle').textContent = official ? '模考' : '单元抽查';
+    $('introTitle').textContent = official ? 'Mock Test' : modeName(MODE);
     const quizTitle = $('introQuizTitle');
     if (quizTitle) quizTitle.hidden = official;
     /* 刷新/重进是「接着考」不是「开新卷」：按钮得说人话。
        写 Start 的话，人点下去才发现计时还在跑、题号没归零，会以为系统出错。 */
     $('btnStart').textContent = resumeStage === 'result'
-      ? '查看成绩报告'
+      ? T('查看成绩报告', 'View Score Report')
       : resumeStage
-        ? '继续这卷'
-        : (official ? '开始模考' : '开始抽测');
+        ? T('继续这卷', 'Continue')
+        : (official ? 'Start Mock Test' : T('开始抽测', 'Start Quiz'));
 
     if (official) {
       $('introUnitPick').innerHTML = '';
       const k0 = $('introKicker');
-      if (k0) { k0.hidden = false; k0.textContent = '全真结构 · 自适应'; }
+      if (k0) { k0.hidden = false; k0.textContent = 'Full-length structure · adaptive'; }
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
       /* 考试规则与主卡描述重复，不再单列一张规则卡；准备页只留主卡 + 考前检查。 */
       $('introParams').hidden = true;
@@ -791,23 +800,23 @@
       if (copy0 && !mt) {
         mt = document.createElement('strong');
         mt.id = 'mockCardTitle'; mt.className = 'quiz-unit-name';
-        mt.textContent = '数学';
+        mt.textContent = 'Mathematics';
         const k = document.getElementById('introKicker');
         copy0.insertBefore(mt, k ? k.nextSibling : copy0.firstChild);
         const md = document.createElement('p');
         md.id = 'mockCardDesc'; md.className = 'quiz-unit-desc';
-        md.textContent = '两个模块，每模块 ' + O.questionsPerModule + ' 题；模块 2 会根据模块 1 的表现自适应。全程可用计算器与参考表，模块 2 结束后锁定答案。';
+        md.textContent = 'Two modules, ' + O.questionsPerModule + ' questions each; Module 2 adapts to your performance on Module 1. A calculator and reference sheet are available throughout; answers lock after Module 2 ends.';
         mt.parentNode.insertBefore(md, mt.nextSibling);
       }
       const mf = $('quizCardFacts');
       if (mf) {
         mf.hidden = false;
-        mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b><span>题 / 模块</span></span>' +
-          '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>分钟 / 模块</span></span>';
+        mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b><span>questions / module</span></span>' +
+          '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>minutes / module</span></span>';
         /* 只有接着旧卷回来才标当前模块；新开卷的准备页不暴露模块进度。 */
         if (resumeStage) {
           mf.innerHTML += '<span class="quiz-facts-break" aria-hidden="true"></span>' +
-            '<span class="quiz-module-state">当前 模块 ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' / 共 2 模块</span>';
+            '<span class="quiz-module-state">Module ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' of 2</span>';
         }
       }
       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
@@ -1157,12 +1166,12 @@
     $('btnMark').setAttribute('aria-pressed', String(!!a.marked));
     $('btnMark').disabled = locked;
     $('markLabel').textContent = EN_LANG() ? (a.marked ? 'Marked for Review' : 'Mark for Review') : (a.marked ? '已标记' : '标记');
-    $('btnSubmit').textContent = '交卷';
+    $('btnSubmit').textContent = T('交卷', 'Submit');
     $('btnReview').textContent = EN_LANG() ? 'Review & Submit' : '复查与交卷';
     $('btnPrev').disabled = S.idx <= lo;
     $('btnNext').disabled = S.idx >= hi;
-    $('btnPrev').querySelector('.drill-nav-label').textContent = '上一题';
-    $('btnNext').querySelector('.drill-nav-label').textContent = '下一题';
+    $('btnPrev').querySelector('.drill-nav-label').textContent = T('上一题', 'Previous');
+    $('btnNext').querySelector('.drill-nav-label').textContent = T('下一题', 'Next');
   }
   function renderNavigator() {
     const [lo, hi] = range();
@@ -1309,16 +1318,20 @@
        end the test); only Module 2 submission finalizes. No score or adaptive
        path is ever revealed mid-test. */
     const m1 = MODE === 'mock' && S.module === 1;
-    $('subTitle').textContent = m1 ? '第 1 模块已完成？' : '确认交卷？';
+    $('subTitle').textContent = m1 ? 'Module 1 finished?' : T('确认交卷？', 'Confirm submission?');
     $('subDesc').textContent = m1
-      ? '数学 · 第 1 模块 / 共 2 模块'
-      : (MODE === 'mock' ? '数学 · 第 2 模块 / 共 2 模块' : '单元抽查 · 单元 ' + QUIZ_UNIT + ' · ' + (hi - lo + 1) + ' 题');
-    $('btnSubConfirm').textContent = m1 ? '进入第 2 模块' : '确认交卷并锁定答案';
+      ? (EN_LANG() ? 'Math · Module 1 of 2' : '数学 · 第 1 模块 / 共 2 模块')
+      : (MODE === 'mock' ? (EN_LANG() ? 'Math · Module 2 of 2' : '数学 · 第 2 模块 / 共 2 模块')
+        : T('单元抽查 · 单元 ', 'Unit quiz · Unit ') + QUIZ_UNIT + ' · ' + (hi - lo + 1) + T(' 题', ' questions'));
+    $('btnSubConfirm').textContent = m1 ? 'Go to Module 2' : T('确认交卷并锁定答案', 'Submit and lock answers');
     $('subWarn').innerHTML = m1
-      ? '进入第 2 模块后将不能返回第 1 模块，也不能修改第 1 模块的答案。'
+      ? (EN_LANG() ? 'Once you move to Module 2, you cannot return to Module 1 or change its answers.'
+        : '进入第 2 模块后将不能返回第 1 模块，也不能修改第 1 模块的答案。')
       : (answered < hi - lo + 1
-        ? '还有 ' + (hi - lo + 1 - answered) + ' 题未作答，交卷后按错误计入成绩。'
-        : '所有题目均已作答。交卷后计时停止、答案锁定且不可修改。');
+        ? T('还有 ' + (hi - lo + 1 - answered) + ' 题未作答，交卷后按错误计入成绩。',
+          'You still have ' + (hi - lo + 1 - answered) + ' unanswered questions; they will count as incorrect after submission.')
+        : T('所有题目均已作答。交卷后计时停止、答案锁定且不可修改。',
+          'All questions answered. The timer stops and answers lock after submission.'));
   }
 
   /* =====================================================================
@@ -1458,7 +1471,7 @@
       ? new Date(dateNum)
       : (dateRaw && !Number.isFinite(dateNum) ? new Date(dateRaw) : null);
     const dateTxt = !dateObj || isNaN(dateObj.getTime()) ? '—' : dateObj.toLocaleString(EN ? 'en-US' : 'zh-CN');
-    $('resTitle').textContent = MODE === 'mock' ? '成绩报告' : (EN ? 'Practice Report' : modeTxt + ' · 成绩报告');
+    $('resTitle').textContent = MODE === 'mock' ? 'Score Report' : (EN ? 'Practice Report' : modeTxt + ' · 成绩报告');
     const statusTxt = EN
       ? ((isTrueFlag(r.auto) ? 'Auto-submitted when time expired' : 'Submitted manually') + ' · Answers locked' +
          (MODE === 'mock' ? ' · Module 2 path: ' + (r.path === 'hard' ? 'harder' : r.path === 'easy' ? 'easier' : 'not reached') : ''))
