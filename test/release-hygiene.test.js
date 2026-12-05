@@ -241,3 +241,18 @@ test('cloud-config 的账号状态纠正不能每个 mutation 都跑 querySelect
   assert.match(s, /requestAnimationFrame\(run\)/);
   assert.ok(!/new MutationObserver\(reconcile\)/.test(s), '不能把 reconcile 直接当 MutationObserver 回调');
 });
+
+/* ===== 2026-12-06 r12：并行分支回退过的两处，必须钉死 ===== */
+test('图表加载失败只能走 data-fig-fallback，不能回退成内联 onerror', () => {
+  const fig = fs.readFileSync(path.join(ROOT, 'figures.js'), 'utf8');
+  assert.ok(!/\bonerror\s*=/.test(fig), 'figures.js 又写了内联 onerror（CSP script-src-attr none 会拦掉）');
+  assert.match(fig, /data-fig-fallback="figure"/, 'figures.js 丢了统一破图回退钩子');
+  const core = fs.readFileSync(path.join(ROOT, 'app-core.js'), 'utf8');
+  assert.match(core, /data-fig-fallback/, 'app-core 的破图回退监听没了');
+});
+
+test('答题存档死样式不得复活，320px 模考页头修复必须保留', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  assert.ok(!/\.td-save-(?:layer|panel|flash)|body\.td-save-open/.test(css), 'td-save 死样式又长回来了');
+  assert.match(css, /@media\(max-width:360px\)\{[\s\S]{0,120}\.mock-head-actions\{padding-left:0!important\}/, '320px 模考页头又会被 104px 留白挤成两行');
+});
