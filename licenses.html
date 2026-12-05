@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://*.supabase.co https://*.supabase.in https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self' blob:; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1a2d5a">
 <title>开源许可 · SAT Math</title>
@@ -11,22 +11,66 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <script src="theme.js"></script>
-<link rel="stylesheet" href="styles.css?v=_V_">
 <style>
-.doc-page{max-width:760px;margin:0 auto;padding:48px 24px 16px;color:#1f2937;
+
+  *{box-sizing:border-box}
+  html{color-scheme:light dark;-webkit-text-size-adjust:100%}
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#f6f8fc;color:#1f2937;
+    font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
+  .td-skip{position:fixed;left:12px;top:12px;z-index:10000;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;
+    font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;
+    box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
+  .td-skip:focus{transform:none;outline:2px solid #1d4ed8;outline-offset:2px}
+  .td-site-foot{margin-top:auto;border-top:1px solid #e5e9f1;background:#fbfcfe;color:#55637a;
+    font:13px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
+  .tdf-inner{max-width:1240px;margin:0 auto;padding:22px 28px 26px;display:grid;gap:10px}
+  .tdf-brand{color:#1a2d5a;font-weight:700;letter-spacing:.01em}
+  .tdf-links{display:flex;flex-wrap:wrap;gap:6px 18px}
+  .tdf-br{display:none}
+  .tdf-links a{color:#3d5478;text-decoration:none}
+  .tdf-links a:hover{color:#1a2d5a;text-decoration:underline;text-underline-offset:3px}
+  .tdf-legal{color:#5f6f86;font-size:12.5px}
+  @media(max-width:640px){.tdf-inner{padding:18px}.tdf-br{display:block;flex-basis:100%;height:0;margin:0}}
+  .td-notice{position:relative;z-index:40;display:flex;align-items:center;gap:12px;padding:10px 18px;
+    background:#1a2d5a;color:#fff;font:13px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
+  .td-notice.is-warn{background:#7a3b0e}
+  .td-notice>span{flex:1 1 auto}
+  .td-notice a{color:#fff;text-decoration:underline;text-underline-offset:2px}
+  .td-notice-x{flex:0 0 auto;width:44px;height:44px;border:0;border-radius:8px;background:rgba(255,255,255,.14);
+    color:#fff;font-size:18px;line-height:1;cursor:pointer}
+  #offlineChip{display:none!important}
+.doc-page{width:calc(100% - 48px);max-width:880px;margin:40px auto 48px;padding:44px 56px 46px;color:#1f2937;
+  background:#fff;border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 10px 30px rgba(20,40,70,.06);
   font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
 .doc-page h1{font-size:26px;line-height:1.35;color:#1a2d5a;margin:0 0 6px}
-.doc-page .doc-sub{color:#6b7a90;font-size:13.5px;margin:0 0 28px}
+.doc-page .doc-sub{color:#5f6f86;font-size:13.5px;margin:0 0 28px}
 .doc-page h2{font-size:17px;color:#1a2d5a;margin:30px 0 8px}
 .doc-page p{margin:0 0 14px}
 .doc-page ul{margin:0 0 14px;padding-left:22px}
 .doc-page li{margin:0 0 6px}
-.doc-page a{color:#1d4ed8}
+.doc-page a{color:#1d4ed8;text-decoration:underline;text-underline-offset:2px}
 .doc-page .back{display:inline-block;margin:30px 0 0;color:#4b5b73;text-decoration:none;font-size:14px}
 .doc-page .back:hover{color:#1a2d5a;text-decoration:underline;text-underline-offset:3px}
 .doc-page pre.lic{white-space:pre-wrap;word-break:break-word;background:#f6f8fb;border:1px solid #e5e9f1;
   border-radius:8px;padding:14px 16px;font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#334155}
 html[data-theme="dark"] .doc-page pre.lic{background:#141a24;border-color:#2a3446;color:#c9d5e6}
+
+
+  html[data-theme="dark"] body{background:#0b1220}
+  html[data-theme="dark"] .doc-page{background:#121a29;border-color:#283243;box-shadow:none;color:#c8d2e2}
+  html[data-theme="dark"] .doc-page h1,html[data-theme="dark"] .doc-page h2{color:#e9eff8}
+  html[data-theme="dark"] .doc-page .doc-sub{color:#95a4ba}
+  html[data-theme="dark"] .doc-page a{color:#8ab4ff}
+  html[data-theme="dark"] .doc-page th,html[data-theme="dark"] .doc-page td{border-bottom-color:#26324a}
+  html[data-theme="dark"] .doc-page th{color:#dfe8f7}
+  html[data-theme="dark"] .doc-page .back{color:#a9b8cf}
+  html[data-theme="dark"] .td-site-foot{background:#0e1626;border-top-color:#222d44;color:#9aa7bd}
+  html[data-theme="dark"] .tdf-brand{color:#dfe6f3}
+  html[data-theme="dark"] .tdf-links a{color:#b7c4da}
+  html[data-theme="dark"] .tdf-legal{color:#95a4ba}
+  html[data-theme="dark"] .doc-page table tr{background:#162032;border-color:#2c3b4f;box-shadow:none}
+  html[data-theme="dark"] .doc-page table td::before{color:#8d9ab0}
+  @media(max-width:640px){html body .doc-page{width:calc(100% - 28px);margin:16px auto;padding:26px 20px 24px;border-radius:12px}}
 </style>
 </head>
 <body>
@@ -145,7 +189,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
 
   <h2>其他组件</h2>
   <ul>
-    <li>Tesseract.js（图片文字识别兜底）：Apache License 2.0，运行时从 CDN 加载，不随本站分发。</li>
+    <li>Tesseract.js（图片文字识别）：Apache License 2.0，本站自托管于 vendor/tesseract/，随站点离线分发。</li>
     <li>Supabase JS：MIT License，用于账号与云端档案。</li>
     <li>WorkBuddy Cloud SDK：按服务提供方条款用于图片题目识别，不对外再分发。</li>
     <li>Desmos：计算器以 iframe 嵌入，按 Desmos 使用条款提供。</li>

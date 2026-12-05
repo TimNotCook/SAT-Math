@@ -115,6 +115,9 @@
     setTimeout(skip, 2500);
     var done = false;
     function once() { if (done) return; done = true; footer(); }
+    /* 法务/404 这类静态页没有 data-td-app，等不到 td:apps-ready；
+       要是还硬等 2.5 秒，页脚会先消失再突然出现。没有应用脚本就立刻挂。 */
+    if (!document.querySelector('script[data-td-app]')) once();
     document.addEventListener('td:apps-ready', once, { once: true });
     setTimeout(once, 2500);
     notice();
