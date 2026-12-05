@@ -47,7 +47,7 @@
     host.classList.add('appbar', 'side-rail');
     host.innerHTML = '<div class="appbar-inner">' +
       '<div class="side-rail-head">' +
-        '<a class="brand" href="drill.html"><span class="brand-mark" aria-hidden="true">S</span><b>SAT Math</b></a>' +
+        '<a class="brand" href="drill.html" aria-label="SAT Math"><span class="brand-mark" aria-hidden="true">S</span><b>SAT Math</b></a>' +
         '<button class="side-rail-toggle" type="button" aria-label="' + T('收起侧栏', 'Collapse sidebar') + '">' +
           '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" ' +
           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' +

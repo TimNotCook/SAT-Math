@@ -381,9 +381,11 @@
       });
     });
     renderResume();
+    var boardLabel = activeBoard === 'special' ? '专项训练' : activeBoard === 'jiangyi' ? '讲义复习' : '真题练习';
+    var boardTitle = document.getElementById('boardTitle');
+    if (boardTitle) boardTitle.textContent = boardLabel;
     setExit(null, false);
-    /* 标题要跟着当前分组走：停在「单元练习」就写单元练习，不再永远是真题练习。 */
-    document.title = PAGE_TITLE + (activeBoard === 'special' ? ' · 专项训练' : activeBoard === 'jiangyi' ? ' · 讲义复习' : ' · 单元练习');
+    document.title = 'SAT Math · ' + boardLabel;
     showView('select');
   }
   function renderUnitView() {
