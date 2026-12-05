@@ -21,12 +21,12 @@ function written(pathname, search) {
   return out.map((s) => (/"([^"]+)"/.exec(s) || [])[1]).filter(Boolean).map((s) => s.replace(/\?v=.*$/, ''));
 }
 
-test('练习目录首屏只拉统计壳，不拉整册题库', () => {
+test('练习目录首屏只拉目录壳，不拉整册题库', () => {
   for (const search of ['', '?board=special', '?board=jiangyi']) {
     assert.deepStrictEqual(
       written('/drill.html', search),
-      ['data/bank/meta.js', 'data/bank/s1.js', 'data/bank/s2.js', 'data/bank/s3.js', 'data/bank/s4.js', 'bank-fallback.js'],
-      '目录首屏不应拉 u/t 分片：' + search
+      ['data/bank/meta.js', 'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js', 'bank-fallback.js'],
+      '目录首屏不应拉 u/t/s 分片：' + search
     );
   }
 });
