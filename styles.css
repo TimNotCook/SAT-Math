@@ -4922,9 +4922,11 @@ a:hover{color:var(--blue)}
 }
 .td-acct-btn,.appbar-inner .td-acct-btn,.appbar .td-acct-btn,
 .drill-page .td-acct-btn,.exam-page .td-acct-btn{
-  color:var(--ink)!important;border:0!important;background:rgba(255,255,255,.5)!important;
+  color:var(--ink)!important;border:0!important;background:var(--glass-bg,rgba(255,255,255,.5))!important;
   border-radius:var(--radius-pill)!important;
 }
+/* 暗色下练习页工具条：写死 #2b3442 会变成黑字贴黑底 */
+html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
 .td-acct-btn:hover,.appbar-inner .td-acct-btn:hover,.appbar .td-acct-btn:hover,
 .drill-page .td-acct-btn:hover,.exam-page .td-acct-btn:hover{
   color:var(--blue)!important;background:var(--blue-soft)!important;
