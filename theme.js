@@ -47,7 +47,7 @@
     root.setAttribute('data-rail-custom',raw?'1':'0');
     var dark=lum(t)<.46;
     var p=dark?{
-      ink:'#c3cee0',strong:'#ffffff',muted:'rgba(255,255,255,.50)',icon:'#93a4bd',
+      ink:'#c3cee0',strong:'#ffffff',muted:'rgba(255,255,255,.62)',icon:'#93a4bd',
       line:'rgba(255,255,255,.10)',hover:'rgba(255,255,255,.07)',active:'rgba(255,255,255,.12)',accent:'#6ea8ff'
     }:{
       ink:'#475467',strong:'#0f172a',muted:'#667085',icon:'#7b8794',

@@ -136,7 +136,7 @@
           '<a href="privacy.html" target="_blank" rel="noopener">' + T('隐私说明', 'Privacy') + '</a></div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
-      '<textarea class="fb-text" maxlength="1200" placeholder="' +
+      '<textarea class="fb-text" maxlength="1200" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +
         T('哪里别扭、哪里卡住、哪里丑，写在这儿。', 'Anything off — layout, wording, a bug.') +
       '"></textarea>' +
       '<div class="fb-foot">' +

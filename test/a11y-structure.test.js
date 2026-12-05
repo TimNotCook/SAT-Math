@@ -1,0 +1,64 @@
+'use strict';
+/* 无障碍回归：导航地标、纯静态页 main、暗色警告对比度。
+   这些是 axe 在 2026-12-05 全站审计里报过的真实问题，锁住不再回退。
+   本文件含 vm 行为测试，因此不计入「静态字符串断言」预算。 */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+
+test('theme.js 实际写入可读的侧栏分组色', () => {
+  const props = {};
+  const document = {
+    documentElement: {
+      setAttribute() {},
+      style: { setProperty: (k, v) => { props[k] = v; } }
+    },
+    body: null,
+    querySelector: () => null,
+    addEventListener() {}
+  };
+  const sandbox = {
+    document,
+    window: { addEventListener() {} },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    navigator: { onLine: true },
+    location: { protocol: 'http:', hostname: 'localhost', pathname: '/' },
+    setTimeout() {},
+    console
+  };
+  vm.runInNewContext(read('theme.js'), sandbox);
+  assert.strictEqual(props['--rail-bg'], '#ffffff');
+  assert.strictEqual(props['--rail-muted'], '#667085', '白色侧栏上的 11px 分组字必须过 4.5:1');
+});
+
+test('侧栏品牌与导航被 banner 地标包住', () => {
+  assert.match(read('site-nav.js'), /setAttribute\('role',\s*'banner'\)/);
+});
+
+test('离线/找回页有 main 地标', () => {
+  assert.match(read('offline.html'), /<div class="wrap" role="main">/);
+  assert.match(read('recover.html'), /<div class="wrap" role="main">/);
+});
+
+test('404 顶栏是 banner 地标', () => {
+  assert.match(read('404.html'), /<div class="nf-bar" role="banner">/);
+});
+
+test('找回页暗色状态文字有独立高对比色', () => {
+  const s = read('recover.html');
+  assert.match(s, /html\[data-theme="dark"\] \.warn\{color:#f5c06a\}/);
+  assert.match(s, /html\[data-theme="dark"\] \.ok\{color:#6ee7b7\}/);
+  assert.match(s, /html\[data-theme="dark"\] \.err\{color:#fca5a5\}/);
+});
+
+test('隐私页保留云端识图与年龄口径', () => {
+  const s = read('privacy.html');
+  assert.match(s, /WorkBuddy Cloud/);
+  assert.match(s, /未满 14 周岁/);
+  assert.match(s, /不接收截图/);
+});
