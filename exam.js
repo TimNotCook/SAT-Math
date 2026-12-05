@@ -1006,6 +1006,11 @@
     $('footerSection').textContent = MODE === 'mock' ? 'Section 2, Module ' + S.module + ' of 2'
       : (EN_LANG() ? modeName(MODE) + ' · Unit ' + QUIZ_UNIT : modeName(MODE) + ' · 单元 ' + QUIZ_UNIT);
     $('questionPosition').textContent = EN_LANG() ? ('Question ' + pos + ' of ' + total) : ('第 ' + pos + ' / ' + total + ' 题');
+    /* 读屏别只念「题目导航」，要带当前题号；和 drill.js 的做法一致。 */
+    var qnav = $('btnQuestionNav');
+    if (qnav) qnav.setAttribute('aria-label', EN_LANG()
+      ? ('Question ' + pos + ' of ' + total + ', open question menu')
+      : ('题目导航：第 ' + pos + ' / ' + total + ' 题'));
 
     const locked = isLocked(inst.uid), area = $('answerArea');
     area.innerHTML = '';

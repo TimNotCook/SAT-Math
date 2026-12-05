@@ -3496,6 +3496,13 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
 .drill-choices.is-table-choices-stacked{grid-template-columns:1fr}
 .drill-choices.is-table-choices-stacked > .drill-choice-row{order:0!important}
 .drill-choices.is-table-choices-stacked .td-choice-table{margin:0 auto}
+/* 2026-12-05：表格选项的 1fr 轨道会被 td-choice-table 的 min-content 撑到 213px，
+   320–414 宽两列就是 444px，整页横向溢出、C/D 被裁掉。窄屏改单列 A/B/C/D。 */
+@media (max-width:520px){
+  .drill-choices.is-table-choices{grid-template-columns:1fr;gap:10px}
+  .drill-choices.is-table-choices > .drill-choice-row{order:0!important}
+  .drill-choices.is-table-choices .td-choice-table{margin:0 auto}
+}
 
 .td-save-layer{position:fixed;inset:0;z-index:var(--z-modal,70);display:flex;align-items:center;justify-content:center;padding:20px}
 .td-save-layer[hidden]{display:none!important}
@@ -6000,6 +6007,11 @@ body.fb-open #fbBox { opacity:0; pointer-events:none; }
   body:has(#questionView:not([hidden])) #fbBox,
   body.exam-page #fbBox{display:none}
 }
+/* 760–900 也是顶部导航、没有侧栏；悬浮球会压住两列卡片的右缘。
+   这一档统一收进「设置 → 关于 → 意见反馈」和页脚，不再浮在正文上。 */
+@media (max-width:900px){
+  #fbBox{display:none!important}
+}
 
 /* 讲义详情在平板/桌面也可能被 980px 宽的题卡压到右下角，隐藏范围不只手机。 */
 body.jy-page:has(#jyQuestion:not([hidden])) #fbBox,
@@ -6582,7 +6594,8 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-n
   border:1px solid rgba(16,24,40,.14);background:var(--ex-card,#fff);position:relative}
 .td-tint-dot[data-default="1"]{background:#fff;border:1px solid rgba(16,24,40,.18)}
 .td-tint-dot[data-active="1"]{box-shadow:0 0 0 2px var(--ex-line,#fff),0 0 0 4px var(--blue,#2563eb)}
-.td-tint-pickwrap{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sub,#51648a);cursor:pointer}
+.td-tint-pickwrap{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;color:var(--sub,#51648a);cursor:pointer}
+.td-tint-pickwrap span{white-space:nowrap;flex:none}
 .td-tint-pickwrap[data-active="1"] span{color:var(--blue,#2563eb);font-weight:600}
 .td-tint-pick{width:26px;height:26px;padding:0;border:1px dashed rgba(16,24,40,.32);border-radius:8px;
   background:transparent;cursor:pointer}
@@ -6663,7 +6676,7 @@ html[data-theme="dark"] body.exam-page .quiz-tab.on .qt-name{color:#8fb6ff!impor
    改成变量，浅色仍是原值，深色跟主题走。 */
 html[data-theme="dark"]{--quiz-scope-ink:#b9c6d8}
 /* 意见箱打开时锁背景滚动，避免面板后页面跟着动 */
-body.fb-open{overflow:hidden}
+body.fb-open{overflow:hidden;overscroll-behavior:none}
 /* 2026-12-05 320–360 窄屏：蓝本顶栏和题目工具条上的「设置 / 公式参考 / 退出 / 标记 / 草稿」
    双语标签排不下，被 flex 压成半截字（看着像少了个字，且同排有字无字不一致）。
    360 以下统一收成纯图标，名字交给 aria-label / title，触控区保持 ≥38px。 */
