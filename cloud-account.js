@@ -1789,9 +1789,11 @@
         setStatus(trText('验证邮件已发出，去邮箱点一下链接就完成注册。'), 'ok');
         return;
       }
-      /* 发信被限流/断网：不能因此把人挡在门外，先按原样登录，并明说没发出。 */
+      /* 发信被限流/断网：不能因此把人挡在门外，先按原样登录。
+         Supabase 自带发信是按小时给全站算配额的，注册高峰发不出去是常态，
+         所以只说明事实，不把责任推给用户，也不许愿一个并不存在的按钮。 */
       loginSuccess('账号已建立，正在读取你的学习档案…');
-      setError(trText('注册成功，但验证邮件没发出去。进了账号后可以在账号面板里重发。'));
+      setStatus(trText('注册成功。验证邮件这会儿没能发出去（本站发信额度用完了），不影响使用。'), 'warn');
     } catch (e) {
       /* 注册请求断网/超时是最尴尬的状态：服务端可能已经建好号，但响应没回来。
          这时如果只报“网络异常”，用户再点一次会撞号、被切去登录，等于白填。
@@ -3391,7 +3393,11 @@
       mailWaitStart(mailWait.mail);
       setStatus(trText('验证邮件已重新发送。'), 'ok');
     } catch (e) {
-      setError(friendlyError(e, mailWait.mail));
+      /* 429 在这里不是「你点太快」，而是全站这一小时的信发完了；
+         笼统写「操作太频繁」会让人反复点，越点越等不到。 */
+      if (e && e.code === 'auth/too-many-requests') {
+        setError(trText('本站这一小时的验证邮件额度用完了，过一个小时再试；这段时间用邮箱 + 密码照样能登录。'));
+      } else setError(friendlyError(e, mailWait.mail));
     } finally {
       setBusy(false);
       renderBody();
