@@ -180,7 +180,7 @@ git 网络通道常报 `502` / `Empty reply`，但 push 可能其实已成功。
 - **补丁栈清除**：`stem-patch.js` / `grid-fix.js` 已删；错题已写回 `questions.js` / `text.js` 源文件（源文件是唯一事实）。
 - **727 图片死链清零**：图片统一走 `images/fig/` + `TD_FIG_CROPS` 映射，`image` 字段不再指向不存在路径。
 - **令牌存储**：GitHub 令牌改会话级存储，关闭标签页即失效。
-- **依赖本地化**：Firebase / 云 SDK / tesseract 均本地化到 `vendor/`，不依赖 gstatic / jsDelivr 主链。
+- **依赖本地化**：Supabase / WorkBuddy 云 SDK / tesseract 均本地化到 `vendor/`，不依赖 gstatic / jsDelivr 主链。
 - **云同步冲突**：`deepMerge` 改按时间戳「最后写入者赢」，数组取并集去重；`merged` 判定由引用比较改为内容指纹，消除恒真误判。
 - **组卷去重**：`m2` 难/易分支互斥不撞题；题目不再在 meta 中重复存两份。
 

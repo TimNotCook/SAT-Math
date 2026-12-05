@@ -45,6 +45,7 @@
 
   function paint(host, active) {
     host.classList.add('appbar', 'side-rail');
+    host.setAttribute('role', 'banner');
     host.innerHTML = '<div class="appbar-inner">' +
       '<div class="side-rail-head">' +
         '<a class="brand" href="drill.html" aria-label="SAT Math"><span class="brand-mark" aria-hidden="true">S</span><b>SAT Math</b></a>' +

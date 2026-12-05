@@ -109,7 +109,7 @@
     <tr><td>邮箱地址</td><td>你主动登录时</td><td>账号识别、登录通知</td><td>Supabase（ap-southeast-2）</td></tr>
     <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>断点续做、换设备找回、跨设备同步</td><td>本机 + 匿名设备档案自动备份到 Supabase；登录后并入账号档案</td></tr>
     <tr><td>匿名账号标识</td><td>未登录但有作答时自动创建</td><td>未登录状态下也能云端留底，避免清空浏览器丢答案</td><td>Supabase；邮箱为系统生成的占位地址，不对外发信</td></tr>
-    <tr><td>题目图片</td><td>你主动导入图片时</td><td>识别题干与选项，省去手打</td><td>优先上传 WorkBuddy Cloud 视觉模型做识别；未登录或离线时在本机用 Tesseract，不上传；本站不写入题库或账号档案</td></tr>
+    <tr><td>题目图片</td><td>你主动导入图片时</td><td>识别题干与选项，省去手打</td><td>优先上传 WorkBuddy Cloud 视觉模型做识别；云端不可用或离线时在本机用 Tesseract，不上传；本站不写入题库或账号档案</td></tr>
     <tr><td>意见箱文字（不含截图）</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（约 12 小时过期）；维护者私有归档最多 12 个月，仅用于修 bug</td></tr>
     <tr><td>GitHub Issues 反馈与截图（可选）</td><td>你主动在 GitHub Issues 发帖时</td><td>定位界面问题、复现 bug</td><td>GitHub（公开可见）；请先给个人信息打码；维护者私有归档最多 12 个月，仅用于修 bug</td></tr>
     <tr><td>技术日志</td><td>访问与同步时</td><td>排查故障</td><td>托管方与数据库服务商的标准日志，保留期由对方策略决定</td></tr>
