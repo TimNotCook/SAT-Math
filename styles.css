@@ -207,12 +207,9 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .formula{border-bottom:1px solid var(--line-soft);padding:10px 0}
 .formula b{display:block;font-size:13px;margin-bottom:2px}
 .formula span{font-size:12.5px;color:var(--sub)}
-#desmosFrame{width:100%;height:56vh;border:1px solid var(--line);border-radius:var(--radius-sm)}
 .calc{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
 .calc button{padding:10px 0;border:1px solid var(--line);background:var(--paper);font-size:13px;border-radius:var(--radius-sm)}
 .calc button:hover{background:var(--wash)}
-#calcDisp{background:var(--wash);border:1px solid var(--line);padding:9px 12px;text-align:right;
-  font:17px var(--mono);min-height:42px;border-radius:var(--radius-sm)}
 .veil{position:fixed;inset:0;background:var(--veil);z-index:calc(var(--z-modal,70) - 1)}
 .veil.hidden{display:none}
 
@@ -3331,7 +3328,6 @@ body.drill-nav-open{overflow:hidden}
 .drill-nav-finish:focus-visible{outline:2px solid var(--bb-accent);outline-offset:2px}
 
 .exam-start-main{width:min(820px,calc(100% - 48px));margin:0 auto;padding:48px 0 96px}
-.exam-start-main > p#introDesc{margin:0 0 28px;color:var(--bb-sub);font-size:14px;line-height:1.75}
 .exam-start-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:0 0 22px;color:var(--ink);font-size:13px;font-weight:600}
 .exam-start-meta span{padding-right:18px;border-right:1px solid var(--line)}
 .exam-start-meta span:last-child{border-right:0}
@@ -3548,7 +3544,6 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 
 .exam-eyebrow{margin:0 0 10px;color:var(--blue-strong);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
 .drill-select-lead{margin:0 0 28px;color:var(--sub);font-size:15.5px;line-height:1.85;max-width:64ch}
-#introDesc{font-size:15.5px;line-height:1.85;color:var(--sub);max-width:64ch}
 .drill-unit-button:hover{border-color:var(--blue);background:var(--blue-soft);transform:translateY(-1px);box-shadow:var(--shadow-2)}
 .drill-unit-button.on{border-color:var(--blue);background:var(--blue-soft);box-shadow:var(--shadow-2)}
 
@@ -3759,7 +3754,7 @@ body::before, body::after, body:has(#questionView:not([hidden]))::before, body:h
 .appbar, .brand, .brand::before, .drill-context, .exam-context, .btn, .choice, .drill-choice, .exam-eyebrow, .bb-modal, .drill-nav-panel{text-shadow:none!important}
 .exam-eyebrow{font-size:11.5px!important;letter-spacing:.16em!important;color:var(--blue)!important;font-weight:700!important;margin-bottom:12px!important;display:none!important}
 .drill-select h1, .drill-result h1, .exam-start-main h1, .wrong-page h1{font-size:clamp(30px,3.4vw,38px)!important;font-weight:650!important;letter-spacing:0!important;line-height:1.18!important;color:var(--ink)!important;margin:0 0 12px!important;margin-bottom:10px!important}
-.drill-select-lead, #introDesc{font-size:13px!important;line-height:1.6!important;color:var(--sub)!important;max-width:none!important;margin-bottom:20px!important}
+.drill-select-lead{font-size:13px!important;line-height:1.6!important;color:var(--sub)!important;max-width:none!important;margin-bottom:20px!important}
 .drill-select, .exam-start-main{padding-top:36px!important;padding-bottom:64px!important}
 
 .drill-group-h{font-size:14px;font-weight:800;color:var(--sub);letter-spacing:.02em;margin:20px 0 8px}
@@ -4192,10 +4187,6 @@ body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected .drill
   border-color:#0057B8!important;
   color:#FFFFFF!important;
 }
-/* 做题页：隐藏主题切换浮动按钮（非官方元素） */
-body:has(#questionView:not([hidden])) #theme-toggle,
-body:has(#stage-answer:not([hidden])) #theme-toggle,
-body.exam-page:has(#stage-answer:not([hidden])) #theme-toggle{display:none!important}
 /* Next 按钮：官方深蓝实心，去除 GLASS 层电光蓝渐变残留；
    圆角与 Back 对齐（同为 5px）。此前这里留着 18px 药丸圆角，而 Back 在
    做题页被统一成 5px，结果一对按钮一方一圆。 */
@@ -4500,7 +4491,6 @@ h1,h2,h3,h4{color:var(--ink)!important}
   line-height:1.32!important;
   color:var(--ink)!important;
 }
-#introDesc[hidden]{display:none!important}
 a{color:var(--blue-strong);transition:color .15s var(--ease)}
 a:hover{color:var(--blue)}
 /* 导航横滑吸附到整项边界：窄面板下滑动不再停在半个字上（"真题练习"被吃成"题练习"） */
