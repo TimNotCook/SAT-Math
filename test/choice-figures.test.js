@@ -42,6 +42,5 @@ test('旧通路输出不变：TD_CHOICE_CROPS 仍生成原样的裁图 img', () 
   const hit = W.TD_CHOICE_FIGURES.resolve(q, 'A', { text: { figure: ['A'] } });
   assert.strictEqual(hit.source, 'legacy');
   assert.strictEqual(hit.html,
-    '<img class="drill-choice-fig" src="images/choice/U1-01_A.png" alt="选项 A" loading="lazy" decoding="async" ' +
-    'onerror="var p=document.createElement(\'span\');p.className=\'drill-choice-placeholder\';p.textContent=\'图形暂缺\';this.replaceWith(p);">');
+    '<img class="drill-choice-fig" src="images/choice/U1-01_A.png" alt="选项 A" loading="lazy" decoding="async" data-fig-fallback="choice">');
 });

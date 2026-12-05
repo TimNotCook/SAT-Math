@@ -175,8 +175,8 @@
       catch (e) { els.jyFigure.innerHTML = '<span class="drill-choice-placeholder">图形暂缺</span>'; }
     } else if (fk) {
       els.jyFigure.hidden = false;
-      els.jyFigure.innerHTML = '<img src="' + esc(fk) + '" alt="题目配图（矢量重画）" loading="lazy" ' +
-        'onerror="this.outerHTML=\'<span class=&quot;drill-choice-placeholder&quot;>图形暂缺</span>\'">';
+      els.jyFigure.innerHTML = '<img src="' + esc(fk) + '" alt="题目配图" loading="lazy" ' +
+        'decoding="async" data-fig-fallback="figure">';
     } else { els.jyFigure.hidden = true; els.jyFigure.innerHTML = ''; }
     var saved = J.answerOf(q.id), val = saved && (typeof saved.v === 'string' || typeof saved.v === 'number') ? String(saved.v) : '';
     if (q.type === 'mcq') {

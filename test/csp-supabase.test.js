@@ -48,6 +48,9 @@ function checkAllPagesTight() {
     assert.ok(c, `${page} 缺少 CSP`);
     assert.ok(!c.match(/https:\/\/\*\.supabase\.co/), `${page} 仍有 *.supabase.co`);
     assert.ok(!c.match(/https:\/\/\*\.supabase\.in/), `${page} 仍有 *.supabase.in`);
+    assert.ok(c.includes("script-src-attr 'none'"), `${page} 未禁止内联事件属性`);
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.ok(!/\son[a-z]+\s*=\s*["']/i.test(html), `${page} 仍有内联事件属性`);
   }
   for (const page of staticPages) {
     const m = cspOf(page).match(/connect-src([^;]*)/);

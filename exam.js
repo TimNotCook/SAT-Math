@@ -407,7 +407,6 @@
       const late = C.sessionTimeout(S, Date.now());
       if (late === 'total') {
         finalize(true, 'time');
-        toast('计时已结束，已按已作答内容出分');
         return;
       }
       if (late === 'module1') {
@@ -643,7 +642,6 @@
            任何一次 Start（含回退/自动化点击）都会把锁定态答题区翻出来。 */
         resumeStage = 'result';
         finalize(true, 'time');
-        toast('计时已结束，已按已作答内容出分');
         return true;
       }
       if (timeout === 'module1') {
@@ -1468,7 +1466,6 @@
     while (!resultSaved && all.length > 6) { all.shift(); resultSaved = save(KEY_RESULTS, all); }
     persist();
     renderResult(); setStage('result'); window.scrollTo(0, 0);
-    if (auto) toast('时间归零 · 已自动交卷并锁定答案');
     if (!resultSaved) toast('成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失');
   }
 

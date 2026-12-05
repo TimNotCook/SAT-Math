@@ -53,10 +53,15 @@ test('做题页自带静态占位，HTML 一到就不是纯白', () => {
   for (const f of ['drill.html', 'exam.html', 'history.html', 'jiangyi.html', 'wrong.html']) {
     const page = read(f);
     assert.ok(page.includes('id="tdBootSkeleton"'), f + ' 缺内联骨架');
-    assert.ok(page.includes('onerror="document.documentElement.classList.remove(\'td-preload\')"'), f + ' CSS 加载失败必须直接放行');
-    if (f !== 'exam.html') assert.ok(!page.match(/onload="this\.media='all';document\.documentElement\.classList\.remove\('td-preload'\)"/), f + ' 不能 CSS 一到就放行');
+    /* 2026-12-06：CSP 的 script-src-attr 'none' 禁止内联 onerror/onload。
+       放行改由 styles-loader.js 的 load/error 监听 + 4 秒兜底接管。 */
+    assert.ok(page.includes('data-td-async-style'), f + ' 异步样式缺 data-td-async-style');
+    assert.ok(page.includes('styles-loader.js'), f + ' 缺 styles-loader.js');
   }
   assert.ok(read('boot-skeleton.js').includes("if (gated) document.documentElement.classList.remove('td-preload')"), '骨架看见正文才撤门控');
+  const loader = read('styles-loader.js');
+  assert.ok(loader.includes("addEventListener('error'"), 'styles-loader 必须处理 CSS 加载失败');
+  assert.ok(loader.includes('4000'), 'styles-loader 必须有 4 秒兜底放行');
 });
 
 test('SW 导航有超时回落：缓存有货就不许干等网络', () => {

@@ -356,7 +356,6 @@ body.exam-page.is-mock:has(#stage-intro.active) #introParams{display:none!import
 .td-sqrt .td-radical{font-size:1.05em;line-height:1;margin-right:-.12em;position:relative;top:-.02em}
 .td-sqrt .td-radicand{display:inline-block;border-top:1.2px solid currentColor;padding:.12em .14em 0 .05em;margin-top:.02em;white-space:nowrap}
 sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
-.td-save-flash.is-error{color:var(--bad)}
 
 /* ---------- shared "退出" control (visible inside every module) ---------- */
 .appbar-exit{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;
@@ -384,8 +383,7 @@ body.fb-open #offlineChip,
 body:has(#questionNav:not([hidden])) #offlineChip,
 body:has(.bb-modal-layer:not([hidden])) #offlineChip,
 body:has(#imgImportPanel:not([hidden])) #offlineChip,
-body:has(.bb-calc-panel:not([hidden])) #offlineChip,
-body:has(.td-save-layer:not([hidden])) #offlineChip{display:none!important}
+body:has(.bb-calc-panel:not([hidden])) #offlineChip{display:none!important}
 /* 模考/抽查页别飘这条离线状态：答题时不需要再提示，站点侧栏已有「离线可用」入口；
    入口页仍保留。 */
 body.exam-page #offlineChip{display:none!important}
@@ -2908,7 +2906,7 @@ html[data-theme="dark"] .empty-art path{stroke:var(--line-strong)}
 html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
-body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(.td-save-layer:not([hidden])) #fbBox,body:has(#questionNav:not([hidden])) #fbBox,body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
+body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(#questionNav:not([hidden])) #fbBox,body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
 .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
 /* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
@@ -3016,6 +3014,10 @@ html[data-lang="en"] #backPractice .bp-en{display:inline}
   html body.exam-page .mock-entry-head{flex-direction:column!important;align-items:flex-start!important;gap:8px!important}
   html body.exam-page .mock-head-actions{width:auto!important;justify-content:flex-start!important;align-items:center!important;min-height:44px!important;box-sizing:border-box}
   html body.exam-page .mock-head-actions #backPractice{min-width:127px!important}
+}
+@media(max-width:360px){
+  /* 104px 左侧留白在 320 把齿轮与返回键挤成两行；只取消这段留白。 */
+  html body.exam-page .mock-head-actions{padding-left:0!important}
 }
 /* 最后一题的「交卷」必须能看见：原规则为了 Bluebook 版面把 #btnSubmit 永久
    display:none，JS 取消 hidden 也显示不出来。只在非 hidden 时放行。 */
@@ -3410,6 +3412,18 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
 .td-figure--missing{padding:26px 18px;color:var(--bb-faint, #8294b4);font-style:italic;font-size:13px}
 .td-figure--svg{padding:16px 18px 14px}
 .td-figsvg{display:block;width:100%;height:auto}
+/* 图表 SVG 的调色板是浅色纸面写死的：暗色主题里坐标轴/数字/阴影区域是深墨色，
+   在深底上几乎看不见。只翻转硬编码颜色，不改几何，也不影响浅色主题。 */
+html[data-theme="dark"] .td-figsvg text[fill="#162c46"],
+html[data-theme="dark"] .td-figsvg text[fill="#0f2a47"]{fill:#e8ecf3}
+html[data-theme="dark"] .td-figsvg text[fill="#5b6b7f"]{fill:#a7b4c6}
+html[data-theme="dark"] .td-figsvg [fill="#162c46"]{fill:#e8ecf3}
+html[data-theme="dark"] .td-figsvg [stroke="#162c46"]{stroke:#c7d2e2}
+html[data-theme="dark"] .td-figsvg [stroke="#e6ebf1"]{stroke:rgba(255,255,255,.14)}
+html[data-theme="dark"] .td-figsvg [fill="#0f2a47"]{fill:#e8ecf3}
+html[data-theme="dark"] .td-figsvg [fill="#fbfcfe"]{fill:#1b1f27}
+html[data-theme="dark"] .td-figsvg [stroke="#ffffff"]{stroke:#14161b}
+html[data-theme="dark"] .td-figsvg polygon[fill="rgba(22,44,70,0.12)"]{fill:rgba(143,181,255,.24)}
 /* Belt and braces: some hand-authored figures are injected as bare <svg>
    (older specs) — keep every direct vector child inside the card so it can
    never be clipped by a narrow or zoomed viewport. */
@@ -3469,42 +3483,6 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
   .drill-choices.is-table-choices .td-choice-table{margin:0 auto}
 }
 
-.td-save-layer{position:fixed;inset:0;z-index:var(--z-modal,70);display:flex;align-items:center;justify-content:center;padding:20px}
-.td-save-layer[hidden]{display:none!important}
-.td-save-backdrop{position:absolute;inset:0;background:var(--veil)}
-.td-save-panel{position:relative;width:min(520px,100%);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-3);padding:0}
-.td-save-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid var(--line-soft)}
-.td-save-head h2{margin:0;font-size:18px;font-weight:700;color:var(--ink)}
-.td-save-close{border:1px solid var(--line);background:var(--paper);color:var(--sub);border-radius:var(--radius-sm);padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
-.td-save-close:hover{background:var(--wash);color:var(--ink)}
-.td-save-body{padding:22px 24px 8px;font-size:13.5px;line-height:1.7;color:var(--ink)}
-.td-save-state{border-radius:var(--radius);padding:14px 16px;margin-bottom:18px}
-.td-save-state b{display:block;font-size:14px;margin-bottom:4px}
-.td-save-state p{margin:0 0 6px;color:var(--sub)}
-.td-save-state p:last-child{margin-bottom:0}
-.td-save-state.is-ok{background:var(--ok-soft);border:1px solid var(--ok-line)}
-.td-save-state.is-ok b{color:var(--ok)}
-.td-save-state.is-absent{background:var(--blue-soft);border:1px solid var(--blue-line)}
-.td-save-state.is-absent b{color:var(--blue-strong)}
-.td-save-state.is-error{background:var(--bad-soft);border:1px solid var(--bad-line)}
-.td-save-state.is-error b{color:var(--bad)}
-.td-save-state strong{color:var(--ink)}
-.td-save-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.td-save-stats>div{padding:11px 13px;background:var(--wash);border:1px solid var(--line-soft);border-radius:var(--radius-sm)}
-.td-save-stats span{display:block;color:var(--sub);font-size:11.5px;margin-bottom:3px}
-.td-save-stats b{color:var(--ink);font-size:13px;font-weight:600}
-.td-save-note{margin:0 0 14px;color:var(--sub);font-size:12px}
-.td-save-actions{display:flex;flex-wrap:wrap;gap:10px;padding:16px 24px 22px}
-.td-save-btn{min-height:38px;padding:8px 15px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
-.td-save-btn:hover{background:var(--wash);border-color:var(--line-strong)}
-.td-save-btn.is-primary{background:var(--navy);border-color:var(--navy);color:var(--paper)}
-.td-save-btn.is-primary:hover{background:var(--navy-2);border-color:var(--navy-2)}
-.td-save-btn.is-danger{border-color:var(--bad-line);color:var(--bad)}
-.td-save-btn.is-danger:hover{background:var(--bad-soft)}
-.td-save-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.td-save-flash{margin:0;padding:0 24px 18px;color:var(--ok);font-size:12.5px;font-weight:600}
-.td-save-flash[hidden]{display:none}
-body.td-save-open{overflow:hidden}
 .drill-page .drill-context{display:none}
 .exam-special-head span{font-size:12px;font-weight:400;color:var(--bb-sub)}
 .exam-special-chip input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;margin:0}
@@ -3937,7 +3915,7 @@ body::before{content:none!important}
 .btn:disabled{opacity:.45;transform:none!important;box-shadow:none!important}
 
 /* ---- 静态面板：磨砂玻璃卡 ---- */
-.panel,.card,.exam-panel,.weak-panel,.wrong-card,.empty-panel,.imgimp-panel,.drill-resume,.drill-result-summary,.rev-summary,.exam-table-wrap,.exam-notice,.exam-special-panel,.td-save-panel,.imgimp-row,.exam-submit-main{
+.panel,.card,.exam-panel,.weak-panel,.wrong-card,.empty-panel,.imgimp-panel,.drill-resume,.drill-result-summary,.rev-summary,.exam-table-wrap,.exam-notice,.exam-special-panel,.imgimp-row,.exam-submit-main{
   background:var(--glass)!important;border:1px solid var(--glass-border)!important;
   border-radius:var(--radius)!important;box-shadow:var(--shadow-1)!important}
 .drill-resume{display:inline-flex!important;align-items:center!important;color:var(--blue)!important;text-decoration:none!important;padding:10px 16px!important}

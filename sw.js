@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-20d94e789422';
+var VERSION = 'satmath-c10406e91d0b';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -29,7 +29,7 @@ var CORE_PAGES = [
 /* 首屏离线必需件：题库和做题脚本必须在安装阶段就落地。
    只缓存 HTML 会出现在线能打开、断网却报脚本没下来的假离线。 */
 var CORE_ASSETS = [
-  'i18n.js', 'boot-skeleton.js', 'theme.js', 'big-store.js',
+  'i18n.js', 'boot-skeleton.js', 'theme.js', 'styles-loader.js', 'big-store.js',
   'app-core.js', 'drill.js', 'grade-core.js', 'storage-guard.js',
   'styles.css'
 ];
@@ -683,7 +683,7 @@ function offlineNotice() {
       '联网后刷新一次会自动补齐。</p>' +
       (usable.length ? '<div style="display:flex;flex-wrap:wrap;gap:8px">' + buttons + '</div>' : '') +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">' +
-      '<button onclick="location.reload()" style="border:1px solid #cbd5e1;background:#fff;color:#0f2744;font-weight:600;padding:10px 16px;border-radius:10px">联网后重试</button>' +
+      '<a href="" style="display:inline-block;border:1px solid #cbd5e1;color:#0f2744;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:10px">联网后重试</a>' +
       '<a href="' + BASE + 'offline.html" style="display:inline-block;border:1px solid #cbd5e1;color:#0f2744;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:10px">查看离线包状态</a>' +
       '</div><p style="margin:18px 0 0;color:#8a94a3;font-size:12px">你的作答保存在本机，不会因为离线丢失。</p>' +
       '</div></div></body></html>';
