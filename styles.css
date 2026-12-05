@@ -5123,6 +5123,7 @@ html[data-theme="dark"] body.exam-page{
   --bb-official-bar:#1b1f27; --bb-official-card:#15171c; --bb-official-chip:#1b1f27;
   color:var(--ink)!important;
 }
+html[data-theme="dark"] body.exam-page #introKicker{color:#8ab4ff!important}
 
 /* 普通 .btn 的暗黑补丁（rgba(255,255,255,.08) 底 + #e8e8ea 字）同样只适合深底；
    exam 页是白纸，成绩页「Review Missed Questions / Take Another Test」会变成白底浅字。
@@ -5828,6 +5829,10 @@ body:has(#questionView:not([hidden])) .crossout-toggle{color:#5f6f85!important;b
 }
 #saveStatus{cursor:pointer}
 
+html[data-theme="dark"] .td-acct-linkbtn,
+html[data-theme="dark"] .td-acct-link{color:#8ab4ff}
+html[data-theme="dark"] .td-acct-mini{color:#a9b4c6}
+
 /* ==================== site-chrome.css ==================== */
 /* TD SAT Math · 站点身份层样式
    只做两件事：一条安静的页脚、一条可关闭的公告条。刻意不抢正文的视觉。 */
@@ -6259,7 +6264,7 @@ body.fb-open #fbBox { opacity:0; pointer-events:none; }
 
 .fb-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
 .fb-title { font-size:16px; font-weight:700; letter-spacing:-.01em; }
-.fb-sub { font-size:12px; color:#8c9bb1; margin-top:2px; font-weight:400; }
+.fb-sub { font-size:12px; color:#5b6b82; margin-top:2px; font-weight:400; }
 .fb-sub a { color:#2f6fed; text-decoration:underline; text-underline-offset:2px; }
 .fb-x {
   flex:0 0 auto; width:28px; height:28px; display:flex; align-items:center; justify-content:center;
@@ -6285,7 +6290,7 @@ body.fb-open #fbBox { opacity:0; pointer-events:none; }
 }
 .fb-pick {
   height:34px; padding:0 14px; border:1px dashed var(--ex-line,#d3dcea); border-radius:17px;
-  background:var(--ex-tint,#fbfcfe); color:#7590b3; cursor:pointer; font:13px/1 inherit;
+  background:var(--ex-tint,#fbfcfe); color:#55657c; cursor:pointer; font:13px/1 inherit;
 }
 .fb-pick:hover:not(:disabled) { border-color:var(--ex-line,#b9cdf0); color:#1d4ed8; background:var(--ex-tint,#f7faff); }
 .fb-pick:disabled { opacity:.55; cursor:default; }
@@ -6702,7 +6707,7 @@ html[data-theme="dark"]{
   body.has-rail.exam-page:has(#stage-answer:not([hidden])){--rail-w:0px}
 }
 @media (max-width:899px){
-  .appbar.side-rail{position:static;width:auto;display:block;border-bottom:1px solid var(--line);
+  .appbar.side-rail{position:sticky;top:0;z-index:60;width:auto;display:block;border-bottom:1px solid var(--line);
     border-right:0;background:var(--paper);box-shadow:var(--shadow-1);overflow:visible}
   .side-rail .appbar-inner{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;
     max-width:1240px;width:auto;min-height:60px;height:auto;padding:0 18px;gap:14px}

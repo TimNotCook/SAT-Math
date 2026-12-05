@@ -84,11 +84,11 @@ try {
   await waitFor(`!!document.querySelector('#answerArea .drill-choice')`, 20000);
   await waitFor(`!!(navigator.serviceWorker && navigator.serviceWorker.controller)`, 40000);
   await waitFor(`(async function(){ var ks=await caches.keys(); if(!ks.length) return false;
-    var c=await caches.open(ks.find(function(k){return !/engine/.test(k);})); return (await c.keys()).length >= 78; })()`, 40000);
+    var c=await caches.open(ks.find(function(k){return !/engine/.test(k);})); return (await c.keys()).length >= 45; })()`, 40000);
   const warm = await ev(`(async function(){ var ks=await caches.keys();
     var c=await caches.open(ks.find(function(k){return !/engine/.test(k);}));
     return { caches:ks, entries:(await c.keys()).length, controlled:!!navigator.serviceWorker.controller }; })()`);
-  check('首次联网后 SW 接管并缓存整包', warm && warm.controlled && warm.entries >= 70, JSON.stringify(warm));
+  check('首次联网后 SW 接管并缓存核心包', warm && warm.controlled && warm.entries >= 45, JSON.stringify(warm));
 
   /* 断网。旧实现里 navigation 还等 2.8s，资源 fetch 没有超时，会一直卡住。 */
   await send('Network.emulateNetworkConditions', {

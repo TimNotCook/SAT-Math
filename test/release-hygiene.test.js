@@ -170,3 +170,17 @@ test('意见箱是真正的模态：aria-modal、标题关联、焦点陷阱', (
   assert.match(fb, /e\.key !== 'Tab'/);
   assert.match(fb, /lastFocus/);
 });
+
+/* 2026-12-05：五个页面把「更新到最新版」指到 https://timnotcook.github.io/reset.html，
+   漏了 /SAT-Math/ 子路径，线上是 404。GitHub Pages 项目站点的根不是站点根，
+   任何同站绝对链接都必须带仓库前缀；这条从机制上挡住同类手滑。 */
+test('同站绝对链接必须带 /SAT-Math/ 子路径', () => {
+  const bad = [];
+  for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    for (const m of html.matchAll(/href=["'](https:\/\/timnotcook\.github\.io\/[^"']*)["']/g)) {
+      if (!/^https:\/\/timnotcook\.github\.io\/SAT-Math\//.test(m[1])) bad.push(page + ' → ' + m[1]);
+    }
+  }
+  assert.deepStrictEqual(bad, [], '同站绝对链接漏了 /SAT-Math/：' + bad.join('；'));
+});
