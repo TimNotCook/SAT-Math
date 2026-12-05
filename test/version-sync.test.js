@@ -12,10 +12,10 @@ test('五页版本清单必须含 index.html，不能只守四页', async () => 
   assert.deepStrictEqual(PAGES, ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html']);
 });
 
-test('bump_assets.py --check：五页 ?v= 同值且对齐内容哈希', () => {
+test('bump_assets.py --check：各页 ?v= 同值且对齐内容哈希', () => {
   const out = execFileSync('python3', ['bump_assets.py', '--check'], { cwd: ROOT, encoding: 'utf8' });
   assert.match(out, /asset version: [0-9a-f]{12}/);
-  assert.match(out, /PASS 五页资源版本一致：/);
+  assert.match(out, /PASS 各页资源版本一致：/);
 });
 
 test('版本守卫能抓住五页不同值', async () => {

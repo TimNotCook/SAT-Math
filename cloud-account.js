@@ -2105,10 +2105,6 @@
   function openPanel(tab) {
     if (!ui || !ui.layer) return;
     bindLayerHook();
-    try {
-      if (window.TD_UI && TD_UI.announce) TD_UI.announce('settings');
-      else window.dispatchEvent(new CustomEvent('td:one-layer', { detail: 'settings' }));
-    } catch (e) { }
     /* 打开时再取一次通道：脚本晚到、或页面从 bfcache 回来，SB 都可能是旧的 null。 */
     refreshSB();
     /* 如果打开得早（题库还在载入），通道脚本可能根本没跑完；短轮询等到它上线，
@@ -2143,6 +2139,8 @@
     if (window.TD_UI) {
       if (!openPanel._bound) { window.TD_UI.onOther('account', closePanel); openPanel._bound = true; }
       window.TD_UI.announce('account');
+    } else {
+      window.dispatchEvent(new CustomEvent('td:one-layer', { detail: 'account' }));
     }
     ui.layer.setAttribute('data-open', '1');
     lockBodyScroll();
@@ -2182,20 +2180,17 @@
   var closeSettingsLayer = function () {
     if (ui && ui.layer && ui.layer.getAttribute('data-open') === '1') closePanel();
   };
-  var layerHookBound = false, layerUiBound = false;
+  var layerHookBound = false;
   function bindLayerHook() {
     /* 这脚本可能比 app-ui.js 先执行（preload/动态注入）：先挂回退事件；
-       等 TD_UI 真出现后，第一次打开面板时再补挂正式协议，不能因为 bound 就跳过。 */
-    if (window.TD_UI && TD_UI.onOther) {
-      if (layerUiBound) return;
-      layerUiBound = true;
-      TD_UI.onOther('settings', closeSettingsLayer);
-      return;
-    }
+       等 TD_UI 真出现后，第一次打开面板时再补挂正式协议，不能因为 bound 就跳过。
+       正式协议在 openPanel 里只注册一次（onOther('account')），这里不再重复注册，
+       否则 'settings' 是一个没人广播的孤儿 id。 */
+    if (window.TD_UI && TD_UI.onOther) return;
     if (layerHookBound) return;
     layerHookBound = true;
     window.addEventListener('td:one-layer', function (e) {
-      if (e.detail !== 'settings') closeSettingsLayer();
+      if (e.detail !== 'account') closeSettingsLayer();
     });
   }
   bindLayerHook();

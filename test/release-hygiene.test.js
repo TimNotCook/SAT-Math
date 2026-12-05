@@ -128,12 +128,16 @@ test('14 个页面全部有 CSP 与 referrer 策略', () => {
   }
 });
 
-test('浮层层级只走令牌，不再出现 999x / 9000 / 10000 / 2147483000', () => {
+test('浮层层级只走令牌，不再出现 8xxx / 999x / 10000 / 2147483000', () => {
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-  assert.match(css, /--z-rail:40;--z-sticky:45;--z-float:60;--z-panel:65;--z-modal:70;--z-toast:80;--z-banner:90;--z-boot:100;--z-skip:110/);
-  for (const f of ['styles.css', 'app-core.js', 'cloud-account.js', 'drill.js', 'folder-backup.js', 'boot-skeleton.js', 'drill.html']) {
+  assert.match(css, /--z-rail:40;--z-sticky:45;--z-float:60;--z-panel:65;--z-drawer:68;--z-modal:70;--z-toast:80;--z-banner:90;--z-boot:100;--z-skip:110/);
+  for (const f of ['styles.css', 'app-core.js', 'cloud-account.js', 'drill.js', 'scratch-pad.js', 'bluebook-shell.js', 'folder-backup.js', 'boot-skeleton.js', 'drill.html', 'exam.html']) {
     const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    assert.ok(!/z-index:\s*(?:9\d{3}|10000|2147483000)/.test(s), `${f} 又写死了野 z-index`);
+    assert.ok(!/z-index:\s*(?:8\d{3}|9\d{3}|10000|2147483000)/.test(s), `${f} 又写死了野 z-index`);
+  }
+  for (const f of ['bluebook-shell.js', 'drill.html', 'exam.html']) {
+    const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(!/#questionNav\{z-index:(?!var\()/.test(s), `${f} 的题号导航没走层级令牌`);
   }
 });
 
@@ -159,8 +163,28 @@ test('练习页不多载 65KB 草稿纸脚本，记录页不载 445KB text.js', 
 
 test('法律页纳入版本哈希，且 _V_ 占位能被替换', () => {
   const b = fs.readFileSync(path.join(ROOT, 'bump_assets.py'), 'utf8');
-  assert.match(b, /'privacy\.html', 'terms\.html', 'about\.html'/);
-  assert.match(b, /\[0-9a-f_\]\+/);
+  assert.match(b, /'privacy\.html', 'terms\.html', 'about\.html', 'licenses\.html'/);
+  assert.match(b, /\[0-9a-zA-Z_\]\+/);
+});
+
+test('14 页都有 favicon、manifest 与 theme-color，PWA 元信息不缺席', () => {
+  for (const page of HTML_PAGES) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.match(html, /rel="icon"[^>]*favicon-32\.png/, `${page} 缺 favicon`);
+    assert.match(html, /rel="manifest"[^>]*manifest\.webmanifest/, `${page} 缺 manifest`);
+    assert.match(html, /name="theme-color"/, `${page} 缺 theme-color`);
+  }
+});
+
+test('意见箱不再绘制无法落地的截图上传，截图改走邮件', () => {
+  const fb = fs.readFileSync(path.join(ROOT, 'feedback-box.js'), 'utf8');
+  assert.ok(!/fb-pick|uploadDurable|MAX_SHOTS|dataURLToBlob/.test(fb), '截图上传代码复活了');
+  assert.match(fb, /support@satmath\.app/);
+  const priv = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  assert.ok(!/截图：Supabase 私密存储/.test(priv), '隐私页又在承诺不存在的截图桶');
+  assert.match(priv, /意见箱不需要登录，也不接收截图/);
+  const terms = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
+  assert.ok(!/截图只进私密存储/.test(terms));
 });
 
 test('意见箱是真正的模态：aria-modal、标题关联、焦点陷阱', () => {

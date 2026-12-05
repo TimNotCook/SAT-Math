@@ -22,7 +22,7 @@
     if (document.getElementById(ID)) return;
     var st = document.createElement('style');
     st.id = ID;
-    st.textContent = '#questionNav{z-index:68!important}';
+    st.textContent = '#questionNav{z-index:var(--z-drawer,68)!important}';
     document.head.appendChild(st);
   }
 
