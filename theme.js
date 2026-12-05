@@ -55,11 +55,12 @@
         }).catch(function () {});
       } catch (e) {}
     };
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bootSW, { once: true });
-    } else {
-      bootSW();
-    }
+    /* 首屏优先：SW 安装会顺手缓存页面与脚本（弱网下能到几 MB），
+       和题库抢带宽的结果就是“页面一直在转”。等 load 之后再歇 1.2 秒注册，
+       首屏先跑完；离线能力晚一两秒装上不影响使用。 */
+    var startSW = function () { setTimeout(bootSW, 1200); };
+    if (document.readyState === 'complete') startSW();
+    else window.addEventListener('load', startSW, { once: true });
   }
 
   /* 离线状态：断网时显示「离线模式」；联网但缓存没下完时显示进度并链接到离线页。

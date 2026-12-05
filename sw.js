@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-33d671d41b14';
+var VERSION = 'satmath-a5911bf065c1';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -129,11 +129,10 @@ self.addEventListener('install', function (e) {
         try { manifest = await res.clone().json(); } catch (e) {}
         await c.put(BASE + MANIFEST, res.clone());
         manifestOk = true;
-        if (Array.isArray(manifest) && manifest.length) {
-          await mapLimit(manifest, 4, function (p) {
-            return c.match(BASE + p).then(function (have) { return have ? null : cacheOne(c, p); });
-          });
-        }
+        /* 只认清单是否拿得到，不在 install 里把 79 个文件全下一遍：
+           那是 4MB+，会和首屏题库/脚本抢带宽，表现就是“打开要等很久”。
+           核心页与核心脚本上面已经缓存；其余文件由同源 stale-while-revalidate
+           在用户真正打开时落缓存，想要整包的再去「设置 → 离线」补全。 */
       }
     } catch (err) {
       /* 03-017：清单都拿不到时，安装目标本身不明确；不要 skipWaiting 接管，
