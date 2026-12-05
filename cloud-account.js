@@ -1177,49 +1177,12 @@
     } catch (e) { }
     return false;
   }
+  /* 云端失败不再弹底部通栏红条：那条 fixed 横幅会压住答题区，是页面里的
+     第二层浮层（polish.js 甚至专门写了 CSS 去永久隐藏它），两层代码互相抵消。
+     现在只做一件事：把「未同步」标在右上角状态点上，答案照旧自动重试；
+     排查用的 runCloudDiag / exportLocalBackup 留在控制台与测试里。 */
   function cloudFailWarn() {
-    try {
-      if (typeof document === 'undefined' || !document.body) return;
-      syncTitle(true);
-      if (document.getElementById('tdCloudFail')) return;
-      var err = window.__tdCloudLastError || {};
-      var reason = cloudErrReason(err);
-      var d = document.createElement('div');
-      d.id = 'tdCloudFail';
-      d.setAttribute('role', 'alert');
-      var healthy = backupHealthy();
-      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;background:' + (healthy ? '#92400e' : '#8a1f1f') + ';color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
-      d.innerHTML = '<div>' + (healthy
-        ? '账号进度暂未同步；答案已备份到云端，不影响继续做题，后台仍会自动补传。'
-        : '账号进度同步暂时失败：刚做的答案还没上云，本机已保留，后台正在自动重试。') + '</div>' +
-        '<div style="margin-top:4px;font-size:12px;opacity:.82" id="tdCloudFailWhy"></div>' +
-        '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">' +
-        '<button id="tdCloudRetry" style="border:0;border-radius:8px;background:#fff;color:#8a1f1f;font:600 12px inherit;padding:7px 12px;cursor:pointer">立即重试</button>' +
-        '<button id="tdCloudDiag" style="border:1px solid rgba(255,255,255,.55);border-radius:8px;background:transparent;color:#fff;font:600 12px inherit;padding:6px 11px;cursor:pointer">网络诊断</button>' +
-        '<button id="tdCloudExport" style="border:1px solid rgba(255,255,255,.55);border-radius:8px;background:transparent;color:#fff;font:600 12px inherit;padding:6px 11px;cursor:pointer">导出本机备份</button>' +
-        '</div>' +
-        '<div id="tdCloudDiagOut" style="margin-top:6px;font-size:12px;opacity:.9;line-height:1.5"></div>';
-      d.querySelector('#tdCloudFailWhy').textContent = '原因：' + reason;
-      document.body.appendChild(d);
-      d.querySelector('#tdCloudRetry').addEventListener('click', async function () {
-        var b = d.querySelector('#tdCloudRetry');
-        b.disabled = true; b.textContent = '正在重试…';
-        var ok = await silentPush();
-        if (ok) {
-          try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { }
-          setStatus('进度已自动保存', 'ok');
-          syncTitle(false);
-          cloudRetryDelay = 0;
-        } else {
-          b.disabled = false; b.textContent = '立即重试';
-          d.querySelector('#tdCloudFailWhy').textContent = '原因：' + cloudErrReason(window.__tdCloudLastError || {});
-        }
-      });
-      d.querySelector('#tdCloudDiag').addEventListener('click', function () {
-        runCloudDiag(d.querySelector('#tdCloudDiagOut'));
-      });
-      d.querySelector('#tdCloudExport').addEventListener('click', exportLocalBackup);
-    } catch (e) { }
+    try { syncTitle(true); } catch (e) { }
   }
   /* 失败后不能等下一次「有新答案」才重试：用户可能刚做完最后一题就停手，
      那次失败会永远悬着。指数退避一直重试，联网/登录恢复后自动补上。 */
@@ -3680,17 +3643,11 @@
   else boot();
 })();
 
-/* 2026-12-01 · 不依赖 Service Worker 的兜底：
-   1) 红条（#tdCloudFail）从渲染层永久抹掉——哪怕某个页面还跑着旧版 SW、没加载 polish.js；
-   2) 会话掉了但本机还有钥匙时，自动静默登回来，不让用户重新找账号。 */
+/* 会话掉了但本机还有钥匙时，自动静默登回来，不让用户重新找账号。
+   原先这里还有一段「把 #tdCloudFail 红条藏掉」的 CSS 注入——红条本身已经删了，
+   隐藏它的两层样式（这里 + polish.js）一并清掉，页面里只剩一层。 */
 (function () {
   'use strict';
-  try {
-    var q = document.createElement('style');
-    q.id = 'tdQuietFallback';
-    q.textContent = '#tdCloudFail{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}';
-    (document.head || document.documentElement).appendChild(q);
-  } catch (e) { }
   function sessLive() {
     try {
       var a = JSON.parse(localStorage.getItem('tdsat_auth_v1') || 'null');
