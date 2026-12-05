@@ -2727,7 +2727,8 @@ html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{background:trans
    题号条只留 题号 / 说明 / 标记。 */
 
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions{
-  position:fixed!important;top:10px!important;right:18px!important;z-index:var(--z-sticky,45)!important;
+  /* 草稿条 fixed 在顶栏右侧；right:18px 会压住「更多」26px 命中区，往左让 203px。 */
+  position:fixed!important;top:10px!important;right:203px!important;z-index:var(--z-sticky,45)!important;
   display:flex!important;align-items:center!important;gap:2px!important;
   background:transparent!important;border:0!important;padding:0!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .exam-tool-link,
