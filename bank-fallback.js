@@ -17,4 +17,7 @@
   if (miss(window.__TD_TEXT_NEED || [], window.__TD_TEXT_UNITS || [])) {
     document.write('<scr' + 'ipt src="data/text.js?v=' + v + '"><\/scr' + 'ipt>');
   }
+  if (miss(window.__TD_FIG_NEED || [], window.__TD_FIG_UNITS || [])) {
+    document.write('<scr' + 'ipt src="data/figures.js?v=' + v + '"><\/scr' + 'ipt>');
+  }
 })();

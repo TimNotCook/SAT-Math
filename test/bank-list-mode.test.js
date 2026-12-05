@@ -35,13 +35,14 @@ test('点进具体板块后才拉当前单元完整题', () => {
   assert.deepStrictEqual(
     written('/drill.html', '?unit=1&sec=1.1&i=1'),
     ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/s2.js', 'data/bank/s3.js', 'data/bank/s4.js',
-      'data/bank/t1.js', 'bank-fallback.js']
+      'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
   );
 });
 
 test('错题本 / 记录页 / 模考仍拉全册（它们要跨单元）', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
-    'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js', 'bank-fallback.js'];
+    'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
+    'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
   for (const [p, q] of [['/wrong.html', ''], ['/history.html', ''], ['/exam.html', '?mode=mock']]) {
     assert.deepStrictEqual(written(p, q), full, p + q + ' 必须拿全册');
   }
