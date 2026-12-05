@@ -43,9 +43,13 @@ test('bootShield 是 ES5，跑在老 Safari 上也不能因为语法炸掉', () 
 });
 
 test('做题页自带静态占位，HTML 一到就不是纯白', () => {
+  /* 2026-12-06：原来这里是 #drillLoading 一句「正在载入题库…」，但 5 个业务页
+     已经内联了全屏骨架（#tdBootSkeleton，fixed 覆盖 + 底色），那句占位被骨架
+     完整盖住，只在骨架 350ms 后才现身的间隙里闪一下——两层等待 UI 违背
+     「叠层只留一层」。删掉占位，保留更早出现、带超时重载的骨架。 */
   const html = read('drill.html');
-  assert.ok(/id="drillLoading"/.test(html), '缺少「正在载入题库…」静态占位');
-  assert.ok(html.indexOf('id="drillLoading"') < html.indexOf('id="selectView"'), '静态占位必须排在各视图之前');
+  assert.ok(/id="tdBootSkeleton"/.test(html), '缺少内联首屏骨架（底色 + 一行字）');
+  assert.ok(html.indexOf('id="tdBootSkeleton"') < html.indexOf('id="selectView"'), '首屏骨架必须排在各视图之前');
 });
 
 test('SW 导航有超时回落：缓存有货就不许干等网络', () => {
