@@ -1,12 +1,12 @@
 /* theme.js — 淡奶白/暗黑主题
-   默认永远是 light（淡奶白），不跟随系统暗黑。
-   主题入口收进「设置 → 外观」面板，本文件只负责：
+   默认 dark（暗黑，2026-12 需求），不跟随系统暗黑；用户在「设置 → 外观」
+   选过浅色就尊重已存的选择。主题入口收进「设置 → 外观」面板，本文件只负责：
    1) 首屏尽早应用已保存主题（避免闪屏）
    2) 暴露 window.TDGetTheme / TDSetTheme 供设置面板读写 */
 (function(){
   var root=document.documentElement,KEY='tdsat_theme';
   function stored(){try{return localStorage.getItem(KEY)}catch(e){return null}}
-  function curTheme(){var s=stored();return (s==='dark'||s==='light')?s:'light'}  // 默认 light，不跟随系统
+  function curTheme(){var s=stored();return (s==='dark'||s==='light')?s:'dark'}  // 默认 dark（2026-12 需求），不跟随系统
   function apply(t){root.setAttribute('data-theme',t)}
   apply(curTheme());  // 首屏尽早设定，避免闪屏
 

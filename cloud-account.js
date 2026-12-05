@@ -2871,7 +2871,7 @@
     // 主题（从右下角浮动球收进设置）：读写 theme.js 暴露的单一数据源
     var r0 = row('主题', '淡奶白或暗黑，立即生效并保存。');
     var seg0 = el('div', 'td-set-seg');
-    var getTheme = (window.TDGetTheme || function(){ return 'light'; });
+    var getTheme = (window.TDGetTheme || function(){ return 'dark'; });
     var curT = getTheme();
     [['light','浅色'],['dark','暗黑']].forEach(function(pair){
       var btn = el('button','',pair[1]);

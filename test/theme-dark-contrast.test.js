@@ -3,6 +3,7 @@
  * 1) 设置面板分段控件选中态：--blue 在 dark 变成浅银，白字直接消失；
  * 2) 移动端 site-rail 顶栏/桌面左栏：styles.css 写死白底 + navy 字，暗黑下留一条白栏；
  * 3) 做题页题内表格：--bb-figure-tint 在 :root 就被展开成暗色，只改 --wash 救不回来；
+ *    （2026-12 需求变更：做题页卷面整体转黑，题内表格 tint/border 锁深色，不再锁浅色）
  * 4) 模考 Submit：dark 的浅银反色带到始终白纸的 exam 页，官方黑底被冲掉。
  * 这是一组静态 CSS 断言，防止后续改主题时又把这些行删掉。
  */
@@ -27,10 +28,10 @@ test('dark 下顶部导航有深色覆盖（左栏已删除，别再补 rail 配
   assert.doesNotMatch(css, /\.site-rail\{/, '左栏样式不该复活');
 });
 
-test('dark 做题页把题内表格 tint 锁回浅色（含 :root 展开值）', () => {
-  assert.match(css, /--bb-figure-tint:#f5f7fa; --bb-border:#e4eaf2;/);
+test('dark 做题页整页转黑：题内表格 tint 锁深色（含 :root 展开值）', () => {
+  assert.match(css, /--bb-figure-tint:#1c1c1e; --bb-border:rgba\(255,255,255,\.14\);/);
   assert.match(css, /html\[data-theme="dark"\] body:has\(#questionView:not\(\[hidden\]\)\)/);
-  assert.match(css, /html\[data-theme="dark"\] body.exam-page:has\(#stage-answer:not\(\[hidden\]\)\)/);
+  assert.match(css, /background:#131316!important/);
 });
 
 test('dark 模考 answer 页保持 Bluebook 白纸与官方按钮', () => {
