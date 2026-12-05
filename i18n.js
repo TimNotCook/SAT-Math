@@ -607,6 +607,10 @@
       'Verification email sent — tap the link in it to finish signing up.',
     '注册成功，但验证邮件没发出去。进了账号后可以在账号面板里重发。':
       'Signed up, but the verification email could not be sent. You can resend it from the account panel.',
+    '注册成功。验证邮件这会儿没能发出去（本站发信额度用完了），不影响使用。':
+      'Signed up. The verification email could not go out right now (the site’s email quota is used up); nothing is blocked.',
+    '本站这一小时的验证邮件额度用完了，过一个小时再试；这段时间用邮箱 + 密码照样能登录。':
+      'This site’s hourly email quota is used up. Try again in an hour; email + password sign-in still works.',
     '手机号收不到确认邮件，请用邮箱注册。':
       'Phone numbers cannot receive verification email; sign up with an email address.',
     '邮箱格式不正确，请检查后再发送确认邮件。':
