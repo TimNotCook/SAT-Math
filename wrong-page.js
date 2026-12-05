@@ -212,7 +212,9 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    /* dup = 与教材板块同题干的精编重题（如 U4-02 ↔ TD-41-02），只留在板块里练习，
       不重复进错题本。 */
    if(q&&q.dup)return;
-   if(!q||map[q.id]&&map[q.id].corrected&&source!=='单元练习')return;
+   /* 题目没进内存（旧记录/题库分片缺失）时不要拿 null 去拼卡片：空 q 会在
+      排序和渲染时抛异常，整页错题本变成白屏。 */
+   if(!q||q.id==null||map[q.id]&&map[q.id].corrected&&source!=='单元练习')return;
    /* 存档里的作答/来源可能是对象：直接 String() 会把 [object Object] 印到
       「你的答案」和来源行，统一先过 plainText 降级。 */
    var gv=plainText(given),sv=plainText(source);
