@@ -11,7 +11,7 @@
 :root{
   /* --- palette:Delta Force light blue-white tactical theme --- */
   --ink:#12233f; --ink-2:#28365a; --sub:#51648a; --faint:#8294b4;
-  --line:#d2e0f1; --line-soft:#eef3fb; --line-strong:#bcd0e8;
+  --line:#d2e0f1; --line-soft:#eef3fb; --line-strong:#bcd0e8; --card-line:var(--card-line);
   --bg:#eaf0f6;            /* blueprint paper */
   --paper:#ffffff;         /* cards / sheets */
   --wash:#eef4fd;          /* quiet hover fill */
@@ -687,7 +687,7 @@ body.shell-drill .drill-board-panel{display:block!important}
 /* =====================================================================
    磁贴网格（2026-11-27 tiles）：本段为新增，独立 .tile-* / .entry-tile 前缀，
    不改 exam / history / bluebook 既有规则。气质对齐 wrong.html 卡片：
-   12px 圆角、1px #e8ecf3 边框；hover 仅边框转淡蓝 + 上浮 2px，无阴影堆叠、
+   12px 圆角、1px var(--card-line) 边框；hover 仅边框转淡蓝 + 上浮 2px，无阴影堆叠、
    无渐变、无彩色实心块。
    ===================================================================== */
 
@@ -717,7 +717,7 @@ body.shell-drill .hero-tiles h1{font-size:32px!important;font-weight:800!importa
   .entry-tile-grid .entry-tile .entry-arrow{display:none}
 }
 .entry-tile{display:flex;align-items:center;justify-content:space-between;gap:12px;
-  height:96px;padding:0 20px;border:1px solid var(--ex-line,#e8ecf3);border-radius:12px;background:var(--paper);
+  height:96px;padding:0 20px;border:1px solid var(--card-line);border-radius:12px;background:var(--paper);
   cursor:pointer;font:inherit;color:var(--ink);text-align:left;
   transition:border-color .15s var(--ease),transform .15s var(--ease)}
 .entry-tile b{font-size:16px;font-weight:600;color:var(--ink)}
@@ -737,7 +737,7 @@ body.shell-drill .hero-tiles h1{font-size:32px!important;font-weight:800!importa
 .tile-grid .drill-group-h:first-child{margin-top:0}
 
 .tile-section{position:relative;display:flex;flex-direction:column;justify-content:center;gap:6px;
-  min-height:96px;padding:18px;border:1px solid var(--ex-line,#e8ecf3);border-radius:12px;background:var(--paper);
+  min-height:96px;padding:18px;border:1px solid var(--card-line);border-radius:12px;background:var(--paper);
   text-decoration:none;color:var(--ink);text-align:left;align-items:flex-start;
   transition:border-color .15s var(--ease),transform .15s var(--ease)}
 .tile-section:hover{border-color:var(--blue-line);transform:translateY(-2px);text-decoration:none}
@@ -752,7 +752,7 @@ body.shell-drill .hero-tiles h1{font-size:32px!important;font-weight:800!importa
 
 /* 0 题小节：禁用态，整行降饱和，右侧灰胶囊；不进做题页 */
 .tile-section.is-empty{cursor:default;opacity:.62}
-.tile-section.is-empty:hover{border-color:var(--ex-line,#e8ecf3);transform:none}
+.tile-section.is-empty:hover{border-color:var(--card-line);transform:none}
 .tile-empty-badge{position:absolute;right:14px;bottom:12px;display:inline-flex;align-items:center;
   padding:3px 10px;border-radius:99px;background:var(--wash);color:var(--sub);font-size:12px;font-weight:700;white-space:nowrap}
 
@@ -774,20 +774,20 @@ body.shell-drill .hero-tiles h1{font-size:32px!important;font-weight:800!importa
    ===================================================================== */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
-/* 模考入口页：对齐错题回顾页的卡片密度、12px 圆角、#e8ecf3 边框 */
+/* 模考入口页：对齐错题回顾页的卡片密度、12px 圆角、var(--card-line) 边框 */
 .mock-entry{width:100%!important;max-width:1240px!important;margin:0 auto!important;padding:32px 32px 56px!important}
 .mock-entry-head{margin-bottom:20px;padding-bottom:20px}
 .mock-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 14px}
 .stat-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;
-  min-height:132px;padding:22px 20px;border:1px solid var(--ex-line,#e8ecf3);border-radius:12px;background:var(--paper);box-shadow:var(--shadow-1);
+  min-height:132px;padding:22px 20px;border:1px solid var(--card-line);border-radius:12px;background:var(--paper);box-shadow:var(--shadow-1);
   transition:border-color .15s var(--ease),transform .15s var(--ease)}
 .stat-card:hover{border-color:var(--blue-line);transform:translateY(-2px)}
 .stat-card b{font-size:42px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700}
 .stat-card span{font-size:12.5px;color:var(--sub);border-right:0!important;padding-right:0!important}
-.mock-main-card{display:flex;;;;;;border:1px solid var(--ex-line,#e8ecf3);border-radius:12px;
+.mock-main-card{display:flex;;;;;;border:1px solid var(--card-line);border-radius:12px;
   background:var(--paper);box-shadow:var(--shadow-1);max-width:100%!important}
 .mock-main-card .exam-card-kicker{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--blue)}
-.mock-directions{margin-top:14px;min-height:56px;border:1px solid var(--ex-line,#e8ecf3);border-radius:12px;background:var(--paper);box-shadow:var(--shadow-1)}
+.mock-directions{margin-top:14px;min-height:56px;border:1px solid var(--card-line);border-radius:12px;background:var(--paper);box-shadow:var(--shadow-1)}
 .mock-directions summary{padding:15px 18px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink);list-style:none}
 .mock-directions summary::before{content:'›';display:inline-block;margin-right:8px;color:var(--blue);transition:transform .15s var(--ease)}
 .mock-directions[open] summary::before{transform:rotate(90deg)}
@@ -838,7 +838,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{margin-block:0!importan
 .tile-section.drill-section-row{
   display:flex!important;flex-direction:column!important;align-items:flex-start!important;
   justify-content:center!important;gap:4px!important;padding:18px!important;
-  border:1px solid var(--ex-line,#e8ecf3)!important;border-bottom:1px solid var(--ex-line,#e8ecf3)!important;
+  border:1px solid var(--card-line)!important;border-bottom:1px solid var(--card-line)!important;
   border-radius:12px!important;background:var(--paper)!important;min-height:96px}
 .tile-section.drill-section-row.tile-md{min-height:128px}
 @media(min-width:481px){
@@ -2242,7 +2242,7 @@ html body #introParams:empty::before{content:"正在准备考试参数…"}
 /* 错题页顶部的学习总览在统计出来之前也是空的 */
 html body #wrongHero:empty{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
 html body #wrongHero:empty::before{content:"正在读取错题统计…";display:flex;align-items:center;justify-content:center;
-  min-height:96px;border:1px solid var(--ex-line,#e8ecf3);border-radius:12px;background:var(--ex-card,#fff);color:#94a3b8;font-size:13px}
+  min-height:96px;border:1px solid var(--card-line);border-radius:12px;background:var(--ex-card,#fff);color:#94a3b8;font-size:13px}
 /* 手机窄屏：续练卡两行时不要留一个孤零零的箭头 */
 @media(max-width:640px){
   html body .drill-resume::after{display:none!important}
@@ -3223,6 +3223,33 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status
 html[data-theme="dark"] #drillReadonlyBar{background:#2a2318!important;color:#d4a93f!important;border-color:rgba(212,169,63,.35)!important}
 html[data-theme="dark"] #drillReadonlyBar .drill-ro-link{color:#d4a93f!important;border-color:rgba(212,169,63,.45)!important;background:transparent!important}
 html[data-theme="dark"] #drillReadonlyBar .drill-ro-redo{color:#0a0a0c!important;border-color:#d4a93f!important;background:#d4a93f!important}
+
+/* =====================================================================
+   2026-12-05 · 暗黑主题补齐（#85 只转了卷面，壳层仍是写死浅底）
+   默认主题已是 dark，但 exam/wrong/history/jiangyi 的壳背景被
+   `background:#f5f7fb!important` 钉死，白底 + 深色侧栏像两套皮拼在一起。
+   这里只把壳层与卡面接回主题 token；不动 Bluebook 答题版式。
+   ===================================================================== */
+html[data-theme="dark"]:has(body.shell-wrong),
+html[data-theme="dark"]:has(body.shell-drill),
+html[data-theme="dark"]:has(body.shell-history),
+html[data-theme="dark"]:has(body.jy-page){background:var(--bg)!important}
+html[data-theme="dark"] body.site-shell.shell-wrong,
+html[data-theme="dark"] body.drill-page.shell-drill,
+html[data-theme="dark"] body.site-shell.shell-history,
+html[data-theme="dark"] body.drill-page.jy-page{background:var(--bg)!important}
+html[data-theme="dark"] body.exam-page{
+  --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#98a2b3;
+  --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
+  --rail-active:#eef2f7;--rail-accent:#2f6fed;
+}
+html[data-theme="dark"] body.exam-page .side-rail .brand b{color:var(--rail-strong)!important}
+html[data-theme="dark"] body.exam-page .side-rail .appbar-exit{color:var(--rail-ink)!important}
+html[data-theme="dark"] .empty-art rect,
+html[data-theme="dark"] .empty-art circle{fill:var(--wash);stroke:var(--line-strong)}
+html[data-theme="dark"] .empty-art path{stroke:var(--line-strong)}
+html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
+
 
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
@@ -4931,7 +4958,7 @@ a:hover{color:var(--blue)}
 [data-theme="dark"]{
   color-scheme:dark;
   --ink:#e8e8ea; --ink-2:#c8c8cc; --sub:#8e8e93; --faint:#6e6e73;
-  --line:rgba(255,255,255,.10); --line-soft:rgba(255,255,255,.06); --line-strong:rgba(255,255,255,.16);
+  --line:rgba(255,255,255,.10); --line-soft:rgba(255,255,255,.06); --line-strong:rgba(255,255,255,.16); --card-line:rgba(255,255,255,.12);
   --bg:#0a0a0c; --paper:#1c1c1e; --wash:#131316;
   --blue:#e8e8ea; --blue-strong:#f5f5f7; --blue-soft:rgba(40,40,45,.60); --blue-line:rgba(255,255,255,.18);
   --ok:#7ee2a8; --ok-soft:rgba(126,226,168,.12); --ok-line:rgba(126,226,168,.32);
