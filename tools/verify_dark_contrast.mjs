@@ -133,7 +133,10 @@ async function collect(theme) {
 
 const light = await collect('light');
 const dark = await collect('dark');
-const whiteFails = Object.entries(dark.white).filter(([, l]) => !(typeof l === 'number' && l >= 0.70));
+/* 0a36b4e1（#105）起，模考卷面跟随主题：暗黑下就该是深底，不再是 Bluebook 白纸。
+   白纸断言反过来兜：暗黑下卷面若亮到接近纯白，说明深色规则被浅底吃掉了。
+   差分对比度仍是主判据，这条只防「主题失效」。 */
+const whiteFails = Object.entries(dark.white).filter(([, l]) => !(typeof l === 'number' && l <= 0.55));
 const map = dark.map;
 const regressions = [];
 for (const [k, x] of map) if (!light.map.has(k)) regressions.push({ key: k, cr: x.cr });
@@ -146,7 +149,7 @@ console.log(`dark  下低于 AA 的可见文本：${totalDarkLow} 项`);
 const wv = Object.entries(dark.white).map(([k, l]) => `${k.replace('/exam.html','')}=${l}`).join(' ');
 console.log(`dark  exam 页卷面亮度：${wv}`);
 if (whiteFails.length) {
-  console.log('❌ 暗黑下 exam 页卷面不再是白纸：');
+  console.log('❌ 暗黑下 exam 页卷面亮成白纸了（深色主题没生效）：');
   for (const [k, l] of whiteFails) console.log('   ', k, 'bodyBg亮度=', l);
 }
 if (!Object.keys(dark.white).length) { console.log('❌ 白纸断言没采到样本'); process.exitCode = 1; }
