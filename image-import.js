@@ -889,7 +889,8 @@
      优先复用上次成功的镜像；没有记录就按内置顺序逐个回落到可用镜像。
      真正性能来自单 worker 常驻 + 预取，不靠探测。 */
   function probeOrder() {
-    var all = [0];
+    /* 不要写死 [0]：镜像表一旦增加/缩短，下标就会和实际表脱节。 */
+    var all = TESS_MIRRORS.map(function (_, i) { return i; });
     var first = (TESS_FAST >= 0 && all.indexOf(TESS_FAST) >= 0) ? TESS_FAST : 0;
     return Promise.resolve([first].concat(all.filter(function (i) { return i !== first; })));
   }

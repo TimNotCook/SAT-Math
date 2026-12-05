@@ -129,12 +129,19 @@ test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）',
 /* ===== 2026-12-05 审计守门：修过的坑不许复活 ===== */
 const HTML_PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
 
-test('14 个页面全部有 CSP 与 referrer 策略', () => {
+test('14 个页面全部有 CSP 与 referrer 策略，Vercel 备用配置也补齐安全头', () => {
   assert.strictEqual(HTML_PAGES.length, 14, '页面数量变了：新页面必须一起过安全头检查');
   for (const page of HTML_PAGES) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     assert.match(html, /Content-Security-Policy/, `${page} 缺 CSP`);
     assert.match(html, /name="referrer"/, `${page} 缺 referrer 策略`);
+  }
+  const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  const global = (vercel.headers || []).find((h) => h.source === '/(.*)');
+  assert.ok(global, 'Vercel 缺全站响应头规则');
+  const keys = (global.headers || []).map((h) => h.key);
+  for (const k of ['Content-Security-Policy', 'X-Frame-Options', 'Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security', 'X-Content-Type-Options']) {
+    assert.ok(keys.includes(k), 'Vercel 缺安全头：' + k);
   }
 });
 
