@@ -351,8 +351,15 @@ function bankHint(q){
   /* 只读查看（2026-12 恢复）：错题卡「查看本题」跳进本题的只读视图——
      能看题干、选项、自己的答案，作答区全部禁用，改不了任何东西。 */
   function drillLink(q) {
+    /* 抽查题（U1-12）的 section 写的是母单元 1.5，照它拼会打开另一道题；
+       先按 id 找真正所属板块，再退回 section。fix=1 只放开这一题。 */
+    var secs = (A.SECS || []).concat(['L1']);
+    for (var i = 0; i < secs.length; i++) {
+      var arr = A.CATALOG[secs[i]] || [];
+      for (var j = 0; j < arr.length; j++) if (arr[j].id === q.id) return A.secUrl(secs[i], j + 1) + '&fix=1';
+    }
     var sec = q.section || ('L' + q.unit);
-    return A.secUrl(sec, q.no || 1);
+    return A.secUrl(sec, q.no || 1) + '&fix=1';
   }
  var all=collect();
  document.getElementById('backPractice').href='drill.html';

@@ -378,6 +378,14 @@
   Object.defineProperty(shim, 'length', { get: function () { return keys().length; } });
 
   function installShim() {
+    /* 旧构建往 Storage 实例上赋值 getItem 等，被当成 5 条垃圾键写进来。 */
+    try {
+      ['getItem', 'setItem', 'removeItem', 'clear', 'key'].forEach(function (k) {
+        var v = real.getItem(k);
+        if (v == null) return;
+        if (v === 'null' || v === 'undefined' || /^\s*function/.test(v)) real.removeItem(k);
+      });
+    } catch (eJunk) { }
     try {
       Object.defineProperty(global, 'localStorage', { configurable: true, get: function () { return shim; } });
     } catch (e) {

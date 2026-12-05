@@ -1218,7 +1218,7 @@
     };
   }
   function stats(id) { return computeStats(id, S); }
-  function setAnswer(id, qid, v) {
+  function setAnswer(id, qid, v, opts) {
     if (!CATALOG[id]) return null;
     var q = (CATALOG[id] || []).find(function (x) { return x.id === qid; });
     if (!q) return null;
@@ -1227,7 +1227,8 @@
        这是数据层的最后一道闸，UI 入口在 drill.js / wrong-page.js / jiangyi-page.js
        各自关掉，但就算哪天漏了一个入口，答案也改不掉。 */
     var cur = secIn(S, id, false) || {};
-    if (isRightFlag(cur.submitted)) return null;
+    /* opts.fix：只有错题本「订正本题」传，别的入口照旧锁死。 */
+    if (isRightFlag(cur.submitted) && !(opts && opts.fix)) return null;
     return mutateSection(id, function (st, D) {
       if (v == null || String(v).trim() === '') { delete st.answers[qid]; try { pinTomb(id, qid); } catch (eTomb) { } }
       else {

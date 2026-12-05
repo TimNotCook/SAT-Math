@@ -319,8 +319,10 @@
     var wantBoard = p.get('b'), wantSec = p.get('s'), wantI = parseInt(p.get('i'), 10);
     if (wantBoard && J.board(wantBoard)) {
       var secs = J.sectionsOf(wantBoard);
+      /* 裸 ?b=JY4 要给板块总览，否则 JY4 的「教材原题 9 题」组卡永远不出现。 */
+      var lastSec = J.state.last && J.state.last.board === wantBoard ? J.state.last.section : null;
       var sec = wantSec && secs.indexOf(wantSec) >= 0 ? wantSec
-        : (J.state.last && J.state.last.board === wantBoard ? J.state.last.section : secs[0]);
+        : (!isNaN(wantI) && lastSec ? lastSec : null);
       if (sec) return openSection(wantBoard, sec, isNaN(wantI) ? (J.state.last && J.state.last.i) || 0 : wantI - 1);
       return openBoard(wantBoard);
     }

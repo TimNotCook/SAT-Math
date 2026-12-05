@@ -215,13 +215,19 @@ check('history 未做完条目有“继续这卷/已失效”入口', contN >= 1
 await cap('history-1-list');
 
 /* ---------- 6. jiangyi：板块 → 小节 → 题目 ---------- */
-await goto(`${BASE}/jiangyi.html`);
-const boards = await ev(`document.querySelectorAll('.jy-board-card').length`);
-await ev(`(function(){var b=document.querySelector('.jy-board-card');if(b)b.click();})()`);
-await sleep(1000);
-const secRows = await ev(`document.querySelectorAll('.drill-section-row[data-sec]').length`);
-const secOpen = await ev(`(function(){var r=document.querySelector('.drill-section-row[data-sec]');if(!r)return 'no-row';r.click();return 'ok';})()`);
-await sleep(1500);
+/* 裸开 jiangyi.html 现在会直接送回练习页的讲义 tab（那张选板页与 tab 重复），
+   所以入口按真实路径走：drill.html?board=jiangyi → 小节深链。 */
+await goto(`${BASE}/drill.html?board=jiangyi`);
+await sleep(1200);
+const boards = await ev(`document.querySelectorAll('#boardPanel .drill-section-row').length`);
+const firstHref = await ev(`(function(){var a=document.querySelector('#boardPanel a.drill-section-row[href]');return a?a.getAttribute('href'):null;})()`);
+let secOpen = 'no-row';
+if (firstHref) {
+  await goto(firstHref.indexOf('http') === 0 ? firstHref : `${BASE}/${firstHref.replace(/^\.?\//, '')}`);
+  await sleep(1500);
+  secOpen = await ev(`(function(){var s=document.getElementById('jyStem');return s&&(s.textContent||'').trim()?'ok':'no-stem';})()`);
+}
+const secRows = firstHref ? 1 : 0;
 const stemLen = await ev(`(function(){var s=document.getElementById('jyStem')||document.getElementById('qStem');return s?(s.textContent||'').trim().length:0;})()`);
 check('jiangyi 板块与小节可点开', boards >= 1 && secRows >= 1 && secOpen === 'ok', `boards=${boards} secs=${secRows} click=${secOpen}`);
 check('jiangyi 题目题干渲染非空', stemLen > 20, `stemLen=${stemLen}`);

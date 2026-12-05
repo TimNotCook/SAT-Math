@@ -139,7 +139,13 @@ for (const c of CASES) {
     /* 现在交卷先过检查页，必须再点提交才会生成成绩/错题记录 */
     await ev(`(function(){ var b=document.getElementById('btnCheckSubmit'); if(b) b.click(); })()`);
     await sleep(1200);
-    await send('Page.navigate', { url: `${BASE}/drill.html?sec=${encodeURIComponent(c.sec)}&i=${c.i}` });
+    /* 订正必须走用户真实入口：错题本卡片上的「查看本题」。本节交卷后是只读的，
+       直接再开 drill.html 会点不动（以前这条用例就是靠数据层漏放行才"过"的）。 */
+    await send('Page.navigate', { url: `${BASE}/wrong.html` });
+    await sleep(1400);
+    const fixHref = await ev(`(function(){ var a=document.querySelector('.wrong-view-link'); return a?a.getAttribute('href'):null; })()`);
+    if (!fixHref) { fails.push(`${c.name} 错题本没给出订正入口`); console.log('FAIL ' + fails[fails.length-1]); continue; }
+    await send('Page.navigate', { url: fixHref.indexOf('http') === 0 ? fixHref : `${BASE}/${fixHref.replace(/^\.?\//, '')}` });
     await sleep(1400);
   }
   const act = c.act.startsWith('dual:')

@@ -98,7 +98,7 @@ check('交卷后成绩页记录 1 道错题', /0 \/ 25/.test(res?.frac || '') &&
 /* 2. 错题页卡片指向原题 */
 await send('Page.navigate', { url: `${BASE}/wrong.html` });
 await waitFor(`document.querySelectorAll('.wrong-card').length>=1`, 20000);
-const card = await ev(`(function(){var a=document.querySelector('.wrong-card .btn.sm');
+const card = await ev(`(function(){var a=document.querySelector('.wrong-card a[href*="drill.html"]');
   return a?{href:a.getAttribute('href'),n:document.querySelectorAll('.wrong-card').length}:null})()`);
 check('错题页出现 1 张卡片', card?.n === 1, JSON.stringify(card));
 check('卡片链接回到 1.1 第 1 题', /sec=1\.1/.test(card?.href || '') && /i=1\b/.test(card?.href || ''), `href=${card?.href}`);
