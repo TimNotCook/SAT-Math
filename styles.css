@@ -439,6 +439,13 @@ body.shell-wrong .wrong-toolbar .unit-filter{display:flex;flex-wrap:wrap;gap:8px
   body.shell-wrong .unit-filter{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;width:100%!important}
   body.shell-wrong .filter-btn{text-align:center!important;white-space:nowrap!important}
 }
+/* 2026-12-05 390 实测：讲义/做题顶栏的「设置」按钮被压成 44×44，里面塞了 16px 齿轮
+   + 26px 文字（合计 48 > 内容宽 28），齿轮被 flex 压没，只剩一行灰字「设置」，
+   看着像坏掉的文字链接。≤520 收成纯图标圆钮，名字交给 aria-label。 */
+@media (max-width:520px){
+  .drill-context-right .td-acct-btn.ctx-settings{padding:0!important;justify-content:center!important}
+  .drill-context-right .td-acct-btn.ctx-settings>span{display:none!important}
+}
 @media(max-width:360px){
   /* 320 的筛选条只有 194px，两枚 chip 就换行，五个筛选项要占三行。
      三列网格 + 12px 字/4px 内边距后，「全部错题」也能落在一格，变成 3+2 两行。 */
@@ -5136,10 +5143,40 @@ html[data-theme="dark"] body.jy-page .drill-footer .btn:disabled{
   border-color:rgba(255,255,255,.10)!important;
   color:#9a9aa0!important;
 }
+/* 讲义页「下一题」在暗色下是实心蓝 #1d4ed8 白字，和全站描边体系不一致（同一页
+   左侧「上一题」「交本节」是 8% 白底灰字，三颗并列时深浅两套）。统一改描边蓝。 */
 html[data-theme="dark"] body.jy-page .drill-footer .btn.primary{
-  background:#1d4ed8!important;
-  border-color:#1d4ed8!important;
-  color:#fff!important;
+  background:var(--ex-card,#16181d)!important;
+  border-color:#4d8dff!important;
+  color:#9dc0ff!important;
+}
+/* 讲义页底栏三颗按钮：46px 高、「下一题」999 胶囊、「上一题/交本节」9px 直角，
+   同一行三种形态。收敛成 36px 胶囊，和答题页/#123 轮口径一致。 */
+html body.jy-page .drill-footer .btn,
+html body.jy-page .drill-footer .btn.primary{
+  height:36px!important;
+  min-height:36px!important;
+  padding:0 16px!important;
+  border-radius:999px!important;
+}
+/* 讲义页顶栏「选择小节」只有 52×21 的裸文字，触屏点不中；抬到 36px 的可点高度。 */
+html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{
+  display:inline-flex!important;align-items:center!important;min-height:36px!important;padding:0 10px!important;
+}
+/* 暗色讲义顶栏：「选择小节」写死 #1d4ed8 深蓝叠 #16181d 深底（约 2:1），
+   等于看不见；面包屑/自动保存也是深灰叠深底。统一提亮。 */
+html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#9dc0ff!important}
+html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section,
+html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#b8b8bd!important}
+/* 390px 实测：讲义顶栏 .drill-context-left 独占 366px，右侧 44px 账号按钮 + 选择小节
+   + 作答自动保存被挤到下一行，还露出 save-status 的 border-left（那根竖线）。 */
+@media (max-width:520px){
+  html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-inner{
+    flex-direction:column!important;align-items:stretch!important;padding:6px 12px!important}
+  html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-right{gap:8px!important}
+  /* 隐藏的是常态提示；保存失败（is-error）必须留下，否则用户不知道答案没存上。 */
+  html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{display:none!important}
+  html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status.is-error{display:inline-flex!important}
 }
 
 /* ==================== 暗黑主题：记录页 Σ 徽标 / 讲义板块卡标题 ====================
