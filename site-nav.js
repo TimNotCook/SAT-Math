@@ -58,7 +58,10 @@
         var on = n.id === active;
         var full = T(n.label, ({ drill: 'Practice', jiangyi: 'Lessons', quiz: 'Unit Quiz', wrong: 'Mistakes', mock: 'Mock Test', history: 'History' })[n.id]);
         var brief = T(n.short, ({ drill: 'Drill', jiangyi: 'Notes', quiz: 'Quiz', wrong: 'Misses', mock: 'Mock', history: 'Log' })[n.id]);
-        return '<a href="' + n.href + '"' + (on ? ' class="on" aria-current="page"' : '') + ' aria-label="' + full + '" title="' + full + '">' +
+        /* title 只在收起成图标条时才给：展开态本来就看得到全称，再挂 title
+           会在 macOS 上弹出一颗白底原生提示，压在导航字上，像两行字叠着。
+           展开/收起由下面的 apply() 逐个补/撤 title。 */
+        return '<a href="' + n.href + '"' + (on ? ' class="on" aria-current="page"' : '') + ' aria-label="' + full + '">' +
           '<span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
           'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ICON[n.id] || '') + '</svg></span>' +
           '<span class="nav-full">' + full + '</span><span class="nav-short">' + brief + '</span></a>';
@@ -72,6 +75,11 @@
     var COLLAPSE_KEY = 'tdsat_rail_collapsed';
     function apply(collapsed) {
       document.body.classList.toggle('rail-collapsed', !!collapsed);
+      /* 图标条没有文字，靠 title 提示全称；展开态撤掉，别让原生 tooltip 盖住标签。 */
+      Array.prototype.forEach.call(host.querySelectorAll('.rail-nav a'), function (a) {
+        var f = a.querySelector('.nav-full');
+        a.title = collapsed && f ? f.textContent : '';
+      });
       var btn = host.querySelector('.side-rail-toggle');
       if (btn) {
         btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
