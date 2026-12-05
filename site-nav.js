@@ -44,11 +44,11 @@
   }
 
   function paint(host, active) {
-    host.classList.add('appbar', 'rail');
+    host.classList.add('appbar', 'side-rail');
     host.innerHTML = '<div class="appbar-inner">' +
-      '<div class="rail-head">' +
+      '<div class="side-rail-head">' +
         '<a class="brand" href="drill.html"><b>SAT Math</b></a>' +
-        '<button class="rail-toggle" type="button" aria-label="' + T('收起侧栏', 'Collapse sidebar') + '">' +
+        '<button class="side-rail-toggle" type="button" aria-label="' + T('收起侧栏', 'Collapse sidebar') + '">' +
           '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" ' +
           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' +
         '</button>' +
@@ -72,7 +72,7 @@
     var COLLAPSE_KEY = 'tdsat_rail_collapsed';
     function apply(collapsed) {
       document.body.classList.toggle('rail-collapsed', !!collapsed);
-      var btn = host.querySelector('.rail-toggle');
+      var btn = host.querySelector('.side-rail-toggle');
       if (btn) {
         btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
         btn.setAttribute('aria-label', collapsed ? T('展开侧栏', 'Expand sidebar') : T('收起侧栏', 'Collapse sidebar'));
@@ -84,7 +84,7 @@
     document.body.classList.add('has-rail');
     apply(saved);
 
-    var toggle = host.querySelector('.rail-toggle');
+    var toggle = host.querySelector('.side-rail-toggle');
     if (toggle) {
       toggle.addEventListener('click', function () {
         var next = !document.body.classList.contains('rail-collapsed');

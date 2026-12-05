@@ -6671,76 +6671,83 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
 @media (min-width:900px){
   body.has-rail{--rail-w:216px;padding-left:var(--rail-w);transition:padding-left .18s var(--ease)}
   body.has-rail.rail-collapsed{--rail-w:68px}
-  .appbar.rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);display:flex;flex-direction:column;
-    background:var(--paper);border:0;border-right:1px solid var(--line);box-shadow:none;
+  .appbar.side-rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);display:flex;flex-direction:column;
+    background:#fafbfc;border:0;border-right:1px solid rgba(16,24,40,.07);box-shadow:none;
     z-index:70;overflow:hidden;transition:width .18s var(--ease)}
-  .rail .appbar-inner{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;
-    width:100%;max-width:none;height:100%;min-height:0;padding:16px 12px 18px;gap:14px}
-  .rail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:0 4px}
-  .rail .brand{padding:0 2px;min-width:0}
-  .rail-toggle{display:inline-grid;place-items:center;width:28px;height:28px;flex:0 0 28px;padding:0;
-    border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--sub);cursor:pointer;
+  .side-rail .appbar-inner{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;
+    width:100%;max-width:none;height:100%;min-height:0;padding:16px 12px 18px;gap:12px}
+  .side-rail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:0 2px}
+  .side-rail .brand{padding:0 2px;min-width:0}
+  .side-rail .brand b{font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .side-rail-toggle{display:inline-grid;place-items:center;width:26px;height:26px;flex:0 0 26px;padding:0;
+    border:0;border-radius:7px;background:transparent;color:#98a2b3;cursor:pointer;
     transition:color .15s var(--ease),background-color .15s var(--ease)}
-  .rail-toggle:hover{color:var(--navy);background:var(--wash)}
-  .rail-toggle svg{transition:transform .18s var(--ease)}
-  .rail .rail-nav{display:flex;flex-direction:column;align-items:stretch;gap:4px;
+  .side-rail-toggle:hover{color:#344054;background:rgba(15,23,42,.06)}
+  .side-rail-toggle svg{transition:transform .18s var(--ease)}
+  .side-rail .rail-nav{display:flex;flex-direction:column;align-items:stretch;gap:2px;
     flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
-  .rail .rail-nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;width:auto;
-    font-size:13.5px;border-radius:8px;white-space:nowrap;min-width:0;
-    color:var(--sub);background:transparent;transition:color .15s var(--ease),background-color .15s var(--ease)}
-  .rail .rail-nav a:hover{color:var(--navy);background:var(--wash)}
-  .rail .rail-nav a.on{color:var(--navy);background:var(--blue-soft);font-weight:700}
-  .rail .rail-nav a.on::after{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;
-    height:auto;background:var(--blue);border-radius:0 2px 2px 0}
-  .rail .rail-nav a{position:relative}
-  .rail .nav-ico{display:grid;place-items:center;width:20px;height:20px;flex:0 0 20px;color:currentColor}
-  .rail .nav-short{display:none}
-  .rail .nav-full{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .rail .appbar-actions{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:12px;
+  .side-rail .rail-nav a{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;width:auto;
+    font-size:13px;border-radius:9px;white-space:nowrap;min-width:0;color:#475467;background:transparent;
+    transition:color .15s var(--ease),background-color .15s var(--ease),box-shadow .15s var(--ease)}
+  .side-rail .rail-nav a:hover{color:#101828;background:rgba(15,23,42,.05)}
+  .side-rail .rail-nav a.on{color:#0f172a;background:#fff;font-weight:600;
+    box-shadow:0 1px 2px rgba(16,24,40,.06),0 8px 18px -12px rgba(16,24,40,.35),0 0 0 1px rgba(16,24,40,.08)}
+  .side-rail .rail-nav a.on::after{content:none}
+  .side-rail .nav-ico{display:grid;place-items:center;width:20px;height:20px;flex:0 0 20px;color:#667085}
+  .side-rail .nav-ico svg{width:18px;height:18px}
+  .side-rail .rail-nav a:hover .nav-ico{color:#475467}
+  .side-rail .rail-nav a.on .nav-ico{color:#12233f}
+  .side-rail .nav-short{display:none}
+  .side-rail .nav-full{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .side-rail .appbar-actions{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:12px;
     border-top:1px solid var(--line);flex:0 0 auto}
-  .rail .appbar-actions .td-acct-btn,.rail .appbar-actions .appbar-exit{display:inline-flex;align-items:center;
+  .side-rail .appbar-actions .td-acct-btn,.side-rail .appbar-actions .appbar-exit{display:inline-flex;align-items:center;
     justify-content:flex-start;gap:10px;width:100%;box-sizing:border-box;height:auto;padding:8px 10px;border-radius:8px;font-size:13px}
-  body.rail-collapsed .rail .brand b,
-  body.rail-collapsed .rail .nav-full,
-  body.rail-collapsed .rail .appbar-actions .td-acct-btn span,
-  body.rail-collapsed .rail .appbar-exit{display:none}
-  body.rail-collapsed .rail .appbar-inner{align-items:center;padding:16px 8px 18px;gap:12px}
-  body.rail-collapsed .rail-head{justify-content:center;padding:0}
-  body.rail-collapsed .rail .brand{padding:0}
-  body.rail-collapsed .rail .rail-nav{width:100%}
-  body.rail-collapsed .rail .rail-nav a{justify-content:center;gap:0;padding:10px 0}
-  body.rail-collapsed .rail-toggle svg{transform:rotate(180deg)}
-  body.rail-collapsed .rail .appbar-actions{width:100%}
-  body.rail-collapsed .rail .appbar-actions .td-acct-btn,
-  body.rail-collapsed .rail .appbar-actions .appbar-exit{justify-content:center;padding:9px 0}
+  body.rail-collapsed .side-rail .brand b,
+  body.rail-collapsed .side-rail .nav-full,
+  body.rail-collapsed .side-rail .appbar-actions .td-acct-btn span,
+  body.rail-collapsed .side-rail .appbar-exit{display:none}
+  body.rail-collapsed .side-rail .appbar-inner{align-items:center;padding:16px 8px 18px;gap:12px}
+  body.rail-collapsed .side-rail-head{justify-content:center;padding:0}
+  body.rail-collapsed .side-rail .brand{padding:0}
+  body.rail-collapsed .side-rail .rail-nav{width:100%}
+  body.rail-collapsed .side-rail .rail-nav a{justify-content:center;gap:0;padding:10px 0}
+  body.rail-collapsed .side-rail-toggle svg{transform:rotate(180deg)}
+  body.rail-collapsed .side-rail .appbar-actions{width:100%}
+  body.rail-collapsed .side-rail .appbar-actions .td-acct-btn,
+  body.rail-collapsed .side-rail .appbar-actions .appbar-exit{justify-content:center;padding:9px 0}
   /* 答题/模考进行中：栏宽与内容让位一起收成 0，整块内容占满，和原来顶部条消失一致 */
   body.has-rail:has(#questionView:not([hidden])),
   body.has-rail.exam-page:has(#stage-answer:not([hidden])){--rail-w:0px}
 }
 @media (max-width:899px){
-  .appbar.rail{position:static;width:auto;display:block;border-bottom:1px solid var(--line);
+  .appbar.side-rail{position:static;width:auto;display:block;border-bottom:1px solid var(--line);
     border-right:0;background:var(--paper);box-shadow:var(--shadow-1);overflow:visible}
-  .rail .appbar-inner{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;
+  .side-rail .appbar-inner{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;
     max-width:1240px;width:auto;min-height:60px;height:auto;padding:0 18px;gap:14px}
-  .rail-head{display:contents}
-  .rail-toggle{display:none}
-  .rail .rail-nav{display:flex;flex-direction:row;align-items:center;flex:1;min-width:0;
+  .side-rail-head{display:contents}
+  .side-rail-toggle{display:none}
+  .side-rail .rail-nav{display:flex;flex-direction:row;align-items:center;flex:1;min-width:0;
     height:auto;overflow:visible;flex-wrap:wrap;gap:2px}
-  .rail .rail-nav a{display:inline-flex;align-items:center;position:relative;padding:8px 9px;font-size:13px}
-  .rail .rail-nav a.on::after{content:"";position:absolute;left:9px;right:9px;top:auto;bottom:-13px;
+  .side-rail .rail-nav a{display:inline-flex;align-items:center;position:relative;padding:8px 9px;font-size:13px}
+  .side-rail .rail-nav a.on::after{content:"";position:absolute;left:9px;right:9px;top:auto;bottom:-13px;
     width:auto;height:2px;background:var(--blue);border-radius:2px}
-  .rail .nav-ico{display:none}
-  .rail .rail-nav .nav-short{display:none}
-  .rail .appbar-actions{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:0;border:0}
+  .side-rail .nav-ico{display:none}
+  .side-rail .rail-nav .nav-short{display:none}
+  .side-rail .appbar-actions{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:0;border:0}
 }
-html[data-theme="dark"] .rail .rail-nav a{color:#a9b4c6}
-html[data-theme="dark"] .rail .rail-nav a:hover{color:#e8e8ea;background:rgba(255,255,255,.07)}
-html[data-theme="dark"] .rail .rail-nav a.on{color:#e8e8ea;background:rgba(37,99,235,.26)}
-html[data-theme="dark"] .rail .rail-nav a.on::after{background:#7aa7ff}
-html[data-theme="dark"] .rail-toggle{color:#a9b4c6;background:transparent;border-color:#33363d}
-html[data-theme="dark"] .rail-toggle:hover{color:#e8e8ea;background:rgba(255,255,255,.07)}
+html[data-theme="dark"] .appbar.side-rail{background:#151619;border-right-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] .side-rail .rail-nav a{color:#a9b4c6}
+html[data-theme="dark"] .side-rail .rail-nav a:hover{color:#e8e8ea;background:rgba(255,255,255,.07)}
+html[data-theme="dark"] .side-rail .rail-nav a.on{color:#f5f5f7;background:rgba(255,255,255,.09);
+  box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+html[data-theme="dark"] .side-rail .nav-ico{color:#8b93a1}
+html[data-theme="dark"] .side-rail .rail-nav a.on .nav-ico{color:#f5f5f7}
+html[data-theme="dark"] .side-rail-toggle{color:#8b93a1;background:transparent}
+html[data-theme="dark"] .side-rail-toggle:hover{color:#e8e8ea;background:rgba(255,255,255,.07)}
+html[data-theme="dark"] .side-rail .appbar-actions{border-top-color:rgba(255,255,255,.08)}
 @media (max-width:520px){
-  .rail .rail-nav a .nav-full{display:none}
-  .rail .rail-nav a .nav-short{display:inline}
-  .rail .rail-nav a{padding:8px 8px}
+  .side-rail .rail-nav a .nav-full{display:none}
+  .side-rail .rail-nav a .nav-short{display:inline}
+  .side-rail .rail-nav a{padding:8px 8px}
 }
