@@ -56,6 +56,9 @@
           }
         }
       } catch (e) { return { all: true }; }
+      /* 直接打开 ?unit=N 的筛选页时，即便本单元暂时没有错题，也要把该单元
+         的目录拿下来，筛选器才有这个选项。 */
+      if (page === 'wrong.html' && unit >= 1 && unit <= UNITS_TOTAL) hit[unit] = 1;
       var out = [];
       for (var n = 1; n <= UNITS_TOTAL; n++) if (hit[n]) out.push(n);
       /* 有旧版/导入记录但题号不是 U 开头：退回全册，别把卡片变成空壳。 */
@@ -82,10 +85,10 @@
     if (!subset.units.length) {
       /* 纯空态：目录/答案都不需要，meta 足够；省掉 300KB 统计壳。 */
     } else {
-      /* 统计壳含答案与板块归属，四份都拿才能让 CATALOG 认出全部板块；
-         题干与题图只拿有记录的那几个单元。 */
-      for (i = 1; i <= UNITS_TOTAL; i++) w('data/bank/s' + i + '.js');
+      /* 只拿有记录的单元：u 带题干/答案，t 带选项文本，f 带题图。
+         统计壳没有题干，单独用它会让错题卡变成「题干文字暂缺」。 */
       subset.units.forEach(function (u) {
+        w('data/bank/u' + u + '.js'); need.push(u);
         w('data/bank/t' + u + '.js'); tneed.push(u);
         w('data/bank/f' + u + '.js'); fneed.push(u);
       });
