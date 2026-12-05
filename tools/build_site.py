@@ -55,8 +55,9 @@ def load_manifest():
 def collect():
     files = list(load_manifest())
     # 整册题库不进离线清单（发布版被拆成分片），但构建期必须拷进来喂 split_bank()。
-    if 'data/questions.js' not in files and os.path.isfile(os.path.join(ROOT, 'data', 'questions.js')):
-        files.append('data/questions.js')
+    for need in ('data/questions.js', 'data/text.js'):
+        if need not in files and os.path.isfile(os.path.join(ROOT, need)):
+            files.append(need)
     files += [p for p in EXTRA_FILES if os.path.exists(os.path.join(ROOT, p))]
     for d in EXTRA_DIRS:
         base = os.path.join(ROOT, d)
@@ -256,6 +257,24 @@ def split_bank(out_root):
                 f.write(out)
             total += os.path.getsize(path)
     os.remove(q_path)
+
+    # 题干/选项同样只发需要的单元：exam?unit=3 用不到另外三个单元的选项文本。
+    # TD_TEXT 的键就是题 id，按题库里的 unit 归属分组，和 uN/sN 一一对应。
+    t_path = os.path.join(out_root, 'data', 'text.js')
+    if os.path.isfile(t_path):
+        texts = _load_js_object(t_path, 'window.TD_TEXT')
+        unit_of = {str(q.get('id')): int(q.get('unit') or 0) for q in questions}
+        groups = {}
+        for qid, row in texts.items():
+            groups.setdefault(unit_of.get(qid, 0), {})[qid] = row
+        for u, rows in sorted(groups.items()):
+            out = ('(window.TD_TEXT=window.TD_TEXT||{});Object.assign(window.TD_TEXT,' + dump(rows) + ');'
+                   '(window.__TD_TEXT_UNITS=window.__TD_TEXT_UNITS||[]).push(%d);' % u)
+            path = os.path.join(bdir, 't%d.js' % u)
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(out)
+            total += os.path.getsize(path)
+        os.remove(t_path)
     return total
 
 

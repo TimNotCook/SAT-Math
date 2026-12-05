@@ -6,12 +6,15 @@
  * 或者某个分片被弱网掐断。这两种情况宁可多下一份整册，也不能让页面白屏。
  */
 (function () {
-  var need = window.__TD_BANK_NEED || [];
-  var done = window.__TD_BANK_FULL || [];
-  for (var i = 0; i < need.length; i++) {
-    if (done.indexOf(need[i]) < 0) {
-      document.write('<scr' + 'ipt src="data/questions.js?v=' + (window.__TD_BANK_V || '') + '"><\/scr' + 'ipt>');
-      return;
-    }
+  var v = window.__TD_BANK_V || '';
+  function miss(need, done) {
+    for (var i = 0; i < need.length; i++) if (done.indexOf(need[i]) < 0) return true;
+    return false;
+  }
+  if (miss(window.__TD_BANK_NEED || [], window.__TD_BANK_FULL || [])) {
+    document.write('<scr' + 'ipt src="data/questions.js?v=' + v + '"><\/scr' + 'ipt>');
+  }
+  if (miss(window.__TD_TEXT_NEED || [], window.__TD_TEXT_UNITS || [])) {
+    document.write('<scr' + 'ipt src="data/text.js?v=' + v + '"><\/scr' + 'ipt>');
   }
 })();
