@@ -95,6 +95,53 @@ def strip_duplicate_stems(out_root):
         f.write(src)
     return before - len(src)
 
+def minify_css(text):
+    """发布用的保守压缩：只删注释、折叠空白。
+
+    源文件保持可读（注释解释了每条补丁为什么存在），发布工件不需要这些。
+    不做改值级别的压缩（比如合并简写、删 0 单位）——那类优化会改变层叠行为，
+    这里的目标是「同样的 CSS，少传 100KB」。
+    """
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '/' and text.startswith('/*', i):
+            j = text.find('*/', i + 2)
+            i = n if j < 0 else j + 2
+            out.append(' ')
+            continue
+        if c in '\'"':
+            q = c
+            out.append(c)
+            i += 1
+            while i < n:
+                ch = text[i]
+                out.append(ch)
+                if ch == '\\':
+                    if i + 1 < n:
+                        out.append(text[i + 1])
+                        i += 2
+                        continue
+                elif ch == q:
+                    i += 1
+                    break
+                i += 1
+            continue
+        if c in ' \t\r\n\f':
+            while i < n and text[i] in ' \t\r\n\f':
+                i += 1
+            out.append(' ')
+            continue
+        out.append(c)
+        i += 1
+    css = ''.join(out)
+    # 结构符两侧的空格没有意义，去掉能再省一截
+    import re
+    css = re.sub(r'\s*([{};,])\s*', r'\1', css)
+    css = css.replace(';}', '}')
+    return css.strip()
+
 
 def main():
     files = collect()
@@ -114,7 +161,13 @@ def main():
         dst = os.path.join(OUT, p)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
-        total += os.path.getsize(src)
+        shutil.copy2(src, dst)
+        if p.endswith('.css'):
+            raw = open(src, encoding='utf-8').read()
+            mini = minify_css(raw)
+            if len(mini.encode()) < len(raw.encode()):
+                open(dst, 'w', encoding='utf-8').write(mini)
+        total += os.path.getsize(dst)
     saved = strip_duplicate_stems(OUT)
     print('已构建 _site/：%d 个文件，%.1f MB（题库去重省 %.0f KB）'
           % (len(files), total / 1048576.0, saved / 1024.0))
