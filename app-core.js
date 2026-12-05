@@ -506,6 +506,25 @@
     shadowAt = Date.now();
     try { localStorage.setItem(SHADOW_KEY, JSON.stringify({ t: shadowAt, sec: cur })); } catch (e) { }
   }
+  var UNIT_HINT_KEY = 'tdsat_units_hint_v1';
+  function writeUnitHint(st) {
+    /* 只存「哪些单元有错题/作答」，不存题号与答案：几十字节，原生同步写，
+       错题页解析时就能拿到；主状态仍然走大仓库，不占 5MB。 */
+    var wrong = {}, answered = {};
+    Object.keys((st && st.sections) || {}).forEach(function (id) {
+      var sec = st.sections[id] || {};
+      var u = UNIT_OF(id);
+      if (!(u >= 1 && u <= UNITS_TOTAL_HINT)) return;
+      if (Object.keys(sec.wrongLog || {}).length) wrong[u] = 1;
+      if (Object.keys(sec.answers || {}).length) answered[u] = 1;
+    });
+    try {
+      localStorage.setItem(UNIT_HINT_KEY, JSON.stringify({
+        v: 1, wrong: Object.keys(wrong).map(Number), answered: Object.keys(answered).map(Number), ts: Date.now()
+      }));
+    } catch (e) { }
+  }
+  var UNITS_TOTAL_HINT = 4;
   function writeDisk(st) {
     /* 先钉单题（同步落盘），再写整包（异步大仓库）：顺序反了就等于把最后一题押在事务上。 */
     try { pinSync(st); } catch (ePin) { }
@@ -550,6 +569,7 @@
       if (!ok) try { storageWarn(undefined, 'danger'); } catch (e4) { }
     }
     if (ok) {
+      try { writeUnitHint(st); } catch (eHint) { }
       shadowWrite(st);
       try { snapTick(st); } catch (eSnap) { }
       try { if (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.noteSave) TD_ANSWER_CLOUD.noteSave(); } catch (eAcs) { }
@@ -674,6 +694,10 @@
   }
 
   syncFromDisk(diskState());
+  /* 启动时也补一份单元索引：老用户的主状态已经在 IndexedDB 里，
+     第一次打开错题页前没有 hint，只能用全册兜底；这里补上后，
+     后续错题页就只拉有记录的单元。 */
+  try { writeUnitHint(S); } catch (eHint0) { }
   /* ---------- 答案找回：只加不减 ----------
      所有找回来源都遵循同一条铁律：**只补主状态里没有的答案，绝不覆盖已有作答**。
      覆盖式恢复（云端旧档、旧存档槽）一旦判错时间戳就会把新答案抹掉，而补回式

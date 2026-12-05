@@ -6,7 +6,7 @@ const vm = require('vm');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'bank-loader.js'), 'utf8');
 
-function written(pathname, search) {
+function written(pathname, search, storage) {
   const out = [];
   const ctx = {
     location: { pathname, search },
@@ -16,6 +16,7 @@ function written(pathname, search) {
     },
     window: {}
   };
+  if (storage) ctx.localStorage = storage;
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
   return out.map((s) => (/"([^"]+)"/.exec(s) || [])[1]).filter(Boolean).map((s) => s.replace(/\?v=.*$/, ''));
@@ -37,6 +38,34 @@ test('点进具体板块后才拉当前单元完整题', () => {
     ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/s2.js', 'data/bank/s3.js', 'data/bank/s4.js',
       'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
   );
+});
+
+function fakeStorage(map) {
+  const keys = Object.keys(map);
+  return {
+    length: keys.length,
+    key(i) { return keys[i] || null; },
+    getItem(k) { return Object.prototype.hasOwnProperty.call(map, k) ? map[k] : null; }
+  };
+}
+
+test('错题页有原生单元索引时只拉有错题的单元，不再整册', () => {
+  const out = written('/wrong.html', '', fakeStorage({
+    tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [1], answered: [1] })
+  }));
+  assert.deepStrictEqual(out, [
+    'data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js',
+    'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js', 'bank-fallback.js'
+  ]);
+});
+
+test('错题页索引明确为空时只拉 meta，不拉整册', () => {
+  const out = written('/wrong.html', '', fakeStorage({
+    tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [], answered: [] })
+  }));
+  assert.deepStrictEqual(out, [
+    'data/bank/meta.js', 'bank-fallback.js'
+  ]);
 });
 
 test('错题本 / 记录页 / 模考仍拉全册（它们要跨单元）', () => {

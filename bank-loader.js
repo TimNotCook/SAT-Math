@@ -18,9 +18,9 @@
  *   u1..u4.js  —— 各单元完整题（含题干），加载成功会往 __TD_BANK_FULL 记账
  *   s1..s4.js  —— 统计壳（无题干，够算目录/数量/续做状态）
  *
- * 练习页的「选板块」首屏只需要目录与统计：此时四个 s 壳就够，不拉四份 u 和 t。
- * 点进具体板块后 URL 带 unit/sec，才按单元拉完整题；这样首屏题库从约 700KB
- * 降到四份统计壳。
+ * 练习页的「选板块」首屏只需要目录：此时四份 c 目录壳就够，不拉 u/s/t。
+ * 点进具体板块后 URL 带 unit/sec，才按单元拉完整题；错题页靠 app-core 写的
+ * 原生单元索引只拉有错题的单元，记录页跨单元回放则拉全册。
  * bank-fallback.js 排在最后：哪个必需单元的完整题没到货（例如直接打开仓库里的
  * HTML、data/bank/ 根本不存在），它就补一份整册，绝不让页面读到空题库。
  */
@@ -33,36 +33,7 @@
   var page = (location.pathname || '').split('/').pop();
   var focused = !!unit || /[?&](sec|section|i|mode)=/.test(q);
   var listOnly = page === 'drill.html' && !focused;
-  /* 错题本/记录页只需要「有记录的那几个单元」的题干与题图：本地存储里
-     U1-01 这样的题号已经写明单元，先扫一遍再决定下载哪几份。没有记录时
-     连统计壳都不必拉，meta 就够画空态。 */
-  var subset = null;
-  if (page === 'wrong.html' || page === 'history.html') {
-    subset = (function () {
-      var hit = {}, any = false;
-      try {
-        for (var j = 0; j < localStorage.length; j++) {
-          var k = localStorage.key(j) || '';
-          if (k.indexOf('tdsat_') !== 0) continue;
-          var raw = localStorage.getItem(k) || '';
-          if (!raw) continue;
-          any = true;
-          /* 题号里带单元：U1-01、TD-41-02、SP2-07、R03-05、SR-...。
-             只认这些真实题库前缀，避免把日期/成绩数字误当题号。 */
-          var re = /\b(?:U([1-4])-\d+|TD-([1-4])\d-\d+|SP([1-4])-\d+|R0([24])-\d+|SR-\d+)\b/g, m;
-          while ((m = re.exec(raw))) {
-            if (m[0].indexOf('SR-') === 0) hit[3] = 1;
-            else for (var g = 1; g <= 4; g++) if (m[g]) hit[m[g]] = 1;
-          }
-        }
-      } catch (e) { return { all: true }; }
-      var out = [];
-      for (var n = 1; n <= UNITS_TOTAL; n++) if (hit[n]) out.push(n);
-      /* 有旧版/导入记录但题号不是 U 开头：退回全册，别把卡片变成空壳。 */
-      return { units: out, all: !out.length && any };
-    })();
-  }
-  /* 模考（mock / official）用全册抽题；没带 unit 的其它页面（错题本、记录页）也要全册。 */
+  /* 模考（mock / official）用全册抽题；没带 unit 的其它页面也要全册。 */
   var all = !unit || mode === 'mock' || mode === 'official';
   var self = document.currentScript;
   var v = (/[?&]v=([0-9a-zA-Z_]+)/.exec((self && self.src) || '') || [])[1] || '';
@@ -73,23 +44,38 @@
 
   var i, need = [], tneed = [], fneed = [];
   w('data/bank/meta.js');
-  if (subset && subset.all) {
-    /* 没有可识别的 U 题号，但确实有记录：退回全册，保证旧记录能显示。 */
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
-  } else if (subset) {
-    if (!subset.units.length) {
-      /* 纯空态：目录/答案都不需要，meta 足够；省掉 300KB 统计壳。 */
-    } else {
-      /* 统计壳含答案与板块归属，四份都拿才能让 CATALOG 认出全部板块；
-         题干与题图只拿有记录的那几个单元。 */
-      for (i = 1; i <= UNITS_TOTAL; i++) w('data/bank/s' + i + '.js');
-      subset.units.forEach(function (u) {
+  if (page === 'wrong.html') {
+    /* 错题页不能只靠同步扫 localStorage 决定拉哪几片：主状态在 IndexedDB
+       大仓库里，解析阶段读不到。app-core 每次落盘会另写一份几十字节的
+       tdsat_units_hint_v1（原生同步），这里优先按它只拉有错题的单元：
+       完整题 u + 文本 t + 题图 f；其它单元用 s 统计壳补 CATALOG。
+       没有 hint 的旧存档才退回全册（gzip 约 166KB），保证不会空态。 */
+    var hint = null;
+    try { hint = JSON.parse(localStorage.getItem('tdsat_units_hint_v1') || 'null'); } catch (eHint) { }
+    var wrongUnits = hint && Array.isArray(hint.wrong) ? hint.wrong.filter(function (x) {
+      return x >= 1 && x <= UNITS_TOTAL;
+    }) : [];
+    if (hint && Array.isArray(hint.wrong) && !wrongUnits.length) {
+      /* 明确没有错题：meta 已够画空态；catalog/统计壳都不必拉。 */
+    } else if (wrongUnits.length) {
+      wrongUnits.forEach(function (u) {
+        w('data/bank/u' + u + '.js'); need.push(u);
         w('data/bank/t' + u + '.js'); tneed.push(u);
         w('data/bank/f' + u + '.js'); fneed.push(u);
       });
+      /* 非错题单元只要目录极简字段；u 只给真正有错题的单元，别为侧栏计数搬统计壳。 */
+      for (i = 1; i <= UNITS_TOTAL; i++) if (wrongUnits.indexOf(i) < 0) w('data/bank/c' + i + '.js');
+    } else {
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
     }
+  } else if (page === 'history.html') {
+    /* 记录页要按题号回放任意单元的题干/答案；成绩仓库同样在 IndexedDB，
+       解析阶段无法判断涉及哪些单元，跨单元全册才是正确选择。 */
+    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
+    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
+    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
   } else if (listOnly) {
     /* 目录首屏只要能建 CATALOG 的最小字段；答案/题干等进板块再按 unit 拿。 */
     for (i = 1; i <= UNITS_TOTAL; i++) w('data/bank/c' + i + '.js');
