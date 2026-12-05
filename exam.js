@@ -1162,6 +1162,7 @@
       });
     }
     $('btnMark').setAttribute('aria-pressed', String(!!a.marked));
+    $('btnMark').setAttribute('aria-label', EN_LANG() ? (a.marked ? 'Unmark' : 'Mark for Review') : (a.marked ? '取消标记' : '标记本题'));
     $('btnMark').disabled = locked;
     $('markLabel').textContent = EN_LANG() ? (a.marked ? 'Marked for Review' : 'Mark for Review') : (a.marked ? '已标记' : '标记');
     $('btnSubmit').textContent = T('交卷', 'Submit');
