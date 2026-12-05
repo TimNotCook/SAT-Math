@@ -87,23 +87,59 @@ def check(files):
     return problems
 
 
-def strip_duplicate_stems(out_root):
-    """题干在 data/text.js 里已经有一份（1307/1307 全覆盖），
-    data/questions.js 里再存一遍纯属双倍下载。构建时只删发布副本，
-    源文件保持可读、可 review。运行时所有渲染都优先读 TD_TEXT，q.stem 只是历史兜底。"""
-    path = os.path.join(out_root, 'data', 'questions.js')
-    if not os.path.isfile(path):
-        return 0
+def _load_js_object(path, marker):
+    """读取 window.XXX = {...}; 形式的发布副本；只用于构建期校验/裁剪。"""
     with open(path, encoding='utf-8') as f:
         src = f.read()
-    before = len(src)
-    # 匹配 ,"stem":"..."  或  "stem":"...",  （字符串内的 \" 不截断）
-    src = re.sub(r',"stem":"(?:\\.|[^"\\])*"', '', src)
-    src = re.sub(r'"stem":"(?:\\.|[^"\\])*",', '', src)
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write(src)
-    return before - len(src)
+    at = src.find(marker)
+    if at < 0:
+        raise RuntimeError('找不到 %s：%s' % (marker, path))
+    start = src.find('{', at)
+    end = src.rfind('}')
+    if start < 0 or end < start:
+        raise RuntimeError('对象不完整：%s' % path)
+    return json.loads(src[start:end + 1])
 
+
+def strip_duplicate_stems(out_root):
+    """只在 TD_TEXT 确实存了同一题题干时，才从发布版 questions.js 删 q.stem。
+
+    data/text.js 对「与题库逐字相同」的题干做了省略，渲染层靠 text.stem || q.stem。
+    因此不能无条件删掉 questions.js 的所有 stem，否则题会被渲染成「题干文字暂缺」。
+    源文件保持完整；发布副本只去真正重复的那一份。
+    """
+    text_path = os.path.join(out_root, 'data', 'text.js')
+    q_path = os.path.join(out_root, 'data', 'questions.js')
+    if not os.path.isfile(text_path) or not os.path.isfile(q_path):
+        return 0
+    text = _load_js_object(text_path, 'window.TD_TEXT')
+    safe_ids = {qid for qid, v in text.items()
+                if isinstance(v, dict) and str(v.get('stem') or '').strip()}
+    bank = _load_js_object(q_path, 'window.TD_BANK')
+    before = os.path.getsize(q_path)
+    removed = 0
+    for q in bank.get('questions', []):
+        if q.get('id') in safe_ids and 'stem' in q:
+            q.pop('stem', None)
+            removed += 1
+    out = 'window.TD_BANK=' + json.dumps(bank, ensure_ascii=False, separators=(',', ':')) + ';'
+    with open(q_path, 'w', encoding='utf-8') as f:
+        f.write(out)
+    return max(0, before - len(out.encode('utf-8')))
+
+
+def check_stem_coverage(out_root):
+    """构建后硬校验：每道生效题必须有题干（q.stem 或 TD_TEXT[id].stem）。"""
+    text = _load_js_object(os.path.join(out_root, 'data', 'text.js'), 'window.TD_TEXT')
+    bank = _load_js_object(os.path.join(out_root, 'data', 'questions.js'), 'window.TD_BANK')
+    missing = []
+    for q in bank.get('questions', []):
+        t = text.get(q.get('id')) or {}
+        if not str(q.get('stem') or '').strip() and not str(t.get('stem') or '').strip():
+            missing.append(str(q.get('id')))
+    if missing:
+        raise SystemExit('题干覆盖校验失败：%d 题没有题干（例如 %s）' % (len(missing), ', '.join(missing[:8])))
+    return len(bank.get('questions', []))
 
 
 def compact_data_js(out_root):
@@ -169,6 +205,7 @@ def main():
         shipped += out
     saved = strip_duplicate_stems(OUT)
     saved += compact_data_js(OUT)
+    check_stem_coverage(OUT)
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)
     print('已构建 _site/：%d 个文件，源 %.1f MB → 发布 %.1f MB（压缩+题库去重省 %.0f%%）'
