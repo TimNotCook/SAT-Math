@@ -4043,7 +4043,13 @@
         return { node: examCtxNow, cls: 'ctx-settings', first: false };
       }
       var bar = document.querySelector('#appnav .appbar-actions');
-      if (vis(bar)) return { node: bar, cls: 'ctx-settings', first: true };
+      /* 列表页这颗容器可能只有一条 hidden 的「退出」链接，量出来是 0×0，
+         vis() 会判它不可用，齿轮就 park 到右下角压住最后一张卡。容器还在，
+         把齿轮插进去它就有宽度了；只有 display:none（侧栏收起/考试态）才放弃。 */
+      var barHost = bar && bar.parentElement;
+      if (barHost && barHost.offsetParent !== null && getComputedStyle(barHost).display !== 'none') {
+        return { node: bar, cls: 'ctx-settings', first: true };
+      }
       // 模考/抽查的 Directions 与作答态：顶栏右侧那一排（公式参考 / 更多）。
       var examCtx = examCtxNow;
       if (vis(examCtx)) return { node: examCtx, cls: 'ctx-settings', first: false };

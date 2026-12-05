@@ -1024,9 +1024,21 @@
       }
     })();
     $('qNum').textContent = String(pos);
+    /* 本模块最后一题必须给一个可见的「交卷」出口。原先 btnSubmit 在 HTML 里
+       永远 hidden，Next 到 22 又置灰，学生只能先猜「More → 复查与交卷」，
+       实测直接卡在最后一题。只在最后一题显示，避免平时占工具条。 */
+    var submitBtn = $('btnSubmit');
+    if (submitBtn) {
+      submitBtn.hidden = S.idx !== hi;
+      submitBtn.textContent = EN_LANG() ? 'Submit' : '交卷';
+    }
     $('footerSection').textContent = MODE === 'mock' ? 'Section 2, Module ' + S.module + ' of 2'
       : (EN_LANG() ? modeName(MODE) + ' · Unit ' + QUIZ_UNIT : modeName(MODE) + ' · 单元 ' + QUIZ_UNIT);
-    $('questionPosition').textContent = EN_LANG() ? ('Question ' + pos + ' of ' + total) : ('第 ' + pos + ' / ' + total + ' 题');
+    /* 320 的底栏被 Prev/Next 夹住，完整题号会截成「Question 22 of 2…」。
+       窄屏只留「22 / 22」，信息没少，字能完整显示。 */
+    $('questionPosition').textContent = window.innerWidth <= 360
+      ? (EN_LANG() ? pos + ' / ' + total : pos + ' / ' + total + ' 题')
+      : (EN_LANG() ? ('Question ' + pos + ' of ' + total) : ('第 ' + pos + ' / ' + total + ' 题'));
     /* 读屏别只念「题目导航」，要带当前题号；和 drill.js 的做法一致。 */
     var qnav = $('btnQuestionNav');
     if (qnav) qnav.setAttribute('aria-label', EN_LANG()
@@ -1352,12 +1364,17 @@
       : (MODE === 'mock' ? (EN_LANG() ? 'Math · Module 2 of 2' : '数学 · 第 2 模块 / 共 2 模块')
         : T('单元抽查 · 单元 ', 'Unit quiz · Unit ') + QUIZ_UNIT + ' · ' + (hi - lo + 1) + T(' 题', ' questions'));
     $('btnSubConfirm').textContent = m1 ? 'Proceed to Module 2' : T('确认交卷并锁定答案', 'Submit and lock answers');
+    const left = hi - lo + 1 - answered;
     $('subWarn').innerHTML = m1
-      ? (EN_LANG() ? 'You will not be able to return to Module 1 or change its answers once you move to Module 2.'
-        : '进入第 2 模块后将不能返回第 1 模块，也不能修改第 1 模块的答案。')
-      : (answered < hi - lo + 1
-        ? T('还有 ' + (hi - lo + 1 - answered) + ' 题未作答，交卷后按错误计入成绩。',
-          'You still have ' + (hi - lo + 1 - answered) + ' unanswered questions; they will count as incorrect after submission.')
+      ? (left
+        ? (EN_LANG()
+          ? 'You still have ' + left + ' unanswered questions in Module 1; they will count as incorrect. You will not be able to return to Module 1 or change its answers once you move to Module 2.'
+          : '第 1 模块还有 ' + left + ' 题未作答，未作答按错误计入成绩。进入第 2 模块后将不能返回第 1 模块，也不能修改第 1 模块的答案。')
+        : (EN_LANG() ? 'You will not be able to return to Module 1 or change its answers once you move to Module 2.'
+          : '进入第 2 模块后将不能返回第 1 模块，也不能修改第 1 模块的答案。'))
+      : (left
+        ? T('还有 ' + left + ' 题未作答，交卷后按错误计入成绩。',
+          'You still have ' + left + ' unanswered questions; they will count as incorrect after submission.')
         : T('所有题目均已作答。交卷后计时停止、答案锁定且不可修改。',
           'All questions answered. The timer stops and answers lock after submission.'));
   }

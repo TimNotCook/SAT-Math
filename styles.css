@@ -3015,6 +3015,69 @@ html[data-lang="en"] #backPractice .bp-en{display:inline}
   html body.exam-page .mock-head-actions{width:auto!important;justify-content:flex-start!important;align-items:center!important;min-height:44px!important;padding-left:104px!important;box-sizing:border-box}
   html body.exam-page .mock-head-actions #backPractice{min-width:127px!important}
 }
+/* 最后一题的「交卷」必须能看见：原规则为了 Bluebook 版面把 #btnSubmit 永久
+   display:none，JS 取消 hidden 也显示不出来。只在非 hidden 时放行。 */
+html body.exam-page:has(#stage-answer:not([hidden])) #btnSubmit:not([hidden]){
+  display:inline-flex!important;align-items:center!important;width:auto!important;
+  min-width:64px!important;flex:0 0 auto!important;padding:0 10px!important;
+  font-size:12px!important;white-space:nowrap!important}
+
+/* 2026-12-05 320/360 模考顶栏：计时组是 absolute 居中，右侧计算器/参考/更多
+   在 320–360 会直接压到“31:39”的数字上（看起来像数字里嵌了一个锁）。
+   窄屏把计时组放回 flex 流里，缩到 26px，左侧退出让位，保证计时和工具各占各的。 */
+@media (max-width:760px){
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-question-tools{
+    height:44px!important;align-items:center!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-question-tools button{
+    width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;
+    flex:0 0 44px!important;justify-content:center!important;gap:0!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-question-tools #btnScratch{
+    height:44px!important;min-height:44px!important}
+}
+
+/* 2026-12-05 320 答题工具条：官方蓝本样式用 !important 把草稿/计算器的文字
+   重新 display:inline，覆盖了 760 的图标化；44px 按钮里“草稿/计算器”被折成
+   两行/三行，工具条被撑高。≤360 收回纯图标，按钮固定 44×44；题目里的“标记”
+   也收成图标（aria-label 仍在），避免“标/记”竖排。 */
+@media (max-width:360px){
+  #btnScratch>span,#btnReference>span,#btnBbExit>span,.td-acct-btn>span{display:none!important}
+  #btnScratch,#btnReference,#btnBbExit,.td-acct-btn{
+    width:44px!important;height:44px!important;padding:0!important;
+    justify-content:center!important;flex:0 0 44px!important}
+  html body.drill-page:has(#questionView:not([hidden])) #btnMark,
+  html body.drill-page:has(#questionView:not([hidden])) #btnScratch,
+  html body.drill-page:has(#questionView:not([hidden])) #btnCalculator{
+    width:44px!important;height:44px!important;padding:0!important;
+    flex:0 0 44px!important;justify-content:center!important;gap:0!important}
+  html body.drill-page:has(#questionView:not([hidden])) #btnScratch span,
+  html body.drill-page:has(#questionView:not([hidden])) #btnCalculator span{display:none!important}
+  html body.drill-page:has(#questionView:not([hidden])) #btnMark{
+    width:44px!important;min-width:44px!important;flex:0 0 44px!important;padding:0!important;justify-content:center!important}
+  html body.drill-page:has(#questionView:not([hidden])) #btnMark #markLabel{display:none!important}
+  html body.drill-page:has(#questionView:not([hidden])) #btnScratch{
+    border:0!important;background:transparent!important}
+}
+
+/* 320/390 做题页右下角“设置”浮钮会压住底栏的上一题/下一题（390 实测齿轮正好
+   盖在上一题右缘）。答题时收掉浮钮，设置从练习列表/页脚进入；考场里不再有
+   一个挡着翻页的隐形按钮。 */
+@media (max-width:760px){
+  html body:has(#questionView:not([hidden])) .floating-settings,
+  html body.jy-page:has(#jyQuiz:not([hidden])) .floating-settings,
+  html body.exam-page:has(#stage-answer:not([hidden])) .floating-settings{display:none!important}
+}
+
+/* 320 讲义正文顶栏：两行布局把“选择小节/作答自动保存”推到第二行，
+   保存状态固定 76px 宽，手机中文被截成“作答自…”。≤360 把右组拉到行尾，
+   保存状态给足宽度，让这行看起来是完整的一行，而不是断掉的半句。 */
+@media (max-width:360px){
+  html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-right{
+    width:100%!important;justify-content:flex-end!important;gap:8px!important}
+  html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{
+    max-width:104px!important;padding-left:8px!important;font-size:11px!important}
+}
+
+
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -4372,6 +4435,21 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   body .td-acct-btn.floating-settings{top:10px!important;right:16px!important;bottom:auto!important;left:auto!important;z-index:80!important}
 }
 
+
+@media (max-width:399px){
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{
+    display:flex!important;align-items:center!important;gap:6px!important;padding:0 8px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-left{
+    flex:1 1 auto!important;min-width:0!important;width:auto!important;overflow:hidden!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock-group{
+    position:static!important;left:auto!important;top:auto!important;transform:none!important;
+    flex:0 0 auto!important;margin:0!important;align-items:flex-end!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #clockText{
+    font-size:26px!important;line-height:31px!important;letter-spacing:0!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner .exam-context-tools{
+    position:static!important;right:auto!important;top:auto!important;transform:none!important;
+    flex:0 0 auto!important;gap:0!important}
+}
 
 /* ==================== glass.css ==================== */
 /* TD SAT Math · Glass HUD — 淡奶白主题（接近纯白零暖意 + 深炭墨强调 + 白玻璃）
