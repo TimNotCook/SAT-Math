@@ -73,6 +73,17 @@ jobs:
             exit 1
           fi
           du -sh _site
+      # 同一份 _site 同步到 https://satmath-app.web.app（Firebase Hosting）。
+      # GitHub Pages 那个地址太长、不像产品；web.app 是干净短域名。两边同源同版本。
+      - name: 同步到 satmath-app.web.app
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          if [ -z "$FIREBASE_TOKEN" ]; then
+            echo "::warning::没有 FIREBASE_TOKEN，跳过 Firebase 同步"
+            exit 0
+          fi
+          npx --yes firebase-tools@13 deploy --only hosting --project satmath-app --non-interactive
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
