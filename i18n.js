@@ -42,6 +42,32 @@
     '错题回顾': 'Wrong Answers',
     '错题记录只增不改：导入仅追加记录，不修改、不删除任何已有错题与作答。': 'Wrong answers only grow: imports only append records; nothing you already answered is modified or deleted.',
     '模考': 'Mock Test',
+    /* 模考/抽查首屏（2026-12-05：英文模式下这页曾整段留中文，中英混排最难读） */
+    '数学': 'Mathematics',
+    '两个模块，每模块 22 题；模块 2 会根据模块 1 的表现自适应。全程可用计算器与参考表，模块 2 结束后锁定答案。':
+      'Two modules, 22 questions each. Module 2 adapts to how you did in Module 1. A calculator and the reference sheet stay available throughout; answers lock after Module 2.',
+    '两个模块，每模块 22 题：模块 2 会根据模块 1 的表现自适应。全程可用计算器与参考表，模块 2 结束后锁定答案。':
+      'Two modules, 22 questions each: Module 2 adapts to your Module 1 performance. Calculator and reference sheet are available throughout; answers lock when Module 2 ends.',
+    '题 / 模块': 'questions / module',
+    '分钟 / 模块': 'minutes / module',
+    '开始模考': 'Start Mock Test',
+    '开始答题': 'Start the test',
+    '计时尚未开始': 'The clock has not started',
+    '本节的题目覆盖多项重要数学能力。': 'The questions in this section cover a range of important math skills.',
+    '所有题目都可以使用计算器；考试全程可查看参考表、计算器和本说明。':
+      'A calculator is available for every question, and the reference sheet, calculator and these directions stay open all the way through.',
+    '打开完整说明': 'Open full directions',
+    '开始前 30 秒': '30 seconds before you start',
+    '检查完这三件事，再点开始。': 'Three quick checks, then start.',
+    '草稿纸和笔': 'Scratch paper and pencil',
+    '两模块都能用计算器，草稿纸放在手边，别中途起身找。':
+      'The calculator works in both modules; keep scratch paper within reach so you never have to get up mid-test.',
+    '电量与网络': 'Power and network',
+    '计时开始后按真实时间走，先确认设备不会自动锁屏或断网。':
+      'The clock runs in real time once you start — make sure the device will not sleep or drop its connection.',
+    '进度会自动保存': 'Progress saves automatically',
+    '刷新或短暂退出不会丢答案；回来点「继续这卷」接着做。':
+      'Refreshing or stepping away will not lose your answers; choose “Resume” when you come back.',
     '模考记录': 'Test History',
     '讲义复习': 'Lecture Review',
     '教材板块': 'Textbook',

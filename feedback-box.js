@@ -113,7 +113,7 @@
     if (!SB.url || !SB.anonKey) return Promise.resolve('');
     var path = 'fb/' + dayPath(new Date()) + '/' + name;
     var url = SB.url + '/storage/v1/object/' + SB_BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/');
-    return fetch(url, {
+    return timedFetch(url, {
       method: 'POST',
       headers: {
         apikey: SB.anonKey,
@@ -128,13 +128,24 @@
   }
 
   /* ── 上传与投递 ───────────────────────────────────── */
+  /* 反馈：点发送有时候就干等着，不知道是在传还是卡死了。
+     每个上传给硬超时，界面才有机会说「没传上去」。 */
+  function timedFetch(url, opt, ms) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = 0;
+    var o = {};
+    for (var k in opt) if (Object.prototype.hasOwnProperty.call(opt, k)) o[k] = opt[k];
+    if (ctl) { o.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, ms || 25000); }
+    return fetch(url, o).then(function (r) { if (timer) clearTimeout(timer); return r; },
+      function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
   function uploadShot(blob, name) {
     /* ntfy 靠 Content-Type 判断能不能内联预览：不带就会存成 octet-stream，图打不开。
        扩展名也跟着真实类型走（Safari 的 canvas 给不出 webp 时会回退 png）。 */
     var type = (blob && blob.type) || 'image/png';
     var ext = type.indexOf('webp') >= 0 ? 'webp' : (type.indexOf('jpeg') >= 0 ? 'jpg' : 'png');
     var fname = String(name).replace(/\.[a-z0-9]+$/i, '') + '.' + ext;
-    return fetch(ENDPOINT + TOPIC, {
+    return timedFetch(ENDPOINT + TOPIC, {
       method: 'PUT',
       body: blob,
       /* 千万别带 Cache: no —— ntfy 会照做，附件不落盘，URL 立刻 404（本次截图全丢的元凶）。 */
@@ -153,13 +164,15 @@
     });
   }
 
-  function deliver(item) {
+  function deliver(item, onStep) {
     var urls = [];
     var durable = [];
     var missed = 0;
+    var total = (item.shots || []).length;
     var chain = Promise.resolve();
     (item.shots || []).forEach(function (dataUrl, i) {
       chain = chain.then(function () {
+        if (onStep && total) { try { onStep(i + 1, total); } catch (e) { } }
         return dataURLToBlob(dataUrl).then(function (blob) {
           return uploadDurable(blob, 'fb-' + item.id + '-' + i + '.webp').then(function (path) {
             if (path) { durable.push(path); return; }   /* 永久桶成功 → ntfy 不再存一份公开图 */
@@ -356,7 +369,9 @@
       shots: shots.slice()
     };
 
-    deliver(item).then(function (res) {
+    deliver(item, function (i, n) {
+      setStatus('busy', T('正在发送…（图片 ' + i + '/' + n + '）', 'Sending… (image ' + i + '/' + n + ')'));
+    }).then(function (res) {
       busy = false;
       sendEl.disabled = false;
       var missed = (res && res.missed) || 0;

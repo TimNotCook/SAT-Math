@@ -44,7 +44,11 @@
       '</div>' +
     '</div>';
 
-  var shown = false, timer = null, slowTimer = null;
+  /* 反馈：打开题会莫名其妙卡在「正在载入…」，退出重进又好了。
+     卡住的多半是旧缓存/半截加载，不是用户能诊断的东西——别让他自己重进，
+     这里到点自动重载一次；第二次还卡才把「重新加载 / 继续等待」摆出来。 */
+  var RETRY_KEY = 'tdsat_boot_retry_v1';
+  var shown = false, timer = null, slowTimer = null, retryTimer = null;
   function show() {
     if (shown) return;
     /* 解析还没走到 <body> 时 document.body 是 null（弱网下 head 里的 CSP/连接
@@ -60,6 +64,8 @@
     shown = false;
     if (timer) clearTimeout(timer), timer = null;
     if (slowTimer) clearTimeout(slowTimer), slowTimer = null;
+    if (retryTimer) clearTimeout(retryTimer), retryTimer = null;
+    try { sessionStorage.removeItem(RETRY_KEY); } catch (e) { }   /* 正常打开了，下次还允许自动重载 */
     if (el.parentNode) el.parentNode.removeChild(el);
   }
   function fallback() {
@@ -72,6 +78,16 @@
   }
 
   timer = setTimeout(show, MIN_SHOW);
+  retryTimer = setTimeout(function () {
+    if (!shown) return;
+    var first = true;
+    try { first = !sessionStorage.getItem(RETRY_KEY); } catch (e) { }
+    if (!first) return;
+    try { sessionStorage.setItem(RETRY_KEY, '1'); } catch (e) { }
+    var hint = el.querySelector('.tdbs-hint');
+    if (hint) hint.textContent = '加载超时，正在自动重新载入…';
+    setTimeout(function () { try { location.reload(); } catch (e) { } }, 600);
+  }, 9000);
   slowTimer = setTimeout(function () { if (shown) fallback(); }, GIVE_UP);
 
   /* 2026-12-02：td:apps-ready 只是「脚本挂上了」，题库还没解析完；原先一听这个事件
