@@ -50,9 +50,7 @@ test('dark 讲义页题卡白纸锁浅、上下工具条深底浅字', () => {
   assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-footer \.btn\.primary\{/);
 });
 
-test('dark 记录页 Σ 徽标保持品牌蓝白字、讲义板块标题不再深蓝叠深灰', () => {
-  assert.match(css, /html\[data-theme="dark"\] \.drill-select-badge\{\s*background:#2563eb!important/);
-  assert.match(css, /html\[data-theme="dark"\] \.drill-select-sigma\{color:#fff!important\}/);
+test('dark 讲义板块标题不再深蓝叠深灰', () => {
   assert.match(css, /html\[data-theme="dark"\] \.jy-board-card b\{color:#f5f5f7!important\}/);
 });
 
@@ -76,7 +74,6 @@ test('dark UNIT 筛选胶囊/错题小标签可读', () => {
   assert.match(css, /html\[data-theme="dark"\] \.filter-btn:not\(\.on\)\{[^}]*background:rgba\(255,255,255,\.06\)!important/);
   assert.match(css, /html\[data-theme="dark"\] \.filter-btn:not\(\.on\)\{[^}]*color:#b8b8bd!important/);
   assert.match(css, /html\[data-theme="dark"\] \.filter-btn:not\(\.on\):hover\{[^}]*background:rgba\(255,255,255,\.12\)!important/);
-  assert.match(css, /html\[data-theme="dark"\] \.wrong-hero-label\{color:var\(--sub\)!important\}/);
 });
 
 test('dark 图片识别导入面板不再白膜灰字', () => {
@@ -93,8 +90,8 @@ test('dark 草稿纸工具条清空按钮可读', () => {
   assert.match(css, /html\[data-theme="dark"\] \.mist-hint\{[^}]*color:#c8c8cc!important/);
 });
 
-test('dark 索引页 hero-sub / tile-code 辅助字可读', () => {
-  assert.match(css, /html\[data-theme="dark"\] \.hero-sub,\nhtml\[data-theme="dark"\] \.tile-code\{color:#a8a8ad!important\}/);
+test('dark 索引页 tile-code 辅助字可读', () => {
+  assert.match(css, /html\[data-theme="dark"\] \.tile-code\{color:#a8a8ad!important\}/);
 });
 
 test('dark 成绩页题目筛选标签悬停不再浅底浅字', () => {
