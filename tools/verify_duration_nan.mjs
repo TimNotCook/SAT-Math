@@ -18,8 +18,11 @@ await goto(`${server.base}/index.html`); await ev('localStorage.clear()');
 await ev(`localStorage.setItem('tdsat_state_v1',${JSON.stringify(JSON.stringify({settings:{tmode:'total',total:'x'}}))})`);
 await goto(`${server.base}/exam.html?mode=quiz&unit=1.1`); errs=[];
 const intro=await ev(`String(document.body.innerText||'').replace(/\\s+/g,' ').trim()`);
-await ev(`(function(){var b=document.getElementById('btnStart');if(b&&!b.disabled&&b.offsetParent!==null)b.click();})()`); await sleep(1600);
-const after=await ev(`(function(){var s=null;try{s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'null');}catch(e){}
+await ev(`(function(){var b=document.getElementById('btnStart');if(b&&!b.disabled&&b.offsetParent!==null)b.click();})()`); await sleep(500);
+/* 2026-12 的官方流程：Start 先到 Directions，点「开始答题」才真正起表。 */
+await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&!b.disabled)b.click();})()`); await sleep(1600);
+/* 会话键现在是 ...v1@quiz@u1（按模式/单元分仓），不能再按固定键读。 */
+const after=await ev(`(function(){var s=null;try{var k='';for(var i=0;i<localStorage.length;i++){var x=localStorage.key(i);if(x&&x.indexOf('tdsat_exam_suite_session_v1')===0){k=x;break;}}s=k?JSON.parse(localStorage.getItem(k)||'null'):null;}catch(e){}
  return {duration:s&&s.durationSec, started:s&&s.startedAt, ends:s&&s.endsAt, moduleEnds:s&&s.moduleEndsAt, n:s&&s.paper&&s.paper.length,
   body:String(document.body.innerText||'').replace(/\\s+/g,' ').trim().slice(0,100)};})()`);
 const bad=errs.filter(x=>!/ResizeObserver|favicon/i.test(x));
