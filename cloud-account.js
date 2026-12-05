@@ -2373,8 +2373,12 @@
       '.td-acct-verify-foot .td-acct-linkbtn {margin:0;padding:0}',
       '.td-acct-human{margin:2px 0 12px;display:flex;flex-direction:column;gap:6px}',
       '.td-acct-human-btn{width:100%;justify-content:center}',
-      '.td-acct-human-btn[data-on="1"]{background:var(--ok-soft,#e7f6ee);border-color:var(--ok,#157a52);',
-      'color:var(--ok,#157a52);opacity:1}',
+      /* 验证完成后的静态标签：不走按钮样式，免得和暗色那串 !important 打架。 */
+      '.td-acct-human-ok{display:block;box-sizing:border-box;padding:9px 12px;border-radius:6px;',
+      'border:1px solid rgba(37,99,235,.45);background:rgba(37,99,235,.10);color:#2563eb;',
+      'font-size:13px;font-weight:600;text-align:center}',
+      'html[data-theme="dark"] .td-acct-human-ok{border-color:rgba(79,139,240,.55);',
+      'background:rgba(37,99,235,.18);color:#9fc0ff}',
       '.td-acct-human-hint{font-size:11.5px;color:var(--faint,#8a99ae)}',
       '.td-acct-verify-hint{font-size:11.5px;color:var(--faint,#8a99ae)}',
       '@media(max-width:520px){html body .td-acct-verify-input{font-size:16px}}',
@@ -3059,8 +3063,13 @@
       hBtn.type = 'button';
       /* 中性描边，不能跟下面的「注册并登录」抢成两个蓝色主按钮。 */
       hBtn.setAttribute('data-neutral', '1');
+      /* 验证完成后换成一块静态标签：暗色主题里 .td-acct-btn2 有一串 !important，
+         再往上叠按钮态只会打架。 */
+      var hOk = el('div', 'td-acct-human-ok', '');
+      hOk.hidden = true;
       var hHint = el('div', 'td-acct-human-hint', trText('只在本机确认，指纹和面容不会上传，也不保存。'));
       vHuman.appendChild(hBtn);
+      vHuman.appendChild(hOk);
       vHuman.appendChild(hHint);
       b.appendChild(vHuman);
       signupGuard.humanBtn = hBtn;
@@ -3068,19 +3077,18 @@
       signupGuard.supported = false;
       var paintHuman = function (state) {
         if (state === 'proven') {
-          hBtn.textContent = trText('已验证：这台设备已确认是本人');
-          hBtn.disabled = true;
-          hBtn.setAttribute('data-on', '1');
-          hBtn.removeAttribute('data-neutral');
+          hBtn.hidden = true;
+          hOk.hidden = false;
+          hOk.textContent = '✓ ' + trText('已验证：这台设备已确认是本人');
           hHint.textContent = trText('10 分钟内有效，不用再按一次。');
         } else if (state === 'unsupported') {
           hBtn.hidden = true;
+          hOk.hidden = true;
           hHint.textContent = trText('这台设备没有指纹 / 面容验证，只能走图形码这一层；换成平板或手机更稳妥。');
         } else {
           hBtn.hidden = false;
+          hOk.hidden = true;
           hBtn.disabled = false;
-          hBtn.removeAttribute('data-on');
-          hBtn.setAttribute('data-neutral', '1');
           hBtn.textContent = trText('用指纹 / 面容 / PIN 确认是本人');
           hHint.textContent = trText('只在本机确认，指纹和面容不会上传，也不保存。');
         }
