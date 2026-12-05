@@ -20,7 +20,8 @@
  *
  * 练习页的「选板块」首屏只需要目录：此时四份 c 目录壳就够，不拉 u/s/t。
  * 点进具体板块后 URL 带 unit/sec，才按单元拉完整题；错题页靠 app-core 写的
- * 原生单元索引只拉有错题的单元，记录页跨单元回放则拉全册。
+ * 原生单元索引只拉有错题的单元，记录页按成绩明细只拉涉及的单元，缺的由
+ * history-page.js 在运行时补片。
  * bank-fallback.js 排在最后：哪个必需单元的完整题没到货（例如直接打开仓库里的
  * HTML、data/bank/ 根本不存在），它就补一份整册，绝不让页面读到空题库。
  */
@@ -52,6 +53,35 @@
   function w(src) {
     preload(src);
     document.write('<scr' + 'ipt src="' + src + '?v=' + v + '"><\/scr' + 'ipt>');
+  }
+
+  /* 记录页的成绩明细就在 localStorage，解析阶段能同步读到。只认明确属于
+     1–4 单元的明细；老记录没有 unit 字段、或出现无法归类的题号时退回全册，
+     宁可多下一份，也不能让记录页的题干空着。 */
+  function historyPlan() {
+    var units = [], all = false;
+    try {
+      var raw = localStorage.getItem('tdsat_exam_suite_results_v1');
+      if (!raw) return { units: units, all: false };
+      var rows = JSON.parse(raw);
+      if (!Array.isArray(rows)) return { units: units, all: true };
+      var seen = {};
+      for (var j = 0; j < rows.length; j++) {
+        var rec = rows[j];
+        if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return { units: units, all: true };
+        if (String(rec.mode || '').toLowerCase() === 'jiangyi') continue;
+        var detail = rec.detail;
+        if (!Array.isArray(detail) || !detail.length) return { units: units, all: true };
+        for (var k = 0; k < detail.length; k++) {
+          var d = detail[k];
+          if (!d || typeof d !== 'object') return { units: units, all: true };
+          var u = parseInt(d.unit, 10);
+          if (!(u >= 1 && u <= UNITS_TOTAL)) return { units: units, all: true };
+          if (!seen[u]) { seen[u] = 1; units.push(u); }
+        }
+      }
+    } catch (e) { return { units: [], all: true }; }
+    return { units: units, all: all };
   }
 
   var i, need = [], tneed = [], fneed = [], bankHintReload = false;
@@ -98,11 +128,16 @@
       bankHintReload = true;
     }
   } else if (page === 'history.html') {
-    /* 记录页要按题号回放任意单元的题干/答案；成绩仓库同样在 IndexedDB，
-       解析阶段无法判断涉及哪些单元，跨单元全册才是正确选择。 */
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
+    /* 记录页只回放题干和正确答案，u 分片已经够用：t（选项文本）和 f（题图）
+       对这张页面没有任何用处，不再跟着下。成绩明细里有 unit 时只拿涉及的
+       单元；旧记录没有 unit 才退回全册。记录页自己会对云端晚到的成绩/讲义
+       做按需补片，所以这里可以放心按最小集发。 */
+    var hp = historyPlan();
+    if (hp.all) {
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
+    } else {
+      hp.units.forEach(function (u) { w('data/bank/u' + u + '.js'); need.push(u); });
+    }
   } else if (listOnly) {
     /* 目录首屏只要能建 CATALOG 的最小字段；答案/题干等进板块再按 unit 拿。 */
     for (i = 1; i <= UNITS_TOTAL; i++) w('data/bank/c' + i + '.js');

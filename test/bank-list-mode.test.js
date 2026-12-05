@@ -80,13 +80,61 @@ test('错题页没有索引但能看到旧记录键时仍拉全册，避免空�
   assert.ok(out.includes('data/bank/u1.js') && out.includes('data/bank/f4.js'), '旧记录必须全量兜底');
 });
 
+const HIST_FULL = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js', 'bank-fallback.js'];
+
 test('localStorage 不可用时错题页/记录页/模考仍拉全册', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
     'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
     'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
-  for (const [p, q] of [['/wrong.html', ''], ['/history.html', ''], ['/exam.html', '?mode=mock']]) {
+  for (const [p, q] of [['/wrong.html', ''], ['/exam.html', '?mode=mock']]) {
     assert.deepStrictEqual(written(p, q), full, p + q + ' 必须拿全册');
   }
+  assert.deepStrictEqual(written('/history.html', '', null), HIST_FULL, '记录页无存储时也要有题干');
+});
+
+test('记录页没有成绩时只拉 meta，t/f 一律不拉', () => {
+  for (const raw of ['[]', '']) {
+    assert.deepStrictEqual(
+      written('/history.html', '', fakeStorage({ tdsat_exam_suite_results_v1: raw })),
+      ['data/bank/meta.js', 'bank-fallback.js']
+    );
+  }
+});
+
+test('记录页按成绩明细的 unit 只拉涉及单元，不再整册', () => {
+  const out = written('/history.html', '', fakeStorage({
+    tdsat_exam_suite_results_v1: JSON.stringify([
+      { mode: 'quiz', detail: [{ id: 'U1-01', unit: 1 }] }
+    ])
+  }));
+  assert.deepStrictEqual(out, ['data/bank/meta.js', 'data/bank/u1.js', 'bank-fallback.js']);
+});
+
+test('记录页跨单元成绩按明细拉多个单元', () => {
+  const out = written('/history.html', '', fakeStorage({
+    tdsat_exam_suite_results_v1: JSON.stringify([
+      { mode: 'mock', detail: [{ id: 'U1-01', unit: 1 }, { id: 'TD-21-01', unit: 2 }, { id: 'SR-001', unit: 3 }] }
+    ])
+  }));
+  assert.deepStrictEqual(out, ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'bank-fallback.js']);
+});
+
+test('记录页旧成绩没有 unit 时回退全册，避免半截题干', () => {
+  const out = written('/history.html', '', fakeStorage({
+    tdsat_exam_suite_results_v1: JSON.stringify([
+      { mode: 'quiz', detail: [{ id: 'U1-01' }] }
+    ])
+  }));
+  assert.deepStrictEqual(out, HIST_FULL);
+});
+
+test('记录页只有讲义成绩时只拉 meta，由记录页按需补讲义题库', () => {
+  const out = written('/history.html', '', fakeStorage({
+    tdsat_exam_suite_results_v1: JSON.stringify([
+      { mode: 'jiangyi', detail: [{ id: 'JY1-001', unit: 1 }] }
+    ])
+  }));
+  assert.deepStrictEqual(out, ['data/bank/meta.js', 'bank-fallback.js']);
 });
 
 test('旧深链没有 unit 但有 sec 时也拉全册，避免半截题库', () => {

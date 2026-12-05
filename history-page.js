@@ -14,13 +14,62 @@
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
   var BANK = (window.TD_BANK && window.TD_BANK.questions) || [];
-  /* 讲义成绩记录存的是 JY1-… 题号，不在 TD_BANK；记录页原来 byId 查不到，
-     旧讲义错题行只能印「正确 —」。横向补一份讲义题库（history.html 已加载
-     data/jiangyi.js），不动 TD_BANK 本身。 */
-  var JY_BANK = window.JY_BANK || [];
-  function byId(id) {
-    return BANK.find(function (q) { return q.id === id; })
-      || JY_BANK.find(function (q) { return q.id === id; }) || null;
+  /* 讲义成绩记录存的是 JY1-… 题号，不在 TD_BANK；记录页原来没有加载
+     data/jiangyi.js，旧讲义错题行只能印内部题号和「正确 —」。
+     现在按需补：只有明细里真出现 JY 题才下载 108KB 的讲义题库，空记录页
+     不再为它买单。 */
+  var JY_LOADING = false, JY_FAILED = false;
+  var UNIT_LOADING = {}, UNIT_FAILED = {};
+  var ASSET_V = window.__TD_BANK_V || '';
+
+  function loadScript(file, ok, fail) {
+    /* 单元测试的 vm 只桩了 document.getElementById；真实浏览器才有 head。
+       没有 DOM 时按加载失败处理，别让测试替身把记录页打崩。 */
+    if (!document.head || !document.createElement) { try { fail(); } catch (e) { } return; }
+    var s = document.createElement('script');
+    s.src = file + (ASSET_V ? '?v=' + ASSET_V : '');
+    s.onload = function () { try { ok(); } catch (e) { } };
+    s.onerror = function () { try { fail(); } catch (e) { } };
+    document.head.appendChild(s);
+  }
+  function ensureJy() {
+    if (window.JY_BANK || JY_LOADING || JY_FAILED) return;
+    JY_LOADING = true;
+    loadScript('data/jiangyi.js', function () {
+      JY_LOADING = false;
+      if (window.JY_BANK) render(true); else JY_FAILED = true;
+    }, function () { JY_LOADING = false; JY_FAILED = true; });
+  }
+  function unitLoaded(u) {
+    var full = window.__TD_BANK_FULL;
+    if (Array.isArray(full) && full.indexOf(u) >= 0) return true;
+    return BANK.some(function (q) { return q.unit === u && q.stem; });
+  }
+  function ensureUnit(u) {
+    if (!(u >= 1 && u <= 4) || unitLoaded(u) || UNIT_LOADING[u] || UNIT_FAILED[u]) return;
+    UNIT_LOADING[u] = 1;
+    loadScript('data/bank/u' + u + '.js', function () {
+      UNIT_LOADING[u] = 0; render(true);
+    }, function () { UNIT_LOADING[u] = 0; UNIT_FAILED[u] = 1; });
+  }
+  function unitFromId(id) {
+    var m = /^U([1-4])-/.exec(id) || /^TD-([1-4])\d?-/.exec(id) || /^SP([1-4])-/.exec(id);
+    return m ? Number(m[1]) : 0;
+  }
+  function byId(id, unitHint) {
+    var q = BANK.find(function (x) { return x.id === id && x.stem; })
+      || BANK.find(function (x) { return x.id === id; });
+    if (q) return q;
+    var jy = window.JY_BANK || [];
+    var jq = jy.find(function (x) { return x.id === id; });
+    if (jq) return jq;
+    if (/^JY\d/i.test(String(id))) ensureJy();
+    else {
+      var u = parseInt(unitHint, 10);
+      if (!(u >= 1 && u <= 4)) u = unitFromId(String(id));
+      if (u) ensureUnit(u);
+    }
+    return null;
   }
 
   /* 数据指纹：只比长度会漏掉「同条数但内容被云端覆盖」的情况（长度一样、分数变了）。
@@ -284,8 +333,8 @@
        只列前 4 条，其余给一条「去错题回顾」的出口；题号一律不露，题干本身就是身份。 */
     var shown = wrong.slice(0, 4), more = wrong.length - shown.length;
     return '<div class="hist-wrong">' + shown.map(function (d) {
-      var did = txt(d.id) || '—', q = byId(did) || {};
-      var stemRaw = (txt(q.stem) || txt(d.topic) || did).replace(/\s+/g, ' ').trim();
+      var did = txt(d.id) || '—', q = byId(did, d.unit) || {};
+      var stemRaw = (txt(q.stem) || txt(d.topic) || (isEn() ? 'Question unavailable' : '题目暂缺')).replace(/\s+/g, ' ').trim();
       var fullStem = isEn() ? enSource(stemRaw) : stemRaw;
       /* 截断必须带省略号，title 保留全文；直接 slice 会在单词中间断掉（6 mont）。
          90 字在 390 宽会被两行 clamp 二次裁掉，连省略号都看不到，收到 75 字并退到词边界。 */
@@ -432,11 +481,11 @@
       '<div class="hist-body">' + body + '</div></section>';
   }
 
-  function render() {
+  function render(force) {
     var box = $('histList');
     if (!box) return;   /* 极端时序下 DOM 还没就绪，别抛错让页面停在占位 */
     var sig = fp();
-    if (box.getAttribute('data-sig') === sig) return;   /* 数据没变就别重建，保住展开状态 */
+    if (force !== true && box.getAttribute('data-sig') === sig) return;   /* 数据没变就别重建，保住展开状态 */
     box.setAttribute('data-sig', sig);
     /* 两组各自按时间倒序：存档存进去的顺序不一定是时间序，别用 reverse 赌 */
     var byDateDesc = function (a, b) { return (num(b.date) || 0) - (num(a.date) || 0); };
