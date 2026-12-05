@@ -226,7 +226,7 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .prio h4{font-size:13.5px;margin:0 0 3px}
 .prio p{margin:0;font-size:12.5px;color:var(--sub);line-height:1.65}
 
-/* =========================================================}
+/* =========================================================
 
    Page structure — module tabs, site index and the legacy quick bar.
    ================================================================ */
@@ -5549,6 +5549,19 @@ html[data-theme="dark"] .td-acct-linkbtn,
 html[data-theme="dark"] .td-acct-link{color:#8ab4ff}
 html[data-theme="dark"] .td-acct-mini{color:#a9b4c6}
 
+/* 复查入口已移到题目菜单底部：菜单内的 #btnReview 必须可见可点，
+   旧规则把答题态 #btnReview 全局隐藏，不能连菜单里这颗一起藏掉。 */
+html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important;
+  align-items:center!important;justify-content:center!important;
+  height:36px!important;min-height:36px!important;padding:0 18px!important;border-radius:999px!important;
+  background:var(--ex-card,#fff)!important;border:1px solid var(--blue,#2563eb)!important;
+  color:var(--blue,#2563eb)!important;font-size:13px!important;font-weight:600!important;
+  letter-spacing:0!important;box-shadow:none!important;transform:none!important}
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{
+  background:var(--ex-card,#1c1c1e)!important;border-color:#4d8dff!important;color:#9dc0ff!important}
+html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hover{
+  background:var(--ex-tint,#eef4ff)!important;border-color:var(--blue-strong,#1d4ed8)!important;color:var(--blue-strong,#1d4ed8)!important}
+
 /* ==================== site-chrome.css ==================== */
 /* TD SAT Math · 站点身份层样式
    只做两件事：一条安静的页脚、一条可关闭的公告条。刻意不抢正文的视觉。 */
@@ -5909,12 +5922,12 @@ body.shell-history .hist-empty .btn{grid-column:2;justify-self:start;margin:12px
   body.shell-history .hist-empty .btn{grid-column:1}
 }
 
-html[data-theme="dark"] 
 /* 抽查开场：左栏那张单元线稿是绝对定位在 .mock-card-copy 右侧的，文案区没让位，
    版心收到 1160 后「31:40 限时」正好压在线稿坐标轴上。给文案留出 196px 空档。 */
 html body.exam-page:not(.is-mock) .mock-card-copy{padding-right:196px}
 html body.exam-page:not(.is-mock) .unit-art{right:0}
 @media(max-width:1100px){html body.exam-page:not(.is-mock) .mock-card-copy{padding-right:0}}
+
 
 /* ==================== feedback-box.css ==================== */
 /* TD SAT Math · 意见箱
@@ -6299,9 +6312,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-context{position:rela
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tools{position:absolute!important;right:26px!important;top:50%!important;transform:translateY(-50%)!important;align-items:center!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool{justify-content:center!important}
 
-/* 复查入口已移到题目菜单底部：菜单内的 #btnReview 必须可见可点，
-   旧规则把答题态 #btnReview 全局隐藏，不能连菜单里这颗一起藏掉。 */
-html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important}
 /* 题号条：真机 Mark for Review 贴最右，不跟题号挤一起（margin 无竞争，不加 !important） */
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left #btnMark{margin-left:auto}
 
