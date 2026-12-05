@@ -1118,6 +1118,7 @@
   function pickLocalBackup() {
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.setAttribute('aria-label', '选择 JSON 备份文件');
     inp.style.display = 'none';
     inp.addEventListener('change', function () {
       var f = inp.files && inp.files[0];
@@ -3641,6 +3642,7 @@
     var cFile = document.createElement('input');
     cFile.type = 'file';
     cFile.accept = '.json,application/json';
+    cFile.setAttribute('aria-label', '选择 JSON 备份文件');
     cFile.style.display = 'none';
     cFile.onchange = function () {
       var f = cFile.files && cFile.files[0];

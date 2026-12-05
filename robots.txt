@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /wrong.html
+Disallow: /history.html
+Disallow: /offline.html
+Disallow: /recover.html
+Disallow: /reset.html
+Disallow: /404.html
+
+Sitemap: https://timnotcook.github.io/SAT-Math/sitemap.xml

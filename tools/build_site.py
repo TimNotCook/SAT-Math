@@ -33,7 +33,7 @@ except Exception:  # 压缩器缺失时退回原样发布
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, '_site')
 
-EXTRA_FILES = ('sw.js', 'offline-manifest.json', 'version.json',
+EXTRA_FILES = ('sw.js', 'offline-manifest.json', 'version.json', 'robots.txt', 'sitemap.xml',
                'manifest.webmanifest', '.nojekyll',
                # 公告：site-chrome.js 每次启动都 fetch('notice.json?cb=…')，
                # 不在离线清单里，发布时漏掉就是每页一个 404、公告永远不显示。

@@ -724,7 +724,7 @@ function importedGroupHtml(){
  function ensurePhotoInput(){
    if(draftPhotoInput)return draftPhotoInput;
    draftPhotoInput=document.createElement('input');
-   draftPhotoInput.type='file';draftPhotoInput.accept='image/*';draftPhotoInput.id='draftPhotoFile';
+   draftPhotoInput.type='file';draftPhotoInput.accept='image/*';draftPhotoInput.id='draftPhotoFile';draftPhotoInput.setAttribute('aria-label','选择草稿照片');
    draftPhotoInput.hidden=true;
    document.body.appendChild(draftPhotoInput);
    draftPhotoInput.addEventListener('change',function(){

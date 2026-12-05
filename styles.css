@@ -3322,6 +3322,12 @@ html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn:hove
   body:has(#questionView:not([hidden])) .drill-context-right .drill-save-status{display:none!important}
 }
 
+/* 2026-12-05：图片导入面板打开时，右下角意见箱会压在面板底部，形成第二层浮层。
+   面板在用的这段时间把意见箱透明化并让出点击；关闭面板即恢复。 */
+body:has(#imgImportPanel:not([hidden])) #fbBox { opacity:0; pointer-events:none; }
+/* 面板本身已有顶部拖拽区，底部再放一块同义虚线空态就是重复一层。 */
+#imgimpRows .imgimp-empty { display:none; }
+
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
