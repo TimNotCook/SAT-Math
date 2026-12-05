@@ -41,7 +41,18 @@ window.TD_CLOUD_CONFIG = {
       status.setAttribute('data-kind', 'ok');
     }
   }
-  new MutationObserver(reconcile).observe(document.documentElement, {
+  /* 答题页每秒都有 DOM/文本变化；直接拿 reconcile 当回调会在打字、草稿、
+     公式重绘时反复跑 querySelector。合并到一帧一次，既保持状态纠正，
+     又不把整页 MutationObserver 变成性能税。 */
+  var scheduled = false;
+  function scheduleReconcile() {
+    if (scheduled) return;
+    scheduled = true;
+    var run = function () { scheduled = false; reconcile(); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 16);
+  }
+  new MutationObserver(scheduleReconcile).observe(document.documentElement, {
     childList: true, subtree: true, characterData: true
   });
 })();
