@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNTIME_DIRS = ('data', 'fonts', 'vendor', 'images', 'icons', 'og')
 RUNTIME_ROOTS = {
     '.nojekyll', 'manifest.webmanifest', 'version.json', 'netlify.toml', 'vercel.json',
-    'sw.js', 'offline-manifest.json', 'questions.json',
+    'sw.js', 'offline-manifest.json',
 }
 # 根目录只收页面/样式/脚本；这些是仓库/构建工具，不属于生产运行时。
 TOOL_ROOT = {
