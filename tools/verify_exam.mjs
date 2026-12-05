@@ -87,8 +87,8 @@ const goto = async (url, readyExpr = 'document.readyState', extra = 1800) => {
 /* ---------- 1. 无 mode 参数：按设计补成模考（bc4edd9 起不再静默回真题） ---------- */
 await goto(`${BASE}/exam.html`);
 await sleep(1200);
-const noMode = await ev(`location.pathname.split('/').pop() + location.search`);
-check('exam.html 无 mode 参数时补成模考（不是白页）', /mode=mock/.test(noMode), `landed=${noMode}`);
+const noMode = await ev(`(function(){return {landed:location.pathname.split('/').pop()+location.search,isMock:document.body.classList.contains('is-mock'),title:document.title};})()`);
+check('exam.html 无 mode 参数时补成模考（不是白页）', noMode?.isMock === true, JSON.stringify(noMode));
 
 /* ---------- 2. 正式开考 ---------- */
 await goto(`${BASE}/exam.html?mode=mock`);
@@ -101,6 +101,8 @@ const startInfo = await ev(`(function(){
 check('模考入口 Start 可见可点', startInfo?.ok, JSON.stringify(startInfo));
 
 await ev(`document.getElementById('btnStart').click()`);
+await sleep(900);
+await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
 await sleep(2500);
 const q1 = await ev(`(function(){
   var p=document.getElementById('questionPosition');
@@ -187,7 +189,15 @@ check('单元抽查入口可见（按钮=开始抽测、上下文=单元抽查�
   quizIntro?.vis === true && /抽测|Start/i.test(quizIntro?.btn || '') && quizIntro?.ctx === '单元抽查',
   JSON.stringify(quizIntro));
 
+/* 题库没就绪时 Start 是 disabled 的，先等它真的可点再点，别把「还没加载完」判成产品坏。 */
+for (let i = 0; i < 80; i++) {
+  const ready = await ev(`(function(){var b=document.getElementById('btnStart');return !!b&&!b.disabled&&b.getClientRects().length>0;})()`);
+  if (ready) break;
+  await sleep(250);
+}
 await ev(`document.getElementById('btnStart').click()`);
+await sleep(700);
+await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
 /* 单元抽查要从题库按 unit 抽题/渲染，unit=2 在慢机器上 2.5s 可能还没画完；
    固定 sleep 会读成「没进题」，这里轮询到题号与选项都就绪（最多 12s）。 */
 let quizQ1 = { pos: '', n: 0 };

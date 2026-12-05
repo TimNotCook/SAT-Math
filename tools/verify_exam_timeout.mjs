@@ -30,7 +30,7 @@ const HAS_BASE = args.includes('--base');
 const OUT = resolve(argVal('--out', '/tmp/timeout-proof'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const KEY_SESSION = 'tdsat_exam_suite_session_v1';
+const KEY_SESSION = 'tdsat_exam_suite_session_v1@mock';
 const KEY_RESULTS = 'tdsat_exam_suite_results_v1';
 
 let BASE = argVal('--base', '');
@@ -103,10 +103,13 @@ async function startExam() {
   /* 监听未挂上时第一次点击可能落空，按状态重试而不是赌一次成功。 */
   for (let k = 0; k < 4; k++) {
     await ev(`(function(){var b=document.getElementById('btnStart');if(b)b.click();})()`);
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 20; i++) {
       await sleep(200);
       const st = await ev(`(function(){var s=document.querySelector('.stage.active');return s?s.id:'none';})()`);
-      if (st !== 'stage-intro') return st;
+      if (st === 'stage-answer') return st;
+      if (st && st !== 'stage-intro') {
+        await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
+      }
     }
   }
   return await ev(`(function(){var s=document.querySelector('.stage.active');return s?s.id:'none';})()`);
