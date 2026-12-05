@@ -21,6 +21,11 @@ test('空首页已删：站点根只剩一跳，所有访问（含 OAuth 回调�
     '根地址必须无条件跳到 drill.html，并把查询串/hash 带过去');
   assert.ok(!s.includes('home-hero'), '空首页 hero 文案已删除');
   assert.ok(s.includes('href="drill.html"'), '无脚本时也要能手动进真题练习');
+  /* 2026-12-05：根页只是跳转壳。跳转前渲染不到业务 UI，别再白下 363KB
+     styles.css 和 feedback/site-chrome/boot-skeleton；这些由 drill.html 负责。 */
+  assert.ok(!s.includes('styles.css?v='), '根页又挂了 styles.css，首屏会白下几百 KB');
+  assert.ok(!s.includes('feedback-box.js'), '根页又加载了意见箱脚本');
+  assert.ok(!s.includes('site-chrome.js'), '根页又加载了站点页脚脚本');
 });
 
 test('五个内容页都挂同一份顶部导航：site-nav.js 注入 #appnav，页面里不再有第二套侧栏', () => {

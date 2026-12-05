@@ -778,7 +778,7 @@ body.exam-page:has(#stage-intro.active):not(.is-mock) #introParams{display:none!
 /* 专项开关：卡内隔一条细线，胶囊再轻一点 */
 body.exam-page:has(#stage-intro.active) .exam-special-panel{margin:14px 0 0!important;padding:14px 0 0!important;
   border:0!important;border-top:1px solid var(--ex-line,#edf1f7)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-body.exam-page:has(#stage-intro.active) .exam-special-head{font-size:10.5px!important;font-weight:800!important;color:#94a3b8!important;letter-spacing:.1em!important}
+body.exam-page:has(#stage-intro.active) .exam-special-head{font-size:10.5px!important;font-weight:800!important;color:var(--quiz-scope-ink,#475569)!important;letter-spacing:.1em!important}
 body.exam-page:has(#stage-intro.active) .exam-special-chips{margin-top:10px!important;gap:8px!important}
 
 /* 抽查页的返回入口只留 rail 里的中文那颗，hero 那颗英文的常驻隐藏 */
@@ -1218,7 +1218,7 @@ html body.exam-page:not(.is-mock) .quiz-scope-h{margin:0 0 12px!important}
 html body.exam-page:not(.is-mock) .quiz-scope ul{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
   gap:9px 40px!important}
 html body.exam-page:not(.is-mock) .quiz-scope li{display:flex!important;align-items:center!important;gap:9px!important;
-  font-size:12.5px!important;color:#55637a!important}
+  font-size:12.5px!important;color:var(--quiz-scope-ink,#475569)!important}
 html body.exam-page:not(.is-mock) .exam-special-panel{margin-top:20px!important}
 
 /* 数字块：撤掉竖分隔线（历史规则里它总被拉成 60px，和字底对不上），靠 40px 留白分块 */
@@ -1265,10 +1265,10 @@ html body .empty-panel .empty-art,html body .hist-empty .empty-art{margin:0 0 6p
 html body.exam-page #quizScope{grid-area:scope!important;width:auto!important;max-width:none!important;
   margin:0!important;border-left:1px solid var(--ex-line,#edf1f7)!important;padding:8px 0 8px 48px!important}
 html body.exam-page #quizScope .quiz-scope-h{display:block!important;font-size:11.5px!important;font-weight:600!important;
-  color:#8b9bb2!important;letter-spacing:.12em!important;margin-bottom:14px!important}
+  color:var(--quiz-scope-ink,#475569)!important;letter-spacing:.12em!important;margin-bottom:14px!important}
 html body.exam-page #quizScope ul{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;margin:0!important;padding:0!important}
-html body.exam-page #quizScope li{font-size:13px!important;color:#41506a!important;line-height:1.45!important;list-style:none!important}
-html body.exam-page #quizScope li i{width:4px!important;height:4px!important;background:#b9c8dd!important;margin-right:10px!important}
+html body.exam-page #quizScope li{font-size:13px!important;color:var(--quiz-scope-ink,#475569)!important;line-height:1.45!important;list-style:none!important}
+html body.exam-page #quizScope li i{width:4px!important;height:4px!important;background:var(--quiz-scope-dot,#b9c8dd)!important;margin-right:10px!important}
 @media (max-width:900px){
   html body.exam-page #quizScope{border-left:0!important;padding:20px 0 0!important;border-top:1px solid var(--ex-line,#edf1f7)!important}
 }
@@ -6694,7 +6694,7 @@ html[data-theme="dark"] .qt-name{color:#cbd5e1!important}
 html[data-theme="dark"] body.exam-page .quiz-tab.on .qt-name{color:#8fb6ff!important}
 /* 2026-12-05 深色抽查开场页：「涵盖考点」整列写死 #55637a（给白底的颜色），深色底上只有 2.2:1。
    改成变量，浅色仍是原值，深色跟主题走。 */
-html[data-theme="dark"]{--quiz-scope-ink:#b9c6d8}
+html[data-theme="dark"]{--quiz-scope-ink:#b9c6d8;--quiz-scope-dot:#6f7f99}
 /* 意见箱打开时锁背景滚动，避免面板后页面跟着动 */
 body.fb-open{overflow:hidden;overscroll-behavior:none}
 /* 2026-12-05 320–360 窄屏：蓝本顶栏和题目工具条上的「设置 / 公式参考 / 退出 / 标记 / 草稿」

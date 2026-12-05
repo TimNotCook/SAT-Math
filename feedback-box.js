@@ -132,8 +132,8 @@
       '<div class="fb-head">' +
         '<div><div class="fb-title" id="fbTitle">' + T('意见箱', 'Feedback') + '</div>' +
         '<div class="fb-sub">' + T('匿名，不用登录。文字走公开频道，别人也能读到，别写个人信息；截图请先打码，发到 ', 'Anonymous. Text goes to a public channel others can read — no personal details. For screenshots, mask personal info and post at ') +
-          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener">GitHub Issues</a>' + T('（公开可见）。', ' (public). ') +
-          '<a href="privacy.html" target="_blank" rel="noopener">' + T('隐私说明', 'Privacy') + '</a></div></div>' +
+          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>' + T('（公开可见）。', ' (public). ') +
+          '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a></div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +

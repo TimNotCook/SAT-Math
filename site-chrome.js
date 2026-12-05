@@ -19,7 +19,7 @@
   }
   function T(zh, en) { return isEn() ? en : zh; }
 
-  var YEAR = 2026;
+  var YEAR = new Date().getFullYear();
 
   function footer() {
     if (document.getElementById('tdSiteFoot')) return;
@@ -38,8 +38,8 @@
           '<a href="terms.html">' + T('使用条款', 'Terms') + '</a>' +
           '<a href="licenses.html">' + T('开源许可', 'Licenses') + '</a>' +
           '<span class="tdf-br" aria-hidden="true"></span>' +
-          '<a href="https://github.com/TimNotCook/SAT-Math" target="_blank" rel="noopener">GitHub</a>' +
-          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener">' + T('反馈', 'Feedback') + '</a>' +
+          '<a href="https://github.com/TimNotCook/SAT-Math" target="_blank" rel="noopener noreferrer">GitHub</a>' +
+          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">' + T('反馈', 'Feedback') + '</a>' +
         '</nav>' +
         '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +
           T('独立练习工具，与 College Board 无隶属关系，也不代表其官方命题。',
@@ -67,7 +67,7 @@
           var a = document.createElement('a');
           a.href = n.href;
           a.textContent = EN ? 'Details' : '查看详情';
-          if (/^https?:/.test(n.href)) { a.target = '_blank'; a.rel = 'noopener'; }
+          if (/^https?:/.test(n.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
           bar.appendChild(a);
         }
         /* 05-008：已关闭的公告按内容指纹持久化，刷新后同一条不再复弹；
