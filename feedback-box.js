@@ -57,12 +57,13 @@
         s = JSON.stringify(arr);
       }
       localStorage.setItem(QKEY, s);
-    } catch (e) { }
+      return true;
+    } catch (e) { return false; }
   }
   function enqueue(item) {
     var arr = readQueue();
     arr.push(item);
-    writeQueue(arr);
+    return writeQueue(arr);
   }
   function dropItem(id) {
     writeQueue(readQueue().filter(function (x) { return x.id !== id; }));
@@ -260,11 +261,14 @@
       textarea.value = '';
       setTimeout(close, 1200);
     }).catch(function () {
-      enqueue(item);
+      var saved = enqueue(item);
       busy = false;
       sendEl.disabled = false;
-      setStatus('err', T('没发出去，已存在本机，下次打开会自动再试。', 'Could not send. Saved locally and will retry automatically.'));
-      textarea.value = '';
+      /* 本机存储也可能满/被禁；写不进去时绝不能还说“已存在本机”。 */
+      setStatus('err', saved
+        ? T('没发出去，已存在本机，下次打开会自动再试。', 'Could not send. Saved locally and will retry automatically.')
+        : T('没发出去，本机存储也写不进；请复制这段文字发到 GitHub Issues。', 'Could not send, and local storage is unavailable. Copy the text to GitHub Issues instead.'));
+      if (saved) textarea.value = '';
     });
   }
 
