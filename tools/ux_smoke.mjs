@@ -190,7 +190,14 @@ const ANSWER_STAGE = `(function(){
     labelDisplay: label ? getComputedStyle(label).display : 'none',
     prevW: Math.round(prev.getBoundingClientRect().width),
     prevClip: prev.scrollWidth - prev.clientWidth,
-    nextClip: next.scrollWidth - next.clientWidth
+    nextClip: next.scrollWidth - next.clientWidth,
+    moreHit: (function(){
+      var m = document.getElementById('btnMore');
+      if (!m) return 'missing';
+      var r = m.getBoundingClientRect();
+      var hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return hit && (hit === m || m.contains(hit)) ? 'ok' : (hit ? hit.tagName + '.' + String(hit.className).slice(0, 40) : 'none');
+    })()
   });
 })()`;
 
@@ -278,6 +285,8 @@ async function main() {
     if (r.labelDisplay === 'none') bad(where, '翻页按钮的文字被隐藏了，只剩两个看不懂的圆点');
     if (r.prevW < 56) bad(where, `上一题按钮只有 ${r.prevW}px 宽，字挤不下`);
     if (r.prevClip > 1 || r.nextClip > 1) bad(where, `翻页按钮文字被裁：prev ${r.prevClip}px / next ${r.nextClip}px`);
+    /* 2026-12-05：桌面「草稿」fixed 条曾压住「更多」26px 命中区，More 菜单点不开。 */
+    if (r.moreHit !== 'ok') bad(where, `顶栏「更多」被遮挡：${r.moreHit}`);
     /* 2026-12-05：手机底栏「下一题」的 :active 还带着桌面的 translateY(-50%)，
        mousedown 后按钮上跳近 20px，mouseup 落到 footer 上，click 根本不触发。
        这里用真实 CDP 鼠标事件点中心，不能再用 JS .click() 掩盖问题。 */
@@ -294,6 +303,31 @@ async function main() {
       }
     }
     console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}  bar=${r.barW}@${r.barL} font=${r.size}px`);
+  }
+
+  /* 第三趟：单元抽查的「草稿」是独立 fixed 工具条，2026-12-05 曾把「更多」
+     26px 命中区压死，桌面点不开复查/交卷。只挑一个桌面宽度做真实命中检查。 */
+  {
+    const [w, h] = SIZES.find(([x]) => x >= 900) || SIZES[0];
+    const where = `抽查答题态 @${w}`;
+    await c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
+    errors.length = 0;
+    await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/exam.html?mode=quiz&unit=1&_smoke=${Date.now()}` });
+    await sleep(9000);
+    await c.send('Runtime.evaluate', { expression: `document.getElementById('btnStart') && document.getElementById('btnStart').click()` });
+    await sleep(800);
+    await c.send('Runtime.evaluate', { expression: `document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()` });
+    await sleep(3000);
+    const res = await c.send('Runtime.evaluate', { expression: ANSWER_STAGE, returnByValue: true });
+    const raw = res.result?.result?.value;
+    if (!raw) bad(where, '抽查答题态没渲染出来');
+    else {
+      const r = JSON.parse(raw);
+      for (const e of [...new Set(errors)]) bad(where, e);
+      if (r.missing) bad(where, '抽查答题态缺少题面结构');
+      if (r.moreHit !== 'ok') bad(where, `顶栏「更多」被遮挡：${r.moreHit}`);
+    }
+    console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}`);
   }
 
   c.ws.close();
