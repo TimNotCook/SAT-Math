@@ -1011,7 +1011,7 @@ html body.exam-page .quiz-unit-desc{max-width:none!important;font-size:12.5px!im
 html body.exam-page .quiz-scope{justify-self:stretch!important;border-left:1px solid var(--ex-line,#eef2f7)!important;padding-left:40px!important;align-self:stretch!important}
 html body.exam-page .quiz-scope-h{display:block!important;font-size:11.5px!important;letter-spacing:.12em!important;color:var(--sub)!important;font-weight:700!important;margin-bottom:12px!important}
 html body.exam-page .quiz-scope ul{list-style:none!important;margin:0!important;padding:0!important;display:grid!important;gap:11px!important}
-html body.exam-page .quiz-scope li{display:flex!important;align-items:center!important;gap:9px!important;font-size:12.5px!important;color:#55637a!important;line-height:1.4}
+html body.exam-page .quiz-scope li{display:flex!important;align-items:center!important;gap:9px!important;font-size:12.5px!important;color:var(--quiz-scope-ink,#55637a)!important;line-height:1.4}
 html body.exam-page .quiz-scope li i{width:5px!important;height:5px!important;border-radius:50%!important;background:#c7d3e6!important;flex:0 0 auto}
 html body.exam-page .exam-special-chip input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;flex:0 0 15px!important;;;;width:15px!important;height:15px!important;min-width:15px!important;;
   border:1.5px solid var(--ex-line,#cfd9e6)!important;border-radius:5px!important;background:var(--ex-card,#fff)!important;box-sizing:border-box!important;transition:background .12s,border-color .12s}
@@ -6609,3 +6609,10 @@ html[data-theme="dark"] .td-data-cap{color:#a7b4c6}
 
 /* 法务页：顶部就能返回，不必滚到底 */
 .doc-page .back-top{margin:0 0 16px}
+/* 2026-12-05 深色实测：抽查页知识点标签只有 2.2:1 —— .qt-name 用的是 --ex-ink
+   （给白底写的深色常量），深色主题没跟着换，整行几乎读不出来。说明按钮 4.5:1 贴线，一并提亮。 */
+html[data-theme="dark"] .qt-name{color:#cbd5e1!important}
+html[data-theme="dark"] body.exam-page .quiz-tab.on .qt-name{color:#8fb6ff!important}
+/* 2026-12-05 深色抽查开场页：「涵盖考点」整列写死 #55637a（给白底的颜色），深色底上只有 2.2:1。
+   改成变量，浅色仍是原值，深色跟主题走。 */
+html[data-theme="dark"]{--quiz-scope-ink:#b9c6d8}
