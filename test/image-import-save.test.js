@@ -47,4 +47,6 @@ test('OCR 镜像按顺序只建一个 worker，不再三 worker 抢内存', () =
 test('镜像排序不能再 fetch CDN：CSP connect-src 会全拦并刷控制台错误', () => {
   assert.doesNotMatch(JS, /fetch\(m\.script/, 'probeOrder 又在 fetch CDN，CSP 会拦掉并报错');
   assert.match(JS, /TESS_FAST >= 0[\s\S]*?Promise\.resolve/, '没有复用上次成功镜像的排序逻辑');
+  assert.match(JS, /TESS_MIRRORS\.map/, 'probeOrder 又写死镜像下标，镜像表缩短后会越界');
+  assert.doesNotMatch(JS, /cdn\.jsdelivr|SDK_CDN/, '又引回被 CSP 拦掉的 jsDelivr 死回退');
 });

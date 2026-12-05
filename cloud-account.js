@@ -1155,7 +1155,7 @@
     var cfg = (window.TD_CLOUD_CONFIG && TD_CLOUD_CONFIG.supabase) || {};
     Promise.all([
       probe((cfg.url || '') + '/auth/v1/health', { headers: { apikey: cfg.anonKey || '' } }),
-      probe('https://timnotcook.github.io/SAT-Math/version.json?diag=' + Date.now())
+      probe('version.json?diag=' + Date.now())
     ]).then(function (r) {
       var sb = r[0], gh = r[1];
       var line = 'Supabase：' + (sb.ok ? '可达（' + sb.status + '）' : '失败（' + sb.msg + '）') +
