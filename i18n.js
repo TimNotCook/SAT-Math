@@ -573,6 +573,31 @@
       'A sign-up request just went out. Wait {n} seconds before trying again.',
     '临时邮箱（一次性地址）不能注册，请用常用邮箱。':
       'Disposable email addresses cannot sign up. Use a regular mailbox.',
+    /* 注册后的邮箱确权 */
+    '去邮箱点一下': 'Check your inbox',
+    '验证邮件已发送。点开信里的按钮回到本站，就完成注册并自动登录。':
+      'Verification email sent. Open it and tap the button to finish signing up and sign in automatically.',
+    '打开邮箱，找主题是登录链接的信；没看到就翻一下垃圾箱':
+      'Open your inbox for a message about a sign-in link; check spam if you do not see it',
+    '点信里的按钮，浏览器会回到本站并自动登录':
+      'Tap the button in the email — you will come back here already signed in',
+    '没收到？等倒计时走完可以重发一封':
+      'Nothing yet? You can resend once the countdown ends',
+    '{n} 秒后可重发': 'Resend in {n}s',
+    '重新发送验证邮件': 'Resend verification email',
+    '换邮箱重注册：等一天后再注册会重复建号，请直接用原来的邮箱登录。':
+      'Wrong address? Registering again later would create a duplicate account — just sign in with the original email.',
+    '刚发过一封，请等 {n} 秒再重发。':
+      'One email just went out. Wait {n} seconds before resending.',
+    '验证邮件已重新发送。': 'Verification email sent again.',
+    '验证邮件已发出，去邮箱点一下链接就完成注册。':
+      'Verification email sent — tap the link in it to finish signing up.',
+    '注册成功，但验证邮件没发出去。进了账号后可以在账号面板里重发。':
+      'Signed up, but the verification email could not be sent. You can resend it from the account panel.',
+    '手机号收不到确认邮件，请用邮箱注册。':
+      'Phone numbers cannot receive verification email; sign up with an email address.',
+    '邮箱格式不正确，请检查后再发送确认邮件。':
+      'That email looks wrong. Check it and try sending again.',
     '手机号账号没有短信验证，建议用邮箱注册。': 'Phone accounts have no SMS verification — email is recommended.',
     '注册完直接登录。': 'You are signed in right after signing up.',
     '重置链接只发到邮箱。手机号账号没有短信重置；如果还处于登录状态，请在设置里改密码。':
