@@ -114,6 +114,8 @@
   }
 
   timer = setTimeout(show, MIN_SHOW);
+  /* 极端快缓存：脚本执行时正文已经在了，不会再有 DOM 变化来触发 observer。 */
+  setTimeout(function () { if (contentReady()) hide(); }, MIN_SHOW + 100);
   var retryTries = 0;
   retryTimer = setTimeout(function checkStall() {
     if (!shown) return;
@@ -142,11 +144,17 @@
      慢网下会出现「骨架没了、正文还被 td-preload 藏着」的纯黑屏。 */
   function contentReady() {
     if (!shown) return false;
-    if (document.documentElement.classList.contains('td-preload')) return false;
+    var gated = document.documentElement.classList.contains('td-preload');
+    /* 模考页的门控由 renderIntro 撤，骨架必须等它；练习/错题/记录/讲义
+       没有自己的撤除点，正文一有字就由这里连门控一起撤，避免页脚先露出来
+       再被正文推走（Lighthouse CLS）。 */
+    if (gated && path.indexOf('exam') >= 0) return false;
     /* 只看“正文视图”里有没有东西：导航栏、页脚这些静态骨架很早就有了，
        拿整页文字长度判断会在 300ms 就把骨架撤掉，等于没做。 */
     var main = document.querySelector('main:not([hidden])');
-    return !!(main && (main.innerText || '').trim().length > 30);
+    if (!(main && (main.innerText || '').trim().length > 30)) return false;
+    if (gated) document.documentElement.classList.remove('td-preload');
+    return true;
   }
   var mo = new MutationObserver(function () { if (contentReady()) hide(); });
   try { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) { }
