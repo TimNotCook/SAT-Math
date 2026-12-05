@@ -19,6 +19,44 @@
     apply(t);
   };
 
+  /* 侧栏底色：只作用于左侧导航，用户从「设置 → 外观」选预设或原生取色器。
+     一个底色够用，字色/分隔线/选中态按亮度自动配深浅，避免自定义色把字洗没。 */
+  var RAIL_KEY='tdsat_rail_tint';
+  function railStored(){try{return localStorage.getItem(RAIL_KEY)}catch(e){return null}}
+  function normHex(v){
+    v=String(v||'').trim();
+    if(/^#[0-9a-f]{6}$/i.test(v))return v.toLowerCase();
+    if(/^#[0-9a-f]{3}$/i.test(v))return ('#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3]).toLowerCase();
+    return '';
+  }
+  function lum(hex){
+    var c=[1,3,5].map(function(i){var x=parseInt(hex.substr(i,2),16)/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});
+    return .2126*c[0]+.7152*c[1]+.0722*c[2];
+  }
+  var RAIL_VARS=['--rail-bg','--rail-ink','--rail-strong','--rail-muted','--rail-icon','--rail-line','--rail-hover','--rail-active','--rail-accent'];
+  function applyRail(tint){
+    var t=normHex(tint), st=root.style;
+    if(!t){RAIL_VARS.forEach(function(k){st.removeProperty(k)});return}
+    var dark=lum(t)<.46;
+    var p=dark?{
+      ink:'#c3cee0',strong:'#ffffff',muted:'rgba(255,255,255,.50)',icon:'#93a4bd',
+      line:'rgba(255,255,255,.10)',hover:'rgba(255,255,255,.07)',active:'rgba(255,255,255,.12)',accent:'#6ea8ff'
+    }:{
+      ink:'#475467',strong:'#0f172a',muted:'#8a94a6',icon:'#7b8794',
+      line:'rgba(16,24,40,.10)',hover:'rgba(15,23,42,.06)',active:'rgba(15,23,42,.08)',accent:'#2f6fed'
+    };
+    st.setProperty('--rail-bg',t);
+    Object.keys(p).forEach(function(k){st.setProperty('--rail-'+k,p[k])});
+  }
+  window.TDGetRailTint=function(){return normHex(railStored())};
+  window.TDSetRailTint=function(t){
+    t=normHex(t);
+    try{ t?localStorage.setItem(RAIL_KEY,t):localStorage.removeItem(RAIL_KEY) }catch(e){console.warn('保存侧栏颜色失败',e)}
+    if(window.TDSync)try{window.TDSync.notify(RAIL_KEY)}catch(e){console.warn('同步通知未生效',e)}
+    applyRail(t);
+  };
+  applyRail(railStored());
+
   /* 离线/首屏优化：注册 Service Worker（sw.js）。仅在 https 或 localhost 下注册，
      避免 file:// 或非标准环境下报错；注册失败静默忽略，不影响正常浏览。
      updateViaCache:'none' 让浏览器每次导航都重新校验 sw.js，避免旧 SW 卡住离线更新。 */
