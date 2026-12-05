@@ -941,7 +941,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button{height:
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button:hover{border-color:var(--ex-line,#c3d8fb);background:var(--ex-tint,#f6f9ff)}
 
 /* 题目卡 */
-html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{width:100%!important;;margin:0 auto!important;padding:20px 0 132px!important;background:transparent!important;;box-sizing:border-box!important}
+
 html body.exam-page:has(#stage-answer:not([hidden])) #question{;;;;;;;box-sizing:border-box!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-stem{font-size:16.5px!important;line-height:1.72!important;color:var(--ex-ink,#12233f)!important;}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice:hover{;background:var(--ex-tint,#fbfcff)!important}
@@ -2416,7 +2416,7 @@ html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
     flex:0 0 26px!important;width:26px!important;min-width:26px!important;height:32px!important;
     font-size:10px!important;
   }
-  html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-top:12px!important}
+
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-context{height:46px!important;min-height:46px!important}
 }
 
@@ -2719,7 +2719,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{
   html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{margin:10px auto 8px!important;max-width:min(340px,74vw)!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-stem{margin:0 0 14px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{min-height:48px!important;padding:9px 16px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-bottom:88px!important}
+
 }
 
 /* ===== 模考答题态对齐 Bluebook 官考做题面 =====
@@ -2812,14 +2812,9 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected .
 }
 
 /* 6. 题区宽度与底部条：居中藏青胶囊题号 + 实心 Next */
-html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
-  max-width:1080px!important;min-height:0!important;;;
-}
+
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-stem{margin:0 0 18px!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{margin:10px auto 12px!important}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
-  border-top:1px solid var(--ex-line,#d8dde5)!important;;;;
-}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-inner{
   position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;;margin:0 auto!important;padding:0 4px!important;;gap:0!important;
 }
@@ -2987,7 +2982,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{
   width:28px!important;height:28px!important;flex:0 0 28px!important;font-size:14px!important;border-color:#2b2f36!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer,
-html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-top:30px!important;padding-bottom:110px!important}
+
 
 /* 窄屏不要这层固定工具区（会和计时打架），保持原来的行内排布 */
 @media(max-width:900px){
@@ -3851,7 +3846,7 @@ body:has(#questionView:not([hidden])) .drill-question, body.exam-page:has(#stage
 .drill-choice-text .td-choice-brace::before{content:"{"}
 .drill-choice-text .td-choice-system-lines{display:inline-flex;flex-direction:column;gap:2px}
 .drill-choice-text .td-choice-eq{white-space:nowrap}
-body:has(#questionView:not([hidden])) .drill-footer, body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{height:70px!important;;;}
+body:has(#questionView:not([hidden])) .drill-footer{height:70px!important;;;}
 body:has(#questionView:not([hidden])) .drill-footer-inner, body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{height:70px!important;max-width:1180px!important;padding:0 26px!important}
 .drill-footer-section{overflow:hidden;color:var(--ex-sub,#6b7686)!important;font-size:12px!important;text-overflow:ellipsis;white-space:nowrap;font-family:var(--bb-official-ui)!important}
 .drill-position-button{min-width:170px!important;height:36px!important;padding:0 18px!important;border:1px solid var(--line-strong,var(--ex-line,#bcd0e8))!important;border-radius:18px!important;background:var(--ex-card,#fff)!important;color:var(--ink,var(--ex-ink,#12233f))!important;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;box-shadow:none!important;transition:border-color .15s var(--ease),background-color .15s var(--ease);font:600 13px var(--bb-official-ui)!important}
@@ -4143,8 +4138,6 @@ body.exam-page .exam-context{display:none!important}
 body.exam-page:has(#stage-answer.active) .exam-context{display:flex!important}
 .drill-questionbar{background:rgba(255,255,255,.6)!important;
   border-bottom:1px solid var(--glass-line)!important}
-.drill-footer{background:rgba(255,255,255,.62)!important;
-  border-top:1px solid var(--glass-line)!important;box-shadow:0 -8px 24px rgba(31,45,61,.07)!important}
 .drill-choice{background:rgba(255,255,255,.62)!important;border:1px solid var(--glass-border)!important;
   border-radius:14px!important;
   box-shadow:0 2px 10px rgba(31,45,61,.05)!important;
@@ -6345,7 +6338,7 @@ html body.exam-page:has(#stage-answer:not([hidden])){
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
   max-width:none!important;width:100%!important;margin:0!important;
-  padding:22px var(--bb-gutter) 120px!important;box-sizing:border-box!important;
+  padding:22px var(--bb-gutter) 120px!important;box-sizing:border-box!important;background:transparent!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) article.drill-question{
   max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
@@ -6649,19 +6642,19 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:acti
 
 /* ===================== exam-footer.css ===================== */
 /* 定位：底栏像真机那样三件钉死在一条线上（左 / 中 / 右），不靠 grid 自动排布 */
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{position:relative !important;display:block !important;max-width:720px !important;margin:0 auto !important;padding:0 24px !important;height:64px !important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{position:relative !important;display:block !important;max-width:720px !important;margin:0 auto !important;padding:0 24px !important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-actions{display:contents !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:absolute !important;left:0 !important;top:50% !important;transform:translateY(-50%) !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;min-width:0 !important;height:36px !important;padding:0 14px !important;background:transparent !important;border:1px solid var(--line-strong,#d5e0ee) !important;border-radius:999px !important;box-shadow:none !important;color:var(--ex-sub,#6b7280) !important;font-size:13.5px !important;font-weight:600 !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:absolute !important;left:0 !important;top:50% !important;transform:translateY(-50%) !important;gap:6px !important;min-width:0 !important;padding:0 14px !important;background:transparent !important;border:1px solid var(--line-strong,#d5e0ee) !important;border-radius:999px !important;color:var(--ex-sub,#6b7280) !important;font-size:13.5px !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:disabled{color:var(--ex-muted,#b6bcc7) !important;opacity:.55 !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:absolute !important;right:0 !important;top:50% !important;transform:translateY(-50%) !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;min-width:84px !important;height:40px !important;padding:0 16px !important;justify-content:center !important;background:transparent !important;border:1.5px solid var(--blue,#2b59d4) !important;border-radius:999px !important;color:var(--blue,#2b59d4) !important;font-size:14px !important;font-weight:600 !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:absolute !important;right:0 !important;top:50% !important;transform:translateY(-50%) !important;gap:6px !important;min-width:84px !important;height:40px !important;padding:0 16px !important;background:transparent !important;border:1.5px solid var(--blue,#2b59d4) !important;border-radius:999px !important;color:var(--blue,#2b59d4) !important;font-size:14px !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:absolute !important;inset:auto !important;left:50% !important;top:50% !important;transform:translate(-50%,-50%) !important;margin:0 !important;height:36px !important;max-width:60vw !important;padding:0 16px !important;border-radius:999px !important;background:var(--ex-card,#fff) !important;border:1px solid var(--ex-line,#d5e0ee) !important;color:var(--ex-ink,#12233f) !important;font-size:13px !important;font-weight:600 !important;box-shadow:0 1px 2px rgba(18,35,63,.06)}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-nav-label{display:inline-block }
 @media(max-width:639px){
   /* 手机：三件走 flex 一条线，别用绝对定位（窄屏最容易压在一起） */
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{display:flex !important;align-items:center !important;justify-content:space-between !important;padding:0 10px !important;height:60px !important;gap:6px !important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:static !important;transform:none !important;order:1 !important;padding:0 6px 0 0 !important;font-size:13px !important;color:var(--ex-muted,#8b93a1) !important;min-width:0 !important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:static !important;transform:none !important;order:1 !important;padding:0 !important;width:36px !important;min-width:36px !important;height:36px !important;min-height:36px !important;justify-content:center !important;gap:0 !important;font-size:13px !important;color:var(--ex-muted,#8b93a1) !important}
   html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:static !important;transform:none !important;order:2 !important;margin:0 auto !important;max-width:38vw !important;height:32px !important;padding:0 10px !important;font-size:12px !important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:static !important;transform:none !important;order:3 !important;min-width:0 !important;height:36px !important;padding:0 12px !important;font-size:13px !important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:static !important;transform:none !important;order:3 !important;width:36px !important;min-width:36px !important;height:36px !important;min-height:36px !important;padding:0 !important;justify-content:center !important;gap:0 !important;font-size:13px !important}
 }
 
 /* 设置 → 外观：侧栏配色选择器（样式放主表，避免 cloud-account.js 涨首屏字节） */
