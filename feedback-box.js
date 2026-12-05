@@ -2,7 +2,7 @@
  *
  * 右下角一颗盒子按钮，点开写两句，直接发走。
  * 文字走 ntfy.sh 的匿名 topic（不用登录、不用账号），站长定时去读。
- * 意见箱只收文字：截图请先打码，再发邮件到 support@satmath.app。
+ * 意见箱只收文字：截图请先打码，再发到 GitHub Issues（公开可见）。
  *
  * 为什么文字不走 Supabase：站点只有 anon publishable key，建表和建桶都要
  * service key；文字用匿名可写的公共 topic，不需要用户登录。
@@ -131,8 +131,8 @@
     panel.innerHTML =
       '<div class="fb-head">' +
         '<div><div class="fb-title" id="fbTitle">' + T('意见箱', 'Feedback') + '</div>' +
-        '<div class="fb-sub">' + T('匿名，不用登录。文字走公开频道，别人也能读到，别写个人信息；截图请先打码，发邮件到 ', 'Anonymous. Text goes to a public channel others can read — no personal details. For screenshots, mask personal info and email ') +
-          '<a href="mailto:support@satmath.app">support@satmath.app</a>' + T('。', '. ') +
+        '<div class="fb-sub">' + T('匿名，不用登录。文字走公开频道，别人也能读到，别写个人信息；截图请先打码，发到 ', 'Anonymous. Text goes to a public channel others can read — no personal details. For screenshots, mask personal info and post at ') +
+          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener">GitHub Issues</a>' + T('（公开可见）。', ' (public). ') +
           '<a href="privacy.html" target="_blank" rel="noopener">' + T('隐私说明', 'Privacy') + '</a></div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
