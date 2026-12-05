@@ -161,8 +161,13 @@
   var UNIT_OF = function (s) { return isLegacy(s) ? parseInt(s.slice(1), 10) : parseInt(s, 10); };
   var SECTION_CN = {};
   var SECTION_SUB = {};
+  var DECLARED = {};   /* 声明层真正登记过的节 */
+  var GROUP = {};      /* 1.7 / 2.7 / 3.6 / 4.5 只是专项训练的群组壳，不是可练板块 */
   BANK.units.forEach(function (u) {
-    (u.sections || []).forEach(function (x) { SECTION_CN[x.id] = x.cn; if (x.sub) SECTION_SUB[x.id] = x.sub; });
+    (u.sections || []).forEach(function (x) {
+      DECLARED[x.id] = 1; if (x.isGroup) GROUP[x.id] = 1;
+      SECTION_CN[x.id] = x.cn; if (x.sub) SECTION_SUB[x.id] = x.sub;
+    });
     SECTION_CN['L' + u.id] = '单元精编原题组 · 讲义 / 自测卷';
   });
   SECS.forEach(function (s) {
@@ -173,7 +178,12 @@
      这里既没有 HIDDEN_SECS，也不再改写任何题的 dup 字段。 */
   function unitSections(u) {
     return SECS.filter(function (s) {
-      return UNIT_OF(s) === u && !isTopicSection(s) && !isSpecialSection(s);
+      if (UNIT_OF(s) !== u || isTopicSection(s) || isSpecialSection(s)) return false;
+      /* L1-L3 是精编原题组，没有声明层节点，但必须保留。 */
+      if (isLegacy(s)) return true;
+      /* 旧目录分片曾丢掉 retired 字段，把 2.6 / 2.7 的退役题重新塞进 CATALOG。
+         这里再兜一层：群组壳与未声明节永远不进单元练习列表。 */
+      return !!DECLARED[s] && !GROUP[s];
     });
   }
   function topicSections() { return SECS.filter(isTopicSection); }
