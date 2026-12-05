@@ -470,7 +470,13 @@
     if (flashTimer) clearTimeout(flashTimer);
     flashTimer = setTimeout(function () { el.hidden = true; }, 4000);
   }
-  function openPanel() { renderPanel(); var L = ensureLayer(); L.hidden = false; document.body.classList.add('td-save-open'); }
+  function openPanel() {
+    if (window.TD_UI) {
+      if (!openPanel._bound) { window.TD_UI.onOther('save', closePanel); openPanel._bound = true; }
+      window.TD_UI.announce('save');
+    }
+    renderPanel(); var L = ensureLayer(); L.hidden = false; document.body.classList.add('td-save-open');
+  }
 
   window.TD_SAVE = {
     inspect: inspect, snapshot: snapshot, autosave: autosave, manualSave: manualSave,
