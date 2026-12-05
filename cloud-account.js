@@ -1705,6 +1705,11 @@
   }
   async function doSignUpPwd() {
     if (busy) return;   // 按钮禁用后回车仍能触发，防重复登录/重复发信
+    /* 注册必须是真人按的：控制台里 .click() 或脚本派发的事件拿不到可信标记。 */
+    if (loginMode === 'signup' && !(signupGuard && signupGuard.trusted)) {
+      setError(trText('这次点击不是真人操作，注册已拦截。'));
+      return;
+    }
     var email = readEmail(), pw = readPw();
     var pw2 = ui && ui.pw2 ? ui.pw2.value : '';
     /* 报错要落到具体那一格：手机上只弹一句红字，键盘还停在上一个框，
@@ -2614,6 +2619,11 @@
     } catch (e) {}
     return '';
   }
+  /* 浏览器给真人操作合成的事件 isTrusted 一定是 true；控制台里 .click()、
+     脚本直接 set value 再派发的事件一律是 false。简单脚本刷注册就卡在这。 */
+  function trustedEvent(e) {
+    return !!e && e.isTrusted === true;
+  }
   function humanApiReady() {
     return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
   }
@@ -2727,6 +2737,7 @@
     if (lock > 0) {
       return { ok: false, msg: trTpl('验证码错得太多，这台设备被锁 {n} 分钟；稍后再试，或换台设备。', { n: Math.ceil(lock / 60000) }) };
     }
+    if (signupGuard.scripted) return { ok: false, msg: trText('验证码像是脚本填的，请自己看着图片敲一遍。'), refresh: true };
     var typed = String(signupGuard.input.value || '').replace(/\s/g, '').toUpperCase();
     if (!typed) return { ok: false, msg: trText('请把图片里的 4 位验证码填进来。') };
     /* 生成后 700ms 内就填完 = 不是人；不给过，也不计入失败（可能只是手快粘贴失败）。 */
@@ -3036,8 +3047,10 @@
       vInput.autocomplete = 'off';
       vInput.autocapitalize = 'characters';
       vInput.spellcheck = false;
-      vInput.addEventListener('input', function () {
+      vInput.addEventListener('input', function (e) {
         vInput.value = String(vInput.value || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 6);
+        /* 真人打字触发的事件 isTrusted 为 true；脚本直接设 value 再派发 input 是 false。 */
+        if (signupGuard && trustedEvent(e)) { signupGuard.scripted = false; signupGuard.sawInput = true; }
         setError('');
       });
       /* 不让脚本/剪贴板一键过闸；手打 4 个字符本来也不费事。 */
@@ -3052,7 +3065,20 @@
       vFoot.appendChild(vSwap);
       vWrap.appendChild(vFoot);
       b.appendChild(vWrap);
-      signupGuard = { code: '', at: 0, input: vInput, canvas: vCanvas };
+      signupGuard = { code: '', at: 0, input: vInput, canvas: vCanvas, scripted: false, sawInput: false };
+      /* 脚本常见的两条路：直接给 value 赋值，或者 sendKeys 前先 setAttribute。
+         每隔一帧比对一次，值不是靠可信输入事件进来的就记一笔。 */
+      var lastVal = '';
+      setInterval(function () {
+        if (!signupGuard || signupGuard.input !== vInput) return;
+        if (vInput.value !== lastVal) {
+          /* 真人敲一个字一定会带一个可信 input 事件；脚本直接赋 value 不会。
+             软键盘（iOS）不保证有 keydown，所以只认 input，不认 keydown。 */
+          if (!signupGuard.sawInput) signupGuard.scripted = true;
+          lastVal = vInput.value;
+        }
+        signupGuard.sawInput = false;
+      }, 250);
       refreshChallenge();
       vCanvas.addEventListener('click', function () { refreshChallenge(); vInput.focus(); });
 
@@ -3117,6 +3143,10 @@
       var signRow = el('div', 'td-acct-actions');
       var signBtn = el('button', 'td-acct-btn2 td-acct-btn--wide td-acct-primary', '注册并登录');
       signBtn.type = 'button'; signBtn.setAttribute('data-busy', '1');
+      /* capture 阶段先记下这次点击是不是可信事件，onclick 里再判。 */
+      signBtn.addEventListener('click', function (e) {
+        if (signupGuard) signupGuard.trusted = trustedEvent(e);
+      }, true);
       signBtn.onclick = doSignUpPwd;
       signRow.appendChild(signBtn);
       b.appendChild(signRow);
@@ -3136,7 +3166,7 @@
       });
       pwSign2.input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') doSignUpPwd();
-      });
+      }, true);
       b.appendChild(el('p', 'td-acct-note', '注册完直接登录。'));
       return;
     }
