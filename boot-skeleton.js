@@ -77,12 +77,39 @@
     if (w) w.addEventListener('click', function () { slow.hidden = true; });
   }
 
+  /* 还在下载的脚本/样式有几个。用来区分两种「一直转」：
+     A) 弱网、题库 700KB 还没下完 —— reload 会把已下的进度全丢掉，越修越慢；
+     B) 文件都到齐了、应用自己卡死 —— 这种才该自动重载。
+     有资源在飞就只延长观察，不 reload。 */
+  function stillDownloading() {
+    var els = document.querySelectorAll('script[src],link[rel="stylesheet"]');
+    if (!els.length) return false;
+    var done = {};
+    try {
+      performance.getEntriesByType('resource').forEach(function (r) {
+        if (r.responseEnd > 0) done[r.name] = 1;
+      });
+    } catch (e) { }
+    for (var i = 0; i < els.length; i++) {
+      var u = els[i].src || els[i].href;
+      if (u && !done[u]) return true;
+    }
+    return false;
+  }
+
   timer = setTimeout(show, MIN_SHOW);
-  retryTimer = setTimeout(function () {
+  var retryTries = 0;
+  retryTimer = setTimeout(function checkStall() {
     if (!shown) return;
     var first = true;
     try { first = !sessionStorage.getItem(RETRY_KEY); } catch (e) { }
     if (!first) return;
+    /* 资源还在下：等它，最多再等 4 轮（≈20s）；到点仍没下完说明网太差，
+       不抢跑，把「重新加载 / 继续等待」留给用户。 */
+    if (stillDownloading()) {
+      if (retryTries < 4) { retryTries++; retryTimer = setTimeout(checkStall, 5000); }
+      return;
+    }
     try { sessionStorage.setItem(RETRY_KEY, '1'); } catch (e) { }
     var hint = el.querySelector('.tdbs-hint');
     if (hint) hint.textContent = '加载超时，正在自动重新载入…';
