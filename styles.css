@@ -3263,6 +3263,20 @@ html[data-theme="dark"] .empty-art path{stroke:var(--line-strong)}
 html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 
 
+/* 首屏骨架：JS 只负责根底色（先于样式表可见），卡面细节交给这里。
+   放在 app 段尾部，避免把 !important 预算压到 exam-footer 段。 */
+html[data-theme="dark"] #tdBootSkeleton{background:#0a0a0c!important;color:#e8e8ea!important}
+html[data-theme="dark"] #tdBootSkeleton .tdbs-card{background:#1c1c1e;border-color:rgba(255,255,255,.12)}
+html[data-theme="dark"] #tdBootSkeleton .tdbs-brand{color:#e8e8ea}
+html[data-theme="dark"] #tdBootSkeleton .tdbs-title{background:#242428}
+html[data-theme="dark"] #tdBootSkeleton .tdbs-line{background:linear-gradient(90deg,#242428 25%,#2e2e33 37%,#242428 63%)}
+html[data-theme="dark"] #tdBootSkeleton .tdbs-panel{background:#131316;border-color:rgba(255,255,255,.12)}
+html[data-theme="dark"] #tdBootSkeleton .tdbs-hint{color:#8e8e93}
+html[data-theme="dark"] #tdBootSkeleton .tdbs-slow{color:#c8c8cc}
+html[data-theme="dark"] #tdBootSkeleton .tdbs-btn{background:#1c1c1e;border-color:rgba(255,255,255,.18);color:#e8e8ea}
+html[data-theme="dark"] #tdBootSkeleton .tdbs-btn.primary{background:#e8e8ea;border-color:#e8e8ea;color:#111113}
+
+
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
