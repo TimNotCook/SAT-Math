@@ -45,8 +45,8 @@
   var i, need = [], tneed = [], fneed = [];
   w('data/bank/meta.js');
   if (listOnly) {
-    /* 目录首屏：四份统计壳即可；不设 NEED，bank-fallback 不会补整册。 */
-    for (i = 1; i <= UNITS_TOTAL; i++) w('data/bank/s' + i + '.js');
+    /* 目录首屏只要能建 CATALOG 的最小字段；答案/题干等进板块再按 unit 拿。 */
+    for (i = 1; i <= UNITS_TOTAL; i++) w('data/bank/c' + i + '.js');
   } else if (all || unit < 1 || unit > UNITS_TOTAL) {
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }

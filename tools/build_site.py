@@ -215,6 +215,8 @@ def compact_data_js(out_root):
 
 SLIM_KEYS = ('id', 'unit', 'no', 'topic', 'section', 'type', 'answer', 'value', 'values',
              'level', 'paper', 'origin')
+# 练习目录首屏只需要能建 CATALOG/算总数的最小字段；题干、答案都不在这里。
+CATALOG_KEYS = ('id', 'unit', 'no', 'section')
 
 
 def split_bank(out_root):
@@ -247,7 +249,8 @@ def split_bank(out_root):
     for u in sorted({int(q.get('unit') or 0) for q in questions}):
         full = [q for q in questions if int(q.get('unit') or 0) == u]
         slim = [{k: q[k] for k in SLIM_KEYS if k in q} for q in full]
-        for prefix, rows in (('u', full), ('s', slim)):
+        catalog = [{k: q[k] for k in CATALOG_KEYS if k in q} for q in full]
+        for prefix, rows in (('u', full), ('s', slim), ('c', catalog)):
             out = ('(window.TD_BANK=window.TD_BANK||{"units":[],"questions":[]})'
                    '.questions.push.apply(window.TD_BANK.questions,' + dump(rows) + ');')
             if prefix == 'u':
