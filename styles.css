@@ -863,7 +863,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock small{font-size
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{height:30px;padding:0 12px;border:1px solid var(--ex-line,#e4e9f1);border-radius:8px;background:var(--ex-card,#fff);color:var(--sub);font-size:12px;font-weight:600}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-inner{max-width:720px!important;align-items:center!important;display:flex!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{;;;;;;;;;;font-variant-numeric:tabular-nums}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{height:34px;padding:0 12px;border:1px solid var(--ex-line,#e4e9f1);border-radius:8px;background:var(--ex-card,#fff);
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{height:44px;padding:0 12px;border:1px solid var(--ex-line,#e4e9f1);border-radius:8px;background:var(--ex-card,#fff);
   color:var(--ex-sub,#5b6678);font-size:12.5px;font-weight:600;gap:6px}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button:hover{border-color:var(--ex-line,#c3d8fb);background:var(--ex-tint,#f6f9ff);color:#1d4ed8}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button[aria-pressed="true"]{border-color:#f0d5a8;background:var(--ex-tint,#fffaf0);color:#a16207}
@@ -1013,7 +1013,7 @@ html body.exam-page .quiz-scope-h{display:block!important;font-size:11.5px!impor
 html body.exam-page .quiz-scope ul{list-style:none!important;margin:0!important;padding:0!important;display:grid!important;gap:11px!important}
 html body.exam-page .quiz-scope li{display:flex!important;align-items:center!important;gap:9px!important;font-size:12.5px!important;color:var(--quiz-scope-ink,#55637a)!important;line-height:1.4}
 html body.exam-page .quiz-scope li i{width:5px!important;height:5px!important;border-radius:50%!important;background:#c7d3e6!important;flex:0 0 auto}
-html body.exam-page .exam-special-chip input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;flex:0 0 15px!important;;;;width:15px!important;height:15px!important;min-width:15px!important;;
+html body.exam-page .exam-special-chip input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;flex:0 0 18px!important;width:18px!important;height:18px!important;min-width:18px!important;
   border:1.5px solid var(--ex-line,#cfd9e6)!important;border-radius:5px!important;background:var(--ex-card,#fff)!important;box-sizing:border-box!important;transition:background .12s,border-color .12s}
 html body.exam-page .exam-special-chip input[type="checkbox"]:hover{border-color:#a9c2ee!important}
 html body.exam-page .exam-special-chip input[type="checkbox"]:checked{background:#2563eb!important;border-color:#2563eb!important}
@@ -1389,7 +1389,7 @@ html body .exam-card-kicker{height:26px!important;padding:0 12px!important;borde
   font-weight:650!important;letter-spacing:.06em!important}
 
 /* 5) 组卷范围胶囊：36 高、13 号字、hover 描边转蓝 */
-html body .exam-special-chip{height:36px!important;padding:0 16px 0 13px!important;border-color:var(--ex-line,#e2e8f2)!important;
+html body .exam-special-chip{height:40px!important;padding:0 16px 0 13px!important;border-color:var(--ex-line,#e2e8f2)!important;
   font-size:13px!important;color:#4d5f7a!important;transition:border-color .15s,background .15s}
 html body .exam-special-chip:hover{border-color:var(--ex-line,#b9cdf0)!important;background:var(--ex-tint,#f8fbff)!important}
 html body .exam-special-chip.on{border-color:var(--ex-line,#b3ccff)!important;background:var(--ex-tint,#eff5ff)!important;color:#1d4ed8!important}
@@ -2085,8 +2085,8 @@ html body .exam-mobile-exit{display:none!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-left{gap:8px!important;min-width:0!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-mobile-exit{
     display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;
-    height:30px!important;padding:0 6px!important;border-radius:6px!important;
-    color:#475569!important;font-size:12.5px!important;font-weight:600!important;
+    height:44px!important;padding:0 8px!important;border-radius:8px!important;
+    color:var(--ex-sub,#475569)!important;font-size:12.5px!important;font-weight:600!important;
     text-decoration:none!important;white-space:nowrap!important;
   }
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-mobile-exit:hover{
@@ -2298,7 +2298,7 @@ html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-mark-button,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-tool-link,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-action-button{
-    height:32px!important;min-height:32px!important;padding:0 8px!important;
+    height:44px!important;min-height:44px!important;padding:0 8px!important;
     font-size:12.5px!important;line-height:1!important;white-space:nowrap!important;
   }
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-toolbar-actions{
@@ -3101,7 +3101,7 @@ body.exam-page #stage-submit .exam-submit-main{width:min(560px,100%);margin:0 au
 
 /* 模考答题态左上「← 退出」写死 #475569，深色卷面上对比度只有 2:1；顺手把 30px 抬到 34px。 */
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .exam-mobile-exit{
-  height:34px!important;padding:0 8px!important;color:#c7c7cc!important;
+  height:44px!important;padding:0 8px!important;color:#c7c7cc!important;
 }
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .exam-mobile-exit:hover{
   background:rgba(255,255,255,.08)!important;color:#f5f5f7!important;
@@ -3509,7 +3509,7 @@ body.bb-modal-open{overflow:hidden}
 body.td-save-open{overflow:hidden}
 .drill-page .drill-context{display:none}
 .exam-special-head span{font-size:12px;font-weight:400;color:var(--bb-sub)}
-.exam-special-chip input{width:15px;height:15px;accent-color:var(--blue);cursor:pointer;margin:0}
+.exam-special-chip input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;margin:0}
 .exam-special-chip small{font-size:11px;font-weight:400;opacity:.8}
 .exam-special-chip:focus-within{outline:2px solid var(--blue);outline-offset:2px}
 body::before{;position:fixed;inset:14px;z-index:-1;pointer-events:none;border:1px solid var(--frame)}
@@ -3831,7 +3831,7 @@ body.scratch-on #answerArea{position:relative;z-index:65}
   .drill-mark-button #markLabel{position:absolute!important;width:1px!important;height:1px!important;
     margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;
     white-space:nowrap!important;border:0!important}
-  .drill-mark-button{padding:0 8px!important;min-width:36px!important}
+  .drill-mark-button{padding:0 8px!important;min-width:44px!important}
 }
 
 @media (max-width:900px) {
@@ -5610,7 +5610,7 @@ body.site-shell>.td-site-foot{margin-top:auto}
 .tdf-brand span { margin:0 6px; color:#9aa7bd; font-weight:400; }
 .tdf-links { display:flex; flex-wrap:wrap; gap:6px 18px; }
 .tdf-br { display:none; }
-.tdf-links a { color:#3d5478; text-decoration:none; display:inline-flex; align-items:center; min-height:30px; padding:0 2px; }
+.tdf-links a { color:#3d5478; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; min-width:36px; min-height:40px; padding:0 2px; }
 .tdf-links a:hover { color:var(--ex-ink,#1a2d5a); text-decoration:underline; text-underline-offset:3px; }
 .tdf-legal { color:var(--sub); font-size:12.5px; }
 
@@ -5800,7 +5800,7 @@ body.shell-drill #btnAppExit{display:none}
     justify-content:center;text-align:center;white-space:nowrap}
   body .appbar .appbar-inner .mainnav a .nav-full{display:none}
   body .appbar .appbar-inner .mainnav a .nav-short{display:inline}
-  body .appbar .appbar-inner .rail-nav a{display:inline-flex;align-items:center;min-height:44px;padding:10px 2px}
+  body .appbar .appbar-inner .rail-nav a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:44px;padding:10px 4px}
   body .appbar .appbar-inner .appbar-actions{margin-left:auto;flex:0 0 auto}
   body .appbar .appbar-inner .appbar-actions .td-acct-btn{
     order:0;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;
@@ -6016,7 +6016,7 @@ body.jy-page:has(#jyQuiz:not([hidden])) #fbBox{display:none}
 
 .fb-foot { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:12px; }
 .fb-send {
-  flex:0 0 auto; height:38px; padding:0 20px; border:0; border-radius:19px;
+  flex:0 0 auto; height:44px; padding:0 20px; border:0; border-radius:19px;
   background:#1d4ed8; color:#fff; font:600 14px/1 inherit; cursor:pointer;
   box-shadow:0 2px 8px rgba(29, 78, 216, .22);
 }
@@ -6029,7 +6029,7 @@ body.jy-page:has(#jyQuiz:not([hidden])) #fbBox{display:none}
 
 @media (max-width: 480px) {
   #fbPanel { left:12px; right:12px; width:auto; padding:16px; }
-  #fbBox { right:12px; bottom:12px; width:42px; height:42px; opacity:.72; }
+  #fbBox { right:12px; bottom:12px; width:44px; height:44px; opacity:.72; }
   #fbBox:hover, #fbBox:focus-visible { opacity:1; }
   /* 悬浮球是 fixed 的，滚到底会压住最后一张卡：正文留一条 64px 安全区 */
   body.site-shell>main:not([hidden]) { padding-bottom:64px; }
@@ -6234,7 +6234,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tools{
   display:flex!important;;justify-content:flex-end!important;gap:22px!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool{
-  display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center;gap:3px!important;height:44px;min-height:44px;
   background:transparent!important;border:0!important;padding:4px 2px!important;color:var(--ex-ink,#2a3444)!important;cursor:pointer!important;
   font-size:11px!important;font-weight:600!important;line-height:1!important;
 }
@@ -6255,7 +6255,7 @@ html body.exam-page .drill-nav-footer{
 @media(max-width:640px){
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{padding:0 12px!important;gap:8px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tools{gap:14px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool{gap:0!important;padding:2px}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool{gap:0;width:44px;padding:0!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-tool span{display:none!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-directions-link{display:none!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-left:16px!important;padding-right:16px!important}
@@ -6426,7 +6426,7 @@ html[data-theme="dark"]{
   .side-rail-toggle{display:none}
   .side-rail .rail-nav{display:flex;flex-direction:row;align-items:center;flex:1;min-width:0;
     height:auto;overflow:visible;flex-wrap:wrap;gap:2px}
-  .side-rail .rail-nav a{display:inline-flex;align-items:center;position:relative;padding:8px 9px;font-size:13px}
+  .side-rail .rail-nav a{display:inline-flex;align-items:center;justify-content:center;position:relative;min-width:36px;min-height:44px;padding:8px 4px;font-size:13px}
   /* 窄屏顶栏原来用一条离字 13px、还被栏底裁掉一半的 2px 蓝线表示当前页，
      像页脚漏出来的边框。改成和宽屏侧栏一致的浅底圆角块，不再画线。 */
   .side-rail .rail-nav a.on{background:var(--rail-active);color:var(--rail-strong);font-weight:600;border-radius:8px}
@@ -6523,9 +6523,9 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-n
 @media(max-width:639px){
   /* 手机：三件走 flex 一条线，别用绝对定位（窄屏最容易压在一起） */
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{display:flex !important;align-items:center !important;justify-content:space-between !important;padding:0 10px !important;height:60px !important;gap:6px !important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:static !important;transform:none !important;order:1 !important;padding:0 8px !important;width:auto !important;min-width:70px !important;height:36px !important;min-height:36px !important;justify-content:center !important;gap:4px !important;font-size:13px !important;color:var(--ex-muted,#8b93a1) !important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:static !important;transform:none !important;order:2 !important;margin:0 auto !important;max-width:38vw !important;height:32px !important;padding:0 10px !important;font-size:12px !important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:static !important;transform:none !important;order:3 !important;width:auto !important;min-width:70px !important;height:36px !important;min-height:36px !important;padding:0 8px !important;justify-content:center !important;gap:4px !important;font-size:13px !important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:static !important;transform:none !important;order:1 !important;padding:0 8px !important;width:auto !important;min-width:70px !important;height:44px !important;min-height:44px !important;justify-content:center !important;gap:3px;font-size:12.5px !important;color:var(--ex-sub,#475569) !important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:static !important;transform:none !important;order:2 !important;margin:0 auto !important;max-width:36vw !important;height:44px !important;min-height:44px !important;padding:0 8px !important;font-size:12.5px !important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:static !important;transform:none !important;order:3 !important;width:auto !important;min-width:70px !important;height:44px !important;min-height:44px !important;padding:0 8px !important;justify-content:center !important;gap:3px !important;font-size:12.5px !important}
 }
 
 /* 设置 → 外观：侧栏配色选择器（样式放主表，避免 cloud-account.js 涨首屏字节） */
@@ -6616,3 +6616,5 @@ html[data-theme="dark"] body.exam-page .quiz-tab.on .qt-name{color:#8fb6ff!impor
 /* 2026-12-05 深色抽查开场页：「涵盖考点」整列写死 #55637a（给白底的颜色），深色底上只有 2.2:1。
    改成变量，浅色仍是原值，深色跟主题走。 */
 html[data-theme="dark"]{--quiz-scope-ink:#b9c6d8}
+/* 意见箱打开时锁背景滚动，避免面板后页面跟着动 */
+body.fb-open{overflow:hidden}

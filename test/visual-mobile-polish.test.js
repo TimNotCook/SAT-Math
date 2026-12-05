@@ -54,7 +54,7 @@ test('320 做题页只留旗帜图标，Mark 文案视觉隐藏但仍在无障�
   assert.match(bluebook, /@media \(max-width:360px\) \{/);
   assert.match(bluebook, /\.drill-mark-button #markLabel\{position:absolute!important/);
   assert.match(bluebook, /clip:rect\(0 0 0 0\)!important/);
-  assert.match(bluebook, /\.drill-mark-button\{padding:0 8px!important;min-width:36px!important\}/);
+  assert.match(bluebook, /\.drill-mark-button\{padding:0 8px!important;min-width:44px!important\}/);
 });
 
 test('手机模考卡三个数字等分成一行，320 不再把「of 2 modules」拆两行', () => {
