@@ -21,13 +21,6 @@
     '比例、百分比、单位换算与统计图表': 'Ratios, percentages, unit conversions and statistical charts',
     '二次方程、指数函数、根式与多项式': 'Quadratics, exponential functions, radicals and polynomials',
     '直线、圆、三角形与三角函数': 'Lines, circles, triangles and trigonometry',
-    '怎么用这一页': 'How to use this page',
-    '先选板块。': 'Pick a unit first.',
-    '四个板块对应 SAT 数学的四类考点，不用按顺序，从最近错得多的那块开始。': 'The four units map to the four SAT Math domains. Order doesn’t matter — start with the one you have been missing most.',
-    '一次一小节。': 'One section at a time.',
-    '每节 5–8 题，做完立刻看解析；卡上的「0/6 节」会记住你走到哪。': 'Each section has 5–8 questions; read the explanations right after. The “0/6 sections” on the card remembers where you stopped.',
-    '回真题验一遍。': 'Confirm with real questions.',
-    '讲义里做顺了，再去「Practice」找同类题，确认不是只记住了步骤。': 'Once the notes feel easy, practise the same topic in “Practice” to make sure you learned more than the steps.',
     /* 顶部导航 / 模块 */
     '真题练习': 'Practice',
     '单元练习': 'Unit Practice',

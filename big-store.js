@@ -35,6 +35,9 @@
     'tdsat_salv_hint_v1': 1,
     'tdsat_cloud_hint_at': 1,
     'tdsat_offline_interest': 1,
+    /* 错题/记录页要在解析阶段就知道该拉哪几个单元的题库分片；
+       主状态在 IndexedDB 里读不到，这份几十字节的单元索引必须同步落原生层。 */
+    'tdsat_units_hint_v1': 1,
     '__tdsat_write_probe__': 1
   };
   /* 可再生的重物：草稿 JPEG、矢量草稿、笔迹。这些丢了只影响「草稿板」，
