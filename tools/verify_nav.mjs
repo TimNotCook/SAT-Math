@@ -182,7 +182,7 @@ const brandHref = await ev(`(() => { const a = document.querySelector('#appnav .
 check('nav/brand·直指 drill', '品牌 href=drill.html', `实际 ${brandHref || '无'}`, brandHref === 'drill.html');
 
 /* 讲义页：不再有第二份返回入口（顶栏「真题练习」已经承担） */
-await goto(`${BASE}/jiangyi.html`);
+await goto(`${BASE}/jiangyi.html?b=JY1&i=1`);
 const dupBack = await ev(`document.querySelectorAll('.rail-back,#backPractice').length`);
 check('nav/jiangyi·单一返回入口', '无侧栏返回链接残留', `实际 ${dupBack}`, dupBack === 0);
 
@@ -227,12 +227,15 @@ check('l4/真题侧移除', 'L4 不存在；legacy U4 = 0；4.1 仍可见',
 await goto(`${BASE}/index.html`);
 await ev(`(() => { const a = document.querySelector('a[href^="jiangyi.html"]'); if (a) a.click(); })()`);
 await sleep(1200);
-/* 讲义入口已并入 landing 长条（点击直达某小节）；板块列表仍从 jiangyi.html 走 */
-await goto(`${BASE}/jiangyi.html`);
+/* 讲义入口已并入 landing 长条第三 tab（drill.html?board=jiangyi）；裸开 jiangyi.html 会被弹回去 */
+await goto(`${BASE}/drill.html?board=jiangyi`);
 await waitApp();
-await waitFor('!!document.querySelector(\'[data-board="JY4"]\')');
-await sleep(1200);
-const boardU4 = await ev(`(() => { const b = document.querySelector('[data-board="JY4"]'); if (!b) return false; b.click(); return true; })()`);
+await waitFor('!!document.querySelector(\'a[href^="jiangyi.html?b=JY4"]\')');
+await sleep(600);
+const boardU4 = await ev(`(() => { const b = document.querySelector('a[href^="jiangyi.html?b=JY4"]'); if (!b) return false; b.click(); return true; })()`);
+await waitApp();
+await waitFor('!!document.querySelector(\'[data-group]\')');
+await sleep(600);
 await sleep(600);
 const groupCard = await ev(`(() => {
   const g = document.querySelector('[data-group]');
