@@ -93,15 +93,18 @@ async function launchChrome() {
     '--no-first-run', '--disable-extensions', '--disable-background-networking',
     '--hide-scrollbars', '--force-device-scale-factor=1', 'about:blank',
   ], { stdio: 'ignore' });
-  for (let i = 0; i < 100; i++) {
+  /* 12 秒（100×120ms）在 CI 冷启动上不够：runner 刚起、并发拉 chromium 时
+     实测要 15-20 秒，2026-12-05 的 test job 就因为这条超时红过一次。
+     放到 37 秒（250×150ms）——页面上线失败比多等 25 秒贵得多。 */
+  for (let i = 0; i < 250; i++) {
     try {
       const r = await fetch(`http://127.0.0.1:${port}/json/version`);
       if (r.ok) return { child, port, profile };
     } catch { /* 还没起来 */ }
-    await sleep(120);
+    await sleep(150);
   }
   child.kill('SIGKILL');
-  throw new Error('chromium 没能在 12 秒内起来');
+  throw new Error('chromium 没能在 37 秒内起来');
 }
 
 async function openTab(port) {

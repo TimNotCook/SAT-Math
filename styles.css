@@ -190,7 +190,7 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .gridin{margin:26px 0 0 40px}
 .gridin label{display:block;font-size:13px;color:var(--sub);margin-bottom:8px;font-weight:600}
 
-.answer-state.clear{color:var(--faint)}
+
 
 
 
@@ -5387,7 +5387,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
 /* 2026-12-05：内容短的页面（about/terms/空态）页脚会悬在屏幕中段。
    body 做 flex 列、main 吃剩余高度、footer auto 吸底；长页面不受影响。 */
 body.site-shell{display:flex;flex-direction:column;min-height:100vh;box-sizing:border-box}
-body.site-shebody.site-shell>main:not([hidden]){flex:1 0 auto;width:100%}
+
 body.site-shell>.td-site-foot{margin-top:auto}
 
 .td-site-foot {
