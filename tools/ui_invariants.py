@@ -68,7 +68,10 @@ def t_footer_sticky():
     assert re.search(r'body\.site-shell\{[^}]*display:flex', css), '缺 body.site-shell flex'
     assert re.search(r'body\.site-shell\{[^}]*flex-direction:column', css), '缺 flex-direction:column'
     assert re.search(r'body\.site-shell\{[^}]*min-height:100vh', css), '缺 min-height:100vh'
-    assert re.search(r'body\.site-shell>main:not\(\[hidden\]\)\{[^}]*flex:1 0 auto', css), 'main 没吃剩余高度'
+    # 2026-12-05：原断言写成 body\.site-shell>main 无词边界，被一条拼错的
+    # body.site-shebody.site-shell>main{...} 长期骗过（那条从未生效）。删掉假规则后
+    # 改成要求行首/规则边界锚定，只认 body.site-shell 本体。
+    assert re.search(r'(?:^|\})\s*body\.site-shell\s*>\s*main[^{]*\{[^}]*flex:\s*1 0 auto', css), 'main 没吃剩余高度'
     assert re.search(r'body\.site-shell>\.td-site-foot\{[^}]*margin-top:auto', css), '页脚没有 auto 吸底'
 
 
