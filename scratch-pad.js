@@ -959,12 +959,12 @@
       }, 300);
     }
     function openPad() {
-      try {
-        if (window.TD_UI) {
-          if (!openPad._bound) { TD_UI.onOther('scratch', close); openPad._bound = true; }
-          TD_UI.announce('scratch');
-        }
-      } catch (e) { }
+      /* 两件事必须拆开 try：onOther 注册和 announce 任意一个抛错，都会把另一个吞掉，
+         表现就是「草稿开了、答题卡没关」——两层全屏叠在一起。 */
+      if (window.TD_UI) {
+        try { if (!openPad._bound) { TD_UI.onOther('scratch', close); openPad._bound = true; } } catch (e) { }
+        try { TD_UI.announce('scratch'); } catch (e2) { }
+      }
       key = currentKey();
       captureQid = window.TD_CURRENT_QID || '';
       loadInto();                       // 载入该题已保存的草稿（刷新/换设备后恢复）
@@ -978,10 +978,11 @@
       if (self.onChange) self.onChange(true);
     }
     function close() {
-      flushCapture(true);
+      /* 先撤 UI 再做收尾：flushCapture 一旦抛错，面板就永远关不掉。 */
       layer.classList.remove('show');
       document.body.classList.remove('scratch-on');
       open = false;
+      try { flushCapture(true); } catch (eFC) { }
       setHand(false);
       active = null;
       lastSmoothed = null;
