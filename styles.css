@@ -1048,8 +1048,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-section{font-
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button:hover{border-color:var(--ex-line,#c3d8fb);background:var(--ex-tint,#f6f9ff)}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{;min-width:96px;;font-size:13px;;;;;box-shadow:none!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:hover{border-color:var(--ex-line,#c3d8fb)!important;background:var(--ex-tint,#f6f9ff)!important;color:#1d4ed8!important}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{;border-color:#2563eb!important;}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button:hover{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
 
 /* 抽查页顶部：中文单元号 + 中文标题，别中英各半 */
 html body.exam-page:not(.is-mock):has(#stage-answer:not([hidden])) .drill-context-title{color:var(--ex-ink,#12233f);font-weight:700}
@@ -3015,10 +3013,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
   height:44px!important;min-height:44px!important;padding:0 26px!important;margin-left:auto!important;
 }
 
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{
-  height:44px!important;min-height:44px!important;border-radius:999px!important;padding:0 28px!important;
-  background:var(--blue,#2563eb)!important;color:#fff!important;
-}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-actions{gap:10px!important}
 
 /* 收口：藏青带上沿留 6px 呼吸，题号方块与题干左缘对齐到同一条竖线 */
@@ -3102,9 +3096,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{
   width:28px!important;height:28px!important;flex:0 0 28px!important;font-size:14px!important;border-color:#2b2f36!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer,
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{height:48px!important;min-height:48px!important;font-size:16px!important;padding:0 24px!important;border-radius:10px!important}
-html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev,
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{height:48px!important;min-height:48px!important;font-size:16px!important;padding:0 30px!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding-top:30px!important;padding-bottom:110px!important}
 
 /* 窄屏不要这层固定工具区（会和计时打架），保持原来的行内排布 */
@@ -3759,7 +3750,6 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .exam-page .btn.primary:hover{border-color:var(--blue-strong);background:var(--blue-strong);color:#fff}
 .exam-submit-button{border-color:var(--blue);background:var(--blue);color:#fff;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
 .exam-submit-button:hover{border-color:var(--blue-strong);background:var(--blue-strong);color:#fff}
-.drill-page-button.drill-next-button:hover{border-color:var(--blue-strong);background:var(--blue-strong);color:#fff}
 .tnum{font-variant-numeric:tabular-nums}
 .score-num{margin:4px 0;color:var(--navy);font-size:60px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #clockText{font-variant-numeric:tabular-nums}
@@ -6396,14 +6386,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-inner{
   height:76px!important;min-height:76px!important;
 }
-html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
-  height:46px!important;background:var(--ex-tint,#e8ebf0)!important;border:0!important;border-radius:23px!important;
-  color:#39424e!important;font-size:15px!important;font-weight:600!important;padding:0 22px!important;
-}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{
-  height:46px!important;background:#1f4fd8!important;border:0!important;color:#fff!important;
-  border-radius:23px!important;font-size:15px!important;font-weight:600!important;padding:0 22px!important;
-}
 /* 6. 平板/手机：留白按比例缩，手机才满宽；底栏三列网格，谁也不压谁 */
 @media(min-width:640px) and (max-width:899px){
   html body.exam-page:has(#stage-answer:not([hidden])){--bb-pad:5vw}
@@ -6514,7 +6496,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questi
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
   max-width:720px!important;width:100%!important;margin:0 auto!important;
   height:54px!important;padding:0 12px!important;
-  background:var(--ex-card,#f2f3f5)!important;border-bottom:1px solid var(--bb-official-line)!important;
+  background:transparent!important;border-bottom:0!important;
   justify-content:flex-start!important;gap:16px!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) #qStem{
@@ -6793,14 +6775,20 @@ body.exam-page:has(#stage-intro.active) .exam-context{display:none}
 @media(min-width:641px){
   .drill-resume{display:inline-flex;align-items:center;gap:8px;margin-bottom:20px}
 }
+/* 底栏三件悬停/按下：靠选择器特异性压住基础态 */
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:hover{background:color-mix(in srgb,var(--blue,#2b59d4) 8%,#fff) !important;border-color:var(--blue,#2b59d4) !important;color:var(--blue,#2b59d4) !important}
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:hover{background:color-mix(in srgb,#6f9dff 14%,#15171c) !important;border-color:#6f9dff !important;color:#c9d9ff !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(:disabled):hover{background:var(--ex-tint,#f2f5fa) !important;color:var(--ex-ink,#12233f) !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:active{transform:translateY(-50%) scale(.985) !important}
+
 /* ===================== exam-footer.css ===================== */
 /* 定位：底栏像真机那样三件钉死在一条线上（左 / 中 / 右），不靠 grid 自动排布 */
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{position:relative !important;display:block !important;max-width:720px !important;margin:0 auto !important;padding:0 24px !important;height:64px !important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-actions{display:contents !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:absolute !important;left:0 !important;top:50% !important;transform:translateY(-50%) !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;min-width:0 !important;height:40px !important;padding:0 10px 0 0 !important;background:none !important;border:0 !important;box-shadow:none !important;color:var(--ex-sub,#6b7280) !important;font-size:14px !important;font-weight:600 !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:disabled{color:var(--ex-muted,#b6bcc7) !important;opacity:1 !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:absolute !important;right:0 !important;top:50% !important;transform:translateY(-50%) !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;min-width:84px !important;height:40px !important;padding:0 16px !important;justify-content:center !important;background:#2b59d4 !important;border:1px solid #2b59d4 !important;border-radius:6px !important;color:#fff !important;font-size:14px !important;font-weight:600 !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:absolute !important;inset:auto !important;left:50% !important;top:50% !important;transform:translate(-50%,-50%) !important;margin:0 !important;height:34px !important;max-width:60vw !important;padding:0 14px !important;border-radius:6px !important;background:var(--ex-card,#fff) !important;border:1px solid var(--ex-line,#d5e0ee) !important;color:var(--ex-ink,#12233f) !important;font-size:13px !important;font-weight:600 !important;box-shadow:0 1px 2px rgba(18,35,63,.06)}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:absolute !important;left:0 !important;top:50% !important;transform:translateY(-50%) !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;min-width:0 !important;height:36px !important;padding:0 14px !important;background:transparent !important;border:1px solid var(--line-strong,#d5e0ee) !important;border-radius:999px !important;box-shadow:none !important;color:var(--ex-sub,#6b7280) !important;font-size:13.5px !important;font-weight:600 !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:disabled{color:var(--ex-muted,#b6bcc7) !important;opacity:.55 !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:absolute !important;right:0 !important;top:50% !important;transform:translateY(-50%) !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;min-width:84px !important;height:40px !important;padding:0 16px !important;justify-content:center !important;background:transparent !important;border:1.5px solid var(--blue,#2b59d4) !important;border-radius:999px !important;color:var(--blue,#2b59d4) !important;font-size:14px !important;font-weight:600 !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:absolute !important;inset:auto !important;left:50% !important;top:50% !important;transform:translate(-50%,-50%) !important;margin:0 !important;height:36px !important;max-width:60vw !important;padding:0 16px !important;border-radius:999px !important;background:var(--ex-card,#fff) !important;border:1px solid var(--ex-line,#d5e0ee) !important;color:var(--ex-ink,#12233f) !important;font-size:13px !important;font-weight:600 !important;box-shadow:0 1px 2px rgba(18,35,63,.06)}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-nav-label{display:inline-block }
 @media(max-width:639px){
   /* 手机：三件走 flex 一条线，别用绝对定位（窄屏最容易压在一起） */
