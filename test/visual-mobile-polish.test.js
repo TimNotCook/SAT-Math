@@ -256,8 +256,13 @@ test('390 导航不劈词：长标签有短标签兜底，页面里没有手工�
   assert.match(app, /@media\(max-width:640px\)\{[\s\S]*?\.mainnav\{[\s\S]{0,120}?flex:1 1 auto(?:!important)?/);
 });
 
-test('320 图片识别登录状态用 balance，避免「别）」孤字成行', () => {
+test('320 窄屏：登录状态不孤字，公式标题不劈词、特殊三角形不横溢', () => {
   assert.match(app, /html body \.imgimp-login-state\{text-wrap:balance\}/);
+  const ui = readFileSync(resolve(ROOT, 'app-ui.js'), 'utf8');
+  assert.match(ui, /bb-title-short/);
+  assert.match(app, /@media\(max-width:360px\)\{[\s\S]*?\.bb-title-full,\.bb-ref-en\{display:none\}[\s\S]*?\.bb-title-short\{display:inline\}/);
+  /* 132×2 + 40 = 304 > 320 弹窗的 270 内容宽，会撑出横向滚动条；缩到 108×2+14。 */
+  assert.match(app, /@media\(max-width:360px\)\{[\s\S]*?\.bb-ref-triangles \.bb-fig\{width:108px;height:82px\}/);
 });
 
 test('320 图片识别结果行文字列不小于 112px，标签/状态不折行', () => {
@@ -267,6 +272,9 @@ test('320 图片识别结果行文字列不小于 112px，标签/状态不折行
 
 test('暗色图片识别两个输入框的 placeholder 提到 #a8a8ad', () => {
   assert.match(app, /html\[data-theme="dark"\] #imgimpText::placeholder,[\s\S]*?html\[data-theme="dark"\] #imgimpSearch::placeholder\{color:#a8a8ad!important;opacity:1\}/);
+  /* 浅色主题此前只写了暗色分支：#imgimpText 是 Chromium 默认的等宽 13.3px + 直角灰边。 */
+  assert.match(app, /#imgimpText\{width:100%;box-sizing:border-box;[^}]*background:var\(--paper\);[^}]*border:1px solid var\(--line\);[^}]*border-radius:8px;/);
+  assert.match(app, /#imgimpText:focus\{[^}]*outline:2px solid var\(--blue\)/);
 });
 
 test('邮箱验证码提示按分号拆成两行，不再劈开「小时」或「垃圾箱」', () => {
