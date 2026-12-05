@@ -9,7 +9,9 @@ import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
 export const PAGES = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html'];
-const TOKEN = /(?:src|href)="([^"?]*)\?v=([^"]+)"/g;
+/* 字体（fonts/*.woff2?v=f5）的版本号属于字体自身，不参与站点资产令牌；
+   它必须与 styles.css 的 @font-face 一致（site_guard 校验）。 */
+const TOKEN = /(?:src|href)="(?!fonts\/)([^"?]*)\?v=([^"]+)"/g;
 
 export function pageVersions(html) {
   const assets = [];
