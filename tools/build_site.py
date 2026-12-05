@@ -216,7 +216,9 @@ def compact_data_js(out_root):
 SLIM_KEYS = ('id', 'unit', 'no', 'topic', 'section', 'type', 'answer', 'value', 'values',
              'level', 'paper', 'origin')
 # 练习目录首屏只需要能建 CATALOG/算总数的最小字段；题干、答案都不在这里。
-CATALOG_KEYS = ('id', 'unit', 'no', 'section')
+# 目录首屏也必须看见 retired / mergedInto / origin，否则 retired 题会被当成活题，
+# 在单元目录里多出 2.6 / 2.7 这类空壳板块（2.6 甚至标题只剩编号）。
+CATALOG_KEYS = ('id', 'unit', 'no', 'section', 'retired', 'mergedInto', 'origin')
 
 
 def split_bank(out_root):

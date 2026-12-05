@@ -196,20 +196,12 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 
 /* ---------- tools: text buttons, no floating bubbles ---------- */
 
-.drawer{position:fixed;right:0;top:0;bottom:0;width:min(430px,94vw);background:var(--paper);z-index:var(--z-modal,70);
-  border-left:1px solid var(--line);box-shadow:calc(-1 * var(--shadow-3));display:flex;flex-direction:column}
-.drawer.hidden{display:none}
-.drawer header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
-.drawer header b{font-size:14px}
-.drawer .body{overflow:auto;padding:18px;flex:1}
 .formula{border-bottom:1px solid var(--line-soft);padding:10px 0}
 .formula b{display:block;font-size:13px;margin-bottom:2px}
 .formula span{font-size:12.5px;color:var(--sub)}
 .calc{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
 .calc button{padding:10px 0;border:1px solid var(--line);background:var(--paper);font-size:13px;border-radius:var(--radius-sm)}
 .calc button:hover{background:var(--wash)}
-.veil{position:fixed;inset:0;background:var(--veil);z-index:calc(var(--z-modal,70) - 1)}
-.veil.hidden{display:none}
 
 /* ---------- report ---------- */
 .prio{display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line-soft);padding:13px 0}
@@ -5553,7 +5545,7 @@ html[data-theme="dark"] .tdf-links a { color:#b7c4da}
   background:linear-gradient(90deg, var(--ex-tint,#e8edf5) 25%, var(--ex-tint,#f3f6fa) 37%, var(--ex-tint,#e8edf5) 63%);
   background-size:400% 100%;
   animation:tdShimmer 1.4s ease infinite}
-.tdbs-line.w1 { width:62%} .tdbs-line.w2 { width:88%} .tdbs-line.w3 { width:74%} .tdbs-line.w4 { width:54%}
+.tdbs-line.w1 { width:62%} .tdbs-line.w2 { width:88%}
 .tdbs-hint { margin-top:20px; color:var(--sub); font-size:13px}
 .tdbs-slow { margin-top:20px; color:#475569}
 .tdbs-slow p { margin:0 0 12px}
