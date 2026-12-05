@@ -17,7 +17,9 @@
      options instead of throwing (the old `O.choices` reference was undefined). */
   const optLetters = id => {
     const c = (window.TD_TEXT || {})[id], ch = (c && c.choices) || {};
-    const ks = Object.keys(ch);
+    /* 题库里有 4 道题的 choices 键序是乱的（A/B/D/C），按字母排序后再渲染，
+       否则选项会显示成 A、B、D、C，学生按位置对答案必错。 */
+    const ks = Object.keys(ch).sort();
     return ks.length ? ks : ['A', 'B', 'C', 'D'];
   };
   /* 填空答案的唯一清洗口径：只留数字、一个小数点、一个斜杠、首位负号。

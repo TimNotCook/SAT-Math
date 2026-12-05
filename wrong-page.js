@@ -638,7 +638,7 @@ function importedGroupHtml(){
    function fillAns(){
      var q=(A.CATALOG[secSel.value]||[]).filter(function(x){return x.id===qSel.value;})[0];
      if(!q){ansBox.innerHTML='';return;}
-     var t=T[q.id]||{},ch=t.choices||{},keys=Object.keys(ch);
+     var t=T[q.id]||{},ch=t.choices||{},keys=Object.keys(ch).sort();
      if(keys.length){
        ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你当时选的是','You picked')+'</div>'
          +keys.map(function(k){var cv=plainText(ch[k]);return '<label style="display:inline-flex;align-items:center;gap:5px;margin:0 14px 7px 0;font-size:13px;max-width:100%"><input type="radio" name="mwChoice" value="'+esc(k)+'"><b style="font-weight:600">'+esc(k)+'</b>'+(cv?'<span style="color:var(--sub,#64748b)">'+mathfmt(cv)+'</span>':'')+'</label>';}).join('');
