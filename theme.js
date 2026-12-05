@@ -124,8 +124,8 @@
       el.id='offlineChip';
       el.setAttribute('role','status');
       el.style.cssText='display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;'+
-        'background:rgba(15,39,68,.88);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
-        'box-shadow:0 6px 18px rgba(15,39,68,.18);white-space:nowrap;max-width:calc(100vw - 20px);user-select:none;-webkit-user-select:none';
+        'background:#FFFFFF;color:#1F2733;border:1px solid #E2E8F0;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
+        'box-shadow:0 6px 18px rgba(15,39,68,.10);white-space:nowrap;max-width:calc(100vw - 20px);user-select:none;-webkit-user-select:none';
       el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;flex:0 0 auto"></span>'+
         '<span class="chip-text" style="display:inline-block">离线模式 · 作答已存本机</span>';
       document.body.appendChild(el);
