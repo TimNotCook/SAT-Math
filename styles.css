@@ -2989,11 +2989,6 @@ html[data-theme="dark"] body.drill-page #questionView #btnCalculator.is-disabled
 html[data-theme="dark"] #questionNav #btnReview.btn.primary{
   background:var(--ex-card,#1c1c1e)!important;border:1px solid #4d8dff!important;color:#9dc0ff!important}
 
-/* 选项右侧「划掉」只有 24px 视觉尺寸，用伪元素把命中区扩到 40px，不动布局。 */
-@media(max-width:640px){
-  .crossout-toggle::after{content:"";position:absolute;inset:-8px;border-radius:50%}
-}
-
 body:not(.is-mock) #mockCardTitle,body:not(.is-mock) #mockCardDesc{display:none!important}
 body.is-mock #quizUnitName{display:none!important}
 /* 抽查模式事实区在 JS 填入后加 .ready 再显示；静态壳里的模考数字不能先闪一下。 */
@@ -4191,7 +4186,7 @@ body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button.drill-next-bu
    答题页 Section 标签改省略号，不再钻到计时器底下。
    ===================================================================== */
 @media (max-width:760px){
-  .drill-page .appbar-inner, .exam-page .appbar-inner{gap:14px!important;padding:0 16px!important}
+  .drill-page .appbar-inner, .exam-page .appbar-inner{gap:var(--td-mobile-appbar-gap,14px)!important;padding:0 var(--td-mobile-appbar-pad,16px)!important}
   .drill-page .appbar .bankpill, .exam-page .appbar .bankpill{display:none!important}
   .drill-page .appbar .appbar-exit, .exam-page .appbar .appbar-exit{order:8}
   .drill-page .appbar .td-acct-btn, .exam-page .appbar .td-acct-btn{order:9}
@@ -6316,6 +6311,17 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:340px){
   .side-rail .rail-nav{gap:0}
   .side-rail .rail-nav a{padding:8px 4px}
+}
+/* 顶栏导航是手指目标：中文两字标签原来在 375 也只有 36×44，
+   统一抬到 44×44；320 再用下面的内边距收口，五项仍能一行放下。 */
+@media (max-width:899px){
+  body .appbar.side-rail .rail-nav a{min-width:44px}
+}
+/* 320 中文顶栏五项原来只有 36×44，手指点「记录」容易点到隔壁。
+   收掉外层 18px 左右内边距和品牌后的空隙，正好腾出 5×44，全部达标且不换行。 */
+@media (max-width:360px){
+  body .appbar.side-rail .appbar-inner{--td-mobile-appbar-pad:4px;--td-mobile-appbar-gap:2px}
+  body .appbar.side-rail .rail-nav a{padding-left:0;padding-right:0}
 }
 
 /* 2026-12-05：英文标签更长，或用户在「外观」里选大字号时，320–640 的顶栏

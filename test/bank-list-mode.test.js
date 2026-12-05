@@ -68,7 +68,19 @@ test('错题页索引明确为空时只拉 meta，不拉整册', () => {
   ]);
 });
 
-test('错题本 / 记录页 / 模考仍拉全册（它们要跨单元）', () => {
+test('错题页没有索引且原生层完全空白时先只拉 meta，等启动后重载', () => {
+  const out = written('/wrong.html', '', fakeStorage({}));
+  assert.deepStrictEqual(out, ['data/bank/meta.js', 'bank-fallback.js']);
+});
+
+test('错题页没有索引但能看到旧记录键时仍拉全册，避免空壳', () => {
+  const out = written('/wrong.html', '', fakeStorage({
+    tdsat_app_v1: '{"sections":{}}'
+  }));
+  assert.ok(out.includes('data/bank/u1.js') && out.includes('data/bank/f4.js'), '旧记录必须全量兜底');
+});
+
+test('localStorage 不可用时错题页/记录页/模考仍拉全册', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
     'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
     'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];

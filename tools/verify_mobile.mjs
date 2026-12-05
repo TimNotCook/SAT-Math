@@ -139,8 +139,14 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
 
   /* ---------- 3. 错题回顾页：卡片不被顶出屏幕 ---------- */
   await goto(`${BASE}/exam.html`);            /* 先落一个同源页面，才能写 localStorage */
-  await sleep(400);
-  await ev(`localStorage.setItem('tdsat_exam_suite_results_v1', ${JSON.stringify(JSON.stringify([SEED_RESULT]))})`);
+  await sleep(700);
+  /* BigStore 启动后成绩在 IndexedDB；同步写 localStorage 会被导航丢掉。
+     走 TD_BIG.setItem，并补上错题页分片需要的原生单元索引。 */
+  await ev(`(async()=>{const v=${JSON.stringify(JSON.stringify([SEED_RESULT]))};
+    if(window.TD_BIG&&TD_BIG.setItem){await TD_BIG.ready;TD_BIG.setItem('tdsat_exam_suite_results_v1',v);}
+    else localStorage.setItem('tdsat_exam_suite_results_v1',v);
+    localStorage.setItem('tdsat_units_hint_v1',JSON.stringify({v:1,wrong:[1],answered:[1]}));
+    await new Promise(r=>setTimeout(r,120));return true;})()`);
   await goto(`${BASE}/wrong.html`);
   for (let i = 0; i < 80; i++) {
     const n = await ev(`document.querySelectorAll('#wrongList .wrong-card').length`);
@@ -190,8 +196,9 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
   await shot(tag + '-exam-intro');
 
   /* ---------- 5. 带图的题：SVG 不能被固定宽度撑破 ---------- */
-  /* 别手填题位：在 CATALOG 里找第一道真有图的题（TD_FIG.showFigure 返回非空），再按它的 sec/序号导航 */
-  await goto(`${BASE}/drill.html`);
+  /* 别手填题位：在完整单元题里找第一道真有图的题（TD_FIG.showFigure 返回非空）。
+     目录首屏现在只拉 c 壳，壳里没有图形定义，必须在带 unit 的练习页里找。 */
+  await goto(`${BASE}/drill.html?unit=1`);
   for (let i = 0; i < 80; i++) {
     const ok = await ev(`!!(window.TD_FIG && window.TD_APP && Object.keys(TD_APP.CATALOG || {}).length)`);
     if (ok) break;
