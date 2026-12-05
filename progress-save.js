@@ -369,6 +369,13 @@
     });
     return layer;
   }
+  if (window.TDLayers) {
+    window.TDLayers.register('save', {
+      isOpen: function () { return !!(layer && !layer.hidden); },
+      close: function () { closePanel(); }
+    });
+  }
+
   function closePanel() {
     if (!layer) return;
     layer.hidden = true;
@@ -470,7 +477,10 @@
     if (flashTimer) clearTimeout(flashTimer);
     flashTimer = setTimeout(function () { el.hidden = true; }, 4000);
   }
-  function openPanel() { renderPanel(); var L = ensureLayer(); L.hidden = false; document.body.classList.add('td-save-open'); }
+  function openPanel() {
+    if (window.TDLayers) window.TDLayers.open('save');
+    renderPanel(); var L = ensureLayer(); L.hidden = false; document.body.classList.add('td-save-open');
+  }
 
   window.TD_SAVE = {
     inspect: inspect, snapshot: snapshot, autosave: autosave, manualSave: manualSave,

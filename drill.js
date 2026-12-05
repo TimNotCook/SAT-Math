@@ -1294,6 +1294,7 @@
     }
   }
   function openNavigator() {
+    if (window.TDLayers) window.TDLayers.open('qnav');
     navOpener = document.activeElement;
     renderNavigator();
     /* 只读回顾里检查按钮没有意义；按钮的可见性统一由 renderNavigator() 决定，
@@ -1303,6 +1304,13 @@
     var current = els.grid.querySelector('.is-current') || els.grid.querySelector('button');
     if (current) current.focus();
   }
+  if (window.TDLayers) {
+    window.TDLayers.register('qnav', {
+      isOpen: function () { return !!(els.nav && !els.nav.hidden); },
+      close: function () { closeNavigator(false); }
+    });
+  }
+
   function closeNavigator(restoreFocus) {
     els.nav.hidden = true;
     document.body.classList.remove('drill-nav-open');

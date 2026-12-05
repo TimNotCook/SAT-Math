@@ -156,6 +156,7 @@
     return layer;
   }
   function openModal(kind) {
+    if (window.TDLayers) window.TDLayers.open('bbmodal');
     var layer = ensureModal(), body = layer.querySelector('#bbModalBody');
     var en = uiEn();
     layer.querySelector('#bbModalTitle').textContent = kind === 'ref'
@@ -181,6 +182,13 @@
       try { modalAnchor.focus(); } catch (e) { }
     }
     modalAnchor = null;
+  }
+
+  if (window.TDLayers) {
+    window.TDLayers.register('bbmodal', {
+      isOpen: function () { return !!(modal && !modal.hidden); },
+      close: function () { closeModal(); }
+    });
   }
 
   /* ------------------------------------------------------------------

@@ -1162,6 +1162,7 @@
     $('questionGrid').innerHTML = html;
   }
   function openNavigator() {
+    if (window.TDLayers) window.TDLayers.open('qnav');
     navOpener = document.activeElement;
     renderNavigator();
     $('questionNav').hidden = false;
@@ -1169,6 +1170,13 @@
     const current = $('questionGrid').querySelector('.is-current') || $('questionGrid').querySelector('button');
     if (current) current.focus();
   }
+  if (window.TDLayers) {
+    window.TDLayers.register('qnav', {
+      isOpen: function () { return !!($('questionNav') && !$('questionNav').hidden); },
+      close: function () { closeNavigator(false); }
+    });
+  }
+
   function closeNavigator(restoreFocus) {
     $('questionNav').hidden = true;
     document.body.classList.remove('drill-nav-open');

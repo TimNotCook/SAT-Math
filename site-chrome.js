@@ -34,7 +34,7 @@
           '<a href="privacy.html">' + T('隐私说明', 'Privacy') + '</a>' +
           '<a href="terms.html">' + T('使用条款', 'Terms') + '</a>' +
           '<span class="tdf-br" aria-hidden="true"></span>' +
-          '<a href="https://satmath.app" target="_blank" rel="noopener">satmath.app</a>' +
+          '<a href="https://satmath.app" target="_blank" rel="noopener noreferrer">satmath.app</a>' +
           '<a href="mailto:support@satmath.app">support@satmath.app</a>' +
         '</nav>' +
         '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +

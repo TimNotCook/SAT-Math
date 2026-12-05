@@ -28,6 +28,8 @@ EXTRA_FILES = ('sw.js', 'offline-manifest.json', 'version.json',
                # 公告：site-chrome.js 每次启动都 fetch('notice.json?cb=…')，
                # 不在离线清单里，发布时漏掉就是每页一个 404、公告永远不显示。
                'notice.json',
+               # 字体/图标许可证：自托管分发要求随附许可原文。
+               'THIRD-PARTY.md',
                # canary 用它核对线上到底是哪一版；构建时生成，不入库。
                'release.json')
 EXTRA_DIRS = ('vendor', 'og')

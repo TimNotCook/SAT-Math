@@ -191,8 +191,7 @@
         page: item.page,
         text: item.text,
         shots: urls,
-        durable: durable,
-        ua: navigator.userAgent
+        durable: durable
       });
       return fetch(ENDPOINT, {
         method: 'POST',
@@ -299,6 +298,7 @@
   }
 
   function open() {
+    if (window.TDLayers) window.TDLayers.open('feedback');
     panel.setAttribute('data-open', '1');
     document.body.classList.add('fb-open');
     setTimeout(function () { textarea.focus(); }, 60);
@@ -395,6 +395,12 @@
 
   function ready() {
     build();
+    if (window.TDLayers) {
+      window.TDLayers.register('feedback', {
+        isOpen: function () { return !!(panel && panel.getAttribute('data-open') === '1'); },
+        close: close
+      });
+    }
     if (document.querySelector('.drill-footer')) document.body.classList.add('has-drill-foot');
   }
 

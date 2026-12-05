@@ -245,12 +245,6 @@ table.tbl tr:last-child td{border-bottom:none}
 .toolbtn{display:flex;gap:16px;align-items:center;padding:10px 0;font-size:12.5px}
 .fab{border:0;background:none;color:var(--blue);font-size:12.5px;text-decoration:underline;padding:0}
 .fab:hover{color:var(--blue-strong)}
-.drawer{position:fixed;right:0;top:0;bottom:0;width:min(430px,94vw);background:var(--paper);z-index:80;
-  border-left:1px solid var(--line);box-shadow:calc(-1 * var(--shadow-3));display:flex;flex-direction:column}
-.drawer.hidden{display:none}
-.drawer header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
-.drawer header b{font-size:14px}
-.drawer .body{overflow:auto;padding:18px;flex:1}
 .formula{border-bottom:1px solid var(--line-soft);padding:10px 0}
 .formula b{display:block;font-size:13px;margin-bottom:2px}
 .formula span{font-size:12.5px;color:var(--sub)}
@@ -260,8 +254,6 @@ table.tbl tr:last-child td{border-bottom:none}
 .calc button:hover{background:var(--wash)}
 #calcDisp{background:var(--wash);border:1px solid var(--line);padding:9px 12px;text-align:right;
   font:17px var(--mono);min-height:42px;border-radius:var(--radius-sm)}
-.veil{position:fixed;inset:0;background:var(--veil);z-index:70;backdrop-filter:blur(1px)}
-.veil.hidden{display:none}
 
 /* ---------- report ---------- */
 .prio{display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line-soft);padding:13px 0}
@@ -3646,15 +3638,6 @@ body.td-save-open{overflow:hidden}
 .exam-special-chip input{width:15px;height:15px;accent-color:var(--blue);cursor:pointer;margin:0}
 .exam-special-chip small{font-size:11px;font-weight:400;opacity:.8}
 .exam-special-chip:focus-within{outline:2px solid var(--blue);outline-offset:2px}
-body::before{;position:fixed;inset:14px;z-index:-1;pointer-events:none;border:1px solid var(--frame)}
-body::after{content:"";position:fixed;inset:14px;z-index:-1;pointer-events:none;background:linear-gradient(var(--frame),var(--frame)) left top/16px 1px no-repeat,
-    linear-gradient(var(--frame),var(--frame)) left top/1px 16px no-repeat,
-    linear-gradient(var(--frame),var(--frame)) right top/16px 1px no-repeat,
-    linear-gradient(var(--frame),var(--frame)) right top/1px 16px no-repeat,
-    linear-gradient(var(--frame),var(--frame)) left bottom/16px 1px no-repeat,
-    linear-gradient(var(--frame),var(--frame)) left bottom/1px 16px no-repeat,
-    linear-gradient(var(--frame),var(--frame)) right bottom/16px 1px no-repeat,
-    linear-gradient(var(--frame),var(--frame)) right bottom/1px 16px no-repeat}
 body:has(#questionView:not([hidden])){background-image:none!important}
 body:has(#questionView:not([hidden]))::before, body:has(#questionView:not([hidden]))::after{display:none!important}
 body:has(#stage-answer:not([hidden])){background-image:none!important}
@@ -3758,7 +3741,6 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .exam-special-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;font-weight:800;color:var(--blue-strong);letter-spacing:.08em;text-transform:uppercase}
 .exam-special-chips{display:flex;flex-wrap:wrap;gap:8px}
 body, body.drill-page, body.exam-page{background-color:var(--bg)!important;background-image:none!important;background-size:32px 32px;background-position:center top;background-attachment:scroll!important;color:var(--ink)!important}
-body::before, body::after{display:none!important}
 body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){background-color:#fff!important}
 .drill-select, .exam-start-main, .wrong-page{color:var(--ink)!important}
 .brand, .brand:hover, .brand b, .brand:hover b, .drill-page .brand, .exam-page .brand, .drill-page .brand:hover, .exam-page .brand:hover, .drill-page .brand b, .exam-page .brand b{color:var(--ink)!important;text-decoration:none!important}
@@ -3910,7 +3892,6 @@ body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{padding:3px 12px!imp
 body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{padding:3px 10px!important}
 :root{--bb-white:var(--paper);--bb-navy:var(--navy);--bb-navy-hover:var(--navy-2);--bb-accent:var(--blue);--bb-accent-strong:var(--blue-strong);--bb-accent-soft:var(--blue-soft);--bb-ink:var(--ink);--bb-sub:var(--sub);--bb-faint:var(--faint);--bb-line:var(--line);--bb-line-soft:var(--line-soft);--bb-hover:var(--wash);--bb-disabled:var(--line);--bb-mark:var(--warn);--bb-mark-soft:var(--warn-soft);--bb-context-text:#eaf3ff;--bb-context-line:rgba(120,200,255,.35);--bb-veil:var(--veil);--bb-shadow:var(--shadow-3);--bb-radius:var(--radius-sm);--bb-border:var(--line);--bb-muted:var(--sub);--bb-fg:var(--ink);--bb-figure-tint:var(--wash);--bb-choice-hover:var(--blue-soft);--bg:#ffffff;--paper:#ffffff;--wash:#f5f7fa;--ink:#16273f;--ink-2:#2b3d57;--sub:#5a6b85;--faint:#8a99ae;--line:#e4eaf2;--line-soft:#f0f4f9;--line-strong:#d3dfed;--navy:#16273f;--navy-2:#22395a;--blue:#1d3a5f;--blue-strong:#12233f;--blue-soft:#eef2f7;--blue-line:#c9d6e5;--hud:#12233f;--hud-soft:#eef2f7;--grid:transparent;--frame:transparent;--glow:none;--glow-strong:none;--shadow-1:none;--shadow-2:0 1px 2px rgba(18,35,63,.05);--shadow-3:0 12px 32px rgba(18,35,63,.13);--radius:4px;--radius-sm:3px;--radius-lg:6px;--radius-pill:4px;--bb-official-bar:#e8edf4;--bb-official-band:#1e2363;--bb-official-ink:#1a1a1a;--bb-official-line:#9aa3b2;--bb-official-card:#ffffff;--bb-official-chip:#ffffff;--bb-official-serif:"Times New Roman",Times,"Iowan Old Style",Georgia,serif;--bb-official-ui:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 body, body.drill-page, body.exam-page, body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){background-color:#fff!important;background-image:none!important;background-size:auto!important;background-attachment:scroll!important}
-body::before, body::after, body:has(#questionView:not([hidden]))::before, body:has(#questionView:not([hidden]))::after, body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidden]))::after{content:none!important;display:none!important;background:none!important;border:0!important}
 .appbar, .drill-page .appbar, .exam-page .appbar{background:#fff!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
 .brand, .brand b, .drill-page .brand, .drill-page .brand b, .exam-page .brand, .exam-page .brand b{color:var(--navy)!important}
 .brand::before{background:#12233f!important;color:#fff!important;box-shadow:none!important;border-radius:8px!important}
@@ -4080,7 +4061,6 @@ html{background:#ffffff}
 html,body{background:#ffffff!important}
 body{background:#ffffff!important;
   background-attachment:fixed!important;color:var(--ink);font:15px/1.7 var(--sans)}
-body::before{content:none!important}
 ::selection{background:rgba(37,99,235,.18)}
 
 /* ---- 顶栏：磨砂玻璃条 ---- */

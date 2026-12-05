@@ -2120,6 +2120,7 @@
   }
   function openPanel(tab) {
     if (!ui || !ui.layer) return;
+    if (window.TDLayers) window.TDLayers.open('account');
     /* 打开时再取一次通道：脚本晚到、或页面从 bfcache 回来，SB 都可能是旧的 null。 */
     refreshSB();
     /* 如果打开得早（题库还在载入），通道脚本可能根本没跑完；短轮询等到它上线，
@@ -2181,6 +2182,14 @@
     setError('');
     unlockBodyScroll();
     if (ui.btn && ui.btn.focus) ui.btn.focus();
+  }
+
+  /* 单层规范：打开账号面板会先关掉意见箱/题号导航等其它层。 */
+  if (window.TDLayers) {
+    window.TDLayers.register('account', {
+      isOpen: function () { return !!(ui && ui.layer && ui.layer.getAttribute('data-open') === '1'); },
+      close: function () { closePanel(); }
+    });
   }
 
   function onState(u) {

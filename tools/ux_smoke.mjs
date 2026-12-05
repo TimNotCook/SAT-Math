@@ -254,6 +254,10 @@ async function main() {
     await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/exam.html?mode=mock&_smoke=${Date.now()}` });
     await sleep(9000);
     await c.send('Runtime.evaluate', { expression: `document.getElementById('btnStart') && document.getElementById('btnStart').click()` });
+    await sleep(1800);
+    /* 官方流程在 Start 后先给 Directions 页，计时从「开始答题」才走；
+       这里必须替用户点第二步，否则量到的是空 stage。 */
+    await c.send('Runtime.evaluate', { expression: `(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null){b.click();return true}return false})()`, returnByValue: true });
     await sleep(3500);
     const res = await c.send('Runtime.evaluate', { expression: ANSWER_STAGE, returnByValue: true });
     const raw = res.result?.result?.value;
