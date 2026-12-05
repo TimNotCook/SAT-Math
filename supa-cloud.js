@@ -460,7 +460,7 @@
     return id.phone ? id.email : String(id.email || '').trim().toLowerCase();
   }
 
-  async function signUpPassword(email, password, name) {
+  async function signUpPassword(email, password, name, meta) {
     var id = idToEmail(email);
     var mail = id.email;
     var pw = String(password || '');
@@ -480,7 +480,18 @@
     var pwErr = pwProblem(pw);
     if (pwErr) throw errOf(400, { msg: pwErr });
     var body = { email: mail, password: pw };
-    if (name) body.data = { display_name: String(name).slice(0, 24) };
+    /* data 走 user_metadata：既能带显示名，也留一条真人确认凭证（human_proof），
+       以后要查“同一台设备刷了多少号”有据可依。 */
+    var data = {};
+    if (name) data.display_name = String(name).slice(0, 24);
+    if (meta && typeof meta === 'object') {
+      Object.keys(meta).forEach(function (k) {
+        var v = meta[k];
+        if (v == null) return;
+        data[k] = String(v).slice(0, 120);
+      });
+    }
+    if (Object.keys(data).length) body.data = data;
     var signupPath = '/auth/v1/signup';
     /* 开了邮箱确认后，确认链接必须回到站点子路径；只靠后台 Site URL
        很容易落到域名根、丢掉 /SAT-Math/，用户点了链接也接不到本站会话。 */

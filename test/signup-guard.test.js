@@ -13,7 +13,7 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const ACC = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
 
-function loadGuard() {
+function loadGuard(nav) {
   const start = ACC.indexOf("var SIGNUP_GUARD_KEY = 'tdsat_signup_guard_v1';");
   const end = ACC.indexOf('  function field(labelText, inputType, placeholder, autocomplete) {');
   assert.ok(start > 0 && end > start, '找不到验证码引擎代码块');
@@ -30,14 +30,18 @@ function loadGuard() {
   const document = { documentElement: { getAttribute: () => 'light' }, createElement: () => canvas };
   const sandbox = {
     window: { crypto: { getRandomValues: (a) => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 4294967296); } } },
+    navigator: Object.assign({ webdriver: false, userAgent: 'Mozilla/5.0 (Macintosh) Chrome/146 Safari/537.36', languages: ['zh-CN'] }, nav || {}),
+    location: { hostname: 'timnotcook.github.io' },
+    btoa: (str) => Buffer.from(str, 'binary').toString('base64'),
     document, localStorage, Math, Date, String, JSON, Object, console,
     trText: (s) => s,
     trTpl: (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => String(v[k])),
   };
   vm.createContext(sandbox);
   vm.runInContext(src + '\nthis.API = { disposableMail, guardState, guardFail, guardPass, guardLockLeft,'
-    + ' guardPostLeft, guardMarkPost, signupCode, checkChallenge, setGuard: (g) => { signupGuard = g; },'
-    + ' getGuard: () => signupGuard };', sandbox);
+    + ' guardPostLeft, guardMarkPost, signupCode, checkChallenge, automationTrap, humanProof, humanSave,'
+    + ' b64url, setGuard: (g) => { signupGuard = g; }, getGuard: () => signupGuard,'
+    + ' writeHuman: (o) => localStorage.setItem(\'tdsat_signup_human_v1\', JSON.stringify(o)) };', sandbox);
   return sandbox.API;
 }
 
@@ -104,4 +108,31 @@ test('一次性邮箱域名被拒，正常邮箱放行', () => {
   ['tim@qq.com', 'a@gmail.com', 'a@outlook.com'].forEach((m) => {
     assert.strictEqual(G.disposableMail(m), false, '误伤：' + m);
   });
+});
+
+test('自动化浏览器直接识别出来', () => {
+  assert.strictEqual(loadGuard().automationTrap(), '', '正常浏览器被误判成脚本');
+  assert.strictEqual(loadGuard({ webdriver: true }).automationTrap(), 'automated', 'webdriver 没拦住');
+  assert.strictEqual(loadGuard({ userAgent: 'Mozilla/5.0 HeadlessChrome/146' }).automationTrap(), 'automated', '无头浏览器没拦住');
+  assert.strictEqual(loadGuard({ userAgent: 'Mozilla/5.0 Chateau/146', languages: [] }).automationTrap(), 'automated', '缺 languages 没拦住');
+});
+
+test('真人凭证 10 分钟过期，过期后要求重新确认', () => {
+  const G = loadGuard();
+  assert.strictEqual(G.humanProof(), null, '一开始就有凭证');
+  G.humanSave('abc_-123', 'a@b.com');
+  const fresh = G.humanProof();
+  assert.ok(fresh && fresh.id === 'abc_-123', '刚确认完取不到凭证');
+  G.writeHuman({ id: 'abc_-123', at: Date.now() - 11 * 60 * 1000, mail: 'a@b.com' });
+  assert.strictEqual(G.humanProof(), null, '过了 10 分钟还认旧凭证');
+  G.writeHuman({ id: 'abc_-123', at: Date.now() - 9 * 60 * 1000, mail: 'a@b.com' });
+  assert.ok(G.humanProof(), '9 分钟就过期了，太短');
+});
+
+test('凭证 id 是 URL 安全串，能塞进 metadata', () => {
+  const G = loadGuard();
+  const buf = new Uint8Array([251, 255, 191, 0, 1]).buffer;
+  const id = G.b64url(buf);
+  assert.ok(!/[+/=]/.test(id), 'base64url 里还有 + / =：' + id);
+  assert.strictEqual(Buffer.from(id.replace(/-/g, '+').replace(/_/g, '/'), 'base64').length, 5);
 });

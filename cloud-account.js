@@ -1731,11 +1731,20 @@
     }
     if (loginMode === 'signup') {
       /* 人机验证 → 提交冷却 → 一次性邮箱域名，三关都在发请求之前。 */
+      if (automationTrap()) {
+        setError(trText('检测到自动化脚本环境，注册已拦截。请用普通浏览器手动打开本站。'));
+        return;
+      }
       var chk = checkChallenge();
       if (!chk.ok) {
         setError(chk.msg);
         if (chk.refresh) refreshChallenge();
         if (signupGuard && signupGuard.input) signupGuard.input.focus();
+        return;
+      }
+      if (signupGuard && signupGuard.supported && !humanProof()) {
+        setError(trText('还差一步：按下面的按钮，用本机指纹 / 面容 / 设备密码确认是本人。'));
+        if (signupGuard.humanBtn) signupGuard.humanBtn.focus();
         return;
       }
       var waitPost = guardPostLeft();
@@ -1754,7 +1763,8 @@
     try {
       setBusy(true); setError('');
       pwdEmail = email;
-      await SB.signUpPassword(email, pw);
+      var hp = humanProof();
+      await SB.signUpPassword(email, pw, null, hp ? { human_proof: hp.id } : null);
       loginSuccess('账号已建立，正在读取你的学习档案…');
     } catch (e) {
       /* 注册请求断网/超时是最尴尬的状态：服务端可能已经建好号，但响应没回来。
@@ -2360,6 +2370,11 @@
       '.td-acct-verify-input{flex:1 1 auto;min-width:0;letter-spacing:.14em;text-transform:uppercase}',
       '.td-acct-verify-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}',
       '.td-acct-verify-foot .td-acct-linkbtn {margin:0;padding:0}',
+      '.td-acct-human{margin:2px 0 12px;display:flex;flex-direction:column;gap:6px}',
+      '.td-acct-human-btn{width:100%;justify-content:center}',
+      '.td-acct-human-btn[data-on="1"]{background:var(--ok-soft,#e7f6ee);border-color:var(--ok,#157a52);',
+      'color:var(--ok,#157a52);opacity:1}',
+      '.td-acct-human-hint{font-size:11.5px;color:var(--faint,#8a99ae)}',
       '.td-acct-verify-hint{font-size:11.5px;color:var(--faint,#8a99ae)}',
       '@media(max-width:520px){html body .td-acct-verify-input{font-size:16px}}',
       /* iOS Safari 对 font-size <16px 的输入框会在聚焦时自动放大页面。
@@ -2528,6 +2543,11 @@
      图形码 + 最短作答时间 + 失败锁定 + 提交冷却，另外拦一次性邮箱域名。
      它挡住的是「打开注册页乱点/脚本填表」，服务端那层还有 Supabase 的邮箱确认。 */
   var SIGNUP_GUARD_KEY = 'tdsat_signup_guard_v1';
+  /* 真人证明：用本机的指纹 / 面容 / 设备密码做一次 WebAuthn 用户验证。
+     指纹数据不出设备，我们只留一个随机凭证 id 和确认时间；AI 和脚本
+     没法代替人按手指，这是不依赖第三方验证码服务也能做到的“真人”闸门。 */
+  var SIGNUP_HUMAN_KEY = 'tdsat_signup_human_v1';
+  var SIGNUP_HUMAN_TTL = 10 * 60 * 1000;
   var SIGNUP_CODE_AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   var SIGNUP_DISPOSABLE = ['mailinator','guerrillamail','10minutemail','tempmail','temp-mail','yopmail','trashmail','sharklasers','getnada','dispostable','maildrop','fakeinbox','throwawaymail','spam4','mytemp','mailnesia','moakt','tempr','emailondeck','burnermail'];
   var signupGuard = null;
@@ -2576,6 +2596,74 @@
       if (labels.indexOf(SIGNUP_DISPOSABLE[i]) >= 0) return true;
     }
     return false;
+  }
+  /* 自动化环境：Playwright/Puppeteer 一类真会去点按钮的浏览器会带这些痕迹。
+     挡不住愿意改 UA 的高手，但能把“随手写个脚本刷注册”的成本抬起来。 */
+  function automationTrap() {
+    try {
+      if (navigator.webdriver) return 'automated';
+      var ua = navigator.userAgent || '';
+      if (/HeadlessChrome|PhantomJS|Puppeteer|Playwright|Selenium/i.test(ua)) return 'automated';
+      if (window.__nightmare || window.callPhantom || window._phantom) return 'automated';
+      if (!navigator.languages || !navigator.languages.length) return 'automated';
+    } catch (e) {}
+    return '';
+  }
+  function humanApiReady() {
+    return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
+  }
+  function humanSupported() {
+    if (!humanApiReady()) return Promise.resolve(false);
+    if (!window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return Promise.resolve(false);
+    try {
+      return window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+        .then(function (v) { return !!v; })
+        .catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+  function b64url(buf) {
+    var b = new Uint8Array(buf || new ArrayBuffer(0)), out = '';
+    for (var i = 0; i < b.length; i++) out += String.fromCharCode(b[i]);
+    return btoa(out).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function humanProof() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(SIGNUP_HUMAN_KEY) || 'null'); } catch (e) { raw = null; }
+    if (!raw || !raw.id) return null;
+    if (Date.now() - (raw.at || 0) > SIGNUP_HUMAN_TTL) return null;
+    return raw;
+  }
+  function humanSave(id, mail) {
+    try { localStorage.setItem(SIGNUP_HUMAN_KEY, JSON.stringify({ id: id, at: Date.now(), mail: String(mail || '') })); } catch (e) {}
+  }
+  /* 让系统弹一次指纹 / 面容 / PIN。用户取消或设备不支持都会抛错，调用处按情况提示。 */
+  async function proveHuman(mail) {
+    if (!humanApiReady()) { var e0 = new Error('unsupported'); e0.code = 'human/unsupported'; throw e0; }
+    var challenge = new Uint8Array(32), uid = new Uint8Array(16);
+    var c = window.crypto || window.msCrypto;
+    c.getRandomValues(challenge);
+    c.getRandomValues(uid);
+    var cred;
+    try {
+      cred = await navigator.credentials.create({ publicKey: {
+        challenge: challenge,
+        /* rp.id 只能是域名：localhost / 127.0.0.1 这种填进去会直接 SecurityError，
+           本机调试时省略 id，由浏览器按当前源自己定。 */
+        rp: { name: 'SAT Math', id: /\./.test(location.hostname) && !/^[\d.]+$/.test(location.hostname) ? location.hostname : undefined },
+        user: { id: uid, name: String(mail || 'student'), displayName: String(mail || 'SAT Math 学生') },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+        timeout: 60000,
+        attestation: 'none'
+      } });
+    } catch (err) {
+      var e = new Error(String((err && err.name) || 'Error'));
+      e.code = (err && err.name === 'NotAllowedError') ? 'human/cancelled' : 'human/failed';
+      throw e;
+    }
+    if (!cred || !cred.rawId) { var e2 = new Error('empty'); e2.code = 'human/failed'; throw e2; }
+    humanSave(b64url(cred.rawId), mail);
+    return b64url(cred.rawId);
   }
   function signupCode() {
     var out = '', buf = new Uint32Array(4);
@@ -2962,6 +3050,60 @@
       signupGuard = { code: '', at: 0, input: vInput, canvas: vCanvas };
       refreshChallenge();
       vCanvas.addEventListener('click', function () { refreshChallenge(); vInput.focus(); });
+
+      /* 真人确认：按钮点下去由系统弹指纹/面容/PIN。不支持的设备退回邮箱确认，
+         不做硬拦，否则老平板、没配 Hello 的 Windows 会彻底注册不了。 */
+      var vHuman = el('div', 'td-acct-human');
+      var hBtn = el('button', 'td-acct-btn2 td-acct-human-btn', trText('用指纹 / 面容 / PIN 确认是本人'));
+      hBtn.type = 'button';
+      /* 中性描边，不能跟下面的「注册并登录」抢成两个蓝色主按钮。 */
+      hBtn.setAttribute('data-neutral', '1');
+      var hHint = el('div', 'td-acct-human-hint', trText('只在本机确认，指纹和面容不会上传，也不保存。'));
+      vHuman.appendChild(hBtn);
+      vHuman.appendChild(hHint);
+      b.appendChild(vHuman);
+      signupGuard.humanBtn = hBtn;
+      signupGuard.humanHint = hHint;
+      signupGuard.supported = false;
+      var paintHuman = function (state) {
+        if (state === 'proven') {
+          hBtn.textContent = trText('已验证：这台设备已确认是本人');
+          hBtn.disabled = true;
+          hBtn.setAttribute('data-on', '1');
+          hBtn.removeAttribute('data-neutral');
+          hHint.textContent = trText('10 分钟内有效，不用再按一次。');
+        } else if (state === 'unsupported') {
+          hBtn.hidden = true;
+          hHint.textContent = trText('这台设备没有指纹 / 面容验证，只能走图形码这一层；换成平板或手机更稳妥。');
+        } else {
+          hBtn.hidden = false;
+          hBtn.disabled = false;
+          hBtn.removeAttribute('data-on');
+          hBtn.setAttribute('data-neutral', '1');
+          hBtn.textContent = trText('用指纹 / 面容 / PIN 确认是本人');
+          hHint.textContent = trText('只在本机确认，指纹和面容不会上传，也不保存。');
+        }
+      };
+      if (humanProof()) paintHuman('proven');
+      humanSupported().then(function (ok) {
+        signupGuard.supported = ok;
+        paintHuman(ok ? (humanProof() ? 'proven' : 'idle') : 'unsupported');
+      });
+      hBtn.onclick = async function () {
+        hBtn.disabled = true;
+        hBtn.textContent = trText('等待系统确认…');
+        setError('');
+        try {
+          await proveHuman(readEmail() || pwdEmail);
+          paintHuman('proven');
+        } catch (err) {
+          hBtn.disabled = false;
+          hBtn.textContent = trText('用指纹 / 面容 / PIN 确认是本人');
+          if (err && err.code === 'human/cancelled') setError(trText('没有确认成功。点按钮后再按一次手指或输入设备密码。'));
+          else if (err && err.code === 'human/unsupported') { signupGuard.supported = false; paintHuman('unsupported'); }
+          else setError(trText('这台设备没能完成指纹 / 面容确认，可以换一台设备，或稍后再试。'));
+        }
+      };
 
       var signRow = el('div', 'td-acct-actions');
       var signBtn = el('button', 'td-acct-btn2 td-acct-btn--wide td-acct-primary', '注册并登录');
