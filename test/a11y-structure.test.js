@@ -59,6 +59,8 @@ test('找回页暗色状态文字有独立高对比色', () => {
 test('隐私页保留云端识图与年龄口径', () => {
   const s = read('privacy.html');
   assert.match(s, /WorkBuddy Cloud/);
+  assert.match(s, /云端不可用或离线时/);
+  assert.doesNotMatch(s, /未登录或离线时改用本机 Tesseract/);
   assert.match(s, /未满 14 周岁/);
   assert.match(s, /不接收截图/);
 });
@@ -73,4 +75,13 @@ test('浅色辅助文字达到 4.5:1', () => {
   assert.match(read('404.html'), /\.nf-code \{[^}]*color: #667085/);
   assert.match(read('offline.html'), /\.muted\{[^}]*color:#667085/);
   assert.match(read('recover.html'), /\.muted\{[^}]*color:#667085/);
+});
+
+
+test('设置面板与意见箱的移动端触控目标不小于 44px', () => {
+  const acct = read('cloud-account.js');
+  assert.match(acct, /\.td-acct-x\{[^}]*width:44px[^}]*height:44px/);
+  assert.match(acct, /\.td-set-tab\{[^}]*min-height:44px/);
+  assert.match(acct, /\.td-acct-btn2\{[^}]*min-height:44px/);
+  assert.match(read('styles.css'), /\.fb-x \{[^}]*width:44px[^}]*height:44px/);
 });

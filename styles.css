@@ -2467,7 +2467,7 @@ html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
 @media(max-width:640px){
   html body.shell-drill .entry-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin-bottom:14px!important}
   html body.shell-drill .entry-tile-grid .entry-tile{
-    min-height:42px!important;height:42px!important;padding:0 10px!important;gap:4px!important;border-radius:9px!important;
+    min-height:44px!important;height:44px!important;padding:0 10px!important;gap:4px!important;border-radius:9px!important;
   }
   html body.shell-drill .entry-tile-grid .entry-tile b{font-size:12.5px!important;font-weight:650!important}
   html body.shell-drill .entry-tile-grid .entry-tile .entry-arrow{display:none!important}
@@ -5926,7 +5926,7 @@ body.shell-drill #btnAppExit{display:none}
   body .appbar .appbar-inner{
     flex-wrap:nowrap;min-height:52px;height:auto;
     padding:0 12px;gap:6px}
-  body .appbar .appbar-inner .brand{display:flex;align-items:center;justify-content:center;flex:0 0 36px;min-width:36px;min-height:36px;padding:0}
+  body .appbar .appbar-inner .brand{display:flex;align-items:center;justify-content:center;flex:0 0 44px;min-width:44px;min-height:44px;padding:0}
   body .appbar .appbar-inner .brand b{display:none}
   body .appbar .appbar-inner .brand-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;
     background:#2f6fed;color:#fff;font-size:13px;font-weight:700;letter-spacing:0}
@@ -5939,9 +5939,10 @@ body.shell-drill #btnAppExit{display:none}
     justify-content:center;text-align:center;white-space:nowrap}
   body .appbar .appbar-inner .mainnav a .nav-full{display:none}
   body .appbar .appbar-inner .mainnav a .nav-short{display:inline}
+  body .appbar .appbar-inner .rail-nav a{display:inline-flex;align-items:center;min-height:44px;padding:10px 2px}
   body .appbar .appbar-inner .appbar-actions{margin-left:auto;flex:0 0 auto}
   body .appbar .appbar-inner .appbar-actions .td-acct-btn{
-    order:0;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;
+    order:0;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;
     padding:0;margin-left:0;font-size:0;gap:0;justify-content:center}
   body .appbar .appbar-inner .appbar-actions .td-acct-btn span{display:none}
   body .appbar .appbar-inner .appbar-actions .td-acct-btn svg{display:block;width:17px;height:17px}
@@ -6139,7 +6140,7 @@ body.jy-page:has(#jyQuiz:not([hidden])) #fbBox{display:none}
 .fb-sub { font-size:12px; color:#5b6b82; margin-top:2px; font-weight:400; }
 .fb-sub a { color:#2f6fed; text-decoration:underline; text-underline-offset:2px; }
 .fb-x {
-  flex:0 0 auto; width:28px; height:28px; display:flex; align-items:center; justify-content:center;
+  flex:0 0 auto; width:44px; height:44px; display:flex; align-items:center; justify-content:center;
   border:0; border-radius:50%; background:transparent; color:#8c9bb1; cursor:pointer; font-size:18px; line-height:1;
 }
 .fb-x:hover { background:var(--ex-tint,#f1f5fa); color:#0f2744; }
