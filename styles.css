@@ -3263,18 +3263,35 @@ html[data-theme="dark"] .empty-art path{stroke:var(--line-strong)}
 html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 
 
-/* 首屏骨架：JS 只负责根底色（先于样式表可见），卡面细节交给这里。
-   放在 app 段尾部，避免把 !important 预算压到 exam-footer 段。 */
-html[data-theme="dark"] #tdBootSkeleton{background:#0a0a0c!important;color:#e8e8ea!important}
-html[data-theme="dark"] #tdBootSkeleton .tdbs-card{background:#1c1c1e;border-color:rgba(255,255,255,.12)}
-html[data-theme="dark"] #tdBootSkeleton .tdbs-brand{color:#e8e8ea}
-html[data-theme="dark"] #tdBootSkeleton .tdbs-title{background:#242428}
-html[data-theme="dark"] #tdBootSkeleton .tdbs-line{background:linear-gradient(90deg,#242428 25%,#2e2e33 37%,#242428 63%)}
-html[data-theme="dark"] #tdBootSkeleton .tdbs-panel{background:#131316;border-color:rgba(255,255,255,.12)}
-html[data-theme="dark"] #tdBootSkeleton .tdbs-hint{color:#8e8e93}
-html[data-theme="dark"] #tdBootSkeleton .tdbs-slow{color:#c8c8cc}
-html[data-theme="dark"] #tdBootSkeleton .tdbs-btn{background:#1c1c1e;border-color:rgba(255,255,255,.18);color:#e8e8ea}
-html[data-theme="dark"] #tdBootSkeleton .tdbs-btn.primary{background:#e8e8ea;border-color:#e8e8ea;color:#111113}
+/* ===== 增量：暗色手机顶栏 / 错题主按钮 / 浮层互斥视觉 ===== */
+body.td-acct-open #fbBox,
+body:has(.td-acct-layer[data-open="1"]) #fbBox,
+body:has(.td-save-layer:not([hidden])) #fbBox,
+body:has(#questionNav:not([hidden])) #fbBox,
+body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
+html[data-theme="dark"] .appbar.side-rail{background:#151619!important;border-color:rgba(255,255,255,.08)!important}
+html[data-theme="dark"] .appbar.side-rail .rail-nav a{color:#a9b4c6!important}
+html[data-theme="dark"] .appbar.side-rail .rail-nav a.on{color:#f5f5f7!important;background:rgba(255,255,255,.09)!important}
+html[data-theme="dark"] .appbar.side-rail .brand b{color:#f5f5f7!important}
+html[data-theme="dark"] .appbar.side-rail .appbar-actions .td-acct-btn{color:#a9b4c6!important;background:transparent!important;border-color:rgba(255,255,255,.12)!important}
+html[data-theme="dark"] body.shell-wrong .btn.primary{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+.td-skip{position:fixed;left:12px;top:12px;z-index:10000;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
+.td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
+
+/* ===== 增量：暗色手机顶栏 / 错题主按钮 / 浮层互斥视觉 ===== */
+body.td-acct-open #fbBox,
+body:has(.td-acct-layer[data-open="1"]) #fbBox,
+body:has(.td-save-layer:not([hidden])) #fbBox,
+body:has(#questionNav:not([hidden])) #fbBox,
+body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
+html[data-theme="dark"] .appbar.side-rail{background:#151619!important;border-color:rgba(255,255,255,.08)!important}
+html[data-theme="dark"] .appbar.side-rail .rail-nav a{color:#a9b4c6!important}
+html[data-theme="dark"] .appbar.side-rail .rail-nav a.on{color:#f5f5f7!important;background:rgba(255,255,255,.09)!important}
+html[data-theme="dark"] .appbar.side-rail .brand b{color:#f5f5f7!important}
+html[data-theme="dark"] .appbar.side-rail .appbar-actions .td-acct-btn{color:#a9b4c6!important;background:transparent!important;border-color:rgba(255,255,255,.12)!important}
+html[data-theme="dark"] body.shell-wrong .btn.primary{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+.td-skip{position:fixed;left:12px;top:12px;z-index:10000;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
+.td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
 
 
 /* ==================== bluebook.css ==================== */
