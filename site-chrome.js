@@ -89,6 +89,19 @@
       .catch(function () { /* 公告读不到就什么都不做，不能让页面报错 */ });
   }
 
+  function skip() {
+    if (document.getElementById('tdSkip')) return;
+    var main = document.querySelector('main:not([hidden])');
+    if (!main) return;
+    if (!main.id) main.id = 'main-content';
+    var a = document.createElement('a');
+    a.id = 'tdSkip';
+    a.className = 'td-skip';
+    a.href = '#' + main.id;
+    a.textContent = T('跳到主要内容', 'Skip to content');
+    document.body.insertBefore(a, document.body.firstChild);
+  }
+
   /* 页脚等正文就绪再挂：业务脚本还在加载时，视图是 hidden 的，
      页脚会被顶到页面中段，看起来像“排版坏了”。 */
   function boot() {
@@ -98,6 +111,8 @@
     if (document.body && !document.body.classList.contains('is-mock')) {
       document.body.classList.add('site-shell');
     }
+    skip();
+    setTimeout(skip, 2500);
     var done = false;
     function once() { if (done) return; done = true; footer(); }
     document.addEventListener('td:apps-ready', once, { once: true });

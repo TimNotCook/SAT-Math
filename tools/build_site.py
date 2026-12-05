@@ -21,6 +21,15 @@ import re
 import shutil
 import sys
 
+MINIFY_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools', '_minify')
+sys.path.insert(0, MINIFY_DIR)
+try:
+    import rcssmin
+    import rjsmin
+except Exception:  # 压缩器缺失时退回原样发布
+    rcssmin = rjsmin = None
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, '_site')
 
@@ -96,6 +105,18 @@ def strip_duplicate_stems(out_root):
     return before - len(src)
 
 
+def write_optimized(src, dst, rel):
+    """CSS/JS 构建期压缩；源文件保持可读，发布件变小。"""
+    raw = os.path.getsize(src)
+    if rel == 'styles.css' and rcssmin:
+        open(dst, 'w', encoding='utf-8').write(rcssmin.cssmin(open(src, encoding='utf-8').read()))
+    elif rel.endswith('.js') and rjsmin and not rel.startswith('vendor/'):
+        open(dst, 'w', encoding='utf-8').write(rjsmin.jsmin(open(src, encoding='utf-8').read()))
+    else:
+        shutil.copy2(src, dst)
+    return raw, os.path.getsize(dst)
+
+
 def main():
     files = collect()
     problems = check(files)
@@ -108,16 +129,18 @@ def main():
         return 0
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
-    total = 0
+    total = shipped = 0
     for p in files:
         src = os.path.join(ROOT, p)
         dst = os.path.join(OUT, p)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(src, dst)
-        total += os.path.getsize(src)
+        raw, out = write_optimized(src, dst, p)
+        total += raw
+        shipped += out
     saved = strip_duplicate_stems(OUT)
-    print('已构建 _site/：%d 个文件，%.1f MB（题库去重省 %.0f KB）'
-          % (len(files), total / 1048576.0, saved / 1024.0))
+    print('已构建 _site/：%d 个文件，源 %.1f MB → 发布 %.1f MB（压缩+题库去重省 %.0f%%）'
+          % (len(files), total / 1048576.0, shipped / 1048576.0,
+             (1 - shipped / total) * 100 if total else 0))
     return 0
 
 

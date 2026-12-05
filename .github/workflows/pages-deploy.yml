@@ -11,7 +11,8 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  # PR 校验与 main 发布分开排队：共用 pages 组会被主线部署不断抢占，PR 的 test 永远轮不到
+  group: pages-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   test:
