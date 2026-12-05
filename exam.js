@@ -31,7 +31,7 @@
   };
   const gridTextOk = s => /^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s);
   // Bluebook-style MM:SS clock — minutes are never wrapped into hours (70 min => "70:00").
-  const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const fmt = ms => { const s = Math.max(0, Math.round((Number(ms) || 0) / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   /* 成绩记录也记归属：错题本会把模考/抽查里的错题算进来，不标记的话
      同一台机器换账号后，别人的卷面错题会算到当前用户头上。 */
   function ownerNow() {
@@ -418,9 +418,12 @@
     showDirections();
   }
   /* 「开始答题」：唯一把计时拨到 0 的入口。重复点击直接忽略。 */
+  var startingRun = false;
   function beginAnsweringRun() {
-    if (S && S.startedAt) return;
-    S.startedAt = Date.now();
+    if ((S && S.startedAt) || startingRun) return;
+    function run() {
+      startingRun = false;
+      S.startedAt = Date.now();
     S.endsAt = S.startedAt + S.durationSec * 1000;                 // absolute, never reset
     S.moduleEndsAt = S.startedAt + Math.min(O.secondsPerModule, S.durationSec) * 1000;
     S.stage = 'answer'; S.idx = 0;
@@ -429,8 +432,25 @@
        different set of questions (the engine excludes them when possible). */
     rememberPaper(S.paper);
     lastQTs = Date.now();
-    setStage('answer'); renderAll(); startTicker();
-    if (!OFFICIAL) toast('计时开始，不可暂停或重置');
+      setStage('answer'); renderAll(); startTicker();
+      if (!OFFICIAL) toast('计时开始，不可暂停或重置');
+    }
+    if (window.TD_LOAD_TEXT && !window.TD_TEXT) {
+      startingRun = true;
+      var b = $('btnDirContinue');
+      if (b) b.setAttribute('aria-busy', 'true');
+      window.TD_LOAD_TEXT().then(function (text) {
+        if (b) b.removeAttribute('aria-busy');
+        if (!text && !window.TD_TEXT) {
+          startingRun = false;
+          toast(EN_LANG() ? 'Question text did not load. Check your connection and try again.' : '题干没有加载成功，请检查网络后重试。');
+          return;
+        }
+        run();
+      });
+      return;
+    }
+    run();
   }
   /* ---------------------------------------------------------------------
      存档兼容层
@@ -565,6 +585,11 @@
     } catch (e) {}
   }
   window.addEventListener('pagehide', () => { try { archiveAbandoned(); } catch (e) {} });
+  /* 手机切后台/锁屏时不一定走 pagehide（尤其 PWA 被系统回收），
+     可见性变 hidden 也留一次档；重复写同一 startedAt 只 upsert，不长条数。 */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { try { archiveAbandoned(); } catch (e) {} }
+  });
 
   function restoreOrIntro() {
     /* 旧版把两种模式存在一个键里：只有模式对得上才迁移到本模式的新键，
@@ -1687,6 +1712,8 @@
   /* 切语言时这条胶囊要重画：数字后面那半句「题 / questions」是拼在 HTML 里的，
      i18n 只认整段纯文本，会漏掉它，英文界面就剩一个中文「题」字。 */
   window.addEventListener('td-lang-change', () => { try { paintBankPill(); } catch (e) {} });
+  /* Start 只负责进入 Directions；题干可能还在按需下载，真正开始答题
+     时再等它，避免慢网下点了 Start 半天没反应、或自动验收点不到 Directions。 */
   $('btnStart').addEventListener('click', startSession);
   $('btnDirContinue') && $('btnDirContinue').addEventListener('click', function () { beginAnsweringRun(); });
   $('btnPrev').addEventListener('click', () => goTo(S.idx - 1));
@@ -1876,8 +1903,21 @@
   function bootRestore() {
     if (restored) return;
     restored = true;
-    try { restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
-    $('btnStart').disabled = false;
+    function run() {
+      try { restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
+      $('btnStart').disabled = false;
+      /* 记录页的「继续这卷」带 resume=1：恢复的是答题态时直接开答，
+         不让用户在同一张卷的开场页再点一次「继续这卷」。 */
+      if ((resumeStage === 'answer' || resumeStage === 'review' || resumeStage === 'submit') && /[?&]resume=1(?:&|$)/.test(location.search)) {
+        try { startSession(); } catch (e2) { console.warn('自动继续失败', e2); }
+      }
+    }
+    /* 存档在 BigStore 的 IndexedDB 里，HTML 解析阶段读不到；本脚本已等 shim
+       就绪，若存在存档先补题干，避免成绩页/复查页在缺 text.js 时渲染空白。 */
+    var saved = null;
+    try { saved = load(KEY_SESSION) || load(KEY_SESSION_LEGACY); } catch (eBoot) { saved = null; }
+    if (saved && window.TD_LOAD_TEXT && !window.TD_TEXT) window.TD_LOAD_TEXT().then(run);
+    else run();
   }
   if (window.TD_BIG && window.TD_BIG.ready && typeof window.TD_BIG.ready.then === 'function') {
     window.TD_BIG.ready.then(bootRestore, bootRestore);

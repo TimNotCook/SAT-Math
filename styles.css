@@ -4,6 +4,9 @@
    段落顺序与原加载顺序完全一致，规则一条没动、一条没删，级联结果不变。
    后续新增样式只能写在对应段落内，不再新增文件。*/
 
+/* hidden 属性必须压过组件的 display：注册面板的「已验证」条曾因 .td-acct-human-ok{display:block} 露出蓝色空条。 */
+[hidden]{display:none!important}
+
 /* ==================== app.css ==================== */
 /* TD SAT Math · Academic design system
    Navy + neutral paper + one accent. No gradients, no decorative imagery.
@@ -3149,7 +3152,7 @@ html[data-theme="dark"] .empty-art path{stroke:var(--line-strong)}
 html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
-body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(.td-save-layer:not([hidden])) #fbBox,body:has(#questionNav:not([hidden])) #fbBox,body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
+body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(.td-save-layer:not([hidden])) #fbBox,body:has(#questionNav:not([hidden])) #fbBox,body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none;visibility:hidden}
 .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
 /* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
@@ -3193,7 +3196,7 @@ html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn:hove
 
 /* 2026-12-05：图片导入面板打开时，右下角意见箱会压在面板底部，形成第二层浮层。
    面板在用的这段时间把意见箱透明化并让出点击；关闭面板即恢复。 */
-body:has(#imgImportPanel:not([hidden])) #fbBox { opacity:0; pointer-events:none; }
+body:has(#imgImportPanel:not([hidden])) #fbBox { opacity:0; pointer-events:none; visibility:hidden; }
 /* 面板本身已有顶部拖拽区，底部再放一块同义虚线空态就是重复一层。 */
 #imgimpRows .imgimp-empty { display:none; }
 
@@ -4537,7 +4540,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
    四个"删除键"和四个选项抢注意力。改成无边框、更浅的 20px 图标，hover 才浮出圆底。 */
 .drill-choice-row .crossout-toggle{
   width:20px!important;height:20px!important;border:0!important;background:transparent!important;
-  color:#c2cad6!important;right:6px!important;
+  color:var(--crossout-ink,#c2cad6)!important;right:6px!important;
 }
 .drill-choice-row .crossout-toggle:hover{background:var(--ex-tint,#eef2f7)!important;color:#5b6675!important}
 .drill-choice-row .crossout-toggle.is-on{background:var(--ex-tint,#e6ebf2)!important;color:#4a5563!important}
@@ -4997,6 +5000,16 @@ html[data-theme="dark"] body.exam-page{
   color:var(--ink)!important;
 }
 html[data-theme="dark"] body.exam-page #introKicker{color:#8ab4ff!important}
+/* 2026-12-05：模考卷面跟随暗色后，三处浅色产品样式仍把深蓝字/灰字留在深底上。
+   试卷范围、当前区块名、考试说明按钮统一抬到可读的浅蓝/浅银，保持原有层级。 */
+html[data-theme="dark"] body.exam-page .quiz-tab.on .qt-name{color:#9dc0ff!important}
+html[data-theme="dark"] body.exam-page .quiz-scope li,
+html[data-theme="dark"] body.exam-page #quizScope li{color:#c3cede!important}
+html[data-theme="dark"] body.exam-page .exam-directions-link{
+  background:#2a3140!important;color:#eef3fb!important;border-color:#3d4658!important}
+html[data-theme="dark"] body.exam-page .exam-directions-link:hover{
+  background:#34405a!important;color:#fff!important;border-color:#526483!important}
+
 
 /* 普通 .btn 的暗黑补丁（rgba(255,255,255,.08) 底 + #e8e8ea 字）同样只适合深底；
    exam 页是白纸，成绩页「Review Missed Questions / Take Another Test」会变成白底浅字。
@@ -6101,7 +6114,8 @@ html body.exam-page:not(.is-mock) .unit-art{right:0}
 /* 做题页 / 模考页有固定底栏，抬到它上面，别压住「下一题」 */
 body.has-drill-foot #fbBox { bottom:calc(84px + env(safe-area-inset-bottom, 0px)); }
 /* 面板开着的时候按钮收进去，避免和卡片边缘叠两层影子 */
-body.fb-open #fbBox { opacity:0; pointer-events:none; }
+body.fb-open #fbBox { opacity:0; pointer-events:none; visibility:hidden; }
+body.fb-open { overflow:hidden; }
 /* 手机上答题/模考时正文占满屏，浮动按钮会压住选项。收到「设置 → 关于 → 意见反馈」。 */
 @media (max-width:760px){
   body:has(#questionView:not([hidden])) #fbBox,
@@ -6532,7 +6546,7 @@ html[data-theme="dark"]{
   .side-rail .nav-short{display:none}
   .side-rail .nav-full{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .side-rail .appbar-actions{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:12px;
-    border-top:1px solid var(--rail-line);flex:0 0 auto}
+    border-top:1px solid var(--rail-line);flex:0 0 auto;min-height:52px}
   .side-rail .appbar-actions .td-acct-btn,.side-rail .appbar-actions .appbar-exit{display:inline-flex;align-items:center;
     justify-content:flex-start;gap:10px;width:100%;box-sizing:border-box;height:auto;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--rail-ink);
     /* 底部“退出”不是禁用态：清掉玻璃层的白药丸与边框，只留悬停变亮 */
@@ -6550,6 +6564,7 @@ html[data-theme="dark"]{
   body.rail-collapsed .side-rail .rail-nav a{justify-content:center;gap:0;padding:10px 0}
   body.rail-collapsed .side-rail-toggle svg{transform:rotate(180deg)}
   body.rail-collapsed .side-rail .appbar-actions{width:100%}
+  body.rail-collapsed .side-rail .appbar-actions{min-height:44px}
   body.rail-collapsed .side-rail .appbar-actions .td-acct-btn,
   body.rail-collapsed .side-rail .appbar-actions .appbar-exit{justify-content:center;padding:9px 0}
   /* 答题/模考进行中：栏宽与内容让位一起收成 0，整块内容占满，和原来顶部条消失一致 */
@@ -6648,7 +6663,7 @@ body.exam-page:has(#stage-intro.active) .exam-context{display:none}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:hover{background:color-mix(in srgb,var(--blue,#2b59d4) 8%,#fff) !important;border-color:var(--blue,#2b59d4) !important;color:var(--blue,#2b59d4) !important}
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:hover{background:color-mix(in srgb,#6f9dff 14%,#15171c) !important;border-color:#6f9dff !important;color:#c9d9ff !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(:disabled):hover{background:var(--ex-tint,#f2f5fa) !important;color:var(--ex-ink,#12233f) !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:active{transform:translateY(-50%) scale(.985) !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:active{transform:scale(.985) !important}
 
 /* ===================== exam-footer.css ===================== */
 /* 定位：底栏像真机那样三件钉死在一条线上（左 / 中 / 右），不靠 grid 自动排布 */
@@ -6707,3 +6722,32 @@ html[data-theme="dark"] .fb-text:focus-visible{background:#131316;border-color:#
    仍然难分，加形状后不依赖彩度也能一眼分开。 */
 html body .tile-state.is-done::before{content:"\2713";margin-right:4px;font-weight:700}
 html body .tile-state.is-active::before{content:"\25CF";margin-right:4px;font-size:.62em;vertical-align:.16em}
+
+/* 2026-12-05：矮窗口（≤640 高）优先级必须高于「窄屏底部抽屉」的 42dvh，
+   否则 320×380 / 568×320 只剩 160/134px，等于把计算器压成一条标题栏。
+   这条规则放在文件末尾，专门让矮窗口吃满可用高度。 */
+@media (max-height:640px){
+  html body .bb-calc-panel{
+    top:8px!important;bottom:auto!important;
+    height:calc(100dvh - 16px)!important;max-height:none;
+    width:min(430px,calc(100vw - 16px));
+  }
+}
+
+/* 2026-12-05：触屏没有 hover，划掉 ✕ 不能沿用桌面的 opacity:.45 淡显——
+   手指永远等不到 hover，等于把功能藏掉；同时 #c2cad6 在白卡上只有 1.65:1。
+   触屏常显 + 提高到 3:1 以上（仍比选项字母轻，不抢视觉）。 */
+@media (hover:none),(pointer:coarse){
+  html{--crossout-ink:#5b6675}
+  html body:not(.exam-page) .crossout-toggle{opacity:1}
+}
+
+/* 计算器是固定浮层：打开时右下角意见箱不能再压在它旁边，视觉上只留一层。
+   关闭计算器（hidden）后规则自动失效。 */
+body:has(.bb-calc-panel:not([hidden])) #fbBox{opacity:0;pointer-events:none;visibility:hidden}
+
+/* 注册表单的法务告知：放在验证码之后、提交之前，字号比正文小一档但对比度不降。 */
+.td-acct-legal{margin:8px 0 0;color:var(--ex-sub,#5b6b82);font-size:11.5px;line-height:1.65}
+.td-acct-legal a{color:var(--blue,#0057b8);text-decoration:underline;text-underline-offset:2px}
+html[data-theme="dark"] .td-acct-legal{color:#b9c6d8}
+html[data-theme="dark"] .td-acct-legal a{color:#9dc0ff}

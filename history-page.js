@@ -30,8 +30,13 @@
        这里没包 try 的话，render() 第一行就崩，记录页永远停在占位；
        load() 已有降级，指纹读不到就返回稳定空指纹，让页面照常画空态。 */
     try {
+      var sid = '';
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (k === SESSION || k.indexOf(SESSION + '@') === 0) sid += k + '=' + String(localStorage.getItem(k) || '') + '\u0001';
+      }
       var raw = String(localStorage.getItem(RESULTS) || '') + '\u0001' +
-                String(localStorage.getItem(ABANDONED) || '');
+                String(localStorage.getItem(ABANDONED) || '') + '\u0001' + sid;
       var h = 0;
       for (var i = 0; i < raw.length; i++) h = (h * 31 + raw.charCodeAt(i)) | 0;
       return raw.length + ':' + h;
@@ -89,7 +94,34 @@
     try { var v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
   }
-  function readSession() { try { return JSON.parse(localStorage.getItem(SESSION)) || null; } catch (e) { return null; } }
+  /* 2026-12-05：exam.js 现在按模式/单元分键存会话
+    （tdsat_exam_suite_session_v1@mock、…@quiz@u1），记录页还只读旧的
+     无后缀键，于是每一张没做完的卷都被判成「存档已失效（会话已被覆盖）」。
+     这里枚举所有会话键，按记录的模式/单元挑出对应那一卷；没有记录参数时
+     取最近开考的一卷，用于判断刚交卷的重复存档。 */
+  function readSession(rec) {
+    var wantMode = rec ? modeOf(rec) : '';
+    var wantUnit = rec ? num(rec.unitId) : null;
+    var keys = [SESSION];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if ((k === SESSION || k.indexOf(SESSION + '@') === 0) && keys.indexOf(k) < 0) keys.push(k);
+      }
+    } catch (e) { /* 无痕模式可能连 length 都抛；至少还试一次旧键 */ }
+    var best = null;
+    for (var j = 0; j < keys.length; j++) {
+      var s = null;
+      try { s = JSON.parse(localStorage.getItem(keys[j])) || null; } catch (e2) { s = null; }
+      if (!s || typeof s !== 'object' || Array.isArray(s)) continue;
+      if (rec) {
+        if (modeOf(s) !== wantMode) continue;
+        if (wantMode === 'quiz' && wantUnit != null && num(s.unitId) !== wantUnit) continue;
+      }
+      if (!best || (num(s.startedAt) || 0) > (num(best.startedAt) || 0)) best = s;
+    }
+    return best;
+  }
   function fmtDate(t) {
     /* 云端/旧版可能把 Date.now() 存成字符串 '1700...'：new Date('1700...')
        在浏览器里是 Invalid Date，整条记录的时间会显示成「—」。数字字符串
@@ -308,7 +340,7 @@
   }
   function abandonedRecord(rec) { return voidFlag(rec) || unfinishedFlag(rec && rec.finished); }
   function abandonedBody(rec) {
-    var sess = readSession();
+    var sess = readSession(rec);
     /* startedAt 在旧版/云端合并里可能是字符串；严格 === 会把同一张还能做的卷
        误报成「存档已失效」。按有限数字比较，类型不一致也认。 */
     var resumable = !!(sess && sameStamp(rec.startedAt, sess.startedAt) && !finishedFlag(sess.finished) &&
@@ -318,7 +350,9 @@
        老档案没有 unitId 时退回记录里的。 */
     var resumeUnit = num(sess && sess.unitId);
     if (resumeUnit == null) resumeUnit = num(rec.unitId);
-    var resumeHref = 'exam.html?mode=' + esc(modeOf(rec));
+    /* 记录页的「继续这卷」要直接回到答题态；exam.html 收到 resume=1
+       会在恢复会话后自动点 Start，不再让用户落到开场页再点第二次。 */
+    var resumeHref = 'exam.html?mode=' + esc(modeOf(rec)) + '&resume=1';
     if (modeOf(rec) === 'quiz' && resumeUnit != null) resumeHref += '&unit=' + resumeUnit;
     /* 未做完档案的题数也可能被云端写成 22.5 / 999：走 scoreParts 的整数与
        模考封顶口径，已答数夹在 0..总题数，别印「5 / 22.5」。 */
@@ -430,6 +464,11 @@
   render();
   document.addEventListener('DOMContentLoaded', render);
   window.addEventListener('load', render);
+  /* BigStore 把大会话放 IndexedDB；defer 执行时 mem 可能还没灌完，
+     只读 localStorage 会把「还能继续」误判成失效。等它就绪再重画一次。 */
+  if (window.TD_BIG && TD_BIG.ready && typeof TD_BIG.ready.then === 'function') {
+    TD_BIG.ready.then(render, function () {});
+  }
 
   /* 云账号模块（cloud-account.js）登录后会把云端档案合并写回 localStorage，
      但那发生在本次脚本之后；轮询比对数据指纹（整串 hash，不是长度），一旦落地就重渲染一次，

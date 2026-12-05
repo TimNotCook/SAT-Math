@@ -100,12 +100,18 @@ const startInfo = await ev(`(function(){
 })()`);
 check('模考入口 Start 可见可点', startInfo?.ok, JSON.stringify(startInfo));
 
+/* 2026-12 起 Start → Directions →「开始答题」；计时从第二步才开始。 */
+async function begin() {
+  await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null){b.click();return true;}return false;})()`);
+  await sleep(1600);
+}
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(2500);
+await sleep(900);
+await begin();
 const q1 = await ev(`(function(){
   var p=document.getElementById('questionPosition');
   var n=document.querySelectorAll('#answerArea .drill-choice').length;
-  return {txt:(p&&p.textContent||'').trim(), n:n, m:/Question\\s+1\\s+of\\s+(\\d+)/.test((p&&p.textContent||''))};
+  return {txt:(p&&p.textContent||'').trim(), n:n, m:/(Question\\s+1\\s+of\\s+\\d+|第\\s*1\\s*\\/\\s*\\d+\\s*题)/.test((p&&p.textContent||''))};
 })()`);
 check('点 Start 进入第 1 题且选项已渲染', q1?.m === true && q1?.n >= 2, JSON.stringify(q1));
 
@@ -124,7 +130,7 @@ const marked = await ev(`(function(){
     cells:document.querySelectorAll('.is-marked').length};
 })()`);
 check('点 Mark for Review 后按钮点亮、答题卡同步标记',
-  marked?.pressed === 'true' && /Marked/.test(marked?.label || '') && (marked?.cells || 0) >= 1,
+  marked?.pressed === 'true' && /(Marked|已标记)/.test(marked?.label || '') && (marked?.cells || 0) >= 1,
   JSON.stringify(marked));
 
 await ev(`document.getElementById('btnMark').click()`);
@@ -132,26 +138,27 @@ await sleep(500);
 const unmarked = await ev(`(function(){var b=document.getElementById('btnMark');
   return {pressed:b.getAttribute('aria-pressed'), label:(document.getElementById('markLabel')||{}).textContent};})()`);
 check('再点一次可取消标记（回到 Mark for Review）',
-  unmarked?.pressed === 'false' && /^Mark for Review/.test(unmarked?.label || ''), JSON.stringify(unmarked));
+  unmarked?.pressed === 'false' && /^(Mark for Review|标记)/.test(unmarked?.label || ''), JSON.stringify(unmarked));
 
 /* ---------- 4. 题号推进 ---------- */
 const before = q1?.txt;
 await ev(`document.getElementById('btnNext').click()`);
 await sleep(600);
 const after = await ev(`(document.getElementById('questionPosition')||{}).textContent`);
-check('Next 后题号推进到第 2 题', /Question\s+2\b/.test(after || '') && after !== before, `${before} → ${after}`);
+check('Next 后题号推进到第 2 题', /(Question\s+2\b|第\s*2\s*\/)/.test(after || '') && after !== before, `${before} → ${after}`);
 
 /* ---------- 5. 交卷 → Module 2 ---------- */
 await ev(`document.getElementById('btnSubmit').click()`);
 await sleep(1200);
 await ev(`document.getElementById('btnSubConfirm').click()`);
 await sleep(2500);
+await begin();
 const m2 = await ev(`(function(){
   var p=document.getElementById('questionPosition');
   var score=document.getElementById('resScore');
   return {pos:(p&&p.textContent||'').trim(), scoreShown:!!(score&&score.getClientRects().length)};
 })()`);
-check('第一模块交卷后进入 Module 2（回到第 1 题、成绩页尚未出现）', /Question\s+1\b/.test(m2?.pos || '') && m2?.scoreShown === false, JSON.stringify(m2));
+check('第一模块交卷后进入 Module 2（回到第 1 题、成绩页尚未出现）', /(Question\s+1\b|第\s*1\s*\/)/.test(m2?.pos || '') && m2?.scoreShown === false, JSON.stringify(m2));
 
 /* ---------- 6. Module 2 交卷 → 成绩页 ---------- */
 await ev(`(function(){var b=document.querySelector('#answerArea .drill-choice');if(b)b.click();})()`);
@@ -168,7 +175,7 @@ const res = await ev(`(function(){
     scoreShown:!!(s&&s.getClientRects().length),
     score:(s&&(s.textContent||'').trim())||'',
     title:(t&&(t.textContent||'').trim())||'',
-    submitted:/Submitted|已交卷/.test(body),
+    submitted:/(Submitted|已交卷|手动交卷|计时归零自动交卷)/.test(body),
     ovf:document.documentElement.scrollWidth-innerWidth
   };
 })()`);
@@ -188,6 +195,8 @@ check('单元抽查入口可见（按钮=开始抽测、上下文=单元抽查�
   JSON.stringify(quizIntro));
 
 await ev(`document.getElementById('btnStart').click()`);
+await sleep(900);
+await begin();
 /* 单元抽查要从题库按 unit 抽题/渲染，unit=2 在慢机器上 2.5s 可能还没画完；
    固定 sleep 会读成「没进题」，这里轮询到题号与选项都就绪（最多 12s）。 */
 let quizQ1 = { pos: '', n: 0 };
@@ -230,6 +239,12 @@ check('抽查成绩页 390 宽无横向溢出', (quizRes?.ovf ?? 1) <= 1, `ovf=$
 await goto(`${BASE}/drill.html`);
 await ev(`localStorage.setItem('tdsat_lang','en')`);
 await goto(`${BASE}/drill.html?result=1&sec=1.1`);
+/* 题干按需加载 + i18n 是异步的，别在空壳时抓正文。 */
+for (let i = 0; i < 50; i++) {
+  const ready = await ev(`document.documentElement.getAttribute('data-lang') === 'en' && (document.body.innerText || '').trim().length > 30`);
+  if (ready) break;
+  await sleep(150);
+}
 const enEmpty = await ev(`(function(){
   var t=(document.body.innerText||'').replace(/\\s+/g,' ');
   return {lang:document.documentElement.getAttribute('data-lang'),

@@ -12,7 +12,7 @@
 <meta name="description" content="SAT Math 收集哪些数据、为什么收集、存在哪里、保留多久、怎么删除。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<script src="theme.js?v=9cf2c8ac2398"></script>
+<script src="theme.js?v=449964645a3e"></script>
 <style>
 
   *{box-sizing:border-box}
@@ -87,6 +87,7 @@
     html body .doc-page table td:nth-child(3)::before{content:"用途"}
     html body .doc-page table td:nth-child(4)::before{content:"存放位置"}
   }
+.tdf-note{font-size:13px;line-height:1.8;color:#55637a;background:#f1f5fb;border-left:3px solid #93b4e6;padding:10px 12px;border-radius:0 6px 6px 0}
 </style>
 </head>
 <body>
@@ -106,17 +107,19 @@
   <h2>我们会拿到什么</h2>
   <table>
     <tr><th>数据</th><th>什么时候产生</th><th>用途</th><th>存放位置</th></tr>
-    <tr><td>邮箱地址</td><td>你主动登录时</td><td>账号识别、登录通知</td><td>Supabase（ap-southeast-2）</td></tr>
+    <tr><td>邮箱地址</td><td>你主动登录时</td><td>账号识别、登录邮件（链接/重置时）</td><td>Supabase（ap-southeast-2）</td></tr>
     <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>断点续做、换设备找回、跨设备同步</td><td>本机 + 匿名设备档案自动备份到 Supabase；登录后并入账号档案</td></tr>
     <tr><td>匿名账号标识</td><td>未登录但有作答时自动创建</td><td>未登录状态下也能云端留底，避免清空浏览器丢答案</td><td>Supabase；邮箱为系统生成的占位地址，不对外发信</td></tr>
     <tr><td>题目图片</td><td>你主动导入图片时</td><td>识别题干与选项，省去手打</td><td>优先上传 WorkBuddy Cloud 视觉模型做识别；云端不可用或离线时在本机用 Tesseract，不上传；本站不写入题库或账号档案</td></tr>
-    <tr><td>意见箱文字（不含截图）</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（约 12 小时过期）；维护者私有归档最多 12 个月，仅用于修 bug</td></tr>
+    <tr><td>意见箱文字（不含截图）</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（约 12 小时过期）；未送达前暂存在你本机的 localStorage 队列，发出后删除；本站数据库不保存；维护者如为复现问题保存副本，最多 12 个月，仅用于修 bug</td></tr>
     <tr><td>GitHub Issues 反馈与截图（可选）</td><td>你主动在 GitHub Issues 发帖时</td><td>定位界面问题、复现 bug</td><td>GitHub（公开可见）；请先给个人信息打码；维护者私有归档最多 12 个月，仅用于修 bug</td></tr>
     <tr><td>技术日志</td><td>访问与同步时</td><td>排查故障</td><td>托管方与数据库服务商的标准日志，保留期由对方策略决定</td></tr>
   </table>
 
+  <p class="tdf-note">邮箱注册目前即时开通，不发送确认邮件；邮箱只作为同步账号的标识。请使用你能长期控制的邮箱，不要用他人的邮箱注册。如需更换或删除，请通过 <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener">GitHub 私有报告</a> 联系维护者（仅维护者可见）。</p>
+
   <h2>意见箱</h2>
-  <p>意见箱不需要登录，也不接收截图。文字会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名、学校等个人信息；消息约 12 小时过期。文字会归档到维护者的私有存储，仅用于复现和修复问题，最多保留 12 个月。需要发截图时，请先给个人信息打码，再发到 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener">GitHub Issues</a>（公开可见）；不愿公开就不要发。截图同样最多保留 12 个月，可随时要求提前删除。</p>
+  <p>意见箱不需要登录，也不接收截图。文字会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名、学校等个人信息；消息约 12 小时过期。发送前文字会暂存在你本机的 localStorage 队列；送达后从队列删除，失败会在下次打开站点时重试。本站数据库不会自动保存这些文字；清除本站站点数据即可清掉未发送的草稿。维护者如为复现问题手动保存副本，仅用于修复问题，最多保留 12 个月。需要发截图时，请先给个人信息打码，再发到 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener">GitHub Issues</a>（公开可见）；不愿公开就不要发。截图同样最多保留 12 个月，可随时要求提前删除。</p>
 
   <h2>依据与保留</h2>
   <p>处理数据的依据是你的使用行为与同意：本机数据用于完成练习，云端数据用于跨设备同步与找回。账号档案在你账号存续期间保留；你要求删除时，我们会在 7 个工作日内删除云端档案并停用账号。</p>
@@ -139,6 +142,6 @@
 
   <a class="back" href="drill.html">← 返回练习</a>
 </main>
-<script src="site-chrome.js?v=9cf2c8ac2398"></script>
+<script src="site-chrome.js?v=449964645a3e"></script>
 </body>
 </html>

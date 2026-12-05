@@ -60,13 +60,12 @@ async function nav(p) {
   await sleep(900);
 }
 
-/* 进入模考答题页：点 Start，等 stage 切到 answer */
-async function enterMock() {
-  await nav('/exam.html?mode=mock');
-  await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
+/* 进入练习答题页；模考答题态按官方版式隐藏 ✕，这里验证保留该功能的练习页。 */
+async function enterPractice() {
+  await nav('/drill.html?sec=1.1');
   for (let i = 0; i < 30; i++) {
     await sleep(200);
-    if (await ev(`(()=>{const s=document.getElementById('stage-answer');return !!(s&&!s.hidden)})()`)) break;
+    if (await ev(`document.querySelectorAll('.crossout-toggle').length > 0`)) break;
   }
   await sleep(400);
 }
@@ -101,7 +100,7 @@ await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, devi
 await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 await nav('/index.html');
 await ev(`localStorage.setItem('tdsat_theme','light')`);
-await enterMock();
+await enterPractice();
 const touchEnv = await ev(`({hoverNone:matchMedia('(hover:none)').matches, coarse:matchMedia('(pointer:coarse)').matches})`);
 notes.push(`触屏环境 hover:none=${touchEnv?.hoverNone} pointer:coarse=${touchEnv?.coarse}`);
 const touch = await ev(SAMPLE);
@@ -146,7 +145,7 @@ else {
 
 /* A2) 320 窄屏触屏：✕ 不能挤出视口 */
 await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
-await enterMock();
+await enterPractice();
 /* 320 宽首次渲染偶发慢半拍（真机/无头都遇到过）：轮询到 ✕ 真的画出来，最多 8s。 */
 let narrow = null;
 for (let i = 0; i < 40; i++) {
@@ -179,7 +178,7 @@ const desktopCapable = await ev(`matchMedia('(hover:hover)').matches`);
 if (!desktopCapable) notes.push('本环境无 hover 能力（无头 Linux），桌面克制/hover 断言跳过');
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 await nav('/index.html');
-await enterMock();
+await enterPractice();
 const deskBefore = await ev(SAMPLE);
 if (!desktopCapable) { /* 见上：跳过桌面段 */ }
 else if (!deskBefore || !deskBefore.length) fails.push('桌面 ✕ → 没渲染');
@@ -193,7 +192,7 @@ else {
 }
 notes.push(`桌面 ✕ 常态 opacity=${deskBefore && deskBefore[0] ? deskBefore[0].opacity : 'n/a'}`);
 
-console.log('=== 模考页「划掉 ✕」触屏可见性 ===');
+console.log('=== 练习页「划掉 ✕」触屏可见性（模考按官方版式隐藏） ===');
 for (const n of notes) console.log('   ', n);
 console.log(`触屏检查 ${touchChecked} 个 ✕（390 宽）+ 1 个（320 宽）+ 桌面克制/hover 各 1`);
 if (fails.length) {

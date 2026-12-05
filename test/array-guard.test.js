@@ -360,8 +360,9 @@ test('记录页：抽查「继续这卷」必须带 unit，不能把 U3 存档�
   try { els = boot(['history-page.js'], store).els; } catch (e) { threw = e; }
   assert.strictEqual(threw, null, '抽查未做完记录打崩：' + (threw && threw.message));
   const html = String(els && els.histList ? els.histList.innerHTML : '');
-  assert.ok(/href="exam\.html\?mode=quiz&unit=3"/.test(html), '「继续这卷」没带 unit=3');
+  assert.ok(/href="exam\.html\?mode=quiz&resume=1&unit=3"/.test(html), '「继续这卷」没带 unit=3');
   assert.ok(!/href="exam\.html\?mode=quiz"/.test(html), '「继续这卷」落到默认 U1');
+  assert.ok(!/href="exam\.html\?mode=quiz&resume=1"/.test(html), '「继续这卷」没带 unit');
 });
 
 test('记录页：旧记录缺 correct/total 时从 detail 现算，不把 50% 显示成 0%', () => {

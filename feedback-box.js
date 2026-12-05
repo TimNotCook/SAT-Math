@@ -120,6 +120,8 @@
     btn.type = 'button';
     btn.title = T('意见箱', 'Feedback');
     btn.setAttribute('aria-label', T('意见箱：写下问题或建议', 'Feedback box'));
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'fbPanel');
     btn.innerHTML = ICON;
     document.body.appendChild(btn);
 
@@ -128,6 +130,7 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-labelledby', 'fbTitle');
+    panel.setAttribute('aria-hidden', 'true');
     panel.innerHTML =
       '<div class="fb-head">' +
         '<div><div class="fb-title" id="fbTitle">' + T('意见箱', 'Feedback') + '</div>' +
@@ -184,12 +187,16 @@
     } catch (e) { }
     try { lastFocus = document.activeElement; } catch (e) { lastFocus = null; }
     panel.setAttribute('data-open', '1');
+    panel.setAttribute('aria-hidden', 'false');
+    btn.setAttribute('aria-expanded', 'true');
     document.body.classList.add('fb-open');
     setTimeout(function () { textarea.focus(); }, 60);
   }
   function close() {
     if (!panel || panel.getAttribute('data-open') !== '1') return;
     panel.removeAttribute('data-open');
+    panel.setAttribute('aria-hidden', 'true');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('fb-open');
     try { (lastFocus && lastFocus.focus) ? lastFocus.focus() : btn.focus(); } catch (e) { }
   }

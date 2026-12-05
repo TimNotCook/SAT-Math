@@ -16,7 +16,7 @@
   var EN = /^en/.test(lang);
   function T(zh, en) { return EN ? en : zh; }
 
-  var YEAR = 2026;
+  var YEAR = new Date().getFullYear();
 
   function footer() {
     if (document.getElementById('tdSiteFoot')) return;

@@ -98,7 +98,7 @@ async function toAnswer(ctx, w, h) {
     await sleep(200);
   }
   await sleep(400);
-  const opened = await ctx.ev(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>/Calculator/i.test(x.textContent||''));if(!b)return false;b.click();return true})()`);
+  const opened = await ctx.ev(`(()=>{const b=document.getElementById('btnCalculator')||[...document.querySelectorAll('button')].find(x=>/Calculator|计算器/i.test((x.textContent||'')+' '+(x.getAttribute('aria-label')||'')));if(!b)return false;b.click();return true})()`);
   /* 面板是 Desmos 异步注入的：固定 700ms 在 320×380 偶发读不到 .bb-calc-panel，
      看起来像「点不开」。轮询到面板出现（最多 10 秒）再返回。 */
   for (let i = 0; i < 25; i++) {
@@ -145,7 +145,12 @@ const port = 9600 + Math.floor(Math.random() * 40);
 console.log(`计算器矮窗验收 → ${BASE}`);
 await withPage(port, async ctx => {
   for (const [w, h, label] of SHORT) await auditShort(ctx, w, h, label);
-  for (const [w, h, label] of TALL) await auditTall(ctx, w, h, label, Math.min(520, h - 260), w < 760 ? 180 : 188);
+  for (const [w, h, label] of TALL) {
+    /* 2026-12-05 现行布局：≤980 宽是贴底抽屉（42dvh），>980 是右侧 460px 紧凑面板；
+       旧断言的 520/188 是改版前的公式，已经不代表产品。 */
+    if (w <= 980) await auditTall(ctx, w, h, label, Math.min(h * 0.42, 420), h - 8 - Math.min(h * 0.42, 420));
+    else await auditTall(ctx, w, h, label, Math.min(460, h - 180), 100);
+  }
   await ctx.send('Emulation.setDeviceMetricsOverride', { width: 568, height: 320, deviceScaleFactor: 2, mobile: true });
   if (await toAnswer(ctx, 568, 320)) {
     await sleep(3500);

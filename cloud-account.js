@@ -327,7 +327,7 @@
       'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" ' +
       'aria-hidden="true"><circle cx="12" cy="12" r="3"></circle>' +
       '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span>' + label + '</span>';
-    btn.setAttribute('aria-label', label); btn.title = label;
+    btn.setAttribute('aria-label', label); btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false'); btn.title = label;
   }
   function isPhoneAccount(v) {
     var s = String(v || '').trim();
@@ -2160,6 +2160,7 @@
       window.dispatchEvent(new CustomEvent('td:one-layer', { detail: 'account' }));
     }
     ui.layer.setAttribute('data-open', '1');
+    if (ui.btn) ui.btn.setAttribute('aria-expanded', 'true');
     lockBodyScroll();
     renderBody();
     var panel = ui.root.querySelector('.td-acct-panel');
@@ -2185,6 +2186,7 @@
     if (!ui || !ui.layer) return;
     if (sbRetryTimer) { clearInterval(sbRetryTimer); sbRetryTimer = null; }
     ui.layer.setAttribute('data-open', '0');
+    if (ui.btn) ui.btn.setAttribute('aria-expanded', 'false');
     /* 关掉面板时把上次的报错清掉：否则用户隔天再打开，注册页还挂着
        “密码或邮箱不对”，像是刚才又输错了一次。 */
     setError('');
@@ -3066,6 +3068,18 @@
       vFoot.appendChild(vSwap);
       vWrap.appendChild(vFoot);
       b.appendChild(vWrap);
+      /* 注册前的法务告知：协议不是装饰，必须在提交按钮之前可见。
+         中英文分开取词；链接在新标签打开，避免把正在填的表单冲掉。 */
+      var legal = el('p', 'td-acct-note td-acct-legal', trText('注册即表示同意') + ' ');
+      var legalTerms = el('a', '', trText('使用条款'));
+      legalTerms.href = 'terms.html'; legalTerms.target = '_blank'; legalTerms.rel = 'noopener';
+      var legalPrivacy = el('a', '', trText('隐私说明'));
+      legalPrivacy.href = 'privacy.html'; legalPrivacy.target = '_blank'; legalPrivacy.rel = 'noopener';
+      legal.appendChild(legalTerms);
+      legal.appendChild(document.createTextNode(trText(' 和 ')));
+      legal.appendChild(legalPrivacy);
+      legal.appendChild(document.createTextNode(trText('。邮箱只作为同步账号，当前不发送确认邮件。')));
+      b.appendChild(legal);
       signupGuard = { code: '', at: 0, input: vInput, canvas: vCanvas, scripted: false, sawInput: false };
       /* 脚本常见的两条路：直接给 value 赋值，或者 sendKeys 前先 setAttribute。
          每隔一帧比对一次，值不是靠可信输入事件进来的就记一笔。 */
@@ -3168,7 +3182,7 @@
       pwSign2.input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') doSignUpPwd();
       }, true);
-      b.appendChild(el('p', 'td-acct-note', '注册完直接登录。'));
+      b.appendChild(el('p', 'td-acct-note', '注册完直接登录。请使用你能长期控制的邮箱。'));
       return;
     }
 

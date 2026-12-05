@@ -85,8 +85,8 @@ const SCAN = `(()=>{
  return JSON.stringify(out);
 })()`;
 
-/* exam 页必须始终是 Bluebook 白纸：暗黑主题下卷面若被深底规则吃掉，
-   差分对比度反而会「全绿」（深底浅字），所以单独断言背景亮度。 */
+/* 2026-12-05 #105 起，模考页跟随暗色卷面（用户明确不要白色界面）。
+   这里不再要求卷面白纸，而是要求暗色主题下卷面确实是深色，防止半页发白的回归。 */
 const BG_LUM = `(()=>{const m=getComputedStyle(document.body).backgroundColor.match(/[\\d.]+/g)||[];const r=+m[0],g=+m[1],b=+m[2];
  const f=v=>{v=v/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
  return +((.2126*f(r)+.7152*f(g)+.0722*f(b)).toFixed(3))})()`;
@@ -128,7 +128,7 @@ async function collect(theme) {
 
 const light = await collect('light');
 const dark = await collect('dark');
-const whiteFails = Object.entries(dark.white).filter(([, l]) => !(typeof l === 'number' && l >= 0.70));
+const whiteFails = Object.entries(dark.white).filter(([, l]) => !(typeof l === 'number' && l < 0.35));
 const map = dark.map;
 const regressions = [];
 for (const [k, x] of map) if (!light.map.has(k)) regressions.push({ key: k, cr: x.cr });
@@ -141,7 +141,7 @@ console.log(`dark  下低于 AA 的可见文本：${totalDarkLow} 项`);
 const wv = Object.entries(dark.white).map(([k, l]) => `${k.replace('/exam.html','')}=${l}`).join(' ');
 console.log(`dark  exam 页卷面亮度：${wv}`);
 if (whiteFails.length) {
-  console.log('❌ 暗黑下 exam 页卷面不再是白纸：');
+  console.log('❌ 暗黑下 exam 页卷面没有统一成深色（出现半页发白）：');
   for (const [k, l] of whiteFails) console.log('   ', k, 'bodyBg亮度=', l);
 }
 if (!Object.keys(dark.white).length) { console.log('❌ 白纸断言没采到样本'); process.exitCode = 1; }

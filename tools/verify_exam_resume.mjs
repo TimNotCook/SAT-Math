@@ -72,8 +72,8 @@ const send = (method, params = {}) => new Promise((r) => {
 });
 const ev = async (x) => (await send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true })).result?.value;
 const goto = async (u, w = 4000) => { await send('Page.navigate', { url: u }); await sleep(w); };
-const clock = `(function(){var m=(document.body.innerText||'').match(/(\\d+):(\\d+)\\s*(Time Rema|剩余)/);return m?(parseInt(m[1],10)*60+parseInt(m[2],10)):null;})()`;
-const qnum = `(function(){var t=(document.body.innerText||'').replace(/\\s+/g,' ');var m=t.match(/Question (\\d+) of 22/);return m?parseInt(m[1],10):null;})()`;
+const clock = `(function(){var e=document.getElementById('clockText');var m=(e?e.textContent:document.body.innerText||'').match(/(\\d+):(\\d+)/);return m?(parseInt(m[1],10)*60+parseInt(m[2],10)):null;})()`;
+const qnum = `(function(){var t=(document.body.innerText||'').replace(/\\s+/g,' ');var m=t.match(/Question (\\d+) of 22/);if(m)return parseInt(m[1],10);m=t.match(/第\\s*(\\d+)\\s*\\/\\s*22\\s*题/);return m?parseInt(m[1],10):null;})()`;
 
 await send('Page.enable');
 await send('Runtime.enable');
@@ -86,6 +86,9 @@ const entry = await ev(`(function(){var b=document.getElementById('btnStart');re
 check('模考入口 Start 可见', entry?.vis === true && /Start|开始/i.test(entry?.txt || ''), JSON.stringify(entry));
 
 await ev(`document.getElementById('btnStart').click()`);
+await sleep(900);
+/* Start 现在先到 Directions；真正开答要再点一次。 */
+await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b)b.click();})()`);
 await sleep(1600);
 const clockStart = await ev(clock);
 await ev(`(function(){var b=document.querySelector('.exam-choice, [role=radio], .opt');if(b)b.click();})()`);
