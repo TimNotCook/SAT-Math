@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-8563a4809b44';
+var VERSION = 'satmath-db0949a491df';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -24,7 +24,10 @@ var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
 var CORE_PAGES = [
   '', 'index.html', 'drill.html', 'exam.html', 'wrong.html',
-  'history.html', 'jiangyi.html', 'recover.html', 'offline.html', 'reset.html'
+  'history.html', 'jiangyi.html', 'recover.html', 'offline.html', 'reset.html',
+  /* 法务页很小，但用户从页脚点进来时最不该看到「离线没有副本」；
+     放进首装核心页后，断网也能读隐私说明/条款/许可。 */
+  'about.html', 'privacy.html', 'terms.html', 'licenses.html', '404.html'
 ];
 /* 首屏离线必需件：题库和做题脚本必须在安装阶段就落地。
    只缓存 HTML 会出现在线能打开、断网却报脚本没下来的假离线。 */
@@ -535,10 +538,18 @@ function networkFirst(req) {
     }
     return res;
   });
+  /* 250ms 只用于「有缓存就先给缓存」；如果这一页根本不在缓存里，
+     不能因为网络正常但慢了 250ms 就把法务页判成离线页。
+     没有缓存时让网络继续跑，最多等到 timedFetch 的 12s 上限，再给离线说明。 */
+  var SLOW = {};
   return Promise.race([
     netP,
-    timeout(NAV_TIMEOUT).then(function () { return cachedP.then(function (m) { return m || Promise.reject(new Error('slow network')); }); })
-  ]).catch(function () {
+    timeout(NAV_TIMEOUT).then(function () {
+      return cachedP.then(function (m) { return m || SLOW; });
+    })
+  ]).then(function (res) {
+    return res === SLOW ? netP : res;
+  }).catch(function () {
     return cachedP.then(function (m) { return m || offlineNotice(); });
   });
 }
