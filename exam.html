@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><link rel="manifest" href="manifest.webmanifest?v=ea8cde4fab55"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
+  <meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>document.documentElement.classList.add("td-preload");setTimeout(function(){document.documentElement.classList.remove("td-preload")},8000)</script><link rel="manifest" href="manifest.webmanifest?v=ea8cde4fab55"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
 <script defer src="big-store.js?v=ea8cde4fab55"></script>
 <script defer src="lazy-apps.js?v=ea8cde4fab55"></script>
 
@@ -23,9 +23,20 @@
 <meta name="twitter:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=ea8cde4fab55" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="styles.css?v=ea8cde4fab55"></noscript>
+  <link rel="stylesheet" href="styles.css?v=ea8cde4fab55" media="print" onerror="document.documentElement.classList.remove('td-preload')" onload="this.media='all'"><noscript><link rel="stylesheet" href="styles.css?v=ea8cde4fab55"></noscript>
   
-  <style>/* 抽查首屏关键壳：外部 360KB CSS 到位前先把卡片高度钉住，避免 FOUC 引起的 0.09 CLS */
+  <style>/* CSS 非阻塞期间只让骨架可见：底下的未样式化页面若继续参与布局，会在遮罩后面把 stage 推上推下，CLS 照记 */
+  html.td-preload body *{display:none!important}
+  html.td-preload #tdBootSkeleton{display:flex!important}
+  html:not(.td-preload) #tdBootSkeleton{display:none!important}
+  /* 首帧归零：CSS 非阻塞后浏览器默认 8px body margin 会先撑一下，样式到位再归零就是整页位移 */
+  html,body{margin:0;padding:0}
+  /* 侧栏 216px 在 900px 起就是固定列；site-nav.js 是 defer，晚到会把 stage 从 0 推到 216，先占住同一列 */
+  @media(min-width:900px){body.has-rail{--rail-w:216px;padding-left:var(--rail-w)}body.has-rail.rail-collapsed{--rail-w:72px}}
+  /* 手机/平板的 site-nav 也是晚到；先留出最终 nav 高度，stage 不会从 0 跳到 53/61 */
+  @media(max-width:640px){#appnav{min-height:53px}}
+  @media(min-width:641px) and (max-width:899px){#appnav{min-height:61px}}
+  /* 抽查首屏关键壳：外部 360KB CSS 到位前先把卡片高度钉住，避免 FOUC 引起的 0.09 CLS */
   @media(max-width:640px){body.exam-page:not(.is-mock) #introUnitPick{min-height:110px!important}}
   @media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #introUnitPick{min-height:118px!important}}
   @media(min-width:901px){body.exam-page:not(.is-mock) #introUnitPick{min-height:70px!important}}
@@ -48,7 +59,7 @@
 <body class="exam-page protected site-shell shell-exam has-rail">
 <script>try{if(localStorage.getItem("tdsat_rail_collapsed")==="1")document.body.classList.add("rail-collapsed")}catch(e){}</script>
 <div id="appnav"></div>
-<div id="tdBootSkeleton" aria-live="polite">正在载入…</div><script defer src="site-nav.js?v=ea8cde4fab55"></script>
+<div id="tdBootSkeleton" aria-live="polite"><span style="font-size:30px;font-weight:700;letter-spacing:-.02em">SAT Math</span></div><script defer src="site-nav.js?v=ea8cde4fab55"></script>
 <script defer src="boot-skeleton.js?v=ea8cde4fab55"></script>  <script>/* 模考模式：只加 is-mock 让侧栏/页面进入考试态；界面中文，试题原文保持英文。 */
   (function(){var mock=!/[?&]mode=quiz/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");document.title="SAT Math · 模考";})();</script>
 
