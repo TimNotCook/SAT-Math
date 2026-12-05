@@ -6504,6 +6504,14 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 /* 320：品牌 30 + 五个导航 + 齿轮只剩 188px，42px 的胶囊会把「记录」
    单独挤到第二行，顶栏凭空长高。340 以下把左右内边距收 4px、间距归零，
    五个两字标签刚好一行放下；文字仍保留完整可读尺寸。 */
+@media (max-width:430px){
+  /* 430 以下五个标签挤在 36px 方块里，英文短词（Misses / History）直接被裁掉尾巴。
+     收成纯线稿图标：可访问名仍在 a[aria-label]，视觉上一行 5 颗 44px 触控区。 */
+  /* 只对英文界面生效：中文短标签是两字（真题/抽查/错题/模考/记录），36px 放得下。 */
+  html[lang="en"] .side-rail .rail-nav a .nav-short{display:none}
+  html[lang="en"] .side-rail .rail-nav a .nav-ico{display:inline-flex;align-items:center}
+  html[lang="en"] .side-rail .rail-nav a{padding:8px 0;min-width:44px;justify-content:center}
+}
 @media (max-width:340px){
   .side-rail .rail-nav{gap:0}
   .side-rail .rail-nav a{padding:8px 4px}
