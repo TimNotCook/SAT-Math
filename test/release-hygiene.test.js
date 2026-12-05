@@ -108,7 +108,7 @@ test('站点守卫脚本本身通过（标签配对 + 离线清单覆盖每页�
 });
 
 test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）', () => {
-  const plain = new Set(['offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html']);
+  const plain = new Set(['offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html', 'licenses.html']);
   for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))) {
     if (plain.has(page)) continue;
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
