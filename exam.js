@@ -732,6 +732,11 @@
     const clockGroup = document.querySelector('.exam-clock-group');
     if (clockGroup) clockGroup.hidden = name === 'intro' || name === 'directions';
     document.body.classList.toggle('is-directions', name === 'directions');
+    /* 只靠 renderIntro 撤门控不够：恢复/超时直达成绩页时不会走开场，
+       结果被 td-preload 一直藏着，骨架也等不到正文。除开场外任何阶段都放行。 */
+    if (name !== 'intro') {
+      try { document.documentElement.classList.remove('td-preload'); } catch (e) { }
+    }
     /* 计算器只在答题阶段出现；抽查与模考均可用，其它阶段收起。 */
     const calcBtn = $('btnCalculator');
     if (calcBtn) calcBtn.hidden = name !== 'answer';
