@@ -50,6 +50,13 @@ test('做题页自带静态占位，HTML 一到就不是纯白', () => {
   const html = read('drill.html');
   assert.ok(/id="tdBootSkeleton"/.test(html), '缺少内联首屏骨架（底色 + 一行字）');
   assert.ok(html.indexOf('id="tdBootSkeleton"') < html.indexOf('id="selectView"'), '首屏骨架必须排在各视图之前');
+  for (const f of ['drill.html', 'exam.html', 'history.html', 'jiangyi.html', 'wrong.html']) {
+    const page = read(f);
+    assert.ok(page.includes('id="tdBootSkeleton"'), f + ' 缺内联骨架');
+    assert.ok(page.includes('onerror="document.documentElement.classList.remove(\'td-preload\')"'), f + ' CSS 加载失败必须直接放行');
+    if (f !== 'exam.html') assert.ok(!page.match(/onload="this\.media='all';document\.documentElement\.classList\.remove\('td-preload'\)"/), f + ' 不能 CSS 一到就放行');
+  }
+  assert.ok(read('boot-skeleton.js').includes("if (gated) document.documentElement.classList.remove('td-preload')"), '骨架看见正文才撤门控');
 });
 
 test('SW 导航有超时回落：缓存有货就不许干等网络', () => {
