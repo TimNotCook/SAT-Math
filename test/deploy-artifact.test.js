@@ -38,3 +38,18 @@ test('06-010：_site 与构建产物不入库', () => {
   const ignore = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
   assert.match(ignore, /^_site\/$/m, '_site 没被 gitignore，构建后工作区会脏');
 });
+
+test('题干去重只删 TD_TEXT 已备份的那一份，且构建后硬校验覆盖', () => {
+  assert.match(build, /safe_ids/, '构建没有先确认 TD_TEXT 是否真有题干');
+  assert.match(build, /check_stem_coverage/, '构建没有题干覆盖硬校验');
+  const vm = require('node:vm');
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  for (const f of ['data/questions.js', 'data/text.js']) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  }
+  const bank = ctx.window.TD_BANK.questions || [];
+  const text = ctx.window.TD_TEXT || {};
+  const missing = bank.filter((q) => !String(q.stem || '').trim() && !String((text[q.id] || {}).stem || '').trim());
+  assert.equal(missing.length, 0, '源题库里已有题没有题干：' + missing.slice(0, 5).map((q) => q.id).join(', '));
+});
