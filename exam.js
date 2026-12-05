@@ -1540,14 +1540,25 @@
     const KV = EN
       ? ['Correct / Total', 'Accuracy', 'Raw score (1 pt each)', 'Total time', 'Average per question', 'Longest question', 'Incorrect', 'Time limit / Used']
       : ['答对 / 总题', '正确率', '原始分（每题 1 分）', '总用时', '平均每题', '最长单题', '错题数', '限时 / 实耗'];
-    $('resKV').innerHTML = `<div><span>${KV[0]}</span><b>${correct} / ${total}</b></div>
-      <div><span>${KV[1]}</span><b>${pct}%</b></div>
-      <div><span>${KV[2]}</span><b>${correct}${EN ? ' pts' : ' 分'}</b></div>
-      <div><span>${KV[3]}</span><b>${fmt(elapsed * 1000)}</b></div>
-      <div><span>${KV[4]}</span><b>${fmt(avg * 1000)}</b></div>
-      <div><span>${KV[5]}</span><b>${fmt(slow * 1000)}</b></div>
-      <div><span>${KV[6]}</span><b>${total - correct}</b></div>
-      <div><span>${KV[7]}</span><b>${fmt(durationSec * 1000)} / ${fmt(elapsed * 1000)}</b></div>`;
+    /* 单元抽查不限时、也不折算 44 题原始分：这八行里有三行对 quiz 是假信息
+       （「限时 31:40」「原始分 1 分」），外加「正确率」与大数字重复、「实耗」与
+       「总用时」重复。手机首屏 9 行 key-value 堆成一坨。quiz 只留 5 行真数据。 */
+    const rows = isMock ? [
+      [KV[0], `${correct} / ${total}`],
+      [KV[1], `${pct}%`],
+      [KV[2], `${correct}${EN ? ' pts' : ' 分'}`],
+      [KV[3], fmt(elapsed * 1000)],
+      [KV[4], fmt(avg * 1000)],
+      [KV[5], fmt(slow * 1000)],
+      [KV[6], `${total - correct}`],
+      [KV[7], `${fmt(durationSec * 1000)} / ${fmt(elapsed * 1000)}`]
+    ] : [
+      [KV[0], `${correct} / ${total}`],
+      [KV[3], fmt(elapsed * 1000)],
+      [KV[4], fmt(avg * 1000)],
+      [KV[6], `${total - correct}`]
+    ];
+    $('resKV').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
     $('resBasis').textContent = isMock
       ? (EN_LANG()
           ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, not an official score.'
@@ -1636,7 +1647,14 @@
       /* 题号已经在 Q${dPos} 上报过一次了，知识点名后面再拖「· 第 12 题」只是噪音。 */
       const topicNameHtml = (raw) => esc(String(raw || '—').replace(/\s*·\s*第\s*\d+\s*题$/, ''));
       let causeHtml = '';
-      if (!okFlag && AN && !EN) causeHtml = `<div class="rev-cause">错因 · ${esc(AN.analyze(bankQ, dGiven, (window.TD_TEXT || {})[did]).title)}`;
+      if (!okFlag && AN && !EN) {
+        /* 错因标题常带「· 3.5 非线性函数建模与解读」，而卡片第一行已经把同一个知识点
+           印了一遍，等于每张错题卡重复半句。同尾则剥掉。 */
+        let causeTitle = String((AN.analyze(bankQ, dGiven, (window.TD_TEXT || {})[did]) || {}).title || '');
+        const causeTopic = String((bankQ && bankQ.topic) || '').replace(/\s*·\s*(?:Question|第)\s*\d+\s*(?:题)?$/i, '').trim();
+        if (causeTopic && causeTitle.endsWith(' · ' + causeTopic)) causeTitle = causeTitle.slice(0, causeTitle.length - causeTopic.length - 3);
+        causeHtml = `<div class="rev-cause">错因 · ${esc(causeTitle)}`;
+      }
       if (!okFlag && dHint && !EN) causeHtml += (causeHtml ? '<br>' : '<div class="rev-cause">') + '提示 · ' + esc(dHint);
       if (causeHtml) causeHtml += '</div>';
       return `<div class="rev-item ${okFlag ? 'ok' : 'no'}">
