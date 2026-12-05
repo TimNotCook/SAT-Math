@@ -5600,6 +5600,35 @@ html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #questio
 html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hover{
   background:var(--ex-tint,#eef4ff)!important;border-color:var(--blue-strong,#1d4ed8)!important;color:var(--blue-strong,#1d4ed8)!important}
 
+
+/* 2026-12-05 触屏实测（390/320，hasTouch+pointer:coarse）：
+   ① 翻页键被前面的 width:46px!important 压住，三字标签实际只有 34.5px 内容宽，
+      出现挤压；② 顶栏工具、标记、草稿、计算器、位置键仍只有 34–42px；
+      ③ #165 把空态/复盘按钮统一成 36px 胶囊，桌面更好看，但触屏低于 44px。
+   只在粗指针设备抬高，桌面视觉不变。 */
+@media (hover:none),(pointer:coarse){
+  html body.drill-page .bb-tool,
+  html body.drill-page #btnScratch,
+  html body.drill-page #btnCalculator,
+  html body.drill-page .drill-mark-button,
+  html body.drill-page .drill-position-button,
+  html body.shell-wrong .wrong-page .back,
+  html body .empty-actions .btn,
+  html body .empty-panel .btn.primary,
+  html body .hist-empty .btn,
+  html body.exam-page #stage-review .exam-stage-head .btn,
+  html body.exam-page #stage-review .exam-review-actions .btn,
+  html body.exam-page #stage-submit .btn,
+  html body.exam-page #stage-result .exam-button-row .btn{min-height:44px!important}
+}
+@media (max-width:640px){
+  html body .drill-page-button{width:auto!important;min-width:64px!important;padding:0 10px!important}
+}
+@media (max-width:360px){
+  html body #btnReference,
+  html body #btnBbExit{min-width:44px!important}
+}
+
 /* ==================== site-chrome.css ==================== */
 /* TD SAT Math · 站点身份层样式
    只做两件事：一条安静的页脚、一条可关闭的公告条。刻意不抢正文的视觉。 */
