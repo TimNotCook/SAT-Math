@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -7,12 +7,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=3868b1232bc9">
+<link rel="manifest" href="manifest.webmanifest?v=3fd5d7b56ca5">
 <title>使用条款 · SAT Math</title>
 <meta name="description" content="SAT Math 的使用范围、内容版权、免责与账号规则。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<script src="theme.js?v=3868b1232bc9"></script>
+<script src="theme.js?v=3fd5d7b56ca5"></script>
 <style>
 
   *{box-sizing:border-box}
@@ -71,10 +71,48 @@
 /* 法务页正文外唯一出口与页脚链接：手机上给到可点高度 */
 html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44px}
 .tdf-links a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:40px}
+
+/* 文档页双语：英文为默认，中文按 html[lang] 切 */
+main.doc-page>.doc-zh{display:none}
+html[lang^="zh"] main.doc-page>.doc-zh{display:block}
+html[lang^="zh"] main.doc-page>.doc-en{display:none}
 </style>
-<style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head>
+<style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style><script>(function(){try{var l=localStorage.getItem("tdsat_lang");var zh=(l==="zh");document.documentElement.lang=zh?"zh-CN":"en";document.documentElement.setAttribute("data-lang",zh?"zh":"en");}catch(e){}})();</script>
+<!--i18n:en-->
+</head>
 <body>
 <main class="doc-page">
+<div class="doc-en" lang="en">
+<a class="back back-top" href="drill.html">← Back to practice</a>
+<h1>Terms of Use</h1>
+<p class="doc-sub">Last updated: December 5, 2026</p>
+<h2>1. The service</h2>
+<p>This site provides practice, mock tests, and mistake review for Digital SAT Math. Answers are written automatically to a cloud device profile and sync across devices after sign-in. The current version is free and makes no promise of score improvement.</p>
+<h2>2. Relationship with College Board</h2>
+<p>This is an independent product with no affiliation, authorization, or endorsement from College Board. "SAT" is its trademark, used here only to describe the exam type. Questions and explanations are for personal preparation; some are compiled from publicly available prep materials and remain the property of their rights holders; we claim no copyright in the original questions. If a rights holder believes content infringes, they can contact us through a <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub private report</a> and we will remove it after verification.</p>
+<h2>3. Accounts</h2>
+<ul>
+<li>Signing in is optional; answers are still written automatically to an anonymous device profile so they are not lost when the browser is cleared, and are merged into your account after sign-in.</li>
+<li>Sign-in uses email + password, phone + password, or an email sign-in link; the email-code channel will be described separately once restored. Keep your account and email secure; activity under your account is treated as yours.</li>
+<li>If you answer while signed out, the system creates an anonymous account to hold that copy; it is not an external contact address.</li>
+<li>Users under 14 should use the site with a parent or guardian, who may contact us at any time to delete the minor's account and answer data.</li>
+</ul>
+<h2>4. Fair use</h2>
+<p>Do not scrape the question bank by automated means, attack or disrupt the service, attempt to access other users' data, or redistribute or resell the content wholesale. Normal personal preparation and classroom use are not restricted.</p>
+<h2>5. Feedback</h2>
+<p>The feedback box accepts anonymous text, but the channel is public: anyone who knows the channel name can read it, so do not submit personal information. <b>The feedback box accepts text only, not screenshots.</b> Text is attached to the current page path (without query string), expires in about 12 hours on the public ntfy.sh channel, and our server keeps no copy; if sending fails, the text waits in a local outbox (localStorage) and retries next time, and is deleted once delivered or when you clear browser data.</p>
+<p>To send screenshots, redact personal information first and post them to <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> (publicly visible); screenshots are retained under GitHub rules and can be deleted on request in the issue. Feedback text (including the page path) and GitHub screenshots are used only to locate and fix problems. Do not submit illegal, infringing, or privacy-violating material.</p>
+<h2>6. Content and intellectual property</h2>
+<p>The site structure, interface, and our own explanations belong to this site; compiling the question bank does not change the copyright in the original questions. You may save and print practice results for your own study; commercial redistribution without permission is not allowed.</p>
+<h2>7. Disclaimer</h2>
+<p>We try hard to keep questions and explanations accurate, but we are not liable for indirect losses caused by content errors, device failure, network interruption, or data loss. Keep a paper or screenshot backup of important work. If force majeure or a third-party service (hosting, database, email) interruption pauses the service, we will restore it as soon as possible but assume no liability for damages.</p>
+<h2>8. Changes and termination</h2>
+<p>Features and terms may change between versions, and material changes are announced on the site. If you violate the fair-use terms above, we may limit or terminate cloud sync for the relevant account.</p>
+<h2>9. Contact</h2>
+<p>Problems and feedback: <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>; data deletion or sensitive material: <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub private report</a> (visible to maintainers only).</p>
+<a class="back" href="drill.html">← Back to practice</a>
+</div>
+<div class="doc-zh" lang="zh-CN">
   <a class="back back-top" href="drill.html">← 返回练习</a>
   <h1>使用条款</h1>
   <p class="doc-sub">最后更新：2026 年 12 月 6 日</p>
@@ -116,7 +154,8 @@ html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44p
   <p>本条款适用香港特别行政区法律，不排除你所在地强制性消费者保护规定。争议先通过 <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub 私有报告</a> 协商；协商不成，提交香港特别行政区有管辖权的法院处理。</p>
 
   <a class="back" href="drill.html">← 返回练习</a>
+</div>
 </main>
-<script src="site-chrome.js?v=3868b1232bc9"></script>
+<script src="site-chrome.js?v=3fd5d7b56ca5"></script>
 </body>
 </html>
