@@ -27,8 +27,10 @@
   }
 
   function isDrillQuestion() {
-    var q = $('questionView'), p = new URLSearchParams(location.search);
-    return q && !q.hidden && !!(p.get('sec'));
+    /* 只看视图是否可见：直接打开 /drill.html?unit=… 恢复上次作答时 URL 没有 sec，
+       旧条件会让顶栏不套 Bluebook 工具簇，设置齿轮只能浮在题目上压住选项。 */
+    var q = $('questionView');
+    return !!(q && !q.hidden);
   }
   function isExamQuestion() {
     var s = $('stage-answer');
@@ -120,6 +122,9 @@
     }
     setText($('markLabel'), forceEn() ? 'Mark for Review' : '标记');
     dressFooter();
+    /* 重建工具簇时会把设置按钮一起清掉；通知账号模块立刻重新停靠，
+       否则齿轮会在右下角浮 400ms，窄屏正好压在选项上。 */
+    try { window.dispatchEvent(new Event('td:settings-host')); } catch (e) {}
   }
 
   function dressFooter() {
@@ -179,6 +184,15 @@
     if (isDrillQuestion()) { dressDrill(); watchPosition(); watchSection(); }
     else if (isExamQuestion()) { dressExam(); watchPosition(); }
   }
+  /* drill.js 会在 DOMContentLoaded 之后才把 #questionView 从 hidden 里放出来
+     （尤其是直接打开 ?unit=… 恢复上次作答），只跑一次 init 会永远套不上工具簇。 */
+  try {
+    var shellObs = new MutationObserver(function () { try { init(); } catch (e) {} });
+    ['questionView', 'stage-intro', 'stage-answer'].forEach(function (id) {
+      var n = document.getElementById(id);
+      if (n) shellObs.observe(n, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    });
+  } catch (e) {}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 

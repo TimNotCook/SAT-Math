@@ -128,6 +128,13 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
   if (ov2 && ov2.sw > ov2.vw + 1) check(tag, '练题页溢出元素', false, JSON.stringify(await offenders()));
   check(tag, '选项热区 ≥44px（手指点得中）', tap && tap.choiceMin >= 44, `最小 ${tap.choiceMin}px，共 ${tap.choiceN} 行`);
   check(tag, 'Next 热区 ≥44px', tap && tap.next >= 44, `${tap.next}px`);
+  /* 设置入口曾经浮在右下角，320 下正好压住选项/底栏；必须停在答题顶栏工具簇里。 */
+  const gear = await ev(`(()=>{const b=document.querySelector('.drill-page .td-acct-btn'); if(!b) return null;
+    const r=b.getBoundingClientRect();
+    return {floating:b.classList.contains('floating-settings'), inCtx:!!b.closest('.drill-context-right'),
+      w:Math.round(r.width), h:Math.round(r.height), top:Math.round(r.top)};})()`);
+  check(tag, '设置入口停靠答题顶栏（不压题目/底栏）',
+    gear && !gear.floating && gear.inCtx && gear.w >= 44 && gear.h >= 44, JSON.stringify(gear));
   await shot(tag + '-drill');
 
   /* ---------- 3. 错题回顾页：卡片不被顶出屏幕 ---------- */
