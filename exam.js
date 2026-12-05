@@ -371,7 +371,42 @@
   }
   /* 官方流程：模块开始前先给一页 Directions，计时从「开始答题」才算。
      这页不写进存档（S.stage 仍是 intro），刷新回来还是开场页，不会多跑时间。 */
+  /* 抽查不是模考：说明页原本是模考的英文原文（「You have 35 minutes…」），
+     而抽查是 20 题、31:40，还在英文句子里夹一颗中文按钮，读起来最别扭。
+     这里按模式重新渲染：模考保持 Bluebook 英文原文，抽查用与界面同语言、
+     与真实题量/时限一致的说明。 */
+  function renderQuizDirections() {
+    var sheet = document.querySelector('.exam-directions-sheet');
+    if (!sheet || MODE === 'mock') return;
+    var secs = Number(S && S.durationSec) || 1900;
+    var mm = Math.floor(secs / 60), ss = secs % 60;
+    var total = (S && S.plan && S.plan.total) || (S && S.paper && S.paper.length) || 20;
+    if (EN_LANG()) {
+      sheet.innerHTML =
+        '<h1>Directions</h1>' +
+        '<p class="exam-directions-lead">The questions in this quiz address a number of important math skills. A calculator is permitted for all questions.</p>' +
+        '<h2>Notes</h2><ul>' +
+        '<li>Unless otherwise indicated, all variables and expressions represent real numbers.</li>' +
+        '<li>Figures are drawn to scale, but solve each problem by reasoning rather than estimating from the figure.</li>' +
+        '<li>All equations are true for real values of the variables.</li></ul>' +
+        '<h2>Multiple-choice questions</h2>' +
+        '<p>Choose the best answer from the four choices. If no choice looks right, choose the one that comes closest.</p>' +
+        '<p class="exam-directions-clock">This quiz has <b>' + total + '</b> questions and a <b>' + mm + ':' + String(ss).padStart(2, '0') + '</b> limit. The clock starts when you press <b>Start</b>.</p>';
+    } else {
+      sheet.innerHTML =
+        '<h1>考试说明</h1>' +
+        '<p class="exam-directions-lead">本节题目覆盖多项重要数学能力，所有题目都可以使用计算器。</p>' +
+        '<h2>注意</h2><ul>' +
+        '<li>除非另有说明，题中所有变量与表达式都表示实数。</li>' +
+        '<li>图形按比例绘制，但仍应按题意推理求解，不要从图上估读。</li>' +
+        '<li>所列方程对所有实数都成立。</li></ul>' +
+        '<h2>单项选择题</h2>' +
+        '<p>从四个选项中选出最佳答案；若都不完全吻合，选最接近的一个。</p>' +
+        '<p class="exam-directions-clock">本节共 <b>' + total + '</b> 题，限时 <b>' + mm + ':' + String(ss).padStart(2, '0') + '</b>；计时在你点「开始答题」后开始。</p>';
+    }
+  }
   function showDirections() {
+    renderQuizDirections();
     var mins = $('dirMinutes');
     if (mins) mins.textContent = String(Math.round((O.secondsPerModule || 2100) / 60));
     showStage('directions');
