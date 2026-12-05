@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
-<script defer src="big-store.js?v=fb7d4a5ddff6"></script>
-<link rel="preload" as="script" href="cloud-account.js?v=fb7d4a5ddff6">
+<script defer src="big-store.js?v=ca3a7aa70b9d"></script>
+<link rel="preload" as="script" href="cloud-account.js?v=ca3a7aa70b9d">
   <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="SAT Math 真题练习：单元练习与专项训练，按单元与板块刷题，内置参考公式表、题目导航，做题进度保存在本机。">
@@ -23,9 +23,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="preload" as="style" href="styles.css?v=fb7d4a5ddff6" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="styles.css?v=fb7d4a5ddff6"></noscript>
+  <link rel="preload" as="style" href="styles.css?v=ca3a7aa70b9d" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="styles.css?v=ca3a7aa70b9d"></noscript>
   
-  <script defer src="theme.js?v=fb7d4a5ddff6"></script><script src="i18n.js?v=fb7d4a5ddff6" defer></script>
+  <script defer src="theme.js?v=ca3a7aa70b9d"></script><script src="i18n.js?v=ca3a7aa70b9d" defer></script>
   <style>#questionNav{z-index:var(--z-drawer,68)!important}</style>
   <script>
   /* bootShield：弱网兜底（2026-11-30 白屏事故）。
@@ -68,10 +68,13 @@
       if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
       bar = document.createElement('div');
       bar.setAttribute('role', 'alert');
+      var dark = document.documentElement.getAttribute('data-theme') !== 'light';
       bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:var(--z-toast,80);max-width:560px;margin:0 auto;' +
         'padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,.18);' +
         'font:13px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
-        (kind === 'err' ? 'background:#fef2f2;color:#7f1d1d;border:1px solid #fecaca;' : 'background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;');
+        (kind === 'err'
+          ? (dark ? 'background:#2a1417;color:#ffb4b4;border:1px solid #5a2028;' : 'background:#fef2f2;color:#7f1d1d;border:1px solid #fecaca;')
+          : (dark ? 'background:#101a2b;color:#bcd4ff;border:1px solid #22395c;' : 'background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;'));
       var t = document.createElement('div');
       t.style.cssText = 'font-weight:700';
       t.textContent = msg;
@@ -87,12 +90,12 @@
       var a1 = document.createElement('button');
       a1.type = 'button';
       a1.textContent = '重新加载';
-      a1.style.cssText = 'font:inherit;font-weight:700;padding:6px 14px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:#fff;color:#1d4ed8;cursor:pointer';
+      a1.style.cssText = 'font:inherit;font-weight:700;padding:6px 14px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#9db8ff' : '#1d4ed8') + ';cursor:pointer';
       a1.onclick = function () { location.reload(); };
       var a2 = document.createElement('button');
       a2.type = 'button';
       a2.textContent = '清缓存重试';
-      a2.style.cssText = 'font:inherit;padding:6px 14px;border-radius:999px;border:1px solid rgba(15,23,42,.18);background:#fff;color:#334155;cursor:pointer';
+      a2.style.cssText = 'font:inherit;padding:6px 14px;border-radius:999px;border:1px solid ' + (dark ? 'rgba(255,255,255,.18)' : 'rgba(15,23,42,.18)') + ';background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#e5e5ea' : '#334155') + ';cursor:pointer';
       a2.onclick = hardReload;
       row.appendChild(a1);
       row.appendChild(a2);
@@ -134,8 +137,8 @@
 
 </head>
 <body class="drill-page site-shell shell-drill">
-<script defer src="boot-skeleton.js?v=fb7d4a5ddff6"></script>  <div id="appnav"></div>
-<script defer src="site-nav.js?v=fb7d4a5ddff6"></script>
+<script defer src="boot-skeleton.js?v=ca3a7aa70b9d"></script>  <div id="appnav"></div>
+<script defer src="site-nav.js?v=ca3a7aa70b9d"></script>
 
   <!-- Section result: only revealed after the learner finishes a section.
        No correctness is disclosed anywhere during answering. -->
@@ -331,27 +334,27 @@
   </div>
 
   <noscript><p class="drill-noscript">请启用 JavaScript 以加载题目并保存作答。</p></noscript>
-  <script src="data/questions.js?v=fb7d4a5ddff6" defer></script>
-  <script src="data/text.js?v=fb7d4a5ddff6" defer></script>
-  <script src="data/figures.js?v=fb7d4a5ddff6" defer></script>
-  <script src="data/figure_crops.js?v=fb7d4a5ddff6" defer></script>
-  <script src="data/choice_crops.js?v=fb7d4a5ddff6" defer></script>
+  <script src="data/questions.js?v=ca3a7aa70b9d" defer></script>
+  <script src="data/text.js?v=ca3a7aa70b9d" defer></script>
+  <script src="data/figures.js?v=ca3a7aa70b9d" defer></script>
+  <script src="data/figure_crops.js?v=ca3a7aa70b9d" defer></script>
+  <script src="data/choice_crops.js?v=ca3a7aa70b9d" defer></script>
 
-  <script src="grade-core.js?v=fb7d4a5ddff6" defer></script>
+  <script src="grade-core.js?v=ca3a7aa70b9d" defer></script>
   
-  <script type="text/plain" data-td-app src="storage-guard.js?v=fb7d4a5ddff6" defer></script><script type="text/plain" data-td-app src="app-core.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="app-ui.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="progress-save.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="figures.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="choice-figures.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="crossout.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="cloud-config.js?v=fb7d4a5ddff6" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="analysis.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="drill.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="bluebook-shell.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="supa-cloud.js?v=fb7d4a5ddff6" defer></script>
-  <script type="text/plain" data-td-app src="cloud-account.js?v=fb7d4a5ddff6" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=fb7d4a5ddff6" defer></script>
-<script defer src="folder-backup.js?v=fb7d4a5ddff6"></script>
+  <script type="text/plain" data-td-app src="storage-guard.js?v=ca3a7aa70b9d" defer></script><script type="text/plain" data-td-app src="app-core.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="app-ui.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="progress-save.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="figures.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="choice-figures.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="crossout.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="cloud-config.js?v=ca3a7aa70b9d" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="analysis.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="drill.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="bluebook-shell.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="supa-cloud.js?v=ca3a7aa70b9d" defer></script>
+  <script type="text/plain" data-td-app src="cloud-account.js?v=ca3a7aa70b9d" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=ca3a7aa70b9d" defer></script>
+<script defer src="folder-backup.js?v=ca3a7aa70b9d"></script>
 <script>
 (function(){
   var OLD='\uff08\u68c0\u67e5\u767b\u5f55\u662f\u5426\u8fc7\u671f\u6216\u7f51\u7edc\uff09';
@@ -368,6 +371,6 @@
   setInterval(fix,1500);
 })();
 </script>
-<script defer src="feedback-box.js?v=fb7d4a5ddff6"></script><script defer src="site-chrome.js?v=fb7d4a5ddff6"></script>
+<script defer src="feedback-box.js?v=ca3a7aa70b9d"></script><script defer src="site-chrome.js?v=ca3a7aa70b9d"></script>
 </body>
 </html>
