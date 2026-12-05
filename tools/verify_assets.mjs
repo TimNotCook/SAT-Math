@@ -96,13 +96,12 @@ for (const f of fs.readdirSync(ROOT).filter((f) => /^\.(html|js|css)$/.test(path
 /* ---------- 4/5. 题库 ↔ 文本层 ---------- */
 const ctx = { window: {}, console };
 vm.createContext(ctx);
-for (const f of ['data/questions.js', 'data/text.js', 'data/choice_crops.js', 'data/figures.js']) {
+for (const f of ['data/questions.js', 'data/text.js', 'data/figures.js']) {
   if (!fs.existsSync(path.join(ROOT, f))) { fail(`${f} 不存在`); continue; }
   try { vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx); } catch (e) { fail(`${f} 执行报错：${e.message}`); }
 }
 const bank = ctx.window.TD_BANK;
 const TEXT = ctx.window.TD_TEXT || {};
-const CROPS = ctx.window.TD_CHOICE_CROPS || {};
 /* 选项图已全面矢量化：TD_CHOICE_GRAPHS[id][letter] 存在即视为该选项有图，不再要求裁图。 */
 const CHOICE_GRAPHS = ctx.window.TD_CHOICE_GRAPHS || {};
 const hasChoiceVector = (id, l) => !!(CHOICE_GRAPHS[id] && CHOICE_GRAPHS[id][l]);
@@ -132,8 +131,6 @@ else {
     checkImg(it.image, it.id);
     const t = TEXT[it.id] || {};
     checkImg(t.image, `${it.id}.text`);
-    const crops = CROPS[it.id] || {};
-    for (const k of Object.keys(crops)) checkImg(crops[k], `${it.id}.choice${k}`);
     if (it.type === 'mcq') {
       const ch = t.choices || {};
       const filled = LETTERS.filter((l) => String(ch[l] || '').trim());
@@ -144,14 +141,14 @@ else {
         const idx = 'ABCD'.indexOf(String(it.answer).trim().charAt(0).toUpperCase());
         if (!(idx >= 0 && idx < filled.length)) { ansBad++; if (ansBad <= 5) fail(`mcq 答案越界：${it.id} answer=${it.answer} 有效选项=${filled.length}`); }
       }
-      for (const l of figList) if (!crops[l] && !hasImg && !hasChoiceVector(it.id, l)) figNoCrop.push(`${it.id}:${l}`);
+      for (const l of figList) if (!hasImg && !hasChoiceVector(it.id, l)) figNoCrop.push(`${it.id}:${l}`);
     } else if (it.type === 'grid') {
       /* grid-in 的标准答案可以是 answer（字母无关）或 value（分数/小数/备选，见 grade-core.js acceptedValues） */
       const key = [it.answer, it.value].some((x) => x !== null && x !== undefined && String(x).trim() !== '');
       if (!key) { ansBad++; if (ansBad <= 5) fail(`grid 无标准答案（answer/value 皆空）：${it.id}`); }
     }
   }
-  if (figNoCrop.length) fail(`figure 声明缺裁图且无整图兜底：${figNoCrop.slice(0, 5).join(', ')}`);
+  if (figNoCrop.length) fail(`figure 声明既无矢量图也无整图兜底：${figNoCrop.slice(0, 5).join(', ')}`);
   notes.push(`题库 ${q.length} 题（唯一 id ${ids.size}）；文本层 ${tIds.size} 条；引用图片 ${seenImg.size} 个；mcq 空选项 ${mcqBlank} / 答案异常 ${ansBad}`);
 }
 

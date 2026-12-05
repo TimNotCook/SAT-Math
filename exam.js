@@ -519,7 +519,6 @@
     return true;
   }
 
-  function voidRecords() { return asArr(load(KEY_RESULTS)).filter(r => r && isTrueFlag(r.void)); }
 
   /* 运行中结构异常（理论上不可达）：同样走留档 + 重置，不给错数。 */
   function runtimeVoid() {
@@ -968,7 +967,6 @@
     }
     return false;
   };
-  function editableRange() { return range(); }
 
   function renderAll() {
     try { renderQuestion(); renderNavigator(); tick(); }
@@ -1896,6 +1894,23 @@
         new MutationObserver(() => {
           if (answerStage.hidden) ScratchPad.close();
         }).observe(answerStage, { attributes: true, attributeFilter: ['hidden'] });
+      }
+    }
+  } else {
+    /* 草稿板脚本已改成「点了才下」（65KB 不该在首屏陪着题库走）。这里先把按钮
+       亮出来、写好中文标题；首次点击由 lazy-apps.js 拉脚本并打开，脚本自己的
+       autoAttach 会接管按钮。 */
+    const pending = $('btnScratch');
+    if (pending) {
+      pending.title = '草稿板：在题目上涂画标记、写草稿，答案可直接填写';
+      const lbl = pending.querySelector('span');
+      if (lbl) lbl.textContent = '草稿';
+      pending.hidden = false;
+      const stage = $('stage-answer');
+      if (stage) {
+        new MutationObserver(() => {
+          if (stage.hidden && window.ScratchPad) ScratchPad.close();
+        }).observe(stage, { attributes: true, attributeFilter: ['hidden'] });
       }
     }
   }

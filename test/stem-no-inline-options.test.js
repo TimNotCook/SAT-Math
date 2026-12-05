@@ -40,7 +40,7 @@ test('题库侧 questions.js 也不夹带选项块', () => {
 
 test('SP1-130 / SP1-131 题干只到问句，选项仍是两列表格', () => {
   for (const id of ['SP1-130', 'SP1-131']) {
-    const s = TEXT[id].stem;
+    const s = (TEXT[id] && TEXT[id].stem) || (QUESTIONS.find((q) => q.id === id) || {}).stem || '';
     assert.match(s, /which of the following tables are all the values of x/i, `${id} 题干问句缺失`);
     assert.ok(!/A\)/.test(s), `${id} 题干仍含 A) 选项块`);
     assert.ok(s.endsWith('?'), `${id} 题干应以问号收尾`);
