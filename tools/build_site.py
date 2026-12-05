@@ -56,7 +56,7 @@ def load_manifest():
 def collect():
     files = list(load_manifest())
     # 整册题库不进离线清单（发布版被拆成分片），但构建期必须拷进来喂 split_bank()。
-    for need in ('data/questions.js', 'data/text.js'):
+    for need in ('data/questions.js', 'data/text.js', 'data/figures.js'):
         if need not in files and os.path.isfile(os.path.join(ROOT, need)):
             files.append(need)
     files += [p for p in EXTRA_FILES if os.path.exists(os.path.join(ROOT, p))]
@@ -276,6 +276,25 @@ def split_bank(out_root):
                 f.write(out)
             total += os.path.getsize(path)
         os.remove(t_path)
+
+    # 题图规格（data/figures.js，133KB 源 / 28KB gzip）也按单元：exam?unit=N 一页只画一个单元的图。
+    fig_path = os.path.join(out_root, 'data', 'figures.js')
+    if os.path.isfile(fig_path):
+        specs = _load_js_via_node(fig_path, 'TD_FIG_SPECS')
+        fgroups = {}
+        for qid, spec in specs.items():
+            u = unit_of.get(str(qid))
+            if u is None:
+                continue
+            fgroups.setdefault(u, {})[qid] = spec
+        for u, rows in sorted(fgroups.items()):
+            out = ('(window.TD_FIG_SPECS=window.TD_FIG_SPECS||{});Object.assign(window.TD_FIG_SPECS,' + dump(rows) + ');'
+                   '(window.__TD_FIG_UNITS=window.__TD_FIG_UNITS||[]).push(%d);' % u)
+            fp = os.path.join(bdir, 'f%d.js' % u)
+            open(fp, 'w', encoding='utf-8').write(out)
+            total += os.path.getsize(fp)
+        os.remove(fig_path)
+
     return total
 
 
@@ -289,6 +308,20 @@ def write_optimized(src, dst, rel):
     else:
         shutil.copy2(src, dst)
     return raw, os.path.getsize(dst)
+
+
+def _load_js_via_node(path, name):
+    """data/figures.js 是带注释和单引号的 JS 字面量，JSON 解不了；交给 node 求值。"""
+    import json as _json
+    import subprocess
+    code = ("const vm=require('vm'),fs=require('fs');"
+            "const sb={window:{},document:{documentElement:{setAttribute(){}}}};vm.createContext(sb);"
+            "vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),sb);"
+            "process.stdout.write(JSON.stringify(sb.window.%s||{}));" % name)
+    r = subprocess.run(['node', '-e', code, path], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit('node 解析失败：%s' % r.stderr[-300:])
+    return _json.loads(r.stdout or '{}')
 
 
 def main():

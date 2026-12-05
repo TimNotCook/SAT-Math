@@ -42,7 +42,7 @@
     document.write('<scr' + 'ipt src="' + src + '?v=' + v + '"><\/scr' + 'ipt>');
   }
 
-  var i, need = [], tneed = [];
+  var i, need = [], tneed = [], fneed = [];
   w('data/bank/meta.js');
   if (listOnly) {
     /* 目录首屏：四份统计壳即可；不设 NEED，bank-fallback 不会补整册。 */
@@ -50,6 +50,7 @@
   } else if (all || unit < 1 || unit > UNITS_TOTAL) {
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
+    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
   } else {
     w('data/bank/u' + unit + '.js');
     need.push(unit);
@@ -57,9 +58,13 @@
     /* 题干/选项只发当前单元：跨单元展示靠 q.stem 与 TD_TEXT 的兜底，本来就不全。 */
     w('data/bank/t' + unit + '.js');
     tneed.push(unit);
+    /* 题图规格同样按单元：exam?unit=3 一份 newsletter 图用不到另外三单元的 SVG。 */
+    w('data/bank/f' + unit + '.js');
+    fneed.push(unit);
   }
   window.__TD_BANK_NEED = need;
   window.__TD_TEXT_NEED = tneed;
+  window.__TD_FIG_NEED = fneed;
   window.__TD_BANK_V = v;
   w('bank-fallback.js');
 })();
