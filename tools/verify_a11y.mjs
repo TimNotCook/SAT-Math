@@ -10,7 +10,7 @@
  *   node tools/verify_a11y.mjs --out /tmp/proof-a11y          # 截图目录
  *
  * 检查项：
- *   nav-390   390px 视口下 Back/Next 的可视文字被 CSS 隐藏 → 必须有 aria-label 兜底
+ *   nav-390   390px 视口下 Back/Next 保留可读文字（不能再压成圆点），同时有 aria-label
  *   nav-655   655px 视口下同样成立（β 的 P2-8 三档之一）
  *   scratch   ？mode=mock 的答题页里 #btnScratch 的 title/文案不含中文（模考层纯英文）
  *   quiz      ？mode=quiz 仍保留中文 title/文案（练习层中文功能层，防回归）
@@ -133,16 +133,12 @@ for (const [w, tag] of [[390, 'nav-390'], [655, 'nav-655']]) {
       prevVisible:!!b&&b.offsetParent!==null,nextVisible:!!n&&n.offsetParent!==null}})()`);
   check(tag, 'Back 有 aria-label', !!nav.prevLabel && nav.prevLabel.trim(), nav.prevLabel);
   check(tag, 'Next 有 aria-label', !!nav.nextLabel && nav.nextLabel.trim(), nav.nextLabel);
-  /* 手机（≤639）只留箭头，文字必须隐藏；平板档（641–900）按 2026-12-04 的决定
-     保留「上一题/下一题」，那时文字本身可读，不算可访问性缺陷。 */
-  if (tag === 'nav-390') {
-    check(tag, '手机档可视文字确实被隐藏（aria-label 是唯一可访问名）', nav.prevText === 'none' && nav.nextText === 'none', nav.prevText + '/' + nav.nextText);
-  } else {
-    console.log(`INFO  ${tag} 文字显示=${nav.prevText}/${nav.nextText}（平板档按设计保留文字，aria-label 仍兜底）`);
-  }
+  /* 2026-12-05：手机档原来把文字压成圆点，用户根本不知道哪个是上一题。
+     现在所有宽度都保留可读文字；这里改判「文字必须是 inline/block，不能 none」。 */
+  check(tag, '手机档保留可读文字（不再只剩圆点）', nav.prevText !== 'none' && nav.nextText !== 'none', nav.prevText + '/' + nav.nextText);
   check(tag, 'Back/Next 可点击区域没被压没', nav.prevVisible && nav.nextVisible, nav.prevBox + ' ' + nav.nextBox);
   if (tag === 'nav-390') {
-    await domPanel('DOM：窄屏 Back / Next（可视文字 display:none，靠 aria-label 兜底）',
+    await domPanel('DOM：窄屏 Back / Next（保留上一题/下一题文字）',
       await ev(`document.getElementById('btnPrev').outerHTML + '\\n' + document.getElementById('btnNext').outerHTML`));
     await shot('dom-nav');
     await ev(`(()=>{const p=document.getElementById('__domproof');if(p)p.remove()})()`);
@@ -159,7 +155,7 @@ const drillNav = await ev(`(()=>{const b=document.getElementById('btnPrevious'),
   return {prev:b&&b.getAttribute('aria-label'),next:n&&n.getAttribute('aria-label'),prevText:hidden(b),nextText:hidden(n)}})()`);
 check('drill-390', '上一题有 aria-label', !!drillNav.prev && drillNav.prev.trim(), drillNav.prev);
 check('drill-390', '下一题有 aria-label', !!drillNav.next && drillNav.next.trim(), drillNav.next);
-check('drill-390', '练习页窄屏可视文字也被隐藏', drillNav.prevText === 'none' && drillNav.nextText === 'none', drillNav.prevText + '/' + drillNav.nextText);
+check('drill-390', '练习页窄屏也保留可读文字', drillNav.prevText !== 'none' && drillNav.nextText !== 'none', drillNav.prevText + '/' + drillNav.nextText);
 
 /* ---------- 2. 模考层：草稿整块不存在（不开就删干净，不留半死按钮） ---------- */
 await viewport(1280, 900);

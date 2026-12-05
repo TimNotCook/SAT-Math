@@ -2178,7 +2178,7 @@
       if (!openPanel._bound) { window.TD_UI.onOther('account', closePanel); openPanel._bound = true; }
       window.TD_UI.announce('account');
     } else {
-      window.dispatchEvent(new CustomEvent('td:one-layer', { detail: 'account' }));
+      window.dispatchEvent(new CustomEvent('td:one-layer', { detail: { id: 'account' } }));
     }
     ui.layer.setAttribute('data-open', '1');
     lockBodyScroll();
@@ -2228,7 +2228,8 @@
     if (layerHookBound) return;
     layerHookBound = true;
     window.addEventListener('td:one-layer', function (e) {
-      if (e.detail !== 'account') closeSettingsLayer();
+      var id = e.detail && typeof e.detail === 'object' ? e.detail.id : e.detail;
+      if (id !== 'account') closeSettingsLayer();
     });
   }
   bindLayerHook();

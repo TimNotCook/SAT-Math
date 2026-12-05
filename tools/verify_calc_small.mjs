@@ -93,12 +93,16 @@ async function toAnswer(ctx, w, h) {
   await sleep(900);
   for (let i = 0; i < 60; i++) { if (await ctx.ev(`!!document.getElementById('btnStart')&&!!window.__TD_EXAM__`)) break; await sleep(150); }
   await ctx.ev(`document.getElementById('btnStart')&&document.getElementById('btnStart').click()`);
+  await sleep(700);
+  /* 2026-12-05：开场先出 Directions，必须点「开始答题」才进题；旧脚本没点， */
+  /* 所有小窗断言都停在说明页，最后报成「点不开计算器」。 */
+  await ctx.ev(`document.getElementById('btnDirContinue')&&document.getElementById('btnDirContinue').click()`);
   for (let i = 0; i < 60; i++) {
     if (await ctx.ev(`!!(document.getElementById('stage-answer')&&!document.getElementById('stage-answer').hidden)`)) break;
     await sleep(200);
   }
   await sleep(400);
-  const opened = await ctx.ev(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>/Calculator/i.test(x.textContent||''));if(!b)return false;b.click();return true})()`);
+  const opened = await ctx.ev(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>/Calculator|计算器/i.test(x.textContent||''));if(!b)return false;b.click();return true})()`);
   /* 面板是 Desmos 异步注入的：固定 700ms 在 320×380 偶发读不到 .bb-calc-panel，
      看起来像「点不开」。轮询到面板出现（最多 10 秒）再返回。 */
   for (let i = 0; i < 25; i++) {
@@ -109,6 +113,14 @@ async function toAnswer(ctx, w, h) {
 }
 
 const SHORT = [[320, 380, '320×380'], [568, 320, '568×320 横屏'], [1024, 600, '1024×600 小窗']];
+/* 当前设计口径（2026-12）：
+   - <980 宽：计算器是贴底抽屉，高 min(42dvh,420)，底距 8；
+   - ≥980 宽：贴右浮层，高 min(460,vh-180)，top 100。
+   旧断言还是抽屉改造前的 min(520,vh-260)/top188，属于过期尺子。 */
+function tallExpect(w, h) {
+  if (w < 980) { const ph = Math.min(420, h * 0.42); return [ph, h - 8 - ph]; }
+  return [Math.min(460, h - 180), 100];
+}
 const TALL = [[320, 700, '320×700'], [1024, 800, '1024×800']];
 
 async function auditShort(ctx, w, h, label) {
@@ -145,7 +157,7 @@ const port = 9600 + Math.floor(Math.random() * 40);
 console.log(`计算器矮窗验收 → ${BASE}`);
 await withPage(port, async ctx => {
   for (const [w, h, label] of SHORT) await auditShort(ctx, w, h, label);
-  for (const [w, h, label] of TALL) await auditTall(ctx, w, h, label, Math.min(520, h - 260), w < 760 ? 180 : 188);
+  for (const [w, h, label] of TALL) { const [eh, et] = tallExpect(w, h); await auditTall(ctx, w, h, label, eh, et); }
   await ctx.send('Emulation.setDeviceMetricsOverride', { width: 568, height: 320, deviceScaleFactor: 2, mobile: true });
   if (await toAnswer(ctx, 568, 320)) {
     await sleep(3500);
