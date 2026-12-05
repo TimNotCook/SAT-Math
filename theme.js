@@ -45,7 +45,7 @@
       ink:'#c3cee0',strong:'#ffffff',muted:'rgba(255,255,255,.50)',icon:'#93a4bd',
       line:'rgba(255,255,255,.10)',hover:'rgba(255,255,255,.07)',active:'rgba(255,255,255,.12)',accent:'#6ea8ff'
     }:{
-      ink:'#475467',strong:'#0f172a',muted:'#8a94a6',icon:'#7b8794',
+      ink:'#475467',strong:'#0f172a',muted:'#667085',icon:'#7b8794',
       line:'rgba(16,24,40,.10)',hover:'rgba(15,23,42,.06)',active:'rgba(15,23,42,.08)',accent:'#2f6fed'
     };
     st.setProperty('--rail-bg',t);

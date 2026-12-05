@@ -35,8 +35,8 @@
           '<a href="terms.html">' + T('使用条款', 'Terms') + '</a>' +
           '<a href="licenses.html">' + T('开源许可', 'Licenses') + '</a>' +
           '<span class="tdf-br" aria-hidden="true"></span>' +
-          '<a href="https://satmath.app" target="_blank" rel="noopener">satmath.app</a>' +
-          '<a href="mailto:support@satmath.app">support@satmath.app</a>' +
+          '<a href="https://github.com/TimNotCook/SAT-Math" target="_blank" rel="noopener">GitHub</a>' +
+          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener">' + T('反馈', 'Feedback') + '</a>' +
         '</nav>' +
         '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +
           T('独立练习工具，与 College Board 无隶属关系，也不代表其官方命题。',

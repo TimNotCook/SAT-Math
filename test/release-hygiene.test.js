@@ -176,10 +176,11 @@ test('14 页都有 favicon、manifest 与 theme-color，PWA 元信息不缺席',
   }
 });
 
-test('意见箱不再绘制无法落地的截图上传，截图改走邮件', () => {
+test('意见箱不再绘制无法落地的截图上传，截图改走 GitHub Issues', () => {
   const fb = fs.readFileSync(path.join(ROOT, 'feedback-box.js'), 'utf8');
   assert.ok(!/fb-pick|uploadDurable|MAX_SHOTS|dataURLToBlob/.test(fb), '截图上传代码复活了');
-  assert.match(fb, /support@satmath\.app/);
+  assert.match(fb, /github\.com\/TimNotCook\/SAT-Math\/issues/);
+  assert.ok(!/mailto:support@satmath\.app/.test(fb), '假邮箱入口又回来了');
   const priv = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.ok(!/截图：Supabase 私密存储/.test(priv), '隐私页又在承诺不存在的截图桶');
   assert.match(priv, /意见箱不需要登录，也不接收截图/);
