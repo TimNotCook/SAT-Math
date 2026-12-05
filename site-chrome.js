@@ -42,7 +42,7 @@
           window.TDFeedback.open();
           return;
         }
-        window.open('https://github.com/TimNotCook/SAT-Math/issues', '_blank', 'noopener');
+        window.open('https://github.com/TimNotCook/SAT-Math/issues', '_blank', 'noopener,noreferrer');
       });
     }
   }
@@ -50,6 +50,12 @@
     var old = document.querySelector('.exam-legal-row');
     if (old) old.remove();
     legalRow();
+    /* 页脚/跳过链接是后注入的，i18n 就地换文本时不会碰到它们；
+       不重建会一半英文一半中文。 */
+    var f = document.getElementById('tdSiteFoot');
+    if (f) { f.remove(); footer(); }
+    var s = document.getElementById('tdSkip');
+    if (s) { s.remove(); skip(); }
   });
 
   var YEAR = new Date().getFullYear();
