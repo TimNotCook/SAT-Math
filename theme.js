@@ -84,6 +84,29 @@
           navigator.serviceWorker.ready.then(function (reg) {
             if (!reg || !reg.active) return;
             if (/offline\.html$/.test(location.pathname)) return;
+            /* 第一次打开时 SW 还来不及拦截首屏请求；把这一屏已经下过的
+               脚本/CSS 交给 SW 补进缓存，立刻断网刷新也不会只剩骨架。 */
+            var warmPage = function () {
+              try {
+                if (navigator.onLine === false) return;
+                if (navigator.connection && navigator.connection.saveData) return;
+                var prefix = new URL('./', location.href).pathname;
+                var seen = {}, urls = [location.href.split('#')[0]];
+                performance.getEntriesByType('resource').forEach(function (en) {
+                  var u = en.name;
+                  if (!/^https?:/.test(u)) return;
+                  var x = new URL(u);
+                  if (x.origin !== location.origin || x.pathname.indexOf(prefix) !== 0) return;
+                  if (!/\.(?:js|mjs|css)(?:\?|$)/i.test(x.pathname)) return;
+                  var k = x.origin + x.pathname;
+                  if (seen[k]) return;
+                  seen[k] = 1;
+                  urls.push(u);
+                });
+                if (urls.length > 1) reg.active.postMessage({ type: 'cache-page', urls: urls });
+              } catch (e) { }
+            };
+            setTimeout(warmPage, 600);
             var kick = function () {
               if (navigator.onLine === false) return;
               /* 只有用户主动进过「设置 → 离线」并点过补全，才允许后台下整包。
