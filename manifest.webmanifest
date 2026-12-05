@@ -1,7 +1,7 @@
 {
   "name": "SAT Math · 真题练习",
   "short_name": "SAT Math",
-  "description": "SAT 数学真题练习、讲义复习、单元抽查、官方模考与错题回顾。支持离线使用。",
+  "description": "SAT 数学真题练习、讲义复习、单元抽查、全真模考（非官方）与错题回顾。支持离线使用。",
   "lang": "zh-CN",
   "id": "./drill.html",
   "start_url": "./drill.html?source=pwa",
@@ -9,8 +9,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "any",
-  "background_color": "#f7f9fc",
-  "theme_color": "#1a2d5a",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
   "categories": ["education", "productivity"],
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},

@@ -7,7 +7,12 @@
   var root=document.documentElement,KEY='tdsat_theme';
   function stored(){try{return localStorage.getItem(KEY)}catch(e){return null}}
   function curTheme(){var s=stored();return (s==='dark'||s==='light')?s:'dark'}  // 默认 dark（2026-12 需求），不跟随系统
-  function apply(t){root.setAttribute('data-theme',t)}
+  function apply(t){
+    root.setAttribute('data-theme',t);
+    /* 手机状态栏/浏览器 UI 也跟着主题走，否则浅色页面顶一条深蓝边。 */
+    var meta=document.querySelector('meta[name="theme-color"]');
+    if(meta)meta.setAttribute('content', t==='dark' ? '#0a0a0c' : '#f5f7fa');
+  }
   apply(curTheme());  // 首屏尽早设定，避免闪屏
 
   // 供「设置 → 外观」面板调用（单一数据源，避免 key 名散落多处）

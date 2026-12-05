@@ -723,7 +723,9 @@
        用户以为计算器没了。现在保留灰色按钮，点它给一句「去设置 → 练习开启」。 */
     calcBtn.hidden = false;
     calcBtn.classList.toggle('is-disabled', !allow);
-    calcBtn.setAttribute('aria-disabled', String(!allow));
+    /* 只保留视觉灰态；不要 aria-disabled=true——读屏和自动化会把点击吞掉，
+       用户就看不到「去设置开启」的解释了。点击仍由 calcAllowedNow() 把关。 */
+    calcBtn.removeAttribute('aria-disabled');
     calcBtn.title = allow
       ? '打开计算器'
       : '单元练习默认关闭计算器；去设置 → 练习，打开「单元练习计算器」。';
