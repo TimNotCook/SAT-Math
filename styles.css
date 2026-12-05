@@ -3003,9 +3003,9 @@ html[data-theme="dark"] #questionNav #btnReview.btn.primary{
 }
 
 body:not(.is-mock) #mockCardTitle,body:not(.is-mock) #mockCardDesc{display:none!important}
+body.is-mock #quizUnitName{display:none!important}
 /* 抽查模式事实区在 JS 填入后加 .ready 再显示；静态壳里的模考数字不能先闪一下。 */
 body:not(.is-mock) #quizCardFacts:not(.ready){display:none!important}
-body:not(.is-mock) #mockCardTitle,body:not(.is-mock) #mockCardDesc{display:none!important}
 /* 模考页返回键：中英双语同宽占位；官方模考首帧即英文，不因 i18n 换字把页头挤成两行。 */
 #backPractice .bp-zh{display:inline}
 #backPractice .bp-en{display:none}
@@ -3014,7 +3014,7 @@ html[data-lang="en"] #backPractice .bp-en{display:inline}
 /* 手机模考页头固定两行：标题一行、返回/账号一行，并预留账号齿轮位与返回键最终宽度。 */
 @media(max-width:640px){
   html body.exam-page .mock-entry-head{flex-direction:column!important;align-items:flex-start!important;gap:8px!important}
-  html body.exam-page .mock-head-actions{width:auto!important;justify-content:flex-start!important;align-items:center!important;min-height:44px!important;padding-left:104px!important;box-sizing:border-box}
+  html body.exam-page .mock-head-actions{width:auto!important;justify-content:flex-start!important;align-items:center!important;min-height:44px!important;box-sizing:border-box}
   html body.exam-page .mock-head-actions #backPractice{min-width:127px!important}
 }
 /* 最后一题的「交卷」必须能看见：原规则为了 Bluebook 版面把 #btnSubmit 永久
@@ -3080,6 +3080,25 @@ html body.exam-page:has(#stage-answer:not([hidden])) #btnSubmit:not([hidden]){
 }
 
 
+/* 抽查的四个单元 tab 是 renderIntro 后插的，空 #introUnitPick 会让整张卡下移 110px；
+     预留最终高度，tab 到位后不再推页面。 */
+@media(max-width:640px){body.exam-page:not(.is-mock) #introUnitPick{min-height:110px!important}}
+@media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #introUnitPick{min-height:118px!important}}
+@media(min-width:901px){body.exam-page:not(.is-mock) #introUnitPick{min-height:70px!important}}
+/* 抽查开场静态骨架：题库未到时 #introStartCard 先占最终高度，子项隐藏，
+   只显示一句“正在准备”；renderIntro 加 .intro-ready 后一次显形。 */
+body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{position:relative}
+body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard>*{visibility:hidden!important}
+  body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard>.mock-card-copy{visibility:visible!important}
+  body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard>.mock-card-copy>*:not(#quizUnitName){visibility:hidden!important}
+body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard::before{
+  content:"正在准备本单元…";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:24px;font-size:13px;font-weight:600;color:var(--sub,#667085);letter-spacing:.02em;text-align:center}
+html[data-lang="en"] body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard::before{content:"Preparing this unit…"}
+@media(max-width:640px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:756px!important}}
+@media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:745px!important}}
+@media(min-width:901px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:457px!important}}
+@media(min-width:960px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:415px!important}}
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -6401,7 +6420,8 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(
   .mock-head-actions #backPractice{font-size:12px;padding:0 10px;min-height:44px}
 }
 /* 首屏稳定：空 #appnav 先占顶栏高度；开场标题/说明/统计行静态占位。 */
-@media(max-width:1100px){body.site-shell #appnav{min-height:52px}}
+@media(max-width:640px){body.site-shell #appnav{min-height:53px}}
+@media(min-width:641px) and (max-width:899px){body.site-shell #appnav{min-height:61px}}
 body.is-mock #quizCardFacts[hidden]{display:flex;visibility:hidden;min-height:47px}
 @media(max-width:640px){body.is-mock #quizCardFacts[hidden]{min-height:45px}}
 html body .td-acct-btn.floating-settings{min-height:44px;width:44px;min-width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}

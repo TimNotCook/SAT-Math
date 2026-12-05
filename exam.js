@@ -939,6 +939,10 @@
       }
     }
     renderSpecialOptions();
+    /* 抽查开场的内容要等题库 747KB 到位才齐；先让静态骨架占满最终高度，
+       再把真实卡片一次性显出来，避免 114→756 的长高被记成 CLS。 */
+    document.body.classList.add('intro-ready');
+    document.documentElement.classList.remove('td-preload');
     $('clockText').textContent = fmt((official ? O.secondsPerModule : S.durationSec) * 1000);
     $('clockLabel').textContent = T('剩余时间', 'Time Remaining');
     $('tbTotal').textContent = official ? 'Section 2 of 2 · Math' : (EN_LANG() ? 'Unit ' + QUIZ_UNIT : '单元 ' + QUIZ_UNIT);
