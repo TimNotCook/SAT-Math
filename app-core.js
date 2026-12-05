@@ -853,11 +853,17 @@
         'background:#fdecea;color:#8a1c12;border:1px solid #e7b4ad;border-radius:8px;' +
         'padding:10px 34px 10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12)';
       var why = (detail && detail.error) ? '（' + detail.error + '）' : '';
-      d.innerHTML = '<span><b>这次改动没能存到本机</b>' + why +
+      var msg = document.createElement('span');
+      var msgB = document.createElement('b');
+      msgB.textContent = '这次改动没能存到本机';
+      msg.appendChild(msgB);
+      msg.appendChild(document.createTextNode(why +
         '：本机存储空间不足或被浏览器限制，现在刷新/关掉页面就会丢失。' +
-        '请先清理空间或用「导出备份」保存，再继续作答。</span>' +
-        '<button type="button" aria-label="关闭提示">×</button>';
-      d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
+        '请先清理空间或用「导出备份」保存，再继续作答。'));
+      var x = document.createElement('button');
+      x.type = 'button'; x.setAttribute('aria-label', '关闭提示'); x.textContent = '×';
+      x.addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
+      d.appendChild(msg); d.appendChild(x);
       document.body.appendChild(d);
       storageWarnedCount = count;
     } catch (e) { /* 提示失败也不该挡住答题 */ }
@@ -888,9 +894,18 @@
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'background:#fff7e6;color:#7a4b00;border:1px solid #f0c98a;border-radius:8px;' +
         'padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:10px;align-items:center';
-      d.innerHTML = '<span style="flex:1"><b>' + name + ' 没能加载</b>：当前离线且本机没有这一份副本，相关功能暂时不可用。联网后刷新一次即可恢复。</span>' +
-        '<button type="button" style="flex:none;padding:6px 10px;border-radius:6px;border:1px solid #d9a441;background:#fff;color:#7a4b00;font:inherit">重新加载</button>';
-      d.querySelector('button').addEventListener('click', function () { try { location.reload(); } catch (e) { } });
+      var msg = document.createElement('span');
+      msg.style.flex = '1';
+      var msgB = document.createElement('b');
+      msgB.textContent = name + ' 没能加载';
+      msg.appendChild(msgB);
+      msg.appendChild(document.createTextNode('：当前离线且本机没有这一份副本，相关功能暂时不可用。联网后刷新一次即可恢复。'));
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.style.cssText = 'flex:none;padding:6px 10px;border-radius:6px;border:1px solid #d9a441;background:#fff;color:#7a4b00;font:inherit';
+      retry.textContent = '重新加载';
+      retry.addEventListener('click', function () { try { location.reload(); } catch (e) { } });
+      d.appendChild(msg); d.appendChild(retry);
       document.body.appendChild(d);
     } catch (e) { /* 提示失败不影响其它功能 */ }
   }
