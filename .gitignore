@@ -23,3 +23,6 @@ _dark*.html
 # pages-deploy 只发布 _site（运行时子集），构建产物不入库
 _site/
 .firebase/
+
+# canary 连续失败计数（本地产物；CI 里靠 actions/cache 传递）
+.canary-state.json
