@@ -1170,6 +1170,8 @@
     $('btnNext').disabled = S.idx >= hi;
     $('btnPrev').querySelector('.drill-nav-label').textContent = T('上一题', 'Previous');
     $('btnNext').querySelector('.drill-nav-label').textContent = T('下一题', 'Next');
+    $('btnPrev').setAttribute('aria-label', EN_LANG() ? 'Previous' : '上一题');
+    $('btnNext').setAttribute('aria-label', EN_LANG() ? 'Next' : '下一题');
   }
   function renderNavigator() {
     const [lo, hi] = range();
@@ -1768,6 +1770,7 @@
     const el = $(id); if (!el) return;
     const s = el.querySelector('span') || el;
     s.textContent = UI_EN ? en : zh;
+    el.setAttribute('aria-label', UI_EN ? en : zh);
   };
   setToolLabel('btnCalculator', 'Calculator', '计算器');
   setToolLabel('btnReference', 'Reference', '公式参考');

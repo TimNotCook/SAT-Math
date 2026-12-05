@@ -788,16 +788,16 @@
      ===================================================================== */
   function tableFig(o) {
     o = o || {};
-    var thS = 'border:1px solid #c7d0db;padding:7px 11px;background:#f3f6fa;font-weight:600;color:#162c46;text-align:center;';
-    var tdS = 'border:1px solid #c7d0db;padding:7px 11px;color:#162c46;text-align:center;';
+    var thS = 'class="td-data-th"';
+    var tdS = 'class="td-data-td"';
     var head;
     if (o.headGroups && o.headGroups.length) {
       // two-row header: first head cell spans both rows, then grouped cells.
-      var topRow = '<th style="' + thS + '" rowspan="2">' + esc(o.head[0]) + '</th>';
+      var topRow = '<th ' + thS + ' rowspan="2">' + esc(o.head[0]) + '</th>';
       var spanSum = 0;
       o.headGroups.forEach(function (g) {
         spanSum += g.span || 1;
-        topRow += '<th style="' + thS + '" colspan="' + g.span + '">' + esc(g.label) + '</th>';
+        topRow += '<th ' + thS + ' colspan="' + g.span + '">' + esc(g.label) + '</th>';
       });
       /* 组后面还可能留有无分组列（如 T21 #6 的 Total 只占一行、上面没有分组标题）：
          这些列在首行用 rowspan=2 顶到表格底，否则首行列数会比表体少一列、
@@ -805,30 +805,29 @@
       var groupedEnd = Math.min(o.head.length, 1 + spanSum);
       if (groupedEnd < o.head.length) {
         topRow += o.head.slice(groupedEnd).map(function (h) {
-          return '<th style="' + thS + '" rowspan="2">' + esc(h) + '</th>';
+          return '<th ' + thS + ' rowspan="2">' + esc(h) + '</th>';
         }).join('');
       }
       var botRow = o.head.slice(1, groupedEnd).map(function (h) {
-        return '<th style="' + thS + '">' + esc(h) + '</th>';
+        return '<th ' + thS + '>' + esc(h) + '</th>';
       }).join('');
       head = '<thead><tr>' + topRow + '</tr><tr>' + botRow + '</tr></thead>';
     } else {
       head = (o.head || []).map(function (h) {
-        return '<th style="' + thS + '">' + esc(h) + '</th>';
+        return '<th ' + thS + '>' + esc(h) + '</th>';
       }).join('');
       head = head ? '<thead><tr>' + head + '</tr></thead>' : '';
     }
     var rows = (o.rows || []).map(function (r, ri) {
-      var cls = /total/i.test(r.join(' ')) ? ' style="font-weight:600;background:#fbfcfe;"' : '';
+      var cls = /total/i.test(r.join(' ')) ? ' class="is-total"' : '';
       var cells = r.map(function (c) {
-        return '<td style="' + tdS + '">' + esc(c) + '</td>';
+        return '<td ' + tdS + '>' + esc(c) + '</td>';
       }).join('');
       return '<tr' + cls + '>' + cells + '</tr>';
     }).join('');
-    var table = '<table style="border-collapse:collapse;width:100%;max-width:440px;margin:6px auto;' +
-      'font-family:inherit;font-size:14px;line-height:1.35;">' + head +
+    var table = '<table class="td-data-table">' + head +
       '<tbody>' + rows + '</tbody></table>';
-    var cap = o.caption ? '<div style="text-align:center;font-size:12px;color:#5b6b7f;margin-top:4px;">' + esc(o.caption) + '</div>' : '';
+    var cap = o.caption ? '<div class="td-data-cap">' + esc(o.caption) + '</div>' : '';
     return '<div class="td-figure td-figure--table">' + cap + table + '</div>';
   }
 
