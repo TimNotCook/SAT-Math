@@ -170,4 +170,65 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
+  /* 打印兜底：页面里给 body/选项铺深底的规则带 :has(#id) 且是 !important，
+     CSS 同层压不稳（实测选项会变成深底深字，比不改更糟）。内联 !important
+     是无敌层，所以整页白纸化、隐藏导航与工具条全部在这里做，打完原样还原。 */
+  var PRINT_HIDE = '.appbar,.drill-context,.drill-questionbar,.drill-footer,#fbBox,#fb-x,#crossoutHint,#offlineChip,.td-acct-btn,.appbar-exit,.crossout-toggle';
+  var PRINT_PAPER = '.drill-question,.drill-choice,.drill-choice-row,.wrong-card,.drill-card,article.drill-question,.empty-panel,.drill-section-row';
+  var touched = [];
+  function mark(el) {
+    if (el.dataset.printInk === '1') return;
+    el.dataset.printInk = '1';
+    touched.push([el, el.getAttribute('style')]);
+  }
+  function printInk(on) {
+    var i;
+    if (on) {
+      var h = document.documentElement, b = document.body;
+      if (!b) return;
+      mark(h); mark(b);
+      h.style.setProperty('background', '#fff', 'important');
+      b.style.setProperty('background', '#fff', 'important');
+      b.style.setProperty('background-image', 'none', 'important');
+      b.style.setProperty('color', '#111', 'important');
+      var hide = document.querySelectorAll(PRINT_HIDE);
+      for (i = 0; i < hide.length; i++) { mark(hide[i]); hide[i].style.setProperty('display', 'none', 'important'); }
+      var letters = document.querySelectorAll('.drill-choice-letter');
+      for (i = 0; i < letters.length; i++) {
+        mark(letters[i]);
+        letters[i].style.setProperty('background', '#fff', 'important');
+        letters[i].style.setProperty('color', '#111', 'important');
+        letters[i].style.setProperty('border-color', '#9aa6b6', 'important');
+      }
+      var paper = document.querySelectorAll(PRINT_PAPER);
+      for (i = 0; i < paper.length; i++) {
+        mark(paper[i]);
+        paper[i].style.setProperty('background', '#fff', 'important');
+        paper[i].style.setProperty('background-image', 'none', 'important');
+        paper[i].style.setProperty('color', '#111', 'important');
+        paper[i].style.setProperty('box-shadow', 'none', 'important');
+        paper[i].style.setProperty('border', '1px solid #b9c2cf', 'important');
+        var kids = paper[i].querySelectorAll('*');
+        for (var k = 0; k < kids.length; k++) { mark(kids[k]); kids[k].style.setProperty('color', '#111', 'important'); }
+      }
+    } else {
+      while (touched.length) {
+        var pair = touched.pop(), el = pair[0];
+        if (pair[1] === null) el.removeAttribute('style');
+        else el.setAttribute('style', pair[1]);
+        delete el.dataset.printInk;
+      }
+    }
+  }
+  try {
+    window.addEventListener('beforeprint', function () { printInk(true); });
+    window.addEventListener('afterprint', function () { printInk(false); });
+    if (window.matchMedia) {
+      var mq = window.matchMedia('print');
+      var onMq = function (e) { printInk(!!e.matches); };
+      if (mq.addEventListener) mq.addEventListener('change', onMq);
+      else if (mq.addListener) mq.addListener(onMq);
+    }
+  } catch (ePrint) {}
+
 })(window);
