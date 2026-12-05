@@ -254,6 +254,10 @@ async function main() {
     await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/exam.html?mode=mock&_smoke=${Date.now()}` });
     await sleep(9000);
     await c.send('Runtime.evaluate', { expression: `document.getElementById('btnStart') && document.getElementById('btnStart').click()` });
+    await sleep(800);
+    /* 真机流程：开始模考先弹 Directions，点「开始答题」才进题。以前这里只点一次，
+       8 条版面断言全打在开场页上，红了一年也没人发现。 */
+    await c.send('Runtime.evaluate', { expression: `document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()` });
     await sleep(3500);
     const res = await c.send('Runtime.evaluate', { expression: ANSWER_STAGE, returnByValue: true });
     const raw = res.result?.result?.value;

@@ -33,6 +33,7 @@
           '<a href="about.html">' + T('关于本站', 'About') + '</a>' +
           '<a href="privacy.html">' + T('隐私说明', 'Privacy') + '</a>' +
           '<a href="terms.html">' + T('使用条款', 'Terms') + '</a>' +
+          '<a href="licenses.html">' + T('开源许可', 'Licenses') + '</a>' +
           '<span class="tdf-br" aria-hidden="true"></span>' +
           '<a href="https://satmath.app" target="_blank" rel="noopener">satmath.app</a>' +
           '<a href="mailto:support@satmath.app">support@satmath.app</a>' +
