@@ -110,120 +110,30 @@
     else window.addEventListener('load', startSW, { once: true });
   }
 
-  /* 离线状态：断网时显示「离线模式」；联网但缓存没下完时显示进度并链接到离线页。
-     有了这个提示，用户不会在 4MB 还没缓存完时就断网，避免“离线打不开”。 */
+  /* 断网提示：只在真断网时出现一条，联网时不占右下角。
+     以前这里每次进页面都去 fetch 离线清单、枚举全部 CacheStorage 算进度，
+     联网未下完时常驻一条「离线包 24/69」胶囊，压住右下角，还和意见箱按钮叠在一起。
+     缓存进度改由 offline.html 自己展示，本文件只负责「现在断网了」这一句。 */
   (function(){
     if(/offline\.html$/.test(location.pathname)) return;
-    var el=null, timer=null, total=0, stopped=false, collapseTimer=null, lastText='', lastTone='', swReady=false;
-    function drop(){ if(el&&el.parentNode) el.parentNode.removeChild(el); el=null; clearTimeout(collapseTimer); }
-    function scheduleCollapse(ms){
-      clearTimeout(collapseTimer);
-      if(!el) return;
-      collapseTimer=setTimeout(function(){ if(el) el.classList.add('chip-collapsed'); }, ms||9000);
-    }
-    function build(){
+    var el=null;
+    function drop(){ if(el&&el.parentNode) el.parentNode.removeChild(el); el=null; }
+    function paint(){
+      if(el) return;
       el=document.createElement('div');
       el.id='offlineChip';
       el.setAttribute('role','status');
-      /* 位置交给 app.css 的 #offlineChip（右下角、避让底部分页器），这里只管外观。 */
       el.style.cssText='display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;'+
-        'background:rgba(15,39,68,.88);color:#fff;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
-        'box-shadow:0 6px 18px rgba(15,39,68,.18);white-space:nowrap;max-width:calc(100vw - 20px);'+
-        'cursor:pointer;user-select:none;-webkit-user-select:none';
-      /* 展开 9 秒后缩成一个小圆点：常驻的长条会一直盖住右下角（成绩表数字、分页器都在那儿）。
-         点圆点先展开完整提示，展开状态下再点才跳去离线页。 */
-      el.addEventListener('click',function(){
-        if(el.classList.contains('chip-collapsed')){
-          el.classList.remove('chip-collapsed');
-          scheduleCollapse();
-          return;
-        }
-        var href=el.getAttribute('data-href');
-        if(href) location.href=href;
-      });
+        'background:rgba(15,39,68,.88);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
+        'box-shadow:0 6px 18px rgba(15,39,68,.18);white-space:nowrap;max-width:calc(100vw - 20px);user-select:none;-webkit-user-select:none';
+      el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;flex:0 0 auto"></span>'+
+        '<span class="chip-text" style="display:inline-block">离线模式 · 作答已存本机</span>';
       document.body.appendChild(el);
     }
-    function paint(text,tone,href){
-      if(!el) build();
-      el.setAttribute('data-href', href||'');
-      el.title=text;
-      var changed=(text!==lastText || tone!==lastTone);
-      lastText=text; lastTone=tone;
-      el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:'+tone+';display:inline-block;flex:0 0 auto"></span>'+
-        '<span class="chip-text" style="display:inline-block">'+text+'</span>';
-      if(changed) { el.classList.remove('chip-collapsed'); scheduleCollapse(); }
-      /* 断网时这条提示是唯一的状态反馈，别缩：一直展开。 */
-      if(navigator.onLine===false){ el.classList.remove('chip-collapsed'); clearTimeout(collapseTimer); }
-    }
-    function pickCurrentCache(names){
-      if(!names.length) return Promise.resolve(null);
-      var url=new URL('__offline-version__',location.href).href;
-      return Promise.all(names.map(function(k){
-        return caches.open(k).then(function(c){return c.match(url);}).then(function(r){return r?r.text():'';})
-          .then(function(t){
-            var parts=String(t).split('|');
-            return {k:k, ts:Number(parts[1])||0};
-          }).catch(function(){return {k:k,ts:0};});
-      })).then(function(rows){
-        rows.sort(function(a,b){return b.ts-a.ts;});
-        return (rows[0] && rows[0].ts) ? rows[0].k : null;
-      });
-    }
-    function coverage(list){
-      var expected={};
-      /* 清单里是相对文件，站点根路径 '/'（/SAT-Math/）单独算一项。 */
-      try{ expected[new URL('./',location.href).pathname]=1; }catch(e){}
-      (list||[]).forEach(function(p){
-        try{ expected[p ? new URL(p,location.href).pathname : new URL('./',location.href).pathname]=1; }catch(e){}
-      });
-      var keys=Object.keys(expected);
-      return caches.keys().then(function(cs){
-        var mine=cs.filter(function(k){return /^satmath-/.test(k)&&!/engine/.test(k);});
-        return pickCurrentCache(mine).then(function(pick){
-          var use=pick?[pick]:mine;
-          return Promise.all(use.map(function(k){
-            return caches.open(k).then(function(c){return c.keys();}).then(function(rs){
-              var out={};
-              rs.forEach(function(r){ try{ out[new URL(r.url).pathname]=1; }catch(e){} });
-              return out;
-            });
-          })).then(function(sets){
-            var have={}; sets.forEach(function(set){ Object.keys(set).forEach(function(k){ have[k]=1; }); });
-            var missing=keys.filter(function(k){ return !have[k]; });
-            return {n:keys.length-missing.length,total:keys.length};
-          });
-        });
-      });
-    }
-    function check(){
-      if(stopped) return;
-      if(navigator.onLine===false){ paint('离线模式 · 作答已存本机','#34d399',null); return; }
-      if(!window.caches || !navigator.serviceWorker) return;
-      navigator.serviceWorker.getRegistration().then(function(reg){
-        if(!reg || (!reg.active && !swReady)){ paint('离线包准备中…','#fbbf24','offline.html'); clearTimeout(timer); timer=setTimeout(check,2000); return; }
-        return fetch('offline-manifest.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];})
-          .then(function(list){return coverage(Array.isArray(list)?list:[]);})
-          .catch(function(){return {n:0,total:0};});
-      }).then(function(cov){
-        if(!cov) return;
-        var n=cov.n, total=cov.total;
-        if(!total){ paint('离线包清单读取失败，点此检查','#fbbf24','offline.html'); clearTimeout(timer); timer=setTimeout(check,2500); return; }
-        if(n>=total){
-          paint('离线包已就绪','#34d399',null); stopped=true;
-          setTimeout(drop,2600); return;
-        }
-        paint('离线包 '+n+'/'+total+'，点此补全','#fbbf24','offline.html');
-        clearTimeout(timer); timer=setTimeout(check,2500);
-      }).catch(function(){});
-    }
-    /* Safari 的 getRegistration().active 可能晚一拍；ready resolve 后就算已激活。 */
-    if(navigator.serviceWorker && navigator.serviceWorker.ready){
-      navigator.serviceWorker.ready.then(function(){ swReady=true; stopped=false; check(); }).catch(function(){});
-    }
-    window.addEventListener('offline',function(){ stopped=false; check(); });
-    window.addEventListener('online',function(){ stopped=false; check(); });
-    function start(){ if(document.body) check(); else document.addEventListener('DOMContentLoaded',check); }
-    start();
+    function check(){ if(navigator.onLine===false) paint(); else drop(); }
+    window.addEventListener('offline',check);
+    window.addEventListener('online',check);
+    if(document.body) check(); else document.addEventListener('DOMContentLoaded',check);
   })();
 
 })();

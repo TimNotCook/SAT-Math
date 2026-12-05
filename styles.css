@@ -403,10 +403,6 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 #offlineChip{position:fixed;left:auto;right:12px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:var(--z-float,60)}
 /* 设置弹层打开时，右下角的离线圆点会飘在遮罩和面板上面：弹层期间收起来。 */
 body:has(.td-acct-layer[data-open="1"]) #offlineChip{display:none!important}
-/* 展开 9 秒后缩成一个安静的小圆点（theme.js 里加 chip-collapsed），不再长期盖住右下角的成绩数字。 */
-#offlineChip.chip-collapsed{padding:0!important;width:30px!important;height:30px!important;justify-content:center!important;gap:0!important;background:rgba(15,39,68,.34)!important;box-shadow:0 4px 12px rgba(15,39,68,.12)!important}
-#offlineChip.chip-collapsed > span:first-child{width:9px!important;height:9px!important}
-#offlineChip.chip-collapsed .chip-text{display:none!important}
 @media (max-width: 640px){#offlineChip{right:8px;bottom:calc(118px + env(safe-area-inset-bottom))}}
 /* 模考/抽查页别飘这条离线状态：手机上它固定在底部 118px，320 宽时正好压在
    选项 A 或开场「开始模考」按钮上。站点侧栏已有「离线可用」入口，答题时不需要
