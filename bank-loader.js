@@ -25,8 +25,12 @@
   var q = location.search || '';
   var mode = (/[?&]mode=([^&]*)/.exec(q) || [])[1] || '';
   var unit = parseInt((/[?&]unit=(\d+)/.exec(q) || [])[1], 10) || 0;
-  /* 模考（mock / official）用全册抽题；没带 unit 的页面（错题本、记录页）也要全册。 */
-  var all = !unit || mode === 'mock' || mode === 'official';
+  var sec = decodeURIComponent((/[?&]sec=([^&]*)/.exec(q) || [])[1] || '');
+  var secUnit = parseInt(sec, 10) || 0;
+  /* 模考（mock / official）用全册抽题；没带 unit 的页面（错题本、记录页）也要全册。
+     练习落地页（无 sec/unit）只需要 meta 里的单元/小节统计，题目等点进小节再按 sec 拉。 */
+  var all = (mode === 'mock' || mode === 'official') || (!unit && !secUnit);
+  if (secUnit) unit = secUnit;
   var self = document.currentScript;
   var v = (/[?&]v=([0-9a-zA-Z_]+)/.exec((self && self.src) || '') || [])[1] || '';
 
@@ -36,9 +40,11 @@
 
   var i, need = [], tneed = [];
   w('data/bank/meta.js');
-  if (all || unit < 1 || unit > UNITS_TOTAL) {
+  if (all) {
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
+  } else if (unit < 1 || unit > UNITS_TOTAL) {
+    /* 练习落地页：只要 meta，不拉任何整单元题。 */
   } else {
     w('data/bank/u' + unit + '.js');
     need.push(unit);
