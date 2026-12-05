@@ -235,6 +235,23 @@
   /* 题干开头若是连续的裸公式行（"ax + by = b"），逐行包成块级 .stem-eq，
      给公式组一个统一的排版位：衬线、大一号、上下留白，和正文明显分层。
      之前只包第一行，"8x+7y=9 / 24x+21y=27" 这种两行方程组会一行粗一行细。 */
+  /* 单调变量要斜体、减号要用数学减号（−）：真机的公式行是排出来的数学，
+     不是一行加粗正文。只作用于「公式行」这个窄入口，不动正文里的 x/y。 */
+  function italicVars(html) {
+    /* 只在标签外的文本段里动手：6x 的 x 也要斜体（真机是 6·x），
+       但不能把 <sup> / <span> 这些标签名当变量。 */
+    return String(html).split(/(<[^>]*>)/).map(function (part) {
+      if (part.charAt(0) === '<') return part;
+      return part.replace(/([^A-Za-z]|^)([A-Za-z])(?![A-Za-z])/g, function (m, pre, ch) {
+        return pre + '<i>' + ch + '</i>';
+      });
+    }).join('');
+  }
+  function mathLine(t) {
+    var raw = String(t).trim().replace(/-/g, '\u2212');
+    return '<span class="stem-eq">' + italicVars(fmtMath(raw)) + '</span>';
+  }
+
   function stemHTML(raw) {
     var s = String(raw || '题干文字暂缺。').trim() || '题干文字暂缺。';
     var lines = s.split('\n');
@@ -245,9 +262,11 @@
     var lead = 0;
     while (lead < lines.length && lead < 4 && eqLine(lines[lead].trim())) lead++;
     if (!lead) return fmtMath(s);
-    var head = lines.slice(0, lead).map(function (t) {
-      return '<span class="stem-eq">' + fmtMath(t.trim()) + '</span>';
-    }).join('');
+    /* 连续裸公式行是一个整体（方程组/不等式组），必须包成一块：
+       真机里它们是一段公式块，行距紧、字重与正文一致，不是两句加粗标语。 */
+    var head = '<div class="stem-eq-group">' + lines.slice(0, lead).map(function (t) {
+      return mathLine(t);
+    }).join('') + '</div>';
     var rest = lines.slice(lead).join('\n').trim();
     return rest ? head + fmtMath(rest) : head;
   }

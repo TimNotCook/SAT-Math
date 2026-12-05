@@ -4614,8 +4614,9 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
 /* 2026-12-03：题干首行是裸公式时（"ax + by = b"），原先跟正文同字号同字重、
    行距只有 6px，读起来像两句口播。首行单独成块后给它一个居中的排版位：
    大一号、上下留白、衬线体，和正文明显分层。 */
-.drill-stem .stem-eq{display:block;margin:0 0 16px;font-family:var(--serif,Georgia,serif);font-size:20px;line-height:1.3;letter-spacing:.01em;color:var(--bb-official-ink)}
-@media(max-width:640px){.drill-stem .stem-eq{font-size:18px;margin-bottom:12px}}
+.drill-stem .stem-eq-group{display:block;margin:0 0 18px;font-family:var(--serif,Georgia,serif);font-size:20px;line-height:1.5;letter-spacing:.01em;color:var(--bb-official-ink);font-weight:400}
+.drill-stem .stem-eq{display:block;margin:0;font:inherit;letter-spacing:inherit;color:inherit}
+@media(max-width:640px){.drill-stem .stem-eq-group{font-size:18px;margin-bottom:14px}}
 
 /* 2026-12-03：✕ 原来 24px 实心描边圆，和 28px 的 A/B/C/D 字母圆几乎同尺寸同灰度，
    四个"删除键"和四个选项抢注意力。改成无边框、更浅的 20px 图标，hover 才浮出圆底。 */
@@ -4640,9 +4641,9 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   .drill-choice-row:has(.drill-choice.is-image-option) .crossout-toggle{right:10px!important;top:9px!important;transform:none!important}
 }
 
-/* 2026-12-03：公式块字重 400 时跟正文只差一号，仍像「这段话的第一句」。
-   抬到 600，和正文（400）拉开。 */
-.drill-stem .stem-eq{font-weight:600!important}
+/* 2026-12-05：真机里方程组/不等式组是正文字重的衬线公式块，不加粗。
+   原先 600 让它看起来像两句标语，Tim 指出「整体不长这样」。 */
+.drill-stem .stem-eq-group .stem-eq{font-weight:400!important}
 
 /* 放开 svg 溢出后 B 卡的曲线端会压到卡片外 5px；给图选项自己加回裁剪，
    让超出部分停在卡片边界内，而不是浮到下面的卡上。 */

@@ -83,13 +83,18 @@ test('fmtMath：分式分子带系数/π/上标时整串压成分子（不许只
 
 test('stemHTML：首行裸公式单独成块，练习页和模考页共用', () => {
   const html = F.stemHTML('3x + 2y = 12\nWhat is the value of x?');
-  assert.ok(html.startsWith('<span class="stem-eq">3x'), '首行没被包成公式块：' + html);
+  assert.ok(html.startsWith('<div class="stem-eq-group"><span class="stem-eq">'), '首行没被包成公式块：' + html);
   assert.ok(html.includes('What is the value of x?'), '正文被吞掉：' + html);
   assert.ok(!F.stemHTML('A line passes through the origin.\nWhich equation?').includes('stem-eq'),
     '普通句子不该被误判成公式');
   /* 连续公式行（方程组）必须整组进公式块，不能只包第一行——否则一行粗一行细。 */
   const sys = F.stemHTML('8x + 7y = 9\n24x + 21y = 27\nFor each real number r, which of the following points lies on the graph?');
-  assert.ok((sys.match(/stem-eq/g) || []).length === 2, '两行方程组没整组进公式块：' + sys);
+  assert.ok((sys.match(/stem-eq/g) || []).length === 3, '两行方程组没整组（含外层 group 类名）进公式块：' + sys);
+  /* 真机公式行：变量斜体、减号是 −（不是加粗正文）。 */
+  const ineq = F.stemHTML('y < -6x - 22\ny > -4x - 7\nFor which of the following tables?');
+  assert.ok(ineq.includes('<i>y</i>') && ineq.includes('<i>x</i>'), '变量没斜体：' + ineq);
+  assert.ok(ineq.includes('\u2212'), '减号没换成数学减号：' + ineq);
+  assert.ok(!/font-weight/.test(ineq), '公式行不该带字重内联样式');
   const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
   const exam = fs.readFileSync(path.join(ROOT, 'exam.js'), 'utf8');
   assert.ok(drill.includes('TD_FIG.stemHTML'), '练习页没走共享题干排版');
