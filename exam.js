@@ -1001,8 +1001,6 @@
       }
     })();
     $('qNum').textContent = String(pos);
-    /* progress-rail: 顶栏底部 2px 进度线（样式在 glass.css 的 question-theme 块） */
-    (function(){const bar=document.querySelector('.drill-questionbar-inner');if(bar&&total>0)bar.style.setProperty('--q-progress',(pos/total*100).toFixed(2)+'%');})();
     $('footerSection').textContent = MODE === 'mock' ? 'Section 2, Module ' + S.module + ' of 2'
       : (EN_LANG() ? modeName(MODE) + ' · Unit ' + QUIZ_UNIT : modeName(MODE) + ' · 单元 ' + QUIZ_UNIT);
     $('questionPosition').textContent = EN_LANG() ? ('Question ' + pos + ' of ' + total) : ('第 ' + pos + ' / ' + total + ' 题');
@@ -1559,8 +1557,9 @@
     $('resUnits').innerHTML = units.map(u => {
       const unitKey = safeText(u.unit), nm = EN ? (UNIT_EN[unitKey] || safeText(u.name)) : safeText(u.name).replace(/\s*·\s*第\s*\d+\s*题\s*$/, '');
       const rate = safeNum(u.rate) || 0, wrong = safeNum(u.wrong) || 0, n = safeNum(u.n) || 0;
+      /* u.rate 是错误率，条宽必须画错误率；旧式 1-rate 会让全错单元显示空条。 */
       return `<div class="kp-row"><span class="nm" title="${esc(nm)}">${esc(nm || '—')}</span>
-      <span class="bar"><i style="width:${Math.round((1 - rate) * 100)}%;background:${rate > .5 ? 'var(--bad)' : rate > 0 ? 'var(--warn)' : 'var(--ok)'}"></i></span>
+      <span class="bar"><i style="width:${Math.round(rate * 100)}%;background:${rate > .5 ? 'var(--bad)' : rate > 0 ? 'var(--warn)' : 'var(--ok)'}"></i></span>
       <span class="pct">${EN ? 'Wrong ' : '错 '}${wrong}/${n}</span></div>`;
     }).join('') || `<div class="small muted">${EN ? 'All correct — nothing to prioritize' : '本次全部答对，无需补强'}</div>`;
     /* 同一个知识点的多道错题要合并成一行，别一行一个「· 第 N 题」 */
@@ -1575,9 +1574,9 @@
     });
     topicAgg.sort((a, b) => b.wrong - a.wrong);
     $('resTopics').innerHTML = (EN ? topicAgg.filter(t => !CJK.test(t.name)) : topicAgg).slice(0, 12).map(t => {
-      const nm = t.name, rate = t.n ? 1 - t.wrong / t.n : 0, wrong = t.wrong, n = t.n;
+      const nm = t.name, wrongRate = t.n ? t.wrong / t.n : 0, wrong = t.wrong, n = t.n;
       return `<div class="kp-row"><span class="nm" title="${esc(nm)}">${esc(nm || '—')}</span>
-      <span class="bar"><i style="width:${Math.round((1 - rate) * 100)}%;background:${rate > .5 ? 'var(--bad)' : rate > 0 ? 'var(--warn)' : 'var(--ok)'}"></i></span>
+      <span class="bar"><i style="width:${Math.round(wrongRate * 100)}%;background:${wrongRate > .5 ? 'var(--bad)' : wrongRate > 0 ? 'var(--warn)' : 'var(--ok)'}"></i></span>
       <span class="pct">${T('错 ','Wrong ')}${wrong}/${n}</span></div>`;
     }).join('');
     $('resPriority').innerHTML = (EN ? priority.filter(p => !CJK.test(safeText(p.name))) : priority).map(p => {
