@@ -176,11 +176,6 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
 
   /* ---------- 4. 模考开始页：Start 热区 ---------- */
   await goto(`${BASE}/exam.html?mode=mock`);
-  for (let i = 0; i < 60; i++) {
-    const ok = await ev(`!!document.getElementById('btnStart')`);
-    if (ok) break;
-    await sleep(150);
-  }
   /* 题库分片/整册兜底是 parser-blocking 的，DOM 里先有 #btnStart、后才有布局；
      只等「元素存在」会把开场前的 0px 当成热区事故。等它真的可见再量。 */
   let startH = 0;
