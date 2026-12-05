@@ -2551,7 +2551,20 @@ html body .qstem,html body .drill-stem,html body .wrong-stem,html body .drill-re
   }
   html body .tile-section .tile-code{position:static!important;margin:0 0 2px!important;font-size:10px!important}
   html body .tile-section .tile-name{font-size:12.5px!important;line-height:1.35!important;padding-right:0!important;text-wrap:balance}
-  html body .tile-section .tile-state{display:none!important}
+  /* 2026-12-05：两列卡把状态文字挤没了，但「已完成 / 进行中」是这张卡最要紧的
+     信息之一，直接整个 display:none 等于把状态抹掉。窄卡只留 7px 语义圆点：
+     绿=已完成，蓝=进行中，未开始不渲染。 */
+  html body .tile-section .tile-state{
+    position:static!important;display:block!important;width:7px!important;height:7px!important;
+    min-width:7px!important;padding:0!important;margin:3px 0 0 auto!important;
+    font-size:0!important;line-height:0!important;color:transparent!important;
+    border-radius:50%!important;background:#cbd5e1!important;overflow:hidden!important;
+  }
+  html body .tile-section .tile-state::before{content:none!important;display:none!important}
+  html body .tile-section .tile-state.is-done{background:#16a34a!important}
+  html body .tile-section .tile-state.is-active{background:#2563eb!important}
+  html[data-theme="dark"] body .tile-section .tile-state.is-done{background:#4ade80!important}
+  html[data-theme="dark"] body .tile-section .tile-state.is-active{background:#7aa2ff!important}
 }
 /* 顶部三块入口在手机上收成 44px 的分段标签，别先占掉 240px。 */
 @media(max-width:640px){
@@ -2725,8 +2738,15 @@ body.shell-wrong .wrong-toolbar .btn{
   }
   html body .tile-grid>.tile-section.drill-section-row .tile-state{
     position:absolute!important;right:16px!important;bottom:13px!important;margin:0!important;
-    font-size:11.5px!important;color:#a5b1c2!important;
+    font-size:11.5px!important;
   }
+  /* 2026-12-05 Tim：暗色下「已完成」和「进行中」都是同一块灰，分不出来。
+     这里原来把三种状态一起刷成 #a5b1c2，盖掉了上文的语义色；按状态分开，
+     再加一个形状记号（✓ / ●），不靠颜色也能认。 */
+  html body .tile-grid>.tile-section.drill-section-row .tile-state.is-active{color:#2563eb!important}
+  html body .tile-grid>.tile-section.drill-section-row .tile-state.is-done{color:#0f9d58!important}
+  html[data-theme="dark"] body .tile-grid>.tile-section.drill-section-row .tile-state.is-active{color:#7aa2ff!important}
+  html[data-theme="dark"] body .tile-grid>.tile-section.drill-section-row .tile-state.is-done{color:#4ade80!important}
 }
 
 /* ===== 审美收尾 12：暗色下两处刺眼白块 ===== */
@@ -6809,3 +6829,8 @@ html[data-theme="dark"] .fb-x:hover{background:#2c2c2e;color:#f5f5f7}
 html[data-theme="dark"] .fb-text{background:#131316;border-color:rgba(255,255,255,.14);color:#e8e8ea}
 html[data-theme="dark"] .fb-text::placeholder{color:#6e6e73}
 html[data-theme="dark"] .fb-text:focus-visible{background:#131316;border-color:#5b8def;box-shadow:0 0 0 3px rgba(91,141,239,.18)}
+
+/* 状态记形：已完成打勾、进行中实心小点。11px 的灰字在深底上只有颜色差异时
+   仍然难分，加形状后不依赖彩度也能一眼分开。 */
+html body .tile-state.is-done::before{content:"\2713";margin-right:4px;font-weight:700}
+html body .tile-state.is-active::before{content:"\25CF";margin-right:4px;font-size:.62em;vertical-align:.16em}
