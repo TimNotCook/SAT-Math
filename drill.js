@@ -101,6 +101,8 @@
     els.questionView.hidden = which !== 'question';
     els.resultView.hidden = which !== 'result';
     els.checkView.hidden = which !== 'check';
+    /* 首帧深链占位类用完即弃；答题态由 CSS :has 接管，回列表则恢复 216px。 */
+    document.body.classList.remove('deep-question');
   }
   function fmt(s) { return window.TD_FIG ? window.TD_FIG.fmtMath(s) : esc(s); }
   /* 成绩页「你的答案 / 正确答案」共用的显示函数。
