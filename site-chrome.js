@@ -86,6 +86,29 @@
         '</div>' +
       '</div>';
     document.body.appendChild(f);
+    /* 页脚在短页上会先落在首屏底部；随后题库/讲义列表重画，把它推下去就是一次
+       CLS。先藏着，等 load 后布局稳定再显示，位置一次到位。 */
+    f.style.visibility = 'hidden';
+    var revealed = false, settleTimer = null;
+    function reveal() {
+      if (revealed) return;
+      revealed = true;
+      f.style.visibility = '';
+    }
+    function settle() {
+      if (revealed) return;
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = setTimeout(reveal, 1200);
+    }
+    try {
+      if (window.PerformanceObserver) {
+        new PerformanceObserver(function (list) {
+          if (list.getEntries().some(function (e) { return !e.hadRecentInput; })) settle();
+        }).observe({ type: 'layout-shift', buffered: true });
+      }
+    } catch (e) { }
+    settle();
+    setTimeout(reveal, 8000);
   }
 
   function notice() {
