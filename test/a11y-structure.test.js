@@ -101,3 +101,10 @@ test('不再保留重复的版本自刷新与隐藏诊断轮询', () => {
   assert.match(wrong, /<script>\s*\/\* 网络抽风时/, 'wrong 页导入降级提示缺 script 包裹');
   assert.doesNotMatch(read('image-import.js'), /__imgimpDiagTimer/, '隐藏诊断行又每 2 秒空转');
 });
+
+test('已删除的死 CSS ID 不再回流', () => {
+  const css = read('styles.css');
+  for (const id of ['desmosFrame', 'calcDisp', 'introDesc', 'theme-toggle']) {
+    assert.doesNotMatch(css, new RegExp('#' + id + '\\b'), `styles.css 又出现死 ID #${id}`);
+  }
+});
