@@ -87,6 +87,7 @@
     '上一题': 'Previous',
     '下一题': 'Next',
     '标记': 'Mark',
+    '草稿板': 'Scratch pad',
     '已标记': 'Marked',
     '标记本题': 'Mark this question',
     '取消标记': 'Unmark',
