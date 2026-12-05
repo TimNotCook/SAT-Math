@@ -3204,6 +3204,9 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice.is-s
 }
 /* 划掉 ✕：浅灰在黑底上看不见，翻成暗色系 */
 html[data-theme="dark"] .drill-choice-row .crossout-toggle{color:#5c6470!important}
+/* 暗色卷面上 ✕ 原本几乎沉进卡片里（#5c6470 × .45 在 #1c1c1e 上找不着）：
+   底色提到 .6，色相跟卡片拉开一点，仍然只在指过来时变亮。 */
+html[data-theme="dark"] body:not(.exam-page) .crossout-toggle{opacity:.6}
 html[data-theme="dark"] .drill-choice-row .crossout-toggle:hover{background:#232327!important;color:#a8b0bc!important}
 html[data-theme="dark"] .drill-choice-row .crossout-toggle.is-on{background:#26262a!important;color:#c8c8cc!important}
 /* 题号块 / 页码胶囊 / 上一题按钮 / 草稿 / 保存状态：官方白底芯片翻暗色 */
