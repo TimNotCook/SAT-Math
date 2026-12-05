@@ -6715,8 +6715,11 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   .side-rail .rail-nav{display:flex;flex-direction:row;align-items:center;flex:1;min-width:0;
     height:auto;overflow:visible;flex-wrap:wrap;gap:2px}
   .side-rail .rail-nav a{display:inline-flex;align-items:center;position:relative;padding:8px 9px;font-size:13px}
-  .side-rail .rail-nav a.on::after{content:"";position:absolute;left:9px;right:9px;top:auto;bottom:-13px;
-    width:auto;height:2px;background:var(--blue);border-radius:2px}
+  /* 窄屏顶栏原来用一条离字 13px、还被栏底裁掉一半的 2px 蓝线表示当前页，
+     像页脚漏出来的边框。改成和宽屏侧栏一致的浅底圆角块，不再画线。 */
+  .side-rail .rail-nav a.on{background:var(--blue-soft);color:var(--navy);font-weight:600;border-radius:8px}
+  .side-rail .rail-nav a.on::after{content:none}
+  .side-rail .rail-nav a:hover{background:var(--wash);border-radius:8px}
   .side-rail .rail-group{display:none}
   .side-rail .nav-ico{display:none}
   .side-rail .rail-nav .nav-short{display:none}
@@ -6738,6 +6741,10 @@ html[data-theme="dark"] .side-rail .appbar-actions{border-top-color:rgba(255,255
   .side-rail .rail-nav a{padding:8px 8px}
 }
 
+/* 侧栏是导航，不是文内链接：全局 a:hover 的下划线落在 13.5px 导航字上像一条廉价下画线，
+   粗细/位置都不受控（2026-12-05 Tim 截图）。悬停只变色和底。 */
+.appbar.side-rail .rail-nav a,
+.appbar.side-rail .rail-nav a:hover{text-decoration:none}
 /* 侧栏导航：2026-12-05 重做视觉（Tim：原来的选中项像浮空卡片，和其余项不是一套）
    一套规则统一所有项：等高层高、同圆角、同内距；选中态用蓝底胶囊 + 1px 内描边，
    不再用白底 + 三重阴影。这一段不带任何重要级。 */
