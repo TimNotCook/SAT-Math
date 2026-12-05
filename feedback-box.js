@@ -179,7 +179,7 @@
         if (!open._bound) { TD_UI.onOther('fb', close); open._bound = true; }
         TD_UI.announce('fb');
       } else {
-        window.dispatchEvent(new CustomEvent('td:one-layer', { detail: 'fb' }));
+        window.dispatchEvent(new CustomEvent('td:one-layer', { detail: { id: 'fb' } }));
       }
     } catch (e) { }
     try { lastFocus = document.activeElement; } catch (e) { lastFocus = null; }
@@ -194,7 +194,8 @@
     try { (lastFocus && lastFocus.focus) ? lastFocus.focus() : btn.focus(); } catch (e) { }
   }
   window.addEventListener('td:one-layer', function (e) {
-    if (e.detail !== 'fb' && panel && panel.getAttribute('data-open') === '1') close();
+    var id = e.detail && typeof e.detail === 'object' ? e.detail.id : e.detail;
+    if (id !== 'fb' && panel && panel.getAttribute('data-open') === '1') close();
   });
 
   function setStatus(kind, msg) {

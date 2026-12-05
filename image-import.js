@@ -2252,7 +2252,8 @@
     if (importLayerBound) return;
     importLayerBound = true;
     window.addEventListener('td:one-layer', function (e) {
-      if (e.detail !== 'imgimport') closeImportLayer();
+      var id = e.detail && typeof e.detail === 'object' ? e.detail.id : e.detail;
+      if (id !== 'imgimport') closeImportLayer();
     });
   }
   bindImportLayer();
@@ -2262,7 +2263,7 @@
       bindImportLayer();
       try {
         if (window.TD_UI && TD_UI.announce) TD_UI.announce('imgimport');
-        else window.dispatchEvent(new CustomEvent('td:one-layer', { detail: 'imgimport' }));
+        else window.dispatchEvent(new CustomEvent('td:one-layer', { detail: { id: 'imgimport' } }));
       } catch (e) { }
       $('imgImportPanel').hidden = false; $('btnImgImport').setAttribute('aria-expanded', 'true');
       diag();

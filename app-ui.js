@@ -216,7 +216,7 @@
       '<div class="bb-calc-tabs"><button type="button" data-calc="graphing" class="on">' + (calcEn ? 'Graphing' : '绘图') + '</button>' +
       '<button type="button" data-calc="scientific">' + (calcEn ? 'Scientific' : '科学') + '</button></div>' +
       '<button type="button" class="bb-calc-close" data-calc-close aria-label="' + (calcEn ? 'Close calculator' : '关闭计算器') + '">' + (calcEn ? 'Close' : '关闭') + '</button></header>' +
-      '<div class="bb-calc-body"><iframe id="bbDesmosFrame" title="' + (calcEn ? 'Desmos Calculator' : 'Desmos 计算器') + '" allowfullscreen></iframe>' +
+      '<div class="bb-calc-body"><iframe id="bbDesmosFrame" title="' + (calcEn ? 'Desmos Calculator' : 'Desmos 计算器') + '" allowfullscreen referrerpolicy="no-referrer"></iframe>' +
       '<div class="bb-calc-loading" id="bbCalcLoading" role="status" aria-live="polite">' +
       '<span class="bb-calc-spinner" aria-hidden="true"></span>' +
       '<span class="bb-calc-loading-text" id="bbCalcLoadingText">' + (calcEn ? 'Loading calculator…' : '正在加载计算器…') + '</span>' +
@@ -378,13 +378,23 @@
      题号盘 / 草稿 / 公式参考 / 计算器 / 意见箱曾经可以同时开着，
      小屏上就是几层卡片压在一起。现在打开任意一层前先广播一次，
      其余层收到不同 id 就自行关闭——任何时刻最多一层浮层。 */
-  var LAYER_EVT = 'td:layer-open';
+  /* 2026-12-05：这里原来和设置/意见箱/图片导入用了两套不同的事件名，
+     两套事件互相听不见，计算器和意见箱能同时叠在屏幕上。
+     统一成一个事件名，任何一层打开都先把其余层关掉。 */
+  var LAYER_EVT = 'td:one-layer';
   function announce(id) {
-    try { document.dispatchEvent(new CustomEvent(LAYER_EVT, { detail: { id: id } })); } catch (e) { }
+    /* 统一挂在 window 上：设置/意见箱/图片导入的监听都在 window，且
+       document.dispatchEvent 默认不冒泡，挂在 document 上它们永远收不到。 */
+    try { window.dispatchEvent(new CustomEvent(LAYER_EVT, { detail: { id: id } })); } catch (e) { }
+  }
+  function layerId(e) {
+    var d = e && e.detail;
+    return d && typeof d === 'object' ? d.id : d;
   }
   function onOther(id, closeSelf) {
-    document.addEventListener(LAYER_EVT, function (e) {
-      if (!e.detail || e.detail.id === id) return;
+    window.addEventListener(LAYER_EVT, function (e) {
+      var other = layerId(e);
+      if (!other || other === id) return;
       try { closeSelf(); } catch (err) { }
     });
   }

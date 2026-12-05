@@ -3358,7 +3358,8 @@ body.bb-calc-open .exam-main{max-width:min(720px,calc(100% - 480px));margin:0 au
 @media (max-width:980px){body.bb-calc-open .exam-main{max-width:100%}}
 /* 05-002：iPad 竖屏（≤980px）计算器不再浮在题干右上方，改成贴底抽屉；
    正文底部让出抽屉高度，滚到底时选项不会被面板永久压住。 */
-@media (max-width:980px){
+/* 短视口（≤640 高）不能套 42dvh 抽屉：会被下面的满高兜底盖掉，只剩 160/134px。 */
+@media (max-width:980px) and (min-height:641px){
   body.bb-calc-open .exam-main{padding-bottom:calc(42dvh + 24px)!important}
   .bb-calc-panel{left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
     width:auto!important;height:min(42dvh,420px)!important;max-height:none!important}
@@ -6565,7 +6566,10 @@ body.exam-page:has(#stage-intro.active) .exam-context{display:none}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:hover{background:color-mix(in srgb,var(--blue,#2b59d4) 8%,#fff) !important;border-color:var(--blue,#2b59d4) !important;color:var(--blue,#2b59d4) !important}
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:hover{background:color-mix(in srgb,#6f9dff 14%,#15171c) !important;border-color:#6f9dff !important;color:#c9d9ff !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(:disabled):hover{background:var(--ex-tint,#f2f5fa) !important;color:var(--ex-ink,#12233f) !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:active{transform:translateY(-50%) scale(.985) !important}
+/* 桌面 Next 绝对定位靠 translateY(-50%) 居中；手机已 static，沿用会让按钮上跳、click 落空。 */
+@media (min-width:640px){
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:active{transform:translateY(-50%) scale(.985) !important}
+}
 
 
 
