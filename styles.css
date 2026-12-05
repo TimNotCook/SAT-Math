@@ -2105,8 +2105,10 @@ html body [data-manual-wrong]:hover{color:var(--blue-strong)!important;backgroun
 
 /* ===== 审美收尾 4：底栏按钮不再出现折行文字 ===== */
 @media(max-width:640px){
-  /* 46px 宽里再塞「上一题」会折成两行；窄屏只留箭头，和底栏图标语义一致 */
-  html body .drill-page-button .drill-nav-label{display:none!important}
+  /* 46px 宽里再塞「上一题」会折成两行；窄屏只留箭头，和底栏图标语义一致。
+     模考答题态除外：那边底栏是 grid 三段式、按钮宽度跟文字走（见 max-width:899px 段），
+     在这里一并藏掉就会只剩两个圆点、上一题键缩到 20px。 */
+  html body:not(.exam-page) .drill-page-button .drill-nav-label{display:none!important}
   html body .drill-page-button{white-space:nowrap!important;overflow:hidden!important}
 }
 

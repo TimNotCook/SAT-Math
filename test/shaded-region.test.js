@@ -12,8 +12,7 @@
  *   2. region 内、外取样点要与答案口径一致（图 ↔ 答案 ↔ hint 三者自洽）；
  *   3. hint 非空且点到关键表达式。
  *
- * 本测试直接加载源数据 data/text.js、data/figures.js、data/figure_crops.js、
- * data/questions.js。新增/导入题目若漏了阴影，`npm test` 会在这里失败并指名题号。
+ * 本测试直接加载源数据 data/text.js、data/figures.js、data/questions.js。新增/导入题目若漏了阴影，`npm test` 会在这里失败并指名题号。
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -32,7 +31,6 @@ function loadWindow(file) {
 
 const TEXT = loadWindow(path.join(ROOT, 'data/text.js')).TD_TEXT;
 const SPECS = loadWindow(path.join(ROOT, 'data/figures.js')).TD_FIG_SPECS;
-const CROPS = loadWindow(path.join(ROOT, 'data/figure_crops.js')).TD_FIG_CROPS;
 const BANK = loadWindow(path.join(ROOT, 'data/questions.js')).TD_BANK;
 const QUESTIONS = BANK.questions || BANK;
 const BY_ID = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
@@ -40,8 +38,9 @@ const BY_ID = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
 const FIVE = ['U1-12', 'U1-13', 'TD-15-01', 'TD-15-02', 'TD-15-03'];
 
 function stemOf(id) {
-  const t = TEXT[id] || {};
-  return String(t.stem || '');
+  /* 文本层只存「与题库不同」的题干；相同条目省略（渲染层本来就是 text.stem || q.stem）。 */
+  const t = TEXT[id] || {}, q = BY_ID[id] || {};
+  return String(t.stem || q.stem || '');
 }
 
 function hasRegion(spec) {
@@ -53,12 +52,6 @@ function hasRegion(spec) {
 function regionOf(id) {
   const spec = SPECS[id];
   return spec && spec.series && spec.series.find((s) => s.kind === 'region');
-}
-
-function hasCrop(id) {
-  const rel = CROPS[id];
-  if (!rel) return false;
-  return fs.existsSync(path.join(ROOT, rel));
 }
 
 /* 射线法：点在多边形内（样例点都远离边界，不存在边界歧义） */
@@ -75,7 +68,7 @@ test('题干含 shaded 的题必须自带阴影：region 多边形 或 已注册
   const ids = Object.keys(TEXT).filter((id) => /shaded/i.test(stemOf(id)));
   assert.ok(ids.length > 0, '题库里应当存在阴影题，否则这条规则无从校验');
 
-  const missing = ids.filter((id) => !hasRegion(SPECS[id]) && !hasCrop(id));
+  const missing = ids.filter((id) => !hasRegion(SPECS[id]));
   assert.deepEqual(
     missing,
     [],
@@ -87,7 +80,8 @@ test('五道线性不等式阴影题已改为矢量 region，且不再挂位图�
   for (const id of FIVE) {
     assert.ok(SPECS[id], `${id} 缺少 figure spec`);
     assert.ok(hasRegion(SPECS[id]), `${id} 的 spec 里没有 region 多边形（矢量阴影）`);
-    assert.equal(CROPS[id], undefined, `${id} 仍注册了位图裁剪，应已改为矢量重画`);
+    assert.ok(!fs.existsSync(path.join(ROOT, 'data/figure_crops.js')),
+      '位图裁剪注册表 data/figure_crops.js 已废弃，不该再出现');
     assert.ok(!fs.existsSync(path.join(ROOT, 'images/fig', `${id}.png`)),
       `${id} 的位图裁剪仍在仓库里，应已删除（只留矢量 spec）`);
   }

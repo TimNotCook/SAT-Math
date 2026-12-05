@@ -110,12 +110,20 @@ test('站点守卫脚本本身通过（标签配对 + 离线清单覆盖每页�
 });
 
 test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）', () => {
-  const plain = new Set(['offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html', 'licenses.html']);
+  /* index.html 只做一件事：注册 SW 后 location.replace 到 drill，本身没有可白屏的内容；
+     给它挂骨架/样式反而是「跳转前先下 10KB/468KB 再用不上」。 */
+  const plain = new Set(['index.html', 'offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html', 'licenses.html']);
   for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))) {
     if (plain.has(page)) continue;
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     assert.match(html, /boot-skeleton\.js/, `${page} 没有首屏骨架`);
   }
+  /* 跳转页的预算：只许注册 SW + 跳转。样式/业务脚本一律不许挂回来。 */
+  const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const forbidden of ['styles.css', 'feedback-box.js', 'site-chrome.js', 'folder-backup.js', 'boot-skeleton.js']) {
+    assert.ok(!idx.includes(forbidden), `index.html 又挂回了 ${forbidden}（跳转前白加载）`);
+  }
+  assert.match(idx, /location\.replace\('drill\.html'/, 'index.html 不再直接跳做题页');
 });
 
 /* ===== 2026-12-05 审计守门：修过的坑不许复活 ===== */

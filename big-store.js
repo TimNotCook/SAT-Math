@@ -151,24 +151,6 @@
     });
   }
 
-  /* 旧数据迁移：第一次启用时把原生 localStorage 里的大键搬进 IndexedDB，
-     事务成功后才删本地副本；失败就继续用 localStorage，不丢数据。 */
-  function migrate() {
-    var rows = [], keys = [];
-    try {
-      for (var i = 0; i < real.length; i++) {
-        var k = real.key(i);
-        if (!k || !isBig(k)) continue;
-        var v = real.getItem(k);
-        if (v == null) continue;
-        rows.push({ k: k, v: v });
-        keys.push(k);
-      }
-    } catch (e) { }
-    return writeMany(rows.concat([{ k: META_KEY, v: '1' }])).then(function () {
-      for (var j = 0; j < keys.length; j++) { try { real.removeItem(keys[j]); } catch (e2) { } }
-    });
-  }
 
   function open() {
     return new Promise(function (resolve) {

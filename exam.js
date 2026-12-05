@@ -519,7 +519,6 @@
     return true;
   }
 
-  function voidRecords() { return asArr(load(KEY_RESULTS)).filter(r => r && isTrueFlag(r.void)); }
 
   /* 运行中结构异常（理论上不可达）：同样走留档 + 重置，不给错数。 */
   function runtimeVoid() {
@@ -968,7 +967,6 @@
     }
     return false;
   };
-  function editableRange() { return range(); }
 
   function renderAll() {
     try { renderQuestion(); renderNavigator(); tick(); }
