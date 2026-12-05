@@ -69,6 +69,7 @@ def collect(root=ROOT):
         if os.path.isfile(os.path.join(root, name)):
             out.add(name)
     out.update(bank_shards(root))
+    out.add('i18n-en.js')  # 发布版由 tools/split_i18n.py 拆分生成
     return sorted(out)
 
 

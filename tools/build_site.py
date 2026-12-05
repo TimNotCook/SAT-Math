@@ -15,6 +15,7 @@
   python3 tools/build_site.py            # 输出到 _site/
   python3 tools/build_site.py --check    # 只校验清单完整、不写文件
 """
+from split_i18n import split as split_i18n
 import json
 import os
 import re
@@ -83,8 +84,8 @@ def check(files):
     for p in files:
         if p.startswith(FORBIDDEN_PREFIX):
             problems.append('清单里混进了不该发布的路径: ' + p)
-        # data/bank/* 是构建期从整册题库拆出来的分片，源目录本来就没有。
-        if p.startswith('data/bank/'):
+        # data/bank/* 与 i18n-en.js 都是构建期产物，源目录本来就没有。
+        if p.startswith('data/bank/') or p == 'i18n-en.js':
             continue
         if not os.path.isfile(os.path.join(ROOT, p)):
             problems.append('清单里的文件不存在: ' + p)
@@ -304,8 +305,8 @@ def main():
         shutil.rmtree(OUT)
     total = shipped = 0
     for p in files:
-        if p.startswith('data/bank/'):
-            continue  # 构建期由 split_bank() 生成
+        if p.startswith('data/bank/') or p == 'i18n-en.js':
+            continue  # 构建期由 split_bank() / split_i18n() 生成
         src = os.path.join(ROOT, p)
         dst = os.path.join(OUT, p)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -317,6 +318,7 @@ def main():
     check_stem_coverage(OUT)
     check_choice_coverage(OUT)
     split_bank(OUT)
+    print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)
     print('已构建 _site/：%d 个文件，源 %.1f MB → 发布 %.1f MB（压缩+题库去重省 %.0f%%）'

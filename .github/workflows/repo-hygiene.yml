@@ -5,6 +5,7 @@ name: repo-hygiene
 # 配合分支保护把它设成 required check 后，这类 PR 根本合不进去。
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
