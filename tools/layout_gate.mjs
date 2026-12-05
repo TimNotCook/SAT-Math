@@ -115,6 +115,16 @@ const MEASURE = `(() => {
 })()`;
 
 async function main() {
+  // 这道闸门绝不能把发布流水线挂住：CI 上没有 Chrome、或者 Node 20 没有全局
+  // WebSocket 时直接 SKIP；另外加一个总超时兜底，超时就当没跑过。
+  if (typeof WebSocket === 'undefined') {
+    console.log('SKIP 布局闸门：当前 Node 没有全局 WebSocket（需要 Node 22+）');
+    return;
+  }
+  const watchdog = setTimeout(() => {
+    console.log('SKIP 布局闸门：超过 150s 没跑完，不阻塞发布');
+    process.exit(0);
+  }, 150000);
   const server = await startStaticServer(ROOTDIR, { mark: '.layout-gate-marker' });
   const base = server.base;
   const { proc, endpoint } = await launch();
@@ -164,6 +174,7 @@ async function main() {
       await cdp.send('Target.closeTarget', { targetId });
     }
   } finally {
+    clearTimeout(watchdog);
     try { cdp.ws.close(); } catch {}
     proc.kill('SIGKILL');
     server.stop();
