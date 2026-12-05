@@ -197,7 +197,7 @@ test('意见箱不再绘制无法落地的截图上传，截图改走 GitHub Iss
   assert.ok(!/mailto:support@satmath\.app/.test(fb), '假邮箱入口又回来了');
   const priv = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.ok(!/截图：Supabase 私密存储/.test(priv), '隐私页又在承诺不存在的截图桶');
-  assert.match(priv, /意见箱不需要登录，也不接收截图/);
+  assert.match(priv, /意见箱不需要登录，<b>只接收文字，不接收截图<\/b>/);
   const terms = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
   assert.ok(!/截图只进私密存储/.test(terms));
 });

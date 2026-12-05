@@ -83,8 +83,19 @@ const view = `(function(){
 /* 开考 */
 await send('Page.navigate', { url: `${BASE}/exam.html?mode=mock` });
 await sleep(3600);
+for (let i = 0; i < 60; i++) {
+  const ready = await ev(`(function(){var b=document.getElementById('btnStart');return !!b&&!b.disabled&&b.getClientRects().length>0;})()`);
+  if (ready) break;
+  await sleep(250);
+}
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(2400);
+for (let i = 0; i < 30; i++) {
+  await sleep(250);
+  const st = await ev(`(function(){var s=document.querySelector('.stage.active');return s?s.id:'none';})()`);
+  if (st === 'stage-answer') break;
+  if (st === 'stage-directions') await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
+}
+await sleep(800);
 const start = await ev(view);
 check('开考落在 Module 1 第 1 题、35 分钟窗口',
   /Module 1/.test(start?.tb || '') && /Question 1 of/.test(start?.pos || '') &&
@@ -92,7 +103,7 @@ check('开考落在 Module 1 第 1 题、35 分钟窗口',
 
 /* 把 M1 快进到只剩 3 秒 */
 await ev(`(function(){var o=Date.now;window.__origNow=o;
-  var d=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'{}');
+  var kk=Object.keys(localStorage).filter(function(k){return k.indexOf('tdsat_exam_suite_session_v1@')===0})[0]; var d=JSON.parse(localStorage.getItem(kk)||'{}');
   var delta=Math.max(0,(d.moduleEndsAt-o())-3000);
   Date.now=function(){return o()+delta};})()`);
 await sleep(7000);
@@ -102,7 +113,7 @@ check('Module 1 到点自动进 Module 2（并重新给 35 分钟）',
 
 /* 再把 M2 快进到只剩 3 秒 */
 await ev(`(function(){var o=window.__origNow||Date.now;
-  var d=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'{}');
+  var kk=Object.keys(localStorage).filter(function(k){return k.indexOf('tdsat_exam_suite_session_v1@')===0})[0]; var d=JSON.parse(localStorage.getItem(kk)||'{}');
   var delta=Math.max(0,(d.moduleEndsAt-o())-3000);
   Date.now=function(){return o()+delta};})()`);
 await sleep(7500);
