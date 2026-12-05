@@ -131,7 +131,7 @@ def t_404():
 # ---------- 七、窄屏浮层安全区 ----------
 def t_fab():
     css = read('styles.css')
-    assert re.search(r'#fbBox\s*\{\s*right:\s*12px;\s*bottom:\s*12px;\s*width:\s*42px;\s*height:\s*42px', css), \
+    assert re.search(r'#fbBox\s*\{\s*right:\s*12px;\s*bottom:\s*12px;\s*width:\s*44px;\s*height:\s*44px', css), \
         '窄屏意见箱悬浮球没有缩小'
     assert re.search(r'body\.site-shell>main:not\(\[hidden\]\)\s*\{\s*padding-bottom:\s*64px', css), \
         '正文没有给悬浮球留 64px 安全区'

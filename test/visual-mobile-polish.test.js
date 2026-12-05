@@ -50,11 +50,11 @@ test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () =>
   assert.match(app, /@media\(max-width:640px\)\{\s*#offlineChip\{display:none!important\}/);
 });
 
-test('320 做题页只留旗帜图标，Mark 文案视觉隐藏但仍在无障碍树', () => {
+test('320 做题页显示「标记」文字，不留空白方块', () => {
   assert.match(bluebook, /@media \(max-width:360px\) \{/);
-  assert.match(bluebook, /\.drill-mark-button #markLabel\{position:absolute!important/);
-  assert.match(bluebook, /clip:rect\(0 0 0 0\)!important/);
-  assert.match(bluebook, /\.drill-mark-button\{padding:0 8px!important;min-width:36px!important\}/);
+  assert.match(bluebook, /\.drill-mark-button #markLabel\{position:static!important/);
+  assert.match(bluebook, /clip:auto!important/);
+  assert.match(bluebook, /\.drill-mark-button\{padding:0 8px!important;min-width:44px!important\}/);
 });
 
 test('手机模考卡三个数字等分成一行，320 不再把「of 2 modules」拆两行', () => {

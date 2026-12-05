@@ -2303,7 +2303,7 @@
       'border:1px solid var(--line,#d2e0f1);border-radius:12px;box-shadow:var(--shadow-3,0 16px 40px rgba(18,35,63,.18));',
       'padding:22px;color:var(--ink,#12233f);font-size:14px}',
       '.td-set-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line,#d2e0f1);margin-bottom:16px}',
-      '.td-set-tab{flex:1;min-width:0;white-space:nowrap;font:inherit;font-size:13px;font-weight:600;padding:9px 4px;cursor:pointer;',
+      '.td-set-tab{flex:1;min-width:0;white-space:nowrap;font:inherit;font-size:13px;font-weight:600;min-height:44px;padding:0 4px;cursor:pointer;',
       'border:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub,#51648a)}',
       '.td-set-tab:hover{color:var(--blue,#2563eb)}',
       '.td-set-tab[data-active="1"]{color:var(--blue,#2563eb);border-bottom-color:var(--blue,#2563eb)}',
@@ -2350,7 +2350,7 @@
       '@media(max-width:560px){html body .td-set-row{flex-direction:column!important;align-items:flex-start!important;gap:8px!important}html body .td-set-row>div:first-child{width:100%!important}html body .td-set-row .td-acct-btn,html body .td-set-row .td-acct-btn2{align-self:flex-start!important}}',
       '.td-acct-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}',
       '.td-acct-head h2{font-size:17px;margin:0;flex:1;line-height:1.35}',
-      '.td-acct-x{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--sub,#51648a);padding:0 2px}',
+      '.td-acct-x{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--sub,#51648a);width:44px;height:44px;display:grid;place-items:center;padding:0}',
       '.td-acct-status{font-size:12.5px;padding:8px 10px;border-radius:6px;background:var(--wash,#eef4fd);',
       'color:var(--sub,#51648a);margin-bottom:12px;line-height:1.5}',
       '.td-acct-status[data-kind="ok"]{background:var(--ok-soft,#e7f6ee);color:var(--ok,#157a52)}',
@@ -2381,7 +2381,7 @@
          注册表单本来就在浮层里，一放大就错位、密码框还可能跑到键盘下面。
          窄屏把输入字号抬到 16px，视觉上只大一点，换来键盘弹出不跳版。 */
       '@media(max-width:520px){.td-acct-input{font-size:16px!important}}',
-      '.td-acct-btn2{font:inherit;font-size:13px;font-weight:600;padding:9px 14px;border-radius:6px;cursor:pointer;',
+      '.td-acct-btn2{font:inherit;font-size:13px;font-weight:600;min-height:44px;padding:0 14px;border-radius:6px;cursor:pointer;',
       'border:1px solid var(--blue,#2563eb);background:var(--blue,#2563eb);color:#fff;white-space:nowrap}',
       '.td-acct-btn2[data-neutral="1"]{background:transparent;color:var(--ink,#12233f);border-color:var(--line-strong,#bcd0e8)}',
       '.td-acct-btn2:disabled{opacity:.55;cursor:default}',
@@ -2396,7 +2396,7 @@
       '.td-acct-primary:hover{background:#1d4ed8!important;border-color:#1d4ed8!important;box-shadow:0 4px 14px rgba(37,99,235,.24)!important}',
       '.td-acct-primary:active{transform:translateY(1px)}',
       '.td-acct-primary:disabled{opacity:.55!important;box-shadow:none!important}',
-      '.td-acct-linkbtn{display:block;margin:10px 0 0;padding:0;border:0;background:transparent;color:#2563eb;font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer}',
+      '.td-acct-linkbtn{display:flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:transparent;color:#2563eb;font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer}',
       '.td-acct-linkbtn:hover{text-decoration:underline}',
       /* 次要动作（从云端恢复）：不上底色，避免一屏四五个蓝色胶囊堆在一起 */
       '.td-acct-link{background:none;border:0;padding:4px 6px;color:#2563eb;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}',
