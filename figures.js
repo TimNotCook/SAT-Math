@@ -16,8 +16,10 @@
   'use strict';
 
   /* ---- palette (Bluebook-ish navy / clean) ---- */
-  var INK = '#162c46', ACCENT = '#c2410c', GRID = '#e6ebf1',
-      FAINT = '#5b6b7f', DOT = '#0f2a47';
+  /* 主题色走 CSS 变量：浅色主题＝原来的印刷配色，深色主题自动换成
+     亮墨/亮橙，否则深蓝描边落在近黑底上等于看不见（模考深色模式实测）。 */
+  var INK = 'var(--fig-ink,#162c46)', ACCENT = 'var(--fig-accent,#c2410c)', GRID = 'var(--fig-grid,#e6ebf1)',
+      FAINT = 'var(--fig-faint,#5b6b7f)', DOT = 'var(--fig-dot,#0f2a47)';
   var FONT = "'Inter', 'Roboto', 'Helvetica Neue', Arial, sans-serif";
 
   function esc(s) {
@@ -313,7 +315,7 @@
     // so verify_figures.mjs can assert the drawn span matches the value.
     var dk = opts.dataKey ? ' data-angle-key="' + opts.dataKey + '"' : '';
     // white halo keeps a tick label readable when a boundary line runs under it
-    var halo = opts.halo ? ' stroke="#ffffff" stroke-width="2" paint-order="stroke fill"' : '';
+    var halo = opts.halo ? ' stroke="var(--fig-halo,#ffffff)" stroke-width="2" paint-order="stroke fill"' : '';
     // rot: rotated tick labels (the book prints 13 year labels on a vertical
     // line graph vertically so they do not collide)
     var rot = (opts.rot != null) ? ' transform="rotate(' + opts.rot + ' ' + x.toFixed(1) + ' ' + (y + dy).toFixed(1) + ')"' : '';
@@ -536,7 +538,7 @@
     var x = 70, y = 60, w = 220, h = 120;
     var out = [openSvg('0 0 360 240', 'td-figsvg')];
     out.push('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h +
-      '" fill="#fbfcfe" stroke="' + INK + '" stroke-width="2.2"/>');
+      '" fill="var(--fig-paper,#fbfcfe)" stroke="' + INK + '" stroke-width="2.2"/>');
     if (o.w) out.push(txt(x + w / 2, y + h + 18, o.w, { size: 13 }));
     if (o.h) out.push(txt(x - 14, y + h / 2, o.h, { size: 13 }));
     if (o.diagonal) out.push(line(x, y, x + w, y + h, 1.8, FAINT));
@@ -906,8 +908,9 @@
     var crops = window.TD_FIG_CROPS || {};
     var src = crops[q.id];
     if (!src) return '';
+    var figMissing = "var p=document.createElement('div');p.className='td-figure td-figure--missing';p.textContent='图形暂缺';this.replaceWith(p);";
     return '<div class="td-figure td-figure--crop"><img src="' + src +
-      '" alt="题目配图" loading="lazy" decoding="async" data-fig-fallback="figure"></div>';
+      '" alt="diagram" loading="lazy" decoding="async" onerror="' + figMissing + '"></div>';
   }
 
   /* =====================================================================
