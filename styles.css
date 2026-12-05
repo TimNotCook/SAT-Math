@@ -6247,6 +6247,7 @@ body.fb-open #fbBox { opacity:0; pointer-events:none; }
 .fb-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
 .fb-title { font-size:16px; font-weight:700; letter-spacing:-.01em; }
 .fb-sub { font-size:12px; color:#8c9bb1; margin-top:2px; font-weight:400; }
+.fb-sub a { color:#2f6fed; text-decoration:underline; text-underline-offset:2px; }
 .fb-x {
   flex:0 0 auto; width:28px; height:28px; display:flex; align-items:center; justify-content:center;
   border:0; border-radius:50%; background:transparent; color:#8c9bb1; cursor:pointer; font-size:18px; line-height:1;
@@ -6256,7 +6257,7 @@ body.fb-open #fbBox { opacity:0; pointer-events:none; }
 .fb-text {
   width:100%; min-height:72px; max-height:180px; resize:vertical; box-sizing:border-box;
   border:1px solid var(--ex-line,#e2e8f0); border-radius:12px; padding:11px 12px;
-  font:14px/1.65 inherit; color:#0f2744; background:var(--ex-tint,#fbfcfe); outline:none;
+  font-family:inherit; font-size:14px; line-height:1.65; color:#0f2744; background:var(--ex-tint,#fbfcfe); outline:none;
 }
 .fb-text::placeholder { color:#a6b3c4; }
 .fb-text:focus, .fb-text:focus-visible { outline:none !important; border-color:#9db8e8; background:var(--ex-card,#fff); box-shadow:0 0 0 3px rgba(29, 78, 216, .08); }
