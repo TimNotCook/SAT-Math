@@ -115,6 +115,42 @@ function checkBudget(css) {
   stats.importantBudget = Object.values(BUDGET).reduce((a, b) => a + b, 0);
 }
 
+
+/* 段落标记必须落在最外层：「==== xxx.css ====」注释是层叠的骨架。
+   2026-12-05 抽查开场的一段 @media 少了个 `}`，把 bluebook/glass/feedback
+   三千多行全吞进 max-width:560 里——宽屏上意见箱直接退回浏览器默认样式。
+   这里按字符扫描（跳过注释与字符串），标记处花括号深度必须是 0。 */
+function checkSectionTopLevel(css) {
+  if (!css) return;
+  const marker = /\/\* =+ ([\w.-]+\.css) =+ \*\//g;
+  const marks = [];
+  let m;
+  while ((m = marker.exec(css))) marks.push({ name: m[1], at: m.index });
+  let depth = 0, i = 0, quote = null, comment = false;
+  const bad = [];
+  let mi = 0;
+  while (i < css.length) {
+    if (mi < marks.length && i === marks[mi].at) {
+      if (depth !== 0) bad.push(`${marks[mi].name} 段标记被套在第 ${depth} 层花括号里`);
+      mi++;
+    }
+    const ch = css[i], next = css[i + 1];
+    if (comment) { if (ch === '*' && next === '/') { comment = false; i += 2; continue; } i++; continue; }
+    if (quote) {
+      if (ch === '\\') { i += 2; continue; }
+      if (ch === quote) quote = null;
+      i++; continue;
+    }
+    if (ch === '/' && next === '*') { comment = true; i += 2; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; i++; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') depth--;
+    i++;
+  }
+  if (depth !== 0) bad.push(`styles.css 花括号未配平（结尾深度 ${depth}）`);
+  for (const b of bad) errors.push(b);
+}
+
 function checkBreakpoints(css) {
   if (!css) return;
   const maxW = new Set();
@@ -153,6 +189,7 @@ const css = checkSingleEntry();
 checkLinks();
 checkBudget(css);
 checkBreakpoints(css);
+checkSectionTopLevel(css);
 
 /* 答题态版面规则计数（只许降） */
 {

@@ -3232,6 +3232,7 @@ body.exam-page.is-mock #introStartCard>#btnStart{
 @media (max-width:560px){
   body.exam-page.is-mock #introStartCard{padding:24px 18px;gap:12px}
   body.exam-page.is-mock #introStartCard>#btnStart{width:100%}
+}
 
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
@@ -6633,8 +6634,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) #btnDirections::after{
 /* 题号条左块铺满，标记才能被 margin-left:auto 推到最右 */
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   flex:1 1 auto!important;min-width:0!important;
-}
-
 }
 
 /* =====================================================================
