@@ -741,7 +741,9 @@
     const calcBtn = $('btnCalculator');
     if (calcBtn) calcBtn.hidden = name !== 'answer';
     $('tbStage').textContent = STAGE_LABEL[name] || name.toUpperCase();
-    $('contextTitle').textContent = MODE === 'mock' ? 'Math' : modeName(MODE);
+    /* 模考页头本来就写着「Section 2, Module N: Math」，标题再放一个 Math
+       就成了「Math Section 2, Module 1: Math」。标题只留 SAT。 */
+    $('contextTitle').textContent = MODE === 'mock' ? 'SAT' : modeName(MODE);
     /* 390 窄屏实测：「Section 2, Module 1: Math」被省略号裁到 142px，
        Module 号看不见。窄屏换短写法，宽屏保留 Bluebook 原句。 */
     var narrowTop = !!(window.matchMedia && window.matchMedia('(max-width:520px)').matches);

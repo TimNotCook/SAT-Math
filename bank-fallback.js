@@ -11,6 +11,17 @@
     for (var i = 0; i < need.length; i++) if (done.indexOf(need[i]) < 0) return true;
     return false;
   }
+  /* 连 meta.js 都没到货（直接打开仓库里的 HTML：data/bank/ 整目录不存在）。
+     这时 __TD_BANK_NEED 是空的，下面三路检查全绿，页面却读到空题库——
+     练习页「选板块」会一片空白。补源目录里的整册三件。 */
+  var bank = window.TD_BANK;
+  var metaOk = !!(bank && bank.units && bank.units.length);
+  if (!metaOk) {
+    document.write('<scr' + 'ipt src="data/questions.js?v=' + v + '"><\/scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="data/text.js?v=' + v + '"><\/scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="data/figures.js?v=' + v + '"><\/scr' + 'ipt>');
+    return;
+  }
   if (miss(window.__TD_BANK_NEED || [], window.__TD_BANK_FULL || [])) {
     document.write('<scr' + 'ipt src="data/questions.js?v=' + v + '"><\/scr' + 'ipt>');
   }

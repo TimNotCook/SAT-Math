@@ -32,7 +32,10 @@ for (const page of PAGES) {
     const [pth, qs] = r.split('?');
     if (!fs.existsSync(path.join(ROOT, pth))) fail(`${page} 引用不存在：${r}`);
     const v = new URLSearchParams(qs || '').get('v');
-    if (v) { if (!tokens.has(pth)) tokens.set(pth, new Set()); tokens.get(pth).add(v); }
+    /* 字体（fonts/*.woff2?v=f5）的版本号是字体自身的，不参与站点资产令牌：
+       它的 ?v= 与 CSS @font-face 里必须逐字一致（tools/site_guard.mjs 校验），
+       但不能把全站令牌搅成两个值。 */
+    if (v && !pth.startsWith('fonts/')) { if (!tokens.has(pth)) tokens.set(pth, new Set()); tokens.get(pth).add(v); }
   }
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
   const dup = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))];

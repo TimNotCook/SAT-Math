@@ -218,13 +218,25 @@ await cap('history-1-list');
 /* 裸开 jiangyi.html 现在会直接送回练习页的讲义 tab（那张选板页与 tab 重复），
    所以入口按真实路径走：drill.html?board=jiangyi → 小节深链。 */
 await goto(`${BASE}/drill.html?board=jiangyi`);
-await sleep(1200);
-const boards = await ev(`document.querySelectorAll('#boardPanel .drill-section-row').length`);
+const boards = await (async () => {
+  /* 冷缓存时 drill 首屏要先拉题库分片，1.2s 面板还没铺开；
+     轮询等第一个小节行出现，最多 8s，避免两条用例假红。 */
+  for (let i = 0; i < 16; i++) {
+    const n = await ev(`document.querySelectorAll('#boardPanel .drill-section-row').length`);
+    if (typeof n === 'number' && n > 0) return n;
+    await sleep(500);
+  }
+  return 0;
+})();
 const firstHref = await ev(`(function(){var a=document.querySelector('#boardPanel a.drill-section-row[href]');return a?a.getAttribute('href'):null;})()`);
 let secOpen = 'no-row';
 if (firstHref) {
   await goto(firstHref.indexOf('http') === 0 ? firstHref : `${BASE}/${firstHref.replace(/^\.?\//, '')}`);
-  await sleep(1500);
+  for (let i = 0; i < 16; i++) {
+    const t = await ev(`(function(){var s=document.getElementById('jyStem');return s?(s.textContent||'').trim():'';})()`);
+    if (typeof t === 'string' && t.length > 0) break;
+    await sleep(500);
+  }
   secOpen = await ev(`(function(){var s=document.getElementById('jyStem');return s&&(s.textContent||'').trim()?'ok':'no-stem';})()`);
 }
 const secRows = firstHref ? 1 : 0;
