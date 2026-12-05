@@ -4,7 +4,8 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const root = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+const root = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8')
+  .replace(/var\(--ex-[a-z0-9]+,([^()]*)\)/g, '$1');
 
 test('05-001 弹窗保存焦点并做 Tab 首尾回绕，关闭后归还', () => {
   const s = root('app-ui.js');
@@ -57,7 +58,7 @@ test('05-007 触屏导航保留可见滚动提示', () => {
 test('05-008 公告关闭状态持久化且热区 ≥40px', () => {
   const css = root('styles.css');
   const js = root('site-chrome.js');
-  assert.match(css, /\.td-notice-x \{[\s\S]{0,80}?width: 44px; height: 44px;/, '公告关闭热区仍小于 40px');
+  assert.match(css, /\.td-notice-x \{[\s\S]{0,80}?width:\s*44px;\s*height:\s*44px;/, '公告关闭热区仍小于 40px');
   assert.match(js, /td:notice-dismissed:v1/, '没有持久化已关闭公告');
   assert.match(js, /localStorage\.getItem\(dismissKey\) === fingerprint/, '重进页面没有跳过同一条公告');
 });

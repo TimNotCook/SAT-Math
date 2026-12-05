@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const read = (f) => readFileSync(resolve(ROOT, f), 'utf8');
+const read = (f) => readFileSync(resolve(ROOT, f), 'utf8')
+  // 主题令牌 var(--ex-x,回退值) 的观感等同于回退值，断言前先展开
+  .replace(/var\(--ex-[a-z0-9]+,([^()]*)\)/g, '$1');
 
 const app = read('styles.css');
 const examjs = read('exam.js');
