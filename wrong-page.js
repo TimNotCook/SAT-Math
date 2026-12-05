@@ -854,6 +854,25 @@ window.addEventListener('td-draft-cloud',function(e){
      if(!all.length){ all=collect(); if(all.length) render(); }
    },600);
  });
+ /* BigStore 把 IDB 读进内存是异步的：极端时序下本脚本先按空状态画完，
+   600ms 自检也刚好卡在数据到达前，页面就停在空错题本。仓库 ready 后再
+   强制重算一次；只有「确实有错题、但 DOM 里没有卡片」才重画，避免空态闪烁。 */
+ var retryN=0,retryTimer=null;
+ function refreshIfMissing(){
+   try{
+     if(document.querySelector('#wrongList .wrong-card') || retryN>=20){ if(retryTimer){clearInterval(retryTimer);retryTimer=null;} return; }
+     var next=collect(); if(next.length){ all=next; render(); }
+   }catch(e){}
+   retryN++;
+ }
+ function startRefresh(){
+   refreshIfMissing();
+   if(!retryTimer && retryN<20) retryTimer=setInterval(refreshIfMissing,250);
+ }
+ if(window.TD_BIG && TD_BIG.ready && typeof TD_BIG.ready.then==='function'){
+   TD_BIG.ready.then(startRefresh, function(){});
+ }
+ window.addEventListener('pageshow',function(){ setTimeout(startRefresh,0); });
  /* 切语言重画一次：错因说明是渲染时按当时的语言拼好的字符串，
    不重画的话切到英文仍留着上一轮的中文诊断。 */
  window.addEventListener('td-lang-change',function(){ try{ all=collect(); render(); }catch(e){} });

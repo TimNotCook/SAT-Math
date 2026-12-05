@@ -28,7 +28,7 @@
   (function () {
     var t = 'dark';
     try { t = localStorage.getItem('tdsat_theme') || 'dark'; } catch (e) { }
-    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', t === 'dark' ? '#0a0a0c' : '#f5f7fa');
   })();
