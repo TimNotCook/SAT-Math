@@ -1111,6 +1111,7 @@
     var marked = !!stateFor(section, false).marks[currentQuestion().id];
     els.mark.setAttribute('aria-pressed', String(marked));
     els.mark.title = marked ? '取消标记' : '标记本题';
+    els.mark.setAttribute('aria-label', marked ? '取消标记' : '标记本题');
     els.markLabel.textContent = marked ? '已标记' : '标记';
   }
   /* A section is one self-contained block: navigation stays inside it and the

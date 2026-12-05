@@ -82,7 +82,10 @@
       exitBtn.type = 'button';
       exitBtn.className = 'bb-tool';
       exitBtn.id = 'btnBbExit';
-      exitBtn.innerHTML = EXIT_ICON + '<span>' + (forceEn() ? 'Exit' : '退出') + '</span>';
+      var exitLabel = forceEn() ? 'Exit' : '退出';
+      exitBtn.innerHTML = EXIT_ICON + '<span>' + exitLabel + '</span>';
+      exitBtn.setAttribute('aria-label', exitLabel);
+      exitBtn.title = exitLabel;
       if (oldRef) {
         oldRef.classList.add('bb-tool');
         var icon = oldRef.querySelector('svg');

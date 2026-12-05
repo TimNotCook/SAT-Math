@@ -6626,3 +6626,10 @@ html[data-theme="dark"] body.exam-page .quiz-tab.on .qt-name{color:#8fb6ff!impor
 html[data-theme="dark"]{--quiz-scope-ink:#b9c6d8}
 /* 意见箱打开时锁背景滚动，避免面板后页面跟着动 */
 body.fb-open{overflow:hidden}
+/* 2026-12-05 320–360 窄屏：蓝本顶栏和题目工具条上的「设置 / 公式参考 / 退出 / 标记 / 草稿」
+   双语标签排不下，被 flex 压成半截字（看着像少了个字，且同排有字无字不一致）。
+   360 以下统一收成纯图标，名字交给 aria-label / title，触控区保持 ≥38px。 */
+@media (max-width:360px){
+  #btnMark>span,#btnScratch>span,#btnReference>span,#btnBbExit>span,.td-acct-btn>span{display:none}
+  #btnMark,#btnScratch,#btnReference,#btnBbExit,.td-acct-btn{min-width:38px;padding-left:9px;padding-right:9px}
+}
