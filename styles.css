@@ -3642,10 +3642,10 @@ body:has(#questionView:not([hidden])) .drill-context-title{display:none!importan
 body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools #btnReference{display:none!important}
 body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools{display:flex!important}
 body:has(#questionView:not([hidden])) #btnScratch{border:1px solid var(--line)!important;background:var(--ex-card,#fff)!important;color:var(--ex-ink,#2b3442)!important;border-radius:6px!important;padding:0 12px!important;height:34px!important;font-size:13px!important}
-body:has(#questionView:not([hidden])) #btnScratch span{display:inline!important}
+body:has(#questionView:not([hidden])) #btnScratch span{display:inline}
 body:has(#questionView:not([hidden])) #btnCalculator[hidden]{display:none!important}
 body:has(#questionView:not([hidden])) #btnCalculator:not([hidden]){display:inline-flex!important;align-items:center;gap:6px;border:0!important;background:transparent!important;color:var(--ex-ink,#2b3442)!important;padding:4px 10px!important;font:13px var(--bb-official-ui)!important}
-body:has(#questionView:not([hidden])) #btnCalculator:not([hidden]) span{display:inline!important}
+body:has(#questionView:not([hidden])) #btnCalculator:not([hidden]) span{display:inline}
 body:has(#questionView:not([hidden])) #btnCalculator:not([hidden]):hover{color:#0057b8!important}
 body:has(#questionView:not([hidden])) #btnScratch:hover{background:var(--wash)!important;border-color:var(--blue-line)!important}
 body:has(#questionView:not([hidden])) #appbar, body:has(#questionView:not([hidden])) .appbar{display:none!important}
@@ -6451,6 +6451,13 @@ body.fb-open{overflow:hidden;overscroll-behavior:none}
      其余工具仍收成图标，保证一行放得下。 */
   #btnScratch>span,#btnReference>span,#btnBbExit>span,.td-acct-btn>span{display:none}
   #btnMark,#btnScratch,#btnReference,#btnBbExit,.td-acct-btn{min-width:38px;padding-left:9px;padding-right:9px}
+  /* 2026-12-05 320 实测：上面这条被后面的 display 规则盖掉，草稿/计算器文字仍竖排成
+     两三行；这里同等优先级收成纯图标，并补齐 44px 触控区。 */
+  body:has(#questionView:not([hidden])) #btnScratch span,
+  body:has(#questionView:not([hidden])) #btnCalculator:not([hidden]) span{display:none}
+  body:has(#questionView:not([hidden])) #btnScratch,
+  body:has(#questionView:not([hidden])) #btnCalculator:not([hidden]){min-width:44px;justify-content:center;padding-left:0;padding-right:0}
+  #btnMark{white-space:nowrap;flex:0 0 auto}
 }
 /* 2026-12-05 草稿层的两个硬伤：
    ① 遮罩是 rgba(255,255,255,.30) 的白纱，深色主题下把整页刷成灰白，看着像页面挂了；
