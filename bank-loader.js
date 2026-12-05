@@ -42,16 +42,26 @@
     document.write('<scr' + 'ipt src="' + src + '?v=' + v + '"><\/scr' + 'ipt>');
   }
 
-  var i, need = [], tneed = [], fneed = [];
+  var i, need = [], tneed = [], fneed = [], bankHintReload = false;
   w('data/bank/meta.js');
   if (page === 'wrong.html') {
     /* 错题页不能只靠同步扫 localStorage 决定拉哪几片：主状态在 IndexedDB
        大仓库里，解析阶段读不到。app-core 每次落盘会另写一份几十字节的
        tdsat_units_hint_v1（原生同步），这里优先按它只拉有错题的单元：
-       完整题 u + 文本 t + 题图 f；其它单元用 s 统计壳补 CATALOG。
+       完整题 u + 文本 t + 题图 f；其它单元用 c 目录壳补 CATALOG。
        没有 hint 的旧存档才退回全册（gzip 约 166KB），保证不会空态。 */
-    var hint = null;
-    try { hint = JSON.parse(localStorage.getItem('tdsat_units_hint_v1') || 'null'); } catch (eHint) { }
+    var hint = null, hasStorage = false, hasNativeRecords = false;
+    try {
+      hasStorage = !!localStorage;
+      hint = JSON.parse(localStorage.getItem('tdsat_units_hint_v1') || 'null');
+      if (hint) { try { sessionStorage.removeItem('tdsat_bank_hint_reload'); } catch (eS) { } }
+      if (!hint) {
+        var recordKey = /^tdsat_(app_v1|progress_save_v1|exam_suite_results_v1|exam_suite_abandoned_v1|imported_wrong_v1|wrong_ignore_v1)$/;
+        for (var j = 0; j < localStorage.length; j++) {
+          if (recordKey.test(localStorage.key(j) || '')) { hasNativeRecords = true; break; }
+        }
+      }
+    } catch (eHint) { }
     var wrongUnits = hint && Array.isArray(hint.wrong) ? hint.wrong.filter(function (x) {
       return x >= 1 && x <= UNITS_TOTAL;
     }) : [];
@@ -65,10 +75,15 @@
       });
       /* 非错题单元只要目录极简字段；u 只给真正有错题的单元，别为侧栏计数搬统计壳。 */
       for (i = 1; i <= UNITS_TOTAL; i++) if (wrongUnits.indexOf(i) < 0) w('data/bank/c' + i + '.js');
-    } else {
+    } else if (!hasStorage || hasNativeRecords) {
+      /* 没有 hint、但能看到原生记录（旧版/导入）：退回全册，别把卡片变空壳。 */
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
+    } else {
+      /* 原生层连记录键都没有：多半是全新用户，先只拿 meta 画空态。
+         app-core 启动后若发现 IndexedDB 里其实有错题，会写 hint 并重载一次。 */
+      bankHintReload = true;
     }
   } else if (page === 'history.html') {
     /* 记录页要按题号回放任意单元的题干/答案；成绩仓库同样在 IndexedDB，
@@ -98,5 +113,6 @@
   window.__TD_TEXT_NEED = tneed;
   window.__TD_FIG_NEED = fneed;
   window.__TD_BANK_V = v;
+  if (bankHintReload) window.__TD_BANK_HINT_RELOAD = true;
   w('bank-fallback.js');
 })();

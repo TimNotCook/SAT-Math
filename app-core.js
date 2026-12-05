@@ -519,9 +519,19 @@
       if (Object.keys(sec.answers || {}).length) answered[u] = 1;
     });
     try {
+      var wrongKeys = Object.keys(wrong), answeredKeys = Object.keys(answered);
       localStorage.setItem(UNIT_HINT_KEY, JSON.stringify({
-        v: 1, wrong: Object.keys(wrong).map(Number), answered: Object.keys(answered).map(Number), ts: Date.now()
+        v: 1, wrong: wrongKeys.map(Number), answered: answeredKeys.map(Number), ts: Date.now()
       }));
+      /* 错题页在同步层没有 hint 时只拿了 meta；启动后确认真的有错题，
+         重载一次让 bank-loader 按 hint 拉完整题。没有错题不重载。 */
+      if (window.__TD_BANK_HINT_RELOAD && wrongKeys.length) {
+        var RELOAD_KEY = 'tdsat_bank_hint_reload';
+        if (sessionStorage.getItem(RELOAD_KEY) !== '1') {
+          sessionStorage.setItem(RELOAD_KEY, '1');
+          location.reload();
+        }
+      }
     } catch (e) { }
   }
   var UNITS_TOTAL_HINT = 4;
