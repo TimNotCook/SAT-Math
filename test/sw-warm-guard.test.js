@@ -9,7 +9,8 @@
  *
  * 所以本测试锁两件事：
  *   1. activate 的非注释代码里不许再出现 waitUntil(warmOcr(...))；
- *   2. 错题页的页内预热（autoPrewarmOnLoad）必须还在，否则就是"省了流量、慢了识别"。
+ *   2. 错题页必须保留「伸手就预热」：鼠标移到/聚焦入口或打开面板就开下载；
+ *      但不许再一进页面就无条件拉 5MB（2026-12-05 实测 wrong.html 首屏 5.2MB 全花在这）。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,8 +45,9 @@ test('SW activate 不再无条件预载识别引擎', () => {
   assert.ok(!/warmOcr\s*\(/.test(activateBody), 'activate 里又出现 warmOcr() —— 全站首屏会多下 5.4MB');
 });
 
-test('错题页保留页内预热（省流量不等于砍体验）', () => {
-  assert.match(img, /autoPrewarmOnLoad/, 'image-import.js 的页面加载预热没了：错题页首次贴图会退回到等 15s 下载');
+test('错题页改成伸手才预热，不再一进页面就下 5MB', () => {
+  assert.match(img, /intentPrewarm/, '图片导入入口的 hover/focus 预热没了：贴图会退回干等下载');
+  assert.ok(!/autoPrewarmOnLoad/.test(img), '又回到一进错题页就预下载 5MB');
   assert.match(img, /postMessage\(\s*\{\s*type:\s*'warm-ocr'/, "'warm-ocr' 消息通道不见了，SW 无法被页面要求预热");
   assert.match(img, /saveData/, 'saveData（省流量模式）跳过预热的判断没了');
 });
