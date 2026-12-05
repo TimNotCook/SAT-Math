@@ -561,6 +561,18 @@ body.shell-wrong .wrong-toolbar .unit-filter{display:flex;flex-wrap:wrap;gap:8px
   body.shell-wrong .weak-topic{font-size:12px!important;line-height:1.5!important;margin-right:0!important}
   body.shell-wrong .unit-filter{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
   body.shell-wrong .filter-btn{font-size:12px!important;padding:7px 4px!important;text-align:center!important;white-space:nowrap!important}
+  /* 320 答题页右上「设置+公式参考+退出+未上云」总宽 353 > 276，会把齿轮挤出屏幕。
+     图标保留、文字视觉隐藏（仍在无障碍树里），保存状态缩短。 */
+  .drill-context-right{gap:5px!important;justify-content:flex-end}
+  .drill-context-right .ctx-settings{width:34px;min-width:34px;padding:0}
+  .drill-context-right .ctx-settings span,
+  .drill-context-right .bb-tool span{position:absolute!important;width:1px!important;height:1px!important;
+    margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;
+    white-space:nowrap!important;border:0!important}
+  .drill-context-right .bb-toolcluster{gap:2px}
+  .drill-context-right .bb-tool{min-width:34px;padding:0 7px}
+  .drill-context-right .drill-save-status{max-width:76px!important;padding:0 6px!important;
+    font-size:11px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 }
 
 @media(max-width:999px){
@@ -6147,7 +6159,7 @@ html body.exam-page:not(.is-mock) .unit-art{right:0}
   position:fixed;
   right:14px;
   bottom:calc(14px + env(safe-area-inset-bottom, 0px));
-  z-index:9997;
+  z-index:8990;
   width:44px;
   height:44px;
   display:flex;
@@ -6174,6 +6186,11 @@ html body.exam-page:not(.is-mock) .unit-art{right:0}
 body.has-drill-foot #fbBox { bottom:calc(84px + env(safe-area-inset-bottom, 0px)); }
 /* 面板开着的时候按钮收进去，避免和卡片边缘叠两层影子 */
 body.fb-open #fbBox { opacity:0; pointer-events:none; }
+/* 手机上答题/模考时正文占满屏，浮动按钮会压住选项。收到「设置 → 关于 → 意见反馈」。 */
+@media (max-width:760px){
+  body:has(#questionView:not([hidden])) #fbBox,
+  body.exam-page #fbBox{display:none}
+}
 
 /* ── 面板 ───────────────────────────────────────────── */
 #fbPanel {
@@ -6211,7 +6228,7 @@ body.fb-open #fbBox { opacity:0; pointer-events:none; }
   font:14px/1.65 inherit; color:#0f2744; background:var(--ex-tint,#fbfcfe); outline:none;
 }
 .fb-text::placeholder { color:#a6b3c4; }
-.fb-text:focus { border-color:var(--ex-line,#b9cdf0); background:var(--ex-card,#fff); box-shadow:0 0 0 3px rgba(29, 78, 216, .08); }
+.fb-text:focus, .fb-text:focus-visible { outline:none !important; border-color:#9db8e8; background:var(--ex-card,#fff); box-shadow:0 0 0 3px rgba(29, 78, 216, .08); }
 
 .fb-shots { display:none; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .fb-shot { position:relative; width:56px; height:56px; border-radius:10px; overflow:hidden; border:1px solid var(--ex-line,#e6eaf0); background:var(--ex-tint,#f6f8fb); }
@@ -6678,9 +6695,11 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:0 0 0 1px rgba(255,
 @media (min-width:900px){
   .side-rail .rail-nav{gap:2px}
   .side-rail .rail-nav a{height:36px;padding:0 10px;border-radius:8px}
-  .side-rail .rail-nav a:hover{background:rgba(255,255,255,.07)}
-  .side-rail .rail-nav a.on{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-  .side-rail .rail-nav a.on::after{left:4px;height:14px;border-radius:2px}
+  /* 这两条以前写死成白色半透明，浅色侧栏上就是“白叠白”，选中项只剩一条蓝线。
+     统一走 --rail-hover / --rail-active，两套主题各自成立。 */
+  .side-rail .rail-nav a:hover{background:var(--rail-hover)}
+  .side-rail .rail-nav a.on{background:var(--rail-active);box-shadow:none}
+  .side-rail .rail-nav a.on::after{content:none}
   .side-rail .rail-group{margin:14px 0 6px}
 }
 

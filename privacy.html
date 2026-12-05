@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://*.supabase.co https://*.supabase.in https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://*.supabase.co https://*.supabase.in https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self' blob:; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta name="theme-color" content="#1a2d5a">
@@ -48,12 +48,12 @@
     <tr><td>邮箱地址</td><td>你主动登录时</td><td>账号识别、验证码、答案找回通知</td><td>Supabase（ap-southeast-2）</td></tr>
     <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>断点续做、换设备找回、跨设备同步</td><td>本机 + 匿名设备档案自动备份到 Supabase；登录后并入账号档案</td></tr>
     <tr><td>匿名账号标识</td><td>未登录但有作答时自动创建</td><td>未登录状态下也能云端留底，避免清空浏览器丢答案</td><td>Supabase；邮箱为系统生成的占位地址，不对外发信</td></tr>
-    <tr><td>意见箱内容与截图（可选）</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（消息约 12 小时、截图约 3 小时后过期）；维护者私有归档最多 12 个月，仅用于修 bug</td></tr>
+    <tr><td>意见箱内容与截图（可选）</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>文字：ntfy.sh 公共频道（约 12 小时过期）；截图：Supabase 私密存储（不可用则不上传）；维护者私有归档最多 12 个月，仅用于修 bug</td></tr>
     <tr><td>技术日志</td><td>访问与同步时</td><td>排查故障</td><td>托管方与数据库服务商的标准日志，保留期由对方策略决定</td></tr>
   </table>
 
   <h2>意见箱</h2>
-  <p>意见箱不需要登录，内容（含你选填的页面截图）会发到 ntfy.sh 上的一个公共频道。该频道没有端到端加密，知道频道名的人理论上可以读到消息，所以请不要在里面写邮箱、电话、真实姓名等个人信息。消息约 12 小时、截图约 3 小时后由服务端自动过期；同时会归档到维护者的私有存储，仅用于复现和修复问题，最多保留 12 个月，如需提前删除可发邮件到 support@satmath.app。</p>
+  <p>意见箱不需要登录。文字会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名等个人信息；消息约 12 小时过期。截图只写入 Supabase 私密存储，不进入公共频道，私密存储不可用时截图不会发送。内容会归档到维护者的私有存储，仅用于复现和修复问题，最多保留 12 个月；如需提前删除可发邮件到 support@satmath.app。</p>
 
   <h2>依据与保留</h2>
   <p>处理数据的依据是你的使用行为与同意：本机数据用于完成练习，云端数据用于跨设备同步与找回。账号档案在你账号存续期间保留；你要求删除时，我们会在 7 个工作日内删除云端档案并停用账号。</p>
@@ -66,7 +66,7 @@
   </ul>
 
   <h2>第三方</h2>
-  <p>站点托管于 GitHub Pages；账号与档案存储于 Supabase（ap-southeast-2）；意见箱走 ntfy.sh；账号模块的 WorkBuddy SDK 由 jsDelivr 分发；登录验证码经自建 SMTP 中继投递；计算器以 iframe 形式加载 Desmos。题目图片的文字识别（Tesseract）在本机浏览器内完成，图片不会因此上传。上述服务商按其自身隐私政策处理传输与日志数据。</p>
+  <p>站点托管于 GitHub Pages；账号、档案与反馈截图存储于 Supabase（ap-southeast-2），意见箱文字经 ntfy.sh 中转，登录验证码经自建 SMTP 中继投递，计算器以 iframe 形式加载 Desmos。题目图片的文字识别（Tesseract）在本机浏览器内完成，图片不会因此上传。上述服务商按其自身隐私政策处理传输与日志数据。</p>
 
   <h2>未成年人</h2>
   <p>本站面向备考 SAT 的学生。未满 13 岁的用户请在监护人陪同下使用；如需删除未成年人数据，监护人可直接联系我们。</p>

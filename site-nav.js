@@ -70,7 +70,7 @@
       }).join('') +
       '</nav>' +
       '<div class="appbar-actions" id="appbarActions">' +
-      '<a class="appbar-exit" id="btnAppExit" href="drill.html" title="' + T('退出本模块，返回上一个页面', 'Leave this module') + '">' + T('退出', 'Exit') + '</a>' +
+      '<a class="appbar-exit" id="btnAppExit" href="drill.html" hidden title="' + T('退出本模块，返回上一个页面', 'Leave this module') + '">' + T('退出', 'Exit') + '</a>' +
       '</div></div>';
 
     /* 收起状态：默认展开，用户点过就记住。窄屏不参与。 */

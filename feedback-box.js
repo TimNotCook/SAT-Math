@@ -1,11 +1,11 @@
 /* TD SAT Math · 意见箱
  *
  * 右下角一颗盒子按钮，点开写两句、贴张图，直接发走。
- * 走 ntfy.sh 的匿名 topic（不用登录、不用账号），站长定时去 topic 里读，
+ * 文字走 ntfy.sh 的匿名 topic（不用登录、不用账号），截图只进 Supabase 私密桶；站长定时去两边读，
  * 所以"反馈到某个地方"是能真的被看到，不是只存本地。
  *
- * 为什么不用 Supabase：站点只有 anon publishable key，建表 / 建桶都要
- * service key；而这个箱子只需要「匿名可写、站长可读」，公共 topic 正合适。
+ * 为什么文字不走 Supabase：站点只有 anon publishable key，建表和建桶都要
+ * service key；文字用匿名可写的公共 topic，截图另走私有的 Storage 桶。
  *
  * 发不出去不丢：先进 localStorage 队列，下次打开任意页面自动重试。
  */
@@ -15,7 +15,7 @@
   var TOPIC = 'satmath-fb-9k4x7m2q';
   var ENDPOINT = 'https://ntfy.sh/';
   /* 图片的永久落点：Supabase Storage 私有桶 feedback（见 supabase/feedback-storage.sql）。
-     ntfy 附件只活 3 小时、消息 12 小时；只靠"事后再抄"永远有丢的窗口，
+     文字消息 12 小时过期；截图走私有桶，不经过公共频道，
      所以发送时先写这里，落住了才算收到。 */
   var SB = (window.TD_CLOUD_CONFIG && window.TD_CLOUD_CONFIG.supabase) || {};
   var SB_BUCKET = 'feedback';
@@ -108,7 +108,7 @@
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
-  /* 成功返回存储路径；任何失败都返回空串，由调用方回退 ntfy。 */
+  /* 成功返回存储路径；任何失败都返回空串，由调用方记作「图没传上去」，绝不回退公共频道。 */
   function uploadDurable(blob, name) {
     if (!SB.url || !SB.anonKey) return Promise.resolve('');
     var path = 'fb/' + dayPath(new Date()) + '/' + name;
@@ -139,31 +139,6 @@
     return fetch(url, o).then(function (r) { if (timer) clearTimeout(timer); return r; },
       function (e) { if (timer) clearTimeout(timer); throw e; });
   }
-  function uploadShot(blob, name) {
-    /* ntfy 靠 Content-Type 判断能不能内联预览：不带就会存成 octet-stream，图打不开。
-       扩展名也跟着真实类型走（Safari 的 canvas 给不出 webp 时会回退 png）。 */
-    var type = (blob && blob.type) || 'image/png';
-    var ext = type.indexOf('webp') >= 0 ? 'webp' : (type.indexOf('jpeg') >= 0 ? 'jpg' : 'png');
-    var fname = String(name).replace(/\.[a-z0-9]+$/i, '') + '.' + ext;
-    return timedFetch(ENDPOINT + TOPIC, {
-      method: 'PUT',
-      body: blob,
-      /* 千万别带 Cache: no —— ntfy 会照做，附件不落盘，URL 立刻 404（本次截图全丢的元凶）。 */
-      headers: { 'Filename': fname, 'Content-Type': type }
-    }).then(function (r) {
-      if (!r.ok) throw new Error('upload ' + r.status);
-      return r.json();
-    }).then(function (j) {
-      var url = (j && j.attachment && j.attachment.url) || '';
-      if (!url) return '';
-      /* 传完立刻回读一次：ntfy 有时返回了 url 但文件没落盘，链接就是死的。
-         与其把死链发给站长，不如当场算作失败让用户重发。 */
-      return fetch(url, { method: 'HEAD', cache: 'no-store' }).then(function (h) {
-        return h.ok ? url : '';
-      }).catch(function () { return url; });
-    });
-  }
-
   function deliver(item, onStep) {
     var urls = [];
     var durable = [];
@@ -175,10 +150,9 @@
         if (onStep && total) { try { onStep(i + 1, total); } catch (e) { } }
         return dataURLToBlob(dataUrl).then(function (blob) {
           return uploadDurable(blob, 'fb-' + item.id + '-' + i + '.webp').then(function (path) {
-            if (path) { durable.push(path); return; }   /* 永久桶成功 → ntfy 不再存一份公开图 */
-            return uploadShot(blob, 'fb-' + item.id + '-' + i + '.webp').then(function (u) {
-              if (u) urls.push(u); else missed++;
-            });
+            /* 只走私密桶。私密桶不可用时宁可这张图不发，也不把截图扔进
+               任何人可订阅的公共频道——截图里可能有姓名、邮箱、学校。 */
+            if (path) durable.push(path); else missed++;
           });
         }).catch(function () { missed++; });
       });
@@ -243,8 +217,8 @@
     panel.innerHTML =
       '<div class="fb-head">' +
         '<div><div class="fb-title">' + T('意见箱', 'Feedback') + '</div>' +
-        '<div class="fb-sub">' + T('匿名，不用登录。内容会发到公开频道，别贴姓名、邮箱、电话。', 'Anonymous. Posts to a public channel — skip names, emails and phone numbers.') +
-          ' <a href="privacy.html" target="_blank" rel="noopener">' + T('隐私', 'Privacy') + '</a></div></div>' +
+        '<div class="fb-sub">' + T('匿名，不用登录。文字走公开频道，别贴个人信息。', 'Anonymous. Text goes to a public channel — no personal details.') +
+          ' <a href="privacy.html" target="_blank" rel="noopener">' + T('隐私说明', 'Privacy') + '</a></div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" placeholder="' +
@@ -299,6 +273,7 @@
   }
 
   function open() {
+    if (!panel) ready();
     try {
       if (window.TD_UI) {
         if (!open._bound) { TD_UI.onOther('fb', close); open._bound = true; }
@@ -414,4 +389,7 @@
   } else {
     ready();
   }
+
+  /* 设置 → 关于 里的「意见反馈」用它开面板；答题页隐藏浮动按钮后仍有入口。 */
+  window.TDFeedback = { open: open, close: close };
 })();

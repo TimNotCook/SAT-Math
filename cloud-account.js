@@ -2118,6 +2118,11 @@
       }, 500);
     }
     if (tab) activeTab = tab;
+    /* 单层总线：开设置前先让题号盘/草稿/公式表/意见箱收到广播并自行关闭。 */
+    if (window.TD_UI) {
+      if (!openPanel._bound) { window.TD_UI.onOther('account', closePanel); openPanel._bound = true; }
+      window.TD_UI.announce('account');
+    }
     ui.layer.setAttribute('data-open', '1');
     lockBodyScroll();
     renderBody();
@@ -2276,7 +2281,7 @@
       'border:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub,#51648a)}',
       '.td-set-tab:hover{color:var(--blue,#2563eb)}',
       '.td-set-tab[data-active="1"]{color:var(--blue,#2563eb);border-bottom-color:var(--blue,#2563eb)}',
-      '@media(max-width:400px){.td-set-tabs{gap:2px 6px;flex-wrap:wrap}.td-set-tab{flex:0 1 auto;font-size:12px;letter-spacing:0;padding:7px 8px}}',
+      '@media(max-width:400px){.td-set-tabs{gap:0 4px;flex-wrap:wrap}.td-set-tab{flex:0 1 auto;font-size:12px;letter-spacing:0;padding:7px 5px}}',
       /* 面板最宽 430px，扣掉 padding 后内容只有约 306px；原来到 360px 才堆叠，
          手机（390/414）和窄面板里说明文字被两个按钮挤成三四字一行。改成 560px 前就堆叠：
          说明占满整行，按钮换到下一行按自然宽度排。 */
@@ -3424,6 +3429,14 @@
     b.appendChild(el('p', 'td-acct-note', en
       ? 'Signing in is optional — every feature works without an account.'
       : '登录完全自愿，不登录也能使用全部功能。'));
+    /* 答题页的浮动意见箱在手机上会压住选项，已隐藏；这里是稳定替代入口。 */
+    var fbBtn = el('button', 'td-acct-linkbtn', en ? 'Send feedback' : '意见反馈');
+    fbBtn.type = 'button';
+    fbBtn.onclick = function () {
+      closePanel();
+      setTimeout(function () { if (window.TDFeedback) window.TDFeedback.open(); }, 80);
+    };
+    b.appendChild(fbBtn);
   }
 
   function renderBody() {

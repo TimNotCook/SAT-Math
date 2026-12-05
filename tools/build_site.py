@@ -17,6 +17,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -77,6 +78,24 @@ def check(files):
     return problems
 
 
+def strip_duplicate_stems(out_root):
+    """题干在 data/text.js 里已经有一份（1307/1307 全覆盖），
+    data/questions.js 里再存一遍纯属双倍下载。构建时只删发布副本，
+    源文件保持可读、可 review。运行时所有渲染都优先读 TD_TEXT，q.stem 只是历史兜底。"""
+    path = os.path.join(out_root, 'data', 'questions.js')
+    if not os.path.isfile(path):
+        return 0
+    with open(path, encoding='utf-8') as f:
+        src = f.read()
+    before = len(src)
+    # 匹配 ,"stem":"..."  或  "stem":"...",  （字符串内的 \" 不截断）
+    src = re.sub(r',"stem":"(?:\\.|[^"\\])*"', '', src)
+    src = re.sub(r'"stem":"(?:\\.|[^"\\])*",', '', src)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(src)
+    return before - len(src)
+
+
 def main():
     files = collect()
     problems = check(files)
@@ -96,7 +115,9 @@ def main():
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
         total += os.path.getsize(src)
-    print('已构建 _site/：%d 个文件，%.1f MB' % (len(files), total / 1048576.0))
+    saved = strip_duplicate_stems(OUT)
+    print('已构建 _site/：%d 个文件，%.1f MB（题库去重省 %.0f KB）'
+          % (len(files), total / 1048576.0, saved / 1024.0))
     return 0
 
 
