@@ -73,6 +73,10 @@ jobs:
             exit 1
           fi
           du -sh _site
+      # 2026-12-05：开场卡被历史 !important 抢掉布局、胶囊顶出卡片这类事，
+      # 静态检查看不出来，必须在真浏览器里按多个宽度量一遍发布产物。
+      - name: 布局闸门（真浏览器渲染 _site）
+        run: node tools/layout_gate.mjs --site _site
       # 同一份 _site 同步到 https://satmath-app.web.app（Firebase Hosting）。
       # GitHub Pages 那个地址太长、不像产品；web.app 是干净短域名。两边同源同版本。
       - name: 同步到 satmath-app.web.app
