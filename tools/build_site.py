@@ -105,6 +105,36 @@ def strip_duplicate_stems(out_root):
     return before - len(src)
 
 
+
+def compact_data_js(out_root):
+    """发布副本里的题库/题干把 \\uXXXX 换成 UTF-8 原文。
+
+    rjsmin 只去空白，不动转义；中文被写成 6 字节的 \\uXXXX，整站多背近百 KB。
+    只在 _site 里转换，源文件仍保持 ASCII 可 review；解析失败就原样保留，
+    绝不让构建把题库写坏。"""
+    saved = 0
+    for rel, prefix in (('data/questions.js', 'window.TD_BANK='),
+                        ('data/text.js', 'window.TD_TEXT=')):
+        path = os.path.join(out_root, rel)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding='utf-8') as f:
+            src = f.read()
+        payload = src[len(prefix):].strip() if src.startswith(prefix) else ''
+        if payload.endswith(';'):
+            payload = payload[:-1]
+        try:
+            data = json.loads(payload)
+        except Exception as e:
+            print('WARN 跳过 UTF-8 压缩 %s: %s' % (rel, e))
+            continue
+        out = prefix + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';'
+        out = out.replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(out)
+        saved += len(src.encode('utf-8')) - len(out.encode('utf-8'))
+    return saved
+
 def write_optimized(src, dst, rel):
     """CSS/JS 构建期压缩；源文件保持可读，发布件变小。"""
     raw = os.path.getsize(src)
@@ -138,6 +168,9 @@ def main():
         total += raw
         shipped += out
     saved = strip_duplicate_stems(OUT)
+    saved += compact_data_js(OUT)
+    shipped = sum(os.path.getsize(os.path.join(dp, n))
+                  for dp, _dn, names in os.walk(OUT) for n in names)
     print('已构建 _site/：%d 个文件，源 %.1f MB → 发布 %.1f MB（压缩+题库去重省 %.0f%%）'
           % (len(files), total / 1048576.0, shipped / 1048576.0,
              (1 - shipped / total) * 100 if total else 0))
