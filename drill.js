@@ -285,7 +285,7 @@
       var s = document.createElement('script');
       s.src = files[i++] + (v ? '?v=' + v : '');
       s.onload = next;
-      s.onerror = function () { jyLoading = false; };
+      s.onerror = function () { jyLoading = false; document.body.setAttribute('data-jy-fallback', '1'); };
       document.head.appendChild(s);
     })();
   }

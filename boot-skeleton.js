@@ -153,7 +153,11 @@
        那时撤门控，页脚会先露出来再被整块讲义列表推走。等数据落位再放行。 */
     if (gated && path.indexOf('drill') >= 0) {
       try {
-        if (new URLSearchParams(location.search).get('board') === 'jiangyi' && !window.TD_JY) return false;
+        if (new URLSearchParams(location.search).get('board') === 'jiangyi') {
+          var jyReady = !!(window.TD_JY && document.querySelector('#boardPanel .tile-group'));
+          var jyFailed = document.body && document.body.getAttribute('data-jy-fallback') === '1';
+          if (!jyReady && !jyFailed) return false;
+        }
       } catch (e) { }
     }
     /* 只看“正文视图”里有没有东西：导航栏、页脚这些静态骨架很早就有了，
