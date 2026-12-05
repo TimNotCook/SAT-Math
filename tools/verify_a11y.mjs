@@ -82,8 +82,17 @@ async function openExam(mode) {
 }
 async function startMock() {
   for (let attempt = 0; attempt < 3; attempt++) {
+    /* 会话存在 IndexedDB 里，按钮要等恢复完才解禁；点早了就是空点。 */
+    for (let w = 0; w < 40; w++) {
+      if (await ev(`!!(document.getElementById('btnStart') && !document.getElementById('btnStart').disabled)`)) break;
+      await sleep(150);
+    }
     await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
     await sleep(800);
+    /* 开始模考后先落在 Directions，还要再点一次「开始答题」才真进卷面；
+       以前漏这一步，nav-390/655 量到的是隐藏容器里的按钮（全是 0x0 误报）。 */
+    await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
+    await sleep(900);
     const on = await ev(`!!(document.getElementById('stage-answer') && !document.getElementById('stage-answer').hidden)`);
     if (on) return true;
     await openExam('mock');
@@ -124,7 +133,13 @@ for (const [w, tag] of [[390, 'nav-390'], [655, 'nav-655']]) {
       prevVisible:!!b&&b.offsetParent!==null,nextVisible:!!n&&n.offsetParent!==null}})()`);
   check(tag, 'Back 有 aria-label', !!nav.prevLabel && nav.prevLabel.trim(), nav.prevLabel);
   check(tag, 'Next 有 aria-label', !!nav.nextLabel && nav.nextLabel.trim(), nav.nextLabel);
-  check(tag, '窄屏可视文字确实被隐藏（aria-label 是唯一可访问名）', nav.prevText === 'none' && nav.nextText === 'none', nav.prevText + '/' + nav.nextText);
+  /* 手机（≤639）只留箭头，文字必须隐藏；平板档（641–900）按 2026-12-04 的决定
+     保留「上一题/下一题」，那时文字本身可读，不算可访问性缺陷。 */
+  if (tag === 'nav-390') {
+    check(tag, '手机档可视文字确实被隐藏（aria-label 是唯一可访问名）', nav.prevText === 'none' && nav.nextText === 'none', nav.prevText + '/' + nav.nextText);
+  } else {
+    console.log(`INFO  ${tag} 文字显示=${nav.prevText}/${nav.nextText}（平板档按设计保留文字，aria-label 仍兜底）`);
+  }
   check(tag, 'Back/Next 可点击区域没被压没', nav.prevVisible && nav.nextVisible, nav.prevBox + ' ' + nav.nextBox);
   if (tag === 'nav-390') {
     await domPanel('DOM：窄屏 Back / Next（可视文字 display:none，靠 aria-label 兜底）',

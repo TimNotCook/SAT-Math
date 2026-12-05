@@ -295,13 +295,15 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
     await sleep(150);
   }
   await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
-  await sleep(800);
-  /* 把会话改成「一小时前开始、限时已过」：点 Start 就会走真实交卷路径，落到成绩页 */
-  await ev(`(()=>{const k='${SK}';const s=JSON.parse(localStorage.getItem(k)||'null');
-    if(!s) return false; s.startedAt=Date.now()-3600000; s.endsAt=Date.now()-1000; s.moduleEndsAt=Date.now()-1000;
-    s.stage='answer'; localStorage.setItem(k, JSON.stringify(s)); return true;})()`);
-  await goto(`${BASE}/exam.html?mode=mock`);
-  await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
+  await sleep(900);
+  /* 开始模考后先过 Directions，点「开始答题」才真正上卷面。 */
+  await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
+  await sleep(1200);
+  /* 会话已经不在 localStorage（大对象走 IndexedDB），改 SK 写不进去。
+     直接在页面上把内存里的结束时间拨到过去，由真实 tick 判到点。 */
+  const expirySet = await ev(`(()=>{const E=window.__TD_EXAM__; if(!E||!E.state) return false;
+    E.state.startedAt=Date.now()-3600000; E.state.endsAt=Date.now()-1000; E.state.moduleEndsAt=Date.now()-1000; return true;})()`);
+  if (!expirySet) { check(tag, '计时到点后落到成绩页（前提）', false, '拿不到 __TD_EXAM__.state'); continue; }
   let resStage = false;
   for (let i = 0; i < 120; i++) {
     resStage = await ev(`!!(document.getElementById('stage-result') && !document.getElementById('stage-result').hidden)`);

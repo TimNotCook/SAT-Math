@@ -66,7 +66,8 @@
         return head + '<a href="' + n.href + '"' + (on ? ' class="on" aria-current="page"' : '') + ' aria-label="' + full + '">' +
           '<span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
           'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ICON[n.id] || '') + '</svg></span>' +
-          '<span class="nav-full">' + full + '</span><span class="nav-short">' + brief + '</span></a>';
+          /* 短标签纯视觉，读屏会念成「单元抽查抽查」，隐藏。 */
+          '<span class="nav-full">' + full + '</span><span class="nav-short" aria-hidden="true">' + brief + '</span></a>';
       }).join('') +
       '</nav>' +
       '<div class="appbar-actions" id="appbarActions">' +

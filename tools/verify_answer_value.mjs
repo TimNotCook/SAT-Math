@@ -21,20 +21,22 @@ await goto(`${server.base}/exam.html?mode=mock`);
 for(let i=0;i<60;i++){if(await ev(`!!(document.getElementById('btnStart')&&!document.getElementById('btnStart').disabled)`))break;await sleep(250);}
 let clicked=false;
 for(let i=0;i<30&&!clicked;i++){clicked=await ev(`(function(){var b=document.getElementById('btnStart');if(!b||b.disabled||b.offsetParent===null)return false;b.click();return true;})()`);if(!clicked)await sleep(250);}
+await sleep(900);
+await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
 await sleep(1200);
 /** 翻到下一道，返回是否找到填空输入框 */
 const nextQ=async()=>await ev(`(function(){var b=document.getElementById('btnNext');if(!b||b.disabled)return false;b.click();return true;})()`);
 const hasGrid=async()=>await ev(`!!document.querySelector('#answerArea input.editable')`);
 let foundIdx=-1, uid=null;
 for(let i=0;i<24;i++){
-  if(await hasGrid()){const s=await ev(`(function(){var s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'null');return s?{idx:s.idx,uid:s.paper&&s.paper[s.idx]&&s.paper[s.idx].uid}:null;})()`);foundIdx=s.idx;uid=s.uid;break;}
+  if(await hasGrid()){const s=await ev(`(function(){var s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1@mock')||'null');return s?{idx:s.idx,uid:s.paper&&s.paper[s.idx]&&s.paper[s.idx].uid}:null;})()`);foundIdx=s.idx;uid=s.uid;break;}
   if(!(await nextQ()))break;
   await sleep(600);
 }
 const bad=errs.filter(x=>!/ResizeObserver|favicon/i.test(x));
 if(uid==null){console.log(`❌ 22 题里没翻到填空题（连点 Next 后仍未出现输入框）${clicked?'':' · Start 没点上'} · JS 异常 ${bad.length}`);proc.kill('SIGKILL');server.stop();process.exit(1);}
 /* 往这道填空题的存档塞对象答案，然后刷新续考 */
-const seeded=await ev(`(function(){var s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'null');
+const seeded=await ev(`(function(){var s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1@mock')||'null');
  if(!s||!s.answers||!s.answers['${uid}'])return false;
  s.answers['${uid}'].v={x:1}; s.answers['${uid}'].marked=true;
  localStorage.setItem('tdsat_exam_suite_session_v1',JSON.stringify(s)); return true;})()`);
@@ -44,7 +46,7 @@ for(let i=0;i<60;i++){if(await ev(`!!(document.getElementById('btnStart')&&!docu
 for(let i=0;i<30;i++){const ok=await ev(`(function(){var b=document.getElementById('btnStart');if(!b||b.disabled||b.offsetParent===null)return false;b.click();return true;})()`);if(ok)break;await sleep(250);}
 await sleep(1200);
 for(let i=0;i<28;i++){
-  const at=await ev(`(function(){var s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'null');return s?s.idx:-1;})()`);
+  const at=await ev(`(function(){var s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1@mock')||'null');return s?s.idx:-1;})()`);
   if(at===foundIdx)break;
   if(!(await nextQ()))break;
   await sleep(600);
