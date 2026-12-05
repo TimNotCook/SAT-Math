@@ -6147,6 +6147,9 @@ html[data-theme="dark"]{
   .side-rail .nav-full{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .side-rail .appbar-actions{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:12px;
     border-top:1px solid var(--rail-line);flex:0 0 auto}
+  /* 模考页没有可退出的上一页，Exit 保持 hidden，但父容器仍会画一条空分隔线。
+     没有可见操作时整块收起，避免侧栏底部悬着一根无意义的线。 */
+  .side-rail .appbar-actions:has(> .appbar-exit[hidden]):not(:has(> .td-acct-btn)){display:none}
   .side-rail .appbar-actions .td-acct-btn,.side-rail .appbar-actions .appbar-exit{display:inline-flex;align-items:center;
     justify-content:flex-start;gap:10px;width:100%;box-sizing:border-box;height:auto;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--rail-ink);
     /* 底部“退出”不是禁用态：清掉玻璃层的白药丸与边框，只留悬停变亮 */
