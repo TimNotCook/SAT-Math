@@ -2983,7 +2983,7 @@ html[data-theme="dark"] body.drill-page .drill-mark-button{color:#c9d4e6!importa
 html[data-theme="dark"] body.drill-page .drill-mark-button[aria-pressed="true"]{color:#fbbf24!important}
 html[data-theme="dark"] body.drill-page .exam-tool-link{color:#aab6c8!important}
 html[data-theme="dark"] body.drill-page #questionView #btnCalculator{color:#c9d4e6!important}
-html[data-theme="dark"] body.drill-page #questionView #btnCalculator.is-disabled{color:#6f7d92!important}
+html[data-theme="dark"] body.drill-page #questionView #btnCalculator.is-disabled{color:#b6c2d4!important}
 
 /* 题目菜单底部「复查与交卷」暗色下是深蓝底 + 深蓝字（约 3.2:1），它是交卷唯一入口。 */
 html[data-theme="dark"] #questionNav #btnReview.btn.primary{
@@ -5376,7 +5376,7 @@ body.drill-page .bb-calc-panel{
 #questionNav #btnFinish:hover{background:var(--ex-tint,#f3f7fc)!important;border-color:#aebfd6!important}
 #questionNav .drill-nav-footer{display:flex!important;justify-content:flex-end!important;margin-top:14px!important;padding-top:12px!important}
 #questionNav #btnFinish[hidden]{display:none!important}
-#btnCalculator.is-disabled{opacity:.55!important;cursor:not-allowed!important;filter:saturate(.55)}
+#btnCalculator.is-disabled{opacity:.8!important;cursor:not-allowed!important;filter:saturate(.55)}
 #btnCalculator.is-disabled:hover{background:transparent!important;color:inherit!important}
 #questionNav .drill-nav-footer[hidden]{display:none!important}
 body:has(#questionView.q-readonly) #btnFinish{display:none!important}
@@ -6594,3 +6594,6 @@ body.scratch-on .mist-layer{background:transparent}
   html[lang="en"] body .appbar .appbar-inner .brand{display:none}
 }
 
+
+/* 视觉隐藏但可被读屏读到；只用于给纯图标/无标题页面补可访问标题。 */
+.td-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

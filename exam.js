@@ -1053,14 +1053,15 @@
       : (EN_LANG() ? modeName(MODE) + ' · Unit ' + QUIZ_UNIT : modeName(MODE) + ' · 单元 ' + QUIZ_UNIT);
     /* 320 的底栏被 Prev/Next 夹住，完整题号会截成「Question 22 of 2…」。
        窄屏只留「22 / 22」，信息没少，字能完整显示。 */
-    $('questionPosition').textContent = window.innerWidth <= 360
+    var posText = window.innerWidth <= 360
       ? (EN_LANG() ? pos + ' / ' + total : pos + ' / ' + total + ' 题')
       : (EN_LANG() ? ('Question ' + pos + ' of ' + total) : ('第 ' + pos + ' / ' + total + ' 题'));
-    /* 读屏别只念「题目导航」，要带当前题号；和 drill.js 的做法一致。 */
+    $('questionPosition').textContent = posText;
+    /* 读屏别只念「题目导航」，要带当前题号；可访问名必须原样包含屏幕上的
+       posText（WCAG 2.5.3）。320 下屏幕是「1 / 22」，不能再念成
+       「Question 1 of 22」。 */
     var qnav = $('btnQuestionNav');
-    if (qnav) qnav.setAttribute('aria-label', EN_LANG()
-      ? ('Question ' + pos + ' of ' + total + ', open question menu')
-      : ('题目导航：第 ' + pos + ' / ' + total + ' 题'));
+    if (qnav) qnav.setAttribute('aria-label', posText + (EN_LANG() ? ', open question menu' : '，打开题目菜单'));
 
     const locked = isLocked(inst.uid), area = $('answerArea');
     area.innerHTML = '';
