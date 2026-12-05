@@ -89,7 +89,7 @@
       circle: 'Circle 圆', rectangle: 'Rectangle 矩形', triangle: 'Triangle 三角形',
       right: 'Right triangle 直角三角形', prism: 'Rectangular prism 长方体',
       cylinder: 'Cylinder 圆柱', sphere: 'Sphere 球', cone: 'Cone 圆锥',
-      pyramid: 'Pyramid 棱锥', special: 'Special Right Triangles 特殊直角三角形',
+      pyramid: 'Pyramid 棱锥', special: '<span class="bb-ref-en">Special Right Triangles </span>特殊直角三角形',
       f1: '圆一周的度数为 360。',
       f2: '圆一周的弧度数为 2π。',
       f3: '三角形内角和为 180°。'
@@ -159,9 +159,14 @@
     announce(kind);
     var layer = ensureModal(), body = layer.querySelector('#bbModalBody');
     var en = uiEn();
-    layer.querySelector('#bbModalTitle').textContent = kind === 'ref'
-      ? (en ? 'Reference Sheet' : 'Reference Sheet · 公式参考')
-      : 'DIRECTIONS';
+    var titleEl = layer.querySelector('#bbModalTitle');
+    if (kind === 'ref') {
+      /* 320px 下英文前缀会把标题挤成「公式参 / 考」两行；中文窄屏只留中文标题。 */
+      titleEl.innerHTML = en ? 'Reference Sheet'
+        : '<span class="bb-title-full">Reference Sheet · 公式参考</span><span class="bb-title-short">公式参考</span>';
+    } else {
+      titleEl.textContent = 'DIRECTIONS';
+    }
     body.setAttribute('aria-label', kind === 'ref'
       ? (en ? 'Reference Sheet' : '公式参考')
       : (en ? 'Directions' : '考试说明'));

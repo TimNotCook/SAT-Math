@@ -155,6 +155,10 @@ test('账号面板接入单层广播：开一个必须关另一个', () => {
   const s = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
   assert.match(s, /onOther\('account',\s*closePanel\)/);
   assert.match(s, /announce\('account'\)/);
+  /* 错题页不加载 app-ui：手工错题弹窗也必须接总线，且要有 td:one-layer 兜底。 */
+  const wp = fs.readFileSync(path.join(ROOT, 'wrong-page.js'), 'utf8');
+  assert.match(wp, /announce\('manual'\)/);
+  assert.match(wp, /td:one-layer/);
 });
 
 test('隐私页如实披露意见箱文字走公开频道', () => {

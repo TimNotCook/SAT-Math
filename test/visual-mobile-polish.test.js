@@ -258,6 +258,14 @@ test('390 导航不劈词：长标签有短标签兜底，页面里没有手工�
 
 test('320 图片识别登录状态用 balance，避免「别）」孤字成行', () => {
   assert.match(app, /html body \.imgimp-login-state\{text-wrap:balance\}/);
+  /* 同一轮 320 收口：公式标题不劈词、三角形不横溢、浅色文本框不像默认控件、
+     答题顶栏工具命中区 44×44、题号胶囊放得下完整英文。 */
+  const ui = readFileSync(resolve(ROOT, 'app-ui.js'), 'utf8');
+  assert.match(ui, /bb-title-short/);
+  assert.match(app, /@media\(max-width:360px\)\{[\s\S]*?\.bb-title-full,\.bb-ref-en\{display:none\}[\s\S]*?\.bb-ref-triangles \.bb-fig\{width:108px;height:82px\}/);
+  assert.match(app, /#imgimpText \{[^}]*background:var\(--paper\);[^}]*border:1px solid var\(--line\);[^}]*border-radius:8px;/);
+  assert.match(app, /@media\(max-width:900px\)\{[\s\S]*?\.exam-context-tool\{[^}]*width:auto!important;min-width:44px!important;height:44px!important/);
+  assert.match(app, /#btnQuestionNav\{[^}]*max-width:42vw/);
 });
 
 test('320 图片识别结果行文字列不小于 112px，标签/状态不折行', () => {
