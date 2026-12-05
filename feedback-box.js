@@ -191,8 +191,7 @@
         page: item.page,
         text: item.text,
         shots: urls,
-        durable: durable,
-        ua: navigator.userAgent
+        durable: durable
       });
       return fetch(ENDPOINT, {
         method: 'POST',
