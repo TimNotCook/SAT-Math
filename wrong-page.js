@@ -596,6 +596,11 @@ function importedGroupHtml(){
  /* 手工记一道错题：不拍照、不上传、不调任何模型。
     纸上做的题也能补进错题本：选板块、选题号、选当时挑的答案；判分与错题账本
     都走做题页同一套写入路径（A.setAnswer），所以命中率、重练、云端同步完全一致。 */
+ var manualBound=false;
+ function closeManualPanel(){
+   var m=document.getElementById('mwMask');
+   if(m&&m.parentNode)m.parentNode.removeChild(m);
+ }
  function manualPanel(){
    if(document.getElementById('mwMask'))return;
    var mask=document.createElement('div');
@@ -614,6 +619,19 @@ function importedGroupHtml(){
      +'<button type="button" class="btn primary" data-mw-save="1">'+TT('记进错题本','Log it')+'</button>'
      +'</div></div>';
    document.body.appendChild(mask);
+   /* 手工错题也是浮层：接进单层总线，打开时关掉设置/意见箱/图片导入，
+      别的浮层打开时它自己退出，不能两张遮罩叠在一起。
+      错题页不加载 app-ui，TD_UI 不存在时退回 td:one-layer 事件。 */
+   if(window.TD_UI){
+     if(!manualBound){TD_UI.onOther('manual', closeManualPanel);manualBound=true;}
+     TD_UI.announce('manual');
+   }else{
+     if(!manualBound){
+       window.addEventListener('td:one-layer',function(e){if(e.detail!=='manual')closeManualPanel();});
+       manualBound=true;
+     }
+     window.dispatchEvent(new CustomEvent('td:one-layer',{detail:'manual'}));
+   }
    var secSel=mask.querySelector('#mwSec'),qSel=mask.querySelector('#mwQ'),ansBox=mask.querySelector('#mwAns');
    var secs=(A.SECS||[]).filter(function(s0){return A.CATALOG[s0]&&A.CATALOG[s0].length;});
    secSel.innerHTML=secs.map(function(s0){return '<option value="'+esc(s0)+'">'+esc(A.sectionLabel(s0))+'</option>';}).join('');
@@ -637,8 +655,11 @@ function importedGroupHtml(){
    secSel.addEventListener('change',fillQ);
    qSel.addEventListener('change',fillAns);
    fillQ();
+   /* 键盘用户：Esc 关闭，打开后焦点落在第一个选择框，别留在背后的页面。 */
+   mask.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();closeManualPanel();}});
+   try{secSel.focus();}catch(e){}
    mask.addEventListener('click',function(e){
-     if(e.target===mask||e.target.closest('[data-mw-close]')){mask.parentNode&&mask.parentNode.removeChild(mask);return;}
+     if(e.target===mask||e.target.closest('[data-mw-close]')){closeManualPanel();return;}
      if(!e.target.closest('[data-mw-save]'))return;
      var v='';
      var r=mask.querySelector('input[name="mwChoice"]:checked');
@@ -646,7 +667,7 @@ function importedGroupHtml(){
      if(!v){var vi=mask.querySelector('#mwVal');if(vi)v=String(vi.value||'').trim();}
      if(!v){alert(TT('先选一个你当时的答案。','Pick the answer you chose first.'));return;}
      var res=A.setAnswer(secSel.value,qSel.value,v);
-     mask.parentNode&&mask.parentNode.removeChild(mask);
+     closeManualPanel();
      var y=window.scrollY;all=collect();render();try{window.scrollTo(0,y);}catch(e){}
      if(res&&res.correct)alert(TT('这题你选对了，不会记成错题（作答已保存）。','That one is correct, so it is not logged as a mistake (the answer is still saved).'));
    });
