@@ -187,7 +187,7 @@ check('quiz', '抽查层草稿按钮存在且可见', !quizBtn.missing && !quizB
 check('quiz', '抽查层 title 保留中文', CJK.test(quizBtn.title || ''), quizBtn.title);
 check('quiz', '抽查层文案保留中文', quizBtn.label === '草稿', quizBtn.label);
 const quizPad = await ev(`(async()=>{const b=document.getElementById('btnScratch');b.click();
-  await new Promise(r=>setTimeout(r,400));
+  for(let i=0;i<40&&!document.querySelector('.mist-layer');i++)await new Promise(r=>setTimeout(r,150));
   const layer=document.querySelector('.mist-layer');
   if(!layer)return{opened:false};
   const pen=layer.querySelector('[data-tool="pen"]'), hl=layer.querySelector('[data-tool="marker"]');
