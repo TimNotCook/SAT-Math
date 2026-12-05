@@ -11,7 +11,8 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const FIVE = ['drill.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam.html?mode=mock', 'history.html'];
 const LABELS = ['真题练习', '单元抽查', '错题回顾', '模考', '模考记录'];
-const SIX = ['drill.html', 'jiangyi.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam.html?mode=mock', 'history.html'];
+/* 讲义复习没有独立入口：它是 drill 的第三 tab，导航只留五项。 */
+const SIX = ['drill.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam.html?mode=mock', 'history.html'];
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 test('空首页已删：站点根只剩一跳，所有访问（含 OAuth 回调）直接进真题练习', () => {
@@ -53,7 +54,7 @@ test('app-core 不再自己拼导航：TD_APP.nav 只转发给 site-nav.js', () 
   assert.doesNotThrow(() => sandbox.window.TD_APP.nav('drill'));
 });
 
-test('六项导航的 href 只在 site-nav.js 里出现一次（唯一真相）', () => {
+test('五项导航的 href 只在 site-nav.js 里出现一次（唯一真相）', () => {
   const nav = read('site-nav.js');
   SIX.forEach(href => assert.ok(nav.includes("href: '" + href + "'"), 'site-nav 缺少 ' + href));
   const core = read('app-core.js');
@@ -67,11 +68,10 @@ test('六项导航的 href 只在 site-nav.js 里出现一次（唯一真相）'
   assert.ok(exam.includes('id="appnav"'), 'exam.html 必须有 #appnav 容器');
 });
 
-test('导航唯一真相是 site-nav.js：六项同字面同顺序，品牌直指 drill.html', () => {
+test('导航唯一真相是 site-nav.js：五项同字面同顺序，品牌直指 drill.html', () => {
   const nav = read('site-nav.js');
   const ITEMS = [
     ['真题练习', 'drill.html'],
-    ['讲义复习', 'jiangyi.html'],
     ['单元抽查', 'exam.html?mode=quiz&unit=1'],
     ['错题回顾', 'wrong.html'],
     ['模考', 'exam.html?mode=mock'],
@@ -88,6 +88,7 @@ test('导航唯一真相是 site-nav.js：六项同字面同顺序，品牌直�
   assert.ok(!nav.includes("label: '错题本'"), '导航仍用旧名「错题本」');
   assert.ok(!nav.includes("label: '错题回顾'") === false, '导航应使用「错题回顾」');
   assert.ok(!nav.includes("href: 'index.html'"), '导航仍拿 index.html 当落地页');
+  assert.ok(!nav.includes("href: 'jiangyi.html'"), '讲义复习不许单独占一项导航：它是练习页的第三 tab');
   /* 页面里不许再写死这套链接：两处链接 = 两套高亮 = 换页时导航跳位。 */
   ['drill.html', 'exam.html', 'wrong.html', 'jiangyi.html', 'history.html'].forEach(f => {
     assert.ok(!read(f).includes('class="rail-back"'), f + ' 仍有 rail-back 残留');

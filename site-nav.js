@@ -16,7 +16,6 @@
      硬塞就是把第四项切掉半个字。两个字不是缩写，是同一个意思的口语版。 */
   var ITEMS = [
     { id: 'drill', label: '真题练习', short: '真题', href: 'drill.html' },
-    { id: 'jiangyi', label: '讲义复习', short: '讲义', href: 'jiangyi.html' },
     { id: 'quiz', label: '单元抽查', short: '抽查', href: 'exam.html?mode=quiz&unit=1' },
     { id: 'wrong', label: '错题回顾', short: '错题', href: 'wrong.html' },
     { id: 'mock', label: '模考', short: '模考', href: 'exam.html?mode=mock' },
@@ -32,7 +31,7 @@
     var file = String(location.pathname).split('/').pop() || 'drill.html';
     var mode = new URLSearchParams(location.search).get('mode') || '';
     if (/^exam\.html?$/.test(file)) return mode === 'quiz' ? 'quiz' : 'mock';
-    var map = { 'drill.html': 'drill', 'jiangyi.html': 'jiangyi', 'wrong.html': 'wrong', 'history.html': 'history' };
+    var map = { 'drill.html': 'drill', 'jiangyi.html': 'drill', 'wrong.html': 'wrong', 'history.html': 'history' };
     return map[file] || '';
   }
 
