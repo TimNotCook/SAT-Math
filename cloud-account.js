@@ -4007,14 +4007,24 @@
   });
 
   function mountButton(btn) {
-    function vis(el) { return !!el && el.getClientRects().length > 0; }
+    function vis(el) {
+      if (!el || !el.getBoundingClientRect) return false;
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      var cs = getComputedStyle(el);
+      return cs.display !== 'none' && cs.visibility !== 'hidden';
+    }
     function host() {
+      /* 模考开场/成绩页：页头右侧那排（返回真题练习左边）是唯一在首屏稳定可见的容器。
+         先认它，避免 exam-context-tools 在开场被 CSS 藏掉时把齿轮挂成 0×0。 */
+      var mockHead = document.querySelector('.mock-head-actions');
+      if (vis(mockHead)) return { node: mockHead, cls: 'mock-head-settings', first: true };
       // 顶部导航右侧（site-nav.js 渲染的 .appbar-actions）：列表视图下唯一稳定可见的导航容器。
       // 模考/抽查页：答题开始后整条 #appnav 被藏，若一开始就把齿轮挂进 #appnav，
       // 作答态它就成了无容器的绝对定位残影（实测压在计时器「31:38」上）。
       // 所以考试页一律挂顶栏右侧那排工具（公式参考 / 更多），与状态无关。
       var examCtxNow = document.querySelector('.exam-context-tools');
-      if (examCtxNow && document.body.classList.contains('exam-page')) {
+      if (examCtxNow && document.body.classList.contains('exam-page') && vis(examCtxNow)) {
         return { node: examCtxNow, cls: 'ctx-settings', first: false };
       }
       var bar = document.querySelector('#appnav .appbar-actions');
@@ -4044,9 +4054,9 @@
       // 最后一个兜底：既没有侧栏、也没有任何工具条时（如模考检查/交卷/成绩页），
       // 按钮不许「存在但宽 0」——挂回 body 并固定在右下角，切回有宿主的视图时 place() 会自动收回。
       if (btn.classList.contains('floating-settings')) return true;
-      btn.classList.remove('ctx-settings');
+      btn.classList.remove('ctx-settings', 'mock-head-settings');
       btn.classList.add('floating-settings');
-      btn.style.position = 'fixed'; btn.style.right = '14px'; btn.style.bottom = '14px';
+      btn.style.position = 'fixed'; btn.style.right = '66px'; btn.style.bottom = '14px';
       btn.style.zIndex = 'var(--z-sticky,45)'; btn.style.background = 'var(--paper,#fff)';
       btn.style.borderRadius = '8px'; btn.style.padding = '8px 10px';
       btn.style.boxShadow = 'var(--shadow-3,0 8px 24px rgba(18,35,63,.16))';
@@ -4059,7 +4069,7 @@
         /* 模考开考/成绩等没有工具条的屏：按 Bluebook 把入口固定右上角；
            不 park() 到右下角（会跟计时器/题号条打架）。 */
         if (document.body && document.body.classList.contains('is-mock')) {
-          btn.classList.remove('ctx-settings', 'floating-settings');
+          btn.classList.remove('ctx-settings', 'floating-settings', 'mock-head-settings');
           btn.classList.add('floating-settings', 'mock-corner');
           btn.setAttribute('style', 'position:fixed;top:10px;right:16px;z-index:var(--z-sticky,45);display:flex');
           if (btn.parentNode !== document.body) document.body.appendChild(btn);
@@ -4069,7 +4079,7 @@
       }
       btn.style.display = '';
       if (btn.parentNode !== h.node || btn.classList.contains('floating-settings')) {
-        btn.classList.remove('ctx-settings', 'floating-settings');
+        btn.classList.remove('ctx-settings', 'floating-settings', 'mock-head-settings');
         btn.classList.add(h.cls);
         btn.removeAttribute('style');
       } else if (!btn.classList.contains(h.cls)) {
@@ -4103,7 +4113,7 @@
     setTimeout(function () {
       obs.disconnect();
       if (!btn.isConnected) {
-        btn.style.position = 'fixed'; btn.style.right = '14px'; btn.style.bottom = '14px';
+        btn.style.position = 'fixed'; btn.style.right = '66px'; btn.style.bottom = '14px';
         btn.style.zIndex = 'var(--z-sticky,45)'; btn.style.background = 'var(--paper,#fff)';
         btn.style.boxShadow = 'var(--shadow-2,0 2px 10px rgba(18,35,63,.12))';
         document.body.appendChild(btn);
