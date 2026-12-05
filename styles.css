@@ -5464,7 +5464,9 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
    全部交给 site-chrome.js 的 beforeprint 内联兜底；这里只换底色变量。 */
 @media print{
   html{--bg:#fff!important;--paper:#fff!important;--ex-tint:#fff!important;--ex-card:#fff!important;
-       --wash:#f4f4f4!important;--bb-ink:#111!important;--ink:#111!important;--sub:#333!important}
+       --wash:#f4f4f4!important;--bb-ink:#111!important;--ink:#111!important;--sub:#333!important;
+       /* 深色主题下图形描边走 --fig-*，打印必须换回纸面配色，否则浅墨落在白纸上等于没画 */
+       --fig-ink:#162c46!important;--fig-accent:#c2410c!important;--fig-grid:#e6ebf1!important;--fig-faint:#5b6b7f!important;--fig-dot:#0f2a47!important;--fig-paper:#fbfcfe!important;--fig-halo:#ffffff!important}
 }
 
 /* ==================== site-chrome.css ==================== */
