@@ -6731,3 +6731,10 @@ html[data-theme="dark"] .side-rail .appbar-actions{border-top-color:rgba(255,255
 /* 开场页（抽查/模考）阶段不该出现答题态的顶部上下文条 */
 body.exam-page:has(#stage-intro.active) .drill-context,
 body.exam-page:has(#stage-intro.active) .exam-context{display:none}
+
+/* 「继续上次练习」桌面端只有一条 a 的默认 inline：上下 padding/margin 不占位，
+   胶囊压在下面「单元练习」磁贴上（2026-12-05 Tim 截图，1192 宽实测重叠 8px）。
+   给 ≥641 补盒模型；≤560 的折行规则在各自媒体查询里，不动。 */
+@media(min-width:641px){
+  .drill-resume{display:inline-flex;align-items:center;gap:8px;margin-bottom:20px}
+}
