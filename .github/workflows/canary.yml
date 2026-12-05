@@ -1,8 +1,8 @@
 name: canary
 on:
   schedule:
-    # GitHub 的 cron 不保证准点，通常 2–10 分钟；60 秒级探针见 docs/reliability.md。
-    - cron: '*/2 * * * *'
+    # 5 分钟一轮足够；GitHub 的 cron 还会晚几分钟。真要 60 秒级看文档里的外部探针。
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       expected_sha:
@@ -25,6 +25,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - uses: actions/cache@v4
+        with:
+          path: .canary-state.json
+          key: canary-state-${{ github.run_id }}
+          restore-keys: |
+            canary-state-
+      - name: 部署刚结束时先等一下
+        if: github.event_name == 'workflow_run'
+        run: sleep 75
       - name: 线上六页 + 发布清单 + 认证配置
         env:
           CANARY_BASE: https://timnotcook.github.io/SAT-Math/
