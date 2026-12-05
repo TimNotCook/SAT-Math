@@ -14,7 +14,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const norm = (t) => t.replace(/var\(--ex-[a-z0-9]+,([^()]*)\)/g, '$1');
 const app = norm(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'));
 const examjs = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
-const scratch = readFileSync(resolve(ROOT, 'scratch-pad.js'), 'utf8');
+const scratch = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');   // 草稿纸样式已并入唯一入口
 const drilljs = readFileSync(resolve(ROOT, 'drill.js'), 'utf8');
 const bluebook = norm(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'));
 const histjs = readFileSync(resolve(ROOT, 'history-page.js'), 'utf8');

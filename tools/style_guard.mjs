@@ -18,7 +18,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = 'styles.css';
 
 /* 各段落 !important 预算。数字 = 当前实测值，只许往下改。
-   迁移一段就同步把这里的数字改小，CI 才会挡住回涨。 */
+   迁移一段就同步把这里的数字改小，CI 才会挡住回涨。
+   2026-12-05：草稿纸样式从 scratch-pad.js 的内联 <style> 注入收编进唯一入口，
+   30 条 !important 随之落到末段（exam-footer 88 → 118）。这是「少一个样式入口」
+   的代价，不是新增样式：块内规则原样搬迁，同时补回一条被拼接吞掉的分号。
+   此后该段只许降。 */
 const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css', 'exam-footer.css'];
 const BUDGET = {
   'app.css': 2605,
@@ -26,7 +30,7 @@ const BUDGET = {
   'glass.css': 549,
   'site-chrome.css': 0,
   'feedback-box.css': 262,
-  'exam-footer.css': 88,
+  'exam-footer.css': 118,
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。
@@ -34,7 +38,7 @@ const BUDGET = {
    2026-12-04 已修掉的冲突：min-width:900（与 max-width:900 重叠）→ 901、
    min-width:1100（与 max-width:1100 重叠）→ 1101、max-width:1199（与 1200 重复）→ 1200。 */
 const ALLOWED_MAX_WIDTH = [340, 360, 375, 399, 400, 420, 430, 480, 520, 560, 600, 639, 640, 700, 720, 760, 820, 860, 899, 900, 980, 999, 1100, 1180, 1199, 1200];
-const ALLOWED_MIN_WIDTH = [360, 361, 481, 640, 641, 721, 761, 900, 901, 1000, 1100, 1260];
+const ALLOWED_MIN_WIDTH = [360, 361, 481, 521, 640, 641, 721, 761, 900, 901, 1000, 1100, 1260];
 /* 区间下界（形如 max-width:480px and min-width:360px），不算与 360 断点重叠。 */
 /* 现存的技术债：这两对相邻 max-width 已在线上，改它们会让 640/1200 像素窗的匹配变化。
    冻结在此，只要求不再新增；真正合并要连同视觉验收单独做。 */
