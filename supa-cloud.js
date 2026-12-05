@@ -682,6 +682,30 @@
     return true;
   }
 
+  /* 注册后的邮箱确权邮件：走 Supabase 自带邮件通道（实测约 6 秒到件，
+     正文是登录链接，点回站带 #access_token&type=magiclink）。
+     create_user=false 是关键：账号刚在注册那一步建好，这里再允许建号，
+     等于又开一条「只要邮箱就能灌号」的路。 */
+  async function sendMailLink(email) {
+    var id = idToEmail(email);
+    var mail = mailOf(id);
+    if (id.phone) throw errOf(400, { msg: '手机号收不到确认邮件，请用邮箱注册。' });
+    if (!validEmail(mail)) throw errOf(400, { msg: '邮箱格式不正确，请检查后再发送确认邮件。' });
+    rejectInternalMail(id);
+    var body = { email: mail, create_user: false };
+    var mailPath = '/auth/v1/otp';
+    if (SITE_URL) {
+      var mailRedirect = SITE_URL + '/';
+      body.redirect_to = mailRedirect;
+      mailPath += '?redirect_to=' + encodeURIComponent(mailRedirect);
+    }
+    await raw(mailPath, {
+      method: 'POST', headers: authHeaders(null),
+      body: JSON.stringify(body), timeout: 20000
+    });
+    return true;
+  }
+
   /* 验证码通道开关：只有「自定义 SMTP + 模板里有 {{ .Token }} + 码长 6」都配好了，
      cloud-config.js 里 supabase.otpCode 才会是 true。开关没打开时，面板不渲染
      任何验证码入口——宁可不显示，也不做点了收不到码的假按钮。 */
@@ -807,6 +831,7 @@
 
     sendOtp: sendOtp,
     sendMagicLink: sendOtp,
+    sendMailLink: sendMailLink,
     sendEmailCode: sendEmailCode,
     codeReady: codeReady,
     signUpPassword: signUpPassword,
