@@ -3275,6 +3275,12 @@ html[data-theme="dark"] body.shell-wrong .btn.primary{background:#1d4ed8!importa
 
 
 
+
+/* 2026-12-05：窄屏做题顶栏「公式参考/退出」只有 25px 高，手指点不准。
+   只抬高度与内边距，不动字号和排列；设置/保存状态本来就是 35/44。 */
+@media(max-width:640px){
+  body:has(#questionView:not([hidden])) .drill-context-right .bb-tool{min-height:34px;padding:6px 8px;border-radius:8px}
+}
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
