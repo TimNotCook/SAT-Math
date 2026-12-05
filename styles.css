@@ -6753,3 +6753,13 @@ body.scratch-on .mist-layer{background:transparent}
 .exam-legal-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 18px;margin:26px 0 4px;font-size:12.5px;line-height:1.6;color:var(--ex-sub,#6b7280)}
 .exam-legal-row a,.exam-legal-row .exam-legal-link{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .exam-legal-row a:hover,.exam-legal-row .exam-legal-link:hover{color:var(--ex-ink,#12233f)}
+
+/* 2026-12-05 英文窄屏导航可读性：
+   #167 在 ≤430px 把英文导航收成纯图标，避免 Misses/History 被 36px 方块裁尾；
+   但图标没有悬停提示，手机上五个符号语义不清。改成保留短标签、按内容自适应宽度，
+   不裁字也不靠猜图标。中文导航不受影响。 */
+@media(max-width:430px){
+  html[lang="en"] .side-rail .rail-nav a .nav-short{display:inline;font-size:11px;line-height:1;white-space:nowrap;letter-spacing:0}
+  html[lang="en"] .side-rail .rail-nav a .nav-ico{display:none}
+  html[lang="en"] .side-rail .rail-nav a{padding:8px 5px;min-width:44px;gap:0}
+}
