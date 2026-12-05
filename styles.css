@@ -2617,9 +2617,8 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button *{co
 
 html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{left:4px!important;top:50%!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{
-  height:36px!important;min-height:36px!important;border:0!important;background:transparent!important;
-  color:var(--ex-ink,#2a3444)!important;border-radius:999px!important;font-weight:600!important;
-}
+  height:38px!important;min-height:38px!important;border:0!important;background:transparent!important;
+  color:var(--ex-ink,#2a3444)!important;border-radius:999px!important;font-weight:600!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:disabled{color:var(--ex-muted,#9aa3b2)!important;background:transparent!important}
 
 /* 窄屏收口：考场贴边会让题干和选项顶到屏幕边缘，左右留 16px；
@@ -2679,8 +2678,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{
 html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
   position:static!important;transform:none!important;
   background:var(--paper,var(--ex-card,#fff))!important;color:var(--ink,var(--ex-ink,#12233f))!important;border:1px solid var(--line-strong,var(--ex-line,#d5e0ee))!important;border-radius:999px!important;
-  height:36px!important;min-height:36px!important;padding:0 26px!important;margin-left:auto!important;
-}
+  height:44px!important;min-height:44px!important;padding:0 26px!important;margin-left:auto!important}
 
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-actions{gap:10px!important}
 
@@ -2962,7 +2960,7 @@ body:has(#imgImportPanel:not([hidden])) #fbBox { opacity:0; pointer-events:none}
    普通格/悬停/已答/当前分别给实底，别让 var(--blue) 在暗色里再变浅。 */
 html[data-theme="dark"] .drill-question-grid button{background:#2c2c2e!important;color:#f5f5f7!important;border-color:rgba(255,255,255,.14)!important}
 html[data-theme="dark"] .drill-question-grid button:hover{background:#3a3a3c!important;border-color:#5b8cff!important}
-html[data-theme="dark"] .drill-question-grid button.is-answered{background:rgba(37,99,235,.22)!important;border-color:rgba(77,141,255,.45)!important;color:#9dc0ff!important}
+html[data-theme="dark"] .drill-question-grid button.is-answered{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
 html[data-theme="dark"] .drill-question-grid button.is-current{outline-color:#f5f5f7!important}
 /* 题号面板是 fixed 全屏层，却完全没有底色：底层题干原样透出来，字压字。
    同一层加一块 scrim，不新增元素/层级；浅色用蓝黑 38%，深色用黑 52%。 */
@@ -3003,23 +3001,6 @@ html[data-theme="dark"] #questionNav #btnReview.btn.primary{
 }
 
 body:not(.is-mock) #mockCardTitle,body:not(.is-mock) #mockCardDesc{display:none!important}
-/* 2026-12-06 深色答题态：底栏中间的「第 1 / 20 题」是 #15171c 实心块，压在 #1c2433 底栏上
-   几乎读不出边界（中间一块黑）；左右「上一题/下一题」都是透明描边。改成同一种描边胶囊。 */
-html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{
-  background:transparent!important;
-  border-color:rgba(255,255,255,.20)!important;
-  color:#e8ecf3!important;
-  box-shadow:none!important;
-}
-
-/* 2026-12-06 抽查/模考进行中：全站页脚（td-site-foot）在答题态、检查答案、成绩页照样渲染，
-   390 实测检查页底部直接露出「关于本站 / 隐私说明 / 使用条款 / © 2026」整块，
-   把考场界面冲掉；桌面 1280 还因为页脚 152px 高把「交卷」挤到首屏之外。
-   开场页与 Directions 页保留（法务入口在那儿）。 */
-body.exam-page:has(#stage-answer:not([hidden])) .td-site-foot,
-body.exam-page:has(#stage-review.active) .td-site-foot,
-body.exam-page:has(#stage-result.active) .td-site-foot{display:none!important}
-
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -3562,7 +3543,7 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .choice.on .cs{color:var(--blue)!important}
 .drill-question-grid button{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:8px!important;background:var(--ex-card,#fff)!important;color:var(--bb-ink);font-size:13px;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease);border-color:var(--line)!important}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
-.drill-question-grid button.is-answered{border-color:var(--blue-line,#c2d4ea)!important;background:var(--blue-soft,#e8f0fe)!important;color:var(--blue-strong,#1d4ed8)!important}
+.drill-question-grid button.is-answered{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
 .exam-start-main h1{margin:0 0 10px;font-size:clamp(30px,3.4vw,38px)!important;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--ink)!important}
 
 .drill-result-summary, .drill-result-list{border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:var(--shadow-1)!important}
@@ -5904,8 +5885,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer
   html body.exam-page:has(#stage-answer:not([hidden])) #btnQuestionNav{
     order:2!important;grid-column:2!important;position:static!important;transform:none!important;inset:auto!important;
     justify-self:center!important;margin:0 auto!important;max-width:42vw!important;overflow:hidden!important;
-    height:36px!important;font-size:13px!important;padding:0 12px!important;border-radius:999px!important;
-  }
+    height:38px!important;font-size:13px!important;padding:0 12px!important;border-radius:6px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) #btnNext{
     order:3!important;grid-column:3!important;justify-self:end!important;
     margin-left:auto!important;margin-right:0!important;
@@ -6320,7 +6300,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{positio
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-actions{display:contents !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:absolute !important;left:0 !important;top:50% !important;transform:translateY(-50%) !important;gap:6px !important;min-width:0 !important;padding:0 14px !important;background:transparent !important;border:1px solid var(--line-strong,#d5e0ee) !important;border-radius:999px !important;color:var(--ex-sub,#6b7280) !important;font-size:13.5px !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:disabled{color:var(--ex-muted,#b6bcc7) !important;opacity:.55 !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:absolute !important;right:0 !important;top:50% !important;transform:translateY(-50%) !important;gap:6px !important;min-width:84px !important;height:36px !important;padding:0 16px !important;background:transparent !important;border:1px solid var(--blue,#2b59d4) !important;border-radius:999px !important;color:var(--blue,#2b59d4) !important;font-size:14px !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:absolute !important;right:0 !important;top:50% !important;transform:translateY(-50%) !important;gap:6px !important;min-width:84px !important;height:40px !important;padding:0 16px !important;background:transparent !important;border:1.5px solid var(--blue,#2b59d4) !important;border-radius:999px !important;color:var(--blue,#2b59d4) !important;font-size:14px !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:absolute !important;inset:auto !important;left:50% !important;top:50% !important;transform:translate(-50%,-50%) !important;margin:0 !important;height:36px !important;max-width:60vw !important;padding:0 16px !important;border-radius:999px !important;background:var(--ex-card,#fff) !important;border:1px solid var(--ex-line,#d5e0ee) !important;color:var(--ex-ink,#12233f) !important;font-size:13px !important;font-weight:600 !important;box-shadow:0 1px 2px rgba(18,35,63,.06)}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-nav-label{display:inline-block }
 @media(max-width:639px){

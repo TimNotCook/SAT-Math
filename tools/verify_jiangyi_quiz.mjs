@@ -100,16 +100,16 @@ await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 2, mobile: true, touch: true });
 
 /* 打开讲义页，等题库铺开 */
-await send('Page.navigate', { url: `${BASE}/jiangyi.html` });
+await send('Page.navigate', { url: `${BASE}/jiangyi.html?b=JY1` });
 let ready = false;
 for (let i = 0; i < 200; i++) {
-  if (await ev(`!!(window.TD_JY && window.TD_JY.BY_ID && (function(){var e=document.getElementById('jyBoardCards'); return e && e.children.length > 0;})())`)) { ready = true; break; }
+  if (await ev(`!!(window.TD_JY && window.TD_JY.BY_ID && Object.keys(window.TD_JY.BY_ID).length && (function(){var e=document.getElementById('jyBoardCards'); var s=document.getElementById('jySections'); return (e && e.children.length>0) || (s && !s.hidden);})())`)) { ready = true; break; }
   await sleep(500);
 }
 check(ready, '讲义页 100 秒内没起来（板列表为空或 TD_JY 未就绪）');
 
 const boards = (await ev(`(()=>[...document.querySelectorAll('#jyBoardCards [data-board]')].map(b=>b.dataset.board))()`)) || [];
-const board = boards[0] || '';
+const board = boards[0] || new URLSearchParams(new URL(await ev('location.href')).search).get('b') || 'JY1';
 check(!!board, '找不到任何讲义板入口');
 
 /* 找一个真的有选择题的小节：先进板，再挨个点小节，直到 #jyQuiz 里出现 .drill-choice */

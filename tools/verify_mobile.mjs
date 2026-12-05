@@ -287,7 +287,11 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
   /* ---------- 8. 模考成绩页：窄屏下结果表格不许横滑出屏 ---------- */
   const SK = 'tdsat_exam_suite_session_v1';
   await goto(`${BASE}/exam.html?mode=mock`);
-  await ev(`localStorage.removeItem('${SK}')`);
+  /* 模考会话可能是 BigStore 里的 `@mock` / `@quiz@u1`，只删无后缀旧键会留下
+     上一轮 375 的答题态，下一页 bootRestore 直接恢复，Start 就点不动。 */
+  await ev(`(async()=>{try{ if(window.TD_BIG&&TD_BIG.ready) await TD_BIG.ready; }catch(e){}
+    var ks=[]; for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i); if(k&&k.indexOf('${SK}')===0) ks.push(k);}
+    ks.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}}); return ks.length;})()`);
   await goto(`${BASE}/exam.html?mode=mock`);
   for (let i = 0; i < 60; i++) {
     const ok = await ev(`!!document.getElementById('btnStart') && !!window.__TD_EXAM__`);
