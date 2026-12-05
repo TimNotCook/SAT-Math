@@ -137,7 +137,7 @@
       '<section class="bb-modal" role="dialog" aria-modal="true" aria-labelledby="bbModalTitle">' +
       '<header class="bb-modal-head"><h2 id="bbModalTitle">Directions</h2>' +
       '<button type="button" class="bb-modal-close" data-bb-close aria-label="Close">Close</button></header>' +
-      '<div class="bb-modal-body" id="bbModalBody"></div></section>';
+      '<div class="bb-modal-body" id="bbModalBody" tabindex="0" role="region"></div></section>';
     document.body.appendChild(layer);
     layer.addEventListener('click', function (e) {
       if (e.target.hasAttribute('data-bb-close') || e.target.closest('[data-bb-close]')) closeModal();
@@ -162,6 +162,9 @@
     layer.querySelector('#bbModalTitle').textContent = kind === 'ref'
       ? (en ? 'Reference Sheet' : 'Reference Sheet · 公式参考')
       : 'DIRECTIONS';
+    body.setAttribute('aria-label', kind === 'ref'
+      ? (en ? 'Reference Sheet' : '公式参考')
+      : (en ? 'Directions' : '考试说明'));
     body.innerHTML = kind === 'ref' ? referenceHTML() : directionsHTML();
     body.scrollTop = 0;
     try { modalAnchor = document.activeElement; } catch (e) { modalAnchor = null; }

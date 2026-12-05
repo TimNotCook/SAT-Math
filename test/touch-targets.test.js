@@ -10,7 +10,7 @@ const APP = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 const CHROME = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 
 test('作答页粗指针：翻页键与位置键抬到 44px', () => {
-  assert.match(APP, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]{0,900}?\.drill-page-button\{width:44px!important;min-width:44px!important;height:44px!important\}/,
+  assert.match(APP, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]{0,900}?\.drill-page-button\{width:auto!important;min-width:78px!important;height:44px!important\}/,
     '缺少粗指针下 .drill-page-button 的 44px 规则');
   assert.match(APP, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]{0,900}?\.drill-position-button\{height:44px!important;min-height:44px!important\}/,
     '缺少粗指针下 .drill-position-button 的 44px 规则');

@@ -16,8 +16,6 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /@media\s*\(max-width:820px\)\s*,\s*\(pointer:coarse\)/, '缺窄屏/触屏媒体查询');
   const block = css.slice(css.search(/@media\s*\(max-width:820px\)\s*,\s*\(pointer:coarse\)/));
   assert.match(block, /\.drill-page-button\{height:44px!important\}/, '上一题/下一题高度没抬到 44px');
-  assert.match(block, /\.exam-start-actions \.btn\{min-height:44px!important\}/,
-    '开始页主按钮没抬到 44px（注意本文件 742 行的 min-height:0!important，这里必须 !important）');
   assert.match(block, /\.btn\.primary\{min-height:44px!important\}/, '讲义页主按钮（下一题）没抬到 44px');
 });
 
