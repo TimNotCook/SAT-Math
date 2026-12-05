@@ -121,7 +121,10 @@ for (const [i, q] of qs.entries()) {
   /* 对照图 */
   const proofName = path.basename(String(q.proof || `${q.id}.png`));
   const proofPath = path.join(PROOF, proofName);
-  if (!fs.existsSync(proofPath)) bad('proof', `${where} 缺原页对照图 docs/jiangyi-proof/${proofName}`);
+  /* 对照图是本地校对素材，不进源码仓库；整目录缺席时只提示，不判失败。
+     目录存在却缺单张，仍视为数据/截图不同步。 */
+  if (!fs.existsSync(PROOF)) { if (!warn.includes('proof-dir-missing')) warn.push('proof-dir-missing'); }
+  else if (!fs.existsSync(proofPath)) bad('proof', `${where} 缺原页对照图 docs/jiangyi-proof/${proofName}`);
   else if (fs.statSync(proofPath).size < 8 * 1024) bad('proof-size', `${where} 对照图过小（${fs.statSync(proofPath).size}B），疑似占位`);
 }
 
@@ -152,6 +155,7 @@ for (const [label, list] of [['官方小节', qs.filter(q => q.group !== 'textbo
   }
 }
 
+if (!fs.existsSync(PROOF)) info.push('docs/jiangyi-proof 未随源码提供，跳过原页对照图核对（本地校对素材）。');
 const summary = { questions: qs.length, textbookGroup: qs.filter(q => /^练习册/i.test(String(q.source || '').trim())).length, sectionsDeclared: declared.size, sectionsRecorded: counts.size, proofFiles: fs.existsSync(PROOF) ? fs.readdirSync(PROOF).filter(f => f.endsWith('.png')).length : 0 };
 
 if (asJson) {

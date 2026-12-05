@@ -30,8 +30,13 @@
        这里没包 try 的话，render() 第一行就崩，记录页永远停在占位；
        load() 已有降级，指纹读不到就返回稳定空指纹，让页面照常画空态。 */
     try {
+      var sid = '';
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (k === SESSION || k.indexOf(SESSION + '@') === 0) sid += k + '=' + String(localStorage.getItem(k) || '') + '\u0001';
+      }
       var raw = String(localStorage.getItem(RESULTS) || '') + '\u0001' +
-                String(localStorage.getItem(ABANDONED) || '');
+                String(localStorage.getItem(ABANDONED) || '') + '\u0001' + sid;
       var h = 0;
       for (var i = 0; i < raw.length; i++) h = (h * 31 + raw.charCodeAt(i)) | 0;
       return raw.length + ':' + h;
@@ -89,9 +94,11 @@
     try { var v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
   }
-  /* 进行中的会话本体在 IndexedDB（exam.js 按模式分键），localStorage 里只有一个
-     无后缀的旧键，永远是空的；结果就是每条「未做完」都被判成「存档已失效」，
-     记录页再也点不了「继续这卷」。这里改读 exam.js 落的 live 卡片，再退回前缀扫描。 */
+  /* 会话本体在 BigStore/IndexedDB，exam.js 按模式/单元分键存：
+     tdsat_exam_suite_session_v1@mock、…@quiz@u1。记录页若只读无后缀旧键，
+     每张没做完的卷都会显示「存档已失效」。这里枚举所有会话键，按记录
+     的模式/单元挑出对应那一卷；没有记录参数时取最近开考的一卷。
+     同时兼容只提供 getItem 的老 WebView/测试桩，并保留 live 卡片兜底。 */
   var LIVE = 'tdsat_exam_suite_live_v1';
   function liveCard() {
     try {
@@ -99,27 +106,37 @@
       return v && typeof v === 'object' && v.startedAt ? v : null;
     } catch (e) { return null; }
   }
-  /* 扫描优先级：和本条档案 startedAt 完全对齐的会话 > 最新一条本地会话 > live 卡片。
-     不过滤 finished：上层要靠「刚交卷的会话」去重掉残留的未做完档案。
-     也不让 live 卡片无条件优先——它是全局单条，会遮住测试/云端写入的具体 mode。 */
   function readSession(rec) {
-    var want = rec ? num(rec.startedAt) : null;
-    var best = null, exact = null;
-    /* 不用 localStorage.key()/length 枚举：测试和部分老 WebView 的 storage 桩只有
-       getItem/setItem。exam.js 的键形状就这几种，直接点名读。 */
+    var wantMode = rec ? modeOf(rec) : '';
+    var wantUnit = rec ? num(rec.unitId) : null;
+    var wantStamp = rec ? num(rec.startedAt) : null;
     var keys = [SESSION, SESSION + '@mock', SESSION + '@quiz'];
-    for (var u = 1; u <= 4; u++) keys.push(SESSION + '@quiz-' + u);
-    for (var ki = 0; ki < keys.length; ki++) {
-      var v = null;
-      try { v = JSON.parse(localStorage.getItem(keys[ki])); } catch (e) { v = null; }
-      if (!v || !v.startedAt) continue;
-      if (want != null && num(v.startedAt) === want) { exact = v; break; }
-      if (!best || num(v.startedAt) > num(best.startedAt)) best = v;
+    for (var u = 1; u <= 4; u++) {
+      keys.push(SESSION + '@quiz@u' + u);
+      keys.push(SESSION + '@quiz-u' + u);
+    }
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if ((k === SESSION || k.indexOf(SESSION + '@') === 0) && keys.indexOf(k) < 0) keys.push(k);
+      }
+    } catch (e) { /* 无痕模式可能连 length 都抛；至少还试点名键 */ }
+    var best = null, exact = null;
+    for (var j = 0; j < keys.length; j++) {
+      var s = null;
+      try { s = JSON.parse(localStorage.getItem(keys[j])) || null; } catch (e2) { s = null; }
+      if (!s || typeof s !== 'object' || Array.isArray(s)) continue;
+      if (rec) {
+        if (modeOf(s) !== wantMode) continue;
+        if (wantMode === 'quiz' && wantUnit != null && num(s.unitId) !== wantUnit) continue;
+      }
+      if (wantStamp != null && num(s.startedAt) === wantStamp) { exact = s; break; }
+      if (!best || (num(s.startedAt) || 0) > (num(best.startedAt) || 0)) best = s;
     }
     if (exact) return exact;
     if (best) return best;
     var live = liveCard();
-    if (live && (want == null || num(live.startedAt) === want)) return live;
+    if (live && (!rec || (wantStamp == null || num(live.startedAt) === wantStamp))) return live;
     return null;
   }
   function fmtDate(t) {
@@ -358,7 +375,9 @@
        老档案没有 unitId 时退回记录里的。 */
     var resumeUnit = num(sess && sess.unitId);
     if (resumeUnit == null) resumeUnit = num(rec.unitId);
-    var resumeHref = 'exam.html?mode=' + esc(modeOf(rec));
+    /* 记录页的「继续这卷」要直接回到答题态；exam.html 收到 resume=1
+       会在恢复会话后自动点 Start，不再让用户落到开场页再点第二次。 */
+    var resumeHref = 'exam.html?mode=' + esc(modeOf(rec)) + '&resume=1';
     if (modeOf(rec) === 'quiz' && resumeUnit != null) resumeHref += '&unit=' + resumeUnit;
     /* 未做完档案的题数也可能被云端写成 22.5 / 999：走 scoreParts 的整数与
        模考封顶口径，已答数夹在 0..总题数，别印「5 / 22.5」。 */
@@ -470,6 +489,11 @@
   render();
   document.addEventListener('DOMContentLoaded', render);
   window.addEventListener('load', render);
+  /* BigStore 把大会话放 IndexedDB；defer 执行时 mem 可能还没灌完，
+     只读 localStorage 会把「还能继续」误判成失效。等它就绪再重画一次。 */
+  if (window.TD_BIG && TD_BIG.ready && typeof TD_BIG.ready.then === 'function') {
+    TD_BIG.ready.then(render, function () {});
+  }
 
   /* 云账号模块（cloud-account.js）登录后会把云端档案合并写回 localStorage，
      但那发生在本次脚本之后；轮询比对数据指纹（整串 hash，不是长度），一旦落地就重渲染一次，

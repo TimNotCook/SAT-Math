@@ -27,7 +27,7 @@ let BASE = flag('--base') || process.env.BASE || '';
 let localServer = null;
 if (!BASE) { localServer = await startStaticServer(ROOT, { mark: '.verify_result_touch-marker' }); BASE = localServer.base; }
 const OUT = flag('--out') || '.verify-out';
-const SK = 'tdsat_exam_suite_session_v1';
+const SK = 'tdsat_exam_suite_session_v1@mock';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const failures = [];
@@ -74,7 +74,9 @@ async function toResult(ctx, w, h, dark) {
   await goto(ctx, `${BASE}/exam.html?mode=mock`);
   for (let i = 0; i < 60; i++) { if (await ctx.ev(`!!document.getElementById('btnStart')&&!!window.__TD_EXAM__`)) break; await sleep(150); }
   await ctx.ev(`document.getElementById('btnStart')&&document.getElementById('btnStart').click()`);
-  await sleep(800);
+  await sleep(350);
+  await ctx.ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
+  await sleep(900);
   await ctx.ev(`(()=>{const k='${SK}';const s=JSON.parse(localStorage.getItem(k)||'null');if(!s)return false;
     s.startedAt=Date.now()-3600000;s.endsAt=Date.now()-1000;s.moduleEndsAt=Date.now()-1000;s.stage='answer';
     localStorage.setItem(k,JSON.stringify(s));return true})()`);

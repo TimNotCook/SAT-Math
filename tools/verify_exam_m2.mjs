@@ -114,7 +114,12 @@ check('答到第 22 题（题号一路推进，未卡在中间）', /Question 22
 const nextDead = await ev(`(function(){var n=document.getElementById('btnNext');return {disabled:!!n&&n.disabled, vis:!!n&&n.offsetParent!==null};})()`);
 check('第 22 题上「下一题」已置灰（不能越过模块边界）', nextDead?.disabled === true, JSON.stringify(nextDead));
 
-await ev(`(function(){var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return /^Submit( the test)?\??$/i.test((x.textContent||'').trim())&&x.offsetParent!==null;})[0];if(b)b.click();})()`);
+/* 答题条不挂 Submit，用户实际路径是「题目菜单 → 复查与交卷 → 交卷」。 */
+await ev(`document.getElementById('btnQuestionNav').click()`);
+await sleep(500);
+await ev(`document.getElementById('btnReview').click()`);
+await sleep(700);
+await ev(`document.getElementById('btnGoSubmit').click()`);
 await sleep(800);
 const panel = await ev(`(function(){
   var c=document.getElementById('btnSubConfirm');

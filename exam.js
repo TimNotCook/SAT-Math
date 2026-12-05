@@ -31,7 +31,7 @@
   };
   const gridTextOk = s => /^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s);
   // Bluebook-style MM:SS clock — minutes are never wrapped into hours (70 min => "70:00").
-  const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const fmt = ms => { const s = Math.max(0, Math.round((Number(ms) || 0) / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   /* 成绩记录也记归属：错题本会把模考/抽查里的错题算进来，不标记的话
      同一台机器换账号后，别人的卷面错题会算到当前用户头上。 */
   function ownerNow() {
@@ -430,19 +430,40 @@
     showDirections();
   }
   /* 「开始答题」：唯一把计时拨到 0 的入口。重复点击直接忽略。 */
+  var startingRun = false;
   function beginAnsweringRun() {
-    if (S && S.startedAt) return;
-    S.startedAt = Date.now();
-    S.endsAt = S.startedAt + S.durationSec * 1000;                 // absolute, never reset
-    S.moduleEndsAt = S.startedAt + Math.min(O.secondsPerModule, S.durationSec) * 1000;
-    S.stage = 'answer'; S.idx = 0;
-    persist();
-    /* Record this sitting's ids so the NEXT fresh paper is guaranteed to be a
-       different set of questions (the engine excludes them when possible). */
-    rememberPaper(S.paper);
-    lastQTs = Date.now();
-    setStage('answer'); renderAll(); startTicker();
-    if (!OFFICIAL) toast('计时开始，不可暂停或重置');
+    if ((S && S.startedAt) || startingRun) return;
+    function run() {
+      startingRun = false;
+      S.startedAt = Date.now();
+      S.endsAt = S.startedAt + S.durationSec * 1000;               // absolute, never reset
+      S.moduleEndsAt = S.startedAt + Math.min(O.secondsPerModule, S.durationSec) * 1000;
+      S.stage = 'answer'; S.idx = 0;
+      persist();
+      /* Record this sitting's ids so the NEXT fresh paper is guaranteed to be a
+         different set of questions (the engine excludes them when possible). */
+      rememberPaper(S.paper);
+      lastQTs = Date.now();
+      setStage('answer'); renderAll(); startTicker();
+      if (!OFFICIAL) toast('计时开始，不可暂停或重置');
+    }
+    /* 题干按需加载时，必须等 text.js 真正可用再开始计时；否则空白卷面先跑 35 分钟。 */
+    if (window.TD_LOAD_TEXT && !window.TD_TEXT) {
+      startingRun = true;
+      var b = $('btnDirContinue');
+      if (b) b.setAttribute('aria-busy', 'true');
+      window.TD_LOAD_TEXT().then(function (text) {
+        if (b) b.removeAttribute('aria-busy');
+        if (!text && !window.TD_TEXT) {
+          startingRun = false;
+          toast(EN_LANG() ? 'Question text did not load. Check your connection and try again.' : '题干没有加载成功，请检查网络后重试。');
+          return;
+        }
+        run();
+      });
+      return;
+    }
+    run();
   }
   /* ---------------------------------------------------------------------
      存档兼容层
@@ -1323,14 +1344,14 @@
        end the test); only Module 2 submission finalizes. No score or adaptive
        path is ever revealed mid-test. */
     const m1 = MODE === 'mock' && S.module === 1;
-    $('subTitle').textContent = m1 ? 'Module 1 finished?' : T('确认交卷？', 'Confirm submission?');
+    $('subTitle').textContent = m1 ? 'Finish Module 1?' : T('确认交卷？', 'Confirm submission?');
     $('subDesc').textContent = m1
       ? (EN_LANG() ? 'Math · Module 1 of 2' : '数学 · 第 1 模块 / 共 2 模块')
       : (MODE === 'mock' ? (EN_LANG() ? 'Math · Module 2 of 2' : '数学 · 第 2 模块 / 共 2 模块')
         : T('单元抽查 · 单元 ', 'Unit quiz · Unit ') + QUIZ_UNIT + ' · ' + (hi - lo + 1) + T(' 题', ' questions'));
-    $('btnSubConfirm').textContent = m1 ? 'Go to Module 2' : T('确认交卷并锁定答案', 'Submit and lock answers');
+    $('btnSubConfirm').textContent = m1 ? 'Proceed to Module 2' : T('确认交卷并锁定答案', 'Submit and lock answers');
     $('subWarn').innerHTML = m1
-      ? (EN_LANG() ? 'Once you move to Module 2, you cannot return to Module 1 or change its answers.'
+      ? (EN_LANG() ? 'You will not be able to return to Module 1 or change its answers once you move to Module 2.'
         : '进入第 2 模块后将不能返回第 1 模块，也不能修改第 1 模块的答案。')
       : (answered < hi - lo + 1
         ? T('还有 ' + (hi - lo + 1 - answered) + ' 题未作答，交卷后按错误计入成绩。',
@@ -1540,25 +1561,14 @@
     const KV = EN
       ? ['Correct / Total', 'Accuracy', 'Raw score (1 pt each)', 'Total time', 'Average per question', 'Longest question', 'Incorrect', 'Time limit / Used']
       : ['答对 / 总题', '正确率', '原始分（每题 1 分）', '总用时', '平均每题', '最长单题', '错题数', '限时 / 实耗'];
-    /* 单元抽查不限时、也不折算 44 题原始分：这八行里有三行对 quiz 是假信息
-       （「限时 31:40」「原始分 1 分」），外加「正确率」与大数字重复、「实耗」与
-       「总用时」重复。手机首屏 9 行 key-value 堆成一坨。quiz 只留 5 行真数据。 */
-    const rows = isMock ? [
-      [KV[0], `${correct} / ${total}`],
-      [KV[1], `${pct}%`],
-      [KV[2], `${correct}${EN ? ' pts' : ' 分'}`],
-      [KV[3], fmt(elapsed * 1000)],
-      [KV[4], fmt(avg * 1000)],
-      [KV[5], fmt(slow * 1000)],
-      [KV[6], `${total - correct}`],
-      [KV[7], `${fmt(durationSec * 1000)} / ${fmt(elapsed * 1000)}`]
-    ] : [
-      [KV[0], `${correct} / ${total}`],
-      [KV[3], fmt(elapsed * 1000)],
-      [KV[4], fmt(avg * 1000)],
-      [KV[6], `${total - correct}`]
-    ];
-    $('resKV').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+    $('resKV').innerHTML = `<div><span>${KV[0]}</span><b>${correct} / ${total}</b></div>
+      <div><span>${KV[1]}</span><b>${pct}%</b></div>
+      <div><span>${KV[2]}</span><b>${correct}${EN ? ' pts' : ' 分'}</b></div>
+      <div><span>${KV[3]}</span><b>${fmt(elapsed * 1000)}</b></div>
+      <div><span>${KV[4]}</span><b>${fmt(avg * 1000)}</b></div>
+      <div><span>${KV[5]}</span><b>${fmt(slow * 1000)}</b></div>
+      <div><span>${KV[6]}</span><b>${total - correct}</b></div>
+      <div><span>${KV[7]}</span><b>${fmt(durationSec * 1000)} / ${fmt(elapsed * 1000)}</b></div>`;
     $('resBasis').textContent = isMock
       ? (EN_LANG()
           ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, not an official score.'
@@ -1647,14 +1657,7 @@
       /* 题号已经在 Q${dPos} 上报过一次了，知识点名后面再拖「· 第 12 题」只是噪音。 */
       const topicNameHtml = (raw) => esc(String(raw || '—').replace(/\s*·\s*第\s*\d+\s*题$/, ''));
       let causeHtml = '';
-      if (!okFlag && AN && !EN) {
-        /* 错因标题常带「· 3.5 非线性函数建模与解读」，而卡片第一行已经把同一个知识点
-           印了一遍，等于每张错题卡重复半句。同尾则剥掉。 */
-        let causeTitle = String((AN.analyze(bankQ, dGiven, (window.TD_TEXT || {})[did]) || {}).title || '');
-        const causeTopic = String((bankQ && bankQ.topic) || '').replace(/\s*·\s*(?:Question|第)\s*\d+\s*(?:题)?$/i, '').trim();
-        if (causeTopic && causeTitle.endsWith(' · ' + causeTopic)) causeTitle = causeTitle.slice(0, causeTitle.length - causeTopic.length - 3);
-        causeHtml = `<div class="rev-cause">错因 · ${esc(causeTitle)}`;
-      }
+      if (!okFlag && AN && !EN) causeHtml = `<div class="rev-cause">错因 · ${esc(AN.analyze(bankQ, dGiven, (window.TD_TEXT || {})[did]).title)}`;
       if (!okFlag && dHint && !EN) causeHtml += (causeHtml ? '<br>' : '<div class="rev-cause">') + '提示 · ' + esc(dHint);
       if (causeHtml) causeHtml += '</div>';
       return `<div class="rev-item ${okFlag ? 'ok' : 'no'}">
@@ -1955,8 +1958,21 @@
   function bootRestore() {
     if (restored) return;
     restored = true;
-    try { restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
-    $('btnStart').disabled = false;
+    function run() {
+      try { restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
+      $('btnStart').disabled = false;
+      /* 记录页的「继续这卷」带 resume=1：恢复的是答题态时直接开答，
+         不让用户在同一张卷的开场页再点一次「继续这卷」。 */
+      if ((resumeStage === 'answer' || resumeStage === 'review' || resumeStage === 'submit') && /[?&]resume=1(?:&|$)/.test(location.search)) {
+        try { startSession(); } catch (e2) { console.warn('自动继续失败', e2); }
+      }
+    }
+    /* 存档在 BigStore 的 IndexedDB 里，HTML 解析阶段读不到；本脚本已等 shim
+       就绪，若存在存档先补题干，避免成绩页/复查页在缺 text.js 时渲染空白。 */
+    var saved = null;
+    try { saved = load(KEY_SESSION) || load(KEY_SESSION_LEGACY); } catch (eBoot) { saved = null; }
+    if (saved && window.TD_LOAD_TEXT && !window.TD_TEXT) window.TD_LOAD_TEXT().then(run);
+    else run();
   }
   if (window.TD_BIG && window.TD_BIG.ready && typeof window.TD_BIG.ready.then === 'function') {
     window.TD_BIG.ready.then(bootRestore, bootRestore);

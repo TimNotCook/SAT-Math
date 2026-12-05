@@ -102,20 +102,18 @@ check('开考落在 Module 1 第 1 题、35 分钟窗口',
   /^3[3-5]:\d\d$/.test(start?.clock || ''), JSON.stringify(start));
 
 /* 把 M1 快进到只剩 3 秒 */
-await ev(`(function(){var o=Date.now;window.__origNow=o;
-  var kk=Object.keys(localStorage).filter(function(k){return k.indexOf('tdsat_exam_suite_session_v1@')===0})[0]; var d=JSON.parse(localStorage.getItem(kk)||'{}');
-  var delta=Math.max(0,(d.moduleEndsAt-o())-3000);
-  Date.now=function(){return o()+delta};})()`);
+/* 会话可能走 BigStore，localStorage 快照不一定是最新；直接改内存状态，
+   让真实 tick 判到点，避免测到一份过期副本。 */
+await ev(`(function(){var E=window.__TD_EXAM__; if(!E||!E.state) return false;
+  E.state.moduleEndsAt=Date.now()-1000; return true;})()`);
 await sleep(7000);
 const m2 = await ev(view);
 check('Module 1 到点自动进 Module 2（并重新给 35 分钟）',
   /Module 2/.test(m2?.tb || '') && /^3[3-5]:\d\d$/.test(m2?.clock || ''), JSON.stringify(m2));
 
 /* 再把 M2 快进到只剩 3 秒 */
-await ev(`(function(){var o=window.__origNow||Date.now;
-  var kk=Object.keys(localStorage).filter(function(k){return k.indexOf('tdsat_exam_suite_session_v1@')===0})[0]; var d=JSON.parse(localStorage.getItem(kk)||'{}');
-  var delta=Math.max(0,(d.moduleEndsAt-o())-3000);
-  Date.now=function(){return o()+delta};})()`);
+await ev(`(function(){var E=window.__TD_EXAM__; if(!E||!E.state) return false;
+  E.state.moduleEndsAt=Date.now()-1000; E.state.endsAt=Date.now()-1000; return true;})()`);
 await sleep(7500);
 const done = await ev(`(function(){return {
   body:(document.body.innerText||'').replace(/\\s+/g,' ').slice(0,160),

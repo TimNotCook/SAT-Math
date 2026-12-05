@@ -16,8 +16,6 @@
   var MAX_OUTBOX_BYTES = 6 * 1024 * 1024;   // 队列总字节水位，不是只看条数
   var MAX_ITEM_BYTES = 2.5 * 1024 * 1024;    // 单张 base64 草稿硬上限
   var SDK_LOCAL = 'vendor/cloud/workbuddy-cloud-sdk.js';
-  var SDK_CDN = 'https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@0.1.4/lib/index.global.js';
-  var SDK_SRI = 'sha384-6yxnkOdsYedUWX/Z+ulluqqMcfvl4EimVdKA7jFGD8P8a6yUWNPqK+du0PSKiGWJ';
 
   var cloud = null, sdkLoading = null, sessionPromise = null, sessionAt = 0, refreshing = null;
   var timers = {}, flushing = false, retryTimer = null, retryDelay = 30000;
@@ -76,23 +74,15 @@
       } catch (e) { finish(false); }
     }
     if (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud) { make(); return; }
-    var triedCdn = false;
-    function inject(src, local) {
-      var s = document.createElement('script');
-      s.src = src; s.async = true;
-      if (!local) { s.integrity = SDK_SRI; s.crossOrigin = 'anonymous'; }
-      s.onload = function () {
-        if (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud) make();
-        else if (local) inject(SDK_CDN, false);
-        else finish(false);
-      };
-      s.onerror = function () {
-        if (local && !triedCdn) { triedCdn = true; inject(SDK_CDN, false); }
-        else finish(false);
-      };
-      document.head.appendChild(s);
-    }
-    inject(SDK_LOCAL, true);
+    /* 只走同源 vendor：CSP 不放行 jsdelivr，CDN 回退是一条永远走不通的死路。 */
+    var s = document.createElement('script');
+    s.src = SDK_LOCAL; s.async = true;
+    s.onload = function () {
+      if (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud) make();
+      else finish(false);
+    };
+    s.onerror = function () { finish(false); };
+    document.head.appendChild(s);
     setTimeout(function () { if (!cloud && !settled) finish(false); }, 9000);
   }
 
