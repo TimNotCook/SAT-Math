@@ -1580,14 +1580,25 @@
     const KV = EN
       ? ['Correct / Total', 'Accuracy', 'Raw score (1 pt each)', 'Total time', 'Average per question', 'Longest question', 'Incorrect', 'Time limit / Used']
       : ['答对 / 总题', '正确率', '原始分（每题 1 分）', '总用时', '平均每题', '最长单题', '错题数', '限时 / 实耗'];
-    $('resKV').innerHTML = `<div><span>${KV[0]}</span><b>${correct} / ${total}</b></div>
-      <div><span>${KV[1]}</span><b>${pct}%</b></div>
-      <div><span>${KV[2]}</span><b>${correct}${EN ? ' pts' : ' 分'}</b></div>
-      <div><span>${KV[3]}</span><b>${fmt(elapsed * 1000)}</b></div>
-      <div><span>${KV[4]}</span><b>${fmt(avg * 1000)}</b></div>
-      <div><span>${KV[5]}</span><b>${fmt(slow * 1000)}</b></div>
-      <div><span>${KV[6]}</span><b>${total - correct}</b></div>
-      <div><span>${KV[7]}</span><b>${fmt(durationSec * 1000)} / ${fmt(elapsed * 1000)}</b></div>`;
+    /* 单元抽查不限时、也不折算 44 题原始分。旧表把模考的 8 行原样印到抽查成绩上：
+       「原始分 1 分」「限时 31:40 / 00:04」是假信息，「正确率」又与大数字重复。
+       抽查只留 4 行真数据；模考继续保留完整 8 行。 */
+    const rows = isMock ? [
+      [KV[0], `${correct} / ${total}`],
+      [KV[1], `${pct}%`],
+      [KV[2], `${correct}${EN ? ' pts' : ' 分'}`],
+      [KV[3], fmt(elapsed * 1000)],
+      [KV[4], fmt(avg * 1000)],
+      [KV[5], fmt(slow * 1000)],
+      [KV[6], `${total - correct}`],
+      [KV[7], `${fmt(durationSec * 1000)} / ${fmt(elapsed * 1000)}`]
+    ] : [
+      [KV[0], `${correct} / ${total}`],
+      [KV[3], fmt(elapsed * 1000)],
+      [KV[4], fmt(avg * 1000)],
+      [KV[6], `${total - correct}`]
+    ];
+    $('resKV').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
     $('resBasis').textContent = isMock
       ? (EN_LANG()
           ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, not an official score.'

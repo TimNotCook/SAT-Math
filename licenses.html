@@ -1,17 +1,16 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<meta charset="utf-8"><meta name="theme-color" content="#0a0a0c"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f5f7fa':'#0a0a0c')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=5ca1f328d146">
+<link rel="manifest" href="manifest.webmanifest?v=e36ca00cf627">
 <title>开源许可 · SAT Math</title>
 <meta name="description" content="SAT Math 使用的第三方字体、图标与开源组件许可。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<script src="theme.js?v=5ca1f328d146"></script>
+<script src="theme.js?v=e36ca00cf627"></script>
 <style>
 
   *{box-sizing:border-box}
@@ -50,6 +49,7 @@
 .doc-page ul{margin:0 0 14px;padding-left:22px}
 .doc-page li{margin:0 0 6px}
 .doc-page a{color:#1d4ed8;text-decoration:underline;text-underline-offset:2px}
+  .doc-page li>a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 .doc-page .back{display:inline-block;margin:30px 0 0;color:#4b5b73;text-decoration:none;font-size:14px}
 .doc-page .back:hover{color:#1a2d5a;text-decoration:underline;text-underline-offset:3px}
 .doc-page pre.lic{white-space:pre-wrap;word-break:break-word;background:#f6f8fb;border:1px solid #e5e9f1;
@@ -75,7 +75,7 @@ html[data-theme="dark"] .doc-page pre.lic{background:#141a24;border-color:#2a344
 
 /* 法务页正文外唯一出口与页脚链接：手机上给到可点高度 */
 html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44px}
-.tdf-links a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:40px}
+.tdf-links a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
 </style>
 <style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head>
 <body>
@@ -204,6 +204,6 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   <p>许可问题或归属遗漏：<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>。</p>
   <a class="back" href="drill.html">← 返回练习</a>
 </main>
-<script src="site-chrome.js?v=5ca1f328d146"></script>
+<script src="site-chrome.js?v=e36ca00cf627"></script>
 </body>
 </html>
