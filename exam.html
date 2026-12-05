@@ -30,11 +30,13 @@
   <style>#questionNav{z-index:var(--z-drawer,68)!important}body.is-mock .bankpill{display:none}body.is-mock .mock-hide{display:none}</style>
 
 </head>
-<body class="exam-page protected site-shell shell-exam">
+<body class="exam-page protected site-shell shell-exam has-rail">
 <div id="appnav"></div>
 <script defer src="site-nav.js?v=3158cd773580"></script>
 <script defer src="boot-skeleton.js?v=3158cd773580"></script>  <script>/* 模考模式：只加 is-mock 让侧栏/页面进入考试态；界面中文，试题原文保持英文。 */
-  (function(){var mock=!/[?&]mode=quiz/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");document.title="SAT Math · 模考";})();</script>
+  (function(){var mock=!/[?&]mode=quiz/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");document.title="SAT Math · 模考";
+    /* 侧栏宽度必须在首帧就占好：site-nav.js 稍后才加 has-rail，正文会从 x=0 跳到 216（CLS 0.12）。 */
+    try{if(localStorage.getItem("tdsat_rail_collapsed")==="1")document.body.classList.add("rail-collapsed")}catch(e){};})();</script>
 
 
   <header class="drill-context exam-context">
@@ -82,10 +84,12 @@
         <section class="mock-main-card" id="introStartCard">
           <div class="mock-card-copy">
             <span class="exam-card-kicker" id="introKicker">全真结构 · 自适应</span>
+            <strong class="quiz-unit-name" id="mockCardTitle">Mathematics</strong>
+            <p class="quiz-unit-desc" id="mockCardDesc">Two modules, 22 questions each; Module 2 adapts to your performance on Module 1. A calculator and reference sheet are available throughout; answers lock after Module 2 ends.</p>
             <strong class="exam-card-title is-quiz" id="introQuizTitle" hidden>开始单元抽查</strong>
             <div class="quiz-card-facts" id="quizCardFacts" hidden></div>
+            <button class="btn primary" id="btnStart" type="button" disabled>开始模考</button>
           </div>
-          <button class="btn primary" id="btnStart" type="button" disabled>开始模考</button>
           <div id="introOptions"></div>
         </section>
         <section class="exam-start-meta mock-stats" id="introParams" aria-label="考试概览"></section>

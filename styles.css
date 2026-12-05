@@ -6572,6 +6572,23 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(
 
 
 
+/* 2026-12-05 模考页头设置入口：44×44，和「返回真题练习」排在同一行；
+   手机只留图标，避免 Settings 文字把页头挤成第二行。 */
+.mock-head-actions{min-width:152px}
+.mock-head-actions .td-acct-btn.mock-head-settings{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;justify-content:center;gap:0;flex:0 0 44px}
+.mock-head-actions .mock-head-settings span{display:none}
+@media(max-width:640px){
+  .mock-head-actions{min-width:0;gap:6px}
+  .mock-head-actions #backPractice{font-size:12px;padding:0 10px;min-height:44px}
+}
+/* 首屏稳定：空 #appnav 先占顶栏高度；开场标题/说明/统计行静态占位。 */
+@media(max-width:1100px){body.site-shell #appnav{min-height:52px}}
+body.is-mock #quizCardFacts[hidden]{display:flex;visibility:hidden;min-height:47px}
+@media(max-width:640px){body.is-mock #quizCardFacts[hidden]{min-height:45px}}
+html body .td-acct-btn.floating-settings{min-height:44px}
+html body.exam-page .td-acct-btn.mock-corner{min-height:44px}
+body:not(.is-mock) #mockCardTitle,body:not(.is-mock) #mockCardDesc{display:none!important}
+
 /* ===================== exam-footer.css ===================== */
 /* 定位：底栏像真机那样三件钉死在一条线上（左 / 中 / 右），不靠 grid 自动排布 */
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{position:relative !important;display:block !important;max-width:720px !important;margin:0 auto !important;padding:0 24px !important}
