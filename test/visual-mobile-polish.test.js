@@ -124,7 +124,7 @@ test('别再用三列 columns 抢两行式区域：area 被 grid-column:auto 顶
 test('草稿纸关着的时候不留隐形按钮噪音', () => {
   /* 只压 opacity 的话画布和工具条还在版面里，读屏会念「清空 / 完成」，
      innerText 也会在每页页尾捡到这两颗按钮。 */
-  assert.match(scratch, /\.mist-layer\{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;visibility:hidden;/);
+  assert.match(scratch, /\.mist-layer\{position:fixed;inset:0;z-index:calc\(var\(--z-modal,70\) - 3\);pointer-events:none;opacity:0;visibility:hidden;/);
   assert.match(scratch, /\.mist-layer\.show\{opacity:1;visibility:visible\}/);
 });
 

@@ -2113,6 +2113,13 @@
       }, 500);
     }
     if (tab) activeTab = tab;
+    /* 单层规范：账号面板与题号盘/草稿/计算器/意见箱互斥，任何时刻只留一层 */
+    try {
+      if (window.TD_UI) {
+        if (!openPanel._bound) { TD_UI.onOther('account', closePanel); openPanel._bound = true; }
+        TD_UI.announce('account');
+      }
+    } catch (e) { }
     ui.layer.setAttribute('data-open', '1');
     lockBodyScroll();
     renderBody();
@@ -2237,7 +2244,7 @@
       '.td-acct-icon-btn[data-on="1"],.appbar-inner .td-acct-icon-btn[data-on="1"]{',
       'color:#51648a!important;background:transparent!important}',
       '.drill-context-right .td-acct-btn.ctx-settings[data-on="1"]{background:transparent!important;color:#51648a!important}',
-      '.td-acct-layer{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;',
+      '.td-acct-layer{position:fixed;inset:0;z-index:var(--z-modal,70);display:none;align-items:center;justify-content:center;',
       'background:var(--veil,rgba(18,35,63,.45));padding:20px}',
       '.td-acct-layer[data-open="1"]{display:flex}',
       '.td-acct-panel{width:min(430px,100%);max-height:88vh;max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain;background:var(--paper,#fff);',
@@ -3486,7 +3493,7 @@
       btn.classList.remove('ctx-settings');
       btn.classList.add('floating-settings');
       btn.style.position = 'fixed'; btn.style.right = '14px'; btn.style.bottom = '14px';
-      btn.style.zIndex = '8999'; btn.style.background = 'var(--paper,#fff)';
+      btn.style.zIndex = 'var(--z-sticky,45)'; btn.style.background = 'var(--paper,#fff)';
       btn.style.borderRadius = '8px'; btn.style.padding = '8px 10px';
       btn.style.boxShadow = 'var(--shadow-3,0 8px 24px rgba(18,35,63,.16))';
       if (btn.parentNode !== document.body) document.body.appendChild(btn);
@@ -3500,7 +3507,7 @@
         if (document.body && document.body.classList.contains('is-mock')) {
           btn.classList.remove('ctx-settings', 'floating-settings');
           btn.classList.add('floating-settings', 'mock-corner');
-          btn.setAttribute('style', 'position:fixed;top:10px;right:16px;z-index:8999;display:flex');
+          btn.setAttribute('style', 'position:fixed;top:10px;right:16px;z-index:var(--z-sticky,45);display:flex');
           if (btn.parentNode !== document.body) document.body.appendChild(btn);
           return true;
         }
@@ -3543,7 +3550,7 @@
       obs.disconnect();
       if (!btn.isConnected) {
         btn.style.position = 'fixed'; btn.style.right = '14px'; btn.style.bottom = '14px';
-        btn.style.zIndex = '8999'; btn.style.background = 'var(--paper,#fff)';
+        btn.style.zIndex = 'var(--z-sticky,45)'; btn.style.background = 'var(--paper,#fff)';
         btn.style.boxShadow = 'var(--shadow-2,0 2px 10px rgba(18,35,63,.12))';
         document.body.appendChild(btn);
       }

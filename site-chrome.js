@@ -88,6 +88,21 @@
       .catch(function () { /* 公告读不到就什么都不做，不能让页面报错 */ });
   }
 
+  /* 键盘用户第一下 Tab 就能跳过导航：给可见的 <main> 补 id，并在 body 最前面放跳转链接。 */
+  function skip() {
+    if (document.getElementById('tdSkip')) return;
+    var mains = Array.prototype.slice.call(document.querySelectorAll('main'));
+    var main = mains.filter(function (m) { return m.getClientRects().length > 0; })[0] || mains[0];
+    if (!main) return;
+    if (!main.id) main.id = 'main';
+    var a = document.createElement('a');
+    a.id = 'tdSkip';
+    a.className = 'skip-link';
+    a.href = '#' + main.id;
+    a.textContent = T('跳到正文', 'Skip to content');
+    document.body.insertBefore(a, document.body.firstChild);
+  }
+
   /* 页脚等正文就绪再挂：业务脚本还在加载时，视图是 hidden 的，
      页脚会被顶到页面中段，看起来像“排版坏了”。 */
   function boot() {
@@ -97,6 +112,7 @@
     if (document.body && !document.body.classList.contains('is-mock')) {
       document.body.classList.add('site-shell');
     }
+    skip();
     var done = false;
     function once() { if (done) return; done = true; footer(); }
     document.addEventListener('td:apps-ready', once, { once: true });

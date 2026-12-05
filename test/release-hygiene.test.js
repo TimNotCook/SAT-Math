@@ -115,3 +115,85 @@ test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）',
     assert.match(html, /boot-skeleton\.js/, `${page} 没有首屏骨架`);
   }
 });
+
+/* ===== 2026-12-05 站点质量底线（放在卫生文件里，避免再长一份静态断言测试） ===== */
+const readRoot = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const ALL_PAGES = ['index.html', 'drill.html', 'exam.html', 'wrong.html', 'jiangyi.html', 'history.html',
+  'privacy.html', 'terms.html', 'about.html', '404.html', 'offline.html', 'recover.html', 'reset.html'];
+
+test('单层浮层：账号/意见箱/题号盘/草稿都接同一条广播', () => {
+  const ui = readRoot('app-ui.js');
+  assert.match(ui, /td:layer-open/);
+  assert.match(ui, /onOther\('ref', closeModal\)/);
+  assert.match(readRoot('cloud-account.js'), /TD_UI\.announce\('account'\)/);
+  assert.match(readRoot('cloud-account.js'), /onOther\('account', closePanel\)/);
+  assert.match(readRoot('feedback-box.js'), /TD_UI\.announce\('fb'\)/);
+  assert.match(readRoot('drill.js'), /TD_UI\.announce\('nav'\)/);
+  assert.match(readRoot('exam.js'), /TD_UI\.announce\('nav'\)/);
+  assert.match(readRoot('scratch-pad.js'), /TD_UI\.announce\('scratch'\)/);
+});
+
+test('层级只有一套 token，不再出现 999x/9000/8999', () => {
+  const css = readRoot('styles.css');
+  assert.match(css, /--z-rail:40/);
+  assert.match(css, /--z-modal:70/);
+  ['app-core.js', 'boot-skeleton.js', 'cloud-account.js', 'drill.js', 'folder-backup.js',
+    'recover-boot.js', 'wrong-page.js', 'scratch-pad.js', 'styles.css'].forEach(f => {
+    const s = readRoot(f);
+    assert.ok(!/z-index:\s*999[6-9]\b/.test(s), f + ' 还在写 999x');
+    assert.ok(!/z-index:\s*9000\b/.test(s), f + ' 还在写 9000');
+    assert.ok(!/zIndex\s*=\s*'8999'/.test(s), f + ' 还在写 8999');
+  });
+});
+
+test('所有页面都有 CSP/referrer；法律与恢复页不再裸奔', () => {
+  ALL_PAGES.forEach(f => {
+    const s = readRoot(f);
+    assert.ok(s.includes('Content-Security-Policy'), f + ' 缺 CSP');
+    assert.ok(s.includes("object-src 'none'"), f + ' CSP 缺 object-src');
+    assert.ok(s.includes("base-uri 'self'"), f + ' CSP 缺 base-uri');
+    assert.ok(s.includes('name="referrer"'), f + ' 缺 referrer');
+  });
+});
+
+test('意见箱隐私披露：公开频道、留存、打码', () => {
+  const s = readRoot('privacy.html');
+  assert.ok(s.includes('ntfy.sh'));
+  assert.match(s, /公开频道/);
+  assert.match(s, /12 小时|12小时/);
+  assert.match(s, /打码/);
+  assert.match(readRoot('terms.html'), /意见箱主动提交/);
+});
+
+test('减重不回潮：history 不载 text.js，text.json 与 PDF 引擎不复活', () => {
+  assert.ok(!readRoot('history.html').includes('data/text.js'));
+  assert.ok(!fs.existsSync(path.join(ROOT, 'data/text.json')));
+  assert.ok(!fs.existsSync(path.join(ROOT, 'vendor/pdf.min.js')));
+  assert.ok(!fs.existsSync(path.join(ROOT, 'vendor/pdf.worker.min.js')));
+  assert.ok(!readRoot('offline-manifest.json').includes('Roboto-'));
+});
+
+test('法律页纳入版本哈希，_V_ 不能上线；字体文件必须存在', () => {
+  const py = readRoot('bump_assets.py');
+  assert.ok(/HTML = \[[^\]]*'privacy\.html'/.test(py));
+  ['privacy.html', 'terms.html', 'about.html'].forEach(f => {
+    assert.ok(!readRoot(f).includes('styles.css?v=_V_'), f + ' 还留着 _V_');
+  });
+  const css = readRoot('styles.css');
+  assert.ok(!/@font-face\{font-family:'Roboto'/.test(css));
+  [...css.matchAll(/@font-face\{[^}]*url\('([^']+)'\)/g)].forEach(m => {
+    assert.ok(fs.existsSync(path.join(ROOT, m[1].split('?')[0])), '字体不存在：' + m[1]);
+  });
+});
+
+test('手机顶栏不白底白字：底色跟随主题，链接颜色显式声明', () => {
+  const css = readRoot('styles.css');
+  assert.match(css, /html body \.appbar\.side-rail\{background:var\(--paper/);
+  assert.match(css, /\.side-rail \.rail-nav a\{display:inline-flex;[^}]*color:var\(--sub\)/);
+});
+
+test('跳到正文与 reduced-motion：键盘与晕动症用户有退路', () => {
+  assert.match(readRoot('site-chrome.js'), /function skip\(/);
+  assert.match(readRoot('styles.css'), /\.skip-link\{/);
+  assert.match(readRoot('styles.css'), /prefers-reduced-motion/);
+});

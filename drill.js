@@ -629,7 +629,7 @@
       t.id = 'toast';
       t.setAttribute('role', 'status');
       t.setAttribute('aria-live', 'polite');
-      t.style.cssText = 'position:fixed;left:50%;top:auto;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);max-width:min(92vw,520px);padding:10px 14px;border-radius:10px;background:rgba(15,35,63,.94);color:#fff;font-size:13px;line-height:1.5;z-index:9999;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;text-align:center';
+      t.style.cssText = 'position:fixed;left:50%;top:auto;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);z-index:var(--z-toast,80);max-width:min(92vw,520px);padding:10px 14px;border-radius:10px;background:rgba(15,35,63,.94);color:#fff;font-size:13px;line-height:1.5;z-index:var(--z-toast,80);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;text-align:center';
       document.body.appendChild(t);
     }
     t.textContent = msg;

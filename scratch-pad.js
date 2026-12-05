@@ -18,14 +18,14 @@
       /* 关着的时候只把透明度压到 0，画布和工具条其实还在版面里：读屏软件照样念
          「清空 / 完成」，脚本抽 innerText 也会在每一页页尾捡到这两颗按钮。
          补一个 visibility 收干净，打开时再放出来。 */
-      '.mist-layer{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease,visibility .14s',
+      '.mist-layer{position:fixed;inset:0;z-index:calc(var(--z-modal,70) - 3);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease,visibility .14s',
       '  background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
       '.mist-layer.show{opacity:1;visibility:visible}',
       /* 关闭状态下画布/工具条一律不接事件，避免隐形画布拦截页面、吞掉首笔 */
       '.mist-layer:not(.show) .mist-canvas,.mist-layer:not(.show) .mist-toolbar,.mist-layer:not(.show) .mist-hint{pointer-events:none!important}',
       '.mist-canvas{position:fixed;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}',
       '.mist-canvas.hand{cursor:grab;pointer-events:none}',
-      '.mist-toolbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:71;pointer-events:auto;',
+      '.mist-toolbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) - 2);pointer-events:auto;',
       '  display:flex;gap:4px;align-items:center;padding:6px;border-radius:14px;background:rgba(255,255,255,.96);',
       '  box-shadow:0 8px 28px rgba(15,23,42,.14),0 1px 3px rgba(15,23,42,.08);border:1px solid #e7eaf1;',
       '  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}',
@@ -68,7 +68,7 @@
       '  .mist-toolbar .mist-size::before{content:"";position:absolute;inset:-3px;border-radius:999px}}',
       '.mist-toolbar .mist-done{background:#2563eb;color:#fff}',
       '.mist-toolbar .mist-done:hover{background:#1d4ed8;color:#fff}',
-      '.mist-hint{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:71;pointer-events:none;',
+      '.mist-hint{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) - 2);pointer-events:none;',
       '  font:12px/1.5 -apple-system,system-ui,"PingFang SC",sans-serif;color:#5b6472;background:rgba(255,255,255,.95);',
       '  border:1px solid #e7eaf1;border-radius:9px;padding:5px 12px;opacity:0;transition:opacity .14s ease}',
       '.mist-hint.show{opacity:1}'

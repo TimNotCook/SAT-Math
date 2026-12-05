@@ -34,6 +34,7 @@ HASH_FILES = [
     # HTML 原始内容参与摘要：文案改动也能刷新缓存（先读原文再替换，幂等不破坏自引用）
     'index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
     'recover.html', 'offline.html', 'reset.html',
+    'privacy.html', 'terms.html', 'about.html', '404.html',
     # Service Worker 自身：逻辑改动也要换版本号（VERSION 行在摘要里被抹掉，避免自指）
     'sw.js',
     # 离线预缓存清单：运行时文件增删会改变它，从而换缓存桶与版本令牌
@@ -50,7 +51,8 @@ BUMP = [
     'data/jiangyi.js', 'data/jiangyi_figures.js', 'jiangyi-core.js', 'jiangyi-page.js',
     'data/aliases.js',
 ]
-HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html']
+HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
+        'privacy.html', 'terms.html', 'about.html']
 TOKEN = re.compile(r'(?:src|href)="[^"]*?\?v=([^"]+)"')
 
 
@@ -121,7 +123,7 @@ def digest():
             data = open(p, 'rb').read()
             # HTML 参与摘要时先去掉已写入的 ?v= 令牌，否则每次重跑哈希都会变（非幂等）
             if f in html_names:
-                data = re.sub(rb'(\?v=)[0-9a-f]+', rb'\1', data)
+                data = re.sub(rb'(\?v=)[0-9a-f_]+', rb'\1', data)
             if f == 'sw.js':
                 data = re.sub(rb"(var VERSION = ')[^']*(';)", rb'\1\2', data)
             h.update(data)

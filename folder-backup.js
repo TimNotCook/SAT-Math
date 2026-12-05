@@ -109,7 +109,7 @@
     chip.id = 'tdFolderChip';
     chip.type = 'button';
     chip.title = '点一下关掉';
-    chip.style.cssText = 'position:fixed;right:10px;bottom:16px;z-index:9997;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(120,53,15,.92);color:#fff;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;padding:7px 12px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    chip.style.cssText = 'position:fixed;right:10px;bottom:calc(186px + env(safe-area-inset-bottom,0px));z-index:var(--z-float,60);border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(120,53,15,.92);color:#fff;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;padding:7px 12px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
     chip.addEventListener('click', hideChip);
     document.body.appendChild(chip);
     return true;
