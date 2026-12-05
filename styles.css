@@ -3001,6 +3001,8 @@ body:not(.is-mock) #quizCardFacts:not(.ready){display:none!important}
 /* 模考页返回键：中英双语同宽占位；官方模考首帧即英文，不因 i18n 换字把页头挤成两行。 */
 #backPractice .bp-zh{display:inline}
 #backPractice .bp-en{display:none}
+/* 模考页强制英文：预留英文按钮宽度，语言切换时标题行不再左右跳。 */
+body.exam-page #backPractice{min-width:127px;justify-content:center}
 html[data-lang="en"] #backPractice .bp-zh{display:none}
 html[data-lang="en"] #backPractice .bp-en{display:inline}
 /* 手机模考页头固定两行：标题一行、返回/账号一行，并预留账号齿轮位与返回键最终宽度。 */
