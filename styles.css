@@ -6711,8 +6711,11 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   .side-rail .rail-nav{display:flex;flex-direction:row;align-items:center;flex:1;min-width:0;
     height:auto;overflow:visible;flex-wrap:wrap;gap:2px}
   .side-rail .rail-nav a{display:inline-flex;align-items:center;position:relative;padding:8px 9px;font-size:13px}
-  .side-rail .rail-nav a.on::after{content:"";position:absolute;left:9px;right:9px;top:auto;bottom:-13px;
-    width:auto;height:2px;background:var(--blue);border-radius:2px}
+  /* 窄屏顶栏原来用一条离字 13px、还被栏底裁掉一半的 2px 蓝线表示当前页，
+     像页脚漏出来的边框。改成和宽屏侧栏一致的浅底圆角块，不再画线。 */
+  .side-rail .rail-nav a.on{background:var(--blue-soft);color:var(--navy);font-weight:600;border-radius:8px}
+  .side-rail .rail-nav a.on::after{content:none}
+  .side-rail .rail-nav a:hover{background:var(--wash);border-radius:8px}
   .side-rail .rail-group{display:none}
   .side-rail .nav-ico{display:none}
   .side-rail .rail-nav .nav-short{display:none}
@@ -6734,25 +6737,22 @@ html[data-theme="dark"] .side-rail .appbar-actions{border-top-color:rgba(255,255
   .side-rail .rail-nav a{padding:8px 8px}
 }
 
-/* 侧栏导航：2026-12-05 重做视觉（Tim：原来的选中项像浮空卡片，和其余项不是一套）
-   一套规则统一所有项：等高层高、同圆角、同内距；选中态用蓝底胶囊 + 1px 内描边，
-   不再用白底 + 三重阴影。这一段不带任何重要级。 */
+/* 侧栏是导航，不是文内链接：全局 a:hover 的下划线落在 13.5px 导航字上像一条廉价下画线，
+   粗细/位置都不受控（2026-12-05 Tim 截图）。悬停只变色和底。 */
+.appbar.side-rail .rail-nav a,
+.appbar.side-rail .rail-nav a:hover{text-decoration:none}
+/* 侧栏导航（深色竖栏）收口：2026-12-05
+   选中块原来贴边的 2px 竖条压在圆角上像被切掉；这里只做三件事：
+   行高统一 36px、选中块对比提一档并加 1px 内描边、竖条内移到 4px 并缩短。
+   零新增重要级。 */
 @media (min-width:900px){
-  .side-rail .rail-nav{gap:1px;padding:2px 0}
-  .side-rail .rail-nav a{height:38px;padding:0 10px;border-radius:8px;gap:10px;
-    font-size:13.5px;font-weight:500;color:var(--sub);background:transparent;
-    transition:color .14s var(--ease),background-color .14s var(--ease)}
-  .side-rail .rail-nav a:hover{color:var(--ink);background:var(--wash);box-shadow:none}
-  .side-rail .rail-nav a.on{color:var(--blue-strong);background:var(--blue-soft);font-weight:600;
-    box-shadow:inset 0 0 0 1px rgba(37,99,235,.16)}
-  .side-rail .rail-nav a.on::before{content:none}
-  .side-rail .nav-ico{color:var(--faint)}
-  .side-rail .rail-nav a:hover .nav-ico{color:var(--sub)}
-  .side-rail .rail-nav a.on .nav-ico{color:var(--blue-strong)}
+  .side-rail .rail-nav{gap:2px}
+  .side-rail .rail-nav a{height:36px;padding:0 10px;border-radius:8px}
+  .side-rail .rail-nav a:hover{background:rgba(255,255,255,.07)}
+  .side-rail .rail-nav a.on{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+  .side-rail .rail-nav a.on::after{left:4px;height:14px;border-radius:2px}
+  .side-rail .rail-group{margin:14px 0 6px}
 }
-html[data-theme="dark"] .side-rail .rail-nav a.on{background:rgba(37,99,235,.16);color:#cfe0ff;
-  box-shadow:inset 0 0 0 1px rgba(111,161,255,.26)}
-html[data-theme="dark"] .side-rail .rail-nav a.on .nav-ico{color:#cfe0ff}
 
 /* 开场页（抽查/模考）阶段不该出现答题态的顶部上下文条 */
 body.exam-page:has(#stage-intro.active) .drill-context,
