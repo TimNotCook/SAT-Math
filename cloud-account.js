@@ -125,7 +125,7 @@
   // - 启动重试计数 / 写盘探针：纯本机诊断键。
   var NO_SYNC = {
     'tdsat_prefs_v1': 1, 'tdsat_auth_v1': 1,
-    'tdsat_lang': 1, 'tdsat_theme': 1,
+    'tdsat_lang': 1, 'tdsat_theme': 1, 'tdsat_rail_tint': 1,
     'tdsat_recovery_v1': 1, 'tdsat_boot_retry_v1': 1, 'tdsat_write_probe__': 1,
     'tdsat_guest_owner_v1': 1,
     '__tdsat_write_probe__': 1,
@@ -2919,18 +2919,21 @@
     });
     r0.appendChild(seg0); b.appendChild(r0);
 
-    var rTint = row('侧栏颜色', '只换左侧导航的底色，文字会自动配深浅；「默认」跟随当前主题。');
+    var rTint = row('侧栏颜色', '默认白底；换色只影响左侧导航，文字和选中态会自动配深浅。只保存在这台设备。');
     rTint.classList.add('td-tint-set');
     var tintRow = el('div', 'td-tint-row');
     var curTint = (window.TDGetRailTint ? window.TDGetRailTint() : '');
     var tintEN = false;
     try { tintEN = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
-    [['', '默认'], ['#ffffff', '白'], ['#f4f5f7', '浅灰'], ['#f6f1e7', '米白'], ['#12233f', '藏青'], ['#151619', '墨黑']].forEach(function (pair) {
+    var tintPresets = [['', '白（默认）'], ['#f4f5f7', '浅灰'], ['#f6f1e7', '米白'], ['#eef4ff', '雾蓝'], ['#12233f', '藏青'], ['#151619', '墨黑']];
+    var presetVals = tintPresets.map(function (p) { return p[0]; });
+    tintPresets.forEach(function (pair) {
       var dot = el('button', 'td-tint-dot');
       dot.type = 'button';
       dot.title = pair[1];
       dot.setAttribute('aria-label', (tintEN ? 'Sidebar color: ' : '侧栏颜色：') + (tintEN ? trText(pair[1]) : pair[1]));
-      if (!pair[0]) dot.setAttribute('data-auto', '1');
+      dot.setAttribute('aria-pressed', pair[0] === curTint ? 'true' : 'false');
+      if (!pair[0]) { dot.setAttribute('data-default', '1'); dot.style.background = '#ffffff'; }
       else dot.style.background = pair[0];
       if (pair[0] === curTint) dot.setAttribute('data-active', '1');
       dot.onclick = function () {
@@ -2944,12 +2947,13 @@
     pick.type = 'color'; pick.className = 'td-tint-pick';
     pick.value = curTint || '#ffffff';
     pick.setAttribute('aria-label', tintEN ? 'Custom sidebar color' : '自定义侧栏颜色');
+    if (curTint && presetVals.indexOf(curTint) < 0) pickWrap.setAttribute('data-active', '1');
     pick.addEventListener('input', function () {
       if (window.TDSetRailTint) window.TDSetRailTint(pick.value);
     });
     pick.addEventListener('change', function () { renderBody(); });
     pickWrap.appendChild(pick);
-    pickWrap.appendChild(el('span', '', '自定义'));
+    pickWrap.appendChild(el('span', '', (tintEN ? 'Custom' : '自定义') + ' ' + (curTint || '#ffffff')));
     tintRow.appendChild(pickWrap);
     rTint.appendChild(tintRow); b.appendChild(rTint);
 

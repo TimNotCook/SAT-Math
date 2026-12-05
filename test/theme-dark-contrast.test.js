@@ -22,9 +22,11 @@ test('dark 分段控件选中字跟随 --paper，而不是写死 #fff', () => {
   assert.match(acct, /\[data-theme="dark"\] \.td-set-switch\[data-on="1"\]::after\{background:#1c1c1e\}/);
 });
 
-test('dark 下顶部导航有深色覆盖（含 rail 导航，模考白纸除外）', () => {
-  assert.match(css, /html\[data-theme="dark"\] body:not\(\.exam-page\) \.appbar\{/);
-  assert.match(css, /html\[data-theme="dark"\] body:not\(\.exam-page\) \.rail-nav a\.on\{/);
+test('dark 顶栏只染非侧栏；侧栏白底走 --rail-* 令牌（模考白纸除外）', () => {
+  assert.match(css, /html\[data-theme="dark"\] body:not\(\.exam-page\) \.appbar:not\(\.side-rail\)\{/);
+  assert.match(css, /html\[data-theme="dark"\] body \.appbar\.side-rail\{background:var\(--rail-bg\)/);
+  assert.match(css, /html\[data-theme="dark"\] body \.appbar\.side-rail \.rail-nav a\.on\{color:var\(--rail-strong\);background:var\(--rail-active\)\}/);
+  assert.match(css, /--rail-bg:#ffffff/);
   assert.doesNotMatch(css, /\.site-rail\{/, '左栏样式不该复活');
 });
 

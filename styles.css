@@ -3254,29 +3254,44 @@ html[data-theme="dark"] .empty-art path{stroke:var(--line-strong)}
 html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 
 
-/* ===== 增量：暗色手机顶栏 / 错题主按钮 / 浮层互斥视觉 ===== */
+/* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
 body.td-acct-open #fbBox,
 body:has(.td-acct-layer[data-open="1"]) #fbBox,
 body:has(.td-save-layer:not([hidden])) #fbBox,
 body:has(#questionNav:not([hidden])) #fbBox,
 body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
-html[data-theme="dark"] .appbar.side-rail{background:#151619!important;border-color:rgba(255,255,255,.08)!important}
-html[data-theme="dark"] .appbar.side-rail .rail-nav a{color:#a9b4c6!important}
-html[data-theme="dark"] .appbar.side-rail .rail-nav a.on{color:#f5f5f7!important;background:rgba(255,255,255,.09)!important}
-html[data-theme="dark"] .appbar.side-rail .brand b{color:#f5f5f7!important}
-html[data-theme="dark"] .appbar.side-rail .appbar-actions .td-acct-btn{color:#a9b4c6!important;background:transparent!important;border-color:rgba(255,255,255,.12)!important}
 html[data-theme="dark"] body.shell-wrong .btn.primary{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
 .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
-
-
-
+/* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
+   用户主动选了自定义色（data-rail-custom=1）时不再覆盖，让所选颜色贯穿手机。 */
+@media (max-width:899px){
+  html[data-theme="dark"][data-rail-custom="0"] .appbar.side-rail{
+    --rail-bg:#151619;--rail-ink:#a9b4c6;--rail-strong:#f5f5f7;--rail-muted:#7286a1;
+    --rail-icon:#8b93a1;--rail-line:rgba(255,255,255,.08);--rail-hover:rgba(255,255,255,.07);
+    --rail-active:rgba(255,255,255,.09);--rail-accent:#6ea8ff;--appbar-bg:#151619;
+    background:#151619;border-color:rgba(255,255,255,.08)
+  }
+}
 
 /* 2026-12-05：窄屏做题顶栏「公式参考/退出」只有 25px 高，手指点不准。
    只抬高度与内边距，不动字号和排列；设置/保存状态本来就是 35/44。 */
 @media(max-width:640px){
   body:has(#questionView:not([hidden])) .drill-context-right .bb-tool{min-height:34px;padding:6px 8px;border-radius:8px}
 }
+
+/* 侧栏走 --rail-* 令牌：暗色主题下也不再被顶栏的浅色硬编码规则洗白。
+   默认白底时字色自动转深，自定义深色时转浅，选中态跟着令牌走。 */
+html[data-theme="dark"] body .appbar.side-rail{background:var(--rail-bg);border-color:var(--rail-line);color:var(--rail-ink)}
+html[data-theme="dark"] body .appbar.side-rail .brand,
+html[data-theme="dark"] body .appbar.side-rail .brand b{color:var(--rail-strong)!important}
+html[data-theme="dark"] body .appbar.side-rail .rail-nav a{color:var(--rail-ink);background:transparent}
+html[data-theme="dark"] body .appbar.side-rail .rail-nav a:hover{color:var(--rail-strong);background:var(--rail-hover)}
+html[data-theme="dark"] body .appbar.side-rail .rail-nav a.on{color:var(--rail-strong);background:var(--rail-active)}
+html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn,
+html[data-theme="dark"] body .appbar.side-rail .appbar-exit{color:var(--rail-ink)!important;background:transparent!important;border-color:var(--rail-line)!important}
+html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn:hover{color:var(--rail-strong)!important;background:var(--rail-hover)!important;border-color:var(--rail-line)!important}
+
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -5186,22 +5201,12 @@ html[data-theme="dark"] .hist-empty a{color:#8ab4ff!important}
 /* ==================== dark 顶栏配套修复 ====================
    顶栏背景已在源头变量化（bluebook.css → --appbar-bg），light/dark 各自正确。
    本层只处理仍写死浅色的配套件：导航字色、选中胶囊、品牌字、题库/退出/账号胶囊。 */
-html[data-theme="dark"] body:not(.exam-page) .appbar{
+html[data-theme="dark"] body:not(.exam-page) .appbar:not(.side-rail){
   background:var(--appbar-bg,#161619)!important;
   border-bottom-color:rgba(255,255,255,.10)!important;
   box-shadow:0 1px 0 rgba(255,255,255,.06)!important;
   color:#e8e8ea!important;
 }
-html[data-theme="dark"] body:not(.exam-page) .rail-nav a{
-  color:#b8b8bd!important;background:transparent!important;
-}
-html[data-theme="dark"] body:not(.exam-page) .rail-nav a:hover{
-  color:#fff!important;background:rgba(255,255,255,.10)!important;
-}
-html[data-theme="dark"] body:not(.exam-page) .rail-nav a.on{
-  color:#fff!important;background-color:rgba(255,255,255,.14)!important;background-image:none!important;
-}
-html[data-theme="dark"] body:not(.exam-page) .rail-nav a.on::after{background:#e8e8ea!important}
 html[data-theme="dark"] .mainnav a,
 html[data-theme="dark"] .drill-page .mainnav a,
 html[data-theme="dark"] .exam-page .mainnav a{
@@ -6632,9 +6637,11 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   --rail-active:#eef2f7;--rail-accent:#2f6fed;
 }
 html[data-theme="dark"]{
-  --rail-bg:#151619;--rail-ink:#a9b4c6;--rail-strong:#f5f5f7;--rail-muted:#7286a1;
-  --rail-icon:#8b93a1;--rail-line:rgba(255,255,255,.08);--rail-hover:rgba(255,255,255,.07);
-  --rail-active:rgba(255,255,255,.09);--rail-accent:#6ea8ff;
+  /* 侧栏默认白底（2026-12-05 Tim 定稿），不再跟暗黑主题一起变黑；
+     自定义深色由 theme.js 在根节点写 --rail-* 覆盖。 */
+  --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
+  --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
+  --rail-active:#eef2f7;--rail-accent:#2f6fed;
 }
 @media (min-width:900px){
   body.has-rail{--rail-w:216px;padding-left:var(--rail-w);transition:padding-left .18s var(--ease)}
@@ -6727,7 +6734,7 @@ html[data-theme="dark"]{
   .side-rail .appbar-actions{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:0;border:0}
 }
 html[data-theme="dark"] .appbar.side-rail{--appbar-bg:var(--rail-bg,#151619)}
-html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:520px){
   .side-rail .rail-nav a .nav-full{display:none}
   .side-rail .rail-nav a .nav-short{display:inline}
@@ -6786,9 +6793,10 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-n
 .td-tint-set>div:first-child{width:100%}
 .td-tint-dot{width:24px;height:24px;padding:0;border-radius:8px;cursor:pointer;flex:none;
   border:1px solid rgba(16,24,40,.14);background:var(--ex-card,#fff);position:relative}
-.td-tint-dot[data-auto="1"]{background:linear-gradient(135deg,var(--ex-card,#fff) 0 50%,#151619 50% 100%)}
+.td-tint-dot[data-default="1"]{background:#fff;border:1px solid rgba(16,24,40,.18)}
 .td-tint-dot[data-active="1"]{box-shadow:0 0 0 2px var(--ex-line,#fff),0 0 0 4px var(--blue,#2563eb)}
 .td-tint-pickwrap{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sub,#51648a);cursor:pointer}
+.td-tint-pickwrap[data-active="1"] span{color:var(--blue,#2563eb);font-weight:600}
 .td-tint-pick{width:26px;height:26px;padding:0;border:1px dashed rgba(16,24,40,.32);border-radius:8px;
   background:transparent;cursor:pointer}
 .td-tint-pick::-webkit-color-swatch-wrapper{padding:0}
