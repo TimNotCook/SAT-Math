@@ -180,6 +180,7 @@ def main():
                 s = pat.sub(lambda m: m.group(1) + src + '?v=' + v + m.group(2), s)
         # 内联按需加载不是 src=/href= 属性，单独同步，避免 split 字符串漏版本。
         s = re.sub(r'(data/text\.js\?v=)[0-9a-zA-Z_]+', lambda m: m.group(1) + v, s)
+        s = re.sub(r'(i18n-en\.js\?v=)[0-9a-zA-Z_]+', lambda m: m.group(1) + v, s)
         if s != orig:
             io.open(p, 'w', encoding='utf-8').write(s)
             changed.append(name)

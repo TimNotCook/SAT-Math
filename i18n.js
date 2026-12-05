@@ -1057,13 +1057,41 @@
     document.title = getLang() === 'en' ? t(ORIG_TITLE) : ORIG_TITLE;
   }
 
+  /* 发布版把英文词典拆到 i18n-en.js，中文模式完全不下载它（省 26KB gzip）。
+     中文用户点「语言 → English」时按需补一次，装好后把排队的回调跑掉；
+     源仓库/测试里 EN 已是全量，这里直接走同步分支。 */
+  var DICT_PENDING = false, DICT_WAIT = [];
+  function ensureDict(cb) {
+    if (global.__TD_I18N_EN || (EN && Object.keys(EN).length)) {
+      if (global.__TD_I18N_EN) { EN = global.__TD_I18N_EN; PATS = global.__TD_I18N_PATS || PATS; }
+      if (cb) cb();
+      return;
+    }
+    if (typeof document === 'undefined') { if (cb) cb(); return; }
+    if (cb) DICT_WAIT.push(cb);
+    if (DICT_PENDING) return;
+    DICT_PENDING = true;
+    var v = '', sc = document.querySelector('script[src*="i18n.js"]');
+    if (sc) { var m = /[?&]v=([^&]+)/.exec(sc.getAttribute('src') || ''); if (m) v = '?v=' + m[1]; }
+    var el = document.createElement('script');
+    el.src = 'i18n-en.js' + v;
+    el.onload = el.onerror = function () {
+      EN = global.__TD_I18N_EN || EN;
+      PATS = global.__TD_I18N_PATS || PATS;
+      DICT_PENDING = false;
+      var q = DICT_WAIT; DICT_WAIT = [];
+      for (var i = 0; i < q.length; i++) { try { q[i](); } catch (e) {} }
+    };
+    (document.head || document.documentElement).appendChild(el);
+  }
+
   function setLang(lang) {
     lang = (lang === 'en') ? 'en' : 'zh';
     try { localStorage.setItem(KEY, lang); } catch (e) { console.warn('保存语言失败', e); }
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'zh-CN');
       document.documentElement.setAttribute('data-lang', lang);
-      if (lang === 'en') { applyAll(); watch(); }
+      if (lang === 'en') { ensureDict(function () { applyAll(); watch(); }); }
       else {
         /* 英文模式是就地替换 DOM 文本，切回中文没法逐处还原：直接重载一次，
            页面回到代码里写的中文原文。作答都自动保存，重载不丢数据。 */
