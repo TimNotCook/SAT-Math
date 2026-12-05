@@ -3523,8 +3523,8 @@
     function attach() {
       // 顶部导航栏由 app-ui.js 渲染进 #appnav（内含 .appbar-inner）。
       // 注意：.drill-nav-header 是题号弹层的 header（默认 hidden），不能挂这里。
-      var bar = document.querySelector('#appnav .mainnav') ||
-                document.querySelector('.mainnav') ||
+      var bar = document.querySelector('#appnav .rail-nav') || document.querySelector('#appnav .mainnav') ||
+                document.querySelector('.rail-nav') || document.querySelector('.mainnav') ||
                 document.querySelector('#appnav .appbar-inner') ||
                 document.querySelector('.appbar-inner') ||
                 document.querySelector('#appnav') ||
