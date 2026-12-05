@@ -19,7 +19,6 @@
   'use strict';
   var A = window.TD_APP;
   if (!A) return;
-  var esc = A.esc;
 
   var KEY = 'tdsat_progress_save_v1';
   var LIVE = 'tdsat_app_v1';
@@ -48,20 +47,12 @@
       return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
     } catch (e) { return {}; }
   }
-  function pad(n) { return n < 10 ? '0' + n : String(n); }
   /* cursor 可能被云端合并/旧版写成对象/数组/NaN：直接 +1 会得到
      "[object Object]1"/NaN，位置写进存档后 inspect 判 corrupt，手动存档从此
      被永久锁死。统一归一成非负整数。 */
   function cursorNum(v) {
     var n = Number(v);
     return isFinite(n) && n >= 0 ? Math.floor(n) : 0;
-  }
-
-  function fmtTime(ts) {
-    var d = new Date(ts);
-    if (isNaN(d.getTime())) return '时间未知';
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
   }
 
   /* ---------- inspect: classify the archive into one of four states ------- */
@@ -345,142 +336,9 @@
     catch (e) { return false; }
   }
 
-  /* ---------- panel UI --------------------------------------------------- */
-  var layer = null, confirmDiscard = false;
-  function ensureLayer() {
-    if (layer) return layer;
-    layer = document.createElement('div');
-    layer.className = 'td-save-layer';
-    layer.id = 'tdSaveLayer';
-    layer.hidden = true;
-    layer.innerHTML =
-      '<div class="td-save-backdrop" data-save-close></div>' +
-      '<section class="td-save-panel" role="dialog" aria-modal="true" aria-labelledby="tdSaveTitle">' +
-      '<header class="td-save-head"><h2 id="tdSaveTitle">答题存档</h2>' +
-      '<button type="button" class="td-save-close" data-save-close aria-label="关闭存档面板">关闭</button></header>' +
-      '<div class="td-save-body" id="tdSaveBody"></div>' +
-      '<div class="td-save-actions" id="tdSaveActions"></div></section>';
-    document.body.appendChild(layer);
-    layer.addEventListener('click', function (e) {
-      if (e.target.hasAttribute('data-save-close') || e.target.closest('[data-save-close]')) closePanel();
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && layer && !layer.hidden) closePanel();
-    });
-    return layer;
-  }
-  function closePanel() {
-    if (!layer) return;
-    layer.hidden = true;
-    document.body.classList.remove('td-save-open');
-  }
-  function btn(id, label, cls) {
-    return '<button type="button" class="td-save-btn ' + (cls || '') + '" data-save-act="' + id + '">' + esc(label) + '</button>';
-  }
-  function renderPanel() {
-    var L = ensureLayer();
-    var st = inspect();
-    var body = L.querySelector('#tdSaveBody');
-    var actions = L.querySelector('#tdSaveActions');
-    confirmDiscard = false;
-    var html = '';
-
-    if (st.status === 'absent') {
-      html = '<div class="td-save-state is-absent"><b>暂无存档</b>' +
-        '<p>答题时会自动保存进度到这里。你也可以点击下方按钮立即创建一份存档，' +
-        '记录当前板块、题号、所有作答与未作答状态。</p></div>';
-      actions.innerHTML = btn('save', '立即创建存档', 'is-primary');
-    } else if (st.status === 'corrupt') {
-      html = '<div class="td-save-state is-error"><b>存档已损坏，无法读取</b>' +
-        '<p>原因：' + esc(st.reason || '未知') + '。</p>' +
-        '<p>为保护你已有的进度，系统<strong>不会自动清除或覆盖</strong>这份存档。' +
-        '你可以继续使用本机的实时进度；确认不需要该存档后，再手动删除它。</p></div>';
-      actions.innerHTML = btn('discard', '删除损坏存档', 'is-danger') + btn('close', '暂不处理');
-    } else if (st.status === 'version-mismatch') {
-      html = '<div class="td-save-state is-error"><b>存档版本不兼容</b>' +
-        '<p>存档版本 v' + esc(st.found) + '，当前应用版本 v' + esc(st.expected) +
-        '（保存于 ' + esc(fmtTime(st.savedAt)) + '）。</p>' +
-        '<p>为避免数据丢失，系统<strong>不会恢复也不会覆盖</strong>这份存档。' +
-        '请确认是否需要删除它并重新创建。</p></div>';
-      actions.innerHTML = btn('discard', '删除旧版本存档', 'is-danger') + btn('close', '暂不处理');
-    } else {
-      var s = st.summary;
-      var pos = st.position;
-      html = '<div class="td-save-state is-ok"><b>存档正常</b>' +
-        '<p>最后保存：' + esc(fmtTime(st.savedAt)) + '</p></div>' +
-        '<div class="td-save-stats">' +
-        '<div><span>中断位置</span><b>' + esc(A.sectionLabel(pos.sec)) + ' · 第 ' + pos.n + ' 题</b></div>' +
-        '<div><span>已作答</span><b>' + s.answered + ' / ' + s.total + ' 题</b></div>' +
-        '<div><span>未作答</span><b>' + s.unanswered + ' 题</b></div>' +
-        '<div><span>完成进度</span><b>' + s.percent + '%</b></div></div>' +
-        '<p class="td-save-note">恢复时会把存档中的作答按保存时间合并回当前进度，' +
-        '不会覆盖比存档更新的答案；恢复后自动跳到上面的中断位置。</p>';
-      actions.innerHTML = btn('save', '保存此刻', 'is-primary') +
-        btn('restore', '恢复到此位置') + btn('discard', '删除存档', 'is-danger');
-    }
-    body.innerHTML = html;
-    actions.querySelectorAll('[data-save-act]').forEach(function (b) {
-      b.addEventListener('click', function () { handleAction(b.getAttribute('data-save-act')); });
-    });
-  }
-  function handleAction(act) {
-    if (act === 'close') { closePanel(); return; }
-    if (act === 'save') {
-      var r = manualSave();
-      renderPanel();
-      if (!r.ok) {
-        flash('存档失败：' + (r.reason || reasonFor(r.status)), true);
-        return;
-      }
-      flash('存档已更新 · ' + fmtTime(r.state.savedAt));
-      return;
-    }
-    if (act === 'restore') {
-      var res = restore();
-      if (!res.ok) {
-        renderPanel();
-        flash(res.status === 'write-failed' ? '本机存储不可写，恢复未写入；存档仍保留' : '恢复失败：存档状态异常', true);
-        return;
-      }
-      closePanel();
-      var url = A.secUrl(res.position.sec, res.position.n);
-      location.href = url;
-      return;
-    }
-    if (act === 'discard') {
-      var st = inspect();
-      if ((st.status === 'corrupt' || st.status === 'version-mismatch') && !confirmDiscard) {
-        confirmDiscard = true;
-        var first = document.querySelector('[data-save-act="discard"]');
-        if (first) first.textContent = '再次点击以确认删除';
-        return;
-      }
-      if (discard()) { renderPanel(); flash('存档已删除'); }
-      else flash('删除失败，请检查浏览器存储权限');
-    }
-  }
-  var flashTimer = null;
-  function flash(msg, isError) {
-    var L = ensureLayer();
-    var el = L.querySelector('.td-save-flash');
-    if (!el) { el = document.createElement('p'); el.className = 'td-save-flash'; L.querySelector('.td-save-panel').appendChild(el); }
-    el.classList.toggle('is-error', !!isError);
-    el.textContent = msg;
-    el.hidden = false;
-    if (flashTimer) clearTimeout(flashTimer);
-    flashTimer = setTimeout(function () { el.hidden = true; }, 4000);
-  }
-  function openPanel() {
-    if (window.TD_UI) {
-      if (!openPanel._bound) { window.TD_UI.onOther('save', closePanel); openPanel._bound = true; }
-      window.TD_UI.announce('save');
-    }
-    renderPanel(); var L = ensureLayer(); L.hidden = false; document.body.classList.add('td-save-open');
-  }
-
   window.TD_SAVE = {
     inspect: inspect, snapshot: snapshot, autosave: autosave, manualSave: manualSave,
-    restore: restore, discard: discard, openPanel: openPanel, closePanel: closePanel,
-    VERSION: VERSION, KEY: KEY, fmtTime: fmtTime
+    restore: restore, discard: discard,
+    VERSION: VERSION, KEY: KEY
   };
 })();

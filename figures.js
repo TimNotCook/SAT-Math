@@ -906,9 +906,8 @@
     var crops = window.TD_FIG_CROPS || {};
     var src = crops[q.id];
     if (!src) return '';
-    var figMissing = "var p=document.createElement('div');p.className='td-figure td-figure--missing';p.textContent='图形暂缺';this.replaceWith(p);";
     return '<div class="td-figure td-figure--crop"><img src="' + src +
-      '" alt="diagram" loading="lazy" decoding="async" onerror="' + figMissing + '"></div>';
+      '" alt="题目配图" loading="lazy" decoding="async" data-fig-fallback="figure"></div>';
   }
 
   /* =====================================================================

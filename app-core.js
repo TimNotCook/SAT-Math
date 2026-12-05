@@ -3,6 +3,21 @@
    answers, cursor and completion flag. No cross-section state sharing. */
 (function () {
   'use strict';
+
+  /* 图形加载失败回退：CSP 的 script-src-attr 'none' 禁止 onerror 内联属性。
+     这里用捕获阶段监听 error（error 不冒泡），把破图换成人能读的占位。
+     vm 单元测试没有 document，先判环境，别让装配冒烟被浏览器 API 拖死。 */
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('error', function (e) {
+      var img = e.target;
+      if (!img || img.tagName !== 'IMG' || !img.getAttribute('data-fig-fallback')) return;
+      var kind = img.getAttribute('data-fig-fallback');
+      var box = document.createElement(kind === 'choice' ? 'span' : 'div');
+      box.className = kind === 'choice' ? 'drill-choice-placeholder' : 'td-figure td-figure--missing';
+      box.textContent = '图形暂缺';
+      if (img.parentNode) img.parentNode.replaceChild(box, img);
+    }, true);
+  }
   /* ---------- 旧构建自检（2026-11-30）----------
      症状：标签页开着不关，内存里一直是几天前的旧题库，结果页拿旧答案把对的判成错
      （SP1-104 官方答案 C→D 已订正，旧构建仍按 C 判 D 错）。

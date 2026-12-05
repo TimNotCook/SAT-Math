@@ -33,8 +33,7 @@
 
   function imageHtml(src, letter) {
     return '<img class="drill-choice-fig" src="' + esc(src) + '" alt="选项 ' + letter +
-      '" loading="lazy" decoding="async" onerror="var p=document.createElement(\'span\');' +
-      'p.className=\'drill-choice-placeholder\';p.textContent=\'图形暂缺\';this.replaceWith(p);">';
+      '" loading="lazy" decoding="async" data-fig-fallback="choice">';
   }
 
   function isRegisteredCrop(src) {

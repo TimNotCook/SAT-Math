@@ -24,7 +24,7 @@ HASH_FILES = [
     'bluebook-shell.js', 'cloud-config.js', 'cloud-account.js', 'folder-backup.js', 'lazy-apps.js',
     'supa-cloud.js', 'draft-cloud.js', 'answer-cloud.js',
     'big-store.js',
-    'site-nav.js', 'storage-guard.js', 'scratch-pad.js', 'site-chrome.js', 'feedback-box.js', 'boot-skeleton.js', 'recover-boot.js', 'wrong-page.js', 'theme.js', 'i18n.js',
+    'site-nav.js', 'storage-guard.js', 'scratch-pad.js', 'site-chrome.js', 'feedback-box.js', 'boot-skeleton.js', 'recover-boot.js', 'wrong-page.js', 'theme.js', 'i18n.js', 'styles-loader.js',
     'styles.css',
     # 讲义复习（jiangyi）：图与数据改动必须能换版本，否则改了也到不了浏览器
     # （本项目已经吃过两次「文件建了但页面拿的是旧缓存」的亏：supa-cloud.js）
@@ -48,7 +48,7 @@ BUMP = [
     'grade-core.js', 'app-core.js', 'app-ui.js', 'figures.js', 'exam-core.js', 'analysis.js',
     'exam.js', 'drill.js', 'history-page.js', 'choice-figures.js', 'crossout.js', 'progress-save.js', 'pdf-import.js', 'image-import.js', 'bank-loader.js', 'bank-fallback.js',
     'bluebook-shell.js', 'cloud-config.js', 'cloud-account.js', 'folder-backup.js', 'lazy-apps.js',
-    'supa-cloud.js', 'draft-cloud.js', 'answer-cloud.js', 'site-nav.js', 'storage-guard.js', 'big-store.js', 'scratch-pad.js', 'recover-boot.js', 'wrong-page.js', 'site-chrome.js', 'boot-skeleton.js', 'theme.js', 'i18n.js', 'styles.css', 'feedback-box.js',
+    'supa-cloud.js', 'draft-cloud.js', 'answer-cloud.js', 'site-nav.js', 'storage-guard.js', 'big-store.js', 'scratch-pad.js', 'recover-boot.js', 'wrong-page.js', 'site-chrome.js', 'boot-skeleton.js', 'theme.js', 'i18n.js', 'styles.css', 'styles-loader.js', 'feedback-box.js',
     'data/jiangyi.js', 'data/jiangyi_figures.js', 'jiangyi-core.js', 'jiangyi-page.js',
     'data/aliases.js',
     # 首页是纯跳转页、不引任何业务脚本；它唯一的静态引用是 PWA 清单，

@@ -70,6 +70,7 @@
  "site-chrome.js",
  "site-nav.js",
  "storage-guard.js",
+ "styles-loader.js",
  "styles.css",
  "supa-cloud.js",
  "terms.html",
