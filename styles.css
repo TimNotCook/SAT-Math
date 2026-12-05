@@ -6707,3 +6707,13 @@ html[data-theme="dark"] .fb-text:focus-visible{background:#131316;border-color:#
    仍然难分，加形状后不依赖彩度也能一眼分开。 */
 html body .tile-state.is-done::before{content:"\2713";margin-right:4px;font-weight:700}
 html body .tile-state.is-active::before{content:"\25CF";margin-right:4px;font-size:.62em;vertical-align:.16em}
+
+/* 2026-12-05 触屏实测 390：练习页划掉 ✕ 的常态 opacity 是 .45，桌面靠 hover 才亮到 1；
+   触屏没有 hover，✕ 就永远停在淡淡一层，手机上等于看不见（4 个选项全是 0.45）。
+   触屏给到 .85，已划掉的给 1。桌面 hover 逻辑不动。 */
+@media (hover:none),(pointer:coarse){
+  html body:not(.exam-page) .crossout-toggle,
+  html[data-theme="dark"] body:not(.exam-page) .crossout-toggle{opacity:.85}
+  html body:not(.exam-page) .crossout-toggle.is-on,
+  html[data-theme="dark"] body:not(.exam-page) .crossout-toggle.is-on{opacity:1}
+}

@@ -60,13 +60,22 @@ async function nav(p) {
   await sleep(900);
 }
 
-/* 进入模考答题页：点 Start，等 stage 切到 answer */
+/* 划掉 ✕ 只在练习页出现：模考页 stage-answer 下是 display:none（官考没有这个动作，
+   styles.css 有条 !important 断言锁着）。所以这里必须进练习页，进模考页只会测到 0 个。 */
 async function enterMock() {
-  await nav('/exam.html?mode=mock');
-  await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
-  for (let i = 0; i < 30; i++) {
+  await nav('/drill.html?sec=1.1&i=0');
+  for (let i = 0; i < 40 && !(await ev(`!!document.querySelector('.drill-choice')`)); i++) await sleep(200);
+  /* 首考会先过一屏考试说明，不点掉它 stage-answer 永远不显示，页面上也没有任何选项。 */
+  for (let i = 0; i < 40; i++) {
     await sleep(200);
-    if (await ev(`(()=>{const s=document.getElementById('stage-answer');return !!(s&&!s.hidden)})()`)) break;
+    const st = await ev(`(()=>{
+      const d=document.getElementById('btnDirContinue');
+      if (d && d.offsetParent!==null) { d.click(); return 'dir'; }
+      const s=document.getElementById('stage-answer');
+      if (s && !s.hidden && document.querySelector('.drill-choice')) return 'answer';
+      return 'wait';
+    })()`);
+    if (st === 'answer') break;
   }
   await sleep(400);
 }

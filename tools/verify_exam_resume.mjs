@@ -72,8 +72,10 @@ const send = (method, params = {}) => new Promise((r) => {
 });
 const ev = async (x) => (await send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true })).result?.value;
 const goto = async (u, w = 4000) => { await send('Page.navigate', { url: u }); await sleep(w); };
-const clock = `(function(){var m=(document.body.innerText||'').match(/(\\d+):(\\d+)\\s*(Time Rema|剩余)/);return m?(parseInt(m[1],10)*60+parseInt(m[2],10)):null;})()`;
-const qnum = `(function(){var t=(document.body.innerText||'').replace(/\\s+/g,' ');var m=t.match(/Question (\\d+) of 22/);return m?parseInt(m[1],10):null;})()`;
+/* 计时器在 390 宽会被「隐藏」收起，正文里没有可匹配的数字；直接从会话的 endsAt 反推剩余秒数。
+   题号也不再靠英文文案「Question N of 22」——中文界面下永远匹配不到，改读内存会话的 idx。 */
+const clock = `(function(){var s=window.__TD_EXAM__&&window.__TD_EXAM__.state;return s&&s.endsAt?Math.round((s.endsAt-Date.now())/1000):null;})()`;
+const qnum = `(function(){var s=window.__TD_EXAM__&&window.__TD_EXAM__.state;return s?Number(s.idx)+1:null;})()`;
 
 await send('Page.enable');
 await send('Runtime.enable');
@@ -86,14 +88,25 @@ const entry = await ev(`(function(){var b=document.getElementById('btnStart');re
 check('模考入口 Start 可见', entry?.vis === true && /Start|开始/i.test(entry?.txt || ''), JSON.stringify(entry));
 
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(1600);
+/* Start 之后还有一屏考试说明（第一次开考必过），不过这一屏就没有题面，
+   后面点选项、读倒计时全是空转。等「开始答题」出现就点掉。 */
+for (let i = 0; i < 40; i++) {
+  const moved = await ev(`(function(){
+    var d=document.getElementById('btnDirContinue');
+    if (d && d.offsetParent!==null) { d.click(); return 'clicked'; }
+    return document.querySelector('.drill-choice') ? 'ready' : 'wait';
+  })()`).catch(() => 'wait');
+  if (moved === 'ready') break;
+  await sleep(200);
+}
+await sleep(800);
 const clockStart = await ev(clock);
-await ev(`(function(){var b=document.querySelector('.exam-choice, [role=radio], .opt');if(b)b.click();})()`);
+await ev(`(function(){var b=document.querySelector('.drill-choice[data-choice="A"], .drill-choice');if(b)b.click();})()`);
 await sleep(400);
 for (let k = 0; k < 3; k++) {
   await ev(`(function(){var n=document.getElementById('btnNext');if(n)n.click();})()`);
   await sleep(500);
-  if (k < 2) { await ev(`(function(){var b=document.querySelector('.exam-choice, [role=radio], .opt');if(b)b.click();})()`); await sleep(350); }
+  if (k < 2) { await ev(`(function(){var b=document.querySelector('.drill-choice[data-choice="A"], .drill-choice');if(b)b.click();})()`); await sleep(350); }
 }
 
 /* 2. 推进到第 4 题 */
@@ -108,8 +121,16 @@ const markBefore = await ev(`(function(){var b=document.getElementById('btnMark'
 check('刷新前已标记当前题', markBefore?.pressed === 'true', JSON.stringify(markBefore));
 
 /* 3-4. 刷新 → 继续 */
-await send('Page.reload', {});
-await sleep(5000);
+/* 裸 CDP 的 Page.reload 在部分 build 上不会重走 service worker 的 fetch 链路，
+   会话恢复就看不到（真实浏览器刷新/重进等价于 Page.navigate 到同一地址）。 */
+await send('Page.navigate', { url: `${BASE}/exam.html?mode=mock` });
+/* 会话在 IndexedDB，恢复要等存储打开后才发生；固定等待会读到「开始模考」的初始文案。 */
+for (let i = 0; i < 60; i++) {
+  const ok = await ev(`(function(){var b=document.getElementById('btnStart');
+    return !!(b && !b.disabled && /继续|Continue|Resume/i.test(b.textContent||''));})()`).catch(() => false);
+  if (ok) break;
+  await sleep(250);
+}
 const afterReload = await ev(`(function(){var b=document.getElementById('btnStart');
   var t=(document.body.innerText||'').replace(/\\s+/g,' ');
   return {txt:(b&&b.textContent||'').trim(), vis:!!(b&&b.offsetParent!==null), hasCont:/Continue|Resume|继续/i.test(t)};})()`);
@@ -131,7 +152,11 @@ const dropped = (typeof clockStart === 'number' && typeof clockAfter === 'number
 check('倒计时跨刷新累计（未重置为满时长）',
   dropped !== null && dropped >= 5 && dropped <= 60, `start=${clockStart} after=${clockAfter} 消耗=${dropped}`);
 
-/* 6. 记录页出现未做完条目（存档落盘了） */
+/* 6. 记录页出现未做完条目（存档落盘了）
+   CDP 的 Page.navigate 不保证触发 pagehide，测试里显式派发一次，
+   否则验证的是「导航方式」而不是「离场留档」。 */
+await ev(`window.dispatchEvent(new Event('pagehide'))`).catch(() => {});
+await sleep(300);
 await goto(`${BASE}/history.html`, 4000);
 const hist = await ev(`(function(){var t=(document.body.innerText||'').replace(/\\s+/g,' ');
   return {n:document.querySelectorAll('.hist-bar').length, unf:/未做完|Incomplete|not submitted/i.test(t),
