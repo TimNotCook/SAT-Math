@@ -1,16 +1,18 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="theme-color" content="#0a0a0c"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f5f7fa':'#0a0a0c')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
-<link rel="manifest" href="manifest.webmanifest?v=ed1441d3d5f5">
+
+<meta name="theme-color" content="#0a0a0c">
+<link rel="manifest" href="manifest.webmanifest?v=ea8cde4fab55">
 <title>隐私说明 · SAT Math</title>
 <meta name="description" content="SAT Math 收集哪些数据、为什么收集、存在哪里、保留多久、怎么删除。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<script src="theme.js?v=ed1441d3d5f5"></script>
+<script src="theme.js?v=ea8cde4fab55"></script>
 <style>
 
   *{box-sizing:border-box}
@@ -47,7 +49,6 @@
 .doc-page h2{font-size:17px;color:#1a2d5a;margin:30px 0 8px}
 .doc-page p{margin:0 0 14px}.doc-page ul{margin:0 0 14px;padding-left:22px}.doc-page li{margin:0 0 6px}
 .doc-page a{color:#1d4ed8;text-decoration:underline;text-underline-offset:2px}
-  .doc-page li>a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 .doc-page table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px;line-height:1.65;margin:6px 0 16px}
 .doc-page th:nth-child(1){width:17%}.doc-page th:nth-child(2){width:15%}.doc-page th:nth-child(3){width:20%}.doc-page th:nth-child(4){width:48%}
 .doc-page th{font-size:12.5px;padding-right:14px}
@@ -89,7 +90,7 @@
 
 /* 法务页正文外唯一出口与页脚链接：手机上给到可点高度 */
 html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44px}
-.tdf-links a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+.tdf-links a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:40px}
 </style>
 <style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head>
 <body>
@@ -114,13 +115,13 @@ html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44p
     <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>断点续做、换设备找回、跨设备同步</td><td>本机 + 匿名设备档案自动备份到 Supabase；登录后并入账号档案</td></tr>
     <tr><td>匿名账号标识</td><td>未登录但有作答时自动创建</td><td>未登录状态下也能云端留底，避免清空浏览器丢答案</td><td>Supabase；邮箱为系统生成的占位地址，不对外发信</td></tr>
     <tr><td>题目图片</td><td>你主动导入图片时</td><td>识别题干与选项，省去手打</td><td>优先上传 WorkBuddy Cloud 视觉模型做识别；云端不可用或离线时在本机用 Tesseract，不上传；本站不写入题库或账号档案</td></tr>
-    <tr><td>意见箱文字（不含截图）</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（约 12 小时过期）；本站不另存副本。提交时附带当前页面路径（不含查询参数），用于定位界面</td></tr>
+    <tr><td>意见箱文字（不含截图）</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（约 12 小时过期）；本站服务器不另存副本。发送失败时，文字会暂存在你本机的待发队列（localStorage），下次打开自动重试，成功送达或你清理浏览器数据后删除。提交时附带当前页面路径（不含查询参数），用于定位界面</td></tr>
     <tr><td>GitHub Issues 反馈与截图（可选）</td><td>你主动在 GitHub Issues 发帖时</td><td>定位界面问题、复现 bug</td><td>GitHub（公开可见）；请先给个人信息打码；内容按 GitHub 规则保留，可在 issue 中要求删除</td></tr>
     <tr><td>技术日志</td><td>访问与同步时</td><td>排查故障</td><td>托管方与数据库服务商的标准日志，保留期由对方策略决定</td></tr>
   </table>
 
   <h2>意见箱</h2>
-  <p>意见箱不需要登录，<b>只接收文字，不接收截图</b>。文字会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名、学校等个人信息；文字约 12 小时过期，本站不另存副本。提交时还会附带当前页面路径（不含查询参数），只用于定位界面。</p>
+  <p>意见箱不需要登录，<b>只接收文字，不接收截图</b>。文字会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名、学校等个人信息；文字约 12 小时过期，本站服务器不另存副本。发送失败时，文字会暂存在你本机的待发队列（localStorage），下次打开自动重试，成功送达或你清理浏览器数据后删除。提交时还会附带当前页面路径（不含查询参数），只用于定位界面。</p>
   <p>需要发截图时，请先给个人信息打码，再发到 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>（公开可见）；不愿公开就不要发。截图按 GitHub 的规则保留，可在 issue 中要求删除；本站不另存副本。上述意见箱文字与 GitHub 截图都只用于定位和修复问题。</p>
 
   <h2>依据与保留</h2>
@@ -144,6 +145,6 @@ html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44p
 
   <a class="back" href="drill.html">← 返回练习</a>
 </main>
-<script src="site-chrome.js?v=ed1441d3d5f5"></script>
+<script src="site-chrome.js?v=ea8cde4fab55"></script>
 </body>
 </html>

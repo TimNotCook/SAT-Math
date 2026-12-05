@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-ed1441d3d5f5';
+var VERSION = 'satmath-ea8cde4fab55';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -24,8 +24,7 @@ var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
 var CORE_PAGES = [
   '', 'index.html', 'drill.html', 'exam.html', 'wrong.html',
-  'history.html', 'jiangyi.html', 'recover.html', 'offline.html', 'reset.html',
-  'about.html', 'privacy.html', 'terms.html', 'licenses.html'
+  'history.html', 'jiangyi.html', 'recover.html', 'offline.html', 'reset.html'
 ];
 /* 首屏离线必需件：题库和做题脚本必须在安装阶段就落地。
    只缓存 HTML 会出现在线能打开、断网却报脚本没下来的假离线。 */
@@ -387,11 +386,9 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
 
-  /* 只缓存本站。第三方 SDK（WorkBuddy/Supabase）不缓存，避免离线时拿到过期会话。 */
-  if (url.origin !== self.location.origin) {
-    if (/\.(jsdelivr|unpkg)\.com$/.test(url.hostname)) e.respondWith(swr(req, e));
-    return;
-  }
+  /* 只处理本站请求。第三方 SDK（WorkBuddy/Supabase）和 CDN 一律不缓存，
+     避免离线时拿到过期会话，也避免留下站点已不再使用的 CDN 缓存分支。 */
+  if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
     e.respondWith(networkFirst(req));

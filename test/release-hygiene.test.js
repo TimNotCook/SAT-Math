@@ -205,8 +205,12 @@ test('意见箱不再绘制无法落地的截图上传，截图改走 GitHub Iss
   const priv = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.ok(!/截图：Supabase 私密存储/.test(priv), '隐私页又在承诺不存在的截图桶');
   assert.match(priv, /意见箱不需要登录，<b>只接收文字，不接收截图<\/b>/);
+  assert.match(priv, /待发队列（localStorage）/, '隐私页没披露意见箱发送失败的本机待发队列');
+  assert.match(fb, /var saved = enqueue/, '意见箱写本机失败时仍会谎称已保存');
+  assert.match(fb, /本机存储也写不进/, '本机存储失败没有给用户可执行的替代路径');
   const terms = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
   assert.ok(!/截图只进私密存储/.test(terms));
+  assert.match(terms, /localStorage 暂存待发队列/, '条款没披露意见箱本机待发队列');
 });
 
 test('意见箱是真正的模态：aria-modal、标题关联、焦点陷阱', () => {
