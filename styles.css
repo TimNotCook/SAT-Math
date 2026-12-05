@@ -1243,12 +1243,6 @@ html body .empty-panel .empty-art,html body .hist-empty .empty-art{margin:0 0 6p
 
 /* 抽查开场：左栏标题/数字/开始，右栏考点，底部组卷范围——
    之前单栏纵向导致 976 宽的卡里内容全挤左边、右半片空白 */
-html body.exam-page:not(.is-mock) #introStartCard{display:grid!important;
-  grid-template-columns:minmax(0,1fr) 336px!important;
-  grid-template-areas:"copy scope" "opts opts"!important;
-  column-gap:56px!important;row-gap:0!important;align-items:start!important;
-  padding:34px 36px 32px!important}
-html body.exam-page:not(.is-mock) #introStartCard>.mock-card-copy{grid-area:copy!important;width:auto!important;max-width:none!important}
 html body.exam-page #quizScope{grid-area:scope!important;width:auto!important;max-width:none!important;
   margin:0!important;border-left:1px solid var(--ex-line,#edf1f7)!important;padding:8px 0 8px 48px!important}
 html body.exam-page #quizScope .quiz-scope-h{display:block!important;font-size:11.5px!important;font-weight:600!important;
@@ -1256,11 +1250,7 @@ html body.exam-page #quizScope .quiz-scope-h{display:block!important;font-size:1
 html body.exam-page #quizScope ul{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;margin:0!important;padding:0!important}
 html body.exam-page #quizScope li{font-size:13px!important;color:#41506a!important;line-height:1.45!important;list-style:none!important}
 html body.exam-page #quizScope li i{width:4px!important;height:4px!important;background:#b9c8dd!important;margin-right:10px!important}
-html body.exam-page:not(.is-mock) #introStartCard>#introOptions{grid-area:opts!important;width:auto!important;max-width:none!important;
-  margin-top:26px!important;padding-top:22px!important;border-top:1px solid var(--ex-line,#eff3f8)!important}
 @media (max-width:900px){
-  html body.exam-page:not(.is-mock) #introStartCard{grid-template-columns:minmax(0,1fr)!important;
-    grid-template-areas:"copy" "scope" "opts"!important;padding:26px 22px 24px!important}
   html body.exam-page #quizScope{border-left:0!important;padding:20px 0 0!important;border-top:1px solid var(--ex-line,#edf1f7)!important}
 }
 
@@ -2637,19 +2627,19 @@ html body.exam-page.is-mock:has(#stage-answer:not([hidden])) #tbSection{
   font-weight:700!important;font-size:16px!important;color:var(--ex-ink,#14181d)!important;letter-spacing:0!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock-group{
-  position:absolute!important;left:50%!important;top:1px!important;transform:translateX(-50%)!important;
-  display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;width:auto!important;
+  position:absolute!important;left:50%!important;top:0!important;transform:translateX(-50%)!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;width:auto!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{
   background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;display:block!important;min-height:0!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) #clockText{
-  font:700 30px/35px -apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
+  font:700 28px/32px -apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
   color:var(--ex-ink,#14181d)!important;letter-spacing:.5px!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) #clockLabel,
 html body.exam-page:has(#stage-answer:not([hidden])) #tbTotal{display:none!important}
-html body.exam-page:has(#stage-answer:not([hidden])) #btnHideTimer{;;padding:0 13px!important;border-radius:999px!important;
+html body.exam-page:has(#stage-answer:not([hidden])) #btnHideTimer{;;padding:0 10px!important;height:22px!important;min-height:0!important;font-size:11.5px!important;line-height:20px!important;border-radius:999px!important;
   border:1px solid #6f7c92!important;background:var(--ex-card,#fff)!important;color:var(--ex-ink,#2a3444)!important;;font-weight:600!important;;
 }
 
@@ -3116,7 +3106,7 @@ html[data-theme="dark"] body.drill-page #questionView #btnCalculator.is-disabled
 
 /* 题目菜单底部「复查与交卷」暗色下是深蓝底 + 深蓝字（约 3.2:1），它是交卷唯一入口。 */
 html[data-theme="dark"] #questionNav #btnReview.btn.primary{
-  background:#2563eb!important;border-color:#2563eb!important;color:#fff!important;
+  background:var(--ex-card,#1c1c1e)!important;border:1px solid #4d8dff!important;color:#9dc0ff!important;
 }
 
 /* 选项右侧「划掉」只有 24px 视觉尺寸，用伪元素把命中区扩到 40px，不动布局。 */
@@ -3588,7 +3578,6 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .weak-panel h2{margin:0 0 12px;font-size:16px;font-weight:800;}
 .weak-topic{display:inline-flex;align-items:center;gap:8px;margin:0 14px 8px 0;font-size:13.5px;color:var(--ink)}
 .weak-topic b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--blue);color:#fff;font-size:12px;font-weight:800}
-.wrong-unit{margin:28px 0}
 .wrong-unit>h2 span{font-size:12px;color:var(--sub);font-weight:600}
 .wrong-card-head b{color:var(--navy);font-size:13.5px;font-weight:700}
 .answer-compare{;display:grid;;;margin:14px 0}
@@ -3740,7 +3729,7 @@ body.exam-page:has(#stage-answer:not([hidden])) #contextTitle{display:none!impor
 body:has(#questionView:not([hidden])) .drill-page-button, body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{border-radius:5px!important}
 body:has(#questionView:not([hidden])) .drill-context{display:block!important;height:46px!important;min-height:46px!important}
 body:has(#questionView:not([hidden])) .drill-context-inner{grid-template-columns:1fr auto!important;height:46px!important;min-height:46px!important}
-body.exam-page:has(#stage-answer:not([hidden])) .exam-context{height:62px!important;min-height:62px!important}
+body.exam-page:has(#stage-answer:not([hidden])) .exam-context{height:68px!important;min-height:68px!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{height:46px!important;min-height:46px!important;padding:0 18px!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{content:"THIS IS A PRACTICE TEST";position:absolute;left:28px;right:28px;bottom:6px;height:26px!important;display:flex;align-items:center;justify-content:center;background:#1e2363;border-radius:10px;color:#fff;font:600 10px/1 var(--bb-official-ui);letter-spacing:.12em;font-size:9px!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{padding:3px 12px!important}

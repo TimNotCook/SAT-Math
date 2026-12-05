@@ -93,3 +93,11 @@ test('tdCloudFail 红条死脚本与死样式已清干净', () => {
   assert.doesNotMatch(read('styles.css'), /#tdCloudFail/);
   assert.doesNotMatch(read('cloud-account.js'), /getElementById\('tdCloudFail'\)/);
 });
+
+test('不再保留重复的版本自刷新与隐藏诊断轮询', () => {
+  const wrong = read('wrong.html');
+  assert.doesNotMatch(wrong, /satmath-rel-/, 'wrong 页又出现第二套版本自刷新');
+  assert.doesNotMatch(wrong, /自动换新/, 'wrong 页又出现旧的自动换新注释');
+  assert.match(wrong, /<script>\s*\/\* 网络抽风时/, 'wrong 页导入降级提示缺 script 包裹');
+  assert.doesNotMatch(read('image-import.js'), /__imgimpDiagTimer/, '隐藏诊断行又每 2 秒空转');
+});
