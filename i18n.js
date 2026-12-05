@@ -1004,7 +1004,15 @@
 
   var SKIP = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|CODE|PRE)$/;
 
+  /* 发布版把整本英文词典拆到 i18n-en.js；词典没到之前绝不能开工。
+     只剩词块表时翻出来就是「计时尚Not started」这种半截中英混排，
+     比整页中文更难看——宁可先留中文，等词典到了再一次性全译。 */
+  function dictReady() {
+    return !!(EN && Object.keys(EN).length);
+  }
+
   function translateTextNode(node) {
+    if (!dictReady()) return;
     var raw = node.nodeValue;
     if (!raw || raw.indexOf('\u0000') >= 0) return;
     // 只处理含中文的节点
@@ -1050,6 +1058,7 @@
   var ORIG_TITLE = null;
   function applyAll() {
     if (typeof document === 'undefined') return;
+    if (getLang() === 'en' && !dictReady()) return;
     walk(document.body);
     document.body.setAttribute('data-i18n-en', '1');
     /* 浏览器标签标题也一起翻（首屏只翻一次，切回中文用原文还原） */
@@ -1216,7 +1225,7 @@
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('lang', FORCED_LANG === 'en' ? 'en' : 'zh-CN');
       document.documentElement.setAttribute('data-lang', FORCED_LANG);
-      if (FORCED_LANG === 'en') { applyAll(); watch(); }
+      if (FORCED_LANG === 'en') { ensureDict(function () { applyAll(); watch(); }); }
       /* force() 原来只改根节点属性、不发事件；模考页强制英文后，
          依赖 td-lang-change 的动态文案（如开场页法律入口）会停在旧语言。 */
       if (changed) {
@@ -1239,8 +1248,8 @@
     document.documentElement.setAttribute('data-lang', lang0);
     if (lang0 === 'en') {
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () { applyAll(); watch(); });
-      } else { applyAll(); watch(); }
+        document.addEventListener('DOMContentLoaded', function () { ensureDict(function () { applyAll(); watch(); }); });
+      } else { ensureDict(function () { applyAll(); watch(); }); }
     }
     var WATCHING = false;
     function watch() {
