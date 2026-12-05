@@ -540,6 +540,22 @@
     '确认新密码': 'Confirm new password',
     '注册并登录': 'Create account and sign in',
     '人机验证': 'Human check',
+    '用指纹 / 面容 / PIN 确认是本人': 'Confirm it is you with fingerprint / face / PIN',
+    '只在本机确认，指纹和面容不会上传，也不保存。':
+      'Checked on this device only — fingerprint and face data are never uploaded or stored.',
+    '已验证：这台设备已确认是本人': 'Verified: this device confirmed it is you',
+    '10 分钟内有效，不用再按一次。': 'Valid for 10 minutes, no need to confirm again.',
+    '这台设备没有指纹 / 面容验证，只能走图形码这一层；换成平板或手机更稳妥。':
+      'This device has no fingerprint / face check, so only the image code applies; a tablet or phone is safer.',
+    '等待系统确认…': 'Waiting for system confirmation…',
+    '没有确认成功。点按钮后再按一次手指或输入设备密码。':
+      'Not confirmed. Press the button again, then touch the sensor or enter your device passcode.',
+    '这台设备没能完成指纹 / 面容确认，可以换一台设备，或稍后再试。':
+      'This device could not finish the fingerprint / face check. Try another device, or try again later.',
+    '检测到自动化脚本环境，注册已拦截。请用普通浏览器手动打开本站。':
+      'Automated browser detected; sign-up blocked. Please open this site in a normal browser.',
+    '还差一步：按下面的按钮，用本机指纹 / 面容 / 设备密码确认是本人。':
+      'One more step: press the button below and confirm with your fingerprint / face / device passcode.',
     '填图片里的 4 位码': 'Type the 4 characters',
     '图片验证码，点一下换一张': 'Image code, click to get a new one',
     '看不清？点一下换一张': 'Hard to read? Click for a new one',
