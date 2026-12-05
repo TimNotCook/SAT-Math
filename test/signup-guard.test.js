@@ -40,7 +40,7 @@ function loadGuard(nav) {
   vm.createContext(sandbox);
   vm.runInContext(src + '\nthis.API = { disposableMail, guardState, guardFail, guardPass, guardLockLeft,'
     + ' guardPostLeft, guardMarkPost, signupCode, checkChallenge, automationTrap, humanProof, humanSave,'
-    + ' b64url, setGuard: (g) => { signupGuard = g; }, getGuard: () => signupGuard,'
+    + ' b64url, trustedEvent, setGuard: (g) => { signupGuard = g; }, getGuard: () => signupGuard,'
     + ' writeHuman: (o) => localStorage.setItem(\'tdsat_signup_human_v1\', JSON.stringify(o)) };', sandbox);
   return sandbox.API;
 }
@@ -135,4 +135,12 @@ test('凭证 id 是 URL 安全串，能塞进 metadata', () => {
   const id = G.b64url(buf);
   assert.ok(!/[+/=]/.test(id), 'base64url 里还有 + / =：' + id);
   assert.strictEqual(Buffer.from(id.replace(/-/g, '+').replace(/_/g, '/'), 'base64').length, 5);
+});
+
+test('只有可信事件才算真人点击', () => {
+  const G = loadGuard();
+  assert.strictEqual(G.trustedEvent({ isTrusted: true }), true);
+  assert.strictEqual(G.trustedEvent({ isTrusted: false }), false, '脚本派发的事件没拦住');
+  assert.strictEqual(G.trustedEvent({}), false, '没有 isTrusted 的伪事件被放行');
+  assert.strictEqual(G.trustedEvent(null), false);
 });

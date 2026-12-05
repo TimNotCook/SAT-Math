@@ -541,6 +541,8 @@
     '注册并登录': 'Create account and sign in',
     '人机验证': 'Human check',
     '用指纹 / 面容 / PIN 确认是本人': 'Confirm it is you with fingerprint / face / PIN',
+    '这次点击不是真人操作，注册已拦截。': 'That click did not come from a person; sign-up blocked.',
+    '验证码像是脚本填的，请自己看着图片敲一遍。': 'The code looks script-filled; please type it yourself.',
     '只在本机确认，指纹和面容不会上传，也不保存。':
       'Checked on this device only — fingerprint and face data are never uploaded or stored.',
     '已验证：这台设备已确认是本人': 'Verified: this device confirmed it is you',
