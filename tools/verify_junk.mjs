@@ -224,14 +224,16 @@ for (const [pname, junk] of PROFILES) {
         if (stage && stage.chars >= 200) break;
         await sleep(250);
       }
+      /* 会话自 2026-12 起存在 IndexedDB（键 ...@quiz），localStorage 里不再有副本；
+         读 localStorage 只会得到 no-session。这里改读内存会话，且不再要求
+         「每题都已作答」——刚点开卷本来一道都没答，那条断言恒假。 */
       const paper = await ev(`(function(){
-        var s=null; try { s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'null'); } catch(e) {}
+        var s=(window.__TD_EXAM__&&window.__TD_EXAM__.state)||null;
         if(!s||!Array.isArray(s.paper)) return {ok:false,why:'no-session'};
         var bank=(window.TD_BANK&&window.TD_BANK.questions)||[]; var ids={};
         bank.forEach(function(q){ if(q&&q.unit===1)ids[q.id]=1; });
         var bad=s.paper.filter(function(x){return !x||!ids[x.id];}).length;
-        var ans=Object.keys(s.answers||{}).length;
-        return {ok:s&&s.mode==='quiz'&&bad===0&&ans>=s.paper.length, mode:s&&s.mode, bad:bad, ans:ans, n:s.paper.length, sample:(s.paper[0]||{}).id};
+        return {ok:String(s.mode)==='quiz'&&bad===0, mode:s.mode, bad:bad, n:s.paper.length, sample:(s.paper[0]||{}).id};
       })()`);
       summary.push(`  quiz 落点：Start 可点=${start} · 正文 ${stage.chars} 字 · 卷面 ${JSON.stringify(paper)}`);
       if (stage.chars < 80) offenders.push({ profile: pname, page: p, errs: [{ text: '单元抽查点击 Start 后白屏（正文几乎为空）' }] });
