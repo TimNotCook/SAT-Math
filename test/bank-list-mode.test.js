@@ -1,0 +1,54 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'bank-loader.js'), 'utf8');
+
+function written(pathname, search) {
+  const out = [];
+  const ctx = {
+    location: { pathname, search },
+    document: {
+      currentScript: { src: 'bank-loader.js?v=abc123' },
+      write(s) { out.push(s); }
+    },
+    window: {}
+  };
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+  return out.map((s) => (/"([^"]+)"/.exec(s) || [])[1]).filter(Boolean).map((s) => s.replace(/\?v=.*$/, ''));
+}
+
+test('练习目录首屏只拉统计壳，不拉整册题库', () => {
+  for (const search of ['', '?board=special', '?board=jiangyi']) {
+    assert.deepStrictEqual(
+      written('/drill.html', search),
+      ['data/bank/meta.js', 'data/bank/s1.js', 'data/bank/s2.js', 'data/bank/s3.js', 'data/bank/s4.js', 'bank-fallback.js'],
+      '目录首屏不应拉 u/t 分片：' + search
+    );
+  }
+});
+
+test('点进具体板块后才拉当前单元完整题', () => {
+  assert.deepStrictEqual(
+    written('/drill.html', '?unit=1&sec=1.1&i=1'),
+    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/s2.js', 'data/bank/s3.js', 'data/bank/s4.js',
+      'data/bank/t1.js', 'bank-fallback.js']
+  );
+});
+
+test('错题本 / 记录页 / 模考仍拉全册（它们要跨单元）', () => {
+  const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
+    'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js', 'bank-fallback.js'];
+  for (const [p, q] of [['/wrong.html', ''], ['/history.html', ''], ['/exam.html', '?mode=mock']]) {
+    assert.deepStrictEqual(written(p, q), full, p + q + ' 必须拿全册');
+  }
+});
+
+test('旧深链没有 unit 但有 sec 时也拉全册，避免半截题库', () => {
+  const out = written('/drill.html', '?sec=1.1');
+  assert.ok(out.includes('data/bank/u1.js'), '旧深链必须有当前题');
+  assert.ok(out.includes('data/bank/t1.js'), '旧深链必须有当前题干');
+});
