@@ -6701,8 +6701,8 @@ html[data-theme="dark"]{
   body.has-rail.exam-page:has(#stage-answer:not([hidden])){--rail-w:0px}
 }
 @media (max-width:899px){
-  .appbar.side-rail{position:sticky;top:0;z-index:60;width:auto;display:block;border-bottom:1px solid var(--line);
-    border-right:0;background:var(--paper);box-shadow:var(--shadow-1);overflow:visible}
+  .appbar.side-rail{position:sticky;top:0;z-index:60;width:auto;display:block;border-bottom:1px solid var(--rail-line,var(--line));
+    border-right:0;background:var(--rail-bg,var(--paper));box-shadow:var(--shadow-1);overflow:visible}
   .side-rail .appbar-inner{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;
     max-width:1240px;width:auto;min-height:60px;height:auto;padding:0 18px;gap:14px}
   .side-rail-head{display:contents}
@@ -6714,7 +6714,7 @@ html[data-theme="dark"]{
      像页脚漏出来的边框。改成和宽屏侧栏一致的浅底圆角块，不再画线。 */
   .side-rail .rail-nav a.on{background:var(--rail-active);color:var(--rail-strong);font-weight:600;border-radius:8px}
   .side-rail .rail-nav a.on::after{content:none}
-  .side-rail .rail-nav a:hover{background:var(--wash);border-radius:8px}
+  .side-rail .rail-nav a:hover{background:var(--rail-hover,var(--wash));border-radius:8px}
   .side-rail .rail-group{display:none}
   .side-rail .nav-ico{display:none}
   .side-rail .rail-nav .nav-short{display:none}

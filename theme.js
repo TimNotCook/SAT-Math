@@ -54,7 +54,8 @@
   window.TDGetRailTint=function(){return normHex(railStored())};
   window.TDSetRailTint=function(t){
     t=normHex(t);
-    if(t===RAIL_DEFAULT)t=''; /* 白色就是默认值，不写存储，避免被当成自定义色 */
+    /* 显式选白也要记住：桌面默认就是白底，但暗色窄屏默认走深色顶栏，
+       只有用户主动选过色（含白色）才让所选颜色贯穿手机。 */
     try{ t?localStorage.setItem(RAIL_KEY,t):localStorage.removeItem(RAIL_KEY) }catch(e){console.warn('保存侧栏颜色失败',e)}
     applyRail(t);
   };
