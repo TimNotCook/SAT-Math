@@ -14,6 +14,11 @@
 
   var TOPIC = 'satmath-fb-9k4x7m2q';
   var ENDPOINT = 'https://ntfy.sh/';
+  /* 图片的永久落点：Supabase Storage 私有桶 feedback（见 supabase/feedback-storage.sql）。
+     ntfy 附件只活 3 小时、消息 12 小时；只靠"事后再抄"永远有丢的窗口，
+     所以发送时先写这里，落住了才算收到。 */
+  var SB = (window.TD_CLOUD_CONFIG && window.TD_CLOUD_CONFIG.supabase) || {};
+  var SB_BUCKET = 'feedback';
   var MAX_SHOTS = 3;
   var MAX_EDGE = 1400;
   var QUALITY = 0.82;
@@ -98,6 +103,30 @@
     return fetch(dataUrl).then(function (r) { return r.blob(); });
   }
 
+  /* ── 永久落点（Supabase Storage） ─────────────────── */
+  function dayPath(d) {
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  /* 成功返回存储路径；任何失败都返回空串，由调用方回退 ntfy。 */
+  function uploadDurable(blob, name) {
+    if (!SB.url || !SB.anonKey) return Promise.resolve('');
+    var path = 'fb/' + dayPath(new Date()) + '/' + name;
+    var url = SB.url + '/storage/v1/object/' + SB_BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/');
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        apikey: SB.anonKey,
+        Authorization: 'Bearer ' + SB.anonKey,
+        'Content-Type': (blob && blob.type) || 'image/webp',
+        'x-upsert': 'true'
+      },
+      body: blob
+    }).then(function (r) {
+      return r.ok ? path : '';
+    }).catch(function () { return ''; });
+  }
+
   /* ── 上传与投递 ───────────────────────────────────── */
   function uploadShot(blob, name) {
     /* ntfy 靠 Content-Type 判断能不能内联预览：不带就会存成 octet-stream，图打不开。
@@ -126,13 +155,19 @@
 
   function deliver(item) {
     var urls = [];
+    var durable = [];
     var missed = 0;
     var chain = Promise.resolve();
     (item.shots || []).forEach(function (dataUrl, i) {
       chain = chain.then(function () {
         return dataURLToBlob(dataUrl).then(function (blob) {
-          return uploadShot(blob, 'fb-' + item.id + '-' + i + '.webp');
-        }).then(function (u) { if (u) urls.push(u); else missed++; }).catch(function () { missed++; });
+          return uploadDurable(blob, 'fb-' + item.id + '-' + i + '.webp').then(function (path) {
+            if (path) { durable.push(path); return; }   /* 永久桶成功 → ntfy 不再存一份公开图 */
+            return uploadShot(blob, 'fb-' + item.id + '-' + i + '.webp').then(function (u) {
+              if (u) urls.push(u); else missed++;
+            });
+          });
+        }).catch(function () { missed++; });
       });
     });
     return chain.then(function () {
@@ -143,6 +178,7 @@
         page: item.page,
         text: item.text,
         shots: urls,
+        durable: durable,
         ua: navigator.userAgent
       });
       return fetch(ENDPOINT, {
@@ -158,7 +194,7 @@
       });
     }).then(function (r) {
       if (!r.ok) throw new Error('post ' + r.status);
-      return { missed: missed };
+      return { durable: durable.length, temp: urls.length, missed: missed };
     });
   }
 
