@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-2b27e92c654f';
+var VERSION = 'satmath-042d68ad4aac';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -31,7 +31,8 @@ var CORE_PAGES = [
 var CORE_ASSETS = [
   'i18n.js', 'i18n-en.js', 'boot-skeleton.js', 'theme.js', 'styles-loader.js', 'big-store.js',
   'app-core.js', 'drill.js', 'grade-core.js', 'storage-guard.js',
-  'styles.css'
+  'styles.css', 'notice.json', 'icons/favicon-32.png', 'icons/icon-192.png',
+  'icons/icon-512.png', 'icons/apple-touch-icon.png', 'fonts/SpaceGrotesk-VF.woff2'
 ];
 var CORE_MARK = '__offline-core__';
 
@@ -189,6 +190,35 @@ self.addEventListener('message', function (e) {
     e.waitUntil(warmOffline(!!d.full, e.source).catch(function (err) {
       notify(e.source, { type: 'offline-ready', done: 0, total: 0, failed: 1, error: String(err && err.message || err) });
     }));
+    return;
+  }
+  if (d.type === 'cache-page') {
+    /* 首访落盘：页面把自己这一屏真正用到的脚本/CSS 交给 SW，按无版本键
+       补进当前桶。这样第一次打开后立刻断网刷新，也不会只剩骨架。
+       不额外下载整册题库，只缓存已经发生过的请求，体积与首屏一致。 */
+    e.waitUntil((async function () {
+      var c = await caches.open(VERSION);
+      var list = Array.isArray(d.urls) ? d.urls.slice(0, 80) : [];
+      var seen = {};
+      await mapLimit(list, 4, async function (raw) {
+        try {
+          var u = new URL(String(raw || ''), self.location.origin);
+          if (u.origin !== self.location.origin) return;
+          if (u.pathname.indexOf(BASE) !== 0) return;
+          if (!/\.(?:js|mjs|css|html)$/i.test(u.pathname) && u.pathname !== BASE) return;
+          var key = u.origin + u.pathname;
+          if (seen[key]) return;
+          seen[key] = 1;
+          var have = await c.match(key);
+          if (have && have.ok) return;
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, 8000);
+          var res = await fetch(u.href, { cache: 'force-cache', signal: ctrl.signal });
+          clearTimeout(timer);
+          if (res && res.ok) await c.put(key, res.clone());
+        } catch (e) { }
+      });
+    })());
     return;
   }
   if (d.type === 'cache-status') {
