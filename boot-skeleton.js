@@ -8,7 +8,12 @@
  */
 (function () {
   'use strict';
-  if (document.getElementById('tdBootSkeleton')) return;
+  /* 2026-12-05 实测：这个文件自己是 defer，DOM 解析完才执行；4G+弱机下
+     DOMContentLoaded 要 9s，骨架也就在 9s 才出现——等于没救白屏。
+     现在 5 个业务页把「底色 + 一行字」的极简骨架直接内联进 <body>，本文件
+     负责接管升级（补完整卡片、定时器、超时重载）。内联版不存在时仍走原路创建。 */
+  var el = document.getElementById('tdBootSkeleton');
+  var preset = !!el;
   var MIN_SHOW = 350;     // 太快出现会闪一下，反而像故障
   var GIVE_UP = 16000;    // 超过这个时间还没内容，说明不是慢，是坏了
 
@@ -28,8 +33,10 @@
     if (saved === 'light' || saved === 'dark') dark = saved === 'dark';
   } catch (e) { }
   var PAL = dark ? { bg: '#0a0a0c', fg: '#e8e8ea' } : { bg: '#f7f9fc', fg: '#1a2d5a' };
-  var el = document.createElement('div');
-  el.id = 'tdBootSkeleton';
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'tdBootSkeleton';
+  }
   el.setAttribute('aria-live', 'polite');
   /* 兜底样式写在元素上：iPad 上 app.css 没下下来/被缓存坏响应时，
      class 样式全失效会只剩一片白；这里至少保证骨架背景和文字可见。 */
@@ -56,7 +63,8 @@
      卡住的多半是旧缓存/半截加载，不是用户能诊断的东西——别让他自己重进，
      这里到点自动重载一次；第二次还卡才把「重新加载 / 继续等待」摆出来。 */
   var RETRY_KEY = 'tdsat_boot_retry_v1';
-  var shown = false, timer = null, slowTimer = null, retryTimer = null;
+  var shown = !!preset, timer = null, slowTimer = null, retryTimer = null;
+  if (preset) el.style.display = '';
   function show() {
     if (shown) return;
     /* 解析还没走到 <body> 时 document.body 是 null（弱网下 head 里的 CSP/连接
