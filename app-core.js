@@ -791,7 +791,7 @@
       var d = document.createElement('div');
       d.id = 'tdSalvage';
       d.setAttribute('role', 'status');
-      d.style.cssText = 'position:fixed;right:12px;top:12px;z-index:9999;background:#fff;color:#0f2744;' +
+      d.style.cssText = 'position:fixed;right:12px;top:12px;z-index:var(--z-toast,80);background:#fff;color:#0f2744;' +
         'border:1px solid #dbe6f3;max-width:calc(100vw - 24px);box-sizing:border-box;padding:11px 12px 11px 14px;border-radius:12px;' +
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 10px 28px rgba(15,39,68,.16);' +
         'display:flex;align-items:center;gap:10px';
@@ -821,7 +821,7 @@
       if (old) old.parentNode.removeChild(old);
       var d = document.createElement('div');
       d.id = 'tdRecovered';
-      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;' +
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-toast,80);' +
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
       var offline = false;
       try { offline = navigator.onLine === false; } catch (e) {}
@@ -848,7 +848,7 @@
       var d = document.createElement('div');
       d.id = 'tdStorageUnsaved';
       d.setAttribute('role', 'alert');
-      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;' +
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-toast,80);' +
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'background:#fdecea;color:#8a1c12;border:1px solid #e7b4ad;border-radius:8px;' +
         'padding:10px 34px 10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12)';
@@ -884,7 +884,7 @@
       var d = document.createElement('div');
       d.id = 'tdAssetMissing';
       d.setAttribute('role', 'alert');
-      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;' +
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-toast,80);' +
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'background:#fff7e6;color:#7a4b00;border:1px solid #f0c98a;border-radius:8px;' +
         'padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:10px;align-items:center';

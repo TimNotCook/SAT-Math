@@ -199,7 +199,7 @@
   /* ── UI ───────────────────────────────────────────── */
   var shots = [];
   var busy = false;
-  var btn, panel, textarea, shotWrap, statusEl, sendEl, pickBtn, fileInput, picking = false;
+  var btn, panel, textarea, shotWrap, statusEl, sendEl, pickBtn, fileInput, picking = false, lastFocus = null;
 
   function build() {
     btn = document.createElement('button');
@@ -213,16 +213,17 @@
     panel = document.createElement('div');
     panel.id = 'fbPanel';
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', T('意见箱', 'Feedback box'));
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'fbTitle');
     panel.innerHTML =
       '<div class="fb-head">' +
-        '<div><div class="fb-title">' + T('意见箱', 'Feedback') + '</div>' +
+        '<div><div class="fb-title" id="fbTitle">' + T('意见箱', 'Feedback') + '</div>' +
         '<div class="fb-sub">' + T('匿名，不用登录。文字走公开频道，别贴个人信息。', 'Anonymous. Text goes to a public channel — no personal details.') +
           ' <a href="privacy.html" target="_blank" rel="noopener">' + T('隐私说明', 'Privacy') + '</a></div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" placeholder="' +
-        T('哪里别扭、哪里卡住、哪里丑，写在这儿。', 'Anything off — layout, wording, a bug.') +
+        T('哪里别扭、哪里卡住、哪里丑，写在这儿。截图请先打码。', 'Anything off — layout, wording, a bug. Mask personal info in screenshots.') +
       '"></textarea>' +
       '<div class="fb-shots"></div>' +
       '<div class="fb-foot">' +
@@ -260,7 +261,16 @@
     fileInput.addEventListener('change', onFiles);
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && panel.getAttribute('data-open') === '1') close();
+      if (panel.getAttribute('data-open') !== '1') return;
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      var f = Array.prototype.filter.call(
+        panel.querySelectorAll('button, textarea, input, a[href], [tabindex]:not([tabindex="-1"])'),
+        function (n) { return !n.disabled && n.getClientRects().length > 0; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     document.addEventListener('click', function (e) {
       if (picking) return;                       // 选图流程中不判「点外面」
@@ -282,13 +292,16 @@
         window.dispatchEvent(new CustomEvent('td:one-layer', { detail: 'fb' }));
       }
     } catch (e) { }
+    try { lastFocus = document.activeElement; } catch (e) { lastFocus = null; }
     panel.setAttribute('data-open', '1');
     document.body.classList.add('fb-open');
     setTimeout(function () { textarea.focus(); }, 60);
   }
   function close() {
+    if (panel.getAttribute('data-open') !== '1') return;
     panel.removeAttribute('data-open');
     document.body.classList.remove('fb-open');
+    try { (lastFocus && lastFocus.focus) ? lastFocus.focus() : btn.focus(); } catch (e) { }
   }
   window.addEventListener('td:one-layer', function (e) {
     if (e.detail !== 'fb' && panel.getAttribute('data-open') === '1') close();
