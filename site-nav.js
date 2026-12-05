@@ -66,10 +66,14 @@
           ? '<div class="rail-group" aria-hidden="true">' + T(n.group, n.group === '练习' ? 'Practice' : 'Tests') + '</div>' : '';
         var full = T(n.label, ({ drill: 'Practice', jiangyi: 'Lessons', quiz: 'Unit Quiz', wrong: 'Mistakes', mock: 'Mock Test', history: 'History' })[n.id]);
         var brief = T(n.short, ({ drill: 'Drill', jiangyi: 'Notes', quiz: 'Quiz', wrong: 'Misses', mock: 'Mock', history: 'Log' })[n.id]);
+        /* WCAG 2.5.3：可见标签必须出现在可访问名里。手机上只显示 brief，
+           而 aria-label 原来只给 full，读屏会念出与屏幕不同的名字。
+           full 已包含 brief 的中文不用拼；英文缩写不同才补上。 */
+        var aria = full.indexOf(brief) >= 0 ? full : brief + ' — ' + full;
         /* title 只在收起成图标条时才给：展开态本来就看得到全称，再挂 title
            会在 macOS 上弹出一颗白底原生提示，压在导航字上，像两行字叠着。
            展开/收起由下面的 apply() 逐个补/撤 title。 */
-        return head + '<a href="' + n.href + '"' + (on ? ' class="on" aria-current="page"' : '') + ' aria-label="' + full + '">' +
+        return head + '<a href="' + n.href + '"' + (on ? ' class="on" aria-current="page"' : '') + ' aria-label="' + aria + '">' +
           '<span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
           'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ICON[n.id] || '') + '</svg></span>' +
           /* 短标签纯视觉，读屏会念成「单元抽查抽查」，隐藏。 */
