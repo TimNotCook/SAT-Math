@@ -409,6 +409,26 @@
   }
 
   function injectApps() {
+    /* 题库 questions.js 747KB，弱网下比业务脚本慢得多。以前注入只看 DOMContentLoaded /
+       IndexedDB 就绪，题库没到就把 app-core 插进去：app-core 拿不到 window.TD_BANK，
+       TD_APP 永远不赋值，drill.js 立刻判定「题目数据没加载成功」并自动重载 ——
+       iPad 上表现就是打开题莫名卡一下、刷新一次才好。
+       有题库脚本的页面，先等 TD_BANK 真的挂上再注入；最多等 40 秒，超时也放行，
+       由页面自己的错误面板说明情况，不在这里无限等。 */
+    var bankTag = document.querySelector('script[src*="data/questions.js"]');
+    if (bankTag && typeof window.__tdBankErr === 'undefined') {
+      /* 题库脚本明确报错（404/断网）时别干等 40 秒，交给页面错误面板。 */
+      window.__tdBankErr = 0;
+      bankTag.addEventListener('error', function () { window.__tdBankErr = 1; });
+    }
+    if (bankTag && !window.__tdBankErr && typeof window.TD_BANK === 'undefined') {
+      window.__tdBankWait = (window.__tdBankWait || 0) + 1;
+      if (window.__tdBankWait < 800) {
+        setTimeout(injectApps, 50);
+        return;
+      }
+      try { console.warn('题库 40 秒仍未就绪，业务脚本继续加载'); } catch (e) { }
+    }
     /* 判分模块 grade-core.js 是普通 defer 脚本，业务脚本是这里动态插的。
        网络慢时两者会抢跑：app-core 先执行、window.TDGrade 还不存在，整页就会
        卡在「正在载入题库」并抛 reading 'gridEntry'。先等判分就绪再插业务脚本。 */
