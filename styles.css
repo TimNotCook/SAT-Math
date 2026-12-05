@@ -1157,7 +1157,7 @@ html body.exam-page:not(.is-mock) .quiz-scope li{padding:5px 0!important}
 html body #backPractice{display:inline-flex!important;align-items:center!important;gap:5px!important;
   background:transparent!important;border:0!important;box-shadow:none!important;
   color:var(--sub)!important;font-size:13px!important;font-weight:600!important;
-  min-height:36px!important;height:36px!important;padding:0 2px!important;border-radius:0!important}
+  min-height:44px!important;height:44px!important;padding:0 2px!important;border-radius:0!important}
 html body #backPractice::before{content:"←"!important;font-size:14px!important;line-height:1!important;font-weight:400!important}
 html body #backPractice:hover{color:var(--blue-strong,#1d4ed8)!important;background:transparent!important;text-decoration:none!important}
 html[data-theme="dark"] body #backPractice{color:#a9b4c6!important}
@@ -5452,7 +5452,7 @@ html[data-theme="dark"] .td-acct-mini{color:#a9b4c6}
    旧规则把答题态 #btnReview 全局隐藏，不能连菜单里这颗一起藏掉。 */
 html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important;
   align-items:center!important;justify-content:center!important;
-  height:36px!important;min-height:36px!important;padding:0 18px!important;border-radius:999px!important;
+  height:44px!important;min-height:44px!important;padding:0 20px!important;border-radius:999px!important;
   background:var(--ex-card,#fff)!important;border:1px solid var(--blue,#2563eb)!important;
   color:var(--blue,#2563eb)!important;font-size:13px!important;font-weight:600!important;
   letter-spacing:0!important;box-shadow:none!important;transform:none!important}
@@ -5764,11 +5764,6 @@ html:has(body.exam-page){overflow-x:clip}
    横向留白反而让页面看着像没做完。 */
 html body .empty-panel.wrong-empty,
 html body .hist-list>.hist-empty{max-width:100%;width:100%;margin-left:0;margin-right:0}
-/* 「← 返回真题练习」与顶栏退出是同一件事，只留一处。
-   注意 app.css 里 `html body.exam-page #backPractice{display:inline-flex}`
-   是 (1,2,1)，这里必须同特异度、靠后出现才压得住。 */
-html body.exam-page #backPractice,
-html body.shell-wrong #backPractice{display:none}
 
 /* 讲义卡的 › 箭头：卡是 position:relative，但有一条更早的绝对定位规则把
    inset 顶成「贴着卡片下沿」，箭头就悬在卡外、看着像没擦干净的残留。 */
