@@ -674,11 +674,6 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{margin-block:0!importan
   .mock-stats{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
   .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(min-width:641px){
-  /* 只有「宽屏 + 非模考」这两种条件同时成立时，rail 上那颗才在，hero 按钮才该藏；
-     模考模式整条 rail 被收起、窄屏 rail 也不显示，此时必须露出 hero 按钮，否则开场无返回入口 */
-  body.exam-page:not(.is-mock) #backPractice{display:none!important}
-}
 @media(max-width:560px){
   .mock-stats,.stat-grid{grid-template-columns:1fr}
   .mock-entry{width:calc(100% - 24px)!important;padding:16px 0 40px!important}
@@ -690,9 +685,6 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{margin-block:0!importan
   /* 宽屏只留 rail 上那颗；hero 蓝按钮在 ≥641 隐藏（见上条），exam 页不要同时藏掉 rail-back，
      否则桌面端模考开场也无返回入口 */
   }
-@media(max-width:640px){
-  body.shell-wrong #backPractice{display:none!important}
-}
 
 /* 磁贴同时带 drill-section-row 兼容类（冻结的 verify_flows 仍按旧类名查询），
    bluebook.css 里旧的整行样式会给它套 flex 横排 + 居中，这里压回去 */
@@ -747,7 +739,6 @@ html:has(body.exam-page:has(#stage-intro.active)) body{background:var(--ex-tint,
 body.exam-page:has(#stage-intro.active) .mock-entry{padding:28px 26px 56px!important}
 body.exam-page:has(#stage-intro.active) #introTitle{font-size:32px!important;font-weight:800;letter-spacing:-.02em;margin:0 0 18px}
 body.exam-page:has(#stage-intro.active) .page-head{border-bottom:0!important;padding-bottom:0!important}
-body.exam-page:has(#stage-intro.active) #backPractice{min-height:38px;border-radius:9px;font-size:13px;padding:0 16px}
 
 /* 分段控件：四个单元一条，选中格白底蓝字 */
 .quiz-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:5px;margin:0 0 14px;
@@ -1056,10 +1047,7 @@ html body.exam-page:not(.is-mock) #stage-result #resUnits{display:none!important
 
 html body.exam-page:not(.is-mock) #stage-result .res-grid>.exam-panel:has(#resUnits){display:none!important}
 
-/* 模考开场：返回降级成文字链接，右侧补一张考试结构卡 */
-html body.exam-page #backPractice{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--sub)!important;
-  font-size:13px!important;font-weight:600!important;padding:0!important;min-height:0!important;height:32px!important;display:inline-flex!important;align-items:center!important;gap:4px!important}
-html body.exam-page #backPractice:hover{color:#1d4ed8!important;background:transparent!important}
+/* 模考开场：返回走上面统一的那一层，右侧补一张考试结构卡 */
 html body.exam-page .mock-grid{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:18px!important;}
 html body.exam-page #introParams{background:var(--ex-card,#fff)!important;border:1px solid var(--ex-line,#e6ebf3)!important;border-radius:14px!important;
   padding:22px 24px!important;box-shadow:0 2px 8px rgba(15,23,42,.05)!important;}
@@ -1089,7 +1077,6 @@ html body.exam-page .mock-main-card{display:grid!important;grid-template-columns
 html body.exam-page .mock-card-copy{display:flex!important;flex-direction:column!important}
 html body.exam-page .mock-card-copy #btnStart{align-self:flex-start!important;}
 html body.exam-page .mock-main-card{min-height:0!important;}
-html body.exam-page #backPractice::before{content:"← "!important}
 *:focus-visible{outline:2px solid #7fa8ff!important;outline-offset:2px!important}
 html body.exam-page #introParams span{padding-right:0!important;border-right:0!important}
 html body.exam-page #introParams{align-self:stretch!important;justify-self:stretch!important;height:100%!important}
@@ -1159,12 +1146,23 @@ html body.exam-page:not(.is-mock) .quiz-scope-h{display:block!important;font-siz
   color:var(--sub)!important;font-weight:700!important;}
 html body.exam-page:not(.is-mock) .quiz-scope li{;padding:5px 0!important}
 
-/* ---- 错题回顾：右上「返回」跟模考页同口径，不再是实心蓝块 ---- */
-body.shell-wrong #backPractice{display:inline-flex!important;align-items:center!important;background:transparent!important;
-  border:0!important;box-shadow:none!important;color:var(--sub)!important;font-size:13px!important;font-weight:600!important;
-  padding:6px 2px!important;min-height:0!important;border-radius:0!important}
-body.shell-wrong #backPractice:hover{color:#1d4ed8!important;background:transparent!important;text-decoration:none}
-body.shell-wrong #backPractice::before{content:"← "}
+/* ---- 右上「返回真题练习」：exam / wrong 两页共用一层。
+   原先 6 条规则互相盖（38/44/46px 三档高度、圆角 9/0、箭头写成「← 」靠空格挤位）。
+   这里只留一条：文字链接，36px 点击区，箭头与文字用 gap 分开。 ---- */
+html body #backPractice{display:inline-flex!important;align-items:center!important;gap:5px!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  color:var(--sub)!important;font-size:13px!important;font-weight:600!important;
+  min-height:36px!important;height:36px!important;padding:0 2px!important;border-radius:0!important}
+html body #backPractice::before{content:"←"!important;font-size:14px!important;line-height:1!important;font-weight:400!important}
+html body #backPractice:hover{color:var(--blue-strong,#1d4ed8)!important;background:transparent!important;text-decoration:none!important}
+html[data-theme="dark"] body #backPractice{color:#a9b4c6!important}
+html[data-theme="dark"] body #backPractice:hover{color:#8fb2ff!important}
+
+/* 宽屏 + 非模考：rail 上已有一顆「真题练习」，页头这颗藏掉，避免两个返回入口。
+   必须排在上面那层之后才盖得住。 */
+@media(min-width:641px){
+  body.exam-page:not(.is-mock) #backPractice{display:none!important}
+}
 body.shell-wrong .page-head{align-items:center!important}
 
 /* ---- 记录页空态：别把一句话摊进 976 宽的盒子 ---- */
@@ -1238,11 +1236,18 @@ body.shell-history .hist-list>.hist-empty .he-d{max-width:62ch!important}
    ===================================================================== */
 
 /* 主按钮：胶囊形，比 11px 圆角更像「学习站的开始键」 */
-html body .btn.primary,html body.exam-page #btnStart,html body .empty-panel .btn.primary,
-html body .hist-empty .btn{height:46px!important;padding:0 28px!important;border-radius:999px!important;
+html body .btn.primary,html body.exam-page #btnStart{height:46px!important;padding:0 28px!important;border-radius:999px!important;
   font-size:14px!important;font-weight:700!important;letter-spacing:.01em;display:inline-flex!important;
   align-items:center!important;justify-content:center!important;line-height:1!important}
 html body .btn.primary:hover,html body.exam-page #btnStart:hover{filter:brightness(.97)}
+
+/* 空状态面板里的行动键：36px 胶囊，主次只差描边，不再靠高度分主次。
+   原先主键 46 / 次键 38 / 次键 34 三档，同一行并排时高低差 8px。 */
+html body .empty-actions .btn,html body .empty-panel .btn.primary,
+html body .hist-empty .btn,html body .btn.big,html body button.big{
+  height:36px!important;min-height:36px!important;padding:0 16px!important;border-radius:999px!important;
+  font-size:13px!important;font-weight:600!important;letter-spacing:0!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important}
 html body .btn.primary:focus-visible,html body.exam-page #btnStart:focus-visible{outline:2px solid #2563eb!important;outline-offset:3px}
 
 /* 单元切换：撤掉四个彩色圆点（蓝/紫/橙/绿没有语义，只会显廉价） */
@@ -1294,8 +1299,8 @@ html body.exam-page:not(.is-mock) #introStartCard .exam-special-panel{
   margin:28px 0 0!important;padding:22px 0 0!important;border:0!important;border-top:1px solid var(--ex-line,#edf1f7)!important}
 
 /* 三块数字等宽成列：22 / 35 / 2 之间原来间距 190 和 167 不一致 */
-html body.exam-page .quiz-card-facts{gap:0!important;display:flex!important;align-items:flex-start!important}
-html body.exam-page .quiz-card-facts .quiz-fact{flex:0 0 104px!important;width:104px!important;margin:0!important;
+html body.exam-page .quiz-card-facts{gap:8px 32px!important;display:flex!important;flex-wrap:wrap!important;align-items:flex-start!important}
+html body.exam-page .quiz-card-facts .quiz-fact{flex:0 0 auto!important;width:auto!important;min-width:104px!important;margin:0!important;
   padding:0!important;min-width:0!important;border:0!important}
 /* 390/320 的模考卡只有 284/214px 宽，三个 104px 的定宽块排不下：
    22、35 在上一行，「1」孤零零掉到第二行。手机档改成三格等分，一行放完。 */
@@ -2144,7 +2149,7 @@ html body.exam-page .quiz-card-facts .quiz-fact:nth-child(2){
   border-right:0!important;margin-right:0!important;padding-right:0!important;
 }
 @media(max-width:640px){
-  html body.exam-page .quiz-card-facts{gap:0 18px!important}
+  html body.exam-page .quiz-card-facts{gap:6px 20px!important}
   html body.exam-page .quiz-module-state{margin-top:8px!important;margin-left:0!important}
 }
 
@@ -2173,23 +2178,17 @@ html body.exam-page .quiz-card-facts .quiz-fact:nth-child(2){
 /* 错题空态：图片导入收进卡里，作为次级入口；外面的工具栏在 0 条错题时收起。 */
 body.shell-wrong .wrong-toolbar.is-hidden-empty{display:none!important}
 html body .empty-panel .wrong-import-link{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0 14px!important;
-  min-height:38px!important;border:1px solid var(--line-strong)!important;background:var(--paper)!important;color:var(--ink)!important;
-  font-size:13px!important;font-weight:600!important;text-decoration:none!important;border-radius:10px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0 16px!important;
+  height:36px!important;min-height:36px!important;border:1px solid var(--line-strong)!important;background:var(--paper)!important;color:var(--ink)!important;
+  font-size:13px!important;font-weight:600!important;text-decoration:none!important;border-radius:999px!important;
   cursor:pointer!important;box-shadow:var(--shadow-1)!important;
 }
 html body .empty-panel .wrong-import-link:hover{color:var(--blue-strong)!important;background:var(--blue-soft)!important;border-color:var(--blue)!important}
 /* 2026-12-02：上面两条把颜色钉成亮色主题的 #5b6b85，暗色下落在 #1c1c1e 上
    对比度只有 3.15（AA 要 4.5），空态两个入口在暗色里几乎看不清。 */
-html[data-theme="dark"] body [data-manual-wrong],html[data-theme="dark"] body .empty-panel .wrong-import-link{color:#e8e8ea!important;background:#1c1c1e!important;border-color:rgba(255,255,255,.16)!important}
+html[data-theme="dark"] body [data-manual-wrong],html[data-theme="dark"] body .empty-panel .wrong-import-link{color:#e8e8ea!important;background:transparent!important;border-color:rgba(255,255,255,.16)!important}
 html[data-theme="dark"] body [data-manual-wrong]:hover,html[data-theme="dark"] body .empty-panel .wrong-import-link:hover{color:#8fb2ff!important;background:rgba(255,255,255,.08)!important;border-color:rgba(143,178,255,.5)!important}
 
-/* 主按钮从「胶囊」收回 10px 圆角，和卡片/导航的圆角语言对齐。 */
-html body.exam-page #btnStart,
-html body.shell-wrong .empty-panel .btn,
-html body.shell-history .hist-list>.hist-empty .btn{
-  border-radius:10px!important;
-}
 
 /* 320 桌面空态卡的三层留白（标题 / 说明 / 按钮）再收一点，卡片不要在首屏外拖太长。 */
 @media(max-width:640px){
@@ -2685,9 +2684,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{
   font-size:17.5px!important;line-height:1.5!important;color:var(--ex-ink,#14181d)!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choices{gap:10px!important;max-width:720px!important;margin:0 auto!important}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{;;background:var(--ex-card,#fff)!important;;;box-shadow:none!important;
-}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice:hover{border-color:#8b93a3!important}
+hhtml body.exam-page:has(#stage-answer:not([hidden])) .drill-choice:hover{border-color:#8b93a3!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected{;;box-shadow:none!important;;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{;;;border:1px solid #8b93a3!important;
@@ -3028,6 +3025,10 @@ html[data-theme="dark"] body.drill-page.shell-drill,
 html[data-theme="dark"] body.site-shell.shell-history,
 html[data-theme="dark"] body.drill-page.jy-page{background:var(--bg)!important}
 
+/* 空态线稿：浅色下原描边 #cfe0f8 在白卡上只有 1.4:1，看着像没渲染出来 */
+html:not([data-theme="dark"]) .empty-art rect,
+html:not([data-theme="dark"]) .empty-art circle{fill:#f3f8ff;stroke:#a8c2e2}
+html:not([data-theme="dark"]) .empty-art path{stroke:#a8c2e2}
 html[data-theme="dark"] .empty-art rect,
 html[data-theme="dark"] .empty-art circle{fill:var(--wash);stroke:var(--line-strong)}
 html[data-theme="dark"] .empty-art path{stroke:var(--line-strong)}
@@ -4002,8 +4003,7 @@ body::before{content:none!important}
 .drill-unit-button.on,.unit-pick button.on,.drill-board-nav-item.on,.exam-special-chip.on,.filter-btn.on,.miniopts button.on{
   background:rgba(37,99,235,.10)!important;border-color:rgba(37,99,235,.4)!important;color:var(--ink)!important;transform:none!important}
 .drill-section-row{margin:0 0 10px!important;padding:14px 18px!important}
-.drill-section-row:hover{background:var(--wash)!important}
-
+.
 .unit-stat{padding:16px 18px!important}
 .unit-stat span{text-transform:none!important;letter-spacing:.02em!important;font-size:12px!important;font-weight:600!important;color:var(--sub)!important}
 .unit-stat small{font-size:12.5px!important;font-weight:500!important;color:var(--sub)!important}
@@ -4085,8 +4085,7 @@ body.exam-page:has(#stage-answer.active) .exam-context{display:flex!important}
   border-radius:12px!important;padding:12px 14px!important}
 .answer-compare div:first-child{background:rgba(220,38,38,.05)!important;border-color:rgba(220,38,38,.2)!important}
 .answer-compare div:last-child{background:rgba(22,163,74,.05)!important;border-color:rgba(22,163,74,.2)!important}
-.answer-compare .your-answer{color:var(--bad)!important}
-.answer-compare div:last-child b{color:var(--ok)!important}
+..answer-compare div:last-child b{color:var(--ok)!important}
 .cause-box{background:rgba(37,99,235,.06)!important;border:0!important;border-left:3px solid var(--blue)!important;
   border-radius:12px!important;padding:13px 16px!important}
 .cause-box .fix{color:var(--blue-strong)!important}
@@ -5629,7 +5628,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
 /* 2026-12-05：内容短的页面（about/terms/空态）页脚会悬在屏幕中段。
    body 做 flex 列、main 吃剩余高度、footer auto 吸底；长页面不受影响。 */
 body.site-shell{display:flex;flex-direction:column;min-height:100vh;box-sizing:border-box}
-body.site-shell>main:not([hidden]){flex:1 0 auto;width:100%}
+body.site-shebody.site-shell>main:not([hidden]){flex:1 0 auto;width:100%}
 body.site-shell>.td-site-foot{margin-top:auto}
 
 .td-site-foot {
@@ -5915,7 +5914,7 @@ body.shell-wrong .empty-panel.wrong-empty h2{margin:0 0 8px}
 body.shell-wrong .empty-panel.wrong-empty .empty-copy p{margin:0;max-width:64ch}
 body.shell-wrong .empty-panel.wrong-empty .empty-actions{
   grid-column:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:10px;margin-top:12px}
-body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn{min-height:38px;flex:0 0 auto}
+body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn{min-height:36px;flex:0 0 auto}
 html body.shell-wrong .empty-panel.wrong-empty .empty-actions .wrong-import-link{margin:0;display:inline-flex;align-items:center}
 body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn:not(.primary){
   margin:0;padding:0 14px;border-radius:999px;
@@ -5934,8 +5933,8 @@ body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn:not(.primary):hove
   body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn:not(.primary),
   body.shell-wrong .empty-panel.wrong-empty .empty-actions .wrong-import-link{
     justify-content:center;padding-left:14px}
-  body.shell-wrong .empty-panel.wrong-empty .empty-actions{gap:2px;margin-top:8px}
-  body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn:not(.primary){min-height:34px}
+  body.shell-wrong .empty-panel.wrong-empty .empty-actions{gap:8px;margin-top:10px}
+  body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn:not(.primary){min-height:36px}
   html body.shell-wrong .wrap{padding-left:16px;padding-right:16px}
   body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn{justify-content:center}
 }
