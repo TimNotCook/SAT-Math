@@ -1717,8 +1717,7 @@ html body .kp-row:first-child{border-top:0!important}
   html body.exam-page #stage-result .exam-tabs .tab{min-height:44px!important}
 }
 /* ---- 轻提示改到顶部：原来固定在底部 88px，1280×900 会正好压住选项 C ---- */
-#toast{top:78px;bottom:auto;transform:translate(-50%,0);max-width:min(560px,calc(100% - 32px));
-  text-align:center;line-height:1.55;font-size:13px;border-radius:12px}
+#toast{text-align:center;line-height:1.55;font-size:13px;border-radius:12px}
 
 @media(max-width:760px){
   /* 窄屏顶部是两排导航 + 计时条 + 题工具条，没有一条空行能放提示：贴顶会盖导航，
@@ -2864,7 +2863,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{;;;;;align-items:center!important;;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{
-  background:#14181d!important;color:#fff!important;border:0!important;;;;;;
+  background:var(--paper,#fff)!important;color:var(--ink,#12233f)!important;border:1px solid var(--line-strong,#d5e0ee)!important;
   font-weight:700!important;display:grid!important;place-items:center!important;
 }
 
@@ -2904,7 +2903,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{
   position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;;;;border:0!important;;;color:#fff!important;;font-weight:600!important;box-shadow:0 1px 2px rgba(18,35,63,.18)!important;
 }
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button *{color:#fff!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button *{color:#12233f!important}
 
 html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{;left:4px!important;top:50%!important;;
 }
@@ -2976,17 +2975,19 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected .
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
   height:76px!important;min-height:76px!important;background:#f4f6f9!important;
 }
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{;;;background:#1e2233!important;;letter-spacing:.2px!important;;
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{
+  background:var(--paper,#fff)!important;border:1px solid var(--line-strong,#d5e0ee)!important;letter-spacing:.2px!important;
+  box-shadow:0 1px 2px rgba(18,35,63,.06)!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
   position:static!important;transform:none!important;
-  background:#1b2a6b!important;color:#fff!important;border-radius:999px!important;
+  background:var(--paper,#fff)!important;color:var(--ink,#12233f)!important;border:1px solid var(--line-strong,#d5e0ee)!important;border-radius:999px!important;
   height:44px!important;min-height:44px!important;padding:0 26px!important;margin-left:auto!important;
 }
 
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{
   height:44px!important;min-height:44px!important;border-radius:999px!important;padding:0 28px!important;
-  background:#1b2a6b!important;color:#fff!important;
+  background:var(--blue,#2563eb)!important;color:#fff!important;
 }
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-actions{gap:10px!important}
 
@@ -3785,7 +3786,7 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .bb-calc-tabs button.on{background:var(--blue-soft)!important;color:var(--blue-strong)!important}
 .bb-calc-close{border:1px solid var(--line-strong)!important;color:var(--ink)!important}
 .bb-calc-close:hover{background:var(--wash)!important}
-#toast{position:fixed;left:50%;top:78px;bottom:auto;height:auto;width:max-content;max-width:min(560px,calc(100vw - 32px));z-index:90;transform:translateX(-50%);padding:10px 16px;border-radius:10px!important;background:#fff!important;color:var(--ink,#12233f)!important;font-size:12.5px;box-shadow:var(--shadow-3);opacity:0;pointer-events:none;transition:opacity .15s var(--ease);border:1px solid var(--line-strong,#bcd0e8)!important}
+#toast{position:fixed;left:auto;right:80px;top:auto;bottom:92px;height:auto;width:max-content;max-width:min(420px,calc(100vw - 32px));z-index:90;transform:none;padding:10px 16px;border-radius:10px!important;background:#fff!important;color:var(--ink,#12233f)!important;font-size:12.5px;box-shadow:var(--shadow-3);opacity:0;pointer-events:none;transition:opacity .15s var(--ease);border:1px solid var(--line-strong,#bcd0e8)!important}
 .exam-special-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--blue-line);border-radius:var(--radius-pill)!important;cursor:pointer;background:var(--wash);color:var(--ink);font-size:13px;font-weight:600;transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease);border-color:var(--line)!important}
 .exam-special-chip.on{background:var(--blue-soft)!important;border-color:var(--blue)!important;color:var(--blue-strong)!important;font-weight:700}
 body:has(#questionView:not([hidden])), body.exam-page:has(#stage-answer:not([hidden])){background:#fff!important}
@@ -6670,7 +6671,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-actions{displ
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:absolute !important;left:0 !important;top:50% !important;transform:translateY(-50%) !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;min-width:0 !important;height:40px !important;padding:0 10px 0 0 !important;background:none !important;border:0 !important;box-shadow:none !important;color:#6b7280 !important;font-size:14px !important;font-weight:600 !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:disabled{color:#b6bcc7 !important;opacity:1 !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:absolute !important;right:0 !important;top:50% !important;transform:translateY(-50%) !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;min-width:84px !important;height:40px !important;padding:0 16px !important;justify-content:center !important;background:#2b59d4 !important;border:1px solid #2b59d4 !important;border-radius:6px !important;color:#fff !important;font-size:14px !important;font-weight:600 !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:absolute !important;inset:auto !important;left:50% !important;top:50% !important;transform:translate(-50%,-50%) !important;margin:0 !important;height:34px !important;max-width:60vw !important;padding:0 14px !important;border-radius:6px !important;background:#12161c !important;border:1px solid #12161c !important;color:#fff !important;font-size:13px !important;font-weight:600 !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:absolute !important;inset:auto !important;left:50% !important;top:50% !important;transform:translate(-50%,-50%) !important;margin:0 !important;height:34px !important;max-width:60vw !important;padding:0 14px !important;border-radius:6px !important;background:#fff !important;border:1px solid #d5e0ee !important;color:#12233f !important;font-size:13px !important;font-weight:600 !important;box-shadow:0 1px 2px rgba(18,35,63,.06)}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-nav-label{display:inline-block !important}
 @media(max-width:639px){
   /* 手机：三件走 flex 一条线，别用绝对定位（窄屏最容易压在一起） */
