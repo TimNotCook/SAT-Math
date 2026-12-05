@@ -33,20 +33,20 @@
   /* --- Blueprint HUD accents --- */
   --hud:#2e6be6;           /* electric blue:glowing lines, corner marks, accents */
   --hud-soft:#e9f1fe;
-  --grid:rgba(18,35,63,.055);   /* blueprint paper grid */
+     /* blueprint paper grid */
   --frame:rgba(18,35,63,.18);   /* blueprint page frame */
   --glow:0 0 0 1px rgba(46,107,230,.22),0 0 18px rgba(37,99,235,.22);
-  --glow-strong:0 0 0 1px rgba(46,107,230,.4),0 0 24px rgba(37,99,235,.38);
+  
   /* --- type --- */
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Roboto,Arial,sans-serif;
   --serif:"Times New Roman",Times,"Iowan Old Style",Georgia,serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  
   /* --- geometry --- */
   --radius:8px; --radius-sm:6px; --radius-lg:14px; --radius-pill:999px;
-  --sp1:8px; --sp2:12px; --sp3:16px; --sp4:24px; --sp5:32px; --sp6:48px;
+  --sp1:8px; --sp2:12px; --sp3:16px; --sp4:24px; --sp5:32px; 
   --ease:cubic-bezier(.2,.7,.3,1);
   /* legacy aliases kept so existing rules keep working */
-  --fg:var(--ink); --muted:var(--sub); --border:var(--line); --panel:var(--paper)}
+  --fg:var(--ink);   --panel:var(--paper)}
 
 /* ---------- base ---------- */
 *{box-sizing:border-box}
@@ -2811,12 +2811,12 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])){
   background-image:none!important;
   color:var(--ink)!important;
   --bb-ink:#e8e8ea; --bb-sub:#a8a8ad; --bb-faint:#8e8e93;
-  --bb-muted:#a8a8ad; --bb-fg:#e8e8ea;
+  --bb-muted:#a8a8ad; 
   --bb-official-ink:#e8e8ea;
   --bb-official-line:rgba(255,255,255,.14);
-  --bb-official-bar:#131316;
-  --bb-official-card:#1c1c1e;
-  --bb-official-chip:#1c1c1e;
+  
+  
+  
   /* 题内表格 tint：:root 已把 var(--wash) 展开成浅色值，必须在这里直接重设为深色 */
   --bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14)}
 /* 上下文条 / 工具条 / 主区 / 底栏：官方块写死白色，逐一压回深色 */
@@ -3741,7 +3741,7 @@ body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{height:46px!
 body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{content:"THIS IS A PRACTICE TEST";position:absolute;left:28px;right:28px;bottom:6px;height:26px!important;display:flex;align-items:center;justify-content:center;background:#1e2363;border-radius:10px;color:#fff;font:600 10px/1 var(--bb-official-ui);letter-spacing:.12em;font-size:9px!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{padding:3px 12px!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{padding:3px 10px!important}
-:root{--bb-white:var(--paper);--bb-navy:var(--navy);--bb-navy-hover:var(--navy-2);--bb-accent:var(--blue);--bb-accent-strong:var(--blue-strong);--bb-accent-soft:var(--blue-soft);--bb-ink:var(--ink);--bb-sub:var(--sub);--bb-faint:var(--faint);--bb-line:var(--line);--bb-line-soft:var(--line-soft);--bb-hover:var(--wash);--bb-disabled:var(--line);--bb-mark:var(--warn);--bb-mark-soft:var(--warn-soft);--bb-context-text:#eaf3ff;--bb-context-line:rgba(120,200,255,.35);--bb-veil:var(--veil);--bb-shadow:var(--shadow-3);--bb-radius:var(--radius-sm);--bb-border:var(--line);--bb-muted:var(--sub);--bb-fg:var(--ink);--bb-figure-tint:var(--wash);--bb-choice-hover:var(--blue-soft);--bg:#ffffff;--paper:#ffffff;--wash:#f5f7fa;--ink:#16273f;--ink-2:#2b3d57;--sub:#5a6b85;--faint:#8a99ae;--line:#e4eaf2;--line-soft:#f0f4f9;--line-strong:#d3dfed;--navy:#16273f;--navy-2:#22395a;--blue:#1d3a5f;--blue-strong:#12233f;--blue-soft:#eef2f7;--blue-line:#c9d6e5;--hud:#12233f;--hud-soft:#eef2f7;--grid:transparent;--frame:transparent;--glow:none;--glow-strong:none;--shadow-1:none;--shadow-2:0 1px 2px rgba(18,35,63,.05);--shadow-3:0 12px 32px rgba(18,35,63,.13);--radius:4px;--radius-sm:3px;--radius-lg:6px;--radius-pill:4px;--bb-official-bar:#e8edf4;--bb-official-band:#1e2363;--bb-official-ink:#1a1a1a;--bb-official-line:#9aa3b2;--bb-official-card:#ffffff;--bb-official-chip:#ffffff;--bb-official-serif:"Times New Roman",Times,"Iowan Old Style",Georgia,serif;--bb-official-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+:root{--bb-navy:var(--navy);--bb-accent:var(--blue);--bb-accent-strong:var(--blue-strong);--bb-accent-soft:var(--blue-soft);--bb-ink:var(--ink);--bb-sub:var(--sub);--bb-faint:var(--faint);--bb-line:var(--line);--bb-line-soft:var(--line-soft);--bb-hover:var(--wash);--bb-disabled:var(--line);--bb-mark:var(--warn);--bb-mark-soft:var(--warn-soft);--bb-context-text:#eaf3ff;--bb-context-line:rgba(120,200,255,.35);--bb-veil:var(--veil);--bb-radius:var(--radius-sm);--bb-border:var(--line);--bb-muted:var(--sub);--bb-figure-tint:var(--wash);--bg:#ffffff;--paper:#ffffff;--wash:#f5f7fa;--ink:#16273f;--ink-2:#2b3d57;--sub:#5a6b85;--faint:#8a99ae;--line:#e4eaf2;--line-soft:#f0f4f9;--line-strong:#d3dfed;--navy:#16273f;--navy-2:#22395a;--blue:#1d3a5f;--blue-strong:#12233f;--blue-soft:#eef2f7;--blue-line:#c9d6e5;--hud:#12233f;--frame:transparent;--shadow-1:none;--shadow-2:0 1px 2px rgba(18,35,63,.05);--shadow-3:0 12px 32px rgba(18,35,63,.13);--radius:4px;--radius-sm:3px;--radius-lg:6px;--radius-pill:4px;--bb-official-ink:#1a1a1a;--bb-official-line:#9aa3b2;--bb-official-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 body, body.drill-page, body.exam-page, body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){background-color:var(--ex-card,#fff)!important;background-image:none!important;background-size:auto!important;background-attachment:scroll!important}
 body::before, body::after, body:has(#questionView:not([hidden]))::before, body:has(#questionView:not([hidden]))::after, body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidden]))::after{content:none!important;display:none!important;background:none!important;border:0!important}
 .appbar, .drill-page .appbar:not(.side-rail), .exam-page .appbar:not(.side-rail){background:var(--ex-card,#fff)!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
@@ -4503,10 +4503,10 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   --glass-bg:rgba(255,255,255,.72);
   --glass-bg-strong:rgba(255,255,255,.86);
   --glass-border:rgba(35,35,40,.08);
-  --glass-blur:blur(22px) saturate(140%);
+  
   --glass-hi:inset 0 1px 0 rgba(255,255,255,.6);
-  --lift:0 18px 40px rgba(35,35,40,.15),0 4px 10px rgba(29,29,31,.10);
-  --glow-ink:0 0 0 1px rgba(29,29,31,.30),0 0 18px rgba(29,29,31,.12);
+  
+  
   --font-display:"Space Grotesk",-apple-system,ui-monospace,SFMono-Regular,Menlo,monospace;
   --ease:cubic-bezier(.2,.7,.3,1)}
 
@@ -4816,22 +4816,22 @@ html[data-theme="dark"] body.exam-page{
   background-color:#0a0a0c!important;background-image:none!important;background-size:auto!important;
   /* 2026-12-05：exam 页不再在暗黑下硬装白纸（用户反馈「两个界面为什么是白色的」）。
      卷面整套 token 换成深色；浅色主题走 var() 回退值，观感零变化。 */
-  --bb-ink:#e8ecf3; --bb-sub:#a7b4c6; --bb-muted:#93a1b5; --bb-faint:#6f7d92; --bb-fg:#e8ecf3;
-  --bb-paper:#14161b; --bb-white:#14161b; --bb-accent:#8fb5ff; --bb-accent-strong:#a9c6ff;
+  --bb-ink:#e8ecf3; --bb-sub:#a7b4c6; --bb-muted:#93a1b5; --bb-faint:#6f7d92; 
+    --bb-accent:#8fb5ff; --bb-accent-strong:#a9c6ff;
   --bb-accent-soft:#1b2230; --bb-border:#2a3040; --bb-line:#2a3040; --bb-line-soft:#22262f;
-  --bb-hover:#1b1f27; --bb-disabled:#2a2f3a; --bb-figure-tint:#181c23; --bb-choice-hover:#1b2028;
+  --bb-hover:#1b1f27; --bb-disabled:#2a2f3a; --bb-figure-tint:#181c23; 
   --ink:#e8ecf3; --ink-2:#d3dbe8; --sub:#a7b4c6; --faint:#7f8da1;
   --line:#2a3040; --line-soft:#22262f; --line-strong:#39404e;
   --paper:#14161b; --wash:#1a1f28; --navy:#e8ecf3; --navy-2:#d3dbe8;
   --blue:#4d8dff; --blue-strong:#6ea8ff; --blue-soft:#1b2434; --blue-line:#33405a;
   --glass-bg:rgba(20,22,27,.72); --glass-bg-strong:rgba(20,22,27,.86);
   --appbar-bg:rgba(18,19,23,.72);
-  --ex-card:#15171c; --ex-soft:#1b1f27; --ex-soft2:#22262f; --ex-tint:#1c2433; --ex-line:#2a3040;
+  --ex-card:#15171c; --ex-soft:#1b1f27;  --ex-tint:#1c2433; --ex-line:#2a3040;
   --ex-ink:#e8ecf3; --ex-sub:#a7b4c6; --ex-muted:#7f8da1;
   /* 官方卷面 token 也得翻：:root 里 --bb-official-ink 钉的是 #1a1a1a，
      深底上「单元 3」「题干」全是 1.0:1 的黑字，这里统一给回深色主题值 */
   --bb-official-ink:#e8ecf3; --bb-official-line:rgba(255,255,255,.18);
-  --bb-official-bar:#1b1f27; --bb-official-card:#15171c; --bb-official-chip:#1b1f27;
+    
   color:var(--ink)!important}
 html[data-theme="dark"] body.exam-page #introKicker{color:#8ab4ff!important}
 
@@ -5490,6 +5490,15 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
   html body #btnBbExit{min-width:44px!important}
 }
 
+/* 打印：讲义和错题本来就是要印出来看的。深色主题会把整页涂黑、导航与一排
+   工具按钮也会跟着印上去。页面里有 :has(#id) 的高特异度 !important 深底与
+   flex 布局，纯 CSS 压不稳（试过，选项会变成深底深字），所以隐藏与白纸化
+   全部交给 site-chrome.js 的 beforeprint 内联兜底；这里只换底色变量。 */
+@media print{
+  html{--bg:#fff!important;--paper:#fff!important;--ex-tint:#fff!important;--ex-card:#fff!important;
+       --wash:#f4f4f4!important;--bb-ink:#111!important;--ink:#111!important;--sub:#333!important}
+}
+
 /* ==================== site-chrome.css ==================== */
 /* TD SAT Math · 站点身份层样式
    只做两件事：一条安静的页脚、一条可关闭的公告条。刻意不抢正文的视觉。 */
@@ -5950,7 +5959,7 @@ body.jy-page:has(#jyQuiz:not([hidden])) #fbBox{display:none}
    2) 题号 + Mark for Review 那条浅灰带只盖住正文列，不是通栏；虚线也只画到列尾。
    3) 正文列左边距 = 屏宽 9.4%，宽 700；真机右侧大片留白，不是把 1080 的框撑满。 */
 html body.exam-page:has(#stage-answer:not([hidden])){
-  --bb-pad:clamp(16px,9.4vw,152px);
+  
   --bb-col:700px;
   --bb-blue:#2b59d4;
   background:var(--ex-card,#fff)!important}
