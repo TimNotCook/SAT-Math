@@ -48,8 +48,8 @@
       'Two modules, 22 questions each. Module 2 adapts to how you did in Module 1. A calculator and the reference sheet stay available throughout; answers lock after Module 2.',
     '两个模块，每模块 22 题：模块 2 会根据模块 1 的表现自适应。全程可用计算器与参考表，模块 2 结束后锁定答案。':
       'Two modules, 22 questions each: Module 2 adapts to your Module 1 performance. Calculator and reference sheet are available throughout; answers lock when Module 2 ends.',
-    '题 / 模块': 'questions / module',
-    '分钟 / 模块': 'minutes / module',
+    '题 / 模块': 'questions',
+    '分钟 / 模块': 'minutes',
     '开始模考': 'Start Mock Test',
     '开始答题': 'Start the test',
     '计时尚未开始': 'The clock has not started',
