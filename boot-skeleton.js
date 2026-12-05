@@ -149,6 +149,13 @@
        没有自己的撤除点，正文一有字就由这里连门控一起撤，避免页脚先露出来
        再被正文推走（Lighthouse CLS）。 */
     if (gated && path.indexOf('exam') >= 0) return false;
+    /* 练习页的「讲义复习」板先画 4 条降级磁贴，112KB 数据到齐后还会重画；
+       那时撤门控，页脚会先露出来再被整块讲义列表推走。等数据落位再放行。 */
+    if (gated && path.indexOf('drill') >= 0) {
+      try {
+        if (new URLSearchParams(location.search).get('board') === 'jiangyi' && !window.TD_JY) return false;
+      } catch (e) { }
+    }
     /* 只看“正文视图”里有没有东西：导航栏、页脚这些静态骨架很早就有了，
        拿整页文字长度判断会在 300ms 就把骨架撤掉，等于没做。 */
     var main = document.querySelector('main:not([hidden])');
