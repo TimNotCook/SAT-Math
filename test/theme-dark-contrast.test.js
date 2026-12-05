@@ -36,11 +36,13 @@ test('dark 做题页整页转黑：题内表格 tint 锁深色（含 :root 展�
   assert.match(css, /background:#131316!important/);
 });
 
-test('dark 模考 answer 页保持 Bluebook 白纸与官方按钮', () => {
+test('dark 模考 answer 页保持 Bluebook 白纸与单层描边按钮', () => {
   assert.match(css, /html\[data-theme="dark"\] body\.exam-page\{color-scheme:dark\}/);
   assert.match(css, /html\[data-theme="dark"\] body\.exam-page \.exam-main\{color-scheme:light\}/);
-  assert.match(css, /html\[data-theme="dark"\] body\.exam-page \.exam-submit-button,/);
-  assert.match(css, /background:#111!important;border-color:#111!important;color:#fff!important/);
+  /* 2026-12-05：主 CTA 统一成一层「白底/深底 + 蓝描边」，暗色不再有 #111 黑砖与银渐变。
+     这里只锁「暗色交卷按钮走描边那一条」。 */
+  assert.match(css, /html\[data-theme="dark"\] body \.exam-submit-button\{/);
+  assert.match(css, /border-color:#4d8dff!important;color:#9dc0ff!important/);
 });
 
 test('dark 讲义页题卡白纸锁浅、上下工具条深底浅字', () => {

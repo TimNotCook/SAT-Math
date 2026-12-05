@@ -105,6 +105,7 @@ const MEASURE = `(() => {
     hasCard: !!card,
     display: cardCS ? cardCS.display : null,
     flexDir: cardCS ? cardCS.flexDirection : null,
+    areas: cardCS ? cardCS.gridTemplateAreas : null,
     overflow: document.documentElement.scrollWidth - innerWidth,
     card: card && { l: card.left, r: card.right },
     chips: chipBox && { l: chipBox.left, r: chipBox.right, h: chipBox.height },
@@ -158,8 +159,14 @@ async function main() {
         if (c.name === '抽查' && m.display !== 'grid') {
           problems.push(`${tag}：抽查开场卡 display=${m.display}，不是网格（又被 :has/flex 规则抢了）`);
         }
-        if (c.name === '模考' && !(m.display === 'flex' && m.flexDir === 'column')) {
-          problems.push(`${tag}：模考开场卡应为单列 flex，实际 ${m.display}/${m.flexDir}`);
+        /* 模考开场卡两套设计：≥901 是「文案 | 按钮」两栏栅格（按钮收到右下，
+           2026-12-05 修过压字），<901 退回纵向单列 flex。按宽度分别锁。 */
+        if (c.name === '模考' && width >= 901) {
+          if (!(m.display === 'grid' && /copy\s+cta/.test(m.areas || ''))) {
+            problems.push(`${tag}：模考开场卡桌面应为 copy|cta 两栏栅格，实际 ${m.display}/${m.areas}`);
+          }
+        } else if (c.name === '模考' && !(m.display === 'flex' && m.flexDir === 'column')) {
+          problems.push(`${tag}：模考开场卡窄屏应为单列 flex，实际 ${m.display}/${m.flexDir}`);
         }
         if (m.chips && (m.chips.l < m.card.l - 1 || m.chips.r > m.card.r + 1)) {
           problems.push(`${tag}：组卷范围胶囊出了卡片边界`);

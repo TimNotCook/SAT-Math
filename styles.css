@@ -116,8 +116,6 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
   transition:border-color .15s var(--ease),background-color .15s var(--ease),color .15s var(--ease),transform .15s var(--ease)}
 .btn:hover{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-strong);text-decoration:none}
 .btn:active{transform:translateY(1px)}
-.btn.primary{background:var(--navy,#1a2d5a);border-color:var(--navy,#1a2d5a);color:var(--paper,#fff)}
-.btn.primary:hover{background:var(--navy-2);border-color:var(--navy-2);color:var(--paper)}
 .btn.danger{background:var(--bad);border-color:var(--bad);color:var(--paper)}
 .btn.danger:hover{background:var(--bad);border-color:var(--bad);filter:brightness(.94);color:var(--paper)}
 .btn.ghost{background:transparent;border-color:transparent;box-shadow:none;text-decoration:underline;text-underline-offset:3px}
@@ -401,6 +399,8 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 
 /* 离线状态胶囊：固定右下角，避开底部分页器/「下一题」；手机上再抬高到底栏之上。 */
 #offlineChip{position:fixed;left:auto;right:12px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:var(--z-float,60)}
+/* 有底栏的页（讲义/练习）里反馈圆钮被抬到 84px，胶囊 72 会压住它上半截：再抬一格。 */
+body.has-drill-foot #offlineChip{bottom:calc(140px + env(safe-area-inset-bottom))}
 /* 设置弹层打开时，右下角的离线圆点会飘在遮罩和面板上面：弹层期间收起来。 */
 body:has(.td-acct-layer[data-open="1"]) #offlineChip{display:none!important}
 @media (max-width: 640px){#offlineChip{right:8px;bottom:calc(118px + env(safe-area-inset-bottom))}}
@@ -3146,7 +3146,6 @@ html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
 body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(.td-save-layer:not([hidden])) #fbBox,body:has(#questionNav:not([hidden])) #fbBox,body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
-html[data-theme="dark"] body.shell-wrong .btn.primary{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
 .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
 /* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
@@ -3481,7 +3480,7 @@ body.bb-calc-open .exam-main{max-width:min(720px,calc(100% - 480px));margin:0 au
   .bb-calc-panel .bb-calc-grip{display:none}
 }
 .exam-hide-timer:disabled{opacity:.45;cursor:not-allowed}
-.exam-tool-link{min-height:42px;padding:0 10px;border:0;background:transparent;color:var(--bb-sub);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.exam-tool-link{min-height:42px;padding:0 10px;border:0;background:transparent;color:var(--bb-sub);font-size:13px;cursor:pointer}
 .exam-tool-link:hover{color:var(--bb-accent)}
 .exam-tool-link[hidden]{display:none!important}
 .exam-spr-link{padding:0;border:0;background:transparent;color:var(--bb-accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -3663,11 +3662,6 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .drill-context-title{flex:0 0 auto;font-size:16px;font-weight:700;letter-spacing:.14em;color:#cfe0ff;text-transform:uppercase}
 .exam-context-meta{color:rgba(220,235,255,.82);font-size:13px;white-space:nowrap}
 .exam-clock b{font-size:18px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
-.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
-.btn.primary:hover{background:var(--blue-strong);border-color:var(--blue-strong);color:#fff}
-.btn.primary:active{background:var(--blue-strong)}
-.exam-page .btn.primary{border-color:var(--blue);background:var(--blue);color:#fff}
-.exam-page .btn.primary:hover{border-color:var(--blue-strong);background:var(--blue-strong);color:#fff}
 .exam-submit-button{border-color:var(--blue);background:var(--blue);color:#fff;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
 .exam-submit-button:hover{border-color:var(--blue-strong);background:var(--blue-strong);color:#fff}
 .tnum{font-variant-numeric:tabular-nums}
@@ -3767,8 +3761,6 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .unit-pick button.on{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .btn, .btn.primary, .exam-page .btn.primary, .exam-submit-button, .drill-page-button.drill-next-button{border-radius:8px!important;font-weight:600!important;box-shadow:none!important}
 .btn:hover{border-color:#a9c4ef!important;;;}
-.btn.primary, .exam-page .btn.primary, .exam-submit-button, .drill-page-button.drill-next-button{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
-.btn.primary:hover, .exam-page .btn.primary:hover, .exam-submit-button:hover, .drill-page-button.drill-next-button:hover{background:var(--blue-strong)!important;border-color:var(--blue-strong)!important;color:#fff!important}
 .drill-next-button:disabled{background:var(--ex-card,#fff)!important;border-color:var(--line)!important;color:var(--faint)!important}
 .drill-questionbar, .drill-footer{background:var(--ex-card,#fff)!important;border-color:var(--line)!important;box-shadow:none!important}
 .drill-question{outline:none;background:var(--ex-card,#fff)!important;border:1px solid var(--line)!important;border-radius:14px!important;padding:40px 44px 36px;box-shadow:0 2px 12px rgba(16,39,66,.05)!important}
@@ -3821,7 +3813,7 @@ body:has(#questionView:not([hidden])) .drill-questionbar-inner{height:52px!impor
 .drill-qnumber{width:26px!important;height:26px!important;display:grid;place-items:center;background:var(--ex-card,#fff)!important;color:var(--blue-strong,var(--ex-ink,#12233f))!important;border:1px solid var(--line-strong,var(--ex-line,#bcd0e8))!important;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:2px!important;box-shadow:none!important;min-width:26px!important;font:700 13px var(--bb-official-ui)!important}
 .drill-mark-button, .exam-tool-link{font-family:var(--bb-official-ui)!important;font-size:13px!important;color:var(--ex-ink,#3a4250)!important;border:0!important;background:transparent!important}
 .drill-mark-button svg{width:16px!important;height:16px!important}
-.drill-question-tools .exam-tool-link, .exam-toolbar-actions .exam-tool-link{color:var(--ex-ink,#2b3442)!important;text-decoration:underline!important;text-underline-offset:2px}
+.drill-question-tools .exam-tool-link, .exam-toolbar-actions .exam-tool-link{color:var(--ex-ink,#2b3442)!important}
 .exam-action-button, .exam-submit-button{border-radius:6px!important;font-family:var(--bb-official-ui)!important}
 body:has(#questionView:not([hidden])) .drill-main, body.exam-page:has(#stage-answer:not([hidden])) .exam-main{;padding:26px 20px 120px!important}
 body:has(#questionView:not([hidden])) .drill-question, body.exam-page:has(#stage-answer:not([hidden])) .drill-question{max-width:1000px!important;margin:0 auto!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
@@ -3854,7 +3846,6 @@ body:has(#questionView:not([hidden])) .drill-footer-inner, body.exam-page:has(#s
 body:has(#questionView:not([hidden])) .drill-context-right.bb-tools{display:flex!important;justify-content:flex-end;gap:14px}
 .bb-toolcluster{display:flex;align-items:center;gap:14px}
 .bb-tool{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--ex-ink,#2b3442)!important;font:12px var(--bb-official-ui)!important;cursor:pointer;padding:4px 2px}
-.bb-tool span{text-decoration:underline;text-underline-offset:2px}
 .bb-tool:hover{color:#0057b8!important}
 body:has(#questionView:not([hidden])) .drill-context-inner > .drill-context-left{grid-column:1}
 body:has(#questionView:not([hidden])) .drill-context-inner > .drill-context-right.bb-tools{grid-column:2}
@@ -4082,12 +4073,6 @@ body::before{content:none!important}
   transition:transform .16s var(--ease),box-shadow .16s var(--ease),background-color .16s var(--ease)}
 .btn:hover{background:var(--blue-soft)!important;transform:none;
   box-shadow:none;color:var(--ink)!important;text-decoration:none!important}
-.btn.primary,.exam-page .btn.primary,.exam-submit-button,.drill-page-button.drill-next-button{
-  background:var(--blue,#2563eb)!important;
-  border:1px solid var(--blue,#2563eb)!important;color:#fff!important;
-  box-shadow:none!important}
-.btn.primary:hover,.exam-page .btn.primary:hover,.exam-submit-button:hover,.drill-page-button.drill-next-button:hover{
-  transform:none!important;box-shadow:none!important;background:var(--blue-strong,#1d4ed8)!important;border-color:var(--blue-strong,#1d4ed8)!important}
 .btn.danger{background:rgba(255,255,255,.55)!important;border:1px solid rgba(220,38,38,.3)!important;color:var(--bad)!important}
 .btn.danger:hover{background:rgba(220,38,38,.08)!important;box-shadow:0 10px 22px rgba(220,38,38,.15)!important}
 .btn.sm{padding:4px 10px;font-size:12.5px}
@@ -4777,30 +4762,6 @@ a:hover{color:var(--blue)}
   border-color:var(--blue-line)!important;background:var(--blue-soft)!important;
   color:var(--blue-strong)!important;transform:none;box-shadow:none;
 }
-/* 主 CTA：蓝图蓝实心 + 白字，hover 加深一档；无渐变、无悬浮投影 */
-.btn.primary,.exam-submit-button{
-  background:var(--blue)!important;
-  border:1px solid var(--blue)!important;color:#fff!important;
-  box-shadow:none!important;
-}
-.btn.primary:hover,.exam-submit-button:hover{
-  background:var(--blue-strong)!important;border-color:var(--blue-strong)!important;color:#fff!important;
-  transform:none;box-shadow:none;
-}
-/* exam 入口页「开始抽测」— 同款蓝图蓝扁平主按钮 */
-.exam-start-actions .btn.primary,
-.exam-page .exam-start-actions .btn.primary{
-  background:var(--blue)!important;
-  border:1px solid var(--blue)!important;color:#fff!important;
-  border-radius:var(--radius)!important;
-  box-shadow:none!important;
-  font-weight:600!important;
-}
-.exam-start-actions .btn.primary:hover,
-.exam-page .exam-start-actions .btn.primary:hover{
-  background:var(--blue-strong)!important;border-color:var(--blue-strong)!important;color:#fff!important;
-  transform:none;box-shadow:none;
-}
 /* ---------- 去掉鼠标点击时的浏览器默认 focus 黑边（非做题页元素） ----------
    bluebook.css 只处理了 :focus-visible，鼠标点击触发 :focus 时浏览器默认深灰
    outline 会显示成黑边。这里清掉鼠标 focus 黑边，键盘 :focus-visible 保留柔和
@@ -4940,47 +4901,55 @@ html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
    局部声明为 light，保证输入框、下拉在白纸上仍是浅色控件。 */
 html[data-theme="dark"] body.exam-page{color-scheme:dark}
 html[data-theme="dark"] body.exam-page .exam-main{color-scheme:light}
-html[data-theme="dark"] body.exam-page .exam-submit-button,
-html[data-theme="dark"] body.exam-page .exam-submit-button:hover{
-  background:#111!important;border-color:#111!important;color:#fff!important;
-}
-html[data-theme="dark"] body.exam-page .btn.primary,
-html[data-theme="dark"] body.exam-page .exam-start-actions .btn.primary,
-html[data-theme="dark"] body.exam-page .btn.primary:hover,
-html[data-theme="dark"] body.exam-page .exam-start-actions .btn.primary:hover{
-  background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important;
-}
 
-/* 暗黑下：结果页正确率/通用主按钮反转成浅银底 + 深字（做题页元素不覆盖，保持官方） */
-[data-theme="dark"] .btn.primary,
-[data-theme="dark"] .exam-submit-button,
-[data-theme="dark"] .drill-result-score{
-  background:linear-gradient(150deg,#f5f5f7,#d8d8dc)!important;
-  color:#1d1d1f!important;
-}
 [data-theme="dark"] .drill-result-score strong{color:#1d1d1f!important}
 [data-theme="dark"] .drill-result-score-label,
 [data-theme="dark"] .drill-result-score-sub{color:rgba(29,29,31,.70)!important}
 [data-theme="dark"] .drill-result-score{border-right:1px solid rgba(29,29,31,.16)}
-[data-theme="dark"] .btn.primary:hover,
-[data-theme="dark"] .exam-submit-button:hover{
-  background:linear-gradient(150deg,#fff,#e8e8ea)!important;color:#1d1d1f!important;
-}
-/* 暗黑下 exam 入口页「开始抽测」也反转（高特异性，压过 bluebook 宝蓝渐变） */
-[data-theme="dark"] .exam-start-actions .btn.primary,
-[data-theme="dark"] .exam-page .exam-start-actions .btn.primary{
-  background:linear-gradient(150deg,#f5f5f7,#d8d8dc)!important;
-  border:1px solid transparent!important;color:#1d1d1f!important;
-  box-shadow:0 4px 12px rgba(0,0,0,.35)!important;
-}
-[data-theme="dark"] .exam-start-actions .btn.primary:hover,
-[data-theme="dark"] .exam-page .exam-start-actions .btn.primary:hover{
-  background:linear-gradient(150deg,#fff,#e8e8ea)!important;color:#1d1d1f!important;
-  transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.45)!important;
-}
 /* 暗黑下键盘聚焦 ring 改浅银 */
 [data-theme="dark"] .drill-unit-button:focus-visible,[data-theme="dark"] .drill-section-row:focus-visible,[data-theme="dark"] .btn:focus-visible,[data-theme="dark"] .exam-start-actions .btn.primary:focus-visible{
   outline:2px solid rgba(232,232,234,.55)!important;outline-offset:2px;
+}
+
+/* ---------- 主 CTA 收口（2026-12-05）----------
+   同一个按钮以前被 8 处规则轮流盖：藏青实心 → 蓝图实心 → 暗色深蓝实心 →
+   暗色黑砖 → 暗色银渐变。这里只留一层：白底 + 1px 蓝描边 + 蓝字，
+   hover 只上浅蓝底；没有实心块、没有渐变、没有投影。 */
+html body .btn.primary,
+html body .exam-page .btn.primary,
+html body .exam-start-actions .btn.primary,
+html body .exam-submit-button{
+  background:var(--ex-card,#fff)!important;background-image:none!important;
+  border:1px solid var(--blue,#2563eb)!important;
+  color:var(--blue,#2563eb)!important;
+  box-shadow:none!important;transform:none!important;
+}
+html body .btn.primary:hover,
+html body .exam-page .btn.primary:hover,
+html body .exam-start-actions .btn.primary:hover,
+html body .exam-submit-button:hover{
+  background:var(--blue-soft,#eef4ff)!important;background-image:none!important;
+  border-color:var(--blue,#2563eb)!important;color:var(--blue-strong,#1d4ed8)!important;
+  box-shadow:none!important;transform:none!important;
+}
+html body .btn.primary:disabled,
+html body .exam-submit-button:disabled{
+  background:var(--ex-card,#fff)!important;border-color:var(--ex-line,#d7dde6)!important;
+  color:var(--ex-muted,#8a93a3)!important;opacity:.6!important;transform:none!important;
+}
+html[data-theme="dark"] body .btn.primary,
+html[data-theme="dark"] body .exam-page .btn.primary,
+html[data-theme="dark"] body .exam-start-actions .btn.primary,
+html[data-theme="dark"] body .exam-submit-button{
+  background:var(--ex-card,#16181d)!important;background-image:none!important;
+  border-color:#4d8dff!important;color:#9dc0ff!important;box-shadow:none!important;
+}
+html[data-theme="dark"] body .btn.primary:hover,
+html[data-theme="dark"] body .exam-page .btn.primary:hover,
+html[data-theme="dark"] body .exam-start-actions .btn.primary:hover,
+html[data-theme="dark"] body .exam-submit-button:hover{
+  background:rgba(77,141,255,.14)!important;border-color:#6fa3ff!important;
+  color:#c9dcff!important;transform:none!important;
 }
 
 /* 三入口「当前板块」：app.css 写死了浅色态 #1d4ed8 蓝字，dark 下叠在
