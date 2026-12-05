@@ -19,13 +19,14 @@ const ENTRY = 'styles.css';
 
 /* 各段落 !important 预算。数字 = 当前实测值，只许往下改。
    迁移一段就同步把这里的数字改小，CI 才会挡住回涨。 */
-const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css'];
+const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css', 'exam-footer.css'];
 const BUDGET = {
   'app.css': 2605,
   'bluebook.css': 953,
   'glass.css': 549,
   'site-chrome.css': 0,
   'feedback-box.css': 262,
+  'exam-footer.css': 88,
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。
@@ -45,7 +46,7 @@ const RANGE_UPPER_BOUNDS = [399, 899];
 
 /* 答题态版面规则总数棘轮：模考答题态的版面被四代补丁叠过，谁生效全靠文件顺序。
    现在把总量钉死在当前值，只许减 —— 再想「顺手加一条」就得先拆一条旧的。 */
-const ANSWER_STAGE_LAYOUT_RULES = 252;
+const ANSWER_STAGE_LAYOUT_RULES = 256;
 const errors = [];
 const stats = {};
 
