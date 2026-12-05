@@ -516,6 +516,13 @@
       var u = UNIT_OF(id);
       if (!(u >= 1 && u <= UNITS_TOTAL_HINT)) return;
       if (Object.keys(sec.wrongLog || {}).length) wrong[u] = 1;
+      /* 旧版/云端合并可能只有 answers.correct=false 而没有 wrongLog：
+         错题页的 collect() 明明能显示，索引却会把这一整个单元漏掉。
+         这里以「判过错」为准，不依赖台账有没有同步到位。 */
+      if (!wrong[u] && Object.keys(sec.answers || {}).some(function (qid) {
+        var a = sec.answers[qid];
+        return a && a.correct === false;
+      })) wrong[u] = 1;
       if (Object.keys(sec.answers || {}).length) answered[u] = 1;
     });
     try {
@@ -524,8 +531,14 @@
         v: 1, wrong: wrongKeys.map(Number), answered: answeredKeys.map(Number), ts: Date.now()
       }));
       /* 错题页在同步层没有 hint 时只拿了 meta；启动后确认真的有错题，
-         重载一次让 bank-loader 按 hint 拉完整题。没有错题不重载。 */
-      if (window.__TD_BANK_HINT_RELOAD && wrongKeys.length) {
+         重载一次让 bank-loader 按 hint 拉完整题。没有错题不重载。
+         还有一种更隐蔽的情况：hint 过期（只记了旧错题单元），但当前状态
+         又出现了别的单元错题；不补这一拍，页面会少卡。 */
+      var loaded = Array.isArray(window.__TD_BANK_NEED) ? window.__TD_BANK_NEED : null;
+      var missing = loaded && /(^|\/)wrong\.html$/.test(location.pathname) && wrongKeys.some(function (u) {
+        return loaded.indexOf(Number(u)) < 0;
+      });
+      if ((window.__TD_BANK_HINT_RELOAD || missing) && wrongKeys.length) {
         var RELOAD_KEY = 'tdsat_bank_hint_reload';
         if (sessionStorage.getItem(RELOAD_KEY) !== '1') {
           sessionStorage.setItem(RELOAD_KEY, '1');
