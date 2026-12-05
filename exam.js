@@ -828,8 +828,10 @@
         mt.textContent = 'Mathematics';
         const k = document.getElementById('introKicker');
         copy0.insertBefore(mt, k ? k.nextSibling : copy0.firstChild);
-        const md = document.createElement('p');
-        md.id = 'mockCardDesc'; md.className = 'quiz-unit-desc';
+        /* 复用静态占位（exam.html 里有一份同 id 的兜底文案），直接新建会在
+           同一页出现两个 id 相同的节点。 */
+        const md = document.getElementById('mockCardDesc') || document.createElement('p');
+        md.id = 'mockCardDesc'; md.className = 'quiz-unit-desc'; md.hidden = false;
         md.textContent = 'Two modules, ' + O.questionsPerModule + ' questions each; Module 2 adapts to your performance on Module 1. A calculator and reference sheet are available throughout; answers lock after Module 2 ends.';
         mt.parentNode.insertBefore(md, mt.nextSibling);
       }
@@ -848,6 +850,12 @@
       /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
     } else {
       $('introDirections').hidden = true;
+      /* 抽查不是模考：静态兜底的「Mathematics / 两模块 22 题」不能漏到这里，
+         否则 20 道题的抽查页顶着一段说 22 题 × 2 模块的英文说明。 */
+      ['mockCardTitle', 'mockCardDesc'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
+      });
       /* 单元选择做成一条分段控件（洋葱学园那类学习站的做法），
          不再用四张占满半屏的卡：一行就能扫完，也少一层大盒子 */
       $('introUnitPick').innerHTML = '<div class="quiz-tabs" role="tablist" aria-label="选择单元">' +
