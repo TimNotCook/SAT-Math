@@ -30,10 +30,8 @@ const HAS_BASE = args.includes('--base');
 const OUT = resolve(argVal('--out', '/tmp/timeout-proof'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const KEY_SESSION = 'tdsat_exam_suite_session_v1';
+const KEY_SESSION = 'tdsat_exam_suite_session_v1@mock';
 const KEY_RESULTS = 'tdsat_exam_suite_results_v1';
-/* 模考按模式存会话；无后缀旧键只作兜底。 */
-const SESSION_KEY = `(function(){for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='${KEY_SESSION}@mock'||k==='${KEY_SESSION}')return k;}return '${KEY_SESSION}@mock';})()`;
 
 let BASE = argVal('--base', '');
 let server = null;
@@ -102,24 +100,16 @@ async function goto(url, label = '') {
   throw new Error(`${label} 连续 3 次加载不完整：exam-core.js 或 exam.js 没起来`);
 }
 async function startExam() {
-  /* 监听未挂上时第一次点击可能落空，按状态重试而不是赌一次成功。
-     Start 现在先到 Directions；不点「开始答题」就永远看不到卷面。 */
+  /* 监听未挂上时第一次点击可能落空，按状态重试而不是赌一次成功。 */
   for (let k = 0; k < 4; k++) {
-    const active = await ev(`(function(){var s=document.querySelector('.stage.active');return s?s.id:'none';})()`);
-    if (active === 'stage-answer' || active === 'stage-result') return active;
     await ev(`(function(){var b=document.getElementById('btnStart');if(b)b.click();})()`);
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 20; i++) {
       await sleep(200);
       const st = await ev(`(function(){var s=document.querySelector('.stage.active');return s?s.id:'none';})()`);
-      if (st === 'stage-directions') {
-        await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b)b.click();})()`);
-        for (let j = 0; j < 18; j++) {
-          await sleep(200);
-          const st2 = await ev(`(function(){var s=document.querySelector('.stage.active');return s?s.id:'none';})()`);
-          if (st2 === 'stage-answer' || st2 === 'stage-result') return st2;
-        }
+      if (st === 'stage-answer') return st;
+      if (st && st !== 'stage-intro') {
+        await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
       }
-      if (st !== 'stage-intro') return st;
     }
   }
   return await ev(`(function(){var s=document.querySelector('.stage.active');return s?s.id:'none';})()`);
@@ -135,20 +125,20 @@ const cap = async (slug) => {
 /* ---------- ① 起卷 ---------- */
 await goto(`${BASE}/exam.html?mode=mock`, '起卷');
 const stage1 = await startExam();
-const s1 = await ev(`(function(){var s=JSON.parse(localStorage.getItem(${SESSION_KEY})||'null');return s?{paper:s.paper.length,module:s.module,finished:s.finished}:null;})()`);
+const s1 = await ev(`(function(){var s=JSON.parse(localStorage.getItem('${KEY_SESSION}')||'null');return s?{paper:s.paper.length,module:s.module,finished:s.finished}:null;})()`);
 check('起卷进入答题视图', stage1 === 'stage-answer', `stage=${stage1}`);
 check('起卷卷面为 Module 1 的 22 题', s1 && s1.paper === 22 && s1.module === 1, JSON.stringify(s1));
 await cap('timeout-1-start');
 
 /* ---------- ② Module 1 到点 ---------- */
-await ev(`(function(){var k=${SESSION_KEY};var s=JSON.parse(localStorage.getItem(k)||'null'); if(!s)return false;var now=Date.now();
+await ev(`(function(){var k='${KEY_SESSION}';var s=JSON.parse(localStorage.getItem(k));var now=Date.now();
   s.moduleEndsAt=now-1000; s.endsAt=now+4000; localStorage.setItem(k,JSON.stringify(s)); })()`);
 await goto(`${BASE}/exam.html?mode=mock`, 'Module1 到点');
 const introNote = await ev(`(function(){var n=document.getElementById('introNotice');return n&&!n.hidden?n.textContent.trim():'';})()`);
 /* 开场页零提示：Module 1 到点后不该再往页面上写说明条（模块信息靠参数条与 toast）。 */
 check('Module 1 到点后开始页不写说明条', introNote === '', introNote.slice(0, 90));
 const stage2 = await startExam();
-const s2 = await ev(`(function(){var s=JSON.parse(localStorage.getItem(${SESSION_KEY})||'null');return s?{paper:s.paper.length,module:s.module,finished:s.finished,endsIn:Math.round((s.endsAt-Date.now())/1000)}:null;})()`);
+const s2 = await ev(`(function(){var s=JSON.parse(localStorage.getItem('${KEY_SESSION}')||'null');return s?{paper:s.paper.length,module:s.module,finished:s.finished,endsIn:Math.round((s.endsAt-Date.now())/1000)}:null;})()`);
 check('点 Start 后进答题视图且卷面补齐 44 题（Module 2）', stage2 === 'stage-answer' && s2 && s2.paper === 44 && s2.module === 2, JSON.stringify({ stage2, s2 }));
 await cap('timeout-2-module2');
 
@@ -158,7 +148,7 @@ await cap('timeout-2-module2');
 /* 选一道「在 CATALOG 里真的存在」的 MCQ（卷面里可能混着不在生效池的题），
    再用 Next 跳到它，最后点一个与正确答案不同的选项。 */
 const pickInfo = await ev(`(function(){
-  var s = JSON.parse(localStorage.getItem(${SESSION_KEY}) || 'null');
+  var s = JSON.parse(localStorage.getItem('${KEY_SESSION}') || 'null');
   if (!s || !s.paper || !s.paper.length) return { err: 'no paper' };
   /* 模考页不加载 app-core.js，window.TD_APP.CATALOG 是空的（实测 catKeys=0），
      题库真相在 TD_BANK.all 里，按 id 直接查。 */
@@ -194,7 +184,7 @@ if (pickInfo && !pickInfo.err) {
     var btn = document.querySelector('#answerArea .drill-choice-row[data-choice="' + wrongLetter + '"] .drill-choice');
     if (!btn) return { err: 'option missing: ' + wrongLetter, qid: '${pickInfo && pickInfo.qid}' };
     btn.click();
-    var after = JSON.parse(localStorage.getItem(${SESSION_KEY}) || 'null');
+    var after = JSON.parse(localStorage.getItem('${KEY_SESSION}') || 'null');
     var sv = null;
     if (after) Object.keys(after.answers).forEach(function (u) { if (after.answers[u] && after.answers[u].v === wrongLetter) sv = after.answers[u].v; });
     return { qid: '${pickInfo && pickInfo.qid}', given: wrongLetter, right: right, stored: sv, pos: '${pickInfo && pickInfo.idx}' };
@@ -210,7 +200,7 @@ await goto(`${BASE}/exam.html?mode=mock`, 'Module2 刷新恢复');
    点 Start 才回到答题视图；不点就断言选中态等于测了个没渲染的页面。 */
 const stageReload = await startExam();
 const afterReload = await ev(`(function(){
-  var s = JSON.parse(localStorage.getItem(${SESSION_KEY}) || 'null');
+  var s = JSON.parse(localStorage.getItem('${KEY_SESSION}') || 'null');
   if (!s) return { err: 'no session' };
   var hits = [];
   Object.keys(s.answers || {}).forEach(function (u) { var a = s.answers[u]; if (a && a.v === '${picked && picked.given}' && ${JSON.stringify(picked && picked.qid)}) hits.push(u); });
@@ -238,7 +228,7 @@ for (let i = 0; i < 20; i++) {
   await sleep(250);
 }
 const fin = await ev(`(function(){
-  var k=${SESSION_KEY}, rk='${KEY_RESULTS}';
+  var k='${KEY_SESSION}', rk='${KEY_RESULTS}';
   var s=JSON.parse(localStorage.getItem(k)||'null'); var all=JSON.parse(localStorage.getItem(rk)||'[]');
   var st=document.querySelector('.stage.active'); var res=document.getElementById('stage-result');
   var last=Array.isArray(all)&&all.length?all[all.length-1]:null;
@@ -253,8 +243,7 @@ console.log('STAGES:', fin && fin.stages);
 check('计时归零后停在成绩页', fin && fin.stage === 'stage-result', JSON.stringify(fin && fin.stage));
 check('会话标记 finished / auto / endReason=time', fin && fin.finished === true && fin.auto === true && fin.endReason === 'time', JSON.stringify(fin && { f: fin.finished, a: fin.auto, r: fin.endReason }));
 check('自动交卷落一条 44 题成绩记录（不重复写）', fin && fin.rec && fin.rec.total === 44 && fin.rec.auto === true && fin.rec.reason === 'time' && fin.nAfter === fin.nBefore + 1, JSON.stringify(fin && { rec: fin.rec, before: fin.nBefore, after: fin.nAfter }));
-check('成绩页文案标明 Auto-submitted 与模块二路径',
-  fin && /(Auto-submitted|计时归零自动交卷)/i.test(fin.text) && /(Module 2 path|Module 2 路径)/i.test(fin.text), fin && fin.text);
+check('成绩页文案标明 Auto-submitted 与模块二路径', fin && /Auto-submitted/i.test(fin.text) && /Module 2 path/i.test(fin.text), fin && fin.text);
 
 /* ---------- ③b 自动交卷的错题必须进错题本（错题回顾页真出现卡片） ---------- */
 const wantQid = picked && picked.qid;

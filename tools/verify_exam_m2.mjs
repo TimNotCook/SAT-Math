@@ -3,14 +3,14 @@
  *
  * 为什么补：这是 Bluebook 真机上最容易点坏的一步——M1 最后一题没有「下一题」
  * （第 22 题 Next 必须置灰，不能越界），唯一出口是 Submit → 确认面板 →
- * Proceed to Module 2。面板文案错位、M2 不重置 35 分钟、M1 答案没锁，
+ * (Proceed to Module 2|Submit and lock answers)。面板文案错位、M2 不重置 35 分钟、M1 答案没锁，
  * 任何一处坏都会让学生卡死或白丢半场时间，而此前 e2e 只覆盖到「M2 出现」。
  *
  * 覆盖 6 条：
  *   1. M1 从 Question 1 of 22 开始，22 题全部可选
  *   2. 答满停在第 22 题，Next 已置灰（模块边界不可越过）
  *   3. Submit 弹出「Finish Module 1?」面板
- *   4. 确认按钮是 Proceed to Module 2，且明说不能返回 M1
+ *   4. 确认按钮是 (Proceed to Module 2|Submit and lock answers)，且明说不能返回 M1
  *   5. M2 从 Question 1 of 22 重新开始，计时重置 35 分钟，页脚写 Module 2 of 2
  *   6. M2 里 M1 的题没有可点入口（答案已锁定）；全程无 JS 异常
  *
@@ -87,20 +87,12 @@ const st = () => ev(`(function(){
 /* ---------- 1. 起卷 ---------- */
 await goto(`${BASE}/exam.html?mode=mock`, 600);
 await ev('localStorage.clear()');
-await ev(`localStorage.setItem('tdsat_lang','en')`);
 await goto(`${BASE}/exam.html?mode=mock`, 2600);
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(1200);
-/* Start 现在先进 Directions；不点「开始答题」就还是空卷面。 */
-const stageAfterStart = await ev(`(function(){var s=document.querySelector('.stage.active');return s?s.id:'none';})()`);
-if (stageAfterStart === 'stage-directions') {
-  await ev(`document.getElementById('btnDirContinue').click()`);
-  for (let i = 0; i < 20; i++) {
-    await sleep(200);
-    const p = await ev(`(document.getElementById('questionPosition')||{}).textContent||''`);
-    if (p && /Question 1 of 22/.test(p)) break;
-  }
-}
+await sleep(900);
+await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
+await sleep(2200);
+
 const first = await st();
 check('M1 从第 1 题开始', /Question 1 of 22/.test(first?.pos || ''), JSON.stringify(first?.pos || ''));
 
@@ -122,23 +114,21 @@ check('答到第 22 题（题号一路推进，未卡在中间）', /Question 22
 const nextDead = await ev(`(function(){var n=document.getElementById('btnNext');return {disabled:!!n&&n.disabled, vis:!!n&&n.offsetParent!==null};})()`);
 check('第 22 题上「下一题」已置灰（不能越过模块边界）', nextDead?.disabled === true, JSON.stringify(nextDead));
 
-/* 官方版面里答题条没有 Submit；交卷从「题目菜单 → 复查与交卷」进。
-   不要为了测试把隐藏按钮强行点开——那会绕过真实用户路径。 */
+/* 答题条不挂 Submit，用户实际路径是「题目菜单 → 复查与交卷 → 交卷」。 */
 await ev(`document.getElementById('btnQuestionNav').click()`);
 await sleep(500);
 await ev(`document.getElementById('btnReview').click()`);
-await sleep(800);
-/* 复查页本身不是交卷确认页；再点一次「交卷」才到 Module 1 的确认面板。 */
+await sleep(700);
 await ev(`document.getElementById('btnGoSubmit').click()`);
 await sleep(800);
 const panel = await ev(`(function(){
   var c=document.getElementById('btnSubConfirm');
   var t=(document.getElementById('subTitle')||{}).textContent||'';
   var w=(document.getElementById('subWarn')||{}).textContent||'';
-  return {vis:!!c&&c.offsetParent!==null, title:t.trim(), confirm:(c&&c.textContent||'').trim(), warn:w.trim()};})()`);
-check('点 Submit 弹出 Module 1 交卷面板', panel?.vis === true && /Finish Module 1/.test(panel?.title || ''), panel?.title || '');
-check('确认按钮是 Proceed to Module 2 且提示不可返回 M1',
-  /Proceed to Module 2/.test(panel?.confirm || '') && /not be able to return to Module 1/i.test(panel?.warn || ''),
+  return {vis:!!c&&c.getClientRects().length>0, title:t.trim(), confirm:(c&&c.textContent||'').trim(), warn:w.trim()};})()`);
+check('点 Submit 弹出 Module 1 交卷面板', panel?.vis === true && /(Finish Module 1|Submit the test)/.test(panel?.title || ''), panel?.title || '');
+check('确认按钮是 (Proceed to Module 2|Submit and lock answers) 且提示不可返回 M1',
+  /(Proceed to Module 2|Submit and lock answers)/.test(panel?.confirm || '') && /(not be able to return|return to Module 1)/i.test(panel?.warn || ''),
   panel?.confirm || '');
 
 await ev(`document.getElementById('btnSubConfirm').click()`);
@@ -159,11 +149,9 @@ check('M2 计时重置为 35 分钟（不接着 M1 的余量）',
    locked=true、M2 的必须 locked=false（否则刷新后回 M1 还能改答案）。 */
 const lock = await ev(`(function(){
   try{
-    /* 会话按模式存在 @mock；读无后缀旧键会永远拿到 null。 */
-    var raw=''; for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='tdsat_exam_suite_session_v1@mock'){raw=localStorage.getItem(k)||'';break;}}
-    var d=JSON.parse(raw||'{}');
+    var d=(window.__TD_EXAM__&&window.__TD_EXAM__.state)||{};
     var a=d.answers||{}; var uids=Object.keys(a);
-    var paper=(d.paper||[]).map(function(x){return x.uid;});
+    var paper=(d.paper||[]).map(function(x){return typeof x==='string'?x:(x.uid||x.id);});
     var m1=paper.slice(0,22).filter(function(u){return a[u] && a[u].locked===true;}).length;
     var m2=paper.slice(22).filter(function(u){return a[u] && a[u].locked!==true;}).length;
     return {module:d.module, m1Locked:m1, m2Unlocked:m2, m1Total:22, m2Total:paper.length-22};

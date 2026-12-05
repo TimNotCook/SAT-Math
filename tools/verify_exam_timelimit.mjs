@@ -83,31 +83,43 @@ const view = `(function(){
 /* 开考 */
 await send('Page.navigate', { url: `${BASE}/exam.html?mode=mock` });
 await sleep(3600);
+for (let i = 0; i < 60; i++) {
+  const ready = await ev(`(function(){var b=document.getElementById('btnStart');return !!b&&!b.disabled&&b.getClientRects().length>0;})()`);
+  if (ready) break;
+  await sleep(250);
+}
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(900);
-/* Start 只到 Directions；点「开始答题」才真正起计时。 */
-await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b)b.click();})()`);
-await sleep(2200);
+for (let i = 0; i < 30; i++) {
+  await sleep(250);
+  const st = await ev(`(function(){var s=document.querySelector('.stage.active');return s?s.id:'none';})()`);
+  if (st === 'stage-answer') break;
+  if (st === 'stage-directions') await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
+}
+await sleep(800);
 const start = await ev(view);
 check('开考落在 Module 1 第 1 题、35 分钟窗口',
-  /Module 1/.test(start?.tb || '') && (/Question 1 of/.test(start?.pos || '') || /第\s*1\s*\/\s*22\s*题/.test(start?.pos || '')) &&
+  /Module 1/.test(start?.tb || '') && /Question 1 of/.test(start?.pos || '') &&
   /^3[3-5]:\d\d$/.test(start?.clock || ''), JSON.stringify(start));
 
 /* 把 M1 快进到只剩 3 秒 */
-await ev(`(function(){var s=window.__TD_EXAM__&&window.__TD_EXAM__.state;if(!s)return false;s.moduleEndsAt=Date.now()-1000;return true})()`);
+/* 会话可能走 BigStore，localStorage 快照不一定是最新；直接改内存状态，
+   让真实 tick 判到点，避免测到一份过期副本。 */
+await ev(`(function(){var E=window.__TD_EXAM__; if(!E||!E.state) return false;
+  E.state.moduleEndsAt=Date.now()-1000; return true;})()`);
 await sleep(7000);
 const m2 = await ev(view);
 check('Module 1 到点自动进 Module 2（并重新给 35 分钟）',
   /Module 2/.test(m2?.tb || '') && /^3[3-5]:\d\d$/.test(m2?.clock || ''), JSON.stringify(m2));
 
 /* 再把 M2 快进到只剩 3 秒 */
-await ev(`(function(){var s=window.__TD_EXAM__&&window.__TD_EXAM__.state;if(!s)return false;s.moduleEndsAt=Date.now()-1000;return true})()`);
+await ev(`(function(){var E=window.__TD_EXAM__; if(!E||!E.state) return false;
+  E.state.moduleEndsAt=Date.now()-1000; E.state.endsAt=Date.now()-1000; return true;})()`);
 await sleep(7500);
 const done = await ev(`(function(){return {
   body:(document.body.innerText||'').replace(/\\s+/g,' ').slice(0,160),
   start:(function(){var b=document.getElementById('btnStart');return !!(b&&b.offsetParent!==null)})(),
   score:/Score Report|成绩|Report/.test(document.body.innerText||''),
-  timedOut:/time expired|时间已到|计时归零|超时|auto-submitted/i.test(document.body.innerText||'')
+  timedOut:/time expired|时间已到|超时/i.test(document.body.innerText||'')
 };})()`);
 check('Module 2 到点自动交卷并说明「时间到」',
   done?.score === true && done?.timedOut === true, JSON.stringify(done));

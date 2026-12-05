@@ -31,7 +31,7 @@ test('dark 顶栏只染非侧栏；侧栏白底走 --rail-* 令牌（模考白�
 });
 
 test('dark 做题页整页转黑：题内表格 tint 锁深色（含 :root 展开值）', () => {
-  assert.match(css, /--bb-figure-tint:#1c1c1e; --bb-border:rgba\(255,255,255,\.14\);/);
+  assert.match(css, /--bb-figure-tint:#1c1c1e; --bb-border:rgba\(255,255,255,\.14\);?\}/);
   assert.match(css, /html\[data-theme="dark"\] body:has\(#questionView:not\(\[hidden\]\)\)/);
   assert.match(css, /background:#131316!important/);
 });

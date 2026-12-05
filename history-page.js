@@ -286,7 +286,15 @@
     return '<div class="hist-wrong">' + shown.map(function (d) {
       var did = txt(d.id) || '—', q = byId(did) || {};
       var stemRaw = (txt(q.stem) || txt(d.topic) || did).replace(/\s+/g, ' ').trim();
-      var stem = (isEn() ? enSource(stemRaw) : stemRaw).slice(0, 90);
+      var fullStem = isEn() ? enSource(stemRaw) : stemRaw;
+      /* 截断必须带省略号，title 保留全文；直接 slice 会在单词中间断掉（6 mont）。
+         90 字在 390 宽会被两行 clamp 二次裁掉，连省略号都看不到，收到 75 字并退到词边界。 */
+      var limit = 75, cut = fullStem.slice(0, limit);
+      if (fullStem.length > limit) {
+        var wordCut = cut.replace(/\s+\S*$/, '');
+        cut = (wordCut || cut) + '…';
+      }
+      var stem = cut;
       /* 37 道填空（SP2 系列）只有 value 没有 answer：存档里 answer 为 null 时
          旧版记录页会印「正确 —」，等于把正确答案吞掉。按 answer → value →
          q.value → q.values 逐级兜底，历史记录也能补出正确答案。 */
@@ -297,7 +305,7 @@
         (q.type === 'grid' ? (txt(q.value) || (Array.isArray(q.values) ? q.values.join(', ') : '')) : '');
       var ans = '你的答案 <b>' + esc(txt(d.given) || '—') + '</b> · 正确 <i>' + esc(corr || '—') + '</i>';
       return '<div class="hist-wrong-row">' +
-        '<span class="hist-wrong-stem" title="' + esc(stem) + '">' + esc(stem) + '</span>' +
+        '<span class="hist-wrong-stem" title="' + esc(fullStem) + '">' + esc(stem) + '</span>' +
         '<span class="hist-wrong-ans">' + ans + '</span></div>';
     }).join('') + (more > 0
       ? '<a class="hist-more" href="wrong.html">' + (isEn() ? '+ ' + more + ' more in Wrong Answers' : '还有 ' + more + ' 条，去错题回顾看') + '</a>'
