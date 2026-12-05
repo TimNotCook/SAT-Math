@@ -89,7 +89,39 @@
     try { var v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
   }
-  function readSession() { try { return JSON.parse(localStorage.getItem(SESSION)) || null; } catch (e) { return null; } }
+  /* 进行中的会话本体在 IndexedDB（exam.js 按模式分键），localStorage 里只有一个
+     无后缀的旧键，永远是空的；结果就是每条「未做完」都被判成「存档已失效」，
+     记录页再也点不了「继续这卷」。这里改读 exam.js 落的 live 卡片，再退回前缀扫描。 */
+  var LIVE = 'tdsat_exam_suite_live_v1';
+  function liveCard() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LIVE));
+      return v && typeof v === 'object' && v.startedAt ? v : null;
+    } catch (e) { return null; }
+  }
+  /* 扫描优先级：和本条档案 startedAt 完全对齐的会话 > 最新一条本地会话 > live 卡片。
+     不过滤 finished：上层要靠「刚交卷的会话」去重掉残留的未做完档案。
+     也不让 live 卡片无条件优先——它是全局单条，会遮住测试/云端写入的具体 mode。 */
+  function readSession(rec) {
+    var want = rec ? num(rec.startedAt) : null;
+    var best = null, exact = null;
+    /* 不用 localStorage.key()/length 枚举：测试和部分老 WebView 的 storage 桩只有
+       getItem/setItem。exam.js 的键形状就这几种，直接点名读。 */
+    var keys = [SESSION, SESSION + '@mock', SESSION + '@quiz'];
+    for (var u = 1; u <= 4; u++) keys.push(SESSION + '@quiz-' + u);
+    for (var ki = 0; ki < keys.length; ki++) {
+      var v = null;
+      try { v = JSON.parse(localStorage.getItem(keys[ki])); } catch (e) { v = null; }
+      if (!v || !v.startedAt) continue;
+      if (want != null && num(v.startedAt) === want) { exact = v; break; }
+      if (!best || num(v.startedAt) > num(best.startedAt)) best = v;
+    }
+    if (exact) return exact;
+    if (best) return best;
+    var live = liveCard();
+    if (live && (want == null || num(live.startedAt) === want)) return live;
+    return null;
+  }
   function fmtDate(t) {
     /* 云端/旧版可能把 Date.now() 存成字符串 '1700...'：new Date('1700...')
        在浏览器里是 Invalid Date，整条记录的时间会显示成「—」。数字字符串
@@ -308,7 +340,7 @@
   }
   function abandonedRecord(rec) { return voidFlag(rec) || unfinishedFlag(rec && rec.finished); }
   function abandonedBody(rec) {
-    var sess = readSession();
+    var sess = readSession(rec);
     /* startedAt 在旧版/云端合并里可能是字符串；严格 === 会把同一张还能做的卷
        误报成「存档已失效」。按有限数字比较，类型不一致也认。 */
     var resumable = !!(sess && sameStamp(rec.startedAt, sess.startedAt) && !finishedFlag(sess.finished) &&

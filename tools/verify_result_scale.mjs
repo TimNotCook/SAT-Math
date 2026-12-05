@@ -77,7 +77,17 @@ await vp(390, 760);
 await send('Page.navigate', { url: `${BASE}/exam.html?mode=mock` });
 await sleep(3600);
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(2400);
+/* 首考先过一屏考试说明；不点掉它就没有题面，后面的 8 题点击全落在空处。 */
+for (let i = 0; i < 40; i++) {
+  const st = await ev(`(function(){
+    var d=document.getElementById('btnDirContinue');
+    if (d && d.offsetParent!==null) { d.click(); return 'dir'; }
+    return document.querySelector('#answerArea .drill-choice') ? 'ready' : 'wait';
+  })()`).catch(() => 'wait');
+  if (st === 'ready') break;
+  await sleep(250);
+}
+await sleep(900);
 /* 先答 8 题（每题点第一个选项，多数会错）：成绩页的薄弱点行（.kp-row）只有答错过才出现，
    而 390 那 12px 裁切正是发生在 .kp-row 的计数上。空卷交上去等于没测到。 */
 for (let i = 0; i < 8; i++) {
@@ -87,8 +97,11 @@ for (let i = 0; i < 8; i++) {
   await sleep(420);
 }
 /* 时钟快进到总时间之后 → 自动交卷 → 成绩页 */
-await ev(`(function(){var o=Date.now;var d=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'{}');
-  Date.now=function(){return o()+Math.max(0,(d.endsAt-o())+2000)}})()`);
+/* endsAt 只存在于 IndexedDB 里的会话（window.__TD_EXAM__.state），
+   localStorage 旧键永远是空的，读它只会得到 NaN。 */
+await ev(`(function(){var o=Date.now;var st=window.__TD_EXAM__&&window.__TD_EXAM__.state;
+  var end=(st&&st.endsAt)||0;var shift=Math.max(0,(end-o())+2000);
+  Date.now=function(){return o()+shift}})()`);
 await sleep(6500);
 const reached = await ev(`!!(document.getElementById('stage-result') && !document.getElementById('stage-result').hidden)`);
 check('时钟到点后落到成绩报告页（前提）', reached === true, String(reached));

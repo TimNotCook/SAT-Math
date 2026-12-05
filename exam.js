@@ -45,6 +45,9 @@
   const KEY_SESSION_LEGACY = KEY_SESSION_BASE;
   const KEY_RESULTS = 'tdsat_exam_suite_results_v1', KEY_OLD = 'tdsat_state_v1';
   const KEY_ABANDONED = 'tdsat_exam_suite_abandoned_v1';
+  /* 会话本体在 IndexedDB 里，localStorage 读不到；记录页要判断「这条未做完还能不能继续」，
+     只能靠这张同步可见的小卡片。只在没交卷时存在。 */
+  const KEY_LIVE = 'tdsat_exam_suite_live_v1';
   /* Per-unit opt-in for the 专项练习 / 专项复习 blocks, and the previous
      paper's ids so a fresh sitting never repeats the same questions. */
   const KEY_SPECIAL = 'tdsat_exam_special_v1';
@@ -551,6 +554,12 @@
       if (i >= 0) all[i] = rec;
       else { all.push(rec); if (all.length > 40) all.shift(); }
       save(KEY_ABANDONED, all);
+      try {
+        localStorage.setItem(KEY_LIVE, JSON.stringify({
+          startedAt: S.startedAt, mode: MODE, unitId: rec.unitId,
+          finished: false, answered: rec.answered, total: rec.total, ts: Date.now(),
+        }));
+      } catch (eLive) {}
     } catch (e) { console.warn('未做完存档失败', e); }
   }
   function clearAbandoned(startedAt) {
@@ -565,6 +574,11 @@
     } catch (e) {}
   }
   window.addEventListener('pagehide', () => { try { archiveAbandoned(); } catch (e) {} });
+  /* 手机切后台、锁屏、从桌面直接杀掉时 pagehide 不一定来，但 visibilitychange 一定先来。
+     少了这一条，「未做完」档案会漏记，记录页就没有「继续这卷」的入口。 */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { try { archiveAbandoned(); } catch (e) {} }
+  });
 
   function restoreOrIntro() {
     /* 旧版把两种模式存在一个键里：只有模式对得上才迁移到本模式的新键，
@@ -1358,6 +1372,7 @@
     }
     S.finished = true; S.locked = true; S.auto = !!auto; S.endReason = reason || 'manual';
     clearAbandoned(S.startedAt);
+    try { localStorage.removeItem(KEY_LIVE); } catch (eLive) {}
     const detail = S.paper.map((inst, i) => {
       const inst0 = inst || {}, q = byId(inst0.id), a = (S.answers && S.answers[inst0.uid]) || {}, given = safeText(a.v);
       const ok = C.grade(q, given);
