@@ -29,6 +29,8 @@
     var t = 'dark';
     try { t = localStorage.getItem('tdsat_theme') || 'dark'; } catch (e) { }
     if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t === 'dark' ? '#0a0a0c' : '#f5f7fb');
   })();
 </script>
 <style>
@@ -90,8 +92,9 @@ html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44p
   </div>
 </main>
 <footer><div>
-  <a href="about.html">关于本站</a><a href="privacy.html">隐私说明</a><a href="terms.html">使用条款</a>
+  <a href="about.html">关于本站</a><a href="privacy.html">隐私说明</a><a href="terms.html">使用条款</a><a href="licenses.html">开源许可</a>
   <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>
-  <span>© 2026 SAT Math. 与 College Board 无隶属关系。</span>
+  <span>© <span id="nfYear">2026</span> SAT Math. 与 College Board 无隶属关系。</span>
 </div></footer>
+<script>try{document.getElementById("nfYear").textContent=new Date().getFullYear()}catch(e){}</script>
 </body></html>
