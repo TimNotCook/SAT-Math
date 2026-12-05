@@ -6,9 +6,15 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const js = readFileSync(resolve(ROOT, 'scratch-pad.js'), 'utf8');
+/* 2026-12-05 草稿纸样式从 scratch-pad.js 的内联注入搬进唯一入口 styles.css，
+   契约跟着读 styles.css（页面里仍然只有这一份规则）。 */
+const js = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
 
 test('手写板触屏热区只跟 any-pointer:coarse，桌面 hover:none 不放大', () => {
-  assert.match(js, /@media \(any-pointer: coarse\)/, '触屏热区没有跟 any-pointer:coarse');
-  assert.ok(!/hover:none/.test(js), 'hover:none 会让无悬停能力的桌面也触发 26px 热区');
+  /* styles.css 里别处还有 5 段 @media (hover:none) 服务其它 UI，这里只看草稿纸那一段。 */
+  const from = js.indexOf('.mist-layer{position:fixed;inset:0;z-index:var(--z-modal,70);pointer-events:none;opacity:0;visibility:hidden');
+  assert.ok(from > 0, '没找到草稿纸样式段');
+  const seg = js.slice(from, js.indexOf('\n', from) + 1);
+  assert.match(seg, /@media \(any-pointer: coarse\)/, '触屏热区没有跟 any-pointer:coarse');
+  assert.ok(!/hover:none/.test(seg), 'hover:none 会让无悬停能力的桌面也触发 26px 热区');
 });
