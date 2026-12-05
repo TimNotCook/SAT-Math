@@ -856,12 +856,12 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock small{font-size
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{height:30px;padding:0 12px;border:1px solid var(--ex-line,#e4e9f1);border-radius:8px;background:var(--ex-card,#fff);color:var(--sub);font-size:12px;font-weight:600}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-inner{max-width:720px!important;align-items:center!important;display:flex!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{font-variant-numeric:tabular-nums}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{height:44px;padding:0 12px;border:1px solid var(--ex-line,#e4e9f1);border-radius:8px;background:var(--ex-card,#fff);
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{height:36px;padding:0 12px;border:1px solid var(--ex-line,#e4e9f1);border-radius:999px;background:var(--ex-card,#fff);
   color:var(--ex-sub,#5b6678);font-size:12.5px;font-weight:600;gap:6px}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button:hover{border-color:var(--ex-line,#c3d8fb);background:var(--ex-tint,#f6f9ff);color:#1d4ed8}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button[aria-pressed="true"]{border-color:#f0d5a8;background:var(--ex-tint,#fffaf0);color:#a16207}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button svg{width:16px;height:16px}
-html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link{min-height:34px;padding:0 10px;border:0;border-radius:8px;background:transparent;
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link{min-height:44px;padding:0 10px;border:0;border-radius:999px;background:transparent;
   color:var(--ex-sub,#5b6678);font-size:12.5px;font-weight:600;text-decoration:none}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link:hover{background:var(--ex-tint,#f4f7fc);color:#1d4ed8}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button{height:38px;padding:0 16px;border:1px solid var(--ex-line,#e4e9f1);border-radius:9px;
@@ -2501,6 +2501,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev{
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{width:auto!important;min-width:78px!important;height:44px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{height:44px!important;min-height:44px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button,
+  html body.exam-page:has(#stage-answer:not([hidden])) .drill-question-tools button,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{min-height:44px!important}
@@ -2726,12 +2727,13 @@ html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{background:trans
    题号条只留 题号 / 说明 / 标记。 */
 
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions{
-  position:fixed!important;top:10px!important;right:18px!important;z-index:var(--z-sticky,45)!important;
+  /* 草稿条 fixed 在顶栏右侧；right:18px 会压住「更多」26px 命中区，往左让 203px。 */
+  position:fixed!important;top:10px!important;right:203px!important;z-index:var(--z-sticky,45)!important;
   display:flex!important;align-items:center!important;gap:2px!important;
   background:transparent!important;border:0!important;padding:0!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .exam-tool-link,
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions #btnReview{
-  height:34px!important;min-height:34px!important;padding:0 10px!important;border-radius:6px!important;
+  height:44px!important;min-height:44px!important;padding:0 10px!important;border-radius:999px!important;
   font-size:13.5px!important;font-weight:600!important;color:var(--ex-ink,#1a1a1a)!important;background:transparent!important;
   white-space:nowrap!important;flex:0 0 auto!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .exam-tool-link:hover,
@@ -2760,7 +2762,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{
 @media(max-width:900px){
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions{position:static!important;display:flex!important;gap:2px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .exam-tool-link,
-  html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions #btnReview{height:30px!important;min-height:30px!important;padding:0 5px!important;font-size:12px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions #btnReview{height:44px!important;min-height:44px!important;min-width:44px!important;padding:0 5px!important;font-size:12px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{justify-content:space-between!important;gap:4px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) #qStem{font-size:18px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{min-height:54px!important;padding:9px 14px!important;border-width:1px!important}
@@ -3119,7 +3121,7 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-mark-button[aria-pressed="true"]{color:var(--bb-mark);border-color:var(--warn-line);background:var(--bb-mark-soft);font-weight:600}
 .drill-mark-button[aria-pressed="true"] svg{fill:currentColor}
 .drill-question-tools{display:flex;align-items:center;gap:4px}
-.drill-question-tools button{min-width:44px;height:40px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub);font-size:13px;font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.drill-question-tools button{min-width:44px;height:36px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--bb-sub);font-size:13px;font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .drill-question-tools button:hover{background:var(--bb-hover);color:var(--bb-ink)}
 .drill-main{width:min(860px,calc(100% - 48px));min-height:calc(100dvh - 260px);margin:0 auto;padding:40px 0 112px}
 /* 2026-12-02：手机顶部留白收紧，题干更早出现，减少「上面一大块空」的观感。 */
@@ -3995,7 +3997,7 @@ body.exam-page:has(#stage-submit.active) #clockLabel{display:none}
 .drill-gridin input{background:var(--ex-card,#fff)!important;border:1px solid var(--line-strong,#cbd5e1)!important;
   border-radius:12px!important;box-shadow:0 2px 10px rgba(31,45,61,.06)!important}
 .drill-mark-button,.drill-question-tools button,.exam-hide-timer,.drill-nav-close,.mist-toolbar button{
-  border-radius:10px!important}
+  border-radius:999px!important}
 .drill-mark-button:hover,.drill-question-tools button:hover{background:rgba(255,255,255,.8)!important}
 .mist-toolbar{background:var(--glass-bg,rgba(255,255,255,.6))!important;border:1px solid var(--glass-border)!important;border-radius:14px!important;
   box-shadow:0 8px 24px rgba(31,45,61,.12)!important}
@@ -6418,8 +6420,8 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{positio
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-actions{display:contents !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:absolute !important;left:0 !important;top:50% !important;transform:translateY(-50%) !important;gap:6px !important;min-width:0 !important;padding:0 14px !important;background:transparent !important;border:1px solid var(--line-strong,#d5e0ee) !important;border-radius:999px !important;color:var(--ex-sub,#6b7280) !important;font-size:13.5px !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:disabled{color:var(--ex-muted,#b6bcc7) !important;opacity:.55 !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:absolute !important;right:0 !important;top:50% !important;transform:translateY(-50%) !important;gap:6px !important;min-width:84px !important;height:40px !important;padding:0 16px !important;background:transparent !important;border:1.5px solid var(--blue,#2b59d4) !important;border-radius:999px !important;color:var(--blue,#2b59d4) !important;font-size:14px !important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:absolute !important;inset:auto !important;left:50% !important;top:50% !important;transform:translate(-50%,-50%) !important;margin:0 !important;height:36px !important;max-width:60vw !important;padding:0 16px !important;border-radius:999px !important;background:var(--ex-card,#fff) !important;border:1px solid var(--ex-line,#d5e0ee) !important;color:var(--ex-ink,#12233f) !important;font-size:13px !important;font-weight:600 !important;box-shadow:0 1px 2px rgba(18,35,63,.06)}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:absolute !important;right:0 !important;top:50% !important;transform:translateY(-50%) !important;gap:6px !important;min-width:84px !important;height:44px !important;padding:0 16px !important;background:transparent !important;border:1.5px solid var(--blue,#2b59d4) !important;border-radius:999px !important;color:var(--blue,#2b59d4) !important;font-size:14px !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:absolute !important;inset:auto !important;left:50% !important;top:50% !important;transform:translate(-50%,-50%) !important;margin:0 !important;height:44px !important;max-width:60vw !important;padding:0 16px !important;border-radius:999px !important;background:var(--ex-card,#fff) !important;border:1px solid var(--ex-line,#d5e0ee) !important;color:var(--ex-ink,#12233f) !important;font-size:13px !important;font-weight:600 !important;box-shadow:0 1px 2px rgba(18,35,63,.06)}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-nav-label{display:inline-block }
 @media(max-width:639px){
   /* 手机：三件走 flex 一条线，别用绝对定位（窄屏最容易压在一起） */
