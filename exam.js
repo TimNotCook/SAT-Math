@@ -1586,7 +1586,7 @@
       <span class="pct">${EN ? 'Wrong ' : '错 '}${wrong}/${n}</span></div>`;
     }).join('') || `<div class="small muted">${EN ? 'All correct — nothing to prioritize' : '本次全部答对，无需补强'}</div>`;
     /* 同一个知识点的多道错题要合并成一行，别一行一个「· 第 N 题」 */
-    const cleanTopic = v => safeText(v).replace(/\s*·\s*第\s*\d+\s*题\s*$/, '').trim();
+    const cleanTopic = v => safeText(v).replace(/\s*·\s*(?:第\s*\d+\s*题|Question\s+\d+)\s*$/i, '').trim();
     const topicAgg = [];
     topics.forEach(t => {
       const nm = cleanTopic(t.name) || '—';
@@ -1602,8 +1602,27 @@
       <span class="bar"><i style="width:${Math.round(wrongRate * 100)}%;background:${wrongRate > .5 ? 'var(--bad)' : wrongRate > 0 ? 'var(--warn)' : 'var(--ok)'}"></i></span>
       <span class="pct">${T('错 ','Wrong ')}${wrong}/${n}</span></div>`;
     }).join('');
-    $('resPriority').innerHTML = (EN ? priority.filter(p => !CJK.test(safeText(p.name))) : priority).map(p => {
-      const level = safeText(p.level).toLowerCase();
+    /* 报告里的 priority/topics 是按「知识点 · 第 N 题」逐题生成的；
+       直接渲染会在英文页把同一个知识点拆成十几行，还会把“Question 14”当知识点名。
+       这里按清理后的名字合并，错题 id 去重，rate 重新按合计计算。 */
+    const prioAgg = [];
+    (EN ? priority.filter(p => !CJK.test(safeText(p.name))) : priority).forEach(p => {
+      const nm = cleanTopic(p.name) || '—';
+      const type = safeText(p.type) === 'unit' ? 'unit' : 'skill';
+      let row = prioAgg.find(x => x.name === nm && x.type === type);
+      if (!row) {
+        row = { name: nm, type: type, wrong: 0, total: 0, wrongIds: [], rate: null,
+          reason: safeText(p.reason), action: safeText(p.action) };
+        prioAgg.push(row);
+      }
+      row.wrong += safeNum(p.wrong) || 0;
+      row.total += safeNum(p.total) || 0;
+      asArr(p.wrongIds).map(safeText).filter(Boolean).forEach(id => {
+        if (row.wrongIds.indexOf(id) < 0) row.wrongIds.push(id);
+      });
+      row.rate = row.total ? row.wrong / row.total : (p.rate != null ? safeNum(p.rate) : null);
+    });
+    $('resPriority').innerHTML = prioAgg.map(p => {
       const nm = safeText(p.name) || '—', ids = asArr(p.wrongIds).map(safeText).filter(Boolean);
       const reason = EN
         ? 'Missed ' + (safeNum(p.wrong) || 0) + ' of ' + (safeNum(p.total) || 0) + (p.rate != null ? ' (' + Math.round((safeNum(p.rate) || 0) * 100) + '% missed)' : '')
@@ -1850,6 +1869,14 @@
     renderResultList();
   }));
   $('btnResHome').addEventListener('click', () => { location.href = 'wrong.html'; });
+  /* 同一个按钮在模考/抽查成绩页都用；静态文案「再模考一次」会让抽查用户困惑，
+     按当前模式给准确的重测名称。 */
+  const resAgain = $('btnResAgain');
+  if (resAgain) {
+    resAgain.textContent = MODE === 'mock'
+      ? T('再模考一次', 'Take another mock test')
+      : T('再测一次', 'Take another unit quiz');
+  }
   $('btnResAgain').addEventListener('click', () => { try { localStorage.removeItem(KEY_SESSION); } catch (e) { console.warn('清除本地会话失败', e); } location.reload(); });
   /* 成绩页右上角的 Exit：回真题练习首页。模考成绩页不露站点侧栏（Bluebook 全屏），
      没有这个入口就只能点「Take Another Test」——那会清掉本轮会话，不是「退出」。 */
