@@ -831,6 +831,7 @@
       const mf = $('quizCardFacts');
       if (mf) {
         mf.hidden = false;
+        mf.classList.add('ready');
         mf.innerHTML = '<span class="quiz-fact"><b>' + O.questionsPerModule + '</b><span>questions / module</span></span>' +
           '<span class="quiz-fact"><b>' + (O.secondsPerModule / 60) + '</b><span>minutes / module</span></span>';
         /* 只有接着旧卷回来才标当前模块；新开卷的准备页不暴露模块进度。 */
@@ -864,6 +865,7 @@
       const facts = $('quizCardFacts');
       if (facts) {
         facts.hidden = false;
+        facts.classList.add('ready');
         facts.innerHTML = '<span class="quiz-fact"><b>' + t.total + '</b>道题</span>' +
           '<span class="quiz-fact"><b>' + fmt(S.durationSec * 1000) + '</b>限时</span>';
       }

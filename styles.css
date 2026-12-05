@@ -3001,6 +3001,20 @@ html[data-theme="dark"] #questionNav #btnReview.btn.primary{
 }
 
 body:not(.is-mock) #mockCardTitle,body:not(.is-mock) #mockCardDesc{display:none!important}
+/* 抽查模式事实区在 JS 填入后加 .ready 再显示；静态壳里的模考数字不能先闪一下。 */
+body:not(.is-mock) #quizCardFacts:not(.ready){display:none!important}
+body:not(.is-mock) #mockCardTitle,body:not(.is-mock) #mockCardDesc{display:none!important}
+/* 模考页返回键：中英双语同宽占位；官方模考首帧即英文，不因 i18n 换字把页头挤成两行。 */
+#backPractice .bp-zh{display:inline}
+#backPractice .bp-en{display:none}
+html[data-lang="en"] #backPractice .bp-zh{display:none}
+html[data-lang="en"] #backPractice .bp-en{display:inline}
+/* 手机模考页头固定两行：标题一行、返回/账号一行，并预留账号齿轮位与返回键最终宽度。 */
+@media(max-width:640px){
+  html body.exam-page .mock-entry-head{flex-direction:column!important;align-items:flex-start!important;gap:8px!important}
+  html body.exam-page .mock-head-actions{width:auto!important;justify-content:flex-start!important;align-items:center!important;min-height:44px!important;padding-left:104px!important;box-sizing:border-box}
+  html body.exam-page .mock-head-actions #backPractice{min-width:127px!important}
+}
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):

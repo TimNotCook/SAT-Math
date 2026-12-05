@@ -10,8 +10,8 @@ try {
   if (!new URLSearchParams(location.search).get('b')) location.replace('drill.html?board=jiangyi');
 } catch (e) { }
 </script>
-<link rel="manifest" href="manifest.webmanifest?v=adba8eef68fe"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
-<script defer src="big-store.js?v=adba8eef68fe"></script>
+<link rel="manifest" href="manifest.webmanifest?v=d6ede6715ba3"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
+<script defer src="big-store.js?v=d6ede6715ba3"></script>
   <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="讲义复习：按原书小节顺序练习讲义题目，题卡标注 讲义 p{页} #{页内题号}，与真题板块完全分开。">
@@ -29,10 +29,10 @@ try {
 <meta name="twitter:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=adba8eef68fe">
+  <link rel="stylesheet" href="styles.css?v=d6ede6715ba3">
   
   
-  <script defer src="theme.js?v=adba8eef68fe"></script><script defer src="i18n.js?v=adba8eef68fe"></script>
+  <script defer src="theme.js?v=d6ede6715ba3"></script><script defer src="i18n.js?v=d6ede6715ba3"></script>
   <style>
     .jy-position{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
     .jy-table{border-collapse:collapse;margin:14px 0;font-size:14px;font-variant-numeric:tabular-nums}
@@ -57,8 +57,8 @@ try {
 <body class="drill-page jy-page site-shell has-rail">
 <script>try{if(localStorage.getItem("tdsat_rail_collapsed")==="1")document.body.classList.add("rail-collapsed")}catch(e){}</script>
 <div id="appnav"></div>
-<script defer src="site-nav.js?v=adba8eef68fe"></script>
-<script defer src="boot-skeleton.js?v=adba8eef68fe"></script>
+<script defer src="site-nav.js?v=d6ede6715ba3"></script>
+<script defer src="boot-skeleton.js?v=d6ede6715ba3"></script>
   <!-- 1) 四个子板块 -->
   <main class="drill-select" id="jyBoards">
     <div class="drill-select-inner">
@@ -142,18 +142,18 @@ try {
   <!-- 讲义页与真题题库隔离：不加载 data/questions.js（560K），只给 app-core 一个空题库，
        这样导航栏仍由 app-core 单一来源渲染，讲义进度也不会碰到教材 CATALOG。 -->
   <script>window.TD_BANK = window.TD_BANK || { units: [], questions: [] };</script>
-  <script src="grade-core.js?v=adba8eef68fe" defer></script>
+  <script src="grade-core.js?v=d6ede6715ba3" defer></script>
   
-  <script type="text/plain" data-td-app src="storage-guard.js?v=adba8eef68fe" defer></script><script type="text/plain" data-td-app src="app-core.js?v=adba8eef68fe" defer></script>
-  <script src="data/jiangyi.js?v=adba8eef68fe" defer></script>
-  <script src="data/jiangyi_figures.js?v=adba8eef68fe" defer></script>
-  <script type="text/plain" data-td-app src="choice-figures.js?v=adba8eef68fe" defer></script>
-  <script type="text/plain" data-td-app src="jiangyi-core.js?v=adba8eef68fe" defer></script>
-  <script type="text/plain" data-td-app src="jiangyi-page.js?v=adba8eef68fe" defer></script>
+  <script type="text/plain" data-td-app src="storage-guard.js?v=d6ede6715ba3" defer></script><script type="text/plain" data-td-app src="app-core.js?v=d6ede6715ba3" defer></script>
+  <script src="data/jiangyi.js?v=d6ede6715ba3" defer></script>
+  <script src="data/jiangyi_figures.js?v=d6ede6715ba3" defer></script>
+  <script type="text/plain" data-td-app src="choice-figures.js?v=d6ede6715ba3" defer></script>
+  <script type="text/plain" data-td-app src="jiangyi-core.js?v=d6ede6715ba3" defer></script>
+  <script type="text/plain" data-td-app src="jiangyi-page.js?v=d6ede6715ba3" defer></script>
   <!-- 账户面板：与 drill.html 同一套 Supabase 通道（配置 → 会话 → 面板），顺序不可乱。 -->
-  <script type="text/plain" data-td-app src="cloud-config.js?v=adba8eef68fe" defer></script><script type="text/plain" data-td-app src="supa-cloud.js?v=adba8eef68fe" defer></script>
-  <script type="text/plain" data-td-app src="cloud-account.js?v=adba8eef68fe" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=adba8eef68fe" defer></script>
-<script defer src="folder-backup.js?v=adba8eef68fe"></script>
-<script defer src="feedback-box.js?v=adba8eef68fe"></script><script defer src="site-chrome.js?v=adba8eef68fe"></script>
+  <script type="text/plain" data-td-app src="cloud-config.js?v=d6ede6715ba3" defer></script><script type="text/plain" data-td-app src="supa-cloud.js?v=d6ede6715ba3" defer></script>
+  <script type="text/plain" data-td-app src="cloud-account.js?v=d6ede6715ba3" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=d6ede6715ba3" defer></script>
+<script defer src="folder-backup.js?v=d6ede6715ba3"></script>
+<script defer src="feedback-box.js?v=d6ede6715ba3"></script><script defer src="site-chrome.js?v=d6ede6715ba3"></script>
 </body>
 </html>
