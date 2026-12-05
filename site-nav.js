@@ -12,11 +12,11 @@
 
   /* short 只在 ≤520 的顶部横条里用：六个中文四字标签在一行放不下。 */
   var ITEMS = [
-    { id: 'drill', label: '真题练习', short: '真题', href: 'drill.html' },
-    { id: 'quiz', label: '单元抽查', short: '抽查', href: 'exam.html?mode=quiz&unit=1' },
-    { id: 'wrong', label: '错题回顾', short: '错题', href: 'wrong.html' },
-    { id: 'mock', label: '模考', short: '模考', href: 'exam.html?mode=mock' },
-    { id: 'history', label: '模考记录', short: '记录', href: 'history.html' }
+    { id: 'drill', label: '真题练习', short: '真题', href: 'drill.html', group: '练习' },
+    { id: 'quiz', label: '单元抽查', short: '抽查', href: 'exam.html?mode=quiz&unit=1', group: '练习' },
+    { id: 'wrong', label: '错题回顾', short: '错题', href: 'wrong.html', group: '练习' },
+    { id: 'mock', label: '模考', short: '模考', href: 'exam.html?mode=mock', group: '测试' },
+    { id: 'history', label: '模考记录', short: '记录', href: 'history.html', group: '测试' }
   ];
   var EN = false;
   try { EN = (localStorage.getItem('tdsat_lang') || document.documentElement.getAttribute('lang') || '').toLowerCase().indexOf('en') === 0; } catch (e) { }
@@ -47,18 +47,23 @@
     host.classList.add('appbar', 'side-rail');
     host.innerHTML = '<div class="appbar-inner">' +
       '<div class="side-rail-head">' +
-        '<a class="brand" href="drill.html"><b>SAT Math</b></a>' +
+        '<a class="brand" href="drill.html"><span class="brand-mark" aria-hidden="true">S</span><b>SAT Math</b></a>' +
         '<button class="side-rail-toggle" type="button" aria-label="' + T('收起侧栏', 'Collapse sidebar') + '">' +
           '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" ' +
           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' +
         '</button>' +
       '</div>' +
       '<nav class="rail-nav" aria-label="' + T('主要功能', 'Main') + '">' +
-      ITEMS.map(function (n) {
+      ITEMS.map(function (n, i) {
         var on = n.id === active;
+        var head = (i === 0 || ITEMS[i - 1].group !== n.group)
+          ? '<div class="rail-group" aria-hidden="true">' + T(n.group, n.group === '练习' ? 'Practice' : 'Tests') + '</div>' : '';
         var full = T(n.label, ({ drill: 'Practice', jiangyi: 'Lessons', quiz: 'Unit Quiz', wrong: 'Mistakes', mock: 'Mock Test', history: 'History' })[n.id]);
         var brief = T(n.short, ({ drill: 'Drill', jiangyi: 'Notes', quiz: 'Quiz', wrong: 'Misses', mock: 'Mock', history: 'Log' })[n.id]);
-        return '<a href="' + n.href + '"' + (on ? ' class="on" aria-current="page"' : '') + ' aria-label="' + full + '" title="' + full + '">' +
+        /* title 只在收起成图标条时才给：展开态本来就看得到全称，再挂 title
+           会在 macOS 上弹出一颗白底原生提示，压在导航字上，像两行字叠着。
+           展开/收起由下面的 apply() 逐个补/撤 title。 */
+        return head + '<a href="' + n.href + '"' + (on ? ' class="on" aria-current="page"' : '') + ' aria-label="' + full + '">' +
           '<span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
           'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ICON[n.id] || '') + '</svg></span>' +
           '<span class="nav-full">' + full + '</span><span class="nav-short">' + brief + '</span></a>';
@@ -72,6 +77,11 @@
     var COLLAPSE_KEY = 'tdsat_rail_collapsed';
     function apply(collapsed) {
       document.body.classList.toggle('rail-collapsed', !!collapsed);
+      /* 图标条没有文字，靠 title 提示全称；展开态撤掉，别让原生 tooltip 盖住标签。 */
+      Array.prototype.forEach.call(host.querySelectorAll('.rail-nav a'), function (a) {
+        var f = a.querySelector('.nav-full');
+        a.title = collapsed && f ? f.textContent : '';
+      });
       var btn = host.querySelector('.side-rail-toggle');
       if (btn) {
         btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
