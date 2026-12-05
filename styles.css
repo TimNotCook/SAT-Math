@@ -6099,6 +6099,9 @@ html[data-theme="dark"]{
   --rail-active:#eef2f7;--rail-accent:#2f6fed}
 @media (min-width:900px){
   body.has-rail{--rail-w:216px;padding-left:var(--rail-w);transition:padding-left .18s var(--ease)}
+  /* 深链首帧直接进答题视图：先不要给侧栏留 216px，否则答题视图一出现会整页左移。
+     drill.js 的 showView 会在首帧后摘掉 deep-question，后续回列表仍由 :has 规则接管。 */
+  body.has-rail.deep-question{--rail-w:0px}
   body.has-rail.rail-collapsed{--rail-w:72px}
   .appbar.side-rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);display:flex;flex-direction:column;
     /* glass.css 把 .appbar 写成了半透明+blur 的浮层，侧栏套上去会透出背后正文，
