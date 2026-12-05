@@ -55,6 +55,8 @@ BUMP = [
     # 让它也带统一令牌，多页版本一致性校验才不会把首页判成 MISSING。
     'manifest.webmanifest',
 ]
+# index.html 是纯跳转壳，不引任何带 ?v= 的资源；它仍参与 HASH_FILES 的内容摘要，
+# 但不需要（也不应该为了过检查去）加载 styles.css 或业务脚本。
 HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
         'privacy.html', 'terms.html', 'about.html', 'licenses.html',
         # 恢复页/离线页也加载 theme.js / big-store.js，不纳入就会长期吃旧缓存
