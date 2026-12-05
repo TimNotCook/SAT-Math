@@ -39,7 +39,7 @@ html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] pre{background:#0b0f15;color:#cfe1ff}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=06d6bb9ee1b4" defer></script><script src="big-store.js?v=06d6bb9ee1b4" defer></script></head><body>
+</style><script src="theme.js?v=01485d0f12e3" defer></script><script src="big-store.js?v=01485d0f12e3" defer></script></head><body>
 <div class="wrap" role="main">
   <a href="drill.html" style="display:inline-block;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -205,8 +205,9 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var a=isObj(incoming)?Number(incoming.ts)||0:0, b=isObj(existing)?Number(existing.ts)||0:0;
     return a>=b;
   }
-  function restore(){
-    if(!restoreable.length) return;
+  function restore(opts){
+    opts=opts||{};
+    if(!restoreable.length) return Promise.resolve(null);
     var base=live||{sections:{}};
     if(!isObj(base.sections)) base.sections={};
     restoreable.forEach(function(s){
@@ -239,13 +240,14 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     try{ localStorage.setItem(LIVE, payload); }catch(e){ localOk=false; }
     var pBackup=writeBigStore(backupKey, backup);
     var pMain=writeBigStore(LIVE, payload);
-    Promise.all([pBackup,pMain]).then(function(r){
+    return Promise.all([pBackup,pMain]).then(function(r){
       var idbOk=!!(r[0]||r[1]);
+      var recovered=countSections(base).n;
+      if(opts.silent) return {recovered:recovered,backupKey:backupKey,localOk:localOk,idbOk:idbOk};
       if(!localOk && !idbOk){
         alert('写入失败：Safari 本机存储和 IndexedDB 都写不进去。先导出备份，再清理空间后重试。');
         return;
       }
-      var recovered=countSections(base).n;
       alert('已合并，当前进度共 '+recovered+' 题作答。备份保存在 '+backupKey+'。'+
         (!localOk?' 本机存储已满，已改存 IndexedDB 大仓库。':'')+
         (!localBackup?' 备份也存进了 IndexedDB。':''));
@@ -261,12 +263,76 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='satmath-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
   }
+  /* 自动体检/自动找回：给「用户说不清丢在哪一层」的情况用。
+     页面地址带 ?auto=1 时，扫描完先做一次只补不覆盖的合并，再把体检报告
+     下载成 satmath-rescue.json（不含原文，只有各来源题量与分板块计数）。 */
+  function sectionCounts(o){
+    var out={};
+    if(!isObj(o)||!isObj(o.sections)) return out;
+    Object.keys(o.sections).forEach(function(sid){
+      var s=o.sections[sid]; if(!isObj(s)||!isObj(s.answers)) return;
+      var n=0; Object.keys(s.answers).forEach(function(q){ if(hasAns(s.answers[q])) n++; });
+      if(n) out[sid]=n;
+    });
+    return out;
+  }
+  function keyList(){
+    var out=[];
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i); if(!k||k.indexOf('tdsat')!==0) continue;
+        out.push({k:k,bytes:(localStorage.getItem(k)||'').length});
+      }
+    }catch(e){}
+    return out;
+  }
+  function downloadJson(name,obj){
+    try{
+      var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob); a.download=name; a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
+    }catch(e){}
+  }
+  var AUTO=/(?:^|[?&])auto=1(?:&|$)/.test(location.search);
+  function autoRescue(){
+    window.__autoStart=Date.now();
+    var rep={
+      at:new Date().toISOString(), url:location.href, userAgent:navigator.userAgent,
+      liveCountBefore:liveCount,
+      keys:keyList(),
+      sources:sources.map(function(s){
+        return {key:s.key,count:s.count,bytes:s.bytes,store:s.store,stamp:s.stamp,sections:sectionCounts(s.obj)};
+      }),
+      restoreable:restoreable.length
+    };
+    var finish=function(res,err){
+      rep.merged=res||null;
+      if(err) rep.error=String(err);
+      rep.liveCountAfter=res?res.recovered:liveCount;
+      try{ rep.sectionsAfter=sectionCounts(JSON.parse(localStorage.getItem(LIVE)||'null')); }catch(e){}
+      downloadJson('satmath-rescue.json',rep);
+      /* 报告也塞进地址栏 #r=：下载被拦（无手势）时，仍能用系统脚本把结果读走。 */
+      try{
+        var txt=JSON.stringify(rep);
+        var b64=btoa(unescape(encodeURIComponent(txt)));
+        if(b64.length<60000) history.replaceState(null,'','#'+'r='+b64);
+      }catch(e){}
+      window.__autoDone=Date.now();
+      var el=document.getElementById('status');
+      if(el) el.textContent='自动找回已完成：合并前 '+rep.liveCountBefore+' 题作答，合并后 '+rep.liveCountAfter+' 题。体检报告已下载。';
+    };
+    try{
+      restore({silent:true}).then(function(res){ finish(res,null); },function(e){ window.__autoErr=String(e); finish(null,e); });
+    }catch(e){ window.__autoErr='sync:'+e; finish(null,e); }
+  }
   document.getElementById('btnRestore').addEventListener('click',restore);
   document.getElementById('btnExport').addEventListener('click',exportAll);
   /* 等 BigStore 把 IDB 键灌进 localStorage 门面后再扫描；不等会漏掉大键，
      和自动找回（recover-boot）得出两套结论。 */
-  if(window.TD_BIG && typeof TD_BIG.ready==='function') TD_BIG.ready().then(scan,scan);
-  else scan();
+  function start(){ scan(); if(AUTO) setTimeout(autoRescue,4000); }
+  if(window.TD_BIG && typeof TD_BIG.ready==='function') TD_BIG.ready().then(start,start);
+  else start();
 })();
 </script>
 <script>try{document.getElementById('recoverUrl').textContent=location.origin+location.pathname}catch(e){}</script>
