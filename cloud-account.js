@@ -4065,15 +4065,28 @@
         else h.node.appendChild(btn);
       }
     }
+    function parkBottom() {
+      try {
+        var qv = document.querySelector('#questionView');
+        if (qv && !qv.hidden && document.body && document.body.classList.contains('drill-page')) {
+          return 'calc(78px + env(safe-area-inset-bottom,0px))';
+        }
+      } catch (e) {}
+      return '14px';
+    }
     function park() {
       // 最后一个兜底：既没有侧栏、也没有任何工具条时（如模考检查/交卷/成绩页），
       // 按钮不许「存在但宽 0」——挂回 body 并固定在右下角，切回有宿主的视图时 place() 会自动收回。
-      if (btn.classList.contains('floating-settings')) return true;
+      // 浮动态只留 44×44 的齿轮：旧版 70×44 的「设置」文字块在 320 会压住题目卡片，
+      // 而且 right:66px 正好落在答题底栏「下一题」上方。
+      if (btn.classList.contains('floating-settings')) { btn.style.bottom = parkBottom(); return true; }
       btn.classList.remove('ctx-settings', 'mock-head-settings');
       btn.classList.add('floating-settings');
-      btn.style.position = 'fixed'; btn.style.right = '66px'; btn.style.bottom = '14px';
+      btn.style.position = 'fixed'; btn.style.top = 'auto'; btn.style.right = '12px'; btn.style.bottom = parkBottom();
+      btn.style.width = '44px'; btn.style.minWidth = '44px'; btn.style.height = '44px';
+      btn.style.padding = '0'; btn.style.justifyContent = 'center';
       btn.style.zIndex = 'var(--z-sticky,45)'; btn.style.background = 'var(--paper,#fff)';
-      btn.style.borderRadius = '8px'; btn.style.padding = '8px 10px';
+      btn.style.borderRadius = '50%';
       btn.style.boxShadow = 'var(--shadow-3,0 8px 24px rgba(18,35,63,.16))';
       if (btn.parentNode !== document.body) document.body.appendChild(btn);
       return true;
@@ -4103,6 +4116,9 @@
       placeIn(h);
       return true;
     }
+    try {
+      window.addEventListener('td:settings-host', function () { try { place(); } catch (e) {} });
+    } catch (e) {}
     function attach() {
       // 顶部导航栏由 app-ui.js 渲染进 #appnav（内含 .appbar-inner）。
       // 注意：.drill-nav-header 是题号弹层的 header（默认 hidden），不能挂这里。
@@ -4118,21 +4134,27 @@
     if (!place()) {
       if (attach()) { /* 侧栏还没渲染出来时先挂后补 */ }
     }
-    // 列表 ⇄ 做题 切换时侧栏会整块隐藏，每 900ms 重新找一个「当前真的可见」的宿主
+    // 列表 ⇄ 做题 切换时侧栏会整块隐藏，每 400ms 重新找一个「当前真的可见」的宿主。
+    // 900ms 的旧间隔会让设置齿轮在进入题目的第一秒停在右下角，正好压住底栏。
     setInterval(function () {
       if (document.visibilityState === 'hidden') return;
       place();
-    }, 900);
+    }, 400);
+    /* 视图切换是 hidden 属性变化，不是子节点变化；只靠定时器会晚一拍。
+       监听视图自身，进入题目/交卷/成绩时立即把按钮收回可见工具条。 */
+    var viewObs = new MutationObserver(function () { try { place(); } catch (e) {} });
+    viewObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    ['#selectView', '#questionView', '#resultView', '#checkView',
+      '#stage-intro', '#stage-answer', '#stage-review', '#stage-submit', '#stage-result'
+    ].forEach(function (sel) {
+      var v = document.querySelector(sel);
+      if (v) viewObs.observe(v, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    });
     var obs = new MutationObserver(function () { if (attach()) obs.disconnect(); });
     obs.observe(document.body, { childList: true, subtree: true });
     setTimeout(function () {
       obs.disconnect();
-      if (!btn.isConnected) {
-        btn.style.position = 'fixed'; btn.style.right = '66px'; btn.style.bottom = '14px';
-        btn.style.zIndex = 'var(--z-sticky,45)'; btn.style.background = 'var(--paper,#fff)';
-        btn.style.boxShadow = 'var(--shadow-2,0 2px 10px rgba(18,35,63,.12))';
-        document.body.appendChild(btn);
-      }
+      place();
     }, 6000);
   }
 
