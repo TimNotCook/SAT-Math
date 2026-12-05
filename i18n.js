@@ -539,6 +539,22 @@
     '再输一次': 'Type it again',
     '确认新密码': 'Confirm new password',
     '注册并登录': 'Create account and sign in',
+    '人机验证': 'Human check',
+    '填图片里的 4 位码': 'Type the 4 characters',
+    '图片验证码，点一下换一张': 'Image code, click to get a new one',
+    '看不清？点一下换一张': 'Hard to read? Click for a new one',
+    '挡住批量注册用，填错会换一张': 'Keeps bulk sign-ups out; a wrong entry gets a new image',
+    '换一张': 'New image',
+    '请把图片里的 4 位验证码填进来。': 'Type the 4 characters from the image.',
+    '慢一点，看清图片里的字符再填。': 'Easy does it — read the characters first.',
+    '验证码不对，已经换了一张，再看一眼。': 'Wrong code. A new image is up, take another look.',
+    '验证码没画出来，请关掉面板重开一次。': 'The code image failed to load. Close the panel and open it again.',
+    '验证码错得太多，这台设备被锁 {n} 分钟；稍后再试，或换台设备。':
+      'Too many wrong codes. This device is locked for {n} minutes; try later or use another device.',
+    '刚提交过一次注册请求，请等 {n} 秒再试。':
+      'A sign-up request just went out. Wait {n} seconds before trying again.',
+    '临时邮箱（一次性地址）不能注册，请用常用邮箱。':
+      'Disposable email addresses cannot sign up. Use a regular mailbox.',
     '手机号账号没有短信验证，建议用邮箱注册。': 'Phone accounts have no SMS verification — email is recommended.',
     '注册完直接登录。': 'You are signed in right after signing up.',
     '重置链接只发到邮箱。手机号账号没有短信重置；如果还处于登录状态，请在设置里改密码。':

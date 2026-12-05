@@ -1729,6 +1729,27 @@
       ui.pw2.focus();
       return;
     }
+    if (loginMode === 'signup') {
+      /* 人机验证 → 提交冷却 → 一次性邮箱域名，三关都在发请求之前。 */
+      var chk = checkChallenge();
+      if (!chk.ok) {
+        setError(chk.msg);
+        if (chk.refresh) refreshChallenge();
+        if (signupGuard && signupGuard.input) signupGuard.input.focus();
+        return;
+      }
+      var waitPost = guardPostLeft();
+      if (waitPost > 0) {
+        setError(trTpl('刚提交过一次注册请求，请等 {n} 秒再试。', { n: Math.ceil(waitPost / 1000) }));
+        return;
+      }
+      if (disposableMail(email)) {
+        setError(trText('临时邮箱（一次性地址）不能注册，请用常用邮箱。'));
+        if (ui && ui.email) ui.email.focus();
+        return;
+      }
+      guardMarkPost();
+    }
     if (!SB || !SB.available()) { setError('登录模块未加载，请刷新页面重试。'); return; }
     try {
       setBusy(true); setError('');
@@ -2336,6 +2357,16 @@
       '.td-acct-input{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line-strong,#bcd0e8);',
       'border-radius:6px;color:var(--ink,#12233f);background:var(--paper,#fff);width:100%;box-sizing:border-box}',
       '.td-acct-input:focus{outline:2px solid var(--blue-soft,#e8f0fe);border-color:var(--blue,#2563eb)}',
+      '.td-acct-verify{margin:2px 0 12px}',
+      '.td-acct-verify-lab{font-size:12.5px;color:var(--sub,#51648a);margin-bottom:6px}',
+      '.td-acct-verify-row{display:flex;gap:10px;align-items:center}',
+      '.td-acct-verify-img{flex:0 0 auto;border:1px solid var(--line-strong,#bcd0e8);border-radius:8px;',
+      'cursor:pointer;background:var(--paper,#fff);display:block}',
+      '.td-acct-verify-input{flex:1 1 auto;min-width:0;letter-spacing:.14em;text-transform:uppercase}',
+      '.td-acct-verify-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}',
+      '.td-acct-verify-foot .td-acct-linkbtn {margin:0;padding:0}',
+      '.td-acct-verify-hint{font-size:11.5px;color:var(--faint,#8a99ae)}',
+      '@media(max-width:520px){html body .td-acct-verify-input{font-size:16px}}',
       /* iOS Safari 对 font-size <16px 的输入框会在聚焦时自动放大页面。
          注册表单本来就在浮层里，一放大就错位、密码框还可能跑到键盘下面。
          窄屏把输入字号抬到 16px，视觉上只大一点，换来键盘弹出不跳版。 */
@@ -2493,6 +2524,131 @@
 
     ui = { root: layer, layer: layer, btn: btn, status: status, error: err, body: body, tabs: tabs };
     return btn;
+  }
+
+  /* ==================== 注册人机验证 ====================
+     2026-12-05 负责人要求：注册要一道验证码，挡住批量注册和手动捣蛋。
+     现状是不能依赖邮件验证码——站长发信中继未接，/functions/v1/otp 稳定 503；
+     也不能开 Supabase 后台的 CAPTCHA（要控制台权限）。所以这里做本机侧闸门：
+     图形码 + 最短作答时间 + 失败锁定 + 提交冷却，另外拦一次性邮箱域名。
+     它挡住的是「打开注册页乱点/脚本填表」，服务端那层还有 Supabase 的邮箱确认。 */
+  var SIGNUP_GUARD_KEY = 'tdsat_signup_guard_v1';
+  var SIGNUP_CODE_AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  var SIGNUP_DISPOSABLE = ['mailinator','guerrillamail','10minutemail','tempmail','temp-mail','yopmail','trashmail','sharklasers','getnada','dispostable','maildrop','fakeinbox','throwawaymail','spam4','mytemp','mailnesia','moakt','tempr','emailondeck','burnermail'];
+  var signupGuard = null;
+
+  function guardState() {
+    try { return JSON.parse(localStorage.getItem(SIGNUP_GUARD_KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function guardSave(o) {
+    try { localStorage.setItem(SIGNUP_GUARD_KEY, JSON.stringify(o)); } catch (e) {}
+  }
+  function guardLockLeft() {
+    var st = guardState(), now = Date.now();
+    if (st.until && st.until > now) return st.until - now;
+    return 0;
+  }
+  function guardFail() {
+    var st = guardState(), now = Date.now();
+    /* 10 分钟内累计 5 次错码 → 锁 10 分钟。计数按滑动窗口重置，免得一次手滑永久背锅。 */
+    if (!st.win || now - st.win > 10 * 60 * 1000) { st.win = now; st.fails = 0; }
+    st.fails = (st.fails || 0) + 1;
+    if (st.fails >= 5) { st.until = now + 10 * 60 * 1000; st.fails = 0; st.win = now; }
+    guardSave(st);
+  }
+  function guardPass() {
+    var st = guardState();
+    st.fails = 0; st.until = 0; st.win = 0;
+    guardSave(st);
+  }
+  function guardPostLeft() {
+    var st = guardState(), now = Date.now();
+    if (st.lastPost && now - st.lastPost < 60 * 1000) return 60 * 1000 - (now - st.lastPost);
+    return 0;
+  }
+  function guardMarkPost() {
+    var st = guardState();
+    st.lastPost = Date.now();
+    guardSave(st);
+  }
+  function disposableMail(mail) {
+    /* 按域名标签比，不按整串比：yopmail 有 .fr/.net，还常见 sub.yopmail.com
+       这种子域。任何一个标签命中品牌名就算一次性邮箱。 */
+    var d = String(mail || '').split('@')[1] || '';
+    var labels = d.toLowerCase().split('.');
+    for (var i = 0; i < SIGNUP_DISPOSABLE.length; i++) {
+      if (labels.indexOf(SIGNUP_DISPOSABLE[i]) >= 0) return true;
+    }
+    return false;
+  }
+  function signupCode() {
+    var out = '', buf = new Uint32Array(4);
+    try { (window.crypto || window.msCrypto).getRandomValues(buf); }
+    catch (e) { for (var j = 0; j < 4; j++) buf[j] = Math.floor(Math.random() * 4294967296); }
+    for (var i = 0; i < 4; i++) out += SIGNUP_CODE_AB.charAt(buf[i] % SIGNUP_CODE_AB.length);
+    return out;
+  }
+  function paintCode(canvas, code) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = 128, h = 44;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    ctx.fillStyle = dark ? '#1b1d22' : '#f2f5fa';
+    ctx.fillRect(0, 0, w, h);
+    /* 干扰线：错位两条，避免真的把字符盖死。 */
+    for (var i = 0; i < 4; i++) {
+      ctx.strokeStyle = dark ? 'rgba(140,160,190,.45)' : 'rgba(90,120,170,.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.random() * w, Math.random() * h);
+      ctx.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h);
+      ctx.stroke();
+    }
+    var palette = dark ? ['#dfe6f2', '#9fc0ff', '#e6d5a8', '#b9e2c6'] : ['#20304a', '#1d4ed8', '#8a5a10', '#1f6b45'];
+    for (var k = 0; k < code.length; k++) {
+      ctx.save();
+      ctx.translate(18 + k * 28, 28);
+      ctx.rotate((Math.random() - 0.5) * 0.42);
+      ctx.font = 'bold ' + (22 + Math.floor(Math.random() * 4)) + 'px ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+      ctx.fillStyle = palette[k % palette.length];
+      ctx.fillText(code.charAt(k), -8, 0);
+      ctx.restore();
+    }
+    for (var d = 0; d < 26; d++) {
+      ctx.fillStyle = dark ? 'rgba(200,215,240,.25)' : 'rgba(60,90,140,.18)';
+      ctx.fillRect(Math.random() * w, Math.random() * h, 1.4, 1.4);
+    }
+  }
+  function refreshChallenge() {
+    if (!signupGuard) return;
+    signupGuard.code = signupCode();
+    signupGuard.at = Date.now();
+    signupGuard.input.value = '';
+    paintCode(signupGuard.canvas, signupGuard.code);
+  }
+  function checkChallenge() {
+    if (!signupGuard || !signupGuard.input) return { ok: false, msg: trText('验证码没画出来，请关掉面板重开一次。') };
+    var lock = guardLockLeft();
+    if (lock > 0) {
+      return { ok: false, msg: trTpl('验证码错得太多，这台设备被锁 {n} 分钟；稍后再试，或换台设备。', { n: Math.ceil(lock / 60000) }) };
+    }
+    var typed = String(signupGuard.input.value || '').replace(/\s/g, '').toUpperCase();
+    if (!typed) return { ok: false, msg: trText('请把图片里的 4 位验证码填进来。') };
+    /* 生成后 700ms 内就填完 = 不是人；不给过，也不计入失败（可能只是手快粘贴失败）。 */
+    if (Date.now() - signupGuard.at < 700) return { ok: false, msg: trText('慢一点，看清图片里的字符再填。') };
+    if (typed !== signupGuard.code) {
+      guardFail();
+      return { ok: false, msg: trText('验证码不对，已经换了一张，再看一眼。'), refresh: true };
+    }
+    guardPass();
+    return { ok: true };
   }
 
   function field(labelText, inputType, placeholder, autocomplete) {
@@ -2774,6 +2930,43 @@
       pwSign2.input.maxLength = 72;
       ui.pw2 = pwSign2.input;
       b.appendChild(pwSign2.box);
+
+      /* 人机验证：图形码点一下换一张。注册提交时校验，不通过不发注册请求。 */
+      var vWrap = el('div', 'td-acct-verify');
+      vWrap.appendChild(el('div', 'td-acct-verify-lab', trText('人机验证')));
+      var vRow = el('div', 'td-acct-verify-row');
+      var vCanvas = document.createElement('canvas');
+      vCanvas.className = 'td-acct-verify-img';
+      vCanvas.setAttribute('role', 'img');
+      vCanvas.setAttribute('aria-label', trText('图片验证码，点一下换一张'));
+      vCanvas.title = trText('看不清？点一下换一张');
+      vRow.appendChild(vCanvas);
+      var vInput = el('input', 'td-acct-input td-acct-verify-input');
+      vInput.type = 'text';
+      vInput.placeholder = trText('填图片里的 4 位码');
+      vInput.maxLength = 6;
+      vInput.autocomplete = 'off';
+      vInput.autocapitalize = 'characters';
+      vInput.spellcheck = false;
+      vInput.addEventListener('input', function () {
+        vInput.value = String(vInput.value || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 6);
+        setError('');
+      });
+      /* 不让脚本/剪贴板一键过闸；手打 4 个字符本来也不费事。 */
+      vInput.addEventListener('paste', function (e) { e.preventDefault(); });
+      vRow.appendChild(vInput);
+      vWrap.appendChild(vRow);
+      var vFoot = el('div', 'td-acct-verify-foot');
+      vFoot.appendChild(el('span', 'td-acct-verify-hint', trText('挡住批量注册用，填错会换一张')));
+      var vSwap = el('button', 'td-acct-linkbtn', trText('换一张'));
+      vSwap.type = 'button';
+      vSwap.onclick = function () { refreshChallenge(); vInput.focus(); };
+      vFoot.appendChild(vSwap);
+      vWrap.appendChild(vFoot);
+      b.appendChild(vWrap);
+      signupGuard = { code: '', at: 0, input: vInput, canvas: vCanvas };
+      refreshChallenge();
+      vCanvas.addEventListener('click', function () { refreshChallenge(); vInput.focus(); });
 
       var signRow = el('div', 'td-acct-actions');
       var signBtn = el('button', 'td-acct-btn2 td-acct-btn--wide td-acct-primary', '注册并登录');
