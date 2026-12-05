@@ -391,7 +391,7 @@ test('桌面成绩页 Wrong 计数列放宽并禁止拆行', () => {
   const css = norm(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'));
   assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 168px 84px!important'));
   assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 100px 84px!important'));
-  assert.ok(css.includes('.kp-row .pct{font-size:12px!important;color:#7b8798!important;text-align:right!important;white-space:nowrap!important'));
+  assert.ok(css.includes('.kp-row .pct{font-size:12px!important;color:#5b6678!important;text-align:right!important;white-space:nowrap!important'));
 });
 
 test('320 分数标签与多答案胶囊收进 214px 内容列', () => {

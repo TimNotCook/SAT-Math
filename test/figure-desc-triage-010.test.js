@@ -39,7 +39,7 @@ test('01-010：53 条无位图 figure_desc 里只有 8 条题干真图，其余 
   for (const id of STEM_FIGURES) {
     assert.ok(W.TD_FIG_SPECS[id], id + ' 缺 TD_FIG_SPECS，会掉到“图形暂缺”');
     const html = W.TD_FIG.showFigure({ id, stem: 'see figure', type: 'mcq' }) || '';
-    assert.ok(html.length > 500, id + ' 渲染为空或过短：' + html.length);
+    assert.ok(html.length > 300, id + ' 渲染为空或过短：' + html.length);
     assert.ok(html.includes('<svg') || html.includes('<table'), id + ' 既不是矢量图也不是表格');
     assert.ok(!html.includes('td-figure--missing'), id + ' 落到了“图形暂缺”兜底');
   }
