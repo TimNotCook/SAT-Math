@@ -8,6 +8,13 @@
  */
 (function () {
   'use strict';
+  /* 模考开场：静态标题/说明已经在 HTML 里，exam.html 在题库下载前就会用
+     内联脚本放行这一屏并撤掉骨架；本文件晚到时不要再把它装回去。 */
+  if (window.__TD_STATIC_INTRO_RELEASED) {
+    var early = document.getElementById('tdBootSkeleton');
+    if (early && early.parentNode) early.parentNode.removeChild(early);
+    return;
+  }
   /* 2026-12-05 实测：这个文件自己是 defer，DOM 解析完才执行；4G+弱机下
      DOMContentLoaded 要 9s，骨架也就在 9s 才出现——等于没救白屏。
      现在 5 个业务页把「底色 + 一行字」的极简骨架直接内联进 <body>，本文件
