@@ -6697,17 +6697,22 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   body.has-rail.exam-page:has(#stage-answer:not([hidden])){--rail-w:0px}
 }
 @media (max-width:899px){
-  .appbar.side-rail{position:static;width:auto;display:block;border-bottom:1px solid var(--line);
-    border-right:0;background:var(--paper);box-shadow:var(--shadow-1);overflow:visible}
+  .appbar.side-rail{position:static;width:auto;display:block;border-bottom:1px solid #edf1f7;
+    border-right:0;background:#fff;box-shadow:none;overflow:visible}
   .side-rail .appbar-inner{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;
     max-width:1240px;width:auto;min-height:60px;height:auto;padding:0 18px;gap:14px}
   .side-rail-head{display:contents}
   .side-rail-toggle{display:none}
   .side-rail .rail-nav{display:flex;flex-direction:row;align-items:center;flex:1;min-width:0;
     height:auto;overflow:visible;flex-wrap:wrap;gap:2px}
-  .side-rail .rail-nav a{display:inline-flex;align-items:center;position:relative;padding:8px 9px;font-size:13px}
-  .side-rail .rail-nav a.on::after{content:"";position:absolute;left:9px;right:9px;top:auto;bottom:-13px;
-    width:auto;height:2px;background:var(--blue);border-radius:2px}
+  /* 2026-12-05：横排导航的选中态原来是「文字下面一条 2px 细线」，
+     线离字 13px、离底边又差一截，看着像没对齐的下划线。改成实心胶囊高亮，
+     不再画线——选中态只有一块底色，底部只留一条 1px 分隔线。 */
+  .side-rail .rail-nav a{display:inline-flex;align-items:center;position:relative;padding:8px 12px;font-size:13px;
+    border-radius:8px;color:#5b6b82}
+  .side-rail .rail-nav a:hover{background:#f3f6fb;color:#16233a}
+  .side-rail .rail-nav a.on{background:#eef2f8;color:#0f172a;font-weight:600}
+  .side-rail .rail-nav a.on::after{content:none!important}
   .side-rail .nav-ico{display:none}
   .side-rail .rail-nav .nav-short{display:none}
   .side-rail .appbar-actions{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:0;border:0}
