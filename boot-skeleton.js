@@ -137,12 +137,21 @@
      就撤骨架，线上出现「骨架没了、正文还没来、只剩一行裸文字正在载入题库…」的中间态。
      现在只认「正文视图真的有字」，由下面的 MutationObserver 统一裁决。 */
   /* 兜底：有些页面不走 big-store（比如直接打开静态页），内容一出现也撤 */
-  var mo = new MutationObserver(function () {
-    if (!shown) return;
+  /* 模考页用 html.td-preload 把正文整体藏起来，等题库到位再一次性显出来。
+     这期间 main 的静态文字仍然能被 innerText 读到，不能据此撤骨架，否则
+     慢网下会出现「骨架没了、正文还被 td-preload 藏着」的纯黑屏。 */
+  function contentReady() {
+    if (!shown) return false;
+    if (document.documentElement.classList.contains('td-preload')) return false;
     /* 只看“正文视图”里有没有东西：导航栏、页脚这些静态骨架很早就有了，
        拿整页文字长度判断会在 300ms 就把骨架撤掉，等于没做。 */
     var main = document.querySelector('main:not([hidden])');
-    if (main && (main.innerText || '').trim().length > 30) hide();
-  });
+    return !!(main && (main.innerText || '').trim().length > 30);
+  }
+  var mo = new MutationObserver(function () { if (contentReady()) hide(); });
   try { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) { }
+  /* td-preload 是 class 变化，不属于 childList；单独盯 html 的 class，
+     模考内容真正放出来后立刻撤骨架。 */
+  var moClass = new MutationObserver(function () { if (contentReady()) hide(); });
+  try { moClass.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
 })(window);
