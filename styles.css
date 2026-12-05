@@ -6302,7 +6302,7 @@ html[data-theme="dark"] .appbar.side-rail{--appbar-bg:var(--rail-bg,#151619)}
 html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:520px){
   .side-rail .rail-nav a .nav-full{display:none}
-  .side-rail .rail-nav a .nav-short{display:inline}
+  .side-rail .rail-nav a .nav-short{display:inline;white-space:nowrap}
   .side-rail .rail-nav a{padding:8px 8px}
 }
 /* 320：品牌 30 + 五个导航 + 齿轮只剩 188px，42px 的胶囊会把「记录」
