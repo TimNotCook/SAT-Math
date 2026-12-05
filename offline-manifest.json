@@ -44,6 +44,7 @@
  "jiangyi-core.js",
  "jiangyi-page.js",
  "jiangyi.html",
+ "lazy-apps.js",
  "licenses.html",
  "manifest.webmanifest",
  "offline.html",

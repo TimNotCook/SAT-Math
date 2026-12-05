@@ -6655,9 +6655,11 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-n
 @media(max-width:639px){
   /* 手机：三件走 flex 一条线，别用绝对定位（窄屏最容易压在一起） */
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{display:flex !important;align-items:center !important;justify-content:space-between !important;padding:0 10px !important;height:60px !important;gap:6px !important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:static !important;transform:none !important;order:1 !important;padding:0 !important;width:36px !important;min-width:36px !important;height:36px !important;min-height:36px !important;justify-content:center !important;gap:0 !important;font-size:13px !important;color:var(--ex-muted,#8b93a1) !important}
+    /* 手机档也保留文字：36px 方键里塞「上一题」只剩两个看不懂的圆点（ux_smoke 硬伤）。
+     宽度跟文字走，三件加起来仍装得下 390。 */
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev{position:static !important;transform:none !important;order:1 !important;padding:0 10px !important;width:auto !important;min-width:0 !important;height:36px !important;min-height:36px !important;justify-content:flex-start !important;gap:4px !important;font-size:13px !important;color:var(--ex-muted,#8b93a1) !important}
   html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnQuestionNav{position:static !important;transform:none !important;order:2 !important;margin:0 auto !important;max-width:38vw !important;height:32px !important;padding:0 10px !important;font-size:12px !important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:static !important;transform:none !important;order:3 !important;width:36px !important;min-width:36px !important;height:36px !important;min-height:36px !important;padding:0 !important;justify-content:center !important;gap:0 !important;font-size:13px !important}
+  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext{position:static !important;transform:none !important;order:3 !important;width:auto !important;min-width:0 !important;height:36px !important;min-height:36px !important;padding:0 12px !important;justify-content:center !important;gap:4px !important;font-size:13px !important}
 }
 
 /* 设置 → 外观：侧栏配色选择器（样式放主表，避免 cloud-account.js 涨首屏字节） */

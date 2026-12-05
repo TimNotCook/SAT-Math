@@ -1893,6 +1893,23 @@
         }).observe(answerStage, { attributes: true, attributeFilter: ['hidden'] });
       }
     }
+  } else {
+    /* 草稿板脚本已改成「点了才下」（65KB 不该在首屏陪着题库走）。这里先把按钮
+       亮出来、写好中文标题；首次点击由 lazy-apps.js 拉脚本并打开，脚本自己的
+       autoAttach 会接管按钮。 */
+    const pending = $('btnScratch');
+    if (pending) {
+      pending.title = '草稿板：在题目上涂画标记、写草稿，答案可直接填写';
+      const lbl = pending.querySelector('span');
+      if (lbl) lbl.textContent = '草稿';
+      pending.hidden = false;
+      const stage = $('stage-answer');
+      if (stage) {
+        new MutationObserver(() => {
+          if (stage.hidden && window.ScratchPad) ScratchPad.close();
+        }).observe(stage, { attributes: true, attributeFilter: ['hidden'] });
+      }
+    }
   }
 
   installProtection();
