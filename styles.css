@@ -934,6 +934,14 @@ html body.exam-page #stage-review .rev-meta b{margin-left:5px;font-size:14px!imp
 html body.exam-page #stage-review .rev-meta i{display:block;width:1px!important;height:14px!important;background:var(--ex-tint,#e6ebf3)!important}
 html body.exam-page #stage-review .exam-table-wrap{background:var(--ex-card,#fff)!important;border:1px solid var(--ex-line,#e6ebf3)!important;border-radius:14px!important;
   overflow:hidden!important;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+html body.exam-page #stage-review .rev-grid{grid-template-columns:repeat(10,44px);gap:8px 10px;justify-content:center}
+/* 复查页题号卡原先铺满 680px 版心，10 列网格只占 530，两端各漏 75px 白条，看起来像两块空色块：让卡片贴住网格。 */
+html body.exam-page #stage-review .rev-grid-wrap{width:max-content!important;max-width:100%!important;margin:0 auto!important;padding:12px 14px!important}
+/* 复查页底部两颗按钮原来一个 40px/9px 圆角、一个 46px/8px 圆角，并排高低不齐；统一成 36px 胶囊。
+   动作行宽度也对齐上面那张题号卡（10 列 44 + 9×10 间距 + 28 内距 = 558）。 */
+@media(min-width:640px){html body.exam-page #stage-review .exam-review-actions{max-width:558px!important;margin:10px auto 0!important}}
+html body.exam-page #stage-review .exam-stage-head .btn{height:36px!important;min-height:36px!important;padding:0 16px!important;border-radius:999px!important;font-size:13px!important;box-shadow:none!important}
+html body.exam-page #stage-review .exam-review-actions .btn{height:36px!important;min-height:36px!important;padding:0 18px!important;border-radius:999px!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important;transform:none!important}
 html body.exam-page #stage-review .pill.no{background:var(--ex-tint,#f3f5f9)!important;color:#7b8798!important;border:0!important}
 html body.exam-page #stage-review .pill.wait{background:var(--ex-tint,#eaf1ff)!important;color:#1d4ed8!important;border:0!important}
 html body.exam-page #stage-review .btn.slim{height:32px!important;padding:0 14px!important;border-radius:9px!important;font-size:12.5px!important}
@@ -947,9 +955,18 @@ html body.exam-page #stage-submit .exam-submit-count{font-size:40px!important;fo
 html body.exam-page #stage-submit #subDesc{font-size:12.5px!important;color:var(--ex-sub,#5b6678)!important}
 html body.exam-page #stage-submit .exam-notice{margin:18px 0 22px!important;background:var(--ex-tint,#f7f9fc)!important;border:1px solid var(--ex-line,#edf1f7)!important;border-radius:10px!important;
   padding:12px 14px!important;font-size:12.5px!important;color:var(--sub)!important;line-height:1.6}
-html body.exam-page #stage-submit .btn{height:42px!important;padding:0 20px!important;border-radius:10px!important;font-size:13px!important}
-html body.exam-page #stage-submit .btn.danger{background:#2563eb!important;border:1px solid #2563eb!important;color:#fff!important}
+html body.exam-page #stage-submit .btn{height:36px!important;min-height:36px!important;padding:0 18px!important;border-radius:999px!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important}
+/* 「确认交卷」原来是实心蓝砖，和全站单层描边 CTA 不是一套：改描边。 */
+html body.exam-page #stage-submit .btn.danger{background:var(--ex-card,#fff)!important;border:1px solid var(--blue,#2563eb)!important;color:var(--blue,#2563eb)!important}
+html body.exam-page #stage-submit .btn.danger:hover{background:var(--ex-tint,#eef4ff)!important;border-color:var(--blue-strong,#1d4ed8)!important;color:var(--blue-strong,#1d4ed8)!important}
+html[data-theme="dark"] body.exam-page #stage-submit .btn.danger{background:var(--ex-card,#1c1c1e)!important;border-color:#4d8dff!important;color:#9dc0ff!important}
+/* 暗色下「继续检查」是 .btn 默认的 --paper 白底，整块发白；改成深底细描边。 */
+html[data-theme="dark"] body.exam-page #stage-submit .btn:not(.danger){background:var(--ex-card,#1c1c1e)!important;border-color:rgba(255,255,255,.22)!important;color:#e8ecf4!important}
 html body.exam-page #stage-submit .exam-submit-actions{display:flex!important;gap:10px!important;justify-content:flex-end!important}
+/* 成绩页右上三颗（退出/查看错题/再模考一次）是裸 .btn：40px、9px 圆角，暗色下还是纯白块。统一 36px 胶囊，暗色深底。 */
+html body.exam-page #stage-result .exam-button-row .btn{height:36px!important;min-height:36px!important;padding:0 16px!important;border-radius:999px!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important}
+html[data-theme="dark"] body.exam-page #stage-result .exam-button-row .btn{background:var(--ex-card,#1c1c1e)!important;border-color:rgba(255,255,255,.22)!important;color:#e8ecf4!important}
+html[data-theme="dark"] body.exam-page #stage-result .exam-button-row .btn:hover{background:#26262a!important;border-color:#5b8cff!important}
 
 /* ≤700：答题台两侧留白、题号不贴边、底栏三段对齐 */
 @media (max-width:700px){
@@ -6500,6 +6517,8 @@ html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-a
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(:disabled):hover{background:var(--ex-tint,#f2f5fa) !important;color:var(--ex-ink,#12233f) !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:active{transform:translateY(-50%) scale(.985) !important}
 
+
+
 /* ===================== exam-footer.css ===================== */
 /* 定位：底栏像真机那样三件钉死在一条线上（左 / 中 / 右），不靠 grid 自动排布 */
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-inner{position:relative !important;display:block !important;max-width:720px !important;margin:0 auto !important;padding:0 24px !important}
@@ -6582,7 +6601,7 @@ body.exam-page:has(#stage-directions:not([hidden])) #btnDirections{display:none}
 html[data-theme="dark"] body.exam-page #stage-submit .exam-submit-count{color:#8fb0ff!important}
 
 /* 检查答案：22 题按 11×2 排，答题卡不再被拉成一条空洞长带 */
-html body.exam-page #stage-review .rev-grid{grid-template-columns:repeat(11,44px)}
+
 @media(max-width:639px){html body.exam-page #stage-review .rev-grid{grid-template-columns:repeat(5,44px)}}
 
 /* 题面数据表：颜色交给主题，不再往每题 HTML 里塞内联色值 */
