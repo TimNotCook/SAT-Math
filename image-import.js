@@ -1087,10 +1087,6 @@
 
   /* 诊断行每 2 秒自己刷新：引擎是在后台异步就绪的，不刷新人就永远看着
      「未就绪」——这也是之前误判「卡住」的来源。 */
-  if (!window.__imgimpDiagTimer) {
-    window.__imgimpDiagTimer = setInterval(function () { try { diag(); } catch (e) {} }, 2000);
-  }
-
   function engineWarmInBackground() {
     if (OCR_READY || OCR_WARM) return;
     var go = function () {
