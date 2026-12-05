@@ -267,3 +267,15 @@ test('法律四页默认中文，显式 en 才显示英文', () => {
     assert.match(html, /<title>[^<]*·[^<]*· SAT Math<\/title>/, `${page} 的标题没有中英双语`);
   }
 });
+
+/* 2026-12-06：英文词典已拆成 i18n-en.js，中文首屏本来就不该下载；
+   但 SW 首装曾把它塞进 CORE_ASSETS，等于每个中文用户后台又下 26KB。
+   完整离线包仍从 offline-manifest 补它，英文模式按需加载后由 SWR 缓存。 */
+test('SW 首装不预取英文词典，完整离线清单仍保留', () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const core = sw.match(/var CORE_ASSETS = \[([\s\S]*?)\];/);
+  assert.ok(core, '找不到 CORE_ASSETS');
+  assert.ok(!/i18n-en\.js/.test(core[1]), '中文首装又被塞了 i18n-en.js');
+  const manifest = fs.readFileSync(path.join(ROOT, 'offline-manifest.json'), 'utf8');
+  assert.match(manifest, /"i18n-en\.js"/, '完整离线包丢了英文词典');
+});
