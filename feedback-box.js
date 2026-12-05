@@ -24,8 +24,10 @@
     return /^en/.test((lang || document.documentElement.lang || '').toLowerCase()) ? en : zh;
   }
 
-  /* 模考页是整屏考场，不挂这个按钮，和站点页脚同一套规矩 */
-  if (document.body && document.body.classList.contains('is-mock')) return;
+  /* 模考页是整屏考场，不挂浮动按钮；但开场页的法律入口需要一个能打开的面板，
+     所以脚本仍然初始化，只是把按钮藏起来。 */
+  var MOCK = /[?&]mode=mock(?:&|$)/.test(location.search) ||
+    !!(document.body && document.body.classList.contains('is-mock'));
   if (document.getElementById('fbBox')) return;
 
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
@@ -114,13 +116,40 @@
   var busy = false;
   var btn, panel, textarea, statusEl, sendEl, lastFocus = null;
 
+  function subHTML() {
+    return T('匿名，不用登录。文字走公开频道，别人也能读到，别写个人信息；截图请先打码，发到 ', 'Anonymous. Text goes to a public channel others can read — no personal details. For screenshots, mask personal info and post at ') +
+      '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>' + T('（公开可见）。', ' (public). ') +
+      '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>';
+  }
+
+  function applyCopy() {
+    if (!panel) return;
+    btn.title = T('意见箱', 'Feedback');
+    btn.setAttribute('aria-label', T('意见箱：写下问题或建议', 'Feedback box'));
+    var title = panel.querySelector('#fbTitle');
+    if (title) title.textContent = T('意见箱', 'Feedback');
+    var sub = panel.querySelector('.fb-sub');
+    if (sub) sub.innerHTML = subHTML();
+    var x = panel.querySelector('.fb-x');
+    if (x) x.setAttribute('aria-label', T('关闭', 'Close'));
+    if (textarea) {
+      textarea.setAttribute('aria-label', T('意见内容', 'Feedback text'));
+      textarea.setAttribute('placeholder', T('哪里别扭、哪里卡住、哪里丑，写在这儿。', 'Anything off — layout, wording, a bug.'));
+    }
+    if (sendEl) sendEl.textContent = T('发送', 'Send');
+  }
+
   function build() {
     btn = document.createElement('button');
     btn.id = 'fbBox';
     btn.type = 'button';
     btn.title = T('意见箱', 'Feedback');
     btn.setAttribute('aria-label', T('意见箱：写下问题或建议', 'Feedback box'));
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-controls', 'fbPanel');
+    btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = ICON;
+    if (MOCK) btn.style.display = 'none';
     document.body.appendChild(btn);
 
     panel = document.createElement('div');
@@ -131,9 +160,7 @@
     panel.innerHTML =
       '<div class="fb-head">' +
         '<div><div class="fb-title" id="fbTitle">' + T('意见箱', 'Feedback') + '</div>' +
-        '<div class="fb-sub">' + T('匿名，不用登录。文字走公开频道，别人也能读到，别写个人信息；截图请先打码，发到 ', 'Anonymous. Text goes to a public channel others can read — no personal details. For screenshots, mask personal info and post at ') +
-          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>' + T('（公开可见）。', ' (public). ') +
-          '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a></div></div>' +
+'<div class="fb-sub">' + subHTML() + '</div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +
@@ -166,9 +193,11 @@
       else if (!e.shiftKey && (!inside || a === last)) { e.preventDefault(); first.focus(); }
     });
     document.addEventListener('click', function (e) {
-      if (panel.getAttribute('data-open') === '1' && !panel.contains(e.target) && !btn.contains(e.target)) close();
+      if (panel.getAttribute('data-open') === '1' && !panel.contains(e.target) && !btn.contains(e.target) &&
+          !(e.target.closest && e.target.closest('[data-td-feedback-open]'))) close();
     });
 
+    applyCopy();
     flush();
   }
 
@@ -184,12 +213,14 @@
     } catch (e) { }
     try { lastFocus = document.activeElement; } catch (e) { lastFocus = null; }
     panel.setAttribute('data-open', '1');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
     document.body.classList.add('fb-open');
     setTimeout(function () { textarea.focus(); }, 60);
   }
   function close() {
     if (!panel || panel.getAttribute('data-open') !== '1') return;
     panel.removeAttribute('data-open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('fb-open');
     try { (lastFocus && lastFocus.focus) ? lastFocus.focus() : btn.focus(); } catch (e) { }
   }
@@ -247,6 +278,8 @@
   } else {
     ready();
   }
+
+  window.addEventListener('td-lang-change', applyCopy);
 
   /* 设置 → 关于 里的「意见反馈」用它开面板；答题页隐藏浮动按钮后仍有入口。 */
   window.TDFeedback = { open: open, close: close };

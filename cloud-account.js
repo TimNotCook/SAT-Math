@@ -2337,6 +2337,7 @@
       '.td-set-tab:hover{color:var(--blue,#2563eb)}',
       '.td-set-tab[data-active="1"]{color:var(--blue,#2563eb);border-bottom-color:var(--blue,#2563eb)}',
       '@media(max-width:400px){.td-set-tabs{gap:0 4px;flex-wrap:wrap}.td-set-tab{flex:0 1 auto;font-size:12px;letter-spacing:0;padding:7px 8px;min-height:44px}}',
+      '@media(max-width:400px){html:lang(zh) .td-set-tab{flex:0 0 calc(33.333% - 3px);box-sizing:border-box;padding-left:4px;padding-right:4px}}',
       /* 面板最宽 430px，扣掉 padding 后内容只有约 306px；原来到 360px 才堆叠，
          手机（390/414）和窄面板里说明文字被两个按钮挤成三四字一行。改成 560px 前就堆叠：
          说明占满整行，按钮换到下一行按自然宽度排。 */
