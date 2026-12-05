@@ -3250,11 +3250,8 @@ html[data-theme="dark"] body.site-shell.shell-wrong,
 html[data-theme="dark"] body.drill-page.shell-drill,
 html[data-theme="dark"] body.site-shell.shell-history,
 html[data-theme="dark"] body.drill-page.jy-page{background:var(--bg)!important}
-html[data-theme="dark"] body.exam-page{
-  --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#98a2b3;
-  --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
-  --rail-active:#eef2f7;--rail-accent:#2f6fed;
-}
+/* 2026-12-05：exam 页深色化后，侧栏不再单独刷成白底（白栏 + 浅银字等于两条白边）。
+   删掉这里的白 rail 变量，跟随 .side-rail 的深色默认值。 */
 html[data-theme="dark"] body.exam-page .side-rail .brand b{color:var(--rail-strong)!important}
 html[data-theme="dark"] body.exam-page .side-rail .appbar-exit{color:var(--rail-ink)!important}
 html[data-theme="dark"] .empty-art rect,
