@@ -239,7 +239,9 @@ check('抽查成绩页 390 宽无横向溢出', (quizRes?.ovf ?? 1) <= 1, `ovf=$
 /* ---------- 8. 英文界面（防止改文案时只改中文分支） ---------- */
 await goto(`${BASE}/drill.html`);
 await ev(`localStorage.setItem('tdsat_lang','en')`);
-await goto(`${BASE}/drill.html?result=1&sec=1.1`);
+await goto(`${BASE}/drill.html?result=1&sec=1.1`,
+  "document.readyState === 'complete' && (function(){var v=document.getElementById('resultView'),t=document.getElementById('resultTitle');return !!(v && !v.hidden && t && t.textContent.trim());})()",
+  600);
 const enEmpty = await ev(`(function(){
   var t=(document.body.innerText||'').replace(/\\s+/g,' ');
   return {lang:document.documentElement.getAttribute('data-lang'),
@@ -249,7 +251,9 @@ const enEmpty = await ev(`(function(){
 check('英文界面下无记录成绩页出英文说明、无中文残留',
   enEmpty?.lang === 'en' && enEmpty?.enHint === true && enEmpty?.zhLeak === false, JSON.stringify(enEmpty));
 
-await goto(`${BASE}/exam.html?mode=quiz&unit=2`);
+await goto(`${BASE}/exam.html?mode=quiz&unit=2`,
+  "document.readyState === 'complete' && (function(){var c=document.getElementById('contextTitle'),b=document.getElementById('btnStart');return !!(c && b && document.documentElement.getAttribute('data-lang')==='en' && c.textContent.trim());})()",
+  600);
 const enQuiz = await ev(`(function(){
   var c=document.getElementById('contextTitle'), b=document.getElementById('btnStart');
   return {ctx:(c&&c.textContent||'').trim(), btn:(b&&b.textContent||'').trim()};

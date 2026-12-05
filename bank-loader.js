@@ -38,7 +38,19 @@
   var self = document.currentScript;
   var v = (/[?&]v=([0-9a-zA-Z_]+)/.exec((self && self.src) || '') || [])[1] || '';
 
+  function preload(src) {
+    var href = src + '?v=' + v;
+    var head = document.head || (typeof document.getElementsByTagName === 'function' ? document.getElementsByTagName('head')[0] : null);
+    if (!head || typeof document.createElement !== 'function') return;
+    var link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'script';
+    link.href = href;
+    head.appendChild(link);
+  }
+
   function w(src) {
+    preload(src);
     document.write('<scr' + 'ipt src="' + src + '?v=' + v + '"><\/scr' + 'ipt>');
   }
 
