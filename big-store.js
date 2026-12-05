@@ -408,7 +408,13 @@
     };
   }
 
+  /* 注入只能发生一次。等待题库/判分的分支会 setTimeout(injectApps, 50)
+     再排一次；等 TD_BANK 真到位时，已经在队里的那次和当前这次会各插一遍，
+     同一批业务脚本被执行两次：exam.js 初始化两回、点「开始」没反应，
+     内存与请求也都翻倍。 */
+  var appsInjected = false;
   function injectApps() {
+    if (appsInjected) return;
     /* 题库 questions.js 747KB，弱网下比业务脚本慢得多。以前注入只看 DOMContentLoaded /
        IndexedDB 就绪，题库没到就把 app-core 插进去：app-core 拿不到 window.TD_BANK，
        TD_APP 永远不赋值，drill.js 立刻判定「题目数据没加载成功」并自动重载 ——
@@ -463,6 +469,7 @@
        把「设置」挂出来。之前它排在最后，174KB 脚本跑完前按钮一直不存在。 */
     tags = tags.filter(function (t) { return /cloud-account\.js/.test(t.getAttribute('src') || ''); })
       .concat(tags.filter(function (t) { return !/cloud-account\.js/.test(t.getAttribute('src') || ''); }));
+    appsInjected = true;
     var left = tags.length;
     patchEventTarget(document);
     patchEventTarget(global);

@@ -27,7 +27,7 @@ const manifest = new Set(
 );
 
 /* 允许不带骨架/不带样式的页面：都是纯文案或救援页，不承载业务。 */
-const PLAIN = new Set(['offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html']);
+const PLAIN = new Set(['index.html', 'offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html']);
 
 const PAIRED = ['script', 'style', 'noscript'];
 

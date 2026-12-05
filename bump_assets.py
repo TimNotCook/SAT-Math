@@ -49,6 +49,9 @@ BUMP = [
     'supa-cloud.js', 'draft-cloud.js', 'answer-cloud.js', 'site-nav.js', 'storage-guard.js', 'big-store.js', 'scratch-pad.js', 'recover-boot.js', 'wrong-page.js', 'site-chrome.js', 'boot-skeleton.js', 'theme.js', 'i18n.js', 'styles.css', 'feedback-box.js',
     'data/jiangyi.js', 'data/jiangyi_figures.js', 'jiangyi-core.js', 'jiangyi-page.js',
     'data/aliases.js',
+    # 首页是纯跳转页、不引任何业务脚本；它唯一的静态引用是 PWA 清单，
+    # 让它也带统一令牌，五页版本一致性校验才不会把首页判成 MISSING。
+    'manifest.webmanifest',
 ]
 HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html']
 TOKEN = re.compile(r'(?:src|href)="[^"]*?\?v=([^"]+)"')

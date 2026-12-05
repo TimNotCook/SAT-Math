@@ -44,10 +44,12 @@ test('SW activate 不再无条件预载识别引擎', () => {
   assert.ok(!/warmOcr\s*\(/.test(activateBody), 'activate 里又出现 warmOcr() —— 全站首屏会多下 5.4MB');
 });
 
-test('错题页保留页内预热（省流量不等于砍体验）', () => {
-  assert.match(img, /autoPrewarmOnLoad/, 'image-import.js 的页面加载预热没了：错题页首次贴图会退回到等 15s 下载');
+test('错题页不再自动预拉引擎：打开导入面板才预热', () => {
+  /* 5.4MB（3.9MB wasm + 1.3MB 语言包）不该在「只是来翻错题」时白付。
+     页内自动预热被移除；但打开面板那一刻必须立刻开始，别让人贴完图再等 15 秒。 */
+  assert.ok(!/autoPrewarmOnLoad/.test(img), '自动预热复活了：一进错题页就下 5.4MB');
+  assert.match(img, /open:\s*function[\s\S]{0,400}?prewarm\(\)/, '打开导入面板必须触发预热');
   assert.match(img, /postMessage\(\s*\{\s*type:\s*'warm-ocr'/, "'warm-ocr' 消息通道不见了，SW 无法被页面要求预热");
-  assert.match(img, /saveData/, 'saveData（省流量模式）跳过预热的判断没了');
 });
 
 

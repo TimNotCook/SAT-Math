@@ -177,17 +177,18 @@ const ANSWER_STAGE = `(function(){
   var prev = document.getElementById('btnPrev'), next = document.getElementById('btnNext');
   var stage = document.getElementById('stage-answer');
   if (!q || !bar || !prev || !next || !stage) return JSON.stringify({ missing: true });
-  var cs = getComputedStyle(q), r = bar.getBoundingClientRect();
-  var label = prev.querySelector('.drill-nav-label');
+  var cs = getComputedStyle(q), r = bar.getBoundingClientRect(), sr = q.getBoundingClientRect();
+  /* 题号胶囊是当前唯一必须可点的翻页入口（官考实拍里前后箭头已收进它）。 */
+  var nav = document.getElementById('btnQuestionNav'), nr = nav ? nav.getBoundingClientRect() : null;
   return JSON.stringify({
     hidden: stage.hasAttribute('hidden'),
     font: cs.fontFamily, size: parseFloat(cs.fontSize),
+    /* 量正文列，不量工具条：工具条满宽是设计，真正会出错的是正文是否被撑满/贴边。 */
+    stemW: Math.round(sr.width), stemL: Math.round(sr.left),
     barW: Math.round(r.width), barL: Math.round(r.left),
     vw: document.documentElement.clientWidth,
-    labelDisplay: label ? getComputedStyle(label).display : 'none',
-    prevW: Math.round(prev.getBoundingClientRect().width),
-    prevClip: prev.scrollWidth - prev.clientWidth,
-    nextClip: next.scrollWidth - next.clientWidth
+    navW: nr ? Math.round(nr.width) : 0, navH: nr ? Math.round(nr.height) : 0,
+    navText: nav ? String(nav.textContent || '').trim().slice(0, 24) : ''
   });
 })()`;
 
@@ -255,6 +256,10 @@ async function main() {
     await sleep(9000);
     await c.send('Runtime.evaluate', { expression: `document.getElementById('btnStart') && document.getElementById('btnStart').click()` });
     await sleep(3500);
+    /* 官考流程：Start 之后先给 Directions，页面上的「开始答题」才把 stage 拨到 answer。
+       漏点这一步，冒烟看到的永远是开场卡，量出来的全是 0——对整条链路失明。 */
+    await c.send('Runtime.evaluate', { expression: `document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()` });
+    await sleep(3000);
     const res = await c.send('Runtime.evaluate', { expression: ANSWER_STAGE, returnByValue: true });
     const raw = res.result?.result?.value;
     if (!raw) { bad(where, '点开始之后页面没渲染出答题态'); continue; }
@@ -264,14 +269,15 @@ async function main() {
     if (r.hidden) bad(where, '#stage-answer 还挂着 hidden，点了开始没进答题态');
     if (!/Georgia/i.test(r.font)) bad(where, `题干字体不是衬线：${r.font}（真机数学题是 Georgia 一类）`);
     if (r.size < 16) bad(where, `题干字号只有 ${r.size}px，小得像网页正文`);
-    /* 手机档（<640）工具条满宽是刻意的：一行要塞下题号 + 说明 + 标记 + 四个工具 */
-    const maxBar = w < 640 ? r.vw : Math.min(r.vw - 32, 760);
-    if (r.barW > maxBar) bad(where, `题号灰带宽 ${r.barW}，超过了正文列上限 ${maxBar}（真机只盖正文列）`);
-    if (w >= 1024 && r.barL < 40) bad(where, `题号灰带左起只有 ${r.barL}px，正文又贴到屏幕边上了`);
-    if (r.labelDisplay === 'none') bad(where, '翻页按钮的文字被隐藏了，只剩两个看不懂的圆点');
-    if (r.prevW < 56) bad(where, `上一题按钮只有 ${r.prevW}px 宽，字挤不下`);
-    if (r.prevClip > 1 || r.nextClip > 1) bad(where, `翻页按钮文字被裁：prev ${r.prevClip}px / next ${r.nextClip}px`);
-    console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}  bar=${r.barW}@${r.barL} font=${r.size}px`);
+    /* 正文列：大屏不许撑满（>760 就把一行拉成 120 字符，读不下去），手机不许贴边。 */
+    const maxCol = Math.min(r.vw - 32, 760);
+    if (r.stemW > maxCol + 1) bad(where, `正文列 ${r.stemW}px，超过上限 ${maxCol}（一行太长，真机不这么排）`);
+    if (w >= 640 && r.stemL < 16) bad(where, `正文左起只有 ${r.stemL}px，贴到屏幕边上了`);
+    if (w < 640 && r.stemL < 8) bad(where, `手机正文左起只有 ${r.stemL}px，贴到屏幕边上了`);
+    /* 前后箭头已按官考实拍隐藏，题号胶囊是唯一翻页入口：必须够大、且写着题号。 */
+    if (r.navW < 88 || r.navH < 34) bad(where, `题号胶囊只有 ${r.navW}x${r.navH}，点不准也看不清`);
+    if (r.navW && !/\d/.test(r.navText)) bad(where, `题号胶囊没有题号：「${r.navText}」`);
+    console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}  col=${r.stemW}@${r.stemL} nav=${r.navW}x${r.navH} font=${r.size}px`);
   }
 
   c.ws.close();

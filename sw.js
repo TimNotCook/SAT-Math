@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-28713497d5da';
+var VERSION = 'satmath-fa9da0b65a6d';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -23,14 +23,19 @@ var ASSET_TIMEOUT = 4000;
 var BASE = self.location.pathname.replace(/\/sw\.js$/, '/');
 var MANIFEST = 'offline-manifest.json';
 var CORE_PAGES = [
-  '', 'index.html', 'drill.html', 'exam.html', 'wrong.html',
-  'history.html', 'jiangyi.html', 'recover.html', 'offline.html', 'reset.html'
+  /* 首装只落「进来就要能用」的入口页。历史/错题/讲义/救援页等
+     等用户真打开时由同源 stale-while-revalidate 落缓存——
+     十页一起抓会在 iPad 弱网里和题库抢同一条 4 并发通道。 */
+  '', 'index.html', 'drill.html', 'exam.html', 'offline.html'
 ];
 /* 首屏离线必需件：题库和做题脚本必须在安装阶段就落地。
    只缓存 HTML 会出现在线能打开、断网却报“keycard.js 没加载下来”的假离线。 */
+/* 首装只预热「框架件」。题库（questions/text/figures，压缩后 250KB+）
+   不再在 install 里替每个页面预拉：drill/exam 打开时本来就会请求它们，
+   同源 SWR 会顺手落缓存，离线第二次打开仍然可用；首页与历史页
+   则不必为一场自己没参与的做题先付这份带宽。 */
 var CORE_ASSETS = [
-  'keycard.js', 'polish.js', 'data/questions.js', 'data/text.js',
-  'data/figures.js', 'data/figure_crops.js', 'data/choice_crops.js',
+  'keycard.js', 'polish.js',
   'i18n.js', 'boot-skeleton.js', 'theme.js', 'big-store.js',
   'app-core.js', 'drill.js', 'grade-core.js', 'storage-guard.js',
   'styles.css'

@@ -2226,19 +2226,10 @@
     recognizeAll(files); return true;
   }
 
-  /* 进错题页就悄悄把 6.8MB 引擎拉下来（不点开面板也一样）。
-     理由：冷启动那 15–30 秒的等待本来就发生在"人还在看页面"的空档里，
-     等贴完图才开始下，就是纯等人。省流量模式（saveData）下不动。 */
-  (function autoPrewarmOnLoad() {
-    try {
-      var conn = navigator.connection || {};
-      if (conn.saveData) return;
-      var go = function () { try { prewarm(); } catch (e) {} };
-      /* 不等空闲：MacBook 上识别内核 wasm 编译要 2–3 秒，让它跟"人看页面"并行跑，贴图时已就绪。
-         实测同一页连续三张：首张 1.12s，第 2/3 张 0.54/0.63s——省的就是这段。 */
-      setTimeout(go, 0);
-    } catch (e) {}
-  })();
+  /* 不再「一进错题页就拉 5.4MB 引擎」。第一段是 3.9MB wasm + 1.3MB 语言包，
+     对只是来翻错题的人纯属白付带宽；现在等真点开「导入图片」面板时才预热
+     （open() 里那一句），从点按钮到贴图之间仍有几秒空档可以并行下载。 */
+
 
   window.TD_IMG_IMPORT = {
     open: function () {
@@ -2329,9 +2320,6 @@
 
   function on(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
   on('btnImgImport', 'click', function () { window.TD_IMG_IMPORT.open(); });
-  /* 打开错题页就悄悄把识别引擎备好，别等用户贴图才开始下载 */
-  /* 进错题页就备：不等空闲（页面自己还要加载图表/云端状态，空闲窗口常等到 3 秒后）。 */
-  setTimeout(prewarm, 0);
   on('imgImportClose', 'click', window.TD_IMG_IMPORT.close);
   on('fileImgImport', 'change', function (e) { acceptFiles(e.target.files); e.target.value = ''; });
   on('btnImgRetry', 'click', function () { window.TD_IMG_IMPORT.retryFailed(); });
