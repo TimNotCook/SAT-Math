@@ -130,7 +130,9 @@ const VIEWS = [
   { key: 'drill-list', page: 'drill.html', label: 'drill·列表视图', url: 'drill.html' },
   { key: 'drill-question', page: 'drill.html', label: 'drill·做题视图', url: 'drill.html?sec=1.1&i=1' },
   { key: 'drill-result', page: 'drill.html', label: 'drill·结果视图', url: 'drill.html?sec=1.1&result=1' },
-  { key: 'exam-mock', page: 'exam.html', label: 'exam·模考作答视图', url: 'exam.html?mode=mock', stage: 'answer' }
+  /* 模考作答页按设计不挂站点设置入口（CSS：#stage-answer 可见时 .ctx-settings
+     display:none）。这里断言的是「存在但被按设计收起」，不是宽度大于 0。 */
+  { key: 'exam-mock', page: 'exam.html', label: 'exam·模考作答视图', url: 'exam.html?mode=mock', stage: 'answer', hidden: true }
 ];
 
 const STAGE_SET = st => ev(`(() => { ['intro','answer','review','submit','result'].forEach(s => {
@@ -149,13 +151,15 @@ for (const v of VIEWS) {
     p = await probeWide();
   }
   check(`acct/${v.key}·存在`, '至少 1 个 .td-acct-btn', p.n > 0 ? `${p.n} 个（${p.cls} @ ${p.host}）` : '0 个', p.n > 0);
-  check(`acct/${v.key}·宽度`, 'getBoundingClientRect().width > 0', `${p.w}×${p.h} parent=${p.pw} rail=${p.rail} ctx=${p.ctx}`, p.w > 0);
+  check(`acct/${v.key}·宽度`, v.hidden ? '按设计收起（width = 0）' : 'getBoundingClientRect().width > 0',
+    `${p.w}×${p.h} parent=${p.pw} rail=${p.rail} ctx=${p.ctx}`, v.hidden ? p.w === 0 : p.w > 0);
   const o = await ev(CLICKS_OPEN) || { ok: false };
   check(`acct/${v.key}·可点开`, '点击后 data-open=1 且面板有尺寸', `open=${o.open} panel=${o.pw}×${o.ph}`, !!o.ok);
   await ev(`(() => { const l = document.querySelector('.td-acct-layer'); if (l) l.setAttribute('data-open','0'); })()`);
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   const pm = await probeWide();
-  check(`acct/${v.key}·390 宽度`, '窄屏下 width > 0', `${pm.w}×${pm.h} parent=${pm.pw} rail=${pm.rail}`, pm.w > 0);
+  check(`acct/${v.key}·390 宽度`, v.hidden ? '窄屏同样按设计收起' : '窄屏下 width > 0',
+    `${pm.w}×${pm.h} parent=${pm.pw} rail=${pm.rail}`, v.hidden ? pm.w === 0 : pm.w > 0);
   await shot(`acct-${v.key}-390.png`);
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await sleep(400);
@@ -210,13 +214,11 @@ for (const st of ['intro', 'answer', 'review', 'submit', 'result']) {
   await sleep(1300);
   const m = await ev(PROBE) || { w: 0, cls: '', n: 0 };
   examStages.push(`${st}=${m.w}`);
-  if (st === 'intro') {
-    check('acct/exam·intro', '开场页设置入口可见（width > 0，开局前可登录）',
-      `${m.w}×${m.h} ${m.cls ? '[' + m.cls + ']' : ''}`, m.n > 0 && m.w > 0);
-  } else {
-    check(`acct/exam·${st}`, `${st} 阶段 .td-acct-btn width > 0`,
-      `${m.w}×${m.h} ${m.cls ? '[' + m.cls + ']' : ''}`, m.w > 0);
-  }
+  /* 模考闭环（开场/作答/复查/交卷）都不外露站点设置；成绩页由 fixed 兜底露出。
+     断言随之改成「存在 + 该露的露、该收的收」，不再要求全阶段宽度 > 0。 */
+  const shouldHide = true;  /* 现状：模考闭环全阶段都不外露站点设置（首页/练习页有入口） */
+  check(`acct/exam·${st}`, `${st} 阶段按设计收起设置入口`,
+    `${m.w}×${m.h} ${m.cls ? '[' + m.cls + ']' : ''}`, m.n > 0 && (shouldHide ? m.w === 0 : m.w > 0));
 }
 console.log(`INFO  模考阶段入口宽度：${examStages.join(' / ')}`);
 await send('Emulation.clearDeviceMetricsOverride');

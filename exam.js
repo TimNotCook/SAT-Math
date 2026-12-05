@@ -1866,11 +1866,22 @@
   }
 
   installProtection();
-  restoreOrIntro();
+  /* 整张卷子在 IndexedDB 里，同步 localStorage 读不到；不等 ready 就恢复
+     会把已答一半的卷判成新卷。1.5s 兜底防按钮永久禁用。 */
+  var restored = false;
+  function bootRestore() {
+    if (restored) return;
+    restored = true;
+    try { restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
+    $('btnStart').disabled = false;
+  }
+  if (window.TD_BIG && window.TD_BIG.ready && typeof window.TD_BIG.ready.then === 'function') {
+    window.TD_BIG.ready.then(bootRestore, bootRestore);
+    setTimeout(bootRestore, 1500);
+  } else {
+    bootRestore();
+  }
   // expose a tiny read-only probe for automated verification
-  /* 初始化的最后一步才解禁：click 绑好、工具行 bindTools 完成、会话已建好，
-     这时点 Start 不会落在半初始化状态。脚本中途挂了就保持禁用，由兜底改 Reload。 */
-  $('btnStart').disabled = false;
 
   window.__TD_EXAM__ = {
     get state() { return S; }, core: C, finalize, enterModule2,

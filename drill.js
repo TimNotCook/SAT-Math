@@ -42,6 +42,9 @@
   var resultSec = params.get('result') === '1' ? params.get('sec') : null;
   var inResultView = !!(resultSec && A.CATALOG[resultSec]);
   var inQuestionView = !inResultView && !!(params.get('sec') && A.CATALOG[params.get('sec')]);
+  /* 错题本「订正本题」：整节已交卷，只放开这一题。 */
+  var fixMode = params.get('fix') === '1';
+  var fixToastShown = false;
   var PAGE_TITLE = 'SAT Math · 真题练习';
 
   var els = {
@@ -160,7 +163,7 @@
   function secSubmitted(sec) {
     try { var st = A.secState(sec, false) || {}; return isTrueFlag(st.submitted); } catch (e) { return false; }
   }
-  function isReadonly() { return secSubmitted(section); }
+  function isReadonly() { return secSubmitted(section) && !fixMode; }
   function redoSection() {
     if (!section) return;
     var en = document.documentElement.getAttribute('data-lang') === 'en';
@@ -952,7 +955,7 @@
       var commitMulti = function () {
         var v = multi.map(function (n) { return n.value.trim(); })
           .filter(function (x) { return x !== ''; }).join(', ');
-        A.setAnswer(section, q.id, v);
+        A.setAnswer(section, q.id, v, fixMode ? { fix: 1 } : null);
         var bad = multi.some(function (n) { var s = n.value.trim(); return s && !/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s); });
         warnM.hidden = !bad;
         warnM.textContent = bad ? '每一空只能写数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位' : '';
@@ -993,7 +996,7 @@
       var raw = event.target.value;
       var v = capGrid(raw);
       if (v !== raw) event.target.value = v;
-      A.setAnswer(section, q.id, v.trim());
+      A.setAnswer(section, q.id, v.trim(), fixMode ? { fix: 1 } : null);
       refreshGridFeedback();
       /* 5 格截断/剔字不能静默：输入框里看到的是自己打的，存进去的却少了几个字符，
          学生只会在判分时发现「明明写对了却算错」。没有格式错误时补一条说明。 */
@@ -1011,7 +1014,7 @@
     if (isReadonly()) return; /* 交卷锁定：只读模式不改答案 */
     var q = currentQuestion(), st = stateFor(section, false);
     var answer = st.answers[q.id], current = answer ? answer.v : '';
-    A.setAnswer(section, q.id, current === letter ? '' : letter);
+    A.setAnswer(section, q.id, current === letter ? '' : letter, fixMode ? { fix: 1 } : null);
     setSaved();
     Array.prototype.forEach.call(els.answers.querySelectorAll('.drill-choice'), function (button) {
       var selected = button.dataset.choice === (current === letter ? '' : letter);
@@ -1155,6 +1158,10 @@
     els.save.classList.toggle('is-error', !ok);
     els.save.classList.toggle('is-save-error', !ok);
     if (window.TD_SAVE) window.TD_SAVE.autosave();
+    if (fixMode && ok && !fixToastShown) {
+      fixToastShown = true;
+      drillToast('已记录订正：回错题本这道会标「已在练习中订正」');
+    }
   }
   function refreshSaveStatus() {
     if (!window.TD_SAVE) {
@@ -1284,7 +1291,7 @@
       });
       var en = false;
       try { en = document.documentElement.getAttribute('data-lang') === 'en'; } catch (eLang) { }
-      els.finish.hidden = isReadonly() || answeredCount === 0;
+      els.finish.hidden = isReadonly() || fixMode || answeredCount === 0;
       els.finish.textContent = en
         ? (answeredCount === questions.length ? 'Check your work · all answered' : 'Check your work')
         : (answeredCount === questions.length ? '检查作答（已全部作答）' : '检查作答');
@@ -1343,6 +1350,8 @@
        必须向上找 [data-nav-close]，否则叉看起来完全没反应。 */
     if (event.target.closest && event.target.closest('[data-nav-close]')) { closeNavigator(true); return; }
     if (event.target === els.nav) closeNavigator(true);
+    /* 底部「检查作答」以前压根没绑点击。 */
+    if (event.target.closest && event.target.closest('#btnFinish')) { if (!fixMode) openCheck(); return; }
   });
   els.grid.addEventListener('click', function (event) {
     var button = event.target.closest('button[data-index]');

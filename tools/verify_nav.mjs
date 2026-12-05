@@ -143,7 +143,14 @@ const ENTRIES = ['drill.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam
 for (const pg of PAGES) {
   await goto(`${BASE}/${pg.file}`);
   const page = await ev('location.pathname');
-  check(`nav/${pg.file}·落点`, `停在 ${pg.file}`, `实际 ${page}`, page.endsWith(pg.file));
+  const qs = (await ev('location.search')) || '';
+  /* 裸开讲义页现在会弹回练习页的讲义 tab（那张选板页与 tab 重复），
+     所以落点允许 drill.html?board=jiangyi。 */
+  const landed = pg.file === 'jiangyi.html'
+    ? (page.endsWith('jiangyi.html') || (page.endsWith('drill.html') && qs.indexOf('board=jiangyi') >= 0))
+    : page.endsWith(pg.file);
+  check(`nav/${pg.file}·落点`, pg.file === 'jiangyi.html' ? '讲义页或 drill.html?board=jiangyi' : `停在 ${pg.file}`,
+    `实际 ${page}${qs}`, landed);
   const links = (await ev(VISIBLE_LINKS)) || [];
   ENTRIES.forEach(href => {
     check(`nav/${pg.file}·${href}`, `可见入口 ${href}`, hasEntry(links, href) ? '有' : `缺失（共 ${links.length} 个可见链接）`,
@@ -176,7 +183,8 @@ ENTRIES.forEach(href => {
   check(`nav/exam-quiz·${href}`, `可见入口 ${href}`, hasEntry(quizLinks, href) ? '有' : `缺失（共 ${quizLinks.length} 个可见链接）`,
     hasEntry(quizLinks, href));
 });
-const quizCur = await ev(`(() => { const a = document.querySelector('#appnav a[aria-current="page"]'); return a ? a.textContent.trim() : ''; })()`);
+const quizCur = await ev(`(() => { const a = document.querySelector('#appnav a[aria-current="page"]'); if (!a) return '';
+  const f = a.querySelector('.nav-full'); return (f ? f.textContent : a.textContent).trim(); })()`);
 check('nav/exam-quiz·高亮', '顶栏高亮「单元抽查」', `实际 ${quizCur || '无'}`, quizCur === '单元抽查');
 const brandHref = await ev(`(() => { const a = document.querySelector('#appnav .brand'); return a ? a.getAttribute('href') : ''; })()`);
 check('nav/brand·直指 drill', '品牌 href=drill.html', `实际 ${brandHref || '无'}`, brandHref === 'drill.html');
@@ -232,7 +240,10 @@ await goto(`${BASE}/drill.html?board=jiangyi`);
 await waitApp();
 await waitFor('!!document.querySelector(\'a[href^="jiangyi.html?b=JY4"]\')');
 await sleep(600);
-const boardU4 = await ev(`(() => { const b = document.querySelector('a[href^="jiangyi.html?b=JY4"]'); if (!b) return false; b.click(); return true; })()`);
+/* drill 讲义 tab 里给的都是小节深链（带 s=），点进去直落 4.1；
+   「教材原题」组卡长在板块总览页上，所以这里按板块总览 URL 进（无 s）。 */
+await goto(`${BASE}/jiangyi.html?b=JY4`);
+const boardU4 = true;
 await waitApp();
 await waitFor('!!document.querySelector(\'[data-group]\')');
 await sleep(600);
