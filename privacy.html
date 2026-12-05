@@ -7,12 +7,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=d8eeab79acd2">
+<link rel="manifest" href="manifest.webmanifest?v=2a8822db9263">
 <title>隐私说明 · SAT Math</title>
 <meta name="description" content="SAT Math 收集哪些数据、为什么收集、存在哪里、保留多久、怎么删除。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<script src="theme.js?v=d8eeab79acd2"></script>
+<script src="theme.js?v=2a8822db9263"></script>
 <style>
 
   *{box-sizing:border-box}
@@ -115,13 +115,13 @@ html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44p
     <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>断点续做、换设备找回、跨设备同步</td><td>本机 + 匿名设备档案自动备份到 Supabase；登录后并入账号档案</td></tr>
     <tr><td>匿名账号标识</td><td>未登录但有作答时自动创建</td><td>未登录状态下也能云端留底，避免清空浏览器丢答案</td><td>Supabase；邮箱为系统生成的占位地址，不对外发信</td></tr>
     <tr><td>题目图片</td><td>你主动导入图片时</td><td>识别题干与选项，省去手打</td><td>优先上传 WorkBuddy Cloud 视觉模型做识别；云端不可用或离线时在本机用 Tesseract，不上传；本站不写入题库或账号档案</td></tr>
-    <tr><td>意见箱文字（不含截图）</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（约 12 小时过期）；本站不另存副本</td></tr>
+    <tr><td>意见箱文字（不含截图）</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（约 12 小时过期）；本站不另存副本。提交时附带当前页面路径（不含查询参数），用于定位界面</td></tr>
     <tr><td>GitHub Issues 反馈与截图（可选）</td><td>你主动在 GitHub Issues 发帖时</td><td>定位界面问题、复现 bug</td><td>GitHub（公开可见）；请先给个人信息打码；内容按 GitHub 规则保留，可在 issue 中要求删除</td></tr>
     <tr><td>技术日志</td><td>访问与同步时</td><td>排查故障</td><td>托管方与数据库服务商的标准日志，保留期由对方策略决定</td></tr>
   </table>
 
   <h2>意见箱</h2>
-  <p>意见箱不需要登录，也不接收截图。文字会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名、学校等个人信息；消息约 12 小时过期，本站不另存副本。需要发截图时，请先给个人信息打码，再发到 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>（公开可见）；不愿公开就不要发。GitHub 内容按 GitHub 的规则保留，可在 issue 中要求删除；本站不另存副本。</p>
+  <p>意见箱不需要登录，也不接收截图。文字会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名、学校等个人信息；消息约 12 小时过期，本站不另存副本。提交时还会附带当前页面路径（不含查询参数），只用于定位界面。需要发截图时，请先给个人信息打码，再发到 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener">GitHub Issues</a>（公开可见）；不愿公开就不要发。GitHub 内容按 GitHub 的规则保留，可在 issue 中要求删除；本站不另存副本。</p>
 
   <h2>依据与保留</h2>
   <p>处理数据的依据是你的使用行为与同意：本机数据用于完成练习，云端数据用于跨设备同步与找回。账号档案在你账号存续期间保留；你要求删除时，我们会在 7 个工作日内删除云端档案并停用账号。</p>
@@ -130,7 +130,7 @@ html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44p
   <ul>
     <li>不登录也能完整使用：未登录时会自动建一个匿名设备档案用于云端留底，邮箱是系统生成的占位地址，不对外发信；登录后可换成自己的账号。</li>
     <li>随时在「设置 → 练习」清理本机空间，或退出登录停止同步。</li>
-    <li>通过 <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub 私有报告</a>（仅维护者可见）要求导出或删除你的云端档案。</li>
+    <li>通过 <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener">GitHub 私有报告</a>（仅维护者可见）要求导出或删除你的云端档案。</li>
   </ul>
 
   <h2>第三方</h2>
@@ -144,6 +144,6 @@ html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44p
 
   <a class="back" href="drill.html">← 返回练习</a>
 </main>
-<script src="site-chrome.js?v=d8eeab79acd2"></script>
+<script src="site-chrome.js?v=2a8822db9263"></script>
 </body>
 </html>

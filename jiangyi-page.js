@@ -122,7 +122,8 @@
     return state === 'is-done' ? '已完成' : state === 'is-active' ? '进行中' : '未开始';
   }
         var tier = x.total >= 20 ? 'tile-lg' : x.total >= 10 ? 'tile-md' : 'tile-sm';
-      return '<a class="tile-section drill-section-row ' + tier + ' ' + state + '" href="#" data-sec="' + esc(s) + '"' + (sub ? ' data-result="1"' : '') + '>' +
+      var deep = 'jiangyi.html?b=' + encodeURIComponent(id) + '&s=' + encodeURIComponent(s);
+      return '<a class="tile-section drill-section-row ' + tier + ' ' + state + '" href="' + esc(deep) + '" data-sec="' + esc(s) + '"' + (sub ? ' data-result="1"' : '') + '>' +
         '<span class="tile-code">' + esc(s) + '</span>' +
         '<span class="tile-name">' + esc(x.cn || '未命名小节') + '</span>' +
         '<span class="tile-state ' + state + '">' + (state === 'is-done' ? '已完成' : state === 'is-active' ? '进行中' : '未开始') + '</span></a>';

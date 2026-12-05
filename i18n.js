@@ -1168,11 +1168,20 @@
   /* 单页强制语言：模考页是英文 Bluebook 界面，设置面板也要跟着英文，
      但用户全站的偏好不能被这一次改动。 */
   function force(lang) {
-    FORCED_LANG = (lang === 'en') ? 'en' : 'zh';
+    var next = (lang === 'en') ? 'en' : 'zh';
+    var changed = FORCED_LANG !== next;
+    FORCED_LANG = next;
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('lang', FORCED_LANG === 'en' ? 'en' : 'zh-CN');
       document.documentElement.setAttribute('data-lang', FORCED_LANG);
       if (FORCED_LANG === 'en') { applyAll(); watch(); }
+      /* force() 原来只改根节点属性、不发事件；模考页强制英文后，
+         依赖 td-lang-change 的动态文案（如开场页法律入口）会停在旧语言。 */
+      if (changed) {
+        try {
+          global.dispatchEvent(new CustomEvent('td-lang-change', { detail: { lang: FORCED_LANG } }));
+        } catch (e) { }
+      }
     }
     return FORCED_LANG;
   }
