@@ -94,6 +94,46 @@ function checkLinks() {
   stats.pages = pages.length;
 }
 
+
+/* 结构体检：括号必须配平，且每个分段标记必须站在最外层。
+   2026-12-05 事故：多了一个漏写的 "}"，「bluebook.css 分段标记」之后的
+   整段样式被浏览器当成 @media(max-width:560px) 的内容，桌面端题目弹层完全没样式，
+   右上角叉号落在页面左上角、点不动——单看任何一条规则都「没问题」。 */
+function checkStructure(css) {
+  if (!css) return;
+  const markerLines = [];
+  css.split('\n').forEach((line, i) => {
+    if (/^\/\* =+ \S+\.css =+ \*\/$/.test(line.trim())) markerLines.push(i + 1);
+  });
+  /* 先抹掉注释和字符串：content:"{" 这种字面量里的花括号不算结构。 */
+  const stripped = css
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+  const lines = stripped.split('\n');
+  let depth = 0;
+  let firstSticky = 0;
+  const markers = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (markerLines.includes(i + 1)) markers.push({ line: i + 1, depth });
+    for (const ch of line) {
+      if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+    }
+    if (depth === 0) firstSticky = i + 1;
+  }
+  stats.braceDepth = depth;
+  stats.lastBalancedLine = firstSticky;
+  if (depth !== 0) {
+    errors.push(`styles.css 括号不配平（结尾还差 ${depth} 个 }）：从第 ${firstSticky + 1} 行起整段样式会被浏览器吞掉。`);
+  }
+  for (const mk of markers) {
+    if (mk.depth !== 0) {
+      errors.push(`第 ${mk.line} 行的分段标记落在未闭合的块里（嵌套层级 ${mk.depth}），这一段不会被当成顶层样式。`);
+    }
+  }
+}
+
 function checkBudget(css) {
   if (!css) return;
   const segs = splitSegments(css);
@@ -188,6 +228,7 @@ function checkBreakpoints(css) {
 const css = checkSingleEntry();
 checkLinks();
 checkBudget(css);
+checkStructure(css);
 checkBreakpoints(css);
 checkSectionTopLevel(css);
 
@@ -212,7 +253,7 @@ if (process.argv.includes('--json')) {
     for (const e of errors) console.error('  ✗ ' + e);
     console.error(`FAIL 样式守卫发现 ${errors.length} 个问题`);
   } else {
-    console.log('PASS 单一入口、单一链接、!important 未超预算、断点全在白名单');
+    console.log('PASS 单一入口、单一链接、括号配平、!important 未超预算、断点全在白名单');
   }
 }
 process.exit(errors.length ? 1 : 0);
