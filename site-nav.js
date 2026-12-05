@@ -24,13 +24,15 @@
 
   /* 侧栏图标：全部内联 SVG，细线描边，收起时只留它。 */
   var ICON = {
-    drill: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l4 4"/>',
-    jiangyi: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/>',
-    quiz: '<path d="M9 5h9M9 12h9M9 19h9"/><path d="M4.5 5l1.2 1.2L8 4"/><path d="M4.5 12l1.2 1.2L8 11"/><path d="M4.5 19l1.2 1.2L8 18"/>',
-    wrong: '<path d="M5 3v18"/><path d="M5 4h11l-2 3.5L16 11H5z"/>',
-    mock: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5"/><path d="M9 2h6"/>',
-    history: '<path d="M4 6h16M4 12h16M4 18h10"/>'
+    /* 统一 Lucide 线稿：24 网格、细描边，收起时也认得出来。 */
+    drill: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>',
+    jiangyi: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    quiz: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+    wrong: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+    mock: '<path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
+    history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>'
   };
+
 
   /* 当前页 → 高亮项。只认文件名，不认“谁调用了我”。 */
   function current() {
@@ -57,8 +59,8 @@
         var full = T(n.label, ({ drill: 'Practice', jiangyi: 'Lessons', quiz: 'Unit Quiz', wrong: 'Mistakes', mock: 'Mock Test', history: 'History' })[n.id]);
         var brief = T(n.short, ({ drill: 'Drill', jiangyi: 'Notes', quiz: 'Quiz', wrong: 'Misses', mock: 'Mock', history: 'Log' })[n.id]);
         return '<a href="' + n.href + '"' + (on ? ' class="on" aria-current="page"' : '') + ' aria-label="' + full + '" title="' + full + '">' +
-          '<span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" ' +
-          'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICON[n.id] || '') + '</svg></span>' +
+          '<span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
+          'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ICON[n.id] || '') + '</svg></span>' +
           '<span class="nav-full">' + full + '</span><span class="nav-short">' + brief + '</span></a>';
       }).join('') +
       '</nav>' +
