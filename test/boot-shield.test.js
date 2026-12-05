@@ -62,6 +62,12 @@ test('做题页自带静态占位，HTML 一到就不是纯白', () => {
   const loader = read('styles-loader.js');
   assert.ok(loader.includes("addEventListener('error'"), 'styles-loader 必须处理 CSS 加载失败');
   assert.ok(loader.includes('4000'), 'styles-loader 必须有 4 秒兜底放行');
+  /* CSS 正常 load 只切 media，不能顺带撤 td-preload：门控要等正文就绪，
+     否则骨架还在、正文已放行，讲义板/短页会被后到的列表推走（CLS）。 */
+  const showFn = loader.slice(loader.indexOf('function show'), loader.indexOf('function fail'));
+  assert.ok(!showFn.includes("classList.remove('td-preload')"), 'styles-loader 正常 load 不得抢撤 td-preload');
+  const fallback = loader.slice(loader.indexOf('setTimeout'));
+  assert.ok(!fallback.includes("classList.remove('td-preload')"), '4 秒兜底只切样式，不得抢撤 td-preload');
 });
 
 test('SW 导航有超时回落：缓存有货就不许干等网络', () => {
