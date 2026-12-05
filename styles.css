@@ -260,7 +260,7 @@ table.tbl tr:last-child td{border-bottom:none}
 .calc button:hover{background:var(--wash)}
 #calcDisp{background:var(--wash);border:1px solid var(--line);padding:9px 12px;text-align:right;
   font:17px var(--mono);min-height:42px;border-radius:var(--radius-sm)}
-.veil{position:fixed;inset:0;background:var(--veil);z-index:70;backdrop-filter:blur(1px)}
+.veil{position:fixed;inset:0;background:var(--veil);z-index:70;}
 .veil.hidden{display:none}
 
 /* ---------- report ---------- */
@@ -536,7 +536,6 @@ body.shell-wrong .wrong-hero{
   display:grid!important;grid-template-columns:minmax(220px,.9fr) minmax(0,1.4fr);
   gap:14px!important;align-items:stretch;
   background:transparent!important;border:0!important;box-shadow:none!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   padding:0!important;margin-bottom:20px!important}
 body.shell-wrong .wrong-hero-main{padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow-1)}
 body.shell-wrong .wrong-hero-kv{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
@@ -3663,9 +3662,9 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .choice.on{border-color:var(--blue);background:var(--blue-soft)}
 .exam-section-title{margin:32px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:15px;font-weight:700}
 .bb-modal{position:relative;width:min(720px,100%);max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden;border:1px solid var(--line)}
-.bb-modal-backdrop{position:absolute;inset:0;background:var(--bb-veil);backdrop-filter:blur(4px)}
+.bb-modal-backdrop{position:absolute;inset:0;background:var(--bb-veil);}
 .drill-nav-panel{position:relative;width:min(580px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px 26px;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
-.drill-nav-backdrop{position:absolute;inset:0;background:var(--bb-veil);backdrop-filter:blur(4px)}
+.drill-nav-backdrop{position:absolute;inset:0;background:var(--bb-veil);}
 .bb-calc-panel{position:fixed;right:28px;top:188px;z-index:75;width:min(430px,92vw);height:min(520px,calc(100vh - 260px));height:min(520px,calc(100dvh - 260px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden}
 .bb-calc-head{min-height:48px;display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;border-bottom:1px solid var(--line,#d2e0f1);background:#fff;color:var(--ink,#12233f);cursor:move;touch-action:none;box-shadow:none}
 .bb-calc-grip{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:6;background:linear-gradient(135deg,transparent 58%,#9aa3b2 58%,#9aa3b2 66%,transparent 66%,transparent 76%,#9aa3b2 76%,#9aa3b2 84%,transparent 84%)}
@@ -3890,7 +3889,7 @@ body::before, body::after, body:has(#questionView:not([hidden]))::before, body:h
 .exam-clock{height:42px;padding:5px 14px!important;display:flex;align-items:baseline;gap:8px!important;;;border-color:rgba(255,255,255,.28)!important;}
 .brand::before, .exam-submit-button, .btn.primary, .drill-page-button.drill-next-button, .bb-modal-head{background-image:none!important;box-shadow:none!important}
 .bb-modal-head{height:58px;flex:0 0 58px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#fff!important;color:var(--ink,#12233f);box-shadow:none;border-bottom:1px solid var(--line)}
-.bb-modal-backdrop, .drill-nav-backdrop{backdrop-filter:none!important;background:rgba(18,35,63,.42)!important}
+.bb-modal-backdrop, .drill-nav-backdrop{background:rgba(18,35,63,.42)!important}
 .exam-section-title, .bb-modal-head{border-bottom:1px solid var(--line)!important}
 
 .exam-special-panel, .bb-modal, .drill-nav-panel{border-radius:var(--radius)!important;box-shadow:var(--shadow-2)!important}
@@ -3908,7 +3907,7 @@ body::before, body::after, body:has(#questionView:not([hidden]))::before, body:h
 .drill-board-nav-item.on{background:#fff;border-color:var(--blue-line)}
 .drill-group-h{font-size:14px;font-weight:800;color:var(--sub);letter-spacing:.02em;margin:20px 0 8px}
 .drill-group-h:first-child{margin-top:0}
-.mist-layer{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;transition:opacity .18s var(--ease, ease);background:rgba(255,255,255,.30);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.mist-layer{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;transition:opacity .18s var(--ease, ease);background:rgba(255,255,255,.30);}
 .mist-layer.show{opacity:1}
 .mist-canvas{position:fixed;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}
 .mist-toolbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:61;pointer-events:auto;display:flex;gap:6px;align-items:center;padding:6px 8px;;;;}
@@ -4049,7 +4048,6 @@ body::before{content:none!important}
 
 /* ---- 顶栏：磨砂玻璃条 ---- */
 .appbar{position:sticky;top:0;z-index:40;background:var(--appbar-bg,rgba(255,255,255,.55))!important;
-  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
   border-bottom:1px solid var(--glass-line)!important;box-shadow:0 4px 20px rgba(31,45,61,.05)!important}
 .brand::before{content:none!important}
 .brand b{color:var(--ink)}
@@ -4078,7 +4076,6 @@ body::before{content:none!important}
 .btn{border:1px solid var(--glass-border)!important;background:rgba(255,255,255,.55)!important;
   box-shadow:0 2px 10px rgba(31,45,61,.06)!important;border-radius:12px!important;
   color:var(--ink)!important;font-weight:600!important;min-height:0!important;padding:8px 16px!important;
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   transition:transform .16s var(--ease),box-shadow .16s var(--ease),background-color .16s var(--ease)}
 .btn:hover{background:var(--blue-soft)!important;transform:none;
   box-shadow:none;color:var(--ink)!important;text-decoration:none!important}
@@ -4099,8 +4096,7 @@ body::before{content:none!important}
 .exam-start-directions,.exam-special-panel,.td-save-panel,.bb-modal,.drill-nav-panel,
 .imgimp-row,.exam-submit-main{
   background:var(--glass)!important;border:1px solid var(--glass-border)!important;
-  border-radius:var(--radius)!important;box-shadow:var(--shadow-1)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
+  border-radius:var(--radius)!important;box-shadow:var(--shadow-1)!important;}
 .bb-modal,.drill-nav-panel{background:rgba(255,255,255,.8)!important}
 .drill-resume{display:inline-flex!important;align-items:center!important;color:var(--blue)!important;text-decoration:none!important;padding:10px 16px!important}
 
@@ -4108,7 +4104,6 @@ body::before{content:none!important}
 .drill-unit-button,.unit-pick button,.drill-board-nav-item,.drill-section-row,
 .exam-special-chip,.filter-btn,.unit-stat,.chip,.pill,.tag,.miniopts button,
 .drill-result-row,.rev-item,.imgimp-drop,.wrong-card{
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   transition:transform .18s var(--ease),box-shadow .18s var(--ease),background-color .18s var(--ease)}
 .drill-unit-button,.unit-pick button,.drill-board-nav-item,.drill-section-row,
 .exam-special-chip,.filter-btn,.unit-stat,.chip,.pill,.tag,.miniopts button,
@@ -4141,18 +4136,15 @@ body::before{content:none!important}
 
 /* ---- 答题进行中：玻璃化选项与栏 ---- */
 .drill-context,.exam-page .drill-context{background:rgba(15,30,54,.74)!important;background-image:none!important;
-  -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
   border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important}
 body.exam-page .exam-context{display:none!important}
 body.exam-page:has(#stage-answer.active) .exam-context{display:flex!important}
 .drill-questionbar{background:rgba(255,255,255,.6)!important;
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
   border-bottom:1px solid var(--glass-line)!important}
 .drill-footer{background:rgba(255,255,255,.62)!important;
-  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
   border-top:1px solid var(--glass-line)!important;box-shadow:0 -8px 24px rgba(31,45,61,.07)!important}
 .drill-choice{background:rgba(255,255,255,.62)!important;border:1px solid var(--glass-border)!important;
-  border-radius:14px!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-radius:14px!important;
   box-shadow:0 2px 10px rgba(31,45,61,.05)!important;
   transition:transform .18s var(--ease),box-shadow .18s var(--ease),background-color .18s var(--ease),border-color .18s var(--ease)}
 .drill-choice:hover{transform:translateY(-2px);background:rgba(255,255,255,.88)!important;
@@ -4169,17 +4161,15 @@ body.exam-page:has(#stage-answer.active) .exam-context{display:flex!important}
 .drill-mark-button,.drill-question-tools button,.exam-hide-timer,.drill-nav-close,.mist-toolbar button{
   border-radius:10px!important}
 .drill-mark-button:hover,.drill-question-tools button:hover{background:rgba(255,255,255,.8)!important}
-.mist-toolbar{background:var(--glass-bg,rgba(255,255,255,.6))!important;border:1px solid var(--glass-border)!important;
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:14px!important;
+.mist-toolbar{background:var(--glass-bg,rgba(255,255,255,.6))!important;border:1px solid var(--glass-border)!important;border-radius:14px!important;
   box-shadow:0 8px 24px rgba(31,45,61,.12)!important}
 .mist-toolbar button.on{background:rgba(37,99,235,.12)!important;border-color:rgba(37,99,235,.35)!important}
-.exam-clock{background:rgba(255,255,255,.5)!important;border:1px solid var(--glass-border)!important;border-radius:12px!important;
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.exam-clock{background:rgba(255,255,255,.5)!important;border:1px solid var(--glass-border)!important;border-radius:12px!important;}
 
 /* ---- 结果 / 报告页 ---- */
 .drill-result-answers{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
 .drill-result-answers>div{border:1px solid var(--glass-border)!important;background:rgba(255,255,255,.55)!important;
-  border-radius:12px!important;padding:11px 14px!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  border-radius:12px!important;padding:11px 14px!important;}
 /* 你的答案框：默认中性白玻璃；答错红、答对绿（按行状态类着色，根治"答对仍标红"） */
 .drill-result-answers>div:first-child b{color:var(--ink)!important}
 .drill-result-row.is-wrong .drill-result-answers>div:first-child{background:rgba(220,38,38,.05)!important;border-color:rgba(220,38,38,.18)!important}
@@ -4290,8 +4280,7 @@ body:has(#questionView:not([hidden]))::before,body:has(#stage-answer:not([hidden
 body.exam-page:has(#stage-answer:not([hidden]))::before{display:block!important}
 body:has(#questionView:not([hidden])) #appbar,body:has(#questionView:not([hidden])) .appbar,
 body.exam-page:has(#stage-answer:not([hidden])) #appbar,body.exam-page:has(#stage-answer:not([hidden])) .appbar{
-  background:rgba(255,255,255,.5)!important;
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:none!important}
+  background:rgba(255,255,255,.5)!important;box-shadow:none!important}
 
 /* ============================================================
    做题页 1:1 官方 Bluebook 精确还原（2026-11-22）
@@ -4314,13 +4303,11 @@ body.exam-page:has(#stage-answer:not([hidden]))::before{display:none!important}
 body:has(#questionView:not([hidden])) .drill-context,
 body.exam-page:has(#stage-answer:not([hidden])) .exam-context{
   background:#FFFFFF!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   border-bottom:1px solid #D7DDE6!important;box-shadow:none!important;
 }
 body:has(#questionView:not([hidden])) .drill-questionbar,
 body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar{
   background:#FFFFFF!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 body:has(#questionView:not([hidden])) .drill-main,
 body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
@@ -4329,7 +4316,6 @@ body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
 body:has(#questionView:not([hidden])) .drill-footer,
 body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
   background:#FFFFFF!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   border-top:1px solid #D7DDE6!important;
   box-shadow:none!important;
 }
@@ -4688,8 +4674,6 @@ a:hover{color:var(--blue)}
 .unit-stat,.wrong-card,.exam-special-panel,.weak-panel,.cause-box,
 .answer-compare>div,.exam-start-directions{
   background:var(--glass-bg)!important;
-  -webkit-backdrop-filter:var(--glass-blur);
-  backdrop-filter:var(--glass-blur);
   border:var(--glass-border)!important;
   border-radius:var(--radius-lg)!important;
   box-shadow:var(--shadow-2),var(--glass-hi)!important;
@@ -4705,8 +4689,6 @@ a:hover{color:var(--blue)}
   color:var(--ink)!important;
   box-shadow:none!important;
   border-bottom:0!important;
-  -webkit-backdrop-filter:blur(18px) saturate(140%);
-  backdrop-filter:blur(18px) saturate(140%);
 }
 .bb-modal .bb-modal-head h2{color:var(--ink)!important}
 .bb-modal .bb-modal-close{
@@ -4722,8 +4704,6 @@ a:hover{color:var(--blue)}
 .drill-unit-button,.drill-board-nav-item,.unit-pick button,
 .unit-stat,.wrong-card,.btn{
   background:var(--glass-bg)!important;
-  -webkit-backdrop-filter:var(--glass-blur);
-  backdrop-filter:var(--glass-blur);
   border:var(--glass-border)!important;
   box-shadow:var(--shadow-1),var(--glass-hi)!important;
   transition:transform .3s var(--ease),box-shadow .3s var(--ease),
@@ -4754,7 +4734,6 @@ a:hover{color:var(--blue)}
    板块之间用细线隔开；板块本身无外框，直接浮在玻璃底上 */
 .drill-section-list{
   border:0!important;box-shadow:none!important;background:transparent!important;
-  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 .drill-section-row{border:0!important;border-bottom:1px solid rgba(35,35,40,.08)!important;background:transparent!important}
 .drill-section-row:last-child{border-bottom:0!important}
@@ -4769,7 +4748,6 @@ a:hover{color:var(--blue)}
   display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);
   gap:28px;align-items:center;
   background:var(--glass-bg)!important;
-  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
   border:var(--glass-border)!important;border-radius:var(--radius-lg)!important;
   box-shadow:var(--shadow-2),var(--glass-hi)!important;
   padding:28px;margin-bottom:20px;
@@ -6572,7 +6550,7 @@ html[data-theme="dark"]{
     --rail-exit-bg:transparent;--rail-exit-line:transparent;--rail-exit-hover:var(--rail-hover);
     /* 竖栏是实心的一列：自己声明底色，不再继承 .appbar 的玻璃层（半透明白会让
        侧栏透出正文，深色主题下更明显）。 */
-    background:var(--appbar-bg)!important;backdrop-filter:none;box-shadow:none;
+    background:var(--appbar-bg)!important;box-shadow:none;
     border:0;border-right:1px solid var(--rail-line);
     z-index:70;overflow:hidden;transition:width .18s var(--ease)}
   .side-rail .appbar-inner{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;
@@ -6716,3 +6694,13 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-n
   background:transparent;cursor:pointer}
 .td-tint-pick::-webkit-color-swatch-wrapper{padding:0}
 .td-tint-pick::-webkit-color-swatch{border:0;border-radius:7px}
+
+/* 2026-12-05 · 模考首屏「开始前 30 秒」：白卡里再套三张灰卡，是同屏第三层。
+   收成一张白卡 + 三条用细线分隔的说明，信息不变，层数降到一。 */
+body.exam-page .exam-preflight-item{background:transparent;border:0;border-radius:0;padding:4px 22px}
+body.exam-page .exam-preflight-item:first-child{padding-left:0}
+body.exam-page .exam-preflight-item+.exam-preflight-item{border-left:1px solid var(--line)}
+@media(max-width:760px){
+  body.exam-page .exam-preflight-item{padding:10px 0}
+  body.exam-page .exam-preflight-item+.exam-preflight-item{border-left:0;border-top:1px solid var(--line)}
+}
