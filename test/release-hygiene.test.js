@@ -66,8 +66,10 @@ test('仓库不跟踪发布产物与本地截图', () => {
 test('源码字符串断言型测试只降不升（禁止用假绿堆数量）', () => {
   /* 2026-12-04 答题面官考对齐收口：official-alignment-guard 追加 A 组五条答题面守门
      （720 收口/藏前后题按钮/藏划掉钮/保留字母圆钮/选中白底），基线快照同步到
-     75 文件 / 578 用例；此后静态断言只降不升，新增请写行为测试。 */
-  const baseline = { files: 75, cases: 578 };
+     75 文件 / 578 用例；此后静态断言只降不升，新增请写行为测试。
+     2026-12-05 官方模考恒英文收口：补 H 组两条守门（mock 启动 force('en')、
+     模考流程静态 UI 字典无中文残留），快照同步到 74 文件 / 580 用例。 */
+  const baseline = { files: 75, cases: 580 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;

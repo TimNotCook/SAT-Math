@@ -54,11 +54,12 @@ test('题库胶囊：整条按语言重写，且不依赖 HTML 里的额外节�
   assert.ok(!s.includes("$('bankPillUnit')"), '题库胶囊又依赖 exam.html 里的 bankPillUnit 节点');
 });
 
-test('抽查成绩页：模式标题/日期/题号位置按界面语言出', () => {
+test('官方模考恒英文；抽查标题/日期/题号位置跟界面语言出', () => {
   const s = read('exam.js');
   assert.match(s, /const MODE_NAME_EN = /, '缺英文模式名');
-  assert.match(s, /const EN_LANG = \(\) => !!\(window\.TDI18n/, 'EN_LANG 没跟界面语言走');
-  assert.ok(!/const EN_LANG = [^\n]*OFFICIAL/.test(s), '官方模考又把整站 UI 强制成英文');
+  /* 官方模考（mock）对齐 Bluebook 真考，整套流程界面恒英文；其余模式（抽查）
+     仍跟用户选的界面语言。 */
+  assert.match(s, /const EN_LANG = \(\) => MODE === 'mock' \|\| !!\(window\.TDI18n/, '官方模考未恒英文，或其余模式未跟界面语言');
   assert.ok(s.includes("toLocaleString(EN ? 'en-US' : 'zh-CN')"), '成绩页日期又只认 OFFICIAL');
   assert.match(s, /EN_LANG\(\) \? \('Question ' \+ pos \+ ' of ' \+ total\)/, '做题页题号又变成只认 OFFICIAL');
 });

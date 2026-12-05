@@ -18,9 +18,14 @@
     { id: 'mock', label: '模考', short: '模考', href: 'exam.html?mode=mock', group: '测试' },
     { id: 'history', label: '模考记录', short: '记录', href: 'history.html', group: '测试' }
   ];
-  var EN = false;
-  try { EN = (localStorage.getItem('tdsat_lang') || document.documentElement.getAttribute('lang') || '').toLowerCase().indexOf('en') === 0; } catch (e) { }
-  function T(zh, en) { return EN ? en : zh; }
+  /* 语言判定优先认 i18n 的强制语言（官方模考本页强制英文），其次本地偏好 / <html lang>。 */
+  function isEn() {
+    try {
+      if (window.TDI18n && typeof window.TDI18n.get === 'function') return TDI18n.get() === 'en';
+    } catch (e) {}
+    try { return (localStorage.getItem('tdsat_lang') || document.documentElement.getAttribute('lang') || '').toLowerCase().indexOf('en') === 0; } catch (e) { return false; }
+  }
+  function T(zh, en) { return isEn() ? en : zh; }
 
   /* 侧栏图标：全部内联 SVG，细线描边，收起时只留它。 */
   var ICON = {
