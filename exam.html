@@ -33,7 +33,7 @@
 <div id="appnav"></div>
 <script defer src="site-nav.js?v=304820b5485c"></script>
 <script defer src="boot-skeleton.js?v=304820b5485c"></script>  <script>/* 模考模式：只加 is-mock 让侧栏/页面进入考试态；界面中文，试题原文保持英文。 */
-  (function(){var mock=/[?&]mode=mock/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");document.title="SAT Math · 模考";})();</script>
+  (function(){var mock=!/[?&]mode=quiz/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");document.title="SAT Math · 模考";})();</script>
 
 
   <header class="drill-context exam-context">

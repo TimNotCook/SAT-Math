@@ -56,6 +56,7 @@
   const MODE_REQUESTED = QP.get('mode') || 'mock';
   if (MODE_REQUESTED !== 'mock' && MODE_REQUESTED !== 'quiz') { location.replace('exam.html?mode=mock' + (QP.get('unit') ? '&unit=' + encodeURIComponent(QP.get('unit')) : '')); return; }
   const MODE = MODE_REQUESTED;
+  if (MODE === 'mock') document.body.classList.add('is-mock');
   let QUIZ_UNIT = clamp(parseInt(QP.get('unit'), 10) || 1, 1, 4);
   /* 会话键必须按「模式 + 抽查单元」隔离：只按模式分键，Unit 1 的卷仍会被
      Unit 2 开考覆盖（同一个 quiz 桶）。旧版单键只作为一次性迁移来源。 */

@@ -4587,6 +4587,22 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
 /* 02-006：双空题只填一空时，空着的那一格单独提示，不把空段过滤掉。 */
 .drill-gridin.drill-grid-multi input.is-missing{border-color:#d97706!important;background:var(--ex-tint,#fffbeb)!important}
 
+/* ===== 模考开场（裸链接 / ?mode=mock）：正文和主按钮分两栏，按钮收到右下 =====
+   之前 body 只有带 ?mode=mock 才有 is-mock，裸链进模考时按钮仍走 grid-area:copy，
+   直接压在描述文字上。这里同时兜住布局和 CTA 的位置。 */
+@media (min-width:901px){
+  body.exam-page.is-mock #introStartCard{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-areas:"copy cta" "opts opts"!important;align-items:end!important;column-gap:24px!important;
+  }
+  body.exam-page.is-mock #introStartCard>.mock-card-copy{grid-area:copy!important;width:auto!important;max-width:none!important}
+  body.exam-page.is-mock #introStartCard>#btnStart{
+    grid-area:cta!important;align-self:end!important;justify-self:end!important;
+    margin:0 0 8px!important;width:auto!important;max-width:100%;
+  }
+  body.exam-page.is-mock #introStartCard>#introOptions{grid-area:opts!important}
+}
+
 /* ==================== glass.css ==================== */
 /* TD SAT Math · Glass HUD — 淡奶白主题（接近纯白零暖意 + 深炭墨强调 + 白玻璃）
    参考 Apple/HUAWEI 官网：极淡奶白底、近黑强调、纯白玻璃卡、中性灰细线。

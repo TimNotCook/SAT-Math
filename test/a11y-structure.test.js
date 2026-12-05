@@ -62,3 +62,15 @@ test('隐私页保留云端识图与年龄口径', () => {
   assert.match(s, /未满 14 周岁/);
   assert.match(s, /不接收截图/);
 });
+
+test('裸链模考默认 is-mock，主按钮不再压描述', () => {
+  assert.match(read('exam.html'), /var mock=!\/\[\?&\]mode=quiz\//);
+  assert.match(read('exam.js'), /document\.body\.classList\.add\('is-mock'\)/);
+  assert.match(read('styles.css'), /body\.exam-page\.is-mock #introStartCard\{[^}]*grid-template-areas:"copy cta"/);
+});
+
+test('浅色辅助文字达到 4.5:1', () => {
+  assert.match(read('404.html'), /\.nf-code \{[^}]*color: #667085/);
+  assert.match(read('offline.html'), /\.muted\{[^}]*color:#667085/);
+  assert.match(read('recover.html'), /\.muted\{[^}]*color:#667085/);
+});
