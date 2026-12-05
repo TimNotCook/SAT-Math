@@ -397,16 +397,20 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 .td-frac .td-num,.td-frac .td-den{grid-column:1!important;grid-row:auto;display:block!important;width:100%!important;justify-self:stretch!important;text-align:center;padding-left:.18em;padding-right:.18em}
 .td-frac .td-num{border-bottom:1.4px solid currentColor}
 
-/* 离线状态胶囊：固定右下角，避开底部分页器/「下一题」；手机上再抬高到底栏之上。 */
-#offlineChip{position:fixed;left:auto;right:12px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:var(--z-float,60)}
+/* 离线状态胶囊：只在断网时出现，固定右下角；右移避开意见箱圆钮。 */
+#offlineChip{position:fixed;left:auto;right:68px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:var(--z-float,60)}
 /* 有底栏的页（讲义/练习）里反馈圆钮被抬到 84px，胶囊 72 会压住它上半截：再抬一格。 */
 body.has-drill-foot #offlineChip{bottom:calc(140px + env(safe-area-inset-bottom))}
 /* 设置弹层打开时，右下角的离线圆点会飘在遮罩和面板上面：弹层期间收起来。 */
 body:has(.td-acct-layer[data-open="1"]) #offlineChip{display:none!important}
-@media (max-width: 640px){#offlineChip{right:8px;bottom:calc(118px + env(safe-area-inset-bottom))}}
-/* 模考/抽查页别飘这条离线状态：手机上它固定在底部 118px，320 宽时正好压在
-   选项 A 或开场「开始模考」按钮上。站点侧栏已有「离线可用」入口，答题时不需要
-   再弹一次；入口页仍保留提示。 */
+body.fb-open #offlineChip,
+body:has(#questionNav:not([hidden])) #offlineChip,
+body:has(.bb-modal-layer:not([hidden])) #offlineChip,
+body:has(#imgImportPanel:not([hidden])) #offlineChip,
+body:has(.bb-calc-panel:not([hidden])) #offlineChip,
+body:has(.td-save-layer:not([hidden])) #offlineChip{display:none!important}
+/* 模考/抽查页别飘这条离线状态：答题时不需要再提示，站点侧栏已有「离线可用」入口；
+   入口页仍保留。 */
 body.exam-page #offlineChip{display:none!important}
 
 /* 入口视图统一：大标题 + 一行灰副标题 + 卡片网格。 */
@@ -5745,7 +5749,7 @@ body.site-shell>.td-site-foot{margin-top:auto}
 .tdf-brand span { margin:0 6px; color:#9aa7bd; font-weight:400; }
 .tdf-links { display:flex; flex-wrap:wrap; gap:6px 18px; }
 .tdf-br { display:none; }
-.tdf-links a { color:#3d5478; text-decoration:none; }
+.tdf-links a { color:#3d5478; text-decoration:none; display:inline-flex; align-items:center; min-height:30px; padding:0 2px; }
 .tdf-links a:hover { color:var(--ex-ink,#1a2d5a); text-decoration:underline; text-underline-offset:3px; }
 .tdf-legal { color:var(--sub); font-size:12.5px; }
 
@@ -6584,6 +6588,30 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:340px){
   .side-rail .rail-nav{gap:0}
   .side-rail .rail-nav a{padding:8px 4px}
+}
+
+/* 2026-12-05：英文标签更长，或用户在「外观」里选大字号时，320–640 的顶栏
+   仍会把最后一个标签挤到第二行，顶栏从 53px 涨到 76–87px。手机/平板顶栏一律不换行，
+   导航自己横向滚动；中文常规字号下总宽仍在一行内，不会出现滚动条。 */
+@media (max-width:899px){
+  .side-rail .appbar-inner{flex-wrap:nowrap}
+  .side-rail .rail-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .side-rail .rail-nav::-webkit-scrollbar{display:none}
+  .side-rail .rail-nav a{flex:0 0 auto}
+}
+/* 英文标签总宽约 185px；320/340/360 的导航可用 180–220px，左右各收 1px 都放得下。 */
+@media (max-width:360px){
+  html[lang="en"] .side-rail .rail-nav a{padding-left:3px;padding-right:3px}
+}
+/* 大字号下 body zoom 让 320 的可用宽度只剩 285px；中文五标签还差 7px，
+   把左右内边距再收 1px，标签不裁切，触控宽度仍有 30px。 */
+@media (max-width:340px){
+  html[data-font-scale="large"] .side-rail .rail-nav a{padding-left:2px;padding-right:2px}
+}
+/* 320 + 英文 + 大字号：导航需要 196px，但品牌图标占掉 44px，最后一项永远被裁。
+   这个极限组合下让出品牌位，五个标签全部可读；普通字号保留品牌。 */
+@media (max-width:340px){
+  html[lang="en"][data-font-scale="large"] .side-rail .side-rail-head{display:none!important}
 }
 
 /* 侧栏是导航，不是文内链接：全局 a:hover 的下划线落在 13.5px 导航字上像一条廉价下画线，

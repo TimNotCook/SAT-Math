@@ -1,5 +1,16 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
+<script>
+/* 静态托管会在任意深层路径返回 404.html；相对链接会从 /SAT-Math/a/b/ 解析，
+   于是 drill.html 变成不存在的 /SAT-Math/a/b/drill.html。先把站点根固定下来。 */
+(function () {
+  try {
+    var base = document.createElement('base');
+    base.href = location.pathname.indexOf('/SAT-Math/') === 0 ? '/SAT-Math/' : './';
+    document.head.appendChild(base);
+  } catch (e) {}
+})();
+</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://*.supabase.co https://*.supabase.in https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self' blob:; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
@@ -46,7 +57,7 @@
   a.ghost:hover { border-color: #c3d1e6; }
   footer { border-top: 1px solid #e5e9f1; background: #fbfcfe; color: #667085; font-size: 12.5px; }
   footer div { max-width: 1080px; margin: 0 auto; padding: 18px 24px 22px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
-  footer a { color: #3d5478; text-decoration: none; }
+  footer a { color: #3d5478; text-decoration: none; display: inline-flex; align-items: center; min-height: 30px; padding: 0 3px; }
   footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
   html[data-theme="dark"] { color-scheme: dark; }
   html[data-theme="dark"] body { background: #0a0a0c; color: #e8e8ea; }
