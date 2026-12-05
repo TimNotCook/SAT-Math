@@ -20,13 +20,12 @@
     : path.indexOf('exam') >= 0 ? '正在载入试卷…'
     : path.indexOf('drill') >= 0 ? '正在载入题库…'
     : '正在载入…';
-  /* 骨架色跟主题走：默认主题已是 dark，但这里原先写死浅色，
-     弱网下先闪一块白板再进黑页；模考页仍按浅色卷面走，不跟着变黑。 */
-  var isExam = path.indexOf('exam') >= 0;
-  var dark = !isExam;
+  /* 骨架色跟主题走：默认主题是 dark。模考页 #105 之后也是深色卷面，
+     不能再按 path 特判成浅色，否则慢网先闪白骨架再进黑页。 */
+  var dark = true;
   try {
     var saved = localStorage.getItem('tdsat_theme');
-    if (saved === 'light' || saved === 'dark') dark = saved === 'dark' && !isExam;
+    if (saved === 'light' || saved === 'dark') dark = saved === 'dark';
   } catch (e) { }
   var PAL = dark ? { bg: '#0a0a0c', fg: '#e8e8ea' } : { bg: '#f7f9fc', fg: '#1a2d5a' };
   var el = document.createElement('div');

@@ -11,7 +11,7 @@
 :root{
   /* --- palette:Delta Force light blue-white tactical theme --- */
   --ink:#12233f; --ink-2:#28365a; --sub:#51648a; --faint:#8294b4;
-  --line:#d2e0f1; --line-soft:#eef3fb; --line-strong:#bcd0e8; --card-line:var(--card-line);
+  --line:#d2e0f1; --line-soft:#eef3fb; --line-strong:#bcd0e8; --card-line:#e8ecf3;
   --bg:#eaf0f6;            /* blueprint paper */
   --paper:#ffffff;         /* cards / sheets */
   --wash:#eef4fd;          /* quiet hover fill */
@@ -3203,6 +3203,56 @@ body:has(#imgImportPanel:not([hidden])) #fbBox { opacity:0; pointer-events:none;
 /* 面板本身已有顶部拖拽区，底部再放一块同义虚线空态就是重复一层。 */
 #imgimpRows .imgimp-empty { display:none; }
 
+
+/* ==================== 2026-12-05 · 第四轮全站审计 ==================== */
+/* 暗色题号格：练习页没有 --ex-card，fallback #fff，白底浅银字等于数字消失。
+   普通格/悬停/已答/当前分别给实底，别让 var(--blue) 在暗色里再变浅。 */
+html[data-theme="dark"] .drill-question-grid button{background:#2c2c2e!important;color:#f5f5f7!important;border-color:rgba(255,255,255,.14)!important}
+html[data-theme="dark"] .drill-question-grid button:hover{background:#3a3a3c!important;border-color:#5b8cff!important}
+html[data-theme="dark"] .drill-question-grid button.is-answered{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
+html[data-theme="dark"] .drill-question-grid button.is-current{outline-color:#f5f5f7!important}
+/* 题号面板是 fixed 全屏层，却完全没有底色：底层题干原样透出来，字压字。
+   同一层加一块 scrim，不新增元素/层级；浅色用蓝黑 38%，深色用黑 52%。 */
+.drill-nav-layer{background:rgba(8,10,14,.52)}
+html[data-theme="light"] .drill-nav-layer{background:rgba(18,35,63,.38)}
+
+/* 公式参考里的几何图是内联 SVG，写死 stroke/fill #1f2937；暗色实底上线条和标注
+   基本看不见。只改这两个演示属性，不动图形结构。 */
+html[data-theme="dark"] .bb-modal svg [stroke="#1f2937"]{stroke:#c7c7cc}
+html[data-theme="dark"] .bb-modal svg [fill="#1f2937"]{fill:#c7c7cc}
+
+/* 交卷确认页在手机上只有顶部 390px，下面整片黑。让 stage 自己撑满视口并居中。 */
+body.exam-page #stage-submit:not([hidden]){
+  display:flex!important;align-items:center;justify-content:center;
+  width:100%;min-height:100vh;min-height:100dvh;padding:24px 16px;box-sizing:border-box;
+}
+body.exam-page #stage-submit .exam-submit-main{width:min(560px,100%);margin:0 auto}
+
+/* 模考答题态左上「← 退出」写死 #475569，深色卷面上对比度只有 2:1；顺手把 30px 抬到 34px。 */
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .exam-mobile-exit{
+  height:34px!important;padding:0 8px!important;color:#c7c7cc!important;
+}
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .exam-mobile-exit:hover{
+  background:rgba(255,255,255,.08)!important;color:#f5f5f7!important;
+}
+
+/* 暗色做题工具条：只剩「草稿」亮着，「标记」「计算器」写死 #3a4250/#2b3442，对比度 1.8/1.5。 */
+html[data-theme="dark"] body.drill-page .drill-mark-button{color:#c9d4e6!important}
+html[data-theme="dark"] body.drill-page .drill-mark-button[aria-pressed="true"]{color:#fbbf24!important}
+html[data-theme="dark"] body.drill-page .exam-tool-link{color:#aab6c8!important}
+html[data-theme="dark"] body.drill-page #questionView #btnCalculator{color:#c9d4e6!important}
+html[data-theme="dark"] body.drill-page #questionView #btnCalculator.is-disabled{color:#6f7d92!important}
+
+/* 题目菜单底部「复查与交卷」暗色下是深蓝底 + 深蓝字（约 3.2:1），它是交卷唯一入口。 */
+html[data-theme="dark"] #questionNav #btnReview.btn.primary{
+  background:#2563eb!important;border-color:#2563eb!important;color:#fff!important;
+}
+
+/* 选项右侧「划掉」只有 24px 视觉尺寸，用伪元素把命中区扩到 40px，不动布局。 */
+@media(max-width:640px){
+  .crossout-toggle::after{content:"";position:absolute;inset:-8px;border-radius:50%}
+}
+
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -3709,7 +3759,7 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-context select{height:40px;max-width:280px;min-width:170px;padding:0 36px 0 12px;border:1px solid var(--bb-context-line);border-radius:var(--radius-sm);background:var(--ex-card,#fff)!important;color:var(--ink)!important;font:inherit;font-size:13px;text-overflow:ellipsis;cursor:pointer;transition:border-color .15s var(--ease);border-color:var(--ex-line,#dde5ef)!important}
 
 .drill-select-h, .exam-section-title{font-size:14px!important;font-weight:650!important;color:var(--ink)!important;letter-spacing:0!important}
-.panel,.card,.exam-panel,.wrong-card,.unit-stat,.weak-panel,.exam-special-panel,.bb-modal,.drill-nav-panel,.bb-calc-panel{border:1px solid var(--line)!important;border-radius:12px!important;background:var(--ex-card,#fff)!important;box-shadow:var(--shadow-1)!important}
+.panel,.card,.exam-panel,.wrong-card,.unit-stat,.weak-panel,.exam-special-panel,.bb-calc-panel{border:1px solid var(--line)!important;border-radius:12px!important;background:var(--ex-card,#fff)!important;box-shadow:var(--shadow-1)!important}
 .panel:hover, .card:hover, .exam-panel:hover{border-color:var(--ex-line,#c9dcf8)!important;box-shadow:var(--shadow-2)!important;transform:none!important}
 .wrong-card{position:relative;background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--blue)!important;border-radius:var(--radius-lg);;;box-shadow:var(--shadow-1)}
 .wrong-card.corrected{border-left-color:var(--ok)!important}
@@ -4053,10 +4103,9 @@ body::before{content:none!important}
 .btn:disabled{opacity:.45;transform:none!important;box-shadow:none!important}
 
 /* ---- 静态面板：磨砂玻璃卡 ---- */
-.panel,.card,.exam-panel,.weak-panel,.wrong-card,.empty-panel,.imgimp-panel,.drill-resume,.drill-result-summary,.rev-summary,.exam-table-wrap,.exam-notice,.exam-special-panel,.td-save-panel,.bb-modal,.drill-nav-panel,.imgimp-row,.exam-submit-main{
+.panel,.card,.exam-panel,.weak-panel,.wrong-card,.empty-panel,.imgimp-panel,.drill-resume,.drill-result-summary,.rev-summary,.exam-table-wrap,.exam-notice,.exam-special-panel,.td-save-panel,.imgimp-row,.exam-submit-main{
   background:var(--glass)!important;border:1px solid var(--glass-border)!important;
   border-radius:var(--radius)!important;box-shadow:var(--shadow-1)!important;}
-.bb-modal,.drill-nav-panel{background:rgba(255,255,255,.8)!important}
 .drill-resume{display:inline-flex!important;align-items:center!important;color:var(--blue)!important;text-decoration:none!important;padding:10px 16px!important}
 
 /* ---- 可交互行：玻璃卡 + hover 悬浮 ---- */
@@ -4575,7 +4624,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   /* glass */
   --glass-bg:rgba(255,255,255,.72);
   --glass-bg-strong:rgba(255,255,255,.86);
-  --glass-border:1px solid rgba(35,35,40,.08);
+  --glass-border:rgba(35,35,40,.08);
   --glass-blur:blur(22px) saturate(140%);
   --glass-hi:inset 0 1px 0 rgba(255,255,255,.6);
   --lift:0 18px 40px rgba(35,35,40,.15),0 4px 10px rgba(29,29,31,.10);
@@ -4611,9 +4660,9 @@ a:hover{color:var(--blue)}
 .drill-page .brand b,.exam-page .brand b{color:var(--ink)!important}
 
 /* ---------- frosted glass surfaces（不含做题页元素，保持 Bluebook 官方） ---------- */
-.panel,.card,.exam-panel,.drill-result-summary,.drill-result-list,.bb-modal,.bb-calc-panel,.unit-stat,.wrong-card,.exam-special-panel,.weak-panel,.cause-box,.answer-compare>div{
+.panel,.card,.exam-panel,.drill-result-summary,.drill-result-list,.bb-calc-panel,.unit-stat,.wrong-card,.exam-special-panel,.weak-panel,.cause-box,.answer-compare>div{
   background:var(--glass-bg)!important;
-  border:var(--glass-border)!important;
+  border:1px solid var(--glass-border)!important;
   border-radius:var(--radius-lg)!important;
   box-shadow:var(--shadow-2),var(--glass-hi)!important;
 }
@@ -4642,7 +4691,7 @@ a:hover{color:var(--blue)}
 /* interactive cards — glass + lift-ready（不含做题页 .drill-question-grid button） */
 .drill-unit-button,.unit-stat,.wrong-card,.btn{
   background:var(--glass-bg)!important;
-  border:var(--glass-border)!important;
+  border:1px solid var(--glass-border)!important;
   box-shadow:var(--shadow-1),var(--glass-hi)!important;
   transition:transform .3s var(--ease),box-shadow .3s var(--ease),
              border-color .22s var(--ease),background-color .22s var(--ease)!important;
@@ -4681,7 +4730,7 @@ a:hover{color:var(--blue)}
   display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);
   gap:28px;align-items:center;
   background:var(--glass-bg)!important;
-  border:var(--glass-border)!important;border-radius:var(--radius-lg)!important;
+  border:1px solid var(--glass-border)!important;border-radius:var(--radius-lg)!important;
   box-shadow:var(--shadow-2),var(--glass-hi)!important;
   padding:28px;margin-bottom:20px;
 }
@@ -4853,7 +4902,7 @@ html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
   --glass-strong:rgba(40,40,45,.86);
   --appbar-bg:rgba(22,22,25,.94);      /* 顶栏：源头变量化后 dark 从根上变深（不再靠高特异性补丁） */
   --nav-on-bg:rgba(255,255,255,.14);
-  --glass-border:1px solid rgba(255,255,255,.08);
+  --glass-border:rgba(255,255,255,.08);
   --glass-hi:inset 0 1px 0 rgba(255,255,255,.06);
   --lift:0 18px 40px rgba(0,0,0,.50),0 4px 10px rgba(255,255,255,.04);
 }
@@ -5152,7 +5201,7 @@ html[data-theme="dark"] body.exam-page .exam-special-chip.on span{color:#8fb5ff!
    仅在浅色主题生效；官方做题/模考页（exam-page）保持纯白。
    描边 = 半透明灰蓝外线 + 内侧白色高光圈，形成玻璃切面质感。 */
 html[data-theme="light"]{
-  --glass-border:1px solid rgba(122,138,160,.30);
+  --glass-border:rgba(122,138,160,.30);
   --glass-hi:inset 0 1px 0 rgba(255,255,255,.78),inset 0 0 0 1px rgba(255,255,255,.32);
 }
 html[data-theme="light"] body.exam-page{background:var(--ex-card,#fff)!important;background-image:none!important;}
@@ -5327,6 +5376,19 @@ html[data-theme="dark"] .imgimp-x{
 html[data-theme="dark"] .imgimp-x:hover{
   background:rgba(255,255,255,.14)!important;
   color:#fff!important;
+}
+/* 2026-12-05：图片导入的 textarea/搜索框没有自定义样式，直接吃 Chromium 的
+   field 默认值——#3b3b3b 灰底 + #858585 亮边 + 等宽 13px，像一块禁用控件。
+   改成和账号面板一致的深底、细边、正文字体，placeholder 已有 #a8a8ad。 */
+html[data-theme="dark"] #imgimpText{
+  background:#131316!important;border:1px solid rgba(255,255,255,.14)!important;
+  color:#f5f5f7!important;border-radius:8px!important;padding:10px 12px!important;
+  font:14px/1.6 var(--sans)!important;
+}
+html[data-theme="dark"] #imgimpSearch{
+  background:#131316!important;border:1px solid rgba(255,255,255,.14)!important;
+  color:#f5f5f7!important;border-radius:8px!important;padding:0 12px!important;
+  height:38px!important;font:14px/1.6 var(--sans)!important;
 }
 html[data-theme="dark"] .imgimp-drop{
   background:rgba(255,255,255,.06)!important;
@@ -6067,6 +6129,9 @@ body.fb-open #fbBox { opacity:0; pointer-events:none; }
   body.exam-page #fbBox{display:none}
 }
 
+/* 讲义详情在平板/桌面也可能被 980px 宽的题卡压到右下角，隐藏范围不只手机。 */
+body.jy-page:has(#jyQuestion:not([hidden])) #fbBox,
+body.jy-page:has(#jyQuiz:not([hidden])) #fbBox{display:none}
 /* ── 面板 ───────────────────────────────────────────── */
 #fbPanel {
   position:fixed;

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="description" content="SAT Math 找回作答：用邮箱链接或设备档案恢复本机进度。">
+<meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><meta name="description" content="SAT Math 找回作答：用邮箱链接或设备档案恢复本机进度。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -39,13 +39,13 @@ html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] pre{background:#0b0f15;color:#cfe1ff}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js" defer></script><script src="big-store.js" defer></script></head><body>
+</style><script src="theme.js?v=af92c6cf545d" defer></script><script src="big-store.js?v=af92c6cf545d" defer></script></head><body>
 <div class="wrap" role="main">
   <a href="drill.html" style="display:inline-block;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
     <h1>找回我的作答</h1>
     <p>这个页面只读本机浏览器里的 SAT Math 数据，不会上传、不会删除原有记录。找到后可以合并回练习进度。</p>
-    <p class="muted">注意：必须用你做题时的同一个浏览器、同一个网址打开。iPad 上 Safari 请用 <b>https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
+    <p class="muted">注意：必须用你做题时的同一个浏览器、同一个网址打开。iPad 上 Safari 请用 <b id="recoverUrl">https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
     <div id="status" class="muted">正在扫描本机存储…</div>
   </div>
   <div class="card" id="resultCard" hidden>
@@ -269,4 +269,5 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   else scan();
 })();
 </script>
+<script>try{document.getElementById('recoverUrl').textContent=location.origin+location.pathname}catch(e){}</script>
 </body></html>

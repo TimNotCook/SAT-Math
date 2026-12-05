@@ -53,7 +53,9 @@ BUMP = [
     'data/aliases.js',
 ]
 HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
-        'privacy.html', 'terms.html', 'about.html', 'licenses.html']
+        'privacy.html', 'terms.html', 'about.html', 'licenses.html',
+        # 恢复页/离线页也加载 theme.js / big-store.js，不纳入就会长期吃旧缓存
+        'recover.html', 'offline.html']
 TOKEN = re.compile(r'(?:src|href)="[^"]*?\?v=([^"]+)"')
 
 

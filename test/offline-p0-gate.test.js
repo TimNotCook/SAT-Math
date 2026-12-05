@@ -53,7 +53,7 @@ test('03-014 OCR 引擎桶带版本，并在 activate 清旧桶', () => {
 
 test('03-008 recover 页加载 BigStore，等就绪后扫描，写主档不再绕过队列', () => {
   const s = read('recover.html');
-  assert.match(s, /<script src="big-store.js" defer><\/script>/, 'recover 仍未加载 BigStore');
+  assert.match(s, /<script src="big-store\.js(?:\?v=[^"]*)?" defer><\/script>/, 'recover 仍未加载 BigStore');
   assert.match(s, /TD_BIG\.ready\(\)\.then\(scan,scan\)/, '没有等 BigStore 就绪再扫描');
   assert.match(s, /TD_BIG\.enabled\(\)\) return Promise\.resolve\(true\)/, '仍无条件开第二条 IDB 写连接');
 });
