@@ -26,7 +26,7 @@ ROOT_SKIP = {
 }
 # 发布版题库被 tools/build_site.py 拆成 data/bank/*.js 按需加载；
 # 源仓库里的整册 data/questions.js 不会出现在 _site，预缓存它会让 SW 安装 404。
-SRC_SKIP = ('data/questions.js',)
+SRC_SKIP = ('data/questions.js', 'data/text.js')
 # 首装不带的大件：OCR 与 PDF 引擎在对应功能真正打开时再按需缓存。
 DIR_SKIP = ('vendor/tesseract/', 'vendor/pdf')
 # 页面不 fetch JSON（题库以 data/*.js 全局脚本加载）；JSON 只给工具/导入脚本用。
@@ -84,7 +84,8 @@ def bank_shards(root=ROOT):
         pass
     return (['data/bank/meta.js']
             + ['data/bank/u%d.js' % i for i in range(1, n + 1)]
-            + ['data/bank/s%d.js' % i for i in range(1, n + 1)])
+            + ['data/bank/s%d.js' % i for i in range(1, n + 1)]
+            + ['data/bank/t%d.js' % i for i in range(1, n + 1)])
 
 
 def build(root=ROOT, quiet=False):

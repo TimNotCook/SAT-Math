@@ -34,16 +34,21 @@
     document.write('<scr' + 'ipt src="' + src + '?v=' + v + '"><\/scr' + 'ipt>');
   }
 
-  var i, need = [];
+  var i, need = [], tneed = [];
   w('data/bank/meta.js');
   if (all || unit < 1 || unit > UNITS_TOTAL) {
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
+    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
   } else {
     w('data/bank/u' + unit + '.js');
     need.push(unit);
     for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/s' + i + '.js');
+    /* 题干/选项只发当前单元：跨单元展示靠 q.stem 与 TD_TEXT 的兜底，本来就不全。 */
+    w('data/bank/t' + unit + '.js');
+    tneed.push(unit);
   }
   window.__TD_BANK_NEED = need;
+  window.__TD_TEXT_NEED = tneed;
   window.__TD_BANK_V = v;
   w('bank-fallback.js');
 })();
