@@ -777,6 +777,7 @@
     items.forEach(function (it) {
       var letter = it.letter, selected = current === letter;
       var inner, cls;
+      var aria = it.visual && !it.txt ? ' aria-label="选项 ' + letter + '"' : '';
       if (it.txt && !(it.hit && it.hit.source === 'field')) {
         inner = window.TD_FIG ? (window.TD_FIG.fmtChoice || window.TD_FIG.fmtMath)(it.txt, q.id) : esc(it.txt);
         cls = '';
@@ -792,7 +793,7 @@
       }
       html += '<div class="drill-choice-row" data-choice="' + letter + '">' +
         '<button type="button" class="drill-choice' + cls + (it.visual ? ' is-image-option' : '') + (selected ? ' is-selected' : '') +
-        '" data-choice="' + letter + '" aria-pressed="' + selected +
+        '" data-choice="' + letter + '"' + aria + ' aria-pressed="' + selected +
         '"><span class="drill-choice-letter">' + letter + '</span>' +
         '<span class="drill-choice-text">' + inner + '</span>' +
         '</button>' +

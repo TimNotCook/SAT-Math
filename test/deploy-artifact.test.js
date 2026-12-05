@@ -53,3 +53,23 @@ test('题干去重只删 TD_TEXT 已备份的那一份，且构建后硬校验�
   const missing = bank.filter((q) => !String(q.stem || '').trim() && !String((text[q.id] || {}).stem || '').trim());
   assert.equal(missing.length, 0, '源题库里已有题没有题干：' + missing.slice(0, 5).map((q) => q.id).join(', '));
 });
+
+test('构建校验 MCQ 选项覆盖，不再允许空壳选项发布', () => {
+  assert.match(build, /check_choice_coverage/, '构建没有 MCQ 选项覆盖硬校验');
+  const vm = require('node:vm');
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  for (const f of ['data/questions.js', 'data/text.js', 'data/figures.js']) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  }
+  const bank = ctx.window.TD_BANK.questions || [];
+  const text = ctx.window.TD_TEXT || {};
+  const graphs = ctx.window.TD_CHOICE_GRAPHS || {};
+  const missing = bank.filter((q) => {
+    if (String(q.type || '').toLowerCase() !== 'mcq') return false;
+    const t = text[q.id] || {};
+    const choices = Object.values(t.choices || {}).filter((v) => String(v).trim());
+    return choices.length < 2 && !graphs[q.id] && !(t.figure || []).length;
+  });
+  assert.equal(missing.length, 0, '源题库里有 MCQ 没有可渲染选项：' + missing.slice(0, 5).map((q) => q.id).join(', '));
+});
