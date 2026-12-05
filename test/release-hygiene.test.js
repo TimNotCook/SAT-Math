@@ -234,3 +234,10 @@ test('同站绝对链接必须带 /SAT-Math/ 子路径', () => {
   }
   assert.deepStrictEqual(bad, [], '同站绝对链接漏了 /SAT-Math/：' + bad.join('；'));
 });
+
+test('cloud-config 的账号状态纠正不能每个 mutation 都跑 querySelector', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'cloud-config.js'), 'utf8');
+  assert.match(s, /new MutationObserver\(scheduleReconcile\)/);
+  assert.match(s, /requestAnimationFrame\(run\)/);
+  assert.ok(!/new MutationObserver\(reconcile\)/.test(s), '不能把 reconcile 直接当 MutationObserver 回调');
+});

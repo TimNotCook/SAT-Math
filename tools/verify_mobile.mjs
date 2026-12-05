@@ -181,8 +181,15 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
     if (ok) break;
     await sleep(150);
   }
+  /* 题库分片/整册兜底是 parser-blocking 的，DOM 里先有 #btnStart、后才有布局；
+     只等「元素存在」会把开场前的 0px 当成热区事故。等它真的可见再量。 */
+  let startH = 0;
+  for (let i = 0; i < 80; i++) {
+    startH = await ev(`(()=>{const b=document.getElementById('btnStart');return b?Math.round(b.getBoundingClientRect().height):0;})()`);
+    if (startH >= 44) break;
+    await sleep(150);
+  }
   const ov4 = await overflow();
-  const startH = await ev(`(()=>{const b=document.getElementById('btnStart');return b?Math.round(b.getBoundingClientRect().height):0;})()`);
   check(tag, '模考开始页无横向溢出', ov4 && ov4.sw <= ov4.vw + 1, `${ov4.sw} / ${ov4.vw}`);
   check(tag, 'Start 热区 ≥44px', startH >= 44, `${startH}px`);
   await shot(tag + '-exam-intro');
