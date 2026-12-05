@@ -52,6 +52,9 @@
        没有 hint 的旧存档才退回全册（gzip 约 166KB），保证不会空态。 */
     var hint = null;
     try { hint = JSON.parse(localStorage.getItem('tdsat_units_hint_v1') || 'null'); } catch (eHint) { }
+    /* v1 只按 wrongLog 算，漏掉「有错答但没有错题台账」的旧记录；v1 一律当不可信，
+       走全册兜底，等新 app-core 启动后写成 v2 再按单元瘦身。 */
+    if (!hint || hint.v !== 2) hint = null;
     var wrongUnits = hint && Array.isArray(hint.wrong) ? hint.wrong.filter(function (x) {
       return x >= 1 && x <= UNITS_TOTAL;
     }) : [];

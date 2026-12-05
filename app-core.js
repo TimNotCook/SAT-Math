@@ -515,12 +515,18 @@
       var sec = st.sections[id] || {};
       var u = UNIT_OF(id);
       if (!(u >= 1 && u <= UNITS_TOTAL_HINT)) return;
-      if (Object.keys(sec.wrongLog || {}).length) wrong[u] = 1;
-      if (Object.keys(sec.answers || {}).length) answered[u] = 1;
+      /* 错题页还会把 answers.correct=false 的记录算错题（不一定有 wrongLog，
+         云端/旧版合并就可能只留下作答）。两条来源任一命中都要拉这个单元。 */
+      var ans = sec.answers || {};
+      var hasWrongAnswer = Object.keys(ans).some(function (qid) {
+        return isWrongFlag(ans[qid] && ans[qid].correct);
+      });
+      if (Object.keys(sec.wrongLog || {}).length || hasWrongAnswer) wrong[u] = 1;
+      if (Object.keys(ans).length) answered[u] = 1;
     });
     try {
       localStorage.setItem(UNIT_HINT_KEY, JSON.stringify({
-        v: 1, wrong: Object.keys(wrong).map(Number), answered: Object.keys(answered).map(Number), ts: Date.now()
+        v: 2, wrong: Object.keys(wrong).map(Number), answered: Object.keys(answered).map(Number), ts: Date.now()
       }));
     } catch (e) { }
   }

@@ -51,7 +51,7 @@ function fakeStorage(map) {
 
 test('错题页有原生单元索引时只拉有错题的单元，不再整册', () => {
   const out = written('/wrong.html', '', fakeStorage({
-    tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [1], answered: [1] })
+    tdsat_units_hint_v1: JSON.stringify({ v: 2, wrong: [1], answered: [1] })
   }));
   assert.deepStrictEqual(out, [
     'data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js',
@@ -61,7 +61,7 @@ test('错题页有原生单元索引时只拉有错题的单元，不再整册',
 
 test('错题页索引明确为空时只拉 meta，不拉整册', () => {
   const out = written('/wrong.html', '', fakeStorage({
-    tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [], answered: [] })
+    tdsat_units_hint_v1: JSON.stringify({ v: 2, wrong: [], answered: [] })
   }));
   assert.deepStrictEqual(out, [
     'data/bank/meta.js', 'bank-fallback.js'
