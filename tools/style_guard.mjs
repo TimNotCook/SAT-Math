@@ -139,6 +139,47 @@ function checkStructure(css) {
   }
 }
 
+/* 选择器结构体检：2026-12 第六轮审计在 styles.css 里留下过四种「浏览器整条丢弃」
+   的损坏：hhtml、..class、单点选择器、以及一条只有选择器没有声明块的悬空行——
+   悬空行还会把紧跟其后的 @media 一起吞掉。这里按顶层 prelude 扫描，
+   任何选择器后面直接出现 @ 规则、或以逗号悬空，都在构建期报红。 */
+function checkSelectorStructure(css) {
+  if (!css) return;
+  const masked = css
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+  const issues = [];
+  if (/\bhhtml\b/i.test(masked)) issues.push('出现 hhtml 选择器（应为 html）');
+  if (/(^|[^.\w-])\.\.(?=[A-Za-z_-])/.test(masked)) issues.push('出现连续双点选择器（如 ..answer-compare）');
+  if (/(^|\n)\s*\.\s+[.#]/.test(masked)) issues.push('出现只有点号的空选择器（如 ". .unit-stat"）');
+  let depth = 0, buf = '', line = 1;
+  const preludes = [];
+  for (let i = 0; i < masked.length; i++) {
+    const ch = masked[i];
+    if (depth === 0) {
+      if (ch === '{') { preludes.push({ text: buf.trim(), line }); buf = ''; }
+      else if (ch === '}') { if (buf.trim()) preludes.push({ text: buf.trim(), line }); buf = ''; }
+      else if (ch === ';') { buf = ''; }
+      else buf += ch;
+    }
+    if (ch === '\n') line++;
+    if (ch === '{') depth++;
+    else if (ch === '}') depth = Math.max(0, depth - 1);
+  }
+  if (buf.trim()) preludes.push({ text: buf.trim(), line });
+  for (const p of preludes) {
+    const text = p.text.replace(/\s+/g, ' ');
+    if (!text) continue;
+    if (text.includes('@') && !text.startsWith('@')) {
+      issues.push(`第 ${p.line} 行选择器后直接跟 @ 规则，缺少声明块：${text.slice(0, 80)}`);
+    } else if (text.endsWith(',')) {
+      issues.push(`第 ${p.line} 行选择器列表以逗号悬空：${text.slice(-80)}`);
+    }
+  }
+  stats.selectorIssues = issues.length;
+  for (const it of issues) errors.push(it);
+}
+
 function checkBudget(css) {
   if (!css) return;
   const segs = splitSegments(css);
@@ -234,6 +275,7 @@ const css = checkSingleEntry();
 checkLinks();
 checkBudget(css);
 checkStructure(css);
+checkSelectorStructure(css);
 checkBreakpoints(css);
 checkSectionTopLevel(css);
 
@@ -258,7 +300,7 @@ if (process.argv.includes('--json')) {
     for (const e of errors) console.error('  ✗ ' + e);
     console.error(`FAIL 样式守卫发现 ${errors.length} 个问题`);
   } else {
-    console.log('PASS 单一入口、单一链接、括号配平、!important 未超预算、断点全在白名单');
+    console.log('PASS 单一入口、单一链接、括号配平、选择器结构、!important 未超预算、断点全在白名单');
   }
 }
 process.exit(errors.length ? 1 : 0);

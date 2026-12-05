@@ -47,6 +47,8 @@ jobs:
           node tools/verify_a11y.mjs
           node tools/verify_calc_small.mjs
           node tools/verify_exam_resume.mjs
+          node tools/verify_duration_nan.mjs
+          node tools/verify_dark_contrast.mjs
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:

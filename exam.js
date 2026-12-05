@@ -1389,6 +1389,10 @@
       const rest = S.m2Options[path];
       S.paper = S.paper.concat(rest);
       rest.forEach(x => { S.answers[x.uid] = { v: '', marked: false, spent: 0, locked: true, notOpened: true }; });
+      /* 44 题整卷必须标成 Module 2：parseSession 只认「44 题 + module 2」。
+         漏了这一行，Module 1 提前交卷后的成绩页刷新会被判成 shape 坏档，
+         35 分钟卷面和成绩页入口一起消失。 */
+      S.module = 2;
     }
     S.finished = true; S.locked = true; S.auto = !!auto; S.endReason = reason || 'manual';
     clearAbandoned(S.startedAt);
