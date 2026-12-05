@@ -3379,6 +3379,10 @@ body.clock-hidden #clockText{letter-spacing:.12em}
 .bb-modal-close:hover{background:rgba(255,255,255,.14)}
 .bb-modal-body{padding:24px 28px 30px;overflow:auto;background:var(--paper);color:var(--bb-ink);font:14px/1.7 var(--sans)}
 body.bb-modal-open{overflow:hidden}
+/* 草稿与计算器也是全屏浮层（fixed inset:0 遮罩），但只有参考/答题卡/更多菜单锁了背景，
+   这两层不锁：手机上手指一划，底下的题干在遮罩后面跟着滚，关掉后面板位置还跑了。
+   统一成同一套：层开着就不让背景动。 */
+body.scratch-on,body.bb-calc-open{overflow:hidden}
 .bb-directions p{margin:0 0 12px}
 .bb-directions ul{margin:0 0 14px;padding-left:22px}
 .bb-directions li{margin:0 0 5px}
@@ -3795,7 +3799,7 @@ body::before, body::after, body:has(#questionView:not([hidden]))::before, body:h
 
 .drill-group-h{font-size:14px;font-weight:800;color:var(--sub);letter-spacing:.02em;margin:20px 0 8px}
 .drill-group-h:first-child{margin-top:0}
-.mist-layer{position:fixed;inset:0;z-index:var(--z-modal,70);pointer-events:none;opacity:0;transition:opacity .18s var(--ease, ease);background:rgba(255,255,255,.30);}
+.mist-layer{position:fixed;inset:0;z-index:var(--z-modal,70);pointer-events:none;opacity:0;transition:opacity .18s var(--ease, ease);background:transparent;}
 .mist-layer.show{opacity:1}
 .mist-canvas{position:fixed;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}
 .mist-toolbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:61;pointer-events:auto;display:flex;gap:6px;align-items:center;padding:6px 8px;;;;}
@@ -6667,3 +6671,13 @@ body.fb-open{overflow:hidden}
   #btnMark>span,#btnScratch>span,#btnReference>span,#btnBbExit>span,.td-acct-btn>span{display:none}
   #btnMark,#btnScratch,#btnReference,#btnBbExit,.td-acct-btn{min-width:38px;padding-left:9px;padding-right:9px}
 }
+/* 2026-12-05 草稿层的两个硬伤：
+   ① 遮罩是 rgba(255,255,255,.30) 的白纱，深色主题下把整页刷成灰白，看着像页面挂了；
+      而且写题时需要照着题干写，压暗背景本身就是反的。
+   ② canvas 全屏且 pointer-events:auto，把顶栏「设置/公式参考/退出」和底栏「上一题/下一题」
+      一起吃掉——按钮看得见点不动，层互斥（开参考自动关草稿）因此永远触发不了。
+   处理：遮罩透明；草稿模式下顶栏与底栏浮到画布之上，导航始终可点。 */
+body.scratch-on .drill-context{position:relative;z-index:72}
+body.scratch-on .drill-questionbar{position:relative;z-index:72}
+body.scratch-on .drill-footer{z-index:72}
+body.scratch-on .mist-layer{background:transparent}
