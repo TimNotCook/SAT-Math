@@ -85,3 +85,11 @@ test('设置面板与意见箱的移动端触控目标不小于 44px', () => {
   assert.match(acct, /\.td-acct-btn2\{[^}]*min-height:44px/);
   assert.match(read('styles.css'), /\.fb-x \{[^}]*width:44px[^}]*height:44px/);
 });
+
+test('tdCloudFail 红条死脚本与死样式已清干净', () => {
+  for (const f of ['index.html', 'drill.html', 'exam.html', 'history.html', 'jiangyi.html', 'wrong.html']) {
+    assert.doesNotMatch(read(f), /tdCloudFail/, `${f} 还在轮询已删除的红条`);
+  }
+  assert.doesNotMatch(read('styles.css'), /#tdCloudFail/);
+  assert.doesNotMatch(read('cloud-account.js'), /getElementById\('tdCloudFail'\)/);
+});

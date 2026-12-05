@@ -2056,15 +2056,6 @@ html body #tdStorageWarn{position:static!important;left:auto!important;right:aut
   transform:none!important;width:auto!important;max-width:none!important;z-index:auto!important;text-align:left!important}
 html body #tdCloudHint{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;
   transform:none!important;width:auto!important;max-width:none!important;z-index:auto!important;text-align:left!important}
-html body #tdCloudFail{
-  left:50%!important;right:auto!important;bottom:86px!important;
-  transform:translateX(-50%)!important;
-  width:max-content!important;max-width:min(92vw,680px)!important;
-  box-sizing:border-box;text-align:center;
-}
-@media(max-width:640px){
-  html body #tdCloudFail{bottom:78px!important;max-width:94vw!important}
-}
 /* 长标题按词平衡换行，避免「应用/题」这种单字孤行 */
 .tile-name,.tile-lg .tile-name{text-wrap:balance}
 /* 练习页划叉按钮：默认淡显，鼠标经过该选项才实色，避免一排黑叉抢视觉 */
