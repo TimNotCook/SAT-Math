@@ -100,7 +100,9 @@ def t_state_contrast():
 
 
 # ---------- 五、首屏预算 ----------
-BUDGET_MB = 2.10
+BUDGET_MB = 1.20
+# 题库已拆成 data/bank/*.js 按单元运行时加载：静态 <script> 只剩 loader 与业务脚本，
+# 所以预算从 2.10MB 降到 1.20MB 锁住这次的收益；上限压不住说明有人又静态塞了大文件。
 
 
 def t_budget():
@@ -118,7 +120,11 @@ def t_budget():
             total += os.path.getsize(p)
     mb = total / 1048576.0
     assert mb <= BUDGET_MB, 'drill 首屏脚本 %.2fMB，超过 %.2fMB 预算' % (mb, BUDGET_MB)
-    assert mb > 1.4, 'drill 首屏脚本只有 %.2fMB，拆分后请下调 BUDGET_MB' % mb
+    assert mb > 0.9, 'drill 首屏脚本只有 %.2fMB，预算形同虚设，检查 loader 与业务脚本是否真的在引' % mb
+    assert re.search(r'<script[^>]+src="bank-loader\.js', html), 'drill.html 没引题库分片加载器'
+    loader = read('bank-loader.js')
+    assert 'data/bank/' in loader and 'document.write' in loader, \
+        'bank-loader.js 不再是同步注入（defer 会让后面的脚本读不到 TD_BANK）'
 
 
 # ---------- 六、404 品牌页 ----------
