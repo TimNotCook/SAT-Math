@@ -692,7 +692,6 @@
       var pr = (pt && typeof pt[2] === 'number') ? pt[2] : 0.5;
       return w * (0.72 + pr * 0.55);
     }
-    function strokeOutline(c, st) { stampRange(c, st, 0, st.pts.length - 1, null); }
     /* 钢笔走「圆点盖章」：沿折线每 ~1.4 物理像素盖一个半径插值的圆。
        左右多边形轮廓在老实现里靠中心差分的法线，采样密集时方向噪声会让边缘抖出毛刺
        （看起来就是「发抖/发虚」）；圆点相互重叠，边缘天然平滑，也不会自交泛灰。 */

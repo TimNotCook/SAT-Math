@@ -1,0 +1,77 @@
+/* lazy-apps.js — 「点了才用」的业务脚本，别在首屏陪着题库一起下。
+ *
+ * 目前两块：
+ *   · scratch-pad.js（65KB）——草稿板，点「草稿板」按钮才需要
+ *   · image-import.js（138KB）——图片识别导入，点「图片识别导入」才需要
+ *
+ * 它们在页面里写成 <script type="text/plain" data-td-app data-td-lazy src="...">，
+ * big-store 的首波注入会跳过，由这里的捕获监听在第一次点击时调 TD_LOAD_APP 拉下来。
+ * 加载完成后把这一下点击「补」回去，用户不需要点第二次。
+ */
+(function (global) {
+  var doc = document;
+
+  function load(name) {
+    if (global.TD_LOAD_APP) return global.TD_LOAD_APP(name);
+    return Promise.resolve(false);
+  }
+
+  function fail(where, name) {
+    try {
+      console.error('按需脚本没下下来：' + name);
+      global.dispatchEvent(new CustomEvent('td:lazy-failed', { detail: { name: name, where: where } }));
+    } catch (e) { }
+  }
+
+  function hasLazy(name) {
+    var all = doc.querySelectorAll('script[data-td-app][data-td-lazy]');
+    for (var i = 0; i < all.length; i++) {
+      if (String(all[i].getAttribute('src') || '').indexOf(name) >= 0) return true;
+    }
+    return false;
+  }
+
+  /* 草稿板：加载完直接打开，省得用户再点一次。
+     只有页面真的挂了 data-td-lazy 的 scratch-pad 才接管——练习页 (drill.html)
+     有自己内联的草稿板，这里不能抢它的按钮。 */
+  if (hasLazy('scratch-pad.js')) doc.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('#btnScratch') : null;
+    if (!btn) return;
+    if (global.ScratchPad) return;                 /* 已就绪，交给它自己的监听 */
+    e.preventDefault();
+    e.stopPropagation();
+    if (btn.dataset.tdLoading === '1') return;
+    btn.dataset.tdLoading = '1';
+    load('scratch-pad.js').then(function (ok) {
+      var b = doc.getElementById('btnScratch');     /* attach 时会克隆按钮，得重新取 */
+      if (b) { delete b.dataset.tdLoading; delete btn.dataset.tdLoading; }
+      if (!ok) { fail('scratch', 'scratch-pad.js'); return; }
+      /* autoAttach 是 setTimeout(0) 接管的，等一拍再开 */
+      setTimeout(function () {
+        var pad = global.ScratchPad;
+        try {
+          if (pad && pad.instance && pad.instance.toggle) pad.instance.toggle();
+        } catch (err) { }
+      }, 0);
+    });
+  }, true);
+
+  /* 图片识别导入：加载完把点击补到按钮上，image-import 自己的监听会展开面板 */
+  if (hasLazy('image-import.js')) doc.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var entry = t.closest('#btnImgImport, [data-open-import]');
+    if (!entry) return;
+    if (global.TD_IMG_IMPORT) return;              /* 已就绪，走原逻辑 */
+    e.preventDefault();
+    e.stopPropagation();
+    if (entry.dataset.tdLoading === '1') return;
+    entry.dataset.tdLoading = '1';
+    load('image-import.js').then(function (ok) {
+      delete entry.dataset.tdLoading;
+      if (!ok) { fail('import', 'image-import.js'); return; }
+      var btn = doc.getElementById('btnImgImport');
+      if (btn) { try { btn.click(); } catch (err) { } }
+    });
+  }, true);
+})(window);

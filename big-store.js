@@ -151,24 +151,6 @@
     });
   }
 
-  /* 旧数据迁移：第一次启用时把原生 localStorage 里的大键搬进 IndexedDB，
-     事务成功后才删本地副本；失败就继续用 localStorage，不丢数据。 */
-  function migrate() {
-    var rows = [], keys = [];
-    try {
-      for (var i = 0; i < real.length; i++) {
-        var k = real.key(i);
-        if (!k || !isBig(k)) continue;
-        var v = real.getItem(k);
-        if (v == null) continue;
-        rows.push({ k: k, v: v });
-        keys.push(k);
-      }
-    } catch (e) { }
-    return writeMany(rows.concat([{ k: META_KEY, v: '1' }])).then(function () {
-      for (var j = 0; j < keys.length; j++) { try { real.removeItem(keys[j]); } catch (e2) { } }
-    });
-  }
 
   function open() {
     return new Promise(function (resolve) {
@@ -466,7 +448,10 @@
       }
       try { console.error('grade-core.js 未就绪，业务脚本仍继续加载'); } catch (e) { }
     }
-    var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]'));
+    /* data-td-lazy 的脚本（草稿板、图片导入这类「点了才用」的）不参加首波注入：
+       页面不点它们就用不上，跟着题库一起在首屏下载纯属白费带宽。
+       需要时由 TD_LOAD_APP 插进来（见 lazy-apps.js）。 */
+    var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]:not([data-td-lazy])'));
     /* 设置入口所在的 cloud-account.js 排到最前：它不依赖题库/判分，先跑就能
        把「设置」挂出来。之前它排在最后，174KB 脚本跑完前按钮一直不存在。 */
     tags = tags.filter(function (t) { return /cloud-account\.js/.test(t.getAttribute('src') || ''); })
@@ -536,6 +521,37 @@
     });
   }
   try { global.tdReloadScript = reloadScript; } catch (e) { }
+
+  /* 按需加载一个 data-td-lazy 的业务脚本。name 只写文件名（如 'scratch-pad.js'），
+     src 里的 ?v= 和路径从页面标签原样取，版本令牌自动跟上。
+     同一个脚本只下一次，重复点击复用同一个 Promise。 */
+  var lazyCache = {};
+  function loadApp(name) {
+    if (lazyCache[name]) return lazyCache[name];
+    var tag = null, all = document.querySelectorAll('script[data-td-app][data-td-lazy]');
+    for (var i = 0; i < all.length; i++) {
+      if (String(all[i].getAttribute('src') || '').indexOf(name) >= 0) { tag = all[i]; break; }
+    }
+    if (!tag) return Promise.resolve(false);
+    lazyCache[name] = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = tag.getAttribute('src');
+      s.async = true;
+      s.onload = function () { resolve(true); };
+      s.onerror = function () {
+        delete lazyCache[name];
+        try {
+          var reg = (global.__TD_LOAD_FAIL = global.__TD_LOAD_FAIL || {});
+          reg[name] = { src: s.src, at: Date.now(), online: navigator.onLine !== false };
+          global.dispatchEvent(new CustomEvent('td:script-failed', { detail: reg[name] }));
+        } catch (e) { }
+        resolve(false);
+      };
+      (document.head || document.documentElement).appendChild(s);
+    });
+    return lazyCache[name];
+  }
+  try { global.TD_LOAD_APP = loadApp; } catch (e) { }
 
   function start() {
     installShim();

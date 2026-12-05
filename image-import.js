@@ -179,11 +179,6 @@
     var n = 0; A1.forEach(function (x) { if (B1.has(x)) n++; });
     return n / Math.sqrt(A1.size * B1.size);
   }
-  function gramScore(a, b) {
-    var A1 = new Set(a), B1 = new Set(b); if (!A1.size || !B1.size) return 0;
-    var n = 0; A1.forEach(function (x) { if (B1.has(x)) n++; });
-    return n / Math.max(1, Math.min(A1.size, B1.size));
-  }
   function choicesText(e) {
     var c = e.choices || {}, out = [];
     ['A', 'B', 'C', 'D'].forEach(function (k) { if (c[k]) out.push(String(c[k])); });

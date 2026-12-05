@@ -300,19 +300,6 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    var m=/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/.exec(s);if(m&&+m[2])return +m[1]/+m[2];
    return /^-?\d+(?:\.\d+)?$/.test(s)?+s:null;}
  function choiceText(q,L){var e=T[q.id]||{},v=(e.choices&&e.choices[L])||(q.choices&&q.choices[L]);return v?String(v):'';}
-/* 题目选项一起喂给诊断模型：只看题干不看选项，模型容易自己发明一种解法，
-   再拿它去判学生“错”。选项是这道题真实存在的约束。 */
-function choiceLines(q){
-  if(!q||q.type!=='mcq'||!q.choices)return '';
-  return ['A','B','C','D'].map(function(L){var t=choiceText(q,L);return t?L+') '+t:'';}).filter(Boolean).join(' | ');
-}
-/* 题库自带的 hint 是这道题真正的解法线索；把它一起给模型，比让模型只看题干
-   自己重新发明一种解法可靠得多。只取短文本，不把整份解析塞进上下文。 */
-function bankHint(q){
-  var e=q?T[q.id]||{}:{},v=e.hint||(q&&q.hint)||e.solution||(q&&q.solution)||'';
-  if(Array.isArray(v))v=v.join('；');
-  return typeof v==='string'?v.slice(0,600):'';
-}
  function analysis(x){
    /* 导入错题是历史 JSON / 云端合并来的：given 可能是对象/数字（旧导入器逐字
       存了原始字段），不能直接 .trim()，否则整页错题本在分析阶段就崩。 */
