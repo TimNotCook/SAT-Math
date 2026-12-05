@@ -39,7 +39,13 @@
   var subset = null;
   if (page === 'wrong.html' || page === 'history.html') {
     subset = (function () {
-      var hit = {}, any = false;
+      var hit = {}, any = false, marker = null;
+      /* 作答由 big-store 存在 IndexedDB，原生 localStorage 里的数据键在启动后
+         会被搬走/清空，所以在 <head> 扫题号对真实用户永远是空的。app-core 在
+         每次落盘后维护一枚极小的原生标记键（tdsat_units_v1，big-store 的
+         SMALL_EXACT 里登记过，不会被搬进 IDB），这里优先信它。 */
+      try { marker = localStorage.getItem('tdsat_units_v1'); } catch (eM) { marker = null; }
+      if (marker && marker.indexOf('*') >= 0) return { units: [], all: true };
       try {
         for (var j = 0; j < localStorage.length; j++) {
           var k = localStorage.key(j) || '';
@@ -59,10 +65,15 @@
       /* 直接打开 ?unit=N 的筛选页时，即便本单元暂时没有错题，也要把该单元
          的目录拿下来，筛选器才有这个选项。 */
       if (page === 'wrong.html' && unit >= 1 && unit <= UNITS_TOTAL) hit[unit] = 1;
+      if (marker) {
+        marker.split(',').forEach(function (x) { var n = parseInt(x, 10); if (n >= 1 && n <= UNITS_TOTAL) hit[n] = 1; });
+      }
       var out = [];
       for (var n = 1; n <= UNITS_TOTAL; n++) if (hit[n]) out.push(n);
-      /* 有旧版/导入记录但题号不是 U 开头：退回全册，别把卡片变成空壳。 */
-      return { units: out, all: !out.length && any };
+      /* 有标记就照标记拉；一枚标记都没有说明是老档案（或标记还没机会写），
+         一律退回全册——多下几百 KB 只是慢一点，错题本空着才是真丢东西。 */
+      if (marker != null) return { units: out, all: false };
+      return { units: out, all: !out.length };
     })();
   }
   /* 模考（mock / official）用全册抽题；没带 unit 的其它页面（错题本、记录页）也要全册。 */

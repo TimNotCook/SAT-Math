@@ -506,9 +506,40 @@
     shadowAt = Date.now();
     try { localStorage.setItem(SHADOW_KEY, JSON.stringify({ t: shadowAt, sec: cur })); } catch (e) { }
   }
+  /* 错题本/记录页要在 <head> 里决定「拉哪几单元的分片」，而作答的真实位置是
+     IndexedDB（原生 localStorage 里的 tdsat_ 数据键启动后被搬空），那个时刻
+     一行题号都扫不到 —— 于是错题本永远是空态。这里在主状态每次落盘后维护一枚
+     极小的原生标记键：'*' = 整册，'1,3' = 只拉单元 1、3，'' = 确实没有记录。
+     它只是省流量的提示，读不到就退回全册，不会造成内容缺失。 */
+  var UNITS_KEY = 'tdsat_units_v1';
+  function markUnits(st) {
+    try {
+      var hit = {}, answered = 0, secs = (st && st.sections) || {};
+      Object.keys(secs).forEach(function (sid) {
+        var ans = (secs[sid] || {}).answers || {};
+        Object.keys(ans).forEach(function (qid) {
+          var v = ans[qid] && ans[qid].v;
+          if (!String(v == null ? '' : v).trim()) return;
+          answered++;
+          var m = /^(?:U([1-4])-|TD-([1-4])\d-|SP([1-4])-|R0([24])-)/.exec(qid);
+          if (m) for (var g = 1; g <= 4; g++) if (m[g]) hit[m[g]] = 1;
+        });
+      });
+      /* 模考/抽查记录不在主状态里：只要它非空就整册加载（记录页要看题图）。 */
+      var ex = '';
+      try { ex = localStorage.getItem('tdsat_exam_suite_results_v1') || ''; } catch (eEx) { }
+      if (ex && !/^(\[\]|\{\}|null)$/.test(ex)) { localStorage.setItem(UNITS_KEY, '*'); return; }
+      if (!answered) { localStorage.setItem(UNITS_KEY, ''); return; }
+      var out = [];
+      for (var n = 1; n <= 4; n++) if (hit[n]) out.push(n);
+      /* 有作答但题号不在已知前缀里（例如 SR- / 导入题）：宁可整册。 */
+      localStorage.setItem(UNITS_KEY, out.length ? out.join(',') : '*');
+    } catch (e) { }
+  }
   function writeDisk(st) {
     /* 先钉单题（同步落盘），再写整包（异步大仓库）：顺序反了就等于把最后一题押在事务上。 */
     try { pinSync(st); } catch (ePin) { }
+    try { markUnits(st); } catch (eMU) { }
     var prevBase = BASE, ok = true, raw;
     /* 每次落盘前先看水位：接近 5MB 就先做无损压缩/清可再生成缓存。
        以前只在写失败后清草稿，旧模考记录和同步基线照样占着，清完还是写不进。 */
@@ -674,6 +705,13 @@
   }
 
   syncFromDisk(diskState());
+  /* 大仓库没就绪前读到的是被搬空的原生层，等它把 IDB 读进内存后再校准标记。 */
+  try {
+    var _b = window.TD_BIG;
+    if (_b && _b.ready && typeof _b.ready.then === 'function') {
+      _b.ready.then(function () { try { markUnits(diskState()); } catch (e0) { } });
+    }
+  } catch (e) { }
   /* ---------- 答案找回：只加不减 ----------
      所有找回来源都遵循同一条铁律：**只补主状态里没有的答案，绝不覆盖已有作答**。
      覆盖式恢复（云端旧档、旧存档槽）一旦判错时间戳就会把新答案抹掉，而补回式
