@@ -244,7 +244,7 @@
     panel.innerHTML =
       '<div class="fb-head">' +
         '<div><div class="fb-title">' + T('意见箱', 'Feedback') + '</div>' +
-        '<div class="fb-sub">' + T('匿名，不用登录。', 'Anonymous. No sign-in.') + '</div></div>' +
+        '<div class="fb-sub">' + T('匿名，不用登录。别贴姓名、邮箱这类信息。', 'Anonymous. Skip names and emails.') + '</div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" placeholder="' +
@@ -299,6 +299,12 @@
   }
 
   function open() {
+    try {
+      if (window.TD_UI) {
+        if (!open._bound) { TD_UI.onOther('fb', close); open._bound = true; }
+        TD_UI.announce('fb');
+      }
+    } catch (e) { }
     panel.setAttribute('data-open', '1');
     document.body.classList.add('fb-open');
     setTimeout(function () { textarea.focus(); }, 60);

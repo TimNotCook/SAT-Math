@@ -24,14 +24,15 @@ test('03-015 网络晚到 HTML 先校验再回写', () => {
   assert.match(s, /pageIsBroken\(copy\.clone\(\)\)\.then[\s\S]{0,120}?if \(!bad\) openRead/, '晚到响应仍无条件覆盖缓存');
 });
 
-test('03-016 缓存 HTML 离线回退也注入增强脚本', () => {
+test('03-016 页面只允许一层：SW 不再往 HTML 里注入补丁脚本', () => {
   const s = read('sw.js');
-  assert.match(s, /if \(!bad\) return injectHelpers\(m\)/, '离线缓存 HTML 没有补挂脚本');
+  assert.doesNotMatch(s, /injectHelpers/, 'SW 又回去改写 HTML 了');
+  assert.doesNotMatch(s, /keycard\.js|polish\.js/, '又有运行时补丁脚本被塞进页面');
 });
 
 test('03-018 离线提示只列已缓存页面并给重试入口', () => {
   const s = read('sw.js');
-  const fn = s.slice(s.indexOf('function offlineNotice()'), s.indexOf('function injectHelpers'));
+  const fn = s.slice(s.indexOf('function offlineNotice()'));
   assert.match(fn, /c\.match\(BASE \+ x\[1\]\)/, '没有检查每个入口是否真有缓存');
   assert.match(fn, /可用|usable/, '没有区分可用入口');
   assert.match(fn, /联网后重试/, '没有就地重试');

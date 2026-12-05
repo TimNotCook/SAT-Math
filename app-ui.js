@@ -156,6 +156,7 @@
     return layer;
   }
   function openModal(kind) {
+    announce(kind);
     var layer = ensureModal(), body = layer.querySelector('#bbModalBody');
     var en = uiEn();
     layer.querySelector('#bbModalTitle').textContent = kind === 'ref'
@@ -339,6 +340,7 @@
     /* 工具栏按钮再次点击即关闭（切换），避免打开后只能找看不见的 Close。 */
     if (!p.hidden) { closeCalculator(); return; }
     try { calcAnchor = document.activeElement; } catch (e) { calcAnchor = null; }
+    announce('calc');
     p.hidden = false;
     document.body.classList.add('bb-calc-open');
     syncCalcWidth();
@@ -364,6 +366,21 @@
     }
   }
 
+  /* ---------- 单一浮层（只允许留一层） ----------
+     题号盘 / 草稿 / 公式参考 / 计算器 / 意见箱曾经可以同时开着，
+     小屏上就是几层卡片压在一起。现在打开任意一层前先广播一次，
+     其余层收到不同 id 就自行关闭——任何时刻最多一层浮层。 */
+  var LAYER_EVT = 'td:layer-open';
+  function announce(id) {
+    try { document.dispatchEvent(new CustomEvent(LAYER_EVT, { detail: { id: id } })); } catch (e) { }
+  }
+  function onOther(id, closeSelf) {
+    document.addEventListener(LAYER_EVT, function (e) {
+      if (!e.detail || e.detail.id === id) return;
+      try { closeSelf(); } catch (err) { }
+    });
+  }
+
   window.TD_UI = {
     esc: esc,
     directionsHTML: directionsHTML,
@@ -371,6 +388,12 @@
     openModal: openModal,
     closeModal: closeModal,
     openCalculator: openCalculator,
+    announce: announce,
+    onOther: onOther,
     bindTools: bindTools
   };
+
+  onOther('ref', closeModal);
+  onOther('dir', closeModal);
+  onOther('calc', closeCalculator);
 })();

@@ -960,6 +960,12 @@
       }, 300);
     }
     function openPad() {
+      try {
+        if (window.TD_UI) {
+          if (!openPad._bound) { TD_UI.onOther('scratch', close); openPad._bound = true; }
+          TD_UI.announce('scratch');
+        }
+      } catch (e) { }
       key = currentKey();
       captureQid = window.TD_CURRENT_QID || '';
       loadInto();                       // 载入该题已保存的草稿（刷新/换设备后恢复）

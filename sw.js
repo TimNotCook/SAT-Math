@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-64bde5eee46e';
+var VERSION = 'satmath-d32b932dde69';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -27,9 +27,9 @@ var CORE_PAGES = [
   'history.html', 'jiangyi.html', 'recover.html', 'offline.html', 'reset.html'
 ];
 /* 首屏离线必需件：题库和做题脚本必须在安装阶段就落地。
-   只缓存 HTML 会出现在线能打开、断网却报“keycard.js 没加载下来”的假离线。 */
+   只缓存 HTML 会出现在线能打开、断网却报脚本没下来的假离线。 */
 var CORE_ASSETS = [
-  'keycard.js', 'polish.js', 'data/questions.js', 'data/text.js',
+  'data/questions.js', 'data/text.js',
   'data/figures.js', 'data/figure_crops.js', 'data/choice_crops.js',
   'i18n.js', 'boot-skeleton.js', 'theme.js', 'big-store.js',
   'app-core.js', 'drill.js', 'grade-core.js', 'storage-guard.js',
@@ -477,9 +477,7 @@ function goodCached(key, fallback) {
     return c.match(key).then(function (m) {
       if (!m) return c.match(BASE + fallback);
       return pageIsBroken(m).then(function (bad) {
-        /* 03-016：缓存里是注入前的原始 HTML；离线回退前补挂 keycard/polish，
-           保证在线/离线拿到的脚本清单一致。 */
-        if (!bad) return injectHelpers(m);
+        if (!bad) return m;
         try { c.delete(key); } catch (e) {}
         return c.match(BASE + fallback).then(function (f) {
           return pageIsBroken(f).then(function (b2) { return b2 ? null : f; });
@@ -507,7 +505,7 @@ function networkFirst(req) {
       pageIsBroken(copy.clone()).then(function (bad) {
         if (!bad) openRead().then(function (c) { c.put(key, copy); });
       }).catch(function () { });
-      return injectHelpers(res);
+      return res;
     }
     return res;
   });
@@ -699,20 +697,3 @@ function offlineNotice() {
   });
 }
 
-/* 仅在线 HTML 注入：keycard.js（做题页不注入）与 polish.js。
-   缓存里存的是原始 HTML，不会把注入后的 DOM 存进去。 */
-function injectHelpers(res) {
-  try {
-    if (!res || !res.ok) return res;
-    var ct = res.headers.get('content-type') || '';
-    if (ct.indexOf('text/html') < 0) return res;
-    return res.text().then(function (t) {
-      if (t.indexOf('keycard.js') >= 0) return new Response(t, { status: res.status, headers: res.headers });
-      t = t.replace(/<\/body>/i, '<script>(function(){if(/[?&](unit|sec)=/.test(location.search||""))return;' +
-        'var s=document.createElement("script");s.src="' + BASE + 'keycard.js";s.defer=1;' +
-        'document.head.appendChild(s);})()<\/script>' +
-        '<script src="' + BASE + 'polish.js" defer></' + 'script></body>');
-      return new Response(t, { status: res.status, headers: res.headers });
-    }).catch(function () { return res; });
-  } catch (e) { return res; }
-}

@@ -26,7 +26,7 @@ test('多标签续期失败时先复用别人刚写的新会话，不直接退�
 
 test('保存失败后有原因、按钮和指数退避自动重试', () => {
   assert.match(ACCOUNT, /__tdCloudLastError/, '失败原因没有留下诊断信息');
-  assert.match(ACCOUNT, /tdCloudRetry/, '提示条没有「立即重试」按钮');
+  assert.doesNotMatch(ACCOUNT, /id = 'tdCloudFail'/, '又出现底部通栏红条（第二层浮层）');
   assert.match(ACCOUNT, /function scheduleCloudRetry\(/, '失败后没有自动重试');
   assert.match(ACCOUNT, /Math\.min\(cloudRetryDelay \* 2, 60000\)/, '没有指数退避上限');
   assert.match(ACCOUNT, /addEventListener\('online'/, '联网恢复后没有立即补推');
@@ -36,7 +36,7 @@ test('连接被中断时能区分代理/网络，并给出诊断与导出入口'
   assert.match(ACCOUNT, /ERR_CONNECTION/, '没有识别 ERR_CONNECTION_CLOSED 这类连接中断');
   assert.match(ACCOUNT, /代理 \/ VPN \/ 安全 DNS \/ 扩展拦截/, '没有指出代理/扩展这个真实断点');
   assert.match(ACCOUNT, /function runCloudDiag\(/, '缺少网络诊断');
-  assert.match(ACCOUNT, /tdCloudExport/, '缺少导出本机备份入口');
+  assert.doesNotMatch(ACCOUNT, /tdCloudExport/, '导出入口又挂回通栏横幅');
   assert.match(ACCOUNT, /function exportLocalBackup\(/, '导出实现缺失');
   assert.match(ACCOUNT, /syncTitle\(true\)/, '失败时没有在标签页留下未同步标记');
   assert.match(ACCOUNT, /LOCAL_SNAPSHOT_EMPTY/, '本机配额写满时没有单独诊断');

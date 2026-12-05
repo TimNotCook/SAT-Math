@@ -1162,6 +1162,15 @@
     $('questionGrid').innerHTML = html;
   }
   function openNavigator() {
+    try {
+      if (window.TD_UI) {
+        if (!openNavigator._bound) {
+          TD_UI.onOther('nav', function () { closeNavigator(false); });
+          openNavigator._bound = true;
+        }
+        TD_UI.announce('nav');
+      }
+    } catch (e) { }
     navOpener = document.activeElement;
     renderNavigator();
     $('questionNav').hidden = false;
@@ -1740,11 +1749,8 @@
   } else {
     $('btnDirections').textContent = UI_EN ? 'Directions' : '考试说明';
   }
-  $('navLegend').innerHTML = UI_EN
-    ? '<span><i class="is-answered"></i>Answered</span><span><i></i>Not answered</span>' +
-      '<span><i class="is-marked"></i>Marked for review</span><span><i class="is-current"></i>Current</span>'
-    : '<span><i class="is-answered"></i>已答</span><span><i></i>未答</span>' +
-      '<span><i class="is-marked"></i>已标记</span><span><i class="is-current"></i>当前</span>';
+  /* 题号盘不再挂四色图例：已答＝实心蓝、当前＝蓝框、标记＝底部色条，视觉自解释。
+     图例本身是「人人都懂的说明文字」，也是弹层里第二层噪音。 */
   if (!OFFICIAL) $('btnReviewNav').textContent = UI_EN ? 'Open question menu' : '打开题目导航';
   /* app-ui.js 未加载成功时（弱网/首屏被截断）不能让整个初始化中断：
      紧跟着的答题区/计时绑定都在这个块里，一抛错整页按钮就全死。 */
