@@ -19,6 +19,20 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(block, /\.btn\.primary\{min-height:44px!important\}/, '讲义页主按钮（下一题）没抬到 44px');
 });
 
+test('触屏把答题页工具/空态按钮抬到 44px 并让翻页键容下中文', () => {
+  const block = css.slice(css.indexOf('2026-12-05 触屏实测（390/320'));
+  assert.ok(block.length > 0, '缺触屏命中区规则');
+  assert.match(block, /html body\.drill-page \.bb-tool[\s\S]*?min-height:44px!important/, '顶栏工具仍低于 44px');
+  assert.match(block, /html body \.empty-actions \.btn[\s\S]*?min-height:44px!important/, '空态按钮仍低于 44px');
+  assert.match(css, /@media \(max-width:640px\)\{\s*html body \.drill-page-button\{width:auto!important;min-width:64px!important/, '翻页键仍被 46px 宽压住');
+});
+test('英文 ≤430px 导航保留短标签并维持 44px 命中区', () => {
+  const block = css.slice(css.indexOf('2026-12-05 英文窄屏导航可读性'));
+  assert.ok(block.length > 0, '缺英文窄屏导航规则');
+  assert.match(block, /html\[lang="en"\] \.side-rail \.rail-nav a \.nav-short\{display:inline/, '短标签仍被隐藏');
+  assert.match(block, /html\[lang="en"\] \.side-rail \.rail-nav a \.nav-ico\{display:none\}/, '图标仍占位');
+  assert.match(block, /min-width:44px/, '导航命中区低于 44px');
+});
 test('窄屏记录页错题题干允许两行（不再单行截成半句）', () => {
   const appCss = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   const block = appCss.slice(appCss.search(/@media\(max-width:640px\)\{\s*\n\s*\.hist-wrong-row/));

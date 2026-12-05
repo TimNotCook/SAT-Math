@@ -142,6 +142,40 @@ def check_stem_coverage(out_root):
     return len(bank.get('questions', []))
 
 
+def check_choice_coverage(out_root):
+    """构建后硬校验：每道生效 MCQ 至少有两个可渲染选项。
+
+    选项可能来自 TD_TEXT.choices，也可能来自 TD_CHOICE_GRAPHS 的矢量图。
+    以前只校验题干，选项被清空时页面会只剩空壳按钮；这里把这一类静默
+    内容损坏也挡在构建阶段。"""
+    text = _load_js_object(os.path.join(out_root, 'data', 'text.js'), 'window.TD_TEXT')
+    bank = _load_js_object(os.path.join(out_root, 'data', 'questions.js'), 'window.TD_BANK')
+    fig_path = os.path.join(out_root, 'data', 'figures.js')
+    graph_ids = set()
+    if os.path.isfile(fig_path):
+        with open(fig_path, encoding='utf-8') as f:
+            fig_src = f.read()
+        graph_ids = set(re.findall(r"TD_CHOICE_GRAPHS\[['\"]([^'\"]+)['\"]\]", fig_src))
+    missing = []
+    for q in bank.get('questions', []):
+        if str(q.get('type') or '').lower() != 'mcq':
+            continue
+        qid = str(q.get('id') or '')
+        t = text.get(qid) or {}
+        choices = [v for v in (t.get('choices') or {}).values() if str(v).strip()]
+        if len(choices) >= 2:
+            continue
+        if qid in graph_ids:
+            continue
+        # 旧裁图通路没有独立的数据文件；显式 figure 列表存在时留给运行时判定。
+        if t.get('figure'):
+            continue
+        missing.append(qid)
+    if missing:
+        raise SystemExit('选项覆盖校验失败：%d 道 MCQ 没有可渲染选项（例如 %s）' % (len(missing), ', '.join(missing[:8])))
+    return len(bank.get('questions', []))
+
+
 def compact_data_js(out_root):
     """发布副本里的题库/题干把 \\uXXXX 换成 UTF-8 原文。
 
@@ -206,6 +240,7 @@ def main():
     saved = strip_duplicate_stems(OUT)
     saved += compact_data_js(OUT)
     check_stem_coverage(OUT)
+    check_choice_coverage(OUT)
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)
     print('已构建 _site/：%d 个文件，源 %.1f MB → 发布 %.1f MB（压缩+题库去重省 %.0f%%）'

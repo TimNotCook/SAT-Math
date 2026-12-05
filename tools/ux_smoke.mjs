@@ -275,6 +275,21 @@ async function main() {
     if (r.labelDisplay === 'none') bad(where, '翻页按钮的文字被隐藏了，只剩两个看不懂的圆点');
     if (r.prevW < 56) bad(where, `上一题按钮只有 ${r.prevW}px 宽，字挤不下`);
     if (r.prevClip > 1 || r.nextClip > 1) bad(where, `翻页按钮文字被裁：prev ${r.prevClip}px / next ${r.nextClip}px`);
+    /* 2026-12-05：手机底栏「下一题」的 :active 还带着桌面的 translateY(-50%)，
+       mousedown 后按钮上跳近 20px，mouseup 落到 footer 上，click 根本不触发。
+       这里用真实 CDP 鼠标事件点中心，不能再用 JS .click() 掩盖问题。 */
+    if (w === 390) {
+      const before = await c.send('Runtime.evaluate', { expression: `(document.querySelector('#questionPosition')||document.querySelector('#btnQuestionNav')||{}).textContent||''`, returnByValue: true });
+      const pos = await c.send('Runtime.evaluate', { expression: `(function(){var b=document.getElementById('btnNext');if(!b)return null;var r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`, returnByValue: true });
+      const pt = pos.result?.result?.value;
+      if (pt) {
+        await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+        await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+        await sleep(500);
+        const after = await c.send('Runtime.evaluate', { expression: `(document.querySelector('#questionPosition')||document.querySelector('#btnQuestionNav')||{}).textContent||''`, returnByValue: true });
+        if ((after.result?.result?.value || '') === (before.result?.result?.value || '')) bad(where, '点「下一题」没反应：按下态把按钮移走，click 落在底栏上');
+      }
+    }
     console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}  bar=${r.barW}@${r.barL} font=${r.size}px`);
   }
 

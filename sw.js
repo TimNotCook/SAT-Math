@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-cb62ee51d275';
+var VERSION = 'satmath-db0e9fd2dfa5';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -386,6 +386,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
 
+  /* 只缓存本站。第三方 SDK（WorkBuddy/Supabase）不缓存，避免离线时拿到过期会话。 */
   /* 只缓存本站。第三方 SDK（WorkBuddy/Supabase）不缓存，避免离线时拿到过期会话；
      站点已移除 jsdelivr/unpkg 兜底，第三方请求一律直接放行，不再写缓存分支。 */
   if (url.origin !== self.location.origin) return;

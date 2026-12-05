@@ -21,7 +21,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # 真浏览器回归直接用全局 WebSocket，Node 20 没有；22 与本地验收一致
+          node-version: '22'
       - name: 构建产物必须与源码一致（06-009）
         run: |
           python3 bump_assets.py
@@ -40,6 +41,14 @@ jobs:
           node tools/site_guard.mjs
           # 2026-12-05：批斗六项根因的常驻判据（版心/页脚/说明腔/状态色/首屏预算/404/浮层）
           python3 tools/ui_invariants.py
+      - name: 真浏览器回归（手机底栏 / 下一题 / 续卷）
+        run: |
+          node tools/ux_smoke.mjs --quick
+          node tools/verify_a11y.mjs
+          node tools/verify_calc_small.mjs
+          node tools/verify_exam_resume.mjs
+          node tools/verify_duration_nan.mjs
+          node tools/verify_dark_contrast.mjs
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:

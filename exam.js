@@ -1027,6 +1027,11 @@
     $('footerSection').textContent = MODE === 'mock' ? 'Section 2, Module ' + S.module + ' of 2'
       : (EN_LANG() ? modeName(MODE) + ' · Unit ' + QUIZ_UNIT : modeName(MODE) + ' · 单元 ' + QUIZ_UNIT);
     $('questionPosition').textContent = EN_LANG() ? ('Question ' + pos + ' of ' + total) : ('第 ' + pos + ' / ' + total + ' 题');
+    /* 读屏别只念「题目导航」，要带当前题号；和 drill.js 的做法一致。 */
+    var qnav = $('btnQuestionNav');
+    if (qnav) qnav.setAttribute('aria-label', EN_LANG()
+      ? ('Question ' + pos + ' of ' + total + ', open question menu')
+      : ('题目导航：第 ' + pos + ' / ' + total + ' 题'));
 
     const locked = isLocked(inst.uid), area = $('answerArea');
     area.innerHTML = '';
@@ -1064,8 +1069,9 @@
           cls = it.isFig ? ' is-figure is-missing' : '';
         }
         const image = it.visual ? ' is-image-option' : '';
+        const aria = it.visual && !it.raw ? ` aria-label="选项 ${L}"` : '';
         return `<div class="drill-choice-row" data-choice="${L}">` +
-          `<button type="button" class="drill-choice${cls}${image}${selected ? ' is-selected' : ''}" data-choice="${L}" role="radio" aria-checked="${selected}" ${locked ? 'disabled' : ''}>` +
+          `<button type="button" class="drill-choice${cls}${image}${selected ? ' is-selected' : ''}" data-choice="${L}"${aria} role="radio" aria-checked="${selected}" ${locked ? 'disabled' : ''}>` +
           `<span class="drill-choice-letter">${L}</span><span class="drill-choice-text">${disp}</span>` +
           `</button>` +
           (window.TD_CROSSOUT ? window.TD_CROSSOUT.buttonHtml(L, window.TD_CROSSOUT.has(q.id, L), locked) : '') +
@@ -1404,6 +1410,10 @@
       const rest = S.m2Options[path];
       S.paper = S.paper.concat(rest);
       rest.forEach(x => { S.answers[x.uid] = { v: '', marked: false, spent: 0, locked: true, notOpened: true }; });
+      /* 44 题整卷必须标成 Module 2：parseSession 只认「44 题 + module 2」。
+         漏了这一行，Module 1 提前交卷后的成绩页刷新会被判成 shape 坏档，
+         35 分钟卷面和成绩页入口一起消失。 */
+      S.module = 2;
     }
     S.finished = true; S.locked = true; S.auto = !!auto; S.endReason = reason || 'manual';
     clearAbandoned(S.startedAt);
@@ -1693,12 +1703,15 @@
     ['copy', 'cut', 'paste', 'contextmenu', 'selectstart', 'dragstart'].forEach(evt =>
       document.addEventListener(evt, e => {
         const inTool = e.target.closest && e.target.closest('#bbModalLayer, #bbCalcPanel');
+        /* 账号面板里的密码框/验证码不是试题内容，必须允许正常粘贴；
+           否则整页的防复制会把登录框一起锁死，也会被无障碍审计判为禁止粘贴。 */
+        const inAccount = e.target.closest && e.target.closest('.td-acct-panel');
         /* 只放行「向自己的答案框粘贴」；题干、选项、图表面板仍然禁止。
            input 事件会再跑 capGridText/gridTextOk，粘贴进来的逗号、单位、
            字母仍会被清洗，不会原样落库（审计 02-002 / 02-008）。 */
         const inAnswer = e.target && e.target.closest &&
           e.target.closest('input.editable, textarea.editable, .gridmini, .drill-grid, .drill-grid-multi');
-        if (inTool) return; // official reference sheet / Desmos must stay usable
+        if (inTool || inAccount) return; // official reference sheet / Desmos / account form must stay usable
         if (inAnswer && (evt === 'paste' || evt === 'selectstart')) return;
         e.preventDefault(); e.stopPropagation();
         if (evt === 'paste' || evt === 'copy' || evt === 'cut') toast(EN_LANG() ? 'Copying or pasting test content is not allowed during the test.' : '考试期间禁止复制 / 粘贴题目与选项内容');
@@ -1707,6 +1720,8 @@
       const mod = e.metaKey || e.ctrlKey, k = (e.key || '').toLowerCase();
       const inAnswer = e.target && e.target.closest &&
         e.target.closest('input.editable, textarea.editable, .gridmini, .drill-grid, .drill-grid-multi');
+      const inAccount = e.target && e.target.closest && e.target.closest('.td-acct-panel');
+      if (inAccount) return;
       if (mod && k === 'v' && inAnswer) return;   // let the paste event sanitize the answer
       if (mod && ['c', 'v', 'x'].indexOf(k) >= 0) { e.preventDefault(); e.stopPropagation(); return; }
       if (mod && k === 'a' && !inAnswer) { e.preventDefault(); }

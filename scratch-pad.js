@@ -8,73 +8,7 @@
    用法：ScratchPad.attach(按钮元素)；页面无需其他改动。 */
 (function (global) {
   var PAD = null;
-  var STYLE_ID = 'td-scratch-style';
 
-  function injectStyle() {
-    if (document.getElementById(STYLE_ID)) return;
-    var st = document.createElement('style');
-    st.id = STYLE_ID;
-    st.textContent = [
-      /* 关着的时候只把透明度压到 0，画布和工具条其实还在版面里：读屏软件照样念
-         「清空 / 完成」，脚本抽 innerText 也会在每一页页尾捡到这两颗按钮。
-         补一个 visibility 收干净，打开时再放出来。 */
-      '.mist-layer{position:fixed;inset:0;z-index:var(--z-modal,70);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease,visibility .14s',
-      '  background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
-      '.mist-layer.show{opacity:1;visibility:visible}',
-      /* 关闭状态下画布/工具条一律不接事件，避免隐形画布拦截页面、吞掉首笔 */
-      '.mist-layer:not(.show) .mist-canvas,.mist-layer:not(.show) .mist-toolbar,.mist-layer:not(.show) .mist-hint{pointer-events:none!important}',
-      'body.scratch-on #fbBox{display:none!important}',
-      '.mist-canvas{position:fixed;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}',
-      '.mist-canvas.hand{cursor:grab;pointer-events:none}',
-      '.mist-toolbar{position:fixed;top:auto;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:auto;',
-      '  display:flex;gap:4px;align-items:center;padding:6px;border-radius:14px;background:#fff;',
-      '  box-shadow:0 8px 28px rgba(15,23,42,.12),0 1px 3px rgba(15,23,42,.06);border:1px solid #e7eaf1;}',
-      '.mist-toolbar button{width:36px;height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;',
-      '  border:1px solid transparent;border-radius:10px;background:transparent;color:#5a6475;cursor:pointer;transition:background .12s ease,color .12s ease}',
-      '.mist-toolbar button svg{width:19px;height:19px;display:block}',
-      '.mist-toolbar button:hover{background:#f2f5fa;color:#12233f}',
-      '.mist-toolbar button.on{background:#e9f0ff;color:#1d4ed8}',
-      '.mist-toolbar button:disabled{opacity:.3;cursor:default}',
-      '.mist-toolbar .mist-sw{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d6dbe5}',
-      '.mist-toolbar .mist-sw.on{box-shadow:0 0 0 2px #1d4ed8}',
-      '.mist-toolbar .mist-size{width:26px;min-width:26px}','.mist-toolbar .mist-size.on{background:#fff;box-shadow:inset 0 0 0 1.5px #c7d8f5;color:#1d4ed8}',
-      '.mist-toolbar .mist-size::after{content:"";display:block;background:currentColor;border-radius:50%;width:var(--d,6px);height:var(--d,6px)}',
-      '.mist-toolbar .mist-sep{width:1px;height:22px;background:#e7eaf1;margin:0 4px}',
-      '.mist-toolbar .mist-text{width:auto;padding:0 12px;font:600 13px/1 -apple-system,system-ui,"PingFang SC",sans-serif}',
-      '.mist-toolbar .mist-row{display:contents}',
-      '.mist-toolbar .mist-break{display:none}',
-      /* 窄屏（≤520）工具条换两行：390 宽下原来单行溢出，Clear/Done 被切掉一半 */
-      '@media (max-width:520px){.mist-toolbar{top:auto;bottom:calc(104px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;width:calc(100vw - 16px);row-gap:2px;padding:4px;max-height:calc(100vh - 24px);overflow-y:auto}',
-      '.mist-toolbar .mist-row{display:flex;align-items:center;width:100%;gap:3px}',
-      '.mist-toolbar .mist-row-draw{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:2px!important}',
-      '.mist-toolbar .mist-row-draw button{width:100%!important;min-width:0!important;flex:none!important}',
-      '.mist-toolbar .mist-row-draw .mist-sw{width:24px!important;min-width:24px!important;height:24px!important;justify-self:center}',
-      '.mist-toolbar .mist-row-draw .mist-size{width:28px!important;min-width:28px!important;justify-self:center}',
-      '.mist-toolbar .mist-sep,.mist-toolbar .mist-break{display:none!important}',
-      '.mist-toolbar .mist-row button{flex:1 1 0;width:auto;min-width:0;height:34px}',
-      '.mist-toolbar .mist-row .mist-sw{flex:0 0 26px;min-width:26px}',
-      '.mist-toolbar .mist-row .mist-size{flex:0 0 34px;min-width:34px}',
-      '.mist-toolbar .mist-row-act .mist-text{flex:1.4 1 0;padding:0 6px}',
-      '.mist-hint{display:none}}',
-      /* 横屏手机（568×320 / 667×375）宽度没到 520 那条阈值，工具条按内容宽 598 居中，
-         实测左右出界 -10..588：右边 Done 被切掉一半，320 高的屏还被压到题干上。
-         矮视口一律贴边、单行、内部横滑（按钮尺寸不变，免得多占一格高度）。 */
-      '@media (max-height:420px) and (min-width:521px){.mist-toolbar{top:6px!important;bottom:auto!important;left:4px!important;right:4px!important;transform:none!important;width:auto!important;max-width:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;row-gap:0!important;max-height:none!important;scrollbar-width:none}.mist-hint{display:none}}',
-      /* 触屏：颜色圆点只有 20px、粗细按钮 26px 宽，手指点偏就换错色/换错粗细。
-         不放大本体（会把 320 的工具条从 128px 推得更高、遮住题目），
-         用不可见伪元素把命中区撑到 26×26（相邻间隙 24px，只重叠 2px）。 */
-      '@media (any-pointer: coarse){.mist-toolbar .mist-sw,.mist-toolbar .mist-size{position:relative}',
-      '  .mist-toolbar .mist-sw::before{content:"";position:absolute;inset:-5px;border-radius:999px}',
-      '  .mist-toolbar .mist-size::before{content:"";position:absolute;inset:-3px;border-radius:999px}}',
-      '.mist-toolbar .mist-done{background:#2563eb;color:#fff}',
-      '.mist-toolbar .mist-done:hover{background:#1d4ed8;color:#fff}',
-      '.mist-hint{display:none;position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:none;',
-      '  font:12px/1.5 -apple-system,system-ui,"PingFang SC",sans-serif;color:#5b6472;background:rgba(255,255,255,.95);',
-      '  border:1px solid #e7eaf1;border-radius:9px;padding:5px 12px;opacity:0;transition:opacity .14s ease}',
-      '.mist-hint.show{opacity:1}'
-    ].join('');
-    document.head.appendChild(st);
-  }
 
   var PENS = ['#1f2328', '#2f5bd7', '#d43d3d'];
   var MARKERS = ['#ffe14d', '#ff9ec4', '#8fe08f'];
@@ -137,7 +71,6 @@
     var rafQueued = false;         // rAF 节流标记
     var dpr = 1;
 
-    injectStyle();
     layer = document.createElement('div');
     layer.className = 'mist-layer';
     layer.innerHTML =

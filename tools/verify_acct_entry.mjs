@@ -216,7 +216,7 @@ for (const st of ['intro', 'answer', 'review', 'submit', 'result']) {
   examStages.push(`${st}=${m.w}`);
   /* 模考闭环（开场/作答/复查/交卷）都不外露站点设置；成绩页由 fixed 兜底露出。
      断言随之改成「存在 + 该露的露、该收的收」，不再要求全阶段宽度 > 0。 */
-  const shouldHide = true;  /* 现状：模考闭环全阶段都不外露站点设置（首页/练习页有入口） */
+  const shouldHide = ['answer', 'review', 'submit'].includes(st);  /* 开场与成绩页要能登录/切号，作答/复查/交卷收起 */
   check(`acct/exam·${st}`, `${st} 阶段按设计收起设置入口`,
     `${m.w}×${m.h} ${m.cls ? '[' + m.cls + ']' : ''}`, m.n > 0 && (shouldHide ? m.w === 0 : m.w > 0));
 }

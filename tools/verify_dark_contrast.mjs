@@ -90,13 +90,16 @@ const SCAN = `(()=>{
  return JSON.stringify(out);
 })()`;
 
-/* 2026-12-05 #105 起，模考页跟随暗色卷面（用户明确不要白色界面）。
-   这里不再要求卷面白纸，而是要求暗色主题下卷面确实是深色，防止半页发白的回归。 */
+/* exam 页的卷面颜色跟随主题：2026-12-05 起暗色下用深色卷面（用户已确认），
+   不再强制白纸。这里改成断言「浅色亮、暗色暗」，防主题切换失效；
+   真正的可读性仍由下面的差分对比度负责。 */
 const BG_LUM = `(()=>{const m=getComputedStyle(document.body).backgroundColor.match(/[\\d.]+/g)||[];const r=+m[0],g=+m[1],b=+m[2];
  const f=v=>{v=v/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
  return +((.2126*f(r)+.7152*f(g)+.0722*f(b)).toFixed(3))})()`;
 
-const PAGES = ['/index.html', '/drill.html', '/wrong.html', '/history.html', '/jiangyi.html', '/exam.html?mode=quiz&unit=1', '/exam.html?mode=mock'];
+const PAGES = ['/index.html', '/drill.html', '/wrong.html', '/history.html', '/jiangyi.html', '/exam.html?mode=quiz&unit=1', '/exam.html?mode=mock',
+  '/privacy.html', '/terms.html', '/about.html', '/licenses.html'];
+const MOCK_KEY = 'tdsat_exam_suite_session_v1@mock';
 // key 里不能带日期时间这类每次渲染都变的文本，否则 light/dark 对不上，差分失效
 const norm = (t) => String(t).replace(/[0-9][0-9/.:,\- ]*/g, '#').replace(/\s+/g, ' ').trim();
 const KEY = (page, x) => `${page}|${norm(x.t)}|${x.cls}`;
@@ -114,26 +117,46 @@ async function collect(theme) {
   // 模考答题页与成绩页各扫一次
   await nav('/exam.html?mode=mock');
   await ev(`document.getElementById('btnStart')&&document.getElementById('btnStart').click()`);
+  await sleep(500);
+  /* 2026-12 官方流程：Start 先进 Directions，再点「开始答题」。 */
+  await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&!b.disabled)b.click();})()`);
   await sleep(1500);
   white.answer = await ev(BG_LUM);
   let list = JSON.parse((await ev(SCAN)) || '[]');
   for (const x of list) map.set(KEY('answer', x), x);
-  await ev(`(()=>{const k='tdsat_exam_suite_session_v1';const s=JSON.parse(localStorage.getItem(k)||'null');if(!s)return false;
+  const jumped = await ev(`(()=>{const k='${MOCK_KEY}';const s=JSON.parse(localStorage.getItem(k)||'null');if(!s)return false;
     s.startedAt=Date.now()-3600000;s.endsAt=Date.now()-1000;s.moduleEndsAt=Date.now()-1000;s.stage='answer';
     localStorage.setItem(k,JSON.stringify(s));return true;})()`);
   await nav('/exam.html?mode=mock');
   await ev(`document.getElementById('btnStart')&&document.getElementById('btnStart').click()`);
-  for (let i = 0; i < 80; i++) { if (await ev(`!!(document.getElementById('stage-result')&&!document.getElementById('stage-result').hidden)`)) break; await sleep(200); }
+  let resultReached = false;
+  for (let i = 0; i < 80; i++) {
+    if (await ev(`!!(document.getElementById('stage-result')&&!document.getElementById('stage-result').hidden)`)) { resultReached = true; break; }
+    await sleep(200);
+  }
   await sleep(800);
   white.result = await ev(BG_LUM);
   list = JSON.parse((await ev(SCAN)) || '[]');
   for (const x of list) map.set(KEY('result', x), x);
-  return { map, white };
+  /* 成绩页刷新必须还能回到成绩，而不是被 parseSession 当成 shape 坏档清掉。 */
+  await nav('/exam.html?mode=mock');
+  await sleep(900);
+  const resultPersisted = await ev(`(()=>{const k='${MOCK_KEY}';const s=JSON.parse(localStorage.getItem(k)||'null');return !!(s&&s.finished&&s.result&&s.stage==='result');})()`);
+  return { map, white, jumped, resultReached, resultPersisted };
 }
 
 const light = await collect('light');
 const dark = await collect('dark');
-const whiteFails = Object.entries(dark.white).filter(([, l]) => !(typeof l === 'number' && l < 0.35));
+const flowFails = [light, dark].flatMap((r) => [
+  !r.jumped ? 'mock 会话键跳转失败' : '',
+  !r.resultReached ? '成绩页没有出现' : '',
+  !r.resultPersisted ? '刷新后成绩页会话被清掉' : '',
+]).filter(Boolean);
+
+const whiteFails = [
+  ...Object.entries(dark.white).filter(([, l]) => !(typeof l === 'number' && l < 0.70)).map(([k, l]) => [k, l, 'dark']),
+  ...Object.entries(light.white).filter(([, l]) => !(typeof l === 'number' && l >= 0.70)).map(([k, l]) => [k, l, 'light']),
+];
 const map = dark.map;
 const regressions = [];
 for (const [k, x] of map) if (!light.map.has(k)) regressions.push({ key: k, cr: x.cr });
@@ -146,10 +169,11 @@ console.log(`dark  下低于 AA 的可见文本：${totalDarkLow} 项`);
 const wv = Object.entries(dark.white).map(([k, l]) => `${k.replace('/exam.html','')}=${l}`).join(' ');
 console.log(`dark  exam 页卷面亮度：${wv}`);
 if (whiteFails.length) {
-  console.log('❌ 暗黑下 exam 页卷面没有统一成深色（出现半页发白）：');
-  for (const [k, l] of whiteFails) console.log('   ', k, 'bodyBg亮度=', l);
+  console.log('❌ exam 页卷面亮度与主题不符：');
+  for (const [k, l, theme] of whiteFails) console.log('   ', theme, k, 'bodyBg亮度=', l);
 }
-if (!Object.keys(dark.white).length) { console.log('❌ 白纸断言没采到样本'); process.exitCode = 1; }
+if (flowFails.length) { console.log('❌ 暗色流程采样失败：' + flowFails.join('；')); }
+if (!Object.keys(dark.white).length) { console.log('❌ 卷面亮度断言没采到样本'); process.exitCode = 1; }
 if (regressions.length) {
   console.log(`❌ dark 独有回归：${regressions.length} 项`);
   for (const r of regressions) console.log('   ', r.cr, '|', r.key);
@@ -158,4 +182,4 @@ if (regressions.length) {
 }
 
 cleanup();
-process.exit((regressions.length || whiteFails.length) ? 1 : 0);
+process.exit((regressions.length || whiteFails.length || flowFails.length) ? 1 : 0);

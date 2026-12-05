@@ -84,10 +84,11 @@ try {
   await waitFor(`!!document.querySelector('#answerArea .drill-choice')`, 20000);
   await waitFor(`!!(navigator.serviceWorker && navigator.serviceWorker.controller)`, 40000);
   await waitFor(`(async function(){ var ks=await caches.keys(); if(!ks.length) return false;
-    var c=await caches.open(ks.find(function(k){return !/engine/.test(k);})); return (await c.keys()).length >= 40; })()`, 40000);
+    var c=await caches.open(ks.find(function(k){return !/engine/.test(k);})); return (await c.keys()).length >= 45; })()`, 40000);
   const warm = await ev(`(async function(){ var ks=await caches.keys();
     var c=await caches.open(ks.find(function(k){return !/engine/.test(k);}));
     return { caches:ks, entries:(await c.keys()).length, controlled:!!navigator.serviceWorker.controller }; })()`);
+  /* #139 删掉 4 个空壳脚本后核心包从 45 降到 41；门槛跟着真实清单走，别把「缓存成功」误判成失败。 */
   check('首次联网后 SW 接管并缓存核心包', warm && warm.controlled && warm.entries >= 40, JSON.stringify(warm));
 
   /* 断网。旧实现里 navigation 还等 2.8s，资源 fetch 没有超时，会一直卡住。 */

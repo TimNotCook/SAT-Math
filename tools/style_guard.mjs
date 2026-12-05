@@ -18,7 +18,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = 'styles.css';
 
 /* 各段落 !important 预算。数字 = 当前实测值，只许往下改。
-   迁移一段就同步把这里的数字改小，CI 才会挡住回涨。 */
+   迁移一段就同步把这里的数字改小，CI 才会挡住回涨。
+   2026-12-05：草稿纸样式从 scratch-pad.js 的内联 <style> 注入收编进唯一入口，
+   30 条 !important 随之落到末段（exam-footer 88 → 118）。这是「少一个样式入口」
+   的代价，不是新增样式：块内规则原样搬迁，同时补回一条被拼接吞掉的分号。
+   此后该段只许降。 */
 const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css', 'exam-footer.css'];
 const BUDGET = {
   'app.css': 2605,
@@ -26,7 +30,7 @@ const BUDGET = {
   'glass.css': 549,
   'site-chrome.css': 0,
   'feedback-box.css': 262,
-  'exam-footer.css': 88,
+  'exam-footer.css': 118,
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。
@@ -34,7 +38,7 @@ const BUDGET = {
    2026-12-04 已修掉的冲突：min-width:900（与 max-width:900 重叠）→ 901、
    min-width:1100（与 max-width:1100 重叠）→ 1101、max-width:1199（与 1200 重复）→ 1200。 */
 const ALLOWED_MAX_WIDTH = [340, 360, 375, 399, 400, 420, 430, 480, 520, 560, 600, 639, 640, 700, 720, 760, 820, 860, 899, 900, 980, 999, 1100, 1180, 1199, 1200];
-const ALLOWED_MIN_WIDTH = [360, 361, 481, 640, 641, 721, 761, 900, 901, 1000, 1100, 1260];
+const ALLOWED_MIN_WIDTH = [360, 361, 481, 521, 640, 641, 721, 761, 900, 901, 1000, 1100, 1260];
 /* 区间下界（形如 max-width:480px and min-width:360px），不算与 360 断点重叠。 */
 /* 现存的技术债：这两对相邻 max-width 已在线上，改它们会让 640/1200 像素窗的匹配变化。
    冻结在此，只要求不再新增；真正合并要连同视觉验收单独做。 */
@@ -135,6 +139,47 @@ function checkStructure(css) {
   }
 }
 
+/* 选择器结构体检：2026-12 第六轮审计在 styles.css 里留下过四种「浏览器整条丢弃」
+   的损坏：hhtml、..class、单点选择器、以及一条只有选择器没有声明块的悬空行——
+   悬空行还会把紧跟其后的 @media 一起吞掉。这里按顶层 prelude 扫描，
+   任何选择器后面直接出现 @ 规则、或以逗号悬空，都在构建期报红。 */
+function checkSelectorStructure(css) {
+  if (!css) return;
+  const masked = css
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+  const issues = [];
+  if (/\bhhtml\b/i.test(masked)) issues.push('出现 hhtml 选择器（应为 html）');
+  if (/(^|[^.\w-])\.\.(?=[A-Za-z_-])/.test(masked)) issues.push('出现连续双点选择器（如 ..answer-compare）');
+  if (/(^|\n)\s*\.\s+[.#]/.test(masked)) issues.push('出现只有点号的空选择器（如 ". .unit-stat"）');
+  let depth = 0, buf = '', line = 1;
+  const preludes = [];
+  for (let i = 0; i < masked.length; i++) {
+    const ch = masked[i];
+    if (depth === 0) {
+      if (ch === '{') { preludes.push({ text: buf.trim(), line }); buf = ''; }
+      else if (ch === '}') { if (buf.trim()) preludes.push({ text: buf.trim(), line }); buf = ''; }
+      else if (ch === ';') { buf = ''; }
+      else buf += ch;
+    }
+    if (ch === '\n') line++;
+    if (ch === '{') depth++;
+    else if (ch === '}') depth = Math.max(0, depth - 1);
+  }
+  if (buf.trim()) preludes.push({ text: buf.trim(), line });
+  for (const p of preludes) {
+    const text = p.text.replace(/\s+/g, ' ');
+    if (!text) continue;
+    if (text.includes('@') && !text.startsWith('@')) {
+      issues.push(`第 ${p.line} 行选择器后直接跟 @ 规则，缺少声明块：${text.slice(0, 80)}`);
+    } else if (text.endsWith(',')) {
+      issues.push(`第 ${p.line} 行选择器列表以逗号悬空：${text.slice(-80)}`);
+    }
+  }
+  stats.selectorIssues = issues.length;
+  for (const it of issues) errors.push(it);
+}
+
 function checkBudget(css) {
   if (!css) return;
   const segs = splitSegments(css);
@@ -230,6 +275,7 @@ const css = checkSingleEntry();
 checkLinks();
 checkBudget(css);
 checkStructure(css);
+checkSelectorStructure(css);
 checkBreakpoints(css);
 checkSectionTopLevel(css);
 
@@ -254,7 +300,7 @@ if (process.argv.includes('--json')) {
     for (const e of errors) console.error('  ✗ ' + e);
     console.error(`FAIL 样式守卫发现 ${errors.length} 个问题`);
   } else {
-    console.log('PASS 单一入口、单一链接、括号配平、!important 未超预算、断点全在白名单');
+    console.log('PASS 单一入口、单一链接、括号配平、选择器结构、!important 未超预算、断点全在白名单');
   }
 }
 process.exit(errors.length ? 1 : 0);

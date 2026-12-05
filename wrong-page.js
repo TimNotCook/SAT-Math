@@ -596,22 +596,25 @@ function importedGroupHtml(){
  /* 手工记一道错题：不拍照、不上传、不调任何模型。
     纸上做的题也能补进错题本：选板块、选题号、选当时挑的答案；判分与错题账本
     都走做题页同一套写入路径（A.setAnswer），所以命中率、重练、云端同步完全一致。 */
- var manualBound=false;
+ var manualBound=false,manualLastFocus=null;
  function closeManualPanel(){
    var m=document.getElementById('mwMask');
    if(m&&m.parentNode)m.parentNode.removeChild(m);
+   if(manualLastFocus&&manualLastFocus.focus){try{manualLastFocus.focus();}catch(e){}}
+   manualLastFocus=null;
  }
  function manualPanel(){
    if(document.getElementById('mwMask'))return;
+   try{manualLastFocus=document.activeElement&&document.activeElement!==document.body?document.activeElement:document.querySelector('[data-manual-wrong]');}catch(e){manualLastFocus=null;}
    var mask=document.createElement('div');
    mask.id='mwMask';
    mask.style.cssText='position:fixed;inset:0;z-index:var(--z-modal,70);background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
    mask.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="mwTitle" style="background:var(--paper,#fff);color:var(--ink,#0f2744);border:1px solid var(--line,#dfe7f2);border-radius:14px;width:100%;max-width:460px;padding:16px 18px;box-shadow:0 18px 48px rgba(15,23,42,.28)">'
      +'<h2 id="mwTitle" style="margin:0 0 4px;font-size:16px">'+TT('手工记一道错题','Log a mistake by hand')+'</h2>'
      +'<p style="margin:0 0 12px;font-size:12px;color:var(--sub,#64748b)">'+TT('不用拍照、不用上传：告诉我是哪道题、你当时选了什么，就记进错题本。','No photo, no upload: just tell me which question and what you picked.')+'</p>'
-     +'<label style="display:block;font-size:12px;margin:0 0 3px">'+TT('板块','Section')+'</label>'
+     +'<label for="mwSec" style="display:block;font-size:12px;margin:0 0 3px">'+TT('板块','Section')+'</label>'
      +'<select id="mwSec" style="width:100%;padding:8px;border:1px solid var(--line,#dfe7f2);border-radius:9px;font:13px inherit;background:var(--paper,#fff);color:inherit"></select>'
-     +'<label style="display:block;font-size:12px;margin:10px 0 3px">'+TT('题号','Question')+'</label>'
+     +'<label for="mwQ" style="display:block;font-size:12px;margin:10px 0 3px">'+TT('题号','Question')+'</label>'
      +'<select id="mwQ" style="width:100%;padding:8px;border:1px solid var(--line,#dfe7f2);border-radius:9px;font:13px inherit;background:var(--paper,#fff);color:inherit"></select>'
      +'<div id="mwAns" style="margin-top:10px;font-size:12px"></div>'
      +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
@@ -645,18 +648,28 @@ function importedGroupHtml(){
      if(!q){ansBox.innerHTML='';return;}
      var t=T[q.id]||{},ch=t.choices||{},keys=Object.keys(ch).sort();
      if(keys.length){
+       ansBox.setAttribute('role','group');ansBox.setAttribute('aria-label',TT('你当时选的是','You picked'));
        ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你当时选的是','You picked')+'</div>'
          +keys.map(function(k){var cv=plainText(ch[k]);return '<label style="display:inline-flex;align-items:center;gap:5px;margin:0 14px 7px 0;font-size:13px;max-width:100%"><input type="radio" name="mwChoice" value="'+esc(k)+'"><b style="font-weight:600">'+esc(k)+'</b>'+(cv?'<span style="color:var(--sub,#64748b)">'+mathfmt(cv)+'</span>':'')+'</label>';}).join('');
      }else{
+       ansBox.removeAttribute('role');ansBox.removeAttribute('aria-label');
        ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你的答案','Your answer')+'（'+esc(TT('填当初写错的那个值','the wrong value you wrote'))+'）</div>'
-         +'<input id="mwVal" type="text" inputmode="text" autocomplete="off" style="width:150px;padding:7px 9px;border:1px solid var(--line,#dfe7f2);border-radius:8px;font:13px inherit;background:var(--paper,#fff);color:inherit">';
+         +'<input id="mwVal" type="text" inputmode="text" autocomplete="off" aria-label="'+esc(TT('当初写错的答案','The answer you wrote'))+'" style="width:150px;padding:7px 9px;border:1px solid var(--line,#dfe7f2);border-radius:8px;font:13px inherit;background:var(--paper,#fff);color:inherit">';
      }
    }
    secSel.addEventListener('change',fillQ);
    qSel.addEventListener('change',fillAns);
    fillQ();
-   /* 键盘用户：Esc 关闭，打开后焦点落在第一个选择框，别留在背后的页面。 */
-   mask.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();closeManualPanel();}});
+   /* 键盘用户：Esc 关闭，Tab 在弹层内闭环；打开后焦点落在第一个选择框，别留在背后的页面。 */
+   mask.addEventListener('keydown',function(e){
+     if(e.key==='Escape'){e.preventDefault();closeManualPanel();return;}
+     if(e.key!=='Tab')return;
+     var f=Array.prototype.filter.call(mask.querySelectorAll('button,select,input,textarea,a[href],[tabindex]:not([tabindex="-1"])'),function(n){return !n.disabled&&n.getClientRects().length>0;});
+     if(!f.length)return;
+     var first=f[0],last=f[f.length-1],a=document.activeElement,inside=!!(a&&mask.contains(a));
+     if(e.shiftKey&&(!inside||a===first)){e.preventDefault();last.focus();}
+     else if(!e.shiftKey&&(!inside||a===last)){e.preventDefault();first.focus();}
+   });
    try{secSel.focus();}catch(e){}
    mask.addEventListener('click',function(e){
      if(e.target===mask||e.target.closest('[data-mw-close]')){closeManualPanel();return;}
