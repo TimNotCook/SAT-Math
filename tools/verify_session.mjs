@@ -33,7 +33,7 @@ let BASE = argVal('--base', 'http://127.0.0.1:8481').replace(/\/+$/, '');
 const OUT = resolve(argVal('--out', '/tmp/sat-session-proof'));
 const PORT = 8481;
 const CDP = 9600 + Math.floor(Math.random() * 120);
-const SK = 'tdsat_exam_suite_session_v1';
+const SK = 'tdsat_exam_suite_session_v1@mock';
 const RK = 'tdsat_exam_suite_results_v1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -90,7 +90,9 @@ async function freshSave() {
   await ev(`localStorage.removeItem(${JSON.stringify(SK)});localStorage.removeItem(${JSON.stringify(RK)});`);
   await goto(`${BASE}/exam.html?mode=mock`);
   await ev(`document.getElementById('btnStart').click()`);
-  await sleep(700);
+  await sleep(350);
+  await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
+  await sleep(800);
   return JSON.parse(await ev(`localStorage.getItem(${JSON.stringify(SK)})`));
 }
 async function secondSave() {
@@ -98,7 +100,9 @@ async function secondSave() {
   await ev(`localStorage.removeItem(${JSON.stringify(SK)})`);
   await goto(`${BASE}/exam.html?mode=mock`);
   await ev(`document.getElementById('btnStart').click()`);
-  await sleep(700);
+  await sleep(350);
+  await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
+  await sleep(800);
   return JSON.parse(await ev(`localStorage.getItem(${JSON.stringify(SK)})`));
 }
 async function loadSave(obj) {
@@ -131,7 +135,7 @@ const base = await freshSave();
   /* 开机兜底之后，开始页会主动显示「已恢复存档、计时没停、点 Start 继续」的提示，
      那是正常引导而不是「存档已过期」。这里只排除过期文案。 */
   check('new', '开始页不是「存档已过期」提示', !/expired|已过期|重新开始/i.test(s1.notice || ''), s1.notice);
-  await ev(`document.getElementById('btnStart').click()`); await sleep(800);
+  await ev(`document.getElementById('btnStart').click()`); await sleep(350); await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`); await sleep(900);
   const a1 = await stages();
   check('new', '题号是 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(a1.pos)), a1.pos);
   check('new', '没有 of 0', !/of 0/.test(strip(a1.pos)), a1.pos);
@@ -152,7 +156,7 @@ const base = await freshSave();
     written ? 'm1Size=' + written.m1Size : '存档被清空 raw=' + String(rawWritten).slice(0, 80));
   const s2 = await stages();
   check('old', '开始页不是「存档已过期」提示', !/expired|已过期|重新开始/i.test(s2.notice || ''), s2.notice);
-  await ev(`document.getElementById('btnStart').click()`); await sleep(800);
+  await ev(`document.getElementById('btnStart').click()`); await sleep(350); await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`); await sleep(900);
   const a2 = await stages();
   check('old', '题号是 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(a2.pos)), a2.pos);
   await shot('old-resume');
@@ -174,7 +178,7 @@ const base = await freshSave();
   check('broken', 'results 里有 void 记录', !!voidRec, voidRec ? '已答 ' + voidRec.answered + '/' + voidRec.total + ' · ' + voidRec.reason : 'none');
   check('broken', '留档带卷面明细', !!(voidRec && Array.isArray(voidRec.detail) && voidRec.detail.length), voidRec ? voidRec.detail.length + ' 条' : '-');
   await shot('broken-intro');
-  await ev(`document.getElementById('btnStart').click()`); await sleep(800);
+  await ev(`document.getElementById('btnStart').click()`); await sleep(350); await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`); await sleep(900);
   const a3 = await stages();
   check('broken', '新卷仍能开考 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(a3.pos)), a3.pos);
 }
@@ -195,7 +199,7 @@ const base = await freshSave();
   await loadSave(m2);
   const kept = JSON.parse(await ev(`localStorage.getItem(${JSON.stringify(SK)})`));
   check('m2-refresh', '模块一答案仍锁定', !!(kept.answers && kept.answers['M1-0'] && kept.answers['M1-0'].locked), kept.answers['M1-0'] ? 'locked=' + kept.answers['M1-0'].locked : 'missing');
-  await ev(`document.getElementById('btnStart').click()`); await sleep(900);
+  await ev(`document.getElementById('btnStart').click()`); await sleep(350); await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`); await sleep(900);
   const s4 = await stages();
   check('m2-refresh', '题号是模块二 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(s4.pos)), s4.pos);
   check('m2-refresh', '显示 Module 2', /Module 2 of 2/.test(strip(s4.module)), s4.module);
@@ -238,9 +242,9 @@ const base = await freshSave();
   /* 模块一超时不再往开场页写说明条（开场页零提示），只靠 toast；这里断言开场页是干净的。 */
   check('timeout-m1', '开始页不写说明条', !s6.noticeShown, s6.notice || '(hidden)');
   check('timeout-m1', '没有把题目直接摊开', !s6.answer && s6.intro, s6.answer ? 'answer' : 'intro');
-  check('timeout-m1', '开始页参数条标注当前是 2 of 2 模块', /(2\s*of\s*2\s*modules|模块\s*2\s*\/\s*共\s*2)/i.test(strip(s6.params)), s6.params);
+  check('timeout-m1', '开始页参数条标注当前是 2 of 2 模块', /((?:Module|模块)\s*2\s*of\s*2|模块\s*2\s*\/\s*共\s*2)/i.test(strip(s6.params)), s6.params);
   await shot('timeout-m1-intro');
-  await ev(`document.getElementById('btnStart').click()`); await sleep(900);
+  await ev(`document.getElementById('btnStart').click()`); await sleep(350); await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`); await sleep(900);
   const a6 = await stages();
   check('timeout-m1', '点开后是 Module 2 的 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(a6.pos)) && /Module 2/.test(strip(a6.module)), a6.pos + ' · ' + strip(a6.module));
   const locked = JSON.parse(await ev(`localStorage.getItem(${JSON.stringify(SK)})`));

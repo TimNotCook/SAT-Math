@@ -61,7 +61,7 @@
     resultList: $('resultList'), resultPracticeLink: $('resultPracticeLink'),
     unitPicker: $('unitPicker'), sectionList: $('sectionList'), resumeSlot: $('resumeSlot'),
     currentSection: $('currentSection'), save: $('saveStatus'),
-    number: $('qNumber'), mark: $('btnMark'), markLabel: $('markLabel'), scratch: $('btnScratch'),
+    number: $('qNumber'), mark: $('btnMark'), markLabel: $('markLabel'),
     question: $('question'), stem: $('qStem'), answers: $('answerArea'),
     footerSection: $('footerSection'), position: $('questionPosition'),
     positionButton: $('btnQuestionNav'), previous: $('btnPrevious'), next: $('btnNext'),
@@ -809,116 +809,32 @@
   }
 
   /* ---- 草稿板：薄雾层上自由涂画，答案区保持可直接填写（仅练习页，不含模考） ---- */
-  var scratchPad = (function () {
-    var layer, canvas, ctx, toolbar, open = false, mode = 'pen', drawing = false, last = null;
-    function build() {
-      if (layer) return;
-      layer = document.createElement('div');
-      layer.className = 'mist-layer';
-      layer.innerHTML =
-        '<div class="mist-toolbar">' +
-          '<button type="button" data-tool="pen" class="on">黑笔</button>' +
-          '<button type="button" data-tool="red">红笔</button>' +
-          '<button type="button" data-tool="eraser">橡皮</button>' +
-          '<span class="mist-tool-sep"></span>' +
-          '<button type="button" data-tool="clear">清空</button>' +
-          '<button type="button" data-tool="done" class="mist-done">完成</button>' +
-        '</div>' +
-        '<canvas class="mist-canvas"></canvas>';
-      document.body.appendChild(layer);
-      canvas = layer.querySelector('.mist-canvas');
-      ctx = canvas.getContext('2d');
-      toolbar = layer.querySelector('.mist-toolbar');
-      toolbar.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-tool]');
-        if (!b) return;
-        var tool = b.dataset.tool;
-        if (tool === 'done') { close(); return; }
-        if (tool === 'clear') { clear(); return; }
-        mode = tool;
-        toolbar.querySelectorAll('[data-tool]').forEach(function (x) {
-          x.classList.toggle('on', x.dataset.tool === mode);
-        });
-      });
-      canvas.addEventListener('pointerdown', function (e) {
-        drawing = true; last = pos(e);
-        canvas.setPointerCapture(e.pointerId);
-        dot(last);
-      });
-      canvas.addEventListener('pointermove', function (e) {
-        if (!drawing) return;
-        var p = pos(e); line(last, p); last = p;
-      });
-      canvas.addEventListener('pointerup', function () { drawing = false; last = null; });
-      canvas.addEventListener('pointercancel', function () { drawing = false; last = null; });
-      window.addEventListener('resize', sizeCanvas);
-      document.addEventListener('keydown', function (e) {
-        if (open && e.key === 'Escape') close();
-      });
+
+  /* 草稿纸 65KB 不进首屏：第一次点「草稿」才注入 scratch-pad.js，加载完交给它接管
+     （attach 会克隆按钮并自己绑监听，所以这里只需要处理第一次）。 */
+  (function bindScratchLazy() {
+    var btn = document.getElementById('btnScratch');
+    if (!btn) return;
+    function assetVer() {
+      var s = document.querySelector('script[src*="drill.js?"]');
+      var m = s && s.src.match(/[?&]v=([0-9a-zA-Z]+)/);
+      return m ? m[1] : '';
     }
-    function pos(e) {
-      var r = canvas.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top };
-    }
-    function radius() { return mode === 'eraser' ? 18 : 3.5; }
-    function applyStyle() {
-      if (mode === 'eraser') {
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.strokeStyle = 'rgba(0,0,0,1)';
-      } else {
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = mode === 'red' ? '#d63333' : '#1a1a1a';
+    btn.addEventListener('click', function () {
+      if (window.ScratchPad && window.ScratchPad.attach) {
+        window.ScratchPad.attach(btn);
+        if (window.ScratchPad.instance) window.ScratchPad.instance.open();
+        return;
       }
-      ctx.lineWidth = radius();
-    }
-    function dot(p) {
-      applyStyle();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, radius() / 2, 0, Math.PI * 2);
-      ctx.fillStyle = ctx.strokeStyle;
-      ctx.fill();
-    }
-    function line(a, b) {
-      applyStyle();
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-    function sizeCanvas() {
-      if (!canvas) return;
-      var dpr = window.devicePixelRatio || 1;
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width = window.innerWidth + 'px';
-      canvas.style.height = window.innerHeight + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    }
-    function clear() {
-      if (!ctx) return;
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.restore();
-    }
-    function openPad() {
-      build(); sizeCanvas();
-      layer.classList.add('show');
-      document.body.classList.add('scratch-on');
-      open = true;
-    }
-    function close() {
-      if (!layer) return;
-      layer.classList.remove('show');
-      document.body.classList.remove('scratch-on');
-      clear();
-      open = false;
-    }
-    return {
-      toggle: function () { open ? close() : openPad(); },
-      clear: clear,
-      isOpen: function () { return open; }
-    };
+      var s = document.createElement('script');
+      var v = assetVer();
+      s.src = 'scratch-pad.js' + (v ? '?v=' + v : '');
+      s.onload = function () {
+        try { window.ScratchPad.attach(btn); window.ScratchPad.instance.open(); } catch (e) { }
+      };
+      s.onerror = function () { try { drillToast('草稿纸加载失败，检查网络后重试'); } catch (e) { } };
+      document.head.appendChild(s);
+    });
   })();
 
   function renderAnswers() {
@@ -1195,6 +1111,7 @@
     var marked = !!stateFor(section, false).marks[currentQuestion().id];
     els.mark.setAttribute('aria-pressed', String(marked));
     els.mark.title = marked ? '取消标记' : '标记本题';
+    els.mark.setAttribute('aria-label', marked ? '取消标记' : '标记本题');
     els.markLabel.textContent = marked ? '已标记' : '标记';
   }
   /* A section is one self-contained block: navigation stays inside it and the
@@ -1236,7 +1153,6 @@
     var q = currentQuestion(), text = textFor(q);
     var stemRaw = (text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
     els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
-    scratchPad.clear();
     updateFooter(); renderAnswers(); applyReadonlyAnswers(); updateMark(); refreshSaveStatus();
     insertFigure(q); // geometry figure block (inserted before #answerArea)
   }
@@ -1306,15 +1222,15 @@
   }
   function openNavigator() {
     /* 只允许一层浮层：开题号盘先广播，草稿/参考/计算器收到会自己关掉。 */
-    try {
-      if (window.TD_UI) {
+    if (window.TD_UI) {
+      try {
         if (!openNavigator._bound) {
           TD_UI.onOther('nav', function () { closeNavigator(false); });
           openNavigator._bound = true;
         }
-        TD_UI.announce('nav');
-      }
-    } catch (e) { }
+      } catch (e) { }
+      try { TD_UI.announce('nav'); } catch (e2) { }
+    }
     navOpener = document.activeElement;
     renderNavigator();
     /* 只读回顾里检查按钮没有意义；按钮的可见性统一由 renderNavigator() 决定，
@@ -1366,7 +1282,7 @@
     if (event.repeat || els.questionView.hidden || !section || !questions.length) return;
     if (isReadonly()) return; /* 交卷锁定：只读模式禁用键盘划掉 */
     var letter = window.TD_CROSSOUT && window.TD_CROSSOUT.keyLetter(event);
-    if (!letter || window.TD_CROSSOUT.isEditableTarget(event.target) || scratchPad.isOpen()) return;
+    if (!letter || window.TD_CROSSOUT.isEditableTarget(event.target) || (window.ScratchPad && window.ScratchPad.isOpen())) return;
     var q = currentQuestion();
     if (!q || q.type !== 'mcq') return;
     var row = els.answers.querySelector('.drill-choice-row[data-choice="' + letter + '"]');
@@ -1420,7 +1336,6 @@
     showView('select');
   });
 
-  els.scratch.addEventListener('click', scratchPad.toggle);
   /* 空小节（0 题）禁用态：点击只弹提示，不进做题页。 */
   document.addEventListener('click', function (e) {
     if (e.target && e.target.closest && e.target.closest('[data-empty]')) {

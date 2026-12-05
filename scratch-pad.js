@@ -114,6 +114,7 @@
     var TAIL_MAX = 34, TAIL_OVERLAP = 6;   // 每帧最多重算 34 点；每段重叠 6 点防接缝
     var lastRenderMs = 0, renderCount = 0; // 渲染耗时取样，供 debug() 与性能验收用
     var open = false, hand = false, active = null;
+    var padAnchor = null;   /* 打开前的焦点位置，关闭时还回去（键盘 / 读屏不迷路） */
     var tool = 'pen';
     var ink = { pen: PENS[0], marker: MARKERS[0] };
     var MOCK = /[?&]mode=mock/.test(location.search);   // 模考屏一律英文（Bluebook 原样）
@@ -692,7 +693,6 @@
       var pr = (pt && typeof pt[2] === 'number') ? pt[2] : 0.5;
       return w * (0.72 + pr * 0.55);
     }
-    function strokeOutline(c, st) { stampRange(c, st, 0, st.pts.length - 1, null); }
     /* 钢笔走「圆点盖章」：沿折线每 ~1.4 物理像素盖一个半径插值的圆。
        左右多边形轮廓在老实现里靠中心差分的法线，采样密集时方向噪声会让边缘抖出毛刺
        （看起来就是「发抖/发虚」）；圆点相互重叠，边缘天然平滑，也不会自交泛灰。 */
@@ -960,12 +960,18 @@
       }, 300);
     }
     function openPad() {
+      /* 两件事必须拆开 try：onOther 注册和 announce 任意一个抛错，都会把另一个吞掉，
+         表现就是「草稿开了、答题卡没关」——两层全屏叠在一起。 */
+      if (window.TD_UI) {
+        try { if (!openPad._bound) { TD_UI.onOther('scratch', close); openPad._bound = true; } } catch (e) { }
+        try { TD_UI.announce('scratch'); } catch (e2) { }
+      }
       try {
-        if (window.TD_UI) {
-          if (!openPad._bound) { TD_UI.onOther('scratch', close); openPad._bound = true; }
-          TD_UI.announce('scratch');
-        }
-      } catch (e) { }
+        var ae = document.activeElement;
+        /* 懒加载时脚本注入会把焦点甩回 body，光记 activeElement 会记成 body，
+           关闭后就回不到按钮上。兜底认触发按钮本身。 */
+        padAnchor = (ae && ae !== document.body && document.contains(ae)) ? ae : document.getElementById('btnScratch');
+      } catch (eA) { padAnchor = document.getElementById('btnScratch'); }
       key = currentKey();
       captureQid = window.TD_CURRENT_QID || '';
       loadInto();                       // 载入该题已保存的草稿（刷新/换设备后恢复）
@@ -973,16 +979,28 @@
       layer.classList.add('show');
       document.body.classList.add('scratch-on');
       open = true;
+      /* 键盘 / 读屏：焦点必须跟着进层。留在背景上的话，Tab 会在身后的按钮里转，
+         层里的笔和工具根本够不到（WCAG 2.4.3）。默认落「钢笔」，最安全。 */
+      var firstBtn = layer.querySelector('[data-tool="pen"]') || layer.querySelector('button:not([disabled])');
+      if (firstBtn) { try { firstBtn.focus({ preventScroll: true }); } catch (eF) { } }
       watchQuestion();
       showHint('电子笔直接写；圆点调粗细；手型图标让开画布，可点选项和翻页');
       setTimeout(function () { if (open && !hand) showHint(''); }, 4000);
       if (self.onChange) self.onChange(true);
     }
     function close() {
-      flushCapture(true);
+      /* 先撤 UI 再做收尾：flushCapture 一旦抛错，面板就永远关不掉。 */
       layer.classList.remove('show');
       document.body.classList.remove('scratch-on');
       open = false;
+      /* 焦点回触发按钮。若此时是别的层抢走了焦点（层互斥广播），就别抢回来。 */
+      var actNow = document.activeElement;
+      if (padAnchor && document.contains(padAnchor) &&
+          (!actNow || actNow === document.body || layer.contains(actNow))) {
+        try { padAnchor.focus({ preventScroll: true }); } catch (eR) { }
+      }
+      padAnchor = null;
+      try { flushCapture(true); } catch (eFC) { }
       setHand(false);
       active = null;
       lastSmoothed = null;

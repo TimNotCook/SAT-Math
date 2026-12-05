@@ -101,10 +101,10 @@ test('模考开场页：模块参数按当前模块显示，不再固定写死�
   assert.ok(!/'\s*\+\s*(?:\(2\)|2)\s*\+\s*'<\/b>Modules<\/span>'/.test(js),
     '模块格不能固定写死 2 Modules');
   assert.ok(/Number\(S\.module\)\s*===\s*2/.test(js), '模块格要按 S.module 取 1 / 2');
-  assert.ok(/共 2 模块/.test(js), '文案要能读出「第几个模块，共 2 模块」');
+  assert.ok(/of 2/.test(js), '文案要能读出「第几个模块，共 2 模块」');
 });
 
 test('刷新重进时开始按钮写「继续这卷」，不冒充开新卷', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
-  assert.match(js, /resumeStage\s*\?\s*'继续这卷'/, '重进态的按钮文案没改');
+  assert.match(js, /resumeStage\s*\?\s*T\('继续这卷'/, '重进态的按钮文案没改');
 });

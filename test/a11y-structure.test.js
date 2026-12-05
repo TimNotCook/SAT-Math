@@ -85,3 +85,26 @@ test('设置面板与意见箱的移动端触控目标不小于 44px', () => {
   assert.match(acct, /\.td-acct-btn2\{[^}]*min-height:44px/);
   assert.match(read('styles.css'), /\.fb-x \{[^}]*width:44px[^}]*height:44px/);
 });
+
+test('tdCloudFail 红条死脚本与死样式已清干净', () => {
+  for (const f of ['index.html', 'drill.html', 'exam.html', 'history.html', 'jiangyi.html', 'wrong.html']) {
+    assert.doesNotMatch(read(f), /tdCloudFail/, `${f} 还在轮询已删除的红条`);
+  }
+  assert.doesNotMatch(read('styles.css'), /#tdCloudFail/);
+  assert.doesNotMatch(read('cloud-account.js'), /getElementById\('tdCloudFail'\)/);
+});
+
+test('不再保留重复的版本自刷新与隐藏诊断轮询', () => {
+  const wrong = read('wrong.html');
+  assert.doesNotMatch(wrong, /satmath-rel-/, 'wrong 页又出现第二套版本自刷新');
+  assert.doesNotMatch(wrong, /自动换新/, 'wrong 页又出现旧的自动换新注释');
+  assert.match(wrong, /<script>\s*\/\* 网络抽风时/, 'wrong 页导入降级提示缺 script 包裹');
+  assert.doesNotMatch(read('image-import.js'), /__imgimpDiagTimer/, '隐藏诊断行又每 2 秒空转');
+});
+
+test('已删除的死 CSS ID 不再回流', () => {
+  const css = read('styles.css');
+  for (const id of ['desmosFrame', 'calcDisp', 'introDesc', 'theme-toggle']) {
+    assert.doesNotMatch(css, new RegExp('#' + id + '\\b'), `styles.css 又出现死 ID #${id}`);
+  }
+});

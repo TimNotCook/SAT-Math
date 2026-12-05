@@ -45,13 +45,19 @@
     /* 默认白底：不再跟随暗黑主题把侧栏刷成黑条；用户选过色才覆盖。
        data-rail-custom 给窄屏 CSS 用：默认白底时顶部导航仍走暗色，避免暗黑页顶一条白杠。 */
     root.setAttribute('data-rail-custom',raw?'1':'0');
-    var dark=lum(t)<.46;
-    var p=dark?{
-      ink:'#c3cee0',strong:'#ffffff',muted:'rgba(255,255,255,.62)',icon:'#93a4bd',
+    /* 文字色按底色亮度分三档：深底白字、中灰底黑字、浅底深灰字。
+       中灰是极端区：白字和深灰字都可能不到 4.5:1，只有纯黑稳过，
+       所以单独一档，选中态用白色叠加把底提亮，不去压暗。 */
+    var L=lum(t);
+    var p=L<.18?{
+      ink:'#c3cee0',strong:'#ffffff',muted:'#b7c3d4',icon:'#93a4bd',
       line:'rgba(255,255,255,.10)',hover:'rgba(255,255,255,.07)',active:'rgba(255,255,255,.12)',accent:'#6ea8ff'
-    }:{
+    }:L>.56?{
       ink:'#475467',strong:'#0f172a',muted:'#667085',icon:'#7b8794',
       line:'rgba(16,24,40,.10)',hover:'rgba(15,23,42,.06)',active:'rgba(15,23,42,.08)',accent:'#2f6fed'
+    }:{
+      ink:'#000000',strong:'#000000',muted:'#000000',icon:'#000000',
+      line:'rgba(255,255,255,.38)',hover:'rgba(255,255,255,.14)',active:'rgba(255,255,255,.22)',accent:'#000000'
     };
     st.setProperty('--rail-bg',t);
     Object.keys(p).forEach(function(k){st.setProperty('--rail-'+k,p[k])});

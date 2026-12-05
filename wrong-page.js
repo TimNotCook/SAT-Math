@@ -300,19 +300,6 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    var m=/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/.exec(s);if(m&&+m[2])return +m[1]/+m[2];
    return /^-?\d+(?:\.\d+)?$/.test(s)?+s:null;}
  function choiceText(q,L){var e=T[q.id]||{},v=(e.choices&&e.choices[L])||(q.choices&&q.choices[L]);return v?String(v):'';}
-/* 题目选项一起喂给诊断模型：只看题干不看选项，模型容易自己发明一种解法，
-   再拿它去判学生“错”。选项是这道题真实存在的约束。 */
-function choiceLines(q){
-  if(!q||q.type!=='mcq'||!q.choices)return '';
-  return ['A','B','C','D'].map(function(L){var t=choiceText(q,L);return t?L+') '+t:'';}).filter(Boolean).join(' | ');
-}
-/* 题库自带的 hint 是这道题真正的解法线索；把它一起给模型，比让模型只看题干
-   自己重新发明一种解法可靠得多。只取短文本，不把整份解析塞进上下文。 */
-function bankHint(q){
-  var e=q?T[q.id]||{}:{},v=e.hint||(q&&q.hint)||e.solution||(q&&q.solution)||'';
-  if(Array.isArray(v))v=v.join('；');
-  return typeof v==='string'?v.slice(0,600):'';
-}
  function analysis(x){
    /* 导入错题是历史 JSON / 云端合并来的：given 可能是对象/数字（旧导入器逐字
       存了原始字段），不能直接 .trim()，否则整页错题本在分析阶段就崩。 */
@@ -609,6 +596,11 @@ function importedGroupHtml(){
  /* 手工记一道错题：不拍照、不上传、不调任何模型。
     纸上做的题也能补进错题本：选板块、选题号、选当时挑的答案；判分与错题账本
     都走做题页同一套写入路径（A.setAnswer），所以命中率、重练、云端同步完全一致。 */
+ var manualBound=false;
+ function closeManualPanel(){
+   var m=document.getElementById('mwMask');
+   if(m&&m.parentNode)m.parentNode.removeChild(m);
+ }
  function manualPanel(){
    if(document.getElementById('mwMask'))return;
    var mask=document.createElement('div');
@@ -627,6 +619,19 @@ function importedGroupHtml(){
      +'<button type="button" class="btn primary" data-mw-save="1">'+TT('记进错题本','Log it')+'</button>'
      +'</div></div>';
    document.body.appendChild(mask);
+   /* 手工错题也是浮层：接进单层总线，打开时关掉设置/意见箱/图片导入，
+      别的浮层打开时它自己退出，不能两张遮罩叠在一起。
+      错题页不加载 app-ui，TD_UI 不存在时退回 td:one-layer 事件。 */
+   if(window.TD_UI){
+     if(!manualBound){TD_UI.onOther('manual', closeManualPanel);manualBound=true;}
+     TD_UI.announce('manual');
+   }else{
+     if(!manualBound){
+       window.addEventListener('td:one-layer',function(e){if(e.detail!=='manual')closeManualPanel();});
+       manualBound=true;
+     }
+     window.dispatchEvent(new CustomEvent('td:one-layer',{detail:'manual'}));
+   }
    var secSel=mask.querySelector('#mwSec'),qSel=mask.querySelector('#mwQ'),ansBox=mask.querySelector('#mwAns');
    var secs=(A.SECS||[]).filter(function(s0){return A.CATALOG[s0]&&A.CATALOG[s0].length;});
    secSel.innerHTML=secs.map(function(s0){return '<option value="'+esc(s0)+'">'+esc(A.sectionLabel(s0))+'</option>';}).join('');
@@ -650,8 +655,11 @@ function importedGroupHtml(){
    secSel.addEventListener('change',fillQ);
    qSel.addEventListener('change',fillAns);
    fillQ();
+   /* 键盘用户：Esc 关闭，打开后焦点落在第一个选择框，别留在背后的页面。 */
+   mask.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();closeManualPanel();}});
+   try{secSel.focus();}catch(e){}
    mask.addEventListener('click',function(e){
-     if(e.target===mask||e.target.closest('[data-mw-close]')){mask.parentNode&&mask.parentNode.removeChild(mask);return;}
+     if(e.target===mask||e.target.closest('[data-mw-close]')){closeManualPanel();return;}
      if(!e.target.closest('[data-mw-save]'))return;
      var v='';
      var r=mask.querySelector('input[name="mwChoice"]:checked');
@@ -659,7 +667,7 @@ function importedGroupHtml(){
      if(!v){var vi=mask.querySelector('#mwVal');if(vi)v=String(vi.value||'').trim();}
      if(!v){alert(TT('先选一个你当时的答案。','Pick the answer you chose first.'));return;}
      var res=A.setAnswer(secSel.value,qSel.value,v);
-     mask.parentNode&&mask.parentNode.removeChild(mask);
+     closeManualPanel();
      var y=window.scrollY;all=collect();render();try{window.scrollTo(0,y);}catch(e){}
      if(res&&res.correct)alert(TT('这题你选对了，不会记成错题（作答已保存）。','That one is correct, so it is not logged as a mistake (the answer is still saved).'));
    });

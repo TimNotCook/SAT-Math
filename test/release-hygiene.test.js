@@ -66,8 +66,10 @@ test('仓库不跟踪发布产物与本地截图', () => {
 test('源码字符串断言型测试只降不升（禁止用假绿堆数量）', () => {
   /* 2026-12-04 答题面官考对齐收口：official-alignment-guard 追加 A 组五条答题面守门
      （720 收口/藏前后题按钮/藏划掉钮/保留字母圆钮/选中白底），基线快照同步到
-     75 文件 / 578 用例；此后静态断言只降不升，新增请写行为测试。 */
-  const baseline = { files: 75, cases: 578 };
+     75 文件 / 578 用例；此后静态断言只降不升，新增请写行为测试。
+     2026-12-05 官方模考恒英文收口：补 H 组两条守门（mock 启动 force('en')、
+     模考流程静态 UI 字典无中文残留），快照同步到 74 文件 / 580 用例。 */
+  const baseline = { files: 75, cases: 580 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
@@ -108,12 +110,20 @@ test('站点守卫脚本本身通过（标签配对 + 离线清单覆盖每页�
 });
 
 test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）', () => {
-  const plain = new Set(['offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html', 'licenses.html']);
+  /* index.html 只做一件事：注册 SW 后 location.replace 到 drill，本身没有可白屏的内容；
+     给它挂骨架/样式反而是「跳转前先下 10KB/468KB 再用不上」。 */
+  const plain = new Set(['index.html', 'offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html', 'licenses.html']);
   for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))) {
     if (plain.has(page)) continue;
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     assert.match(html, /boot-skeleton\.js/, `${page} 没有首屏骨架`);
   }
+  /* 跳转页的预算：只许注册 SW + 跳转。样式/业务脚本一律不许挂回来。 */
+  const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const forbidden of ['styles.css', 'feedback-box.js', 'site-chrome.js', 'folder-backup.js', 'boot-skeleton.js']) {
+    assert.ok(!idx.includes(forbidden), `index.html 又挂回了 ${forbidden}（跳转前白加载）`);
+  }
+  assert.match(idx, /location\.replace\('drill\.html'/, 'index.html 不再直接跳做题页');
 });
 
 /* ===== 2026-12-05 审计守门：修过的坑不许复活 ===== */
@@ -145,6 +155,10 @@ test('账号面板接入单层广播：开一个必须关另一个', () => {
   const s = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
   assert.match(s, /onOther\('account',\s*closePanel\)/);
   assert.match(s, /announce\('account'\)/);
+  /* 错题页不加载 app-ui：手工错题弹窗也必须接总线，且要有 td:one-layer 兜底。 */
+  const wp = fs.readFileSync(path.join(ROOT, 'wrong-page.js'), 'utf8');
+  assert.match(wp, /announce\('manual'\)/);
+  assert.match(wp, /td:one-layer/);
 });
 
 test('隐私页如实披露意见箱文字走公开频道', () => {

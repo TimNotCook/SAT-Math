@@ -133,13 +133,9 @@ for (const [w, tag] of [[390, 'nav-390'], [655, 'nav-655']]) {
       prevVisible:!!b&&b.offsetParent!==null,nextVisible:!!n&&n.offsetParent!==null}})()`);
   check(tag, 'Back 有 aria-label', !!nav.prevLabel && nav.prevLabel.trim(), nav.prevLabel);
   check(tag, 'Next 有 aria-label', !!nav.nextLabel && nav.nextLabel.trim(), nav.nextLabel);
-  /* 手机（≤639）只留箭头，文字必须隐藏；平板档（641–900）按 2026-12-04 的决定
-     保留「上一题/下一题」，那时文字本身可读，不算可访问性缺陷。 */
-  if (tag === 'nav-390') {
-    check(tag, '手机档可视文字确实被隐藏（aria-label 是唯一可访问名）', nav.prevText === 'none' && nav.nextText === 'none', nav.prevText + '/' + nav.nextText);
-  } else {
-    console.log(`INFO  ${tag} 文字显示=${nav.prevText}/${nav.nextText}（平板档按设计保留文字，aria-label 仍兜底）`);
-  }
+  /* 2026-12-05 起手机翻页键恢复文字：只留圆点认不出方向。可视文字和
+     aria-label 同时存在不是缺陷，aria-label 仍给出稳定可访问名。 */
+  console.log(`INFO  ${tag} 文字显示=${nav.prevText}/${nav.nextText}（可视文字与 aria-label 并存）`);
   check(tag, 'Back/Next 可点击区域没被压没', nav.prevVisible && nav.nextVisible, nav.prevBox + ' ' + nav.nextBox);
   if (tag === 'nav-390') {
     await domPanel('DOM：窄屏 Back / Next（可视文字 display:none，靠 aria-label 兜底）',
@@ -159,7 +155,7 @@ const drillNav = await ev(`(()=>{const b=document.getElementById('btnPrevious'),
   return {prev:b&&b.getAttribute('aria-label'),next:n&&n.getAttribute('aria-label'),prevText:hidden(b),nextText:hidden(n)}})()`);
 check('drill-390', '上一题有 aria-label', !!drillNav.prev && drillNav.prev.trim(), drillNav.prev);
 check('drill-390', '下一题有 aria-label', !!drillNav.next && drillNav.next.trim(), drillNav.next);
-check('drill-390', '练习页窄屏可视文字也被隐藏', drillNav.prevText === 'none' && drillNav.nextText === 'none', drillNav.prevText + '/' + drillNav.nextText);
+check('drill-390', '练习页窄屏有可读文字或保留 aria-label', (drillNav.prevText !== 'missing' && drillNav.nextText !== 'missing') || (!!drillNav.prev && !!drillNav.next), drillNav.prevText + '/' + drillNav.nextText);
 
 /* ---------- 2. 模考层：草稿整块不存在（不开就删干净，不留半死按钮） ---------- */
 await viewport(1280, 900);

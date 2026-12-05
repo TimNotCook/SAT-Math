@@ -23,8 +23,9 @@ const seed=await ev(`(function(){var bank=window.TD_BANK.questions.filter(functi
  auto:false,endReason:'',result:null,plan:null,quizMeta:null,cfg:{tmode:'official',perQ:95,total:35,count:22,order:'mixed'}});})()`);
 await ev(`localStorage.setItem('tdsat_exam_suite_session_v1',${JSON.stringify(seed)})`);
 await goto(`${server.base}/exam.html?mode=quiz&unit=2`); errs=[];
-await ev(`(function(){var b=document.getElementById('btnStart');if(b&&!b.disabled)b.click();})()`); await sleep(2200);
-const after=await ev(`(function(){var s=null;try{s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'null');}catch(e){}
+await ev(`(function(){var b=document.getElementById('btnStart');if(b&&!b.disabled)b.click();})()`); await sleep(400);
+await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`); await sleep(2200);
+const after=await ev(`(function(){var s=null;try{s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1@quiz@u2')||'null');if(!s)s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'null');}catch(e){}
  var unit2={}; window.TD_BANK.questions.forEach(function(q){if(q.unit===2)unit2[q.id]=1;});
  var n=(s&&s.paper)||[]; var bad=n.filter(function(x){return !x||!unit2[x.id];}).length;
  var t=String(document.body.innerText||'').replace(/\\s+/g,' ').trim();

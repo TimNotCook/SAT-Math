@@ -54,7 +54,7 @@ test('320 做题页只留旗帜图标，Mark 文案视觉隐藏但仍在无障�
   assert.match(bluebook, /@media \(max-width:360px\) \{/);
   assert.match(bluebook, /\.drill-mark-button #markLabel\{position:absolute!important/);
   assert.match(bluebook, /clip:rect\(0 0 0 0\)!important/);
-  assert.match(bluebook, /\.drill-mark-button\{padding:0 8px!important;min-width:36px!important\}/);
+  assert.match(bluebook, /\.drill-mark-button\{padding:0 8px!important;min-width:44px!important\}/);
 });
 
 test('手机模考卡三个数字等分成一行，320 不再把「of 2 modules」拆两行', () => {
@@ -217,7 +217,7 @@ test('抽查相关页面的单元编号统一写「单元 N」，不再写「第
   assert.match(examjs, /kicker.textContent = \(EN_LANG\(\) \? 'Unit ' : '单元 '\) \+ QUIZ_UNIT;/);
   assert.ok(!/kicker.textContent = '单元 ' \+ QUIZ_UNIT;/.test(examjs), '抽查介绍页 kicker 英文模式又显示中文「单元 N」');
   assert.match(examjs, /modeName\(MODE\) \+ ' · 单元 ' \+ QUIZ_UNIT\)/);
-  assert.match(examjs, /'单元抽查 · 单元 ' \+ QUIZ_UNIT \+ ' · '/);
+  assert.match(examjs, /T\('单元抽查 · 单元 ', 'Unit quiz · Unit '\) \+ QUIZ_UNIT/);
 });
 
 test('小节卡片名称不重复左上角编号（4.5 / 4.5 圆（练习册））', () => {
@@ -258,6 +258,14 @@ test('390 导航不劈词：长标签有短标签兜底，页面里没有手工�
 
 test('320 图片识别登录状态用 balance，避免「别）」孤字成行', () => {
   assert.match(app, /html body \.imgimp-login-state\{text-wrap:balance\}/);
+  /* 同一轮 320 收口：公式标题不劈词、三角形不横溢、浅色文本框不像默认控件、
+     答题顶栏工具命中区 44×44、题号胶囊放得下完整英文。 */
+  const ui = readFileSync(resolve(ROOT, 'app-ui.js'), 'utf8');
+  assert.match(ui, /bb-title-short/);
+  assert.match(app, /@media\(max-width:360px\)\{[\s\S]*?\.bb-title-full,\.bb-ref-en\{display:none\}[\s\S]*?\.bb-ref-triangles \.bb-fig\{width:108px;height:82px\}/);
+  assert.match(app, /#imgimpText \{[^}]*background:var\(--paper\);[^}]*border:1px solid var\(--line\);[^}]*border-radius:8px;/);
+  assert.match(app, /@media\(max-width:900px\)\{[\s\S]*?\.exam-context-tool\{[^}]*width:auto!important;min-width:44px!important;height:44px!important/);
+  assert.match(app, /#btnQuestionNav\{[^}]*max-width:42vw/);
 });
 
 test('320 图片识别结果行文字列不小于 112px，标签/状态不折行', () => {
@@ -391,7 +399,7 @@ test('桌面成绩页 Wrong 计数列放宽并禁止拆行', () => {
   const css = norm(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'));
   assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 168px 84px!important'));
   assert.ok(css.includes('grid-template-columns:minmax(0,1fr) 100px 84px!important'));
-  assert.ok(css.includes('.kp-row .pct{font-size:12px!important;color:#7b8798!important;text-align:right!important;white-space:nowrap!important'));
+  assert.ok(css.includes('.kp-row .pct{font-size:12px!important;color:#5b6678!important;text-align:right!important;white-space:nowrap!important'));
 });
 
 test('320 分数标签与多答案胶囊收进 214px 内容列', () => {
@@ -440,8 +448,8 @@ test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着'
 });
 
 test('模考卡只留两个数字，模块进度改成状态签', () => {
-  assert.match(examjs, /题 \/ 模块/);
-  assert.match(examjs, /分钟 \/ 模块/);
+  assert.match(examjs, /questions \/ module/);
+  assert.match(examjs, /minutes \/ module/);
   assert.match(examjs, /quiz-module-state/);
   /* 2026-12-02：原断言 /quiz-fact.*共 2 模块/ 会把新增的 quiz-facts-break 前缀
      当成 quiz-fact，误报成「第三个大数字」。按完整 class 名判，别用前缀。 */

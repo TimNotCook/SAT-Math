@@ -179,11 +179,6 @@
     var n = 0; A1.forEach(function (x) { if (B1.has(x)) n++; });
     return n / Math.sqrt(A1.size * B1.size);
   }
-  function gramScore(a, b) {
-    var A1 = new Set(a), B1 = new Set(b); if (!A1.size || !B1.size) return 0;
-    var n = 0; A1.forEach(function (x) { if (B1.has(x)) n++; });
-    return n / Math.max(1, Math.min(A1.size, B1.size));
-  }
   function choicesText(e) {
     var c = e.choices || {}, out = [];
     ['A', 'B', 'C', 'D'].forEach(function (k) { if (c[k]) out.push(String(c[k])); });
@@ -1079,10 +1074,6 @@
 
   /* 诊断行每 2 秒自己刷新：引擎是在后台异步就绪的，不刷新人就永远看着
      「未就绪」——这也是之前误判「卡住」的来源。 */
-  if (!window.__imgimpDiagTimer) {
-    window.__imgimpDiagTimer = setInterval(function () { try { diag(); } catch (e) {} }, 2000);
-  }
-
   function engineWarmInBackground() {
     if (OCR_READY || OCR_WARM) return;
     var go = function () {

@@ -1197,8 +1197,6 @@
       var ok = await silentPush();
       if (ok) {
         cloudRetryDelay = 0;
-        var d = document.getElementById('tdCloudFail');
-        try { if (d && d.parentNode) d.parentNode.removeChild(d); } catch (e) { }
         setStatus('云端已恢复同步', 'ok');
         syncTitle(false);
         return;
@@ -1217,8 +1215,6 @@
       if (ok) {
         cloudRetryDelay = 0;
         syncTitle(false);
-        var old = document.getElementById('tdCloudFail');
-        try { if (old && old.parentNode) old.parentNode.removeChild(old); } catch (e) { }
       } else {
         cloudFailWarn();
         scheduleCloudRetry();
@@ -1654,6 +1650,8 @@
       pwdEmail = email;
       await SB.signInPassword(email, pw);
       notifyAuthChanged('signin');
+      /* 登录成功说明人已经进来了；「去邮箱确认」的牌子留着只会误导。 */
+      if (mailWait) mailWaitClear();
       loginSuccess('登录成功，正在读取你的学习档案…');
     } catch (e) {
       failed = true;
@@ -1772,7 +1770,30 @@
       pwdEmail = email;
       var hp = humanProof();
       await SB.signUpPassword(email, pw, null, hp ? { human_proof: hp.id } : null);
+      /* 号建好了，但「建号」不等于「真人」。下一步是把这一层交回收件箱：
+         先发一封登录链接到刚填的邮箱，发得出去才撤掉本地会话——撤早了、
+         信又没发出去，人就卡在门外进不去自己的账号。 */
+      var mailed = false;
+      try {
+        if (SB.sendMailLink) { await SB.sendMailLink(email); mailed = true; }
+      } catch (e) { mailed = false; }
+      if (mailed) {
+        try { await SB.signOut(); } catch (e) { /* 撤不掉也继续，链接点回来照样有会话 */ }
+        try { notifyAuthChanged('signout'); } catch (e) { }
+        mailWaitStart(email);
+        pwdEmail = email;
+        loginMode = 'signup';
+        setBusy(false);
+        setError('');
+        renderBody();
+        setStatus(trText('验证邮件已发出，去邮箱点一下链接就完成注册。'), 'ok');
+        return;
+      }
+      /* 发信被限流/断网：不能因此把人挡在门外，先按原样登录。
+         Supabase 自带发信是按小时给全站算配额的，注册高峰发不出去是常态，
+         所以只说明事实，不把责任推给用户，也不许愿一个并不存在的按钮。 */
       loginSuccess('账号已建立，正在读取你的学习档案…');
+      setStatus(trText('注册成功。验证邮件这会儿没能发出去（本站发信额度用完了），不影响使用。'), 'warn');
     } catch (e) {
       /* 注册请求断网/超时是最尴尬的状态：服务端可能已经建好号，但响应没回来。
          这时如果只报“网络异常”，用户再点一次会撞号、被切去登录，等于白填。
@@ -2312,7 +2333,7 @@
       'border:1px solid var(--line,#d2e0f1);border-radius:12px;box-shadow:var(--shadow-3,0 16px 40px rgba(18,35,63,.18));',
       'padding:22px;color:var(--ink,#12233f);font-size:14px}',
       '.td-set-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line,#d2e0f1);margin-bottom:16px}',
-      '.td-set-tab{flex:1;min-width:0;white-space:nowrap;font:inherit;font-size:13px;font-weight:600;padding:9px 4px;cursor:pointer;',
+      '.td-set-tab{flex:1;min-width:44px;white-space:nowrap;font:inherit;font-size:13px;font-weight:600;padding:9px 4px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;',
       'border:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub,#51648a)}',
       '.td-set-tab:hover{color:var(--blue,#2563eb)}',
       '.td-set-tab[data-active="1"]{color:var(--blue,#2563eb);border-bottom-color:var(--blue,#2563eb)}',
@@ -2388,6 +2409,13 @@
       'html[data-theme="dark"] .td-acct-human-ok{border-color:rgba(79,139,240,.55);',
       'background:rgba(37,99,235,.18);color:#9fc0ff}',
       '.td-acct-human-hint{font-size:11.5px;color:var(--faint,#8a99ae)}',
+      /* 邮箱确权面板：地址要一眼看清（用户要核对是不是自己那个），步骤要轻。 */
+      '.td-acct-mailaddr{margin:2px 0 10px;padding:9px 11px;border-radius:6px;',
+      'border:1px solid var(--line-strong,#bcd0e8);background:rgba(37,99,235,.06);',
+      'font-size:14px;font-weight:600;color:var(--ink,#12233f);word-break:break-all}',
+      '.td-acct-mailsteps{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}',
+      '.td-acct-mailstep{font-size:12.5px;color:var(--sub,#51648a);line-height:1.5}',
+      'html[data-theme="dark"] .td-acct-mailaddr{background:rgba(37,99,235,.16)}',
       '.td-acct-verify-hint{font-size:11.5px;color:var(--faint,#8a99ae)}',
       '@media(max-width:520px){html body .td-acct-verify-input{font-size:16px}}',
       /* iOS Safari 对 font-size <16px 的输入框会在聚焦时自动放大页面。
@@ -2753,6 +2781,45 @@
     return { ok: true };
   }
 
+  /* ---------- 注册后的邮箱确权 ---------- */
+  /* 图形码挡的是「随手刷」，挡不住「有脚本、有代理、能批量填表」的人。
+     真正的门槛在收件箱：注册完把本地会话撤掉，必须去邮箱点一下那封登录链接，
+     回来才重新有会话。批量注册的机器拿不到收件箱，账号建了也用不了。
+     发信走 Supabase 自带通道（实测 6 秒到件，回跳带 #access_token），
+     不依赖任何自建中继——那条中继一直是 503。 */
+  var MAIL_WAIT_KEY = 'tdsat_mail_wait_v1';
+  var MAIL_RESEND_GAP = 60 * 1000;
+  var MAIL_WAIT_TTL = 24 * 3600 * 1000;
+  var mailWait = mailWaitLoad();
+  function mailWaitSave() {
+    try {
+      if (mailWait) localStorage.setItem(MAIL_WAIT_KEY, JSON.stringify(mailWait));
+      else localStorage.removeItem(MAIL_WAIT_KEY);
+    } catch (e) { /* 存不下只影响刷新后还提不提示，不影响验证本身 */ }
+  }
+  function mailWaitLoad() {
+    try {
+      var raw = localStorage.getItem(MAIL_WAIT_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.mail) return null;
+      /* 挂了一天还显示「去邮箱确认」只会让人以为站点坏了，自动收掉。 */
+      if (!(Date.now() - Number(o.at || 0) < MAIL_WAIT_TTL)) return null;
+      return { mail: String(o.mail), at: Number(o.at) || 0 };
+    } catch (e) { return null; }
+  }
+  function mailWaitStart(mail) {
+    mailWait = { mail: String(mail || ''), at: Date.now() };
+    mailWaitSave();
+    return mailWait;
+  }
+  function mailWaitClear() { mailWait = null; mailWaitSave(); }
+  /* 同一地址 60 秒内只发一封：Supabase 对同一邮箱就是 60 秒冷却，抢跑只会拿到 429。 */
+  function mailWaitLeft() {
+    if (!mailWait) return 0;
+    return Math.max(0, Number(mailWait.at || 0) + MAIL_RESEND_GAP - Date.now());
+  }
+
   function field(labelText, inputType, placeholder, autocomplete) {
     var f = el('div', 'td-acct-field');
     var lab = el('label', '', labelText);
@@ -3009,6 +3076,8 @@
     }
 
     if (loginMode === 'signup') {
+      /* 刚注册完、还等着去邮箱点链接：这时再把注册表摆出来只会引人重复注册。 */
+      if (mailWait) { renderMailWait(b); return; }
       /* 手机号注册暂未开放（要短信验证），注册框就只写邮箱：
          摆一个「邮箱或手机号」再弹「暂未开通」等于假入口。 */
       /* 邮箱框必须用 email 类型：手机键盘会切到 @ 键，也不会把首字母自动
@@ -3078,7 +3147,7 @@
       legal.appendChild(legalTerms);
       legal.appendChild(document.createTextNode(trText(' 和 ')));
       legal.appendChild(legalPrivacy);
-      legal.appendChild(document.createTextNode(trText('。邮箱只作为同步账号，当前不发送确认邮件。')));
+      legal.appendChild(document.createTextNode(trText('。注册后会向该邮箱发送验证邮件；邮箱同时作为同步账号标识，请使用你能长期控制的邮箱。')));
       b.appendChild(legal);
       signupGuard = { code: '', at: 0, input: vInput, canvas: vCanvas, scripted: false, sawInput: false };
       /* 脚本常见的两条路：直接给 value 赋值，或者 sendKeys 前先 setAttribute。
@@ -3182,7 +3251,7 @@
       pwSign2.input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') doSignUpPwd();
       }, true);
-      b.appendChild(el('p', 'td-acct-note', '注册完直接登录。请使用你能长期控制的邮箱。'));
+      b.appendChild(el('p', 'td-acct-note', '注册后请去邮箱点验证链接；没收到就翻一下垃圾箱。'));
       return;
     }
 
@@ -3272,6 +3341,81 @@
       b.appendChild(toCode);
     }
 
+  }
+
+  /* 注册后的「去邮箱点一下」面板。只讲三件事：信发到哪个地址、去信箱做什么、
+     没收到怎么办。倒计时和重发都绑定同一个 60 秒冷却，跟服务端限流对齐。 */
+  function renderMailWait(b) {
+    var mail = mailWait ? mailWait.mail : '';
+    b.appendChild(el('div', 'td-acct-who', trText('去邮箱点一下')));
+    b.appendChild(el('p', 'td-acct-note', trText('验证邮件已发送。点开信里的按钮回到本站，就完成注册并自动登录。')));
+    var addr = el('div', 'td-acct-mailaddr', mail);
+    b.appendChild(addr);
+    var steps = el('div', 'td-acct-mailsteps');
+    [trText('打开邮箱，找主题是登录链接的信；没看到就翻一下垃圾箱'),
+     trText('点信里的按钮，浏览器会回到本站并自动登录'),
+     trText('没收到？等倒计时走完可以重发一封')
+    ].forEach(function (t, i) {
+      steps.appendChild(el('div', 'td-acct-mailstep', (i + 1) + ' · ' + t));
+    });
+    b.appendChild(steps);
+
+    var resend = el('button', 'td-acct-btn2 td-acct-btn--wide', '');
+    resend.type = 'button';
+    resend.setAttribute('data-busy', '1');
+    resend.onclick = doResendMail;
+    var paintResend = function () {
+      var left = mailWaitLeft();
+      resend.textContent = left > 0
+        ? trTpl('{n} 秒后可重发', { n: Math.ceil(left / 1000) })
+        : trText('重新发送验证邮件');
+      resend.disabled = left > 0;
+    };
+    paintResend();
+    b.appendChild(resend);
+    /* 每秒只改这一行字；表单不重建，光标和滚动位置都不动。 */
+    var tick = setInterval(function () {
+      if (!resend.isConnected) { clearInterval(tick); return; }
+      if (!mailWait) { clearInterval(tick); return; }
+      paintResend();
+    }, 1000);
+
+    var backSign = el('button', 'td-acct-linkbtn', trText('返回登录'));
+    backSign.type = 'button';
+    backSign.onclick = function () {
+      /* 已经点过链接、或干脆不想验证了：回到登录，别把人锁在这个面板里。 */
+      var m = mailWait ? mailWait.mail : '';
+      mailWaitClear();
+      pwdEmail = m || pwdEmail;
+      loginMode = 'password';
+      setError('');
+      renderBody();
+    };
+    b.appendChild(backSign);
+    b.appendChild(el('p', 'td-acct-note', trText('换邮箱重注册：等一天后再注册会重复建号，请直接用原来的邮箱登录。')));
+  }
+
+  async function doResendMail() {
+    if (busy) return;
+    if (!mailWait) return;
+    var left = mailWaitLeft();
+    if (left > 0) { setError(trTpl('刚发过一封，请等 {n} 秒再重发。', { n: Math.ceil(left / 1000) })); return; }
+    if (!SB || !SB.sendMailLink) { setError('登录模块未加载，请刷新页面重试。'); return; }
+    try {
+      setBusy(true); setError('');
+      await SB.sendMailLink(mailWait.mail);
+      mailWaitStart(mailWait.mail);
+      setStatus(trText('验证邮件已重新发送。'), 'ok');
+    } catch (e) {
+      /* 429 在这里不是「你点太快」，而是全站这一小时的信发完了；
+         笼统写「操作太频繁」会让人反复点，越点越等不到。 */
+      if (e && e.code === 'auth/too-many-requests') {
+        setError(trText('本站这一小时的验证邮件额度用完了，过一个小时再试；这段时间用邮箱 + 密码照样能登录。'));
+      } else setError(friendlyError(e, mailWait.mail));
+    } finally {
+      setBusy(false);
+      renderBody();
+    }
   }
 
   function row(label, desc) {

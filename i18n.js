@@ -192,6 +192,16 @@
     '题目菜单': 'Question Menu',
     '检查答案': 'Check Answers',
     '草稿': 'Scratch',
+    '退出本次模考，返回真题练习': 'Exit this mock test and return to Practice',
+    '考试概览': 'Test overview',
+    '开始前检查': 'Quick checks before you start',
+    '点题号跳回该题修改；交卷后答案锁定。': 'Tap a question number to jump back and edit it. Answers lock after submission.',
+    '继续检查': 'Keep reviewing',
+    '再模考一次': 'Take another mock test',
+    'SAT 数学预估分 · 200–800': 'Estimated SAT Math Score · 200–800',
+    '优先补的单元': 'Units to prioritize',
+    '关闭题目菜单': 'Close question menu',
+    '复查与交卷': 'Review & Submit',
     '临时': 'Temp',
 
     /* 字号 / 主题 / 设置 */
@@ -202,6 +212,9 @@
     '语言': 'Language',
     '中文': 'Chinese',
     'English': 'English',
+    '离线': 'Offline',
+    '账号进度暂未同步；答案已在本机保存，备份到网盘后不受影响。': 'Account progress isn’t synced yet; your answers are saved on this device and stay safe after backing up to the cloud.',
+    '更新到最新版': 'Update to the latest version',
     '主题': 'Theme',
     '浅色': 'Light',
     '暗黑': 'Dark',
@@ -579,14 +592,43 @@
       'A sign-up request just went out. Wait {n} seconds before trying again.',
     '临时邮箱（一次性地址）不能注册，请用常用邮箱。':
       'Disposable email addresses cannot sign up. Use a regular mailbox.',
+    /* 注册后的邮箱确权 */
+    '去邮箱点一下': 'Check your inbox',
+    '验证邮件已发送。点开信里的按钮回到本站，就完成注册并自动登录。':
+      'Verification email sent. Open it and tap the button to finish signing up and sign in automatically.',
+    '打开邮箱，找主题是登录链接的信；没看到就翻一下垃圾箱':
+      'Open your inbox for a message about a sign-in link; check spam if you do not see it',
+    '点信里的按钮，浏览器会回到本站并自动登录':
+      'Tap the button in the email — you will come back here already signed in',
+    '没收到？等倒计时走完可以重发一封':
+      'Nothing yet? You can resend once the countdown ends',
+    '{n} 秒后可重发': 'Resend in {n}s',
+    '重新发送验证邮件': 'Resend verification email',
+    '换邮箱重注册：等一天后再注册会重复建号，请直接用原来的邮箱登录。':
+      'Wrong address? Registering again later would create a duplicate account — just sign in with the original email.',
+    '刚发过一封，请等 {n} 秒再重发。':
+      'One email just went out. Wait {n} seconds before resending.',
+    '验证邮件已重新发送。': 'Verification email sent again.',
+    '验证邮件已发出，去邮箱点一下链接就完成注册。':
+      'Verification email sent — tap the link in it to finish signing up.',
+    '注册成功，但验证邮件没发出去。进了账号后可以在账号面板里重发。':
+      'Signed up, but the verification email could not be sent. You can resend it from the account panel.',
+    '注册成功。验证邮件这会儿没能发出去（本站发信额度用完了），不影响使用。':
+      'Signed up. The verification email could not go out right now (the site’s email quota is used up); nothing is blocked.',
+    '本站这一小时的验证邮件额度用完了，过一个小时再试；这段时间用邮箱 + 密码照样能登录。':
+      'This site’s hourly email quota is used up. Try again in an hour; email + password sign-in still works.',
+    '手机号收不到确认邮件，请用邮箱注册。':
+      'Phone numbers cannot receive verification email; sign up with an email address.',
+    '邮箱格式不正确，请检查后再发送确认邮件。':
+      'That email looks wrong. Check it and try sending again.',
     '手机号账号没有短信验证，建议用邮箱注册。': 'Phone accounts have no SMS verification — email is recommended.',
     '注册完直接登录。': 'You are signed in right after signing up.',
-    '注册完直接登录。请使用你能长期控制的邮箱。': 'You are signed in right after signing up. Use an address you can control.',
+    '注册后请去邮箱点验证链接；没收到就翻一下垃圾箱。': 'Open the verification link in your inbox; check spam if it does not arrive.',
     '注册即表示同意': 'By creating an account you agree to the',
     '使用条款': 'Terms of Use',
     '隐私说明': 'Privacy Notice',
     ' 和 ': ' and ',
-    '。邮箱只作为同步账号，当前不发送确认邮件。': '. Email is only a sync label; no confirmation email is sent.',
+    '。注册后会向该邮箱发送验证邮件；邮箱同时作为同步账号标识，请使用你能长期控制的邮箱。': '. A verification email will be sent to that address; it also identifies your sync account, so use an address you can control.',
     '邮箱只作为同步账号，当前不发送确认邮件。': 'Email is only a sync account label; no confirmation email is sent.',
     '重置链接只发到邮箱。手机号账号没有短信重置；如果还处于登录状态，请在设置里改密码。':
       'Reset links go to email only. Phone accounts can change the password after signing in.',

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math"><meta name="referrer" content="strict-origin-when-cross-origin">
+<html lang="zh-CN"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><link rel="manifest" href="manifest.webmanifest?v=cb62ee51d275"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SAT Math：SAT 数学真题练习（单元练习 / 专项训练）、讲义复习、单元抽查、全真模考（非官方）与错题回顾。"><meta name="theme-color" content="#0a0a0c"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://*.supabase.co https://*.supabase.in https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self' blob:; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'"><title>SAT Math · 真题练习</title>
 <meta property="og:type" content="website">
@@ -23,22 +23,5 @@ location.replace('drill.html' + location.search + location.hash);
 <noscript><meta http-equiv="refresh" content="0;url=drill.html"></noscript>
 </head>
 <body class="site-shell">
-<script defer src="boot-skeleton.js?v=449964645a3e"></script><p style="padding:24px;font:14px system-ui;color:var(--ink,#12233f)">正在进入真题练习… <a href="drill.html">手动进入</a></p><script defer src="folder-backup.js?v=449964645a3e"></script>
-<script>
-(function(){
-  var OLD='\uff08\u68c0\u67e5\u767b\u5f55\u662f\u5426\u8fc7\u671f\u6216\u7f51\u7edc\uff09';
-  function fix(){
-    var d=document.getElementById('tdCloudFail');
-    if(!d || d.getAttribute('data-guard')==='1') return;
-    if((d.textContent||'').indexOf(OLD)===-1) return;
-    d.setAttribute('data-guard','1');
-    d.style.background='#92400e';
-    d.innerHTML='<div>账号进度暂未同步；答案已在本机保存，备份到网盘后不受影响。</div>'+
-      '<div style="margin-top:6px"><a href="reset.html" style="display:inline-block;background:#fff;color:#92400e;font:600 12px inherit;padding:7px 12px;border-radius:8px;text-decoration:none">更新到最新版</a></div>';
-  }
-  try{new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
-  setInterval(fix,1500);
-})();
-</script>
-<link rel="preload" as="style" href="styles.css?v=449964645a3e" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="styles.css?v=449964645a3e"></noscript><script defer src="feedback-box.js?v=449964645a3e"></script><script defer src="site-chrome.js?v=449964645a3e"></script>
+<p style="padding:24px;font:14px system-ui;color:#e6e8ee">正在进入真题练习… <a href="drill.html" style="color:#7fa4ff">手动进入</a></p>
 </body></html>

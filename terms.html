@@ -7,12 +7,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=cb62ee51d275">
 <title>使用条款 · SAT Math</title>
 <meta name="description" content="SAT Math 的使用范围、内容版权、免责与账号规则。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<script src="theme.js?v=449964645a3e"></script>
+<script src="theme.js?v=cb62ee51d275"></script>
 <style>
 
   *{box-sizing:border-box}
@@ -67,10 +67,15 @@
   html[data-theme="dark"] .doc-page table tr{background:#162032;border-color:#2c3b4f;box-shadow:none}
   html[data-theme="dark"] .doc-page table td::before{color:#8d9ab0}
   @media(max-width:640px){html body .doc-page{width:calc(100% - 28px);margin:16px auto;padding:26px 20px 24px;border-radius:12px}}
+
+/* 法务页正文外唯一出口与页脚链接：手机上给到可点高度 */
+html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44px}
+.tdf-links a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:40px}
 </style>
 </head>
 <body>
 <main class="doc-page">
+  <a class="back back-top" href="drill.html">← 返回练习</a>
   <h1>使用条款</h1>
   <p class="doc-sub">最后更新：2026 年 12 月 5 日</p>
 
@@ -83,7 +88,7 @@
   <h2>3. 账号</h2>
   <ul>
     <li>你可以选择不登录；作答仍会自动写入匿名设备档案，避免清空浏览器后找不回来，登录后并入你的账号。</li>
-    <li>登录使用邮箱 + 密码、手机号 + 密码或邮件登录链接；邮箱验证码通道恢复后会另行说明。邮箱注册目前即时开通、不发送确认邮件，邮箱仅作同步账号标识，请使用你能长期控制的地址。请妥善保管账号与邮箱；账号下的记录默认视为你本人操作。</li>
+    <li>登录使用邮箱 + 密码、手机号 + 密码或邮件登录链接；邮箱验证码通道恢复后会另行说明。请妥善保管账号与邮箱；账号下的记录默认视为你本人操作。</li>
     <li>未登录但有作答时，系统会创建一个用于留底的匿名账号；它不作为对外通信地址。</li>
     <li>未满 14 周岁的用户请在监护人陪同下使用；监护人可随时联系我们删除未成年人的账号与作答数据。</li>
   </ul>
@@ -92,7 +97,7 @@
   <p>不得以自动化方式批量抓取题库、攻击或干扰服务、尝试访问他人账号数据，或将本站内容整体转载、转售。个人备考、课堂教学中的正常使用不受限制。</p>
 
   <h2>5. 用户反馈</h2>
-  <p>意见箱可匿名提交文字，但频道是公开的：任何知道频道名的人都能读到，请不要提交个人信息。意见箱不接收截图；如需发截图，请先给个人信息打码，再发到 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener">GitHub Issues</a>（公开可见）。你提交的文字与截图仅用于定位和修复问题；提交即表示授权我们在改进产品所必需的范围内保存和处理这些内容。请勿提交违法、侵权或包含他人隐私的材料。</p>
+  <p>意见箱可匿名提交文字，但频道是公开的：任何知道频道名的人都能读到，请不要提交个人信息。意见箱不接收截图；如需发截图，请先给个人信息打码，再发到 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener">GitHub Issues</a>（公开可见）。你提交的文字与截图仅用于定位和修复问题；文字在 ntfy.sh 公共频道约 12 小时过期、本站不另存副本，截图按 GitHub 的规则保留，可在 issue 中要求删除。请勿提交违法、侵权或包含他人隐私的材料。</p>
 
   <h2>6. 内容与知识产权</h2>
   <p>站点结构、界面、解析文本与整理后的题库归本站所有。你可以为自己的学习保存、打印练习结果；未经许可不得用于商业再分发。</p>
@@ -108,6 +113,6 @@
 
   <a class="back" href="drill.html">← 返回练习</a>
 </main>
-<script src="site-chrome.js?v=449964645a3e"></script>
+<script src="site-chrome.js?v=cb62ee51d275"></script>
 </body>
 </html>

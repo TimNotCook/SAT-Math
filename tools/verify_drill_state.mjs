@@ -78,7 +78,8 @@ const waitFor = async (expr, timeoutMs = 20000) => {
 };
 const state = `(function(){
   var t=(document.body.innerText||'').replace(/\\s+/g,' ');
-  var m=t.match(/第 (\\d+) \\/ (\\d+) 题/);
+  /* 中文界面是「第 3 / 22 题」，窄屏/英文界面只剩「3 / 22」——两种都要认。 */
+  var m=t.match(/第\\s*(\\d+)\\s*\\/\\s*(\\d+)\\s*题/) || t.match(/(\\d+)\\s*\\/\\s*(\\d+)/);
   var chs=Array.prototype.slice.call(document.querySelectorAll('.drill-choice'));
   var sel=chs.filter(function(c){return c.getAttribute('aria-pressed')==='true'}).map(function(c){return c.getAttribute('data-choice')});
   return {q:m?parseInt(m[1],10):null, choices:chs.length, selected:sel};
@@ -109,8 +110,10 @@ await sleep(300);
 const back1 = await ev(state);
 check('翻回第 1 题时选中态还在', back1?.q === 1 && back1?.selected?.[0] === clicked, JSON.stringify(back1));
 
-await send('Page.reload', {});
-await waitFor(`document.querySelectorAll('.drill-choice').length>=4`);
+/* 裸 CDP 的 Page.reload 会重走 SW 安装、重新拉 1.2MB 题库，5s 常态不够；
+   改导航到当前地址（等价刷新）并给足 12s。 */
+await send('Page.navigate', { url: `${BASE}/drill.html?sec=1.1` });
+await waitFor(`document.querySelectorAll('.drill-choice').length>=4`, 12000);
 const afterReload = await ev(state);
 check('刷新后仍在第 1 题且选中态保留',
   afterReload?.q === 1 && afterReload?.selected?.[0] === clicked, JSON.stringify(afterReload));

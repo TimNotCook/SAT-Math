@@ -94,22 +94,34 @@
     try { var v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
   }
-  /* 2026-12-05：exam.js 现在按模式/单元分键存会话
-    （tdsat_exam_suite_session_v1@mock、…@quiz@u1），记录页还只读旧的
-     无后缀键，于是每一张没做完的卷都被判成「存档已失效（会话已被覆盖）」。
-     这里枚举所有会话键，按记录的模式/单元挑出对应那一卷；没有记录参数时
-     取最近开考的一卷，用于判断刚交卷的重复存档。 */
+  /* 会话本体在 BigStore/IndexedDB，exam.js 按模式/单元分键存：
+     tdsat_exam_suite_session_v1@mock、…@quiz@u1。记录页若只读无后缀旧键，
+     每张没做完的卷都会显示「存档已失效」。这里枚举所有会话键，按记录
+     的模式/单元挑出对应那一卷；没有记录参数时取最近开考的一卷。
+     同时兼容只提供 getItem 的老 WebView/测试桩，并保留 live 卡片兜底。 */
+  var LIVE = 'tdsat_exam_suite_live_v1';
+  function liveCard() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LIVE));
+      return v && typeof v === 'object' && v.startedAt ? v : null;
+    } catch (e) { return null; }
+  }
   function readSession(rec) {
     var wantMode = rec ? modeOf(rec) : '';
     var wantUnit = rec ? num(rec.unitId) : null;
-    var keys = [SESSION];
+    var wantStamp = rec ? num(rec.startedAt) : null;
+    var keys = [SESSION, SESSION + '@mock', SESSION + '@quiz'];
+    for (var u = 1; u <= 4; u++) {
+      keys.push(SESSION + '@quiz@u' + u);
+      keys.push(SESSION + '@quiz-u' + u);
+    }
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i) || '';
         if ((k === SESSION || k.indexOf(SESSION + '@') === 0) && keys.indexOf(k) < 0) keys.push(k);
       }
-    } catch (e) { /* 无痕模式可能连 length 都抛；至少还试一次旧键 */ }
-    var best = null;
+    } catch (e) { /* 无痕模式可能连 length 都抛；至少还试点名键 */ }
+    var best = null, exact = null;
     for (var j = 0; j < keys.length; j++) {
       var s = null;
       try { s = JSON.parse(localStorage.getItem(keys[j])) || null; } catch (e2) { s = null; }
@@ -118,9 +130,14 @@
         if (modeOf(s) !== wantMode) continue;
         if (wantMode === 'quiz' && wantUnit != null && num(s.unitId) !== wantUnit) continue;
       }
+      if (wantStamp != null && num(s.startedAt) === wantStamp) { exact = s; break; }
       if (!best || (num(s.startedAt) || 0) > (num(best.startedAt) || 0)) best = s;
     }
-    return best;
+    if (exact) return exact;
+    if (best) return best;
+    var live = liveCard();
+    if (live && (!rec || (wantStamp == null || num(live.startedAt) === wantStamp))) return live;
+    return null;
   }
   function fmtDate(t) {
     /* 云端/旧版可能把 Date.now() 存成字符串 '1700...'：new Date('1700...')

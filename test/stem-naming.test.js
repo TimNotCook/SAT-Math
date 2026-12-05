@@ -26,23 +26,25 @@ const TEXT = loadWindow(path.join(ROOT, 'data/text.js')).TD_TEXT;
 const BANK = loadWindow(path.join(ROOT, 'data/questions.js')).TD_BANK;
 const QS = BANK.questions || BANK;
 const BY_ID = Object.fromEntries(QS.map((q) => [q.id, q]));
+/* 文本层省略了与题库逐字相同的题干，取渲染层同一个口径。 */
+const stemOf = (id) => ((TEXT[id] || {}).stem) || ((BY_ID[id] || {}).stem) || '';
 
 test('全库没有题干同时使用 line j 和 line ℓ', () => {
-  for (const id of Object.keys(TEXT)) {
-    const s = TEXT[id].stem || '';
+  for (const id of Object.keys(BY_ID)) {
+    const s = stemOf(id);
     assert.ok(!(/line j\b/.test(s) && /line ℓ/.test(s)), `${id} 同时出现 line j 与 line ℓ`);
   }
 });
 
 test('SP1-085 只谈 k 与 j，并问 j 的斜率', () => {
-  const s = TEXT['SP1-085'].stem;
+  const s = stemOf('SP1-085');
   assert.ok(!/ℓ/.test(s), 'SP1-085 不应出现 ℓ');
   assert.match(s, /Line j \(not shown\) is perpendicular to line k/);
   assert.match(s, /What is the slope of line j\?/);
 });
 
 test('SP1-084 的垂线与截距、问句都指向同一条线', () => {
-  const s = TEXT['SP1-084'].stem;
+  const s = stemOf('SP1-084');
   assert.ok(!/line j\b/i.test(s), 'SP1-084 不应出现 line j');
   assert.match(s, /Line ℓ is perpendicular to line k/);
   assert.match(s, /y-intercept of line ℓ is \(0, 3\)/);
@@ -52,6 +54,6 @@ test('SP1-084 的垂线与截距、问句都指向同一条线', () => {
 test('这两题的题干在 questions.js 与 text.js 里已同步', () => {
   const norm = (x) => String(x || '').replace(/\s+/g, ' ').trim();
   for (const id of ['SP1-084', 'SP1-085']) {
-    assert.equal(norm(TEXT[id].stem), norm(BY_ID[id].stem), `${id} 两个文件题干不一致`);
+    assert.equal(norm(stemOf(id)), norm(BY_ID[id].stem), `${id} 两个文件题干不一致`);
   }
 });

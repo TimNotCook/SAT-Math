@@ -8,13 +8,16 @@
  */
 (function () {
   'use strict';
-  var lang = '';
-  try { lang = localStorage.getItem('tdsat_lang') || ''; } catch (e) { }
-  if (!lang) {
-    try { lang = (document.documentElement.getAttribute('lang') || '').toLowerCase(); } catch (e) { }
+  function isEn() {
+    try {
+      if (window.TDI18n && typeof window.TDI18n.get === 'function') return TDI18n.get() === 'en';
+    } catch (e) {}
+    try {
+      var lang = localStorage.getItem('tdsat_lang') || (document.documentElement.getAttribute('lang') || '').toLowerCase();
+      return /^en/.test(lang);
+    } catch (e) { return false; }
   }
-  var EN = /^en/.test(lang);
-  function T(zh, en) { return EN ? en : zh; }
+  function T(zh, en) { return isEn() ? en : zh; }
 
   var YEAR = new Date().getFullYear();
 

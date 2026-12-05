@@ -245,6 +245,8 @@ for (let i = 0; i < 50; i++) {
   if (ready) break;
   await sleep(150);
 }
+/* i18n 是异步替换：壳层文本可能先到 30 字，等译文真正落地再断言。 */
+await sleep(1200);
 const enEmpty = await ev(`(function(){
   var t=(document.body.innerText||'').replace(/\\s+/g,' ');
   return {lang:document.documentElement.getAttribute('data-lang'),

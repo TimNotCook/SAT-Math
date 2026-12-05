@@ -21,7 +21,7 @@ HASH_FILES = [
     'data/figure_crops.js', 'data/choice_crops.js',
     'grade-core.js', 'app-core.js', 'app-ui.js', 'figures.js', 'exam-core.js', 'analysis.js',
     'exam.js', 'drill.js', 'history-page.js', 'choice-figures.js', 'crossout.js', 'progress-save.js', 'pdf-import.js', 'image-import.js',
-    'bluebook-shell.js', 'cloud-config.js', 'cloud-account.js', 'folder-backup.js',
+    'bluebook-shell.js', 'cloud-config.js', 'cloud-account.js', 'folder-backup.js', 'lazy-apps.js',
     'supa-cloud.js', 'draft-cloud.js', 'answer-cloud.js',
     'big-store.js',
     'site-nav.js', 'storage-guard.js', 'scratch-pad.js', 'site-chrome.js', 'feedback-box.js', 'boot-skeleton.js', 'recover-boot.js', 'wrong-page.js', 'theme.js', 'i18n.js',
@@ -47,10 +47,13 @@ BUMP = [
     'data/figure_crops.js', 'data/choice_crops.js',
     'grade-core.js', 'app-core.js', 'app-ui.js', 'figures.js', 'exam-core.js', 'analysis.js',
     'exam.js', 'drill.js', 'history-page.js', 'choice-figures.js', 'crossout.js', 'progress-save.js', 'pdf-import.js', 'image-import.js',
-    'bluebook-shell.js', 'cloud-config.js', 'cloud-account.js', 'folder-backup.js',
+    'bluebook-shell.js', 'cloud-config.js', 'cloud-account.js', 'folder-backup.js', 'lazy-apps.js',
     'supa-cloud.js', 'draft-cloud.js', 'answer-cloud.js', 'site-nav.js', 'storage-guard.js', 'big-store.js', 'scratch-pad.js', 'recover-boot.js', 'wrong-page.js', 'site-chrome.js', 'boot-skeleton.js', 'theme.js', 'i18n.js', 'styles.css', 'feedback-box.js',
     'data/jiangyi.js', 'data/jiangyi_figures.js', 'jiangyi-core.js', 'jiangyi-page.js',
     'data/aliases.js',
+    # 首页是纯跳转页、不引任何业务脚本；它唯一的静态引用是 PWA 清单，
+    # 让它也带统一令牌，多页版本一致性校验才不会把首页判成 MISSING。
+    'manifest.webmanifest',
 ]
 HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
         'privacy.html', 'terms.html', 'about.html', 'licenses.html',

@@ -60,12 +60,22 @@ async function nav(p) {
   await sleep(900);
 }
 
-/* 进入练习答题页；模考答题态按官方版式隐藏 ✕，这里验证保留该功能的练习页。 */
-async function enterPractice() {
-  await nav('/drill.html?sec=1.1');
-  for (let i = 0; i < 30; i++) {
+/* 划掉 ✕ 只在练习页出现：模考页 stage-answer 下是 display:none（官考没有这个动作，
+   styles.css 有条 !important 断言锁着）。所以这里必须进练习页，进模考页只会测到 0 个。 */
+async function enterMock() {
+  await nav('/drill.html?sec=1.1&i=0');
+  for (let i = 0; i < 40 && !(await ev(`!!document.querySelector('.drill-choice')`)); i++) await sleep(200);
+  /* 首考会先过一屏考试说明，不点掉它 stage-answer 永远不显示，页面上也没有任何选项。 */
+  for (let i = 0; i < 40; i++) {
     await sleep(200);
-    if (await ev(`document.querySelectorAll('.crossout-toggle').length > 0`)) break;
+    const st = await ev(`(()=>{
+      const d=document.getElementById('btnDirContinue');
+      if (d && d.offsetParent!==null) { d.click(); return 'dir'; }
+      const s=document.getElementById('stage-answer');
+      if (s && !s.hidden && document.querySelector('.drill-choice')) return 'answer';
+      return 'wait';
+    })()`);
+    if (st === 'answer') break;
   }
   await sleep(400);
 }
@@ -100,7 +110,7 @@ await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, devi
 await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 await nav('/index.html');
 await ev(`localStorage.setItem('tdsat_theme','light')`);
-await enterPractice();
+await enterMock();
 const touchEnv = await ev(`({hoverNone:matchMedia('(hover:none)').matches, coarse:matchMedia('(pointer:coarse)').matches})`);
 notes.push(`触屏环境 hover:none=${touchEnv?.hoverNone} pointer:coarse=${touchEnv?.coarse}`);
 const touch = await ev(SAMPLE);
@@ -145,7 +155,7 @@ else {
 
 /* A2) 320 窄屏触屏：✕ 不能挤出视口 */
 await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
-await enterPractice();
+await enterMock();
 /* 320 宽首次渲染偶发慢半拍（真机/无头都遇到过）：轮询到 ✕ 真的画出来，最多 8s。 */
 let narrow = null;
 for (let i = 0; i < 40; i++) {
@@ -178,7 +188,7 @@ const desktopCapable = await ev(`matchMedia('(hover:hover)').matches`);
 if (!desktopCapable) notes.push('本环境无 hover 能力（无头 Linux），桌面克制/hover 断言跳过');
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 await nav('/index.html');
-await enterPractice();
+await enterMock();
 const deskBefore = await ev(SAMPLE);
 if (!desktopCapable) { /* 见上：跳过桌面段 */ }
 else if (!deskBefore || !deskBefore.length) fails.push('桌面 ✕ → 没渲染');
@@ -192,7 +202,7 @@ else {
 }
 notes.push(`桌面 ✕ 常态 opacity=${deskBefore && deskBefore[0] ? deskBefore[0].opacity : 'n/a'}`);
 
-console.log('=== 练习页「划掉 ✕」触屏可见性（模考按官方版式隐藏） ===');
+console.log('=== 模考页「划掉 ✕」触屏可见性 ===');
 for (const n of notes) console.log('   ', n);
 console.log(`触屏检查 ${touchChecked} 个 ✕（390 宽）+ 1 个（320 宽）+ 桌面克制/hover 各 1`);
 if (fails.length) {

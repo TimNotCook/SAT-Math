@@ -25,8 +25,9 @@ const seed0=await ev(`(function(){var qs=window.TD_BANK.questions, a=qs.filter(f
 if(!seed0)throw new Error('题库未就绪，无法种存档');
 await ev(`localStorage.setItem('tdsat_exam_suite_session_v1',${JSON.stringify(seed0)})`);
 await goto(`${server.base}/exam.html?mode=mock`); errs=[];
-await ev(`(function(){var b=document.getElementById('btnStart');if(b&&!b.disabled)b.click();})()`); await sleep(2600);
-const after=await ev(`(function(){var s=null;try{s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'null');}catch(e){}
+await ev(`(function(){var b=document.getElementById('btnStart');if(b&&!b.disabled)b.click();})()`); await sleep(400);
+await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`); await sleep(2400);
+const after=await ev(`(function(){var s=null;try{s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1@mock')||'null');if(!s)s=JSON.parse(localStorage.getItem('tdsat_exam_suite_session_v1')||'null');}catch(e){}
  var n=(s&&s.paper)||[]; var bad=n.filter(function(x){return !x||x.module!==1;}).length;
  var t=String(document.body.innerText||'').replace(/\\s+/g,' ').trim();
  return {module:s&&s.module, n:n.length, bad:bad, chars:t.length};})()`);

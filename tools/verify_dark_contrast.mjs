@@ -63,7 +63,12 @@ const SCAN = `(()=>{
  function rgb(c){const m=String(c).match(/rgba?\\(([\\d.]+),\\s*([\\d.]+),\\s*([\\d.]+)(?:,\\s*([\\d.]+))?/);return m?{r:+m[1],g:+m[2],b:+m[3],a:m[4]===undefined?1:+m[4]}:null}
  function lum(x){if(!x)return null;const f=v=>{v=v/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(x.r)+.7152*f(x.g)+.0722*f(x.b)}
  function bgOf(el){let e=el;while(e&&e!==document.documentElement){const c=getComputedStyle(e);const bg=rgb(c.backgroundColor);if(bg&&bg.a>0.85)return bg;e=e.parentElement}
-  const bb=rgb(getComputedStyle(document.body).backgroundColor);return bb&&bb.a>0.85?bb:{r:255,g:255,b:255,a:1}}
+  /* 深色主题下 body 往往是透明/渐变，没有实底；回退到「白」会把深色页的浅色文字算成 2.2:1 的假红。
+     先看 html 根背景，再按 data-theme 决定默认底色。 */
+  const hb=rgb(getComputedStyle(document.documentElement).backgroundColor);if(hb&&hb.a>0.85)return hb;
+  const bb=rgb(getComputedStyle(document.body).backgroundColor);if(bb&&bb.a>0.85)return bb;
+  const dark=(document.documentElement.getAttribute('data-theme')||'').toLowerCase()==='dark';
+  return dark?{r:10,g:10,b:12,a:1}:{r:255,g:255,b:255,a:1}}
  const out=[];
  document.querySelectorAll('body *').forEach(el=>{
   if(['SCRIPT','STYLE','LINK','META','SVG','PATH','IMG','CANVAS','INPUT','SELECT','TEXTAREA','OPTION'].includes(el.tagName))return;
