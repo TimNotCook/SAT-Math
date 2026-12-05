@@ -1,14 +1,14 @@
 /* TD SAT Math · Service Worker（离线版）
    目标：把整站变成可离线使用的 PWA。
-   - install：预缓存核心页面 + offline-manifest.json 里的全部运行时资源（脚本、题库、字体、vendor）。
-   - 导航：network-first，900ms 内没网/太慢就回本机缓存；明确离线直接回缓存，未缓存页给离线导航页。
+   - install：预缓存核心页面 + 首屏必需脚本/题库；整包在「设置 → 离线」里补全。
+   - 导航：network-first，250ms 内没网/太慢就回本机缓存；明确离线直接回缓存，未缓存页给离线导航页。
    - 同源静态资源：stale-while-revalidate；?v= 只用于换版本，不作为缓存键，避免版本号对不上就 miss。
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-4ceccfdc92ea';
+var VERSION = 'satmath-fb7d4a5ddff6';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');

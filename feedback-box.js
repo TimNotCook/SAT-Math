@@ -1,11 +1,11 @@
 /* TD SAT Math · 意见箱
  *
- * 右下角一颗盒子按钮，点开写两句、贴张图，直接发走。
- * 文字走 ntfy.sh 的匿名 topic（不用登录、不用账号），截图只进 Supabase 私密桶；站长定时去两边读，
- * 所以"反馈到某个地方"是能真的被看到，不是只存本地。
+ * 右下角一颗盒子按钮，点开写两句，直接发走。
+ * 文字走 ntfy.sh 的匿名 topic（不用登录、不用账号），站长定时去读。
+ * 意见箱只收文字：截图请先打码，再发邮件到 support@satmath.app。
  *
  * 为什么文字不走 Supabase：站点只有 anon publishable key，建表和建桶都要
- * service key；文字用匿名可写的公共 topic，截图另走私有的 Storage 桶。
+ * service key；文字用匿名可写的公共 topic，不需要用户登录。
  *
  * 发不出去不丢：先进 localStorage 队列，下次打开任意页面自动重试。
  */
@@ -14,16 +14,9 @@
 
   var TOPIC = 'satmath-fb-9k4x7m2q';
   var ENDPOINT = 'https://ntfy.sh/';
-  /* 图片的永久落点：Supabase Storage 私有桶 feedback（见 supabase/feedback-storage.sql）。
-     文字消息 12 小时过期；截图走私有桶，不经过公共频道，
-     所以发送时先写这里，落住了才算收到。 */
-  var SB = (window.TD_CLOUD_CONFIG && window.TD_CLOUD_CONFIG.supabase) || {};
-  var SB_BUCKET = 'feedback';
-  var MAX_SHOTS = 3;
-  var MAX_EDGE = 1400;
-  var QUALITY = 0.82;
   var QKEY = 'tdsat_fb_queue_v1';
-  var QBUDGET = 3 * 1024 * 1024; /* localStorage 里图片队列的总预算 */
+  var QBUDGET = 256 * 1024; /* 文字队列上限，超了先丢最老的几条 */
+  var QMAX = 20;
 
   function T(zh, en) {
     var lang = '';
@@ -46,15 +39,19 @@
     try {
       var raw = localStorage.getItem(QKEY);
       var arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
+      if (!Array.isArray(arr)) return [];
+      /* 旧版本可能留下带截图字段的条目：只保留还能发的文字，截图直接丢。 */
+      return arr.filter(function (it) {
+        return it && typeof it.text === 'string' && it.text.trim();
+      });
     } catch (e) { return []; }
   }
   function writeQueue(arr) {
     try {
+      arr = arr.slice(-QMAX);
       var s = JSON.stringify(arr);
-      if (s.length > QBUDGET) { /* 超预算先丢最老的图，保住文字 */
-        arr = arr.slice(-8);
-        arr.forEach(function (it) { if (it.shots && it.shots.length > 1) it.shots = it.shots.slice(0, 1); });
+      while (s.length > QBUDGET && arr.length > 1) {
+        arr = arr.slice(1);
         s = JSON.stringify(arr);
       }
       localStorage.setItem(QKEY, s);
@@ -69,118 +66,35 @@
     writeQueue(readQueue().filter(function (x) { return x.id !== id; }));
   }
 
-  /* ── 图片压缩 ─────────────────────────────────────── */
-  function compress(file) {
-    return new Promise(function (resolve) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var w = img.naturalWidth, h = img.naturalHeight;
-          var s = Math.min(1, MAX_EDGE / Math.max(w, h));
-          var cv = document.createElement('canvas');
-          cv.width = Math.max(1, Math.round(w * s));
-          cv.height = Math.max(1, Math.round(h * s));
-          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-          cv.toBlob(function (blob) { resolve(blob); }, 'image/webp', QUALITY);
-        } catch (e) { resolve(null); }
-        URL.revokeObjectURL(url);
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
-      img.src = url;
+  /* ── 投递 ─────────────────────────────────────────── */
+  function deliver(item) {
+    var payload = JSON.stringify({
+      kind: 'satmath-feedback',
+      v: 2,
+      at: item.at,
+      page: item.page,
+      text: item.text
     });
-  }
-
-  function blobToDataURL(blob) {
-    return new Promise(function (resolve) {
-      var fr = new FileReader();
-      fr.onload = function () { resolve(fr.result); };
-      fr.onerror = function () { resolve(''); };
-      fr.readAsDataURL(blob);
-    });
-  }
-  function dataURLToBlob(dataUrl) {
-    return fetch(dataUrl).then(function (r) { return r.blob(); });
-  }
-
-  /* ── 永久落点（Supabase Storage） ─────────────────── */
-  function dayPath(d) {
-    var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-  }
-  /* 成功返回存储路径；任何失败都返回空串，由调用方记作「图没传上去」，绝不回退公共频道。 */
-  function uploadDurable(blob, name) {
-    if (!SB.url || !SB.anonKey) return Promise.resolve('');
-    var path = 'fb/' + dayPath(new Date()) + '/' + name;
-    var url = SB.url + '/storage/v1/object/' + SB_BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/');
-    return timedFetch(url, {
-      method: 'POST',
-      headers: {
-        apikey: SB.anonKey,
-        Authorization: 'Bearer ' + SB.anonKey,
-        'Content-Type': (blob && blob.type) || 'image/webp',
-        'x-upsert': 'true'
-      },
-      body: blob
-    }).then(function (r) {
-      return r.ok ? path : '';
-    }).catch(function () { return ''; });
-  }
-
-  /* ── 上传与投递 ───────────────────────────────────── */
-  /* 反馈：点发送有时候就干等着，不知道是在传还是卡死了。
-     每个上传给硬超时，界面才有机会说「没传上去」。 */
-  function timedFetch(url, opt, ms) {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = 0;
-    var o = {};
-    for (var k in opt) if (Object.prototype.hasOwnProperty.call(opt, k)) o[k] = opt[k];
-    if (ctl) { o.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, ms || 25000); }
-    return fetch(url, o).then(function (r) { if (timer) clearTimeout(timer); return r; },
-      function (e) { if (timer) clearTimeout(timer); throw e; });
-  }
-  function deliver(item, onStep) {
-    var urls = [];
-    var durable = [];
-    var missed = 0;
-    var total = (item.shots || []).length;
-    var chain = Promise.resolve();
-    (item.shots || []).forEach(function (dataUrl, i) {
-      chain = chain.then(function () {
-        if (onStep && total) { try { onStep(i + 1, total); } catch (e) { } }
-        return dataURLToBlob(dataUrl).then(function (blob) {
-          return uploadDurable(blob, 'fb-' + item.id + '-' + i + '.webp').then(function (path) {
-            /* 只走私密桶。私密桶不可用时宁可这张图不发，也不把截图扔进
-               任何人可订阅的公共频道——截图里可能有姓名、邮箱、学校。 */
-            if (path) durable.push(path); else missed++;
-          });
-        }).catch(function () { missed++; });
-      });
-    });
-    return chain.then(function () {
-      var payload = JSON.stringify({
-        kind: 'satmath-feedback',
-        v: 1,
-        at: item.at,
-        page: item.page,
-        text: item.text,
-        shots: urls,
-        durable: durable
-      });
-      return fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: TOPIC,
-          message: payload,
-          title: 'SAT Math 反馈',
-          tags: ['inbox_tray'],
-          priority: 3
-        })
-      });
-    }).then(function (r) {
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : 0;
+    var opt = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: TOPIC,
+        message: payload,
+        title: 'SAT Math 反馈',
+        tags: ['inbox_tray'],
+        priority: 3
+      })
+    };
+    if (ctl) opt.signal = ctl.signal;
+    return fetch(ENDPOINT, opt).then(function (r) {
+      if (timer) clearTimeout(timer);
       if (!r.ok) throw new Error('post ' + r.status);
-      return { durable: durable.length, temp: urls.length, missed: missed };
+    }, function (e) {
+      if (timer) clearTimeout(timer);
+      throw e;
     });
   }
 
@@ -197,16 +111,15 @@
   }
 
   /* ── UI ───────────────────────────────────────────── */
-  var shots = [];
   var busy = false;
-  var btn, panel, textarea, shotWrap, statusEl, sendEl, pickBtn, fileInput, picking = false, lastFocus = null;
+  var btn, panel, textarea, statusEl, sendEl, lastFocus = null;
 
   function build() {
     btn = document.createElement('button');
     btn.id = 'fbBox';
     btn.type = 'button';
     btn.title = T('意见箱', 'Feedback');
-    btn.setAttribute('aria-label', T('意见箱：写下问题或贴张截图', 'Feedback box'));
+    btn.setAttribute('aria-label', T('意见箱：写下问题或建议', 'Feedback box'));
     btn.innerHTML = ICON;
     document.body.appendChild(btn);
 
@@ -218,67 +131,44 @@
     panel.innerHTML =
       '<div class="fb-head">' +
         '<div><div class="fb-title" id="fbTitle">' + T('意见箱', 'Feedback') + '</div>' +
-        '<div class="fb-sub">' + T('匿名，不用登录。文字走公开频道，别贴个人信息。', 'Anonymous. Text goes to a public channel — no personal details.') +
-          ' <a href="privacy.html" target="_blank" rel="noopener">' + T('隐私说明', 'Privacy') + '</a></div></div>' +
+        '<div class="fb-sub">' + T('匿名，不用登录。文字走公开频道，别人也能读到，别写个人信息；截图请先打码，发邮件到 ', 'Anonymous. Text goes to a public channel others can read — no personal details. For screenshots, mask personal info and email ') +
+          '<a href="mailto:support@satmath.app">support@satmath.app</a>' + T('。', '. ') +
+          '<a href="privacy.html" target="_blank" rel="noopener">' + T('隐私说明', 'Privacy') + '</a></div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" placeholder="' +
-        T('哪里别扭、哪里卡住、哪里丑，写在这儿。截图请先打码。', 'Anything off — layout, wording, a bug. Mask personal info in screenshots.') +
+        T('哪里别扭、哪里卡住、哪里丑，写在这儿。', 'Anything off — layout, wording, a bug.') +
       '"></textarea>' +
-      '<div class="fb-shots"></div>' +
       '<div class="fb-foot">' +
-        '<button class="fb-pick" type="button">' + T('＋ 贴图', '＋ Image') + '</button>' +
         '<button class="fb-send" type="button">' + T('发送', 'Send') + '</button></div>' +
       '<div class="fb-status" role="status" aria-live="polite"></div>';
     document.body.appendChild(panel);
 
     textarea = panel.querySelector('.fb-text');
-    shotWrap = panel.querySelector('.fb-shots');
     statusEl = panel.querySelector('.fb-status');
     sendEl = panel.querySelector('.fb-send');
-    pickBtn = panel.querySelector('.fb-pick');
-
-    fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = 'image/*';
-    fileInput.multiple = true;
-    fileInput.style.display = 'none';
-    document.body.appendChild(fileInput);
 
     btn.addEventListener('click', open);
     panel.querySelector('.fb-x').addEventListener('click', close);
     sendEl.addEventListener('click', submit);
-    /* 选图时别把面板关掉：Safari/Chrome 在选择框关闭后会把那次点击补发到 document 上，
-       旧逻辑「点面板外就关」于是把整个面板收了（用户反馈：导入图片后面板消失）。 */
-    pickBtn.addEventListener('click', function () {
-      if (shots.length >= MAX_SHOTS) return;
-      picking = true;
-      fileInput.click();
-    });
-    window.addEventListener('focus', function () {
-      setTimeout(function () { picking = false; }, 400);
-    });
-    fileInput.addEventListener('change', onFiles);
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('keydown', function (e) {
       if (panel.getAttribute('data-open') !== '1') return;
-      if (e.key === 'Escape') { close(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
       if (e.key !== 'Tab') return;
       var f = Array.prototype.filter.call(
         panel.querySelectorAll('button, textarea, input, a[href], [tabindex]:not([tabindex="-1"])'),
         function (n) { return !n.disabled && n.getClientRects().length > 0; });
       if (!f.length) return;
-      var first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      var first = f[0], last = f[f.length - 1], a = document.activeElement;
+      var inside = !!(a && panel.contains(a));
+      if (e.shiftKey && (!inside || a === first)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (!inside || a === last)) { e.preventDefault(); first.focus(); }
     });
     document.addEventListener('click', function (e) {
-      if (picking) return;                       // 选图流程中不判「点外面」
-      if (e.target === fileInput) return;
       if (panel.getAttribute('data-open') === '1' && !panel.contains(e.target) && !btn.contains(e.target)) close();
     });
 
-    renderShots();
     flush();
   }
 
@@ -298,50 +188,14 @@
     setTimeout(function () { textarea.focus(); }, 60);
   }
   function close() {
-    if (panel.getAttribute('data-open') !== '1') return;
+    if (!panel || panel.getAttribute('data-open') !== '1') return;
     panel.removeAttribute('data-open');
     document.body.classList.remove('fb-open');
     try { (lastFocus && lastFocus.focus) ? lastFocus.focus() : btn.focus(); } catch (e) { }
   }
   window.addEventListener('td:one-layer', function (e) {
-    if (e.detail !== 'fb' && panel.getAttribute('data-open') === '1') close();
+    if (e.detail !== 'fb' && panel && panel.getAttribute('data-open') === '1') close();
   });
-
-  function renderShots() {
-    shotWrap.innerHTML = '';
-    shots.forEach(function (s, i) {
-      var box = document.createElement('div');
-      box.className = 'fb-shot';
-      box.innerHTML = '<img alt="" src="' + s + '">';
-      var del = document.createElement('button');
-      del.type = 'button';
-      del.textContent = '✕';
-      del.setAttribute('aria-label', T('移除这张图', 'Remove image'));
-      del.addEventListener('click', function () { shots.splice(i, 1); renderShots(); });
-      box.appendChild(del);
-      shotWrap.appendChild(box);
-    });
-    shotWrap.style.display = shots.length ? 'flex' : 'none';
-    if (pickBtn) pickBtn.disabled = shots.length >= MAX_SHOTS;
-    if (pickBtn) pickBtn.textContent = shots.length >= MAX_SHOTS
-      ? T('图已满 3 张', 'Up to 3 images')
-      : T('＋ 贴图', '＋ Image');
-  }
-
-  function onFiles() {
-    var files = Array.prototype.slice.call(fileInput.files || []);
-    fileInput.value = '';
-    var room = MAX_SHOTS - shots.length;
-    files.slice(0, room).forEach(function (f) {
-      if (!/^image\//.test(f.type)) return;
-      compress(f).then(function (blob) {
-        if (!blob) return;
-        return blobToDataURL(blob).then(function (d) {
-          if (d && shots.length < MAX_SHOTS) { shots.push(d); renderShots(); }
-        });
-      });
-    });
-  }
 
   function setStatus(kind, msg) {
     statusEl.setAttribute('data-kind', kind);
@@ -351,8 +205,8 @@
   function submit() {
     if (busy) return;
     var text = (textarea.value || '').trim();
-    if (!text && !shots.length) {
-      setStatus('err', T('写点什么，或者贴张图。', 'Write something or add an image.'));
+    if (!text) {
+      setStatus('err', T('写点什么再发。', 'Write something first.'));
       textarea.focus();
       return;
     }
@@ -364,22 +218,14 @@
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       at: new Date().toISOString(),
       page: location.pathname.split('/').pop() || 'index.html',
-      text: text,
-      shots: shots.slice()
+      text: text
     };
 
-    deliver(item, function (i, n) {
-      setStatus('busy', T('正在发送…（图片 ' + i + '/' + n + '）', 'Sending… (image ' + i + '/' + n + ')'));
-    }).then(function (res) {
+    deliver(item).then(function () {
       busy = false;
       sendEl.disabled = false;
-      var missed = (res && res.missed) || 0;
-      setStatus(missed ? 'err' : 'ok',
-        missed ? T('文字收到了，但有 ' + missed + ' 张图没传上去。', 'Text received — ' + missed + ' image(s) failed to upload.')
-               : T('收到了，谢谢。', 'Got it — thank you.'));
+      setStatus('ok', T('收到了，谢谢。', 'Got it — thank you.'));
       textarea.value = '';
-      shots = [];
-      renderShots();
       setTimeout(close, 1200);
     }).catch(function () {
       enqueue(item);
@@ -387,8 +233,6 @@
       sendEl.disabled = false;
       setStatus('err', T('没发出去，已存在本机，下次打开会自动再试。', 'Could not send. Saved locally and will retry automatically.'));
       textarea.value = '';
-      shots = [];
-      renderShots();
     });
   }
 

@@ -6,7 +6,7 @@
 <script src="...?v=HASH">。幂等——哈希不变时文件不改动。
 
 用法：python3 bump_assets.py [项目根]
-      python3 bump_assets.py --check [项目根]   # 只校验五页版本，不写文件
+      python3 bump_assets.py --check [项目根]   # 只校验各页版本，不写文件
 """
 import os, re, io, sys, hashlib, json
 from build_offline_manifest import build as build_offline_manifest
@@ -35,7 +35,7 @@ HASH_FILES = [
     'index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
     'recover.html', 'offline.html', 'reset.html',
     # 法律页也换版本：文案改了不能还吃旧缓存
-    'privacy.html', 'terms.html', 'about.html',
+    'privacy.html', 'terms.html', 'about.html', 'licenses.html',
     # Service Worker 自身：逻辑改动也要换版本号（VERSION 行在摘要里被抹掉，避免自指）
     'sw.js',
     # 离线预缓存清单：运行时文件增删会改变它，从而换缓存桶与版本令牌
@@ -53,7 +53,7 @@ BUMP = [
     'data/aliases.js',
 ]
 HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
-        'privacy.html', 'terms.html', 'about.html']
+        'privacy.html', 'terms.html', 'about.html', 'licenses.html']
 TOKEN = re.compile(r'(?:src|href)="[^"]*?\?v=([^"]+)"')
 
 
@@ -71,7 +71,7 @@ def page_versions():
 
 
 def assert_versions_synced(expected=None):
-    """五页必须都至少带一个 ?v=，每页内部唯一，跨页也唯一。"""
+    """各页必须都至少带一个 ?v=，每页内部唯一，跨页也唯一。"""
     per = page_versions()
     shown = ' | '.join('%s=%s' % (n, ','.join(sorted(set(v))) if v else 'MISSING') for n, v in per.items())
     bad = []
@@ -82,14 +82,14 @@ def assert_versions_synced(expected=None):
             bad.append('%s 同页多值 %s' % (n, ','.join(sorted(set(vals)))))
     allv = set(v for vals in per.values() for v in vals)
     if len(allv) != 1:
-        bad.append('五页不同值 %s' % ','.join(sorted(allv)))
+        bad.append('各页版本不同 %s' % ','.join(sorted(allv)))
     if expected is not None and allv != {expected}:
         bad.append('版本未对齐内容哈希 %s ≠ %s' % (','.join(sorted(allv)), expected))
     print('page versions :', shown)
     if bad:
-        print('FAIL 五页资源版本不一致：' + '；'.join(bad))
+        print('FAIL 各页资源版本不一致：' + '；'.join(bad))
         raise SystemExit(1)
-    print('PASS 五页资源版本一致：' + sorted(allv)[0])
+    print('PASS 各页资源版本一致：' + sorted(allv)[0])
 
 
 CONFLICT = re.compile(r'^(?:<<<<<<<|=======|>>>>>>>)', re.M)
@@ -124,7 +124,7 @@ def digest():
             data = open(p, 'rb').read()
             # HTML 参与摘要时先去掉已写入的 ?v= 令牌，否则每次重跑哈希都会变（非幂等）
             if f in html_names:
-                data = re.sub(rb'(\?v=)[0-9a-f_]+', rb'\1', data)
+                data = re.sub(rb'(\?v=)[0-9a-zA-Z_]+', rb'\1', data)
             if f == 'sw.js':
                 data = re.sub(rb"(var VERSION = ')[^']*(';)", rb'\1\2', data)
             h.update(data)

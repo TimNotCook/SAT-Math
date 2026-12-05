@@ -104,10 +104,9 @@ git 网络通道常报 `502` / `Empty reply`，但 push 可能其实已成功。
 | `app-core.js` / `app-ui.js` | 题库读取、分组、UI 状态 |
 | `drill.js` / `exam.js` | 练习页 / 模考页交互逻辑 |
 | `progress-save.js` | 进度本机保存（700ms 防抖 + 损坏/版本不兼容保护） |
-| `cloud-account.js` | 云账号 + 云同步（`deepMerge` 按时间戳最后写入者赢，数组取并集） |
-| `github-auth.js` | GitHub 令牌登录 |
-| `firebase-cloud.js` | Firebase 同步（SDK 本地化到 `vendor/firebase/`） |
-| `image-import.js` | PDF 导入 + OCR（tesseract 本地化到 `vendor/tesseract/`） |
+| `cloud-account.js` | 云账号面板 + 云同步（`deepMerge` 按时间戳最后写入者赢，数组取并集） |
+| `supa-cloud.js` | Supabase 登录、会话、档案同步（现役账号后端） |
+| `image-import.js` | 图片导入 + OCR（云端 VLM 优先，tesseract 本地兜底在 `vendor/tesseract/`） |
 | `figures.js` | **公式与图表渲染核心**。`fmtMath()` 负责分数竖排、上下标、根号；`showFigure()` / `choiceGraph()` 负责题干图与选项图（SVG） |
 | `scratch-pad.js` | 草稿板（压感笔锋 / 荧光笔 / 撤销重做；**纯内存，暂未落盘**） |
 | `theme.js` | 明暗主题切换 |
@@ -212,29 +211,22 @@ git 网络通道常报 `502` / `Empty reply`，但 push 可能其实已成功。
 
 ## 关于云登录 / 云备份
 
-账号后端是 **WorkBuddy / 腾讯云开发**（`workbuddy-cloud.js` + `auth-relay.html`），国内网络可直连，不依赖 Google。
-`auth-relay.html` 在沙箱 iframe 里跑 SDK，父页面通过 postMessage 调它，所以 `script-src` 不用放行 SDK 域名，
-但 `connect-src` 必须放行 `https://wbapp-*.app.workbuddy.host` 与 `https://www.workbuddy.cn`。
+账号与档案现役后端是 **Supabase**（`cloud-config.js` + `supa-cloud.js`），国内网络可直连，不依赖 Google。
+`connect-src` 必须放行 `https://*.supabase.co` 与 `https://*.supabase.in`；图片识别的 WorkBuddy
+视觉模型另需放行 `https://wbapp-*.app.workbuddy.host` 与 `https://www.workbuddy.cn`，它**不是账号后端**。
 
 | 场景 | 接口 | 说明 |
 |---|---|---|
-| 注册（验证码 + 自设密码） | `TDWB.registerWithPassword(email, code, password)` | `sendOtp` 拿 `verification_id` → `verifyOtp` 带 `isExistingUser:false` + `password` → `signUp`，成功即登录 |
-| 登录（邮箱 + 密码） | `TDWB.signInPassword(email, password)` | 密码在服务端校验，错密码返回 `invalid_username_or_password` |
-| 登录（只用验证码） | `TDWB.verifyOtp(email, code)` | 老账号 / 没设密码的账号走这条 |
-| 忘记密码 | `TDWB.sendResetCode` + `TDWB.resetPassword` | 发 `PASSWORD_RESET` 码 → `updateUser({nonce, password})` 重设并直接登录 |
+| 注册 / 登录 | `signUpPassword` / `signInPassword` | 邮箱 + 密码；手机号会转成内部邮箱走同一套 Supabase 邮箱后端 |
+| 邮件登录链接 | `sendMagicLink` | 回跳地址必须显式带 `/SAT-Math/`，否则会丢路径 |
+| 忘记密码 | `sendRecovery` / `setPassword` | 走 Supabase 邮件重置链接，回来后设置新密码 |
+| 6 位邮箱验证码 | `sendEmailCode` / `verifyOtp` | 中继未接时 `otpCode:false`，入口 fail-closed，不露假按钮 |
 
-改这块代码时两条硬规则：
+改这块代码时的硬规则：
 
-1. `sendOtp` 返回的 `verification_id` 只在发码那一步出现，**校验时必须带上**（`auth-relay.html` 里按邮箱缓存了一份）。
-   漏传会报 `verification code does not match the id`。
-2. `resetPasswordForEmail` 返回的是函数式 `updateUser` 句柄，不能跨 `postMessage`，只能留在沙箱里等验证码。
-
-同一个邮箱发码有**每分钟 1 封**的服务端限流（`RESOURCE_EXHAUSTED`），所以面板有 60s 冷却。
-
-后端只认**邮箱**当登录名，自定义用户名需要一张公开可读的 `用户名 → 邮箱` 映射表（目前没有），面板因此只做「邮箱 + 密码」。
-
-Firebase（`firebase-cloud.js`）只作历史通道保留：国内不翻墙连不上 `identitytoolkit.googleapis.com`，
-面板只在 WorkBuddy 通道不可用时才回退显示它。
+1. 前端只放 publishable / anon key，**绝不能**把 service_role key 写进站点；建表和建桶都在 Supabase 控制台执行。
+2. 邮箱验证码依赖站长发信中继；`cloud-config.js` 的 `otpCode` 是总开关，没接好中继就不要打开。
+3. 某个登录通道不可用时按钮要 fail-closed（隐藏或明确说明），不能做一个点了收不到的假入口。
 
 刷题、题库、图表、错题本等**核心功能完全不受影响**（纯前端 + localStorage），登录是可选附加。
 
