@@ -844,8 +844,7 @@
   var TESS_CDN_SRI = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
   var TESS_MIRRORS = [
     { script: 'vendor/tesseract/tesseract.min.js', worker: 'vendor/tesseract/worker.min.js', core: 'vendor/tesseract', lang: 'vendor/tesseract' },
-    { script: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', worker: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', core: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', lang: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' },
-    { script: 'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js', worker: 'https://unpkg.com/tesseract.js@5.1.1/dist/worker.min.js', core: 'https://unpkg.com/tesseract.js-core@5.1.1', lang: 'https://unpkg.com/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' }
+    { script: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', worker: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', core: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', lang: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' }
   ];
   function loadTesseract() {
     if (window.Tesseract) return Promise.resolve(window.Tesseract);
@@ -2226,22 +2225,54 @@
     recognizeAll(files); return true;
   }
 
-  /* 进错题页就悄悄把 6.8MB 引擎拉下来（不点开面板也一样）。
-     理由：冷启动那 15–30 秒的等待本来就发生在"人还在看页面"的空档里，
-     等贴完图才开始下，就是纯等人。省流量模式（saveData）下不动。 */
-  (function autoPrewarmOnLoad() {
-    try {
-      var conn = navigator.connection || {};
-      if (conn.saveData) return;
+  /* 2026-12-05：不再一进错题页就预下载 5MB 识别内核（3.8MB wasm + 1.3MB 语言包）。
+     实测 wrong.html 光这一项就 5.2MB，而绝大多数访问根本不贴图。
+     改成「伸手才预热」：鼠标移到 / 键盘聚焦「图片导入」入口，或直接点开面板时才开始下载，
+     既保住贴图时的首块速度，也不让只看一眼错题的人白付 5MB。 */
+  (function intentPrewarm() {
+    function bind() {
+      /* 空态那颗「图片识别导入」是 wrong-page.js 画的，id 不叫 btnImgImport；
+         两处入口都要绑，否则鼠标已经伸过去了引擎还没动。 */
+      var btns = document.querySelectorAll('#btnImgImport, [data-open-import], .wrong-import-link');
+      if (!btns.length) return;
       var go = function () { try { prewarm(); } catch (e) {} };
-      /* 不等空闲：MacBook 上识别内核 wasm 编译要 2–3 秒，让它跟"人看页面"并行跑，贴图时已就绪。
-         实测同一页连续三张：首张 1.12s，第 2/3 张 0.54/0.63s——省的就是这段。 */
-      setTimeout(go, 0);
-    } catch (e) {}
+      Array.prototype.forEach.call(btns, function (btn) {
+        ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) {
+          btn.addEventListener(ev, go, { once: true, passive: true });
+        });
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
+    else bind();
   })();
+
+  var closeImportLayer = function () {
+    var ip = $('imgImportPanel');
+    if (ip && !ip.hidden) { try { window.TD_IMG_IMPORT.close(); } catch (err) { } }
+  };
+  var importLayerBound = false, importUiBound = false;
+  function bindImportLayer() {
+    if (window.TD_UI && TD_UI.onOther) {
+      if (importUiBound) return;
+      importUiBound = true;
+      TD_UI.onOther('imgimport', closeImportLayer);
+      return;
+    }
+    if (importLayerBound) return;
+    importLayerBound = true;
+    window.addEventListener('td:one-layer', function (e) {
+      if (e.detail !== 'imgimport') closeImportLayer();
+    });
+  }
+  bindImportLayer();
 
   window.TD_IMG_IMPORT = {
     open: function () {
+      bindImportLayer();
+      try {
+        if (window.TD_UI && TD_UI.announce) TD_UI.announce('imgimport');
+        else window.dispatchEvent(new CustomEvent('td:one-layer', { detail: 'imgimport' }));
+      } catch (e) { }
       $('imgImportPanel').hidden = false; $('btnImgImport').setAttribute('aria-expanded', 'true');
       diag();
       renderRows();   /* 打开就把"待整理"摆出来，上次没配上的题不会看不见 */
@@ -2252,6 +2283,7 @@
     },
     prewarm: prewarm,
     close: function () { $('imgImportPanel').hidden = true; $('btnImgImport').setAttribute('aria-expanded', 'false'); },
+    _closeForLayer: function () { try { window.TD_IMG_IMPORT.close(); } catch (e) { } },
     acceptFiles: acceptFiles, recognizeAll: recognizeAll,
     _skew: estimateSkew, _skewOf: function (dataUrl) { return new Promise(function (res) { var im = new Image(); im.onload = function () { try { var c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); res(estimateSkew(c)); } catch (e) { res(0); } }; im.onerror = function () { res(0); }; im.src = dataUrl; }); },
     _nums: function(t){return numbers(norm(String(t||'')));}, _passes: function () { return LAST_PASSES.slice(); }, matchStem: matchStem, _gate: autoGate, _enhance: enhancePhoto, _luma: imageLuma,
@@ -2329,9 +2361,8 @@
 
   function on(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
   on('btnImgImport', 'click', function () { window.TD_IMG_IMPORT.open(); });
-  /* 打开错题页就悄悄把识别引擎备好，别等用户贴图才开始下载 */
-  /* 进错题页就备：不等空闲（页面自己还要加载图表/云端状态，空闲窗口常等到 3 秒后）。 */
-  setTimeout(prewarm, 0);
+  /* 2026-12-05：这里原先进页就 setTimeout(prewarm,0)，实测 wrong.html 白付 10MB。
+     预热只留三条「有意图」的通道：入口 hover/focus（intentPrewarm）、点开面板（open）、贴图（acceptFiles）。 */
   on('imgImportClose', 'click', window.TD_IMG_IMPORT.close);
   on('fileImgImport', 'change', function (e) { acceptFiles(e.target.files); e.target.value = ''; });
   on('btnImgRetry', 'click', function () { window.TD_IMG_IMPORT.retryFailed(); });

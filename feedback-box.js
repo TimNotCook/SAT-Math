@@ -244,7 +244,8 @@
     panel.innerHTML =
       '<div class="fb-head">' +
         '<div><div class="fb-title">' + T('意见箱', 'Feedback') + '</div>' +
-        '<div class="fb-sub">' + T('匿名，不用登录。别贴姓名、邮箱这类信息。', 'Anonymous. Skip names and emails.') + '</div></div>' +
+        '<div class="fb-sub">' + T('匿名，不用登录。内容会发到公开频道，别贴姓名、邮箱、电话。', 'Anonymous. Posts to a public channel — skip names, emails and phone numbers.') +
+          ' <a href="privacy.html" target="_blank" rel="noopener">' + T('隐私', 'Privacy') + '</a></div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" placeholder="' +
@@ -303,6 +304,8 @@
       if (window.TD_UI) {
         if (!open._bound) { TD_UI.onOther('fb', close); open._bound = true; }
         TD_UI.announce('fb');
+      } else {
+        window.dispatchEvent(new CustomEvent('td:one-layer', { detail: 'fb' }));
       }
     } catch (e) { }
     panel.setAttribute('data-open', '1');
@@ -313,6 +316,9 @@
     panel.removeAttribute('data-open');
     document.body.classList.remove('fb-open');
   }
+  window.addEventListener('td:one-layer', function (e) {
+    if (e.detail !== 'fb' && panel.getAttribute('data-open') === '1') close();
+  });
 
   function renderShots() {
     shotWrap.innerHTML = '';
