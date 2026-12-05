@@ -97,8 +97,14 @@ test('答题态题区/选项/题头条/底栏收口到 720px 居中，不拉到�
   assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-footer-inner\{[^}]*max-width:720px/);
   assert.ok(answerScope.test(app), '答题态作用域选择器缺失');
 });
-test('答题态隐藏「上一题/下一题」前后题按钮，底栏只留居中题号胶囊', () => {
-  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*#stage-answer \.drill-footer-actions\{display:none/);
+test('答题态底栏必须是真机三件：左上一题、中题号胶囊、右下一题，不许再藏成只剩胶囊', () => {
+  /* 反向钉死：任何「答题态把 footer-actions 藏掉」的规则都是退回网页相 */
+  const hidden = app.match(/#stage-answer:not\(\[hidden\]\)\)[^{}]*\.drill-footer-actions\{[^}]*display:\s*none[^}]*\}/g) || [];
+  assert.equal(hidden.length, 0, '答题态又把前后题按钮藏起来了');
+  for (const sel of ['#btnPrev', '#btnQuestionNav', '#btnNext']) {
+    assert.ok(app.includes(sel), `底栏缺少 ${sel}`);
+  }
+  assert.match(app, /exam-footer\.css/);
 });
 test('答题态选项右侧外露的划掉 ✕ 钮已隐藏（仅练习/抽查态保留）', () => {
   assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.crossout-toggle\{display:none/);
