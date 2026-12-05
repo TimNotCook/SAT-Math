@@ -223,6 +223,7 @@
     var zooms = { small: 0.92, normal: 1, large: 1.12 };
     if (document.body) document.body.style.zoom = zooms[prefs.fontScale] || 1;
     root.setAttribute('data-compact', prefs.compact ? '1' : '0');
+    root.setAttribute('data-font-scale', prefs.fontScale || 'normal');
   }
   loadPrefs();
   applyPrefs();
