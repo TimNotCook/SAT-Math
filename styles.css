@@ -3133,6 +3133,7 @@ html[data-theme="dark"] #questionNav #btnReview.btn.primary{
   .crossout-toggle::after{content:"";position:absolute;inset:-8px;border-radius:50%}
 }
 
+body:not(.is-mock) #mockCardTitle,body:not(.is-mock) #mockCardDesc{display:none!important}
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -6587,7 +6588,6 @@ body.is-mock #quizCardFacts[hidden]{display:flex;visibility:hidden;min-height:47
 @media(max-width:640px){body.is-mock #quizCardFacts[hidden]{min-height:45px}}
 html body .td-acct-btn.floating-settings{min-height:44px}
 html body.exam-page .td-acct-btn.mock-corner{min-height:44px}
-body:not(.is-mock) #mockCardTitle,body:not(.is-mock) #mockCardDesc{display:none!important}
 
 /* ===================== exam-footer.css ===================== */
 /* 定位：底栏像真机那样三件钉死在一条线上（左 / 中 / 右），不靠 grid 自动排布 */
