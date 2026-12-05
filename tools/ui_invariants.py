@@ -120,11 +120,15 @@ def t_budget():
             total += os.path.getsize(p)
     mb = total / 1048576.0
     assert mb <= BUDGET_MB, 'drill 首屏脚本 %.2fMB，超过 %.2fMB 预算' % (mb, BUDGET_MB)
-    assert mb > 0.9, 'drill 首屏脚本只有 %.2fMB，预算形同虚设，检查 loader 与业务脚本是否真的在引' % mb
+    # 题库/题干/题图都拆成 data/bank/*.js 之后，静态首屏只剩业务脚本，
+    # 0.9MB 的下限已经过时；改用「loader 确实在引三类分片」作为防呆。
+    assert mb > 0.55, 'drill 首屏脚本只有 %.2fMB，业务脚本是不是被漏引了' % mb
     assert re.search(r'<script[^>]+src="bank-loader\.js', html), 'drill.html 没引题库分片加载器'
     loader = read('bank-loader.js')
     assert 'data/bank/' in loader and 'document.write' in loader, \
         'bank-loader.js 不再是同步注入（defer 会让后面的脚本读不到 TD_BANK）'
+    for shard in ('data/bank/u', 'data/bank/t', 'data/bank/f'):
+        assert shard in loader, 'bank-loader.js 少了 %s 分片注入' % shard
 
 
 # ---------- 六、404 品牌页 ----------
