@@ -4347,6 +4347,32 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   body.exam-page.is-mock #introStartCard>#introOptions{grid-area:opts!important}
 }
 
+/* 设置入口：桌面停靠侧栏底部，不压在正文上；手机只留图标，减少遮挡。 */
+@media(min-width:1000px){
+  body.has-rail:not(.rail-collapsed) .td-acct-btn.floating-settings{
+    left:16px!important;right:auto!important;bottom:18px!important;
+    width:184px!important;height:44px!important;min-height:44px!important;
+    padding:0 14px!important;justify-content:flex-start!important;gap:8px!important;
+    border-radius:8px!important;color:#334155!important;background:#fff!important;
+    border:1px solid #e5e9f1!important;box-shadow:none!important;
+  }
+  body.has-rail:not(.rail-collapsed) .td-acct-btn.floating-settings:hover{
+    background:#f6f8fc!important;border-color:#cbd5e1!important;
+  }
+}
+@media(max-width:900px){
+  body .td-acct-btn.floating-settings{
+    width:44px!important;min-width:44px!important;height:44px!important;
+    padding:0!important;justify-content:center!important;gap:0!important;
+    border:1px solid var(--drill-border)!important;background:var(--drill-panel)!important;
+  }
+  body .td-acct-btn.floating-settings>span{display:none!important}
+}
+@media(min-width:761px) and (max-width:900px){
+  body .td-acct-btn.floating-settings{top:10px!important;right:16px!important;bottom:auto!important;left:auto!important;z-index:80!important}
+}
+
+
 /* ==================== glass.css ==================== */
 /* TD SAT Math · Glass HUD — 淡奶白主题（接近纯白零暖意 + 深炭墨强调 + 白玻璃）
    参考 Apple/HUAWEI 官网：极淡奶白底、近黑强调、纯白玻璃卡、中性灰细线。
