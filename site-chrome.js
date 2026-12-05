@@ -19,9 +19,7 @@
   }
   function T(zh, en) { return isEn() ? en : zh; }
 
-  /* `notice()` 原来直接读 EN，但这个 IIFE 里从未定义过 EN；notice.json
-     一旦 active=true，公告分支就会抛 ReferenceError，整条公告静默消失。
-     语言在运行时还能切换，所以每次渲染都重新取，不缓存。 */
+  /* 模考页没有站点页脚，开场页补一行法律/反馈入口。 */
   function legalRow() {
     /* 只有模考页没有站点页脚（site-chrome 主动跳过），才需要这行补救入口；
        单元抽查页有完整页脚，别重复摆一份。用 query 判断，不依赖业务脚本
@@ -85,6 +83,8 @@
   }
 
   function notice() {
+    /* 原来这里直接读未定义的 EN，notice.json 一旦 active=true 就抛
+       ReferenceError，公告静默消失；语言运行时可变，所以每次重新取。 */
     fetch('notice.json?cb=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (n) {
