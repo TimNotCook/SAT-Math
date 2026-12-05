@@ -26,6 +26,15 @@ const manifest = new Set(
   )
 );
 
+/* 数字字体（Space Grotesk）的预加载：所有页面都要有，且 href 必须与 @font-face 的 src 逐字一致。
+   少了它，首屏计时器/题号先以回退字体出现再闪换；URL 不一致则预加载白下一份（缓存键含查询串）。 */
+const FONT_SRC = (() => {
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  const m = css.match(/@font-face\{[^}]*SpaceGrotesk-VF\.woff2\?v=[0-9a-zA-Z]+"\)[^}]*\}/);
+  if (!m) { errors.push('styles.css 里找不到 Space Grotesk 的 @font-face'); return ''; }
+  return m[0].match(/url\("([^"]+)"\)/)[1];
+})();
+
 /* 允许不带骨架/不带样式的页面：都是纯文案或救援页，不承载业务。 */
 const PLAIN = new Set(['index.html', 'offline.html', 'recover.html', 'reset.html', '404.html', 'privacy.html', 'terms.html', 'about.html', 'licenses.html']);
 
@@ -41,6 +50,15 @@ for (const page of pages) {
   }
 
   if (!/name=["']viewport["']/.test(html)) errors.push(`${page}: 缺 viewport meta`);
+
+  const fontPre = html.match(/<link rel="preload" as="font"[^>]*SpaceGrotesk-VF\.woff2[^>]*>/);
+  if (!fontPre) errors.push(`${page}: 没预加载数字字体`);
+  else {
+    if (!/type="font\/woff2"/.test(fontPre[0])) errors.push(`${page}: 字体 preload 缺 type`);
+    if (!/crossorigin/.test(fontPre[0])) errors.push(`${page}: 字体 preload 缺 crossorigin（会重复下载）`);
+    const href = (fontPre[0].match(/href="([^"]+)"/) || [])[1];
+    if (FONT_SRC && href !== FONT_SRC) errors.push(`${page}: 字体 preload ${href} 与 @font-face ${FONT_SRC} 不一致`);
+  }
 
   const cssLinks = (html.match(/<link[^>]+rel=["']stylesheet["'][^>]*>/g) || []).filter(
     (t) => !/styles\.css/.test(t)

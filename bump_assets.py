@@ -61,7 +61,9 @@ HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', '
         'privacy.html', 'terms.html', 'about.html', 'licenses.html',
         # 恢复页/离线页也加载 theme.js / big-store.js，不纳入就会长期吃旧缓存
         'recover.html', 'offline.html']
-TOKEN = re.compile(r'(?:src|href)="[^"]*?\?v=([^"]+)"')
+# 字体（fonts/*.woff2?v=f5）的版本号属于字体本身，与站点资产令牌无关：
+# 它必须与 styles.css 的 @font-face 一致（tools/site_guard.mjs 校验），但不参与全站 ?v= 同步。
+TOKEN = re.compile(r'(?:src|href)="(?!fonts/)[^"]*?\?v=([^"]+)"')
 
 
 def page_versions():
