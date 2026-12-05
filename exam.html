@@ -25,6 +25,22 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css?v=ea8cde4fab55" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="styles.css?v=ea8cde4fab55"></noscript>
   
+  <style>/* 抽查首屏关键壳：外部 360KB CSS 到位前先把卡片高度钉住，避免 FOUC 引起的 0.09 CLS */
+  @media(max-width:640px){body.exam-page:not(.is-mock) #introUnitPick{min-height:110px!important}}
+  @media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #introUnitPick{min-height:118px!important}}
+  @media(min-width:901px){body.exam-page:not(.is-mock) #introUnitPick{min-height:70px!important}}
+  @media(max-width:640px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:756px!important}}
+  @media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:745px!important}}
+  @media(min-width:901px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:457px!important}}
+@media(min-width:960px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:415px!important}}
+  body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard>*{visibility:hidden!important}
+  body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard>.mock-card-copy{visibility:visible!important}
+  body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard>.mock-card-copy>*:not(#quizUnitName){visibility:hidden!important}
+  body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard{position:relative}
+  body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard::before{content:"正在准备本单元…";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;font:600 13px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;color:#667085;text-align:center}
+  html[data-lang="en"] body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard::before{content:"Preparing this unit…"}</style>
+
+
   <script defer src="theme.js?v=ea8cde4fab55"></script><script defer src="i18n.js?v=ea8cde4fab55"></script>
   <style>#questionNav{z-index:var(--z-drawer,68)!important}body.is-mock .bankpill{display:none}body.is-mock .mock-hide{display:none}</style>
 
@@ -83,10 +99,22 @@
           <div class="mock-card-copy">
             <strong class="quiz-unit-name" id="mockCardTitle">Mathematics</strong>
             <p class="quiz-unit-desc" id="mockCardDesc">Two modules, 22 questions each; Module 2 adapts to your performance on Module 1. A calculator and reference sheet are available throughout; answers lock after Module 2 ends.</p>
+            <strong class="quiz-unit-name" id="quizUnitName">代数核心</strong>
             <span class="exam-card-kicker" id="introKicker">全真结构 · 自适应</span>
             <strong class="exam-card-title is-quiz" id="introQuizTitle" hidden>开始单元抽查</strong>
             <div class="quiz-card-facts" id="quizCardFacts"><span class="quiz-fact"><b>22</b><span>questions / module</span></span><span class="quiz-fact"><b>35</b><span>minutes / module</span></span></div>
           </div>
+          <script>
+            (function () {
+              try {
+                var q = new URLSearchParams(location.search);
+                if (q.get('mode') !== 'quiz') return;
+                var name = {1:'代数核心',2:'问题解决与数据分析',3:'高等数学',4:'几何与三角'}[+q.get('unit')];
+                var el = document.getElementById('quizUnitName');
+                if (name && el) el.textContent = name;
+              } catch (e) {}
+            })();
+          </script>
           <button class="btn primary" id="btnStart" type="button" disabled>开始模考</button>
           <div id="introOptions"></div>
         </section>
