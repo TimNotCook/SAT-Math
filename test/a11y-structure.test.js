@@ -19,6 +19,7 @@ test('theme.js 实际写入可读的侧栏分组色', () => {
       style: { setProperty: (k, v) => { props[k] = v; } }
     },
     body: null,
+    querySelector: () => null,
     addEventListener() {}
   };
   const sandbox = {
