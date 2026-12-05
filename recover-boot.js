@@ -128,7 +128,7 @@
       if (document.getElementById('tdRecovered')) return;
       var d = document.createElement('div');
       d.id = 'tdRecovered';
-      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#14532d;color:#fff;' +
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-banner,90);background:#14532d;color:#fff;' +
         'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'box-shadow:0 6px 24px rgba(0,0,0,.22)';
       var offline = false;

@@ -25,6 +25,8 @@
   --warn:#b07a12; --warn-soft:#fbf3e2; --warn-line:#e6d3a7;
   --bad:#c0392b; --bad-soft:#fdecea; --bad-line:#f0bcb8;
   --veil:rgba(18,35,63,.45);
+  /* 2026-12-05 唯一一套浮层层级：只许用这九档，不再写 999x */
+  --z-rail:40;--z-sticky:45;--z-float:60;--z-panel:65;--z-modal:70;--z-toast:80;--z-banner:90;--z-boot:100;--z-skip:110;
   --shadow-1:0 1px 2px rgba(18,35,63,.07),0 1px 1px rgba(18,35,63,.04);
   --shadow-2:0 2px 4px rgba(18,35,63,.06),0 10px 28px rgba(18,35,63,.10);
   --shadow-3:0 16px 40px rgba(18,35,63,.18);
@@ -245,7 +247,7 @@ table.tbl tr:last-child td{border-bottom:none}
 .toolbtn{display:flex;gap:16px;align-items:center;padding:10px 0;font-size:12.5px}
 .fab{border:0;background:none;color:var(--blue);font-size:12.5px;text-decoration:underline;padding:0}
 .fab:hover{color:var(--blue-strong)}
-.drawer{position:fixed;right:0;top:0;bottom:0;width:min(430px,94vw);background:var(--paper);z-index:80;
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(430px,94vw);background:var(--paper);z-index:var(--z-modal,70);
   border-left:1px solid var(--line);box-shadow:calc(-1 * var(--shadow-3));display:flex;flex-direction:column}
 .drawer.hidden{display:none}
 .drawer header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
@@ -260,7 +262,7 @@ table.tbl tr:last-child td{border-bottom:none}
 .calc button:hover{background:var(--wash)}
 #calcDisp{background:var(--wash);border:1px solid var(--line);padding:9px 12px;text-align:right;
   font:17px var(--mono);min-height:42px;border-radius:var(--radius-sm)}
-.veil{position:fixed;inset:0;background:var(--veil);z-index:70;}
+.veil{position:fixed;inset:0;background:var(--veil);z-index:calc(var(--z-modal,70) - 1)}
 .veil.hidden{display:none}
 
 /* ---------- report ---------- */
@@ -462,7 +464,7 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 .td-frac .td-num{border-bottom:1.4px solid currentColor}
 
 /* 离线状态胶囊：固定右下角，避开底部分页器/「下一题」；手机上再抬高到底栏之上。 */
-#offlineChip{position:fixed;left:auto;right:12px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:9998}
+#offlineChip{position:fixed;left:auto;right:12px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:var(--z-float,60)}
 /* 设置弹层打开时，右下角的离线圆点会飘在遮罩和面板上面：弹层期间收起来。 */
 body:has(.td-acct-layer[data-open="1"]) #offlineChip{display:none!important}
 /* 展开 9 秒后缩成一个安静的小圆点（theme.js 里加 chip-collapsed），不再长期盖住右下角的成绩数字。 */
@@ -3048,7 +3050,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{background:trans
    题号条只留 题号 / 说明 / 标记。 */
 
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions{
-  position:fixed!important;top:10px!important;right:18px!important;z-index:120!important;
+  position:fixed!important;top:10px!important;right:18px!important;z-index:var(--z-sticky,45)!important;
   display:flex!important;align-items:center!important;gap:2px!important;
   background:transparent!important;border:0!important;padding:0!important;
 }
@@ -3268,23 +3270,9 @@ html[data-theme="dark"] .appbar.side-rail .rail-nav a.on{color:#f5f5f7!important
 html[data-theme="dark"] .appbar.side-rail .brand b{color:#f5f5f7!important}
 html[data-theme="dark"] .appbar.side-rail .appbar-actions .td-acct-btn{color:#a9b4c6!important;background:transparent!important;border-color:rgba(255,255,255,.12)!important}
 html[data-theme="dark"] body.shell-wrong .btn.primary{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
-.td-skip{position:fixed;left:12px;top:12px;z-index:10000;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
+.td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
 
-/* ===== 增量：暗色手机顶栏 / 错题主按钮 / 浮层互斥视觉 ===== */
-body.td-acct-open #fbBox,
-body:has(.td-acct-layer[data-open="1"]) #fbBox,
-body:has(.td-save-layer:not([hidden])) #fbBox,
-body:has(#questionNav:not([hidden])) #fbBox,
-body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
-html[data-theme="dark"] .appbar.side-rail{background:#151619!important;border-color:rgba(255,255,255,.08)!important}
-html[data-theme="dark"] .appbar.side-rail .rail-nav a{color:#a9b4c6!important}
-html[data-theme="dark"] .appbar.side-rail .rail-nav a.on{color:#f5f5f7!important;background:rgba(255,255,255,.09)!important}
-html[data-theme="dark"] .appbar.side-rail .brand b{color:#f5f5f7!important}
-html[data-theme="dark"] .appbar.side-rail .appbar-actions .td-acct-btn{color:#a9b4c6!important;background:transparent!important;border-color:rgba(255,255,255,.12)!important}
-html[data-theme="dark"] body.shell-wrong .btn.primary{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
-.td-skip{position:fixed;left:12px;top:12px;z-index:10000;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
-.td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
 
 
 /* ==================== bluebook.css ==================== */
@@ -3534,7 +3522,7 @@ body.bb-calc-open .exam-main{max-width:min(720px,calc(100% - 480px));margin:0 au
 .exam-tool-link[hidden]{display:none!important}
 .exam-spr-link{padding:0;border:0;background:transparent;color:var(--bb-accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 body.clock-hidden #clockText{letter-spacing:.12em}
-.bb-modal-layer{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px}
+.bb-modal-layer{position:fixed;inset:0;z-index:var(--z-modal,70);display:grid;place-items:center;padding:24px}
 .bb-modal-layer[hidden]{display:none!important}
 .bb-modal-head h2{margin:0;font-size:15px;font-weight:700}
 .bb-modal-close{height:34px;padding:0 12px;border:1px solid rgba(255,255,255,.45);border-radius:var(--radius-sm);background:transparent;color:var(--paper);font-size:12.5px;cursor:pointer}
@@ -3641,7 +3629,7 @@ body.bb-modal-open{overflow:hidden}
 .drill-choices.is-table-choices-stacked > .drill-choice-row{order:0!important}
 .drill-choices.is-table-choices-stacked .td-choice-table{margin:0 auto}
 
-.td-save-layer{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+.td-save-layer{position:fixed;inset:0;z-index:var(--z-modal,70);display:flex;align-items:center;justify-content:center;padding:20px}
 .td-save-layer[hidden]{display:none!important}
 .td-save-backdrop{position:absolute;inset:0;background:var(--veil)}
 .td-save-panel{position:relative;width:min(520px,100%);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-3);padding:0}
@@ -3728,7 +3716,7 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .bb-modal-backdrop{position:absolute;inset:0;background:var(--bb-veil);}
 .drill-nav-panel{position:relative;width:min(580px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px 26px;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
 .drill-nav-backdrop{position:absolute;inset:0;background:var(--bb-veil);}
-.bb-calc-panel{position:fixed;right:28px;top:188px;z-index:75;width:min(430px,92vw);height:min(520px,calc(100vh - 260px));height:min(520px,calc(100dvh - 260px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden}
+.bb-calc-panel{position:fixed;right:28px;top:188px;z-index:var(--z-panel,65);width:min(430px,92vw);height:min(520px,calc(100vh - 260px));height:min(520px,calc(100dvh - 260px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden}
 .bb-calc-head{min-height:48px;display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;border-bottom:1px solid var(--line,var(--ex-line,#d2e0f1));background:var(--ex-card,#fff);color:var(--ink,var(--ex-ink,#12233f));cursor:move;touch-action:none;box-shadow:none}
 .bb-calc-grip{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:6;background:linear-gradient(135deg,transparent 58%,#9aa3b2 58%,#9aa3b2 66%,transparent 66%,transparent 76%,#9aa3b2 76%,#9aa3b2 84%,transparent 84%)}
 .panel, .card, .exam-panel{transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
@@ -5895,7 +5883,7 @@ html[data-theme="dark"] .tdf-links a { color:#b7c4da; }
 
 /* 首屏骨架：一块安静的白卡，三条微光条，不喊“加载中”也不转圈 */
 #tdBootSkeleton {
-  position:fixed; inset:0; z-index:2147483000;
+  position:fixed; inset:0; z-index:var(--z-boot,100);
   display:grid; place-items:center;
   background:var(--ex-tint,#f5f7fb);
   font:14px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
@@ -6221,7 +6209,7 @@ body.fb-open #fbBox { opacity:0; pointer-events:none; }
   position:fixed;
   right:14px;
   bottom:calc(14px + env(safe-area-inset-bottom, 0px));
-  z-index:9999;
+  z-index:var(--z-panel,65);
   width:348px;
   max-width:calc(100vw - 28px);
   background:var(--ex-card,#fff);
@@ -6563,7 +6551,7 @@ html[lang="en"] body.jy-page #jyBoardCards .jy-card-bar{
 html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{background:transparent!important;border:0!important;box-shadow:none!important}
 
 /* 计算器面板收窄贴右，不压题干与选项 */
-.bb-calc-panel{position:fixed;right:20px;top:100px;z-index:75;width:min(380px,88vw);height:min(460px,calc(100vh - 180px));height:min(460px,calc(100dvh - 180px))}
+.bb-calc-panel{position:fixed;right:20px;top:100px;z-index:var(--z-panel,65);width:min(380px,88vw);height:min(460px,calc(100vh - 180px));height:min(460px,calc(100dvh - 180px))}
 
 /* 顶栏与藏青带分离：头部内容（标题/计时/工具）落在上方 inner 区，
    藏青通栏只占底部 20px，不再压住工具图标下的文字标签。 */
@@ -6624,7 +6612,7 @@ html[data-theme="dark"]{
        侧栏透出正文，深色主题下更明显）。 */
     background:var(--appbar-bg)!important;box-shadow:none;
     border:0;border-right:1px solid var(--rail-line);
-    z-index:70;overflow:hidden;transition:width .18s var(--ease)}
+    z-index:var(--z-rail,40);overflow:hidden;transition:width .18s var(--ease)}
   .side-rail .appbar-inner{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;
     width:100%;max-width:none;height:100%;min-height:0;padding:16px 12px 18px;gap:12px}
   .side-rail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:0 2px 12px;margin-bottom:2px;border-bottom:1px solid var(--rail-line)}
@@ -6778,3 +6766,16 @@ body.exam-page .exam-preflight-item+.exam-preflight-item{border-left:1px solid v
   body.exam-page .exam-preflight-item{padding:10px 0}
   body.exam-page .exam-preflight-item+.exam-preflight-item{border-left:0;border-top:1px solid var(--line)}
 }
+
+/* 深色主题：意见箱跟随纸色 */
+html[data-theme="dark"] #fbBox{background:#1c1c1e;color:#8ab4ff;border-color:rgba(255,255,255,.14);box-shadow:0 2px 10px rgba(0,0,0,.4)}
+html[data-theme="dark"] #fbPanel{background:#1c1c1e;border-color:rgba(255,255,255,.12);color:#e8e8ea;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+html[data-theme="dark"] .fb-sub{color:#a1a1a8}
+html[data-theme="dark"] .fb-sub a{color:#8ab4ff}
+html[data-theme="dark"] .fb-x{color:#a1a1a8}
+html[data-theme="dark"] .fb-x:hover{background:#2c2c2e;color:#f5f5f7}
+html[data-theme="dark"] .fb-text{background:#131316;border-color:rgba(255,255,255,.14);color:#e8e8ea}
+html[data-theme="dark"] .fb-text::placeholder{color:#6e6e73}
+html[data-theme="dark"] .fb-text:focus-visible{background:#131316;border-color:#5b8def;box-shadow:0 0 0 3px rgba(91,141,239,.18)}
+html[data-theme="dark"] .fb-pick{background:#131316;border-color:rgba(255,255,255,.18);color:#a1a1a8}
+html[data-theme="dark"] .fb-shot{border-color:rgba(255,255,255,.14);background:#131316}

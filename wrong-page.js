@@ -606,7 +606,7 @@ function importedGroupHtml(){
    if(document.getElementById('mwMask'))return;
    var mask=document.createElement('div');
    mask.id='mwMask';
-   mask.style.cssText='position:fixed;inset:0;z-index:9996;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
+   mask.style.cssText='position:fixed;inset:0;z-index:var(--z-modal,70);background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
    mask.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="mwTitle" style="background:var(--paper,#fff);color:var(--ink,#0f2744);border:1px solid var(--line,#dfe7f2);border-radius:14px;width:100%;max-width:460px;padding:16px 18px;box-shadow:0 18px 48px rgba(15,23,42,.28)">'
      +'<h2 id="mwTitle" style="margin:0 0 4px;font-size:16px">'+TT('手工记一道错题','Log a mistake by hand')+'</h2>'
      +'<p style="margin:0 0 12px;font-size:12px;color:var(--sub,#64748b)">'+TT('不用拍照、不用上传：告诉我是哪道题、你当时选了什么，就记进错题本。','No photo, no upload: just tell me which question and what you picked.')+'</p>'

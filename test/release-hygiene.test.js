@@ -115,3 +115,58 @@ test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）',
     assert.match(html, /boot-skeleton\.js/, `${page} 没有首屏骨架`);
   }
 });
+
+/* ===== 2026-12-05 审计守门：修过的坑不许复活 ===== */
+const HTML_PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+
+test('14 个页面全部有 CSP 与 referrer 策略', () => {
+  assert.strictEqual(HTML_PAGES.length, 14, '页面数量变了：新页面必须一起过安全头检查');
+  for (const page of HTML_PAGES) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.match(html, /Content-Security-Policy/, `${page} 缺 CSP`);
+    assert.match(html, /name="referrer"/, `${page} 缺 referrer 策略`);
+  }
+});
+
+test('浮层层级只走令牌，不再出现 999x / 9000 / 10000 / 2147483000', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  assert.match(css, /--z-rail:40;--z-sticky:45;--z-float:60;--z-panel:65;--z-modal:70;--z-toast:80;--z-banner:90;--z-boot:100;--z-skip:110/);
+  for (const f of ['styles.css', 'app-core.js', 'cloud-account.js', 'drill.js', 'folder-backup.js', 'boot-skeleton.js', 'drill.html']) {
+    const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(!/z-index:\s*(?:9\d{3}|10000|2147483000)/.test(s), `${f} 又写死了野 z-index`);
+  }
+});
+
+test('账号面板接入单层广播：开一个必须关另一个', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
+  assert.match(s, /onOther\('account',\s*closePanel\)/);
+  assert.match(s, /announce\('account'\)/);
+});
+
+test('隐私页如实披露意见箱文字走公开频道', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  assert.match(s, /ntfy\.sh[^。]*频道/);
+  assert.ok(/知道频道名的人理论上可以读到|任何拿到[^。]*都能读/.test(s));
+});
+
+test('练习页不多载 65KB 草稿纸脚本，记录页不载 445KB text.js', () => {
+  const drill = fs.readFileSync(path.join(ROOT, 'drill.html'), 'utf8');
+  assert.ok(!/scratch-pad\.js/.test(drill), 'drill 已有自带草稿板，别重复加载 scratch-pad.js');
+  const h = fs.readFileSync(path.join(ROOT, 'history.html'), 'utf8');
+  assert.ok(!/data\/text\.(?:js|json)/.test(h));
+  assert.ok(!fs.existsSync(path.join(ROOT, 'data', 'text.json')));
+});
+
+test('法律页纳入版本哈希，且 _V_ 占位能被替换', () => {
+  const b = fs.readFileSync(path.join(ROOT, 'bump_assets.py'), 'utf8');
+  assert.match(b, /'privacy\.html', 'terms\.html', 'about\.html'/);
+  assert.match(b, /\[0-9a-f_\]\+/);
+});
+
+test('意见箱是真正的模态：aria-modal、标题关联、焦点陷阱', () => {
+  const fb = fs.readFileSync(path.join(ROOT, 'feedback-box.js'), 'utf8');
+  assert.match(fb, /aria-modal/);
+  assert.match(fb, /aria-labelledby', 'fbTitle'/);
+  assert.match(fb, /e\.key !== 'Tab'/);
+  assert.match(fb, /lastFocus/);
+});
