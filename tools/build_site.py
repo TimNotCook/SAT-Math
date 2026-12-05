@@ -54,6 +54,9 @@ def load_manifest():
 
 def collect():
     files = list(load_manifest())
+    # 整册题库不进离线清单（发布版被拆成分片），但构建期必须拷进来喂 split_bank()。
+    if 'data/questions.js' not in files and os.path.isfile(os.path.join(ROOT, 'data', 'questions.js')):
+        files.append('data/questions.js')
     files += [p for p in EXTRA_FILES if os.path.exists(os.path.join(ROOT, p))]
     for d in EXTRA_DIRS:
         base = os.path.join(ROOT, d)
@@ -79,6 +82,9 @@ def check(files):
     for p in files:
         if p.startswith(FORBIDDEN_PREFIX):
             problems.append('清单里混进了不该发布的路径: ' + p)
+        # data/bank/* 是构建期从整册题库拆出来的分片，源目录本来就没有。
+        if p.startswith('data/bank/'):
+            continue
         if not os.path.isfile(os.path.join(ROOT, p)):
             problems.append('清单里的文件不存在: ' + p)
     for need in ('index.html', 'drill.html', 'sw.js', 'version.json'):
@@ -205,6 +211,54 @@ def compact_data_js(out_root):
         saved += len(src.encode('utf-8')) - len(out.encode('utf-8'))
     return saved
 
+SLIM_KEYS = ('id', 'unit', 'no', 'topic', 'section', 'type', 'answer', 'value', 'values',
+             'level', 'paper', 'origin')
+
+
+def split_bank(out_root):
+    """把发布版题库按单元拆成分片，供 bank-loader.js 按需加载。
+
+    源仓库的 data/questions.js 保持完整单文件（唯一答案源、测试与 review 都读它）；
+    这里只改 _site 里的发布副本，拆完把整册删掉，避免同一份数据发两遍。
+
+    sN.js 是"统计壳"：去掉题干/提示/来源，只留判分与组卷需要的字段。
+    开场页要显示每个单元的专项练习数量、结果页要按 id 回查答案，都用得到，
+    但题干不在里面 —— 因为 TD_TEXT 只给 196 道题存了题干副本，跨单元渲染
+    题干会变成"题干文字暂缺"，所以非当前单元一律不承诺可渲染。
+    """
+    q_path = os.path.join(out_root, 'data', 'questions.js')
+    if not os.path.isfile(q_path):
+        return 0
+    bank = _load_js_object(q_path, 'window.TD_BANK')
+    units = bank.get('units') or []
+    questions = bank.get('questions') or []
+
+    def dump(obj):
+        return json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+
+    bdir = os.path.join(out_root, 'data', 'bank')
+    os.makedirs(bdir, exist_ok=True)
+    with open(os.path.join(bdir, 'meta.js'), 'w', encoding='utf-8') as f:
+        f.write('window.TD_BANK={"units":' + dump(units) + ',"questions":[]};')
+
+    total = 0
+    for u in sorted({int(q.get('unit') or 0) for q in questions}):
+        full = [q for q in questions if int(q.get('unit') or 0) == u]
+        slim = [{k: q[k] for k in SLIM_KEYS if k in q} for q in full]
+        for prefix, rows in (('u', full), ('s', slim)):
+            out = ('(window.TD_BANK=window.TD_BANK||{"units":[],"questions":[]})'
+                   '.questions.push.apply(window.TD_BANK.questions,' + dump(rows) + ');')
+            if prefix == 'u':
+                # 记一笔"这个单元的完整题已经到货"，bank-loader.js 靠它决定要不要退回整册。
+                out += ('(window.__TD_BANK_FULL=window.__TD_BANK_FULL||[]).push(%d);' % u)
+            path = os.path.join(bdir, '%s%d.js' % (prefix, u))
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(out)
+            total += os.path.getsize(path)
+    os.remove(q_path)
+    return total
+
+
 def write_optimized(src, dst, rel):
     """CSS/JS 构建期压缩；源文件保持可读，发布件变小。"""
     raw = os.path.getsize(src)
@@ -231,6 +285,8 @@ def main():
         shutil.rmtree(OUT)
     total = shipped = 0
     for p in files:
+        if p.startswith('data/bank/'):
+            continue  # 构建期由 split_bank() 生成
         src = os.path.join(ROOT, p)
         dst = os.path.join(OUT, p)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -241,6 +297,7 @@ def main():
     saved += compact_data_js(OUT)
     check_stem_coverage(OUT)
     check_choice_coverage(OUT)
+    split_bank(OUT)
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)
     print('已构建 _site/：%d 个文件，源 %.1f MB → 发布 %.1f MB（压缩+题库去重省 %.0f%%）'

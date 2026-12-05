@@ -11,6 +11,7 @@ PWA manifest 与图标），不把 docs / test / shots / tools 这些开发目�
 """
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -23,6 +24,9 @@ ROOT_SKIP = {
     'package.json', 'package-lock.json', 'sw.js', 'offline-manifest.json',
     'match_eval.mjs', 'verify_site.mjs', 'questions.js',
 }
+# 发布版题库被 tools/build_site.py 拆成 data/bank/*.js 按需加载；
+# 源仓库里的整册 data/questions.js 不会出现在 _site，预缓存它会让 SW 安装 404。
+SRC_SKIP = ('data/questions.js',)
 # 首装不带的大件：OCR 与 PDF 引擎在对应功能真正打开时再按需缓存。
 DIR_SKIP = ('vendor/tesseract/', 'vendor/pdf')
 # 页面不 fetch JSON（题库以 data/*.js 全局脚本加载）；JSON 只给工具/导入脚本用。
@@ -58,13 +62,29 @@ def collect(root=ROOT):
                 if SKIP_JSON and fn.endswith('.json'):
                     continue
                 rel = os.path.relpath(os.path.join(dirpath, fn), root).replace(os.sep, '/')
-                if rel.startswith(DIR_SKIP):
+                if rel.startswith(DIR_SKIP) or rel in SRC_SKIP:
                     continue
                 out.add(rel)
     for name in EXTRA:
         if os.path.isfile(os.path.join(root, name)):
             out.add(name)
+    out.update(bank_shards(root))
     return sorted(out)
+
+
+def bank_shards(root=ROOT):
+    """构建期才会生成的题库分片：写进清单，客户端才能离线开卷。"""
+    n = 4
+    try:
+        src = open(os.path.join(root, 'data', 'questions.js'), encoding='utf-8').read()
+        m = re.search(r'"units":\[(.*?)\],"questions"', src, re.S)
+        if m:
+            n = len(re.findall(r'"id":\s*\d+', m.group(1))) or 4
+    except Exception:
+        pass
+    return (['data/bank/meta.js']
+            + ['data/bank/u%d.js' % i for i in range(1, n + 1)]
+            + ['data/bank/s%d.js' % i for i in range(1, n + 1)])
 
 
 def build(root=ROOT, quiet=False):

@@ -30,7 +30,10 @@ test('06-010：离线清单里的运行时文件都真实存在，公告也在�
   const out = execFileSync('python3', ['tools/build_site.py', '--check'], { cwd: ROOT, encoding: 'utf8' });
   assert.match(out, /发布清单 OK/, '发布清单校验失败：' + out.slice(0, 200));
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'offline-manifest.json'), 'utf8'));
-  assert.ok(manifest.includes('drill.html') && manifest.includes('data/questions.js'), '离线清单缺核心页面/题库');
+  assert.ok(manifest.includes('drill.html') && manifest.includes('data/bank/meta.js') && manifest.includes('data/bank/u1.js'),
+    '离线清单缺核心页面/题库分片');
+  assert.ok(!manifest.includes('data/questions.js'),
+    '整册题库又进了离线预缓存：发布版已拆成 data/bank/*.js，整册在 _site 里根本不存在');
   assert.ok(build.includes("'notice.json'"), '公告 notice.json 没进发布范围（每页会 404）');
 });
 
