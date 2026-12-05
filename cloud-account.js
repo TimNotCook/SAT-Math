@@ -1197,8 +1197,6 @@
       var ok = await silentPush();
       if (ok) {
         cloudRetryDelay = 0;
-        var d = document.getElementById('tdCloudFail');
-        try { if (d && d.parentNode) d.parentNode.removeChild(d); } catch (e) { }
         setStatus('云端已恢复同步', 'ok');
         syncTitle(false);
         return;
@@ -1217,8 +1215,6 @@
       if (ok) {
         cloudRetryDelay = 0;
         syncTitle(false);
-        var old = document.getElementById('tdCloudFail');
-        try { if (old && old.parentNode) old.parentNode.removeChild(old); } catch (e) { }
       } else {
         cloudFailWarn();
         scheduleCloudRetry();
