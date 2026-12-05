@@ -256,3 +256,14 @@ test('答题存档死样式不得复活，320px 模考页头修复必须保留',
   assert.ok(!/\.td-save-(?:layer|panel|flash)|body\.td-save-open/.test(css), 'td-save 死样式又长回来了');
   assert.match(css, /@media\(max-width:360px\)\{[\s\S]{0,120}\.mock-head-actions\{padding-left:0!important\}/, '320px 模考页头又会被 104px 留白挤成两行');
 });
+
+/* 2026-12-06：法律四页曾在没有 tdsat_lang 时默认英文，中文站用户从页脚点进去
+   突然看到整页英文；默认语言必须跟 i18n.js 一样是中文，只有显式存了 en 才切英文。 */
+test('法律四页默认中文，显式 en 才显示英文', () => {
+  for (const page of ['privacy.html', 'terms.html', 'about.html', 'licenses.html']) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.match(html, /<html lang="zh-CN">/, `${page} 的静态 lang 不是中文`);
+    assert.match(html, /var zh=\(l!=="en"\)/, `${page} 在没有语言偏好时又默认英文`);
+    assert.match(html, /<title>[^<]*·[^<]*· SAT Math<\/title>/, `${page} 的标题没有中英双语`);
+  }
+});
