@@ -1294,6 +1294,16 @@
     }
   }
   function openNavigator() {
+    /* 只允许一层浮层：开题号盘先广播，草稿/参考/计算器收到会自己关掉。 */
+    try {
+      if (window.TD_UI) {
+        if (!openNavigator._bound) {
+          TD_UI.onOther('nav', function () { closeNavigator(false); });
+          openNavigator._bound = true;
+        }
+        TD_UI.announce('nav');
+      }
+    } catch (e) { }
     navOpener = document.activeElement;
     renderNavigator();
     /* 只读回顾里检查按钮没有意义；按钮的可见性统一由 renderNavigator() 决定，

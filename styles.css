@@ -3130,6 +3130,97 @@ body.exam-page.is-mock #introStartCard>#btnStart{
   body.exam-page.is-mock #introStartCard>#btnStart{width:100%}
 }
 
+/* ==================== 做题页暗黑卷面（2026-12 需求：主题改成黑色） ====================
+   旧策略是暗黑下把卷面锁回官方浅色（白纸黑字）；现按用户需求练习页整页转黑。
+   官方 bb 系列 token 在做题页作用域翻成暗色；官方块里写死的白底
+   （#fff/#F7F9FA/#E9EBEC/#D7DDE6）用「:has + [data-theme]」更高特异性整组压回深色。
+   模考页（exam stage-answer）维持上游「暗黑保持白纸」的设计，不在本块范围内。 */
+html[data-theme="dark"] body:has(#questionView:not([hidden])){
+  background-color:#0a0a0c!important;
+  background-image:none!important;
+  color:var(--ink)!important;
+  --bb-ink:#e8e8ea; --bb-sub:#a8a8ad; --bb-faint:#8e8e93;
+  --bb-muted:#a8a8ad; --bb-fg:#e8e8ea;
+  --bb-official-ink:#e8e8ea;
+  --bb-official-line:rgba(255,255,255,.14);
+  --bb-official-bar:#131316;
+  --bb-official-card:#1c1c1e;
+  --bb-official-chip:#1c1c1e;
+  /* 题内表格 tint：:root 已把 var(--wash) 展开成浅色值，必须在这里直接重设为深色 */
+  --bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14);
+}
+/* 上下文条 / 工具条 / 主区 / 底栏：官方块写死白色，逐一压回深色 */
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-context{
+  background:#131316!important;
+  border-bottom:1px solid rgba(255,255,255,.10)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-questionbar{
+  background:#131316!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-main{
+  background:transparent!important;
+}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-footer{
+  background:#131316!important;
+  border-top:1px solid rgba(255,255,255,.10)!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-questionbar-inner{
+  border-bottom:1px dashed rgba(255,255,255,.16)!important;
+}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-question{
+  background:transparent!important;
+  border-color:rgba(255,255,255,.10)!important;
+  box-shadow:none!important;
+}
+/* 选项卡：官方 #F7F9FA → 深炭；选中态换暗蓝 */
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice{
+  background:#1c1c1e!important;
+  border-color:transparent!important;
+}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice:hover{
+  background:#232327!important;
+}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice[aria-pressed="true"],
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice[aria-checked="true"],
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice.is-selected{
+  background:#12233f!important;
+  border-color:#4d84ff!important;
+  box-shadow:inset 0 0 0 1px #4d84ff!important;
+}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice .drill-choice-letter{
+  background:#26262a!important;
+  border-color:rgba(255,255,255,.25)!important;
+  color:#e8e8ea!important;
+}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice[aria-pressed="true"] .drill-choice-letter,
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice.is-selected .drill-choice-letter{
+  background:#4d84ff!important;
+  border-color:#4d84ff!important;
+  color:#FFFFFF!important;
+}
+/* 划掉 ✕：浅灰在黑底上看不见，翻成暗色系 */
+html[data-theme="dark"] .drill-choice-row .crossout-toggle{color:#5c6470!important}
+html[data-theme="dark"] .drill-choice-row .crossout-toggle:hover{background:#232327!important;color:#a8b0bc!important}
+html[data-theme="dark"] .drill-choice-row .crossout-toggle.is-on{background:#26262a!important;color:#c8c8cc!important}
+/* 题号块 / 页码胶囊 / 上一题按钮 / 草稿 / 保存状态：官方白底芯片翻暗色 */
+html[data-theme="dark"] .drill-qnumber{background:#26262a!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.22)!important}
+html[data-theme="dark"] .drill-position-button{background:#1c1c1e!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.18)!important}
+html[data-theme="dark"] .drill-position-button:hover{background:#232327!important;border-color:#4d84ff!important}
+html[data-theme="dark"] .drill-page-button{background:#26262a!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.20)!important}
+html[data-theme="dark"] .drill-page-button:hover{background:#303036!important;border-color:rgba(255,255,255,.30)!important}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) #btnScratch{background:#232327!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!important}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{background:#1c1c1e!important;color:#a8a8ad!important;border-color:rgba(255,255,255,.10)!important}
+
+/*
+/* 只读条暗色版：深琥珀底，链接描边化 */
+html[data-theme="dark"] #drillReadonlyBar{background:#2a2318!important;color:#d4a93f!important;border-color:rgba(212,169,63,.35)!important}
+html[data-theme="dark"] #drillReadonlyBar .drill-ro-link{color:#d4a93f!important;border-color:rgba(212,169,63,.45)!important;background:transparent!important}
+html[data-theme="dark"] #drillReadonlyBar .drill-ro-redo{color:#0a0a0c!important;border-color:#d4a93f!important;background:#d4a93f!important}
+
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -3216,12 +3307,6 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-nav-header h2{font-size:17px;font-weight:700}
 .drill-nav-close{width:44px;height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub)}
 .drill-nav-close:hover{background:var(--bb-hover);color:var(--bb-ink)}
-.drill-nav-legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-bottom:18px;color:var(--bb-sub);font-size:12px}
-.drill-nav-legend span{display:inline-flex;align-items:center;gap:6px}
-.drill-nav-legend i{width:14px;height:14px;display:block;border:1px solid var(--line-strong);background:var(--paper);border-radius:3px}
-.drill-nav-legend i.is-answered{border-color:var(--blue,#2563eb);background:var(--blue-soft,#e8f0fe)}
-.drill-nav-legend i.is-marked{border-bottom:3px solid var(--bb-mark)}
-.drill-nav-legend i.is-current{outline:2px solid var(--bb-accent);outline-offset:1px}
 .drill-question-grid{display:grid;grid-template-columns:repeat(10,44px);justify-content:center;gap:6px}
 .drill-question-grid button.is-marked{box-shadow:inset 0 -3px 0 var(--bb-mark)}
 body.drill-nav-open{overflow:hidden}
@@ -4411,13 +4496,15 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
    改成卡内右侧 8px，并给选项右侧留 40px 让位。 */
 .drill-choice-row .drill-choice{width:100%!important;padding-right:40px!important}
 .crossout-toggle{
+  /* 24px 的 ✕ 原来是白底描边圆钮，一行四个挂在选项右侧，像「删除」按钮、也像装饰。
+     改成无边框的浅灰叉：默认几乎融进卡片，指过来才浮现底色。功能不变（点一下划掉）。 */
   position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:2;
   width:24px;height:24px;padding:0;display:grid;place-items:center;
-  border:1px solid #cfd6df!important;border-radius:50%!important;
-  background:#fff!important;color:#8a94a3!important;box-shadow:none!important;
-  cursor:pointer;transition:color .15s var(--ease),border-color .15s var(--ease),background-color .15s var(--ease);
+  border:0!important;border-radius:50%!important;
+  background:transparent!important;color:#b9c1cc!important;box-shadow:none!important;
+  cursor:pointer;transition:color .15s var(--ease),background-color .15s var(--ease);
 }
-.crossout-toggle:hover{border-color:#9aa3b2!important;background:#f4f6f9!important;color:#4b5563!important}
+.crossout-toggle:hover{background:#eceff4!important;color:#57606d!important}
 .crossout-toggle:focus-visible{outline:2px solid #0057b8;outline-offset:2px}
 .crossout-toggle.is-on{border-color:#aab2bd!important;background:#e9edf2!important;color:#4b5563!important}
 .crossout-toggle:disabled{opacity:.55;cursor:default}
@@ -5111,26 +5198,7 @@ html[data-theme="dark"] .appbar .td-acct-btn{
   color:#d8d8dc!important;background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.12)!important;
 }
 
-/* ==================== 做题页文字色锁定（暗黑下保持官方浅色卷面） ====================
-   做题页(questionView / exam stage-answer)官方卷面是浅色 #EAEEF2 / #F7F9FA，
-   但 --bb-ink:var(--ink) 会跟随暗黑主题变成浅银 #e8e8ea → 浅字浅底看不清。
-   这里只在做题页作用域把 bb 系列颜色变量锁回官方深色，落地页/错题页暗黑不受影响。 */
-html[data-theme="dark"] body:has(#questionView:not([hidden])),
-html[data-theme="dark"] body:has(#stage-answer:not([hidden])),
-html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])){
-  --bb-ink:#1a1a1a; --bb-sub:#39424f; --bb-faint:#6b7686;
-  --bb-muted:#39424f; --bb-fg:#1a1a1a;
-  --ink:#1a1a1a; --ink-2:#39424f; --sub:#39424f; --faint:#6b7686;  /* 卷面是白纸，但 --paper/--line/--blue 还留在暗黑 token 上：题内表格等
-     用 var(--paper) 画底的图形会变成黑底深字。这里把整套表面 token 锁回浅色。 */
-  --paper:#fff; --bg:#fff; --wash:#f5f7fa;
-  --line:#dfe6ef; --line-soft:#eef2f7; --line-strong:#c7d2e0; --navy:#0f2744;
-  --blue:#1d4ed8; --blue-strong:#1e40af; --blue-soft:#eef4ff; --blue-line:#c7dbff;
-  /* --bb-figure-tint / --bb-border 在 :root 里就被 var() 展开成暗色值，
-     只覆盖 --wash 救不回来；这里直接重设，题内表格才是浅色底。 */
-  --bb-figure-tint:#f5f7fa; --bb-border:#e4eaf2;
-}
-
-/* ==================== 暗黑主题：选中单元卡片 = 深底浅字（与暗黑主题统一） ====================
+ ==================== 暗黑主题：选中单元卡片 = 深底浅字（与暗黑主题统一） ====================
    GLASS 层把卡片写死浅色，暗黑下叠黑底成灰块；选中态改成深炭底 + 浅银字，
    靠边框与内阴影强化辨识，不破坏整体暗色调。 */
 html[data-theme="dark"] .unit-pick button.on,
@@ -6062,11 +6130,7 @@ body.shell-history .hist-empty .btn{grid-column:2;justify-self:start;margin:12px
   body.shell-history .hist-empty .btn{grid-column:1}
 }
 
-/* 题号弹层的图例：已答原来是 #e8f0fe 的浅蓝小方块，摆在一排空框里
-   跟「未答」几乎分不出来，看着像两个复选框。改成和磁贴同色的实心蓝。 */
-.drill-nav-legend i.is-answered{border-color:#2563eb;background:#2563eb}
-html[data-theme="dark"] .drill-nav-legend i.is-answered{border-color:#3b82f6;background:#3b82f6}
-
+html[data-theme="dark"] 
 /* 抽查开场：左栏那张单元线稿是绝对定位在 .mock-card-copy 右侧的，文案区没让位，
    版心收到 1160 后「31:40 限时」正好压在线稿坐标轴上。给文案留出 196px 空档。 */
 html body.exam-page:not(.is-mock) .mock-card-copy{padding-right:196px}
