@@ -40,6 +40,29 @@ for (const page of PAGES) {
 }
 for (const [f, s] of tokens) if (s.size > 1) fail(`${f} 的 ?v= 不一致：${[...s].join(' / ')}`);
 
+/* ---------- 1a. 头部重复标签 / 外链 opener ----------
+   两个 theme-color 时浏览器只认第一个，切主题后状态栏颜色不动；
+   apple-touch-icon 重复是纯重复请求；target=_blank 缺 noreferrer 会泄露来源页。 */
+const HEAD_PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+for (const page of HEAD_PAGES) {
+  const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+  const themes = html.match(/<meta\b[^>]*name=["']theme-color["'][^>]*>/gi) || [];
+  const apples = html.match(/<link\b[^>]*rel=["']apple-touch-icon["'][^>]*>/gi) || [];
+  if (themes.length !== 1) fail(`${page} 的 theme-color 数量=${themes.length}（应恰好 1 条）`);
+  if (apples.length > 1) fail(`${page} 的 apple-touch-icon 重复 ${apples.length} 条`);
+  for (const m of html.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)) {
+    const tag = m[0];
+    if (!/rel=["'][^"']*noopener/.test(tag) || !/rel=["'][^"']*noreferrer/.test(tag)) fail(`${page} 外链缺少 noopener noreferrer：${tag.slice(0, 100)}`);
+  }
+}
+{
+  const chrome = fs.readFileSync(path.join(ROOT, 'site-chrome.js'), 'utf8');
+  /* 公告分支允许 `var EN = isEn()` 这种局部变量；只有用了 EN 却没声明才红。 */
+  if (/\bEN\b/.test(chrome) && !/\bvar\s+EN\s*=/.test(chrome)) fail('site-chrome.js 引用了未定义的 EN 全局（公告会静默失败）');
+  const nf = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8');
+  if (!/id=["']nfYear["']/.test(nf) || !/getFullYear\(\)/.test(nf)) fail('404.html 页脚年份没有动态更新');
+}
+
 /* ---------- 1b. 版本清单覆盖：带 ?v= 的每个 js 都必须进 bump_assets.py ----------
    项目吃过两次「文件改了但页面拿到旧缓存」的亏（supa-cloud.js 建了页面拿不到）。
    机制是 bump_assets.py 把被引用文件的内容摘要写进 ?v=，浏览器与 SW 都按 URL 缓存：
