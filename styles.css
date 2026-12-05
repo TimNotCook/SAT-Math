@@ -3544,8 +3544,8 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .drill-context-title{flex:0 0 auto;font-size:16px;font-weight:700;letter-spacing:.14em;color:#cfe0ff;text-transform:uppercase}
 .exam-context-meta{color:rgba(220,235,255,.82);font-size:13px;white-space:nowrap}
 .exam-clock b{font-size:18px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
-.exam-submit-button{border-color:var(--blue);background:var(--blue);color:#fff;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
-.exam-submit-button:hover{border-color:var(--blue-strong);background:var(--blue-strong);color:#fff}
+/* 实心底/悬停实心底已被「单层描边」权威块全覆盖，这里只留过渡，避免第二层。 */
+.exam-submit-button{transition:background-color .15s var(--ease),border-color .15s var(--ease)}
 .tnum{font-variant-numeric:tabular-nums}
 .score-num{margin:4px 0;color:var(--navy);font-size:60px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #clockText{font-variant-numeric:tabular-nums}
