@@ -112,6 +112,7 @@ test('i18n 支持「只这一页强制英文」，且不写用户偏好', () => 
   assert.match(src, /force: force/, 'force 没导出');
   const seg = src.slice(src.indexOf('function force(lang)'), src.indexOf('var api ='));
   assert.ok(seg.indexOf('localStorage.setItem') < 0, 'force 不能写 localStorage，否则会把全站语言改掉');
+  assert.match(seg, /ensureDict\(/, 'force 英文时必须等 i18n-en.js 整本词典到位，不能先拿词块表硬拼');
 });
 
 test('模考页不再强制整站英文，设置入口跟随用户语言', () => {

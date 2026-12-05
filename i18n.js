@@ -45,7 +45,7 @@
     '分钟 / 模块': 'minutes',
     '开始模考': 'Start Mock Test',
     '开始答题': 'Start the test',
-    '计时尚未开始': 'The clock has not started',
+    '计时尚未开始': 'Clock not started',
     '本节的题目覆盖多项重要数学能力。': 'The questions in this section cover a range of important math skills.',
     '所有题目都可以使用计算器；考试全程可查看参考表、计算器和本说明。':
       'A calculator is available for every question, and the reference sheet, calculator and these directions stay open all the way through.',
@@ -1218,6 +1218,9 @@
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('lang', FORCED_LANG === 'en' ? 'en' : 'zh-CN');
       document.documentElement.setAttribute('data-lang', FORCED_LANG);
+      /* 模考页会在用户语言仍是中文时强制英文；此时发布版 i18n-en.js 还没加载，
+         直接 applyAll 只能靠 PHRASES 做无边界替换，会把「计时尚未开始」
+         拆成「计时尚 Not started」。等整本词典到位再翻。 */
       if (FORCED_LANG === 'en') { ensureDict(function () { applyAll(); watch(); }); }
       /* force() 原来只改根节点属性、不发事件；模考页强制英文后，
          依赖 td-lang-change 的动态文案（如开场页法律入口）会停在旧语言。 */
