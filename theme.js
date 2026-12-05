@@ -34,9 +34,12 @@
     return .2126*c[0]+.7152*c[1]+.0722*c[2];
   }
   var RAIL_VARS=['--rail-bg','--rail-ink','--rail-strong','--rail-muted','--rail-icon','--rail-line','--rail-hover','--rail-active','--rail-accent'];
+  var RAIL_DEFAULT='#ffffff';
   function applyRail(tint){
-    var t=normHex(tint), st=root.style;
-    if(!t){RAIL_VARS.forEach(function(k){st.removeProperty(k)});return}
+    var raw=normHex(tint), t=raw||RAIL_DEFAULT, st=root.style;
+    /* 默认白底：不再跟随暗黑主题把侧栏刷成黑条；用户选过色才覆盖。
+       data-rail-custom 给窄屏 CSS 用：默认白底时顶部导航仍走暗色，避免暗黑页顶一条白杠。 */
+    root.setAttribute('data-rail-custom',raw?'1':'0');
     var dark=lum(t)<.46;
     var p=dark?{
       ink:'#c3cee0',strong:'#ffffff',muted:'rgba(255,255,255,.50)',icon:'#93a4bd',
@@ -51,8 +54,8 @@
   window.TDGetRailTint=function(){return normHex(railStored())};
   window.TDSetRailTint=function(t){
     t=normHex(t);
+    if(t===RAIL_DEFAULT)t=''; /* 白色就是默认值，不写存储，避免被当成自定义色 */
     try{ t?localStorage.setItem(RAIL_KEY,t):localStorage.removeItem(RAIL_KEY) }catch(e){console.warn('保存侧栏颜色失败',e)}
-    if(window.TDSync)try{window.TDSync.notify(RAIL_KEY)}catch(e){console.warn('同步通知未生效',e)}
     applyRail(t);
   };
   applyRail(railStored());
