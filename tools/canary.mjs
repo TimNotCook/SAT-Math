@@ -9,7 +9,7 @@
  * 检查：六页可打开且无构建残留、release.json 与预期提交一致、认证服务可用、
  * Supabase 安全配置没有漂移。失败退出码 1，供 Actions / 外部探针直接判红。
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -189,9 +189,32 @@ if (JSON_ONLY) {
   for (const w of warnings) console.log('WARN ' + w.name + ' · ' + w.detail);
 }
 
+/* 连续失败抑制：Pages 换 artifact 的十几秒里，六页会有个别 404，
+   每 2 分钟一次的定时探针于是连炸十几次，一天几百封失败邮件，真正的
+   故障反而淹在里面。这里只认「连续 3 次、失败项一致」才算红；
+   第 1–2 次写日志但不判红，成功后清零。状态文件由 Actions cache 跨 run 带上。 */
+const STATE = resolve(ROOT, '.canary-state.json');
+function readStreak() {
+  try { return JSON.parse(readFileSync(STATE, 'utf8')) || {}; } catch (e) { return {}; }
+}
+function writeStreak(o) {
+  try { writeFileSync(STATE, JSON.stringify(o)); } catch (e) { /* 只影响去重，不影响判定 */ }
+}
+
 if (failed.length) {
+  const fp = failed.map(c => c.name).sort().join('|');
+  const prev = readStreak();
+  const streak = (prev.fp === fp ? Number(prev.streak || 0) : 0) + 1;
+  writeStreak({ fp: fp, streak: streak, at: report.checkedAt });
   const lines = failed.slice(0, 8).map(c => '- ' + c.name + ': ' + c.detail);
-  await notify(['【SAT Math 线上告警】', '站点：' + BASE, '时间：' + report.checkedAt, ...lines,
-    EXPECTED_SHA ? '预期提交：' + EXPECTED_SHA.slice(0, 7) : '', '回滚：Actions → rollback'].filter(Boolean).join('\n'));
-  process.exit(1);
+  if (streak < 3) {
+    console.log('WARN 同一批失败第 ' + streak + ' 次（连续 3 次才判红，避免部署切换瞬间刷屏）');
+  } else {
+    await notify(['【SAT Math 线上告警】', '站点：' + BASE, '时间：' + report.checkedAt,
+      '连续失败：' + streak + ' 次', ...lines,
+      EXPECTED_SHA ? '预期提交：' + EXPECTED_SHA.slice(0, 7) : '', '回滚：Actions → rollback'].filter(Boolean).join('\n'));
+    process.exit(1);
+  }
+} else if (Object.keys(readStreak()).length) {
+  writeStreak({ fp: '', streak: 0, at: report.checkedAt });
 }
