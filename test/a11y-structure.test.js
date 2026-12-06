@@ -124,3 +124,14 @@ test('设置页签是标准 ARIA tabs：角色、选中态、roving tabindex 与
   assert.match(s, /setAttribute\('role', 'tabpanel'\)/, '面板没有 tabpanel 角色');
   assert.match(s, /aria-labelledby', 'tdSetTab-' \+ activeTab/, '面板没和当前页签关联');
 });
+
+test('意见箱入口在首屏就声明 dialog 语义，不等第一次打开', () => {
+  const s = read('feedback-box.js');
+  assert.match(s, /syncTriggers\('false'\)/, '初始状态没声明 aria-haspopup/aria-controls/aria-expanded');
+  assert.match(s, /MutationObserver/, '页脚入口稍后注入时没有补语义');
+  assert.match(s, /childList: true/, '没有监听后续注入的入口节点');
+});
+
+test('设置页签组的可访问名在英文模式有翻译', () => {
+  assert.match(read('i18n.js'), /'设置分类': 'Settings sections'/, '英文模式下 aria-label 仍会读成中文');
+});
