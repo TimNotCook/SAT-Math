@@ -32,6 +32,20 @@ test('练习目录首屏只拉目录壳，不拉整册题库', () => {
   }
 });
 
+test('unit 与 sec 打架时以 sec 为准：旧收藏链接不能拉到错册子', () => {
+  /* 以前 unit 参数优先，?unit=1&sec=3.3 会载入 u1/t1，3.3 的题干和选项全空。 */
+  assert.deepStrictEqual(
+    written('/drill.html', '?unit=1&sec=3.3&i=1'),
+    ['data/bank/meta.js', 'data/bank/u3.js', 'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c4.js',
+      'data/bank/t3.js', 'data/bank/f3.js', 'bank-fallback.js']
+  );
+  assert.deepStrictEqual(
+    written('/drill.html', '?unit=4&sec=1.1&i=1'),
+    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
+      'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
+  );
+});
+
 test('点进具体板块后才拉当前单元完整题', () => {
   assert.deepStrictEqual(
     written('/drill.html', '?unit=1&sec=1.1&i=1'),
