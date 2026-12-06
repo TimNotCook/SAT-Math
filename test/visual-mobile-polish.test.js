@@ -474,6 +474,6 @@ test('答题态隐藏站点设置入口，不夹在做题工具条里', () => {
 });
 
 test('320 侧栏顶栏五个短标签保持一行，不把「记录」挤到第二行', () => {
-  assert.match(app, /@media \(max-width:340px\)\{\s*\.side-rail \.rail-nav\{gap:0\}/);
+  assert.match(app, /@media \(max-width:340px\)\{\s*\/\*[\s\S]*?\*\/\s*(?:body \.appbar\.side-rail|\.side-rail) \.rail-nav\{gap:0\}/);
   assert.match(app, /@media \(max-width:340px\)\{[\s\S]*?\.side-rail \.rail-nav a\{padding:8px 4px\}/);
 });
