@@ -913,6 +913,7 @@
       var d = document.createElement('div');
       d.id = 'tdSalvage';
       d.setAttribute('role', 'status');
+      d.setAttribute('aria-live', 'polite');
       d.style.cssText = 'position:fixed;right:12px;top:12px;z-index:var(--z-toast,80);background:#fff;color:#0f2744;' +
         'border:1px solid #dbe6f3;max-width:calc(100vw - 24px);box-sizing:border-box;padding:11px 12px 11px 14px;border-radius:12px;' +
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 10px 28px rgba(15,39,68,.16);' +
@@ -943,6 +944,8 @@
       if (old) old.parentNode.removeChild(old);
       var d = document.createElement('div');
       d.id = 'tdRecovered';
+      d.setAttribute('role', 'status');
+      d.setAttribute('aria-live', 'polite');
       d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-toast,80);' +
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
       var offline = false;
