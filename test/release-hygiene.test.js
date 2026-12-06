@@ -436,6 +436,9 @@ test('PWA 兼容 meta 成对出现，不再只写苹果弃用标签', () => {
 test('意见箱按需脚本失败时不吞点击，回退到 Issues', () => {
   const src = fs.readFileSync(path.join(ROOT, 'lazy-apps.js'), 'utf8');
   assert.match(src, /feedback-box\.js/);
+  /* 队列重试不能依赖用户点击：空闲时检测到待发文字必须自动加载意见箱脚本。 */
+  assert.match(src, /preloadQueued/);
+  assert.match(src, /tdsat_fb_queue_v1/);
   assert.match(src, /location\.assign/, '脚本失败必须把用户送到 GitHub Issues，而不是点了没反应');
   assert.match(src, /github\.com\/TimNotCook\/SAT-Math\/issues/);
 });

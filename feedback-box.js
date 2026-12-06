@@ -37,15 +37,39 @@
     '</svg>';
 
   /* ── 队列 ─────────────────────────────────────────── */
+  /* 队列是旧版本留下的本机数据：字段可能带 image/base64、文本可能超长。
+     投递前一律重新归一，绝不让历史字段决定走文字还是附件通道。 */
+  var MAX_TEXT = 1200;
+  function legacyId(text, at, page) {
+    var s = String(at || '') + '|' + String(page || '') + '|' + String(text || '');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    return 'legacy-' + (h >>> 0).toString(36);
+  }
+  function cleanItem(it) {
+    if (!it || typeof it !== 'object' || Array.isArray(it) || typeof it.text !== 'string') return null;
+    var text = it.text.trim().slice(0, MAX_TEXT);
+    if (!text) return null;
+    var at = (typeof it.at === 'string' && /^[0-9T:+.\-Z]{10,40}$/.test(it.at)) ? it.at : new Date().toISOString();
+    var page = typeof it.page === 'string' ? it.page.split(/[?#]/)[0].split('/').pop() : '';
+    if (page.length > 64 || !/^[a-z0-9._-]+\.html$/i.test(page)) page = 'index.html';
+    var id = typeof it.id === 'string' && it.id ? it.id.slice(0, 80) : legacyId(text, at, page);
+    /* 只返回可投递的四个字段：image / imageName / 任何外部塞进来的字段都不留。 */
+    return { id: id, at: at, page: page, text: text };
+  }
   function readQueue() {
     try {
       var raw = localStorage.getItem(QKEY);
       var arr = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(arr)) return [];
-      /* 旧版本可能留下带截图字段的条目：只保留还能发的文字，截图直接丢。 */
-      return arr.filter(function (it) {
-        return it && typeof it.text === 'string' && it.text.trim();
-      });
+      var out = [], seen = {};
+      for (var i = 0; i < arr.length; i++) {
+        var it = cleanItem(arr[i]);
+        if (!it || seen[it.id]) continue;
+        seen[it.id] = 1;
+        out.push(it);
+      }
+      return out;
     } catch (e) { return []; }
   }
   function writeQueue(arr) {
@@ -211,9 +235,10 @@
   var panel, backdrop, textarea, statusEl, sendEl, lastFocus = null;
   var shot = null;   /* { blob, url, name } */
 
-  /* 副标题只留必要信息：匿名、会公开、多久删。细则全在隐私页，不在这儿铺。 */
+  /* 副标题只留必要信息：匿名、会公开、多久删；再点一句不要写个人信息。
+     细则全在隐私页，不在这儿铺。 */
   function subHTML() {
-    return T('匿名免登录；图文公开，文字约 12 小时、附图约 3 小时后自动删。', 'Anonymous; public. Text clears in ~12h, image in ~3h. ') +
+    return T('匿名免登录；图文公开，文字约 12 小时、附图约 3 小时后自动删。请勿写姓名、邮箱、电话等个人信息。', 'Anonymous; public. Text clears in ~12h, image in ~3h. Do not include names, email, phone or other personal info. ') +
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>';
   }
 
@@ -249,10 +274,10 @@
     panel.innerHTML =
       '<div class="fb-head">' +
         '<div><div class="fb-title" id="fbTitle">' + T('意见箱', 'Feedback') + '</div>' +
-'<div class="fb-sub">' + subHTML() + '</div></div>' +
+'<div class="fb-sub" id="fbSub">' + subHTML() + '</div></div>' +
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
-      '<textarea class="fb-text" maxlength="1200" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +
+      '<textarea class="fb-text" maxlength="1200" aria-describedby="fbSub" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +
         T('哪里别扭、卡住、丑，写这儿；可直接粘贴截图。', 'Anything off? Paste a screenshot here.') +
       '"></textarea>' +
       '<div class="fb-shot-wrap" hidden>' +
@@ -531,5 +556,6 @@
   window.addEventListener('td-lang-change', applyCopy);
 
   /* 设置 → 关于、页脚、模考法务行都用它开面板；整站没有常驻浮动按钮。 */
-  window.TDFeedback = { open: open, close: close };
+  /* _cleanItem 是队列归一的纯函数，留给行为测试核对旧字段剥离；它不读 DOM。 */
+  window.TDFeedback = { open: open, close: close, _cleanItem: cleanItem };
 })();

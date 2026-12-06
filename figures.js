@@ -1001,7 +1001,7 @@
     var m, b, vertical = false, xval = null;
     if (Math.abs(B) > 1e-9) { m = -A / B; b = Cc / B; }
     else { if (Math.abs(A) < 1e-9) return null; vertical = true; xval = Cc / A; }
-    return buildSvg({ m: m, b: b, vertical: vertical, xval: xval });
+    return buildSvg({ m: m, b: b, vertical: vertical, xval: xval, label: 'graph of ' + norm(txt) });
   }
   function clip(p1, p2) {
     var xmin = -10, xmax = 10, ymin = -10, ymax = 10;
@@ -1024,7 +1024,10 @@
   function py(y) { return 160 - y * 16; }
   function buildSvg(o) {
     var out = [];
-    out.push('<svg class="td-linesvg" viewBox="0 0 320 320" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="graph of the line">');
+    /* 读屏不能只听到“一条线的图”：把正确选项的方程带进无障碍名，
+       否则图形题等于没有信息。 */
+    var aria = o && o.label ? esc(o.label) : 'graph of the line';
+    out.push('<svg class="td-linesvg" viewBox="0 0 320 320" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + aria + '">');
     for (var i = -10; i <= 10; i++) {
       var gx = px(i), gy = py(i);
       out.push('<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="320" stroke="' + GRID + '" stroke-width="1"/>');
