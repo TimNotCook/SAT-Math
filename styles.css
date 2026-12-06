@@ -298,8 +298,21 @@ body.exam-page.is-mock:has(#stage-intro.active) #introParams{display:none!import
 
 }
 
+
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
+  /* 2026-12-07：只写 * 不够。下面这些选择器自己把 transition 标了 !important，
+     星号规则特异性低会被压住 —— 打开「减少动态效果」后，板块卡、分页按钮、
+     错题层、toast 仍在动。用 body 前缀提一级特异性覆盖，不依赖书写顺序
+     （源规则散在 glass.css / exam-footer.css 各处，靠顺序算不准）。 */
+  body .drill-choice-letter,body .drill-context select,body .drill-page-button,
+  body .drill-page-button.drill-next-button,body .drill-position-button,
+  body .drill-question-grid button,body .drill-section-row,body .drill-unit-button,
+  body .exam-special-chip,body .filter-btn,body .unit-stat,body .mist-layer,body #toast,
+  body .btn,body .wrong-card{
+    scroll-behavior:auto!important;transition-duration:.01ms!important;
+    transition-delay:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
 
 /* =====================================================================
