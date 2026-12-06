@@ -100,6 +100,20 @@ test('错题页没有 hint 时按主状态题号只拉真有错题的单元', ()
   ]);
 });
 
+test('错题页没有 hint 时按主状态里的多个单元分别取片', () => {
+  const state = JSON.stringify({ sections: { L1: {
+    answers: { 'U1-01': { v: 'A', correct: false } },
+    wrongLog: { 'U1-01': 1 }
+  }, '4.5.TD': {
+    answers: { 'TD-41-01': { v: 'B', correct: false } }
+  } } });
+  assert.deepStrictEqual(written('/wrong.html', '', fakeStorage({ tdsat_app_v1: state })), [
+    'data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js',
+    'data/bank/u4.js', 'data/bank/t4.js', 'data/bank/f4.js',
+    'data/bank/c2.js', 'data/bank/c3.js', 'bank-fallback.js'
+  ]);
+});
+
 test('错题页没有 hint 且题号无法归类时仍退回全册，避免漏卡', () => {
   const state = JSON.stringify({ sections: { '1.1': {
     answers: { 'ZZZ-01': { v: 'B', correct: false } }
