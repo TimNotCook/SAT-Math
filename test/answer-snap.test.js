@@ -65,8 +65,11 @@ test('快照不进云端导出与文件夹备份', () => {
   const acFilter = ac.slice(ac.indexOf('var BACKUP_SKIP'), ac.indexOf('function exportLocalBackup'));
   assert.ok(acFilter.indexOf("k.indexOf('tdsat_snap_') === 0") >= 0, '本机备份会把 10 份快照一起导出');
   const fb = fs.readFileSync(path.join(ROOT, 'folder-backup.js'), 'utf8');
-  assert.ok(fb.indexOf("k.indexOf('tdsat_snap_') === 0") >= 0, '文件夹备份会把 10 份快照一起写出去');
-  assert.ok(fb.indexOf("k.indexOf('tdsat_anon_') === 0") >= 0, '文件夹备份会把匿名凭据写出去');
-  assert.ok(fb.indexOf("k.indexOf('tdsat_ans_cloud_') === 0") >= 0, '文件夹备份会把云端内部状态写出去');
+  const skipMatch = fb.match(/var SKIP_RE = (\/[^\n]+\/);/);
+  assert.ok(skipMatch, '文件夹备份缺少统一的内部键排除规则');
+  const skipRe = new Function('return ' + skipMatch[1])();
+  for (const key of ['tdsat_snap_x', 'tdsat_anon_x', 'tdsat_ans_cloud_x']) {
+    assert.ok(skipRe.test(key), '文件夹备份没有排除 ' + key);
+  }
   assert.doesNotMatch(fb, /alert\(/, '文件夹备份又用原生 alert 打断用户');
 });
