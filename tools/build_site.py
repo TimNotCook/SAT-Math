@@ -36,6 +36,8 @@ OUT = os.path.join(ROOT, '_site')
 
 EXTRA_FILES = ('sw.js', 'offline-manifest.json', 'version.json', 'robots.txt', 'sitemap.xml',
                'manifest.webmanifest', '.nojekyll',
+               # 标准安全披露入口：不依赖页面 JS，安全研究者可直接读。
+               '.well-known/security.txt',
                # 公告：site-chrome.js 每次启动都 fetch('notice.json?cb=…')，
                # 不在离线清单里，发布时漏掉就是每页一个 404、公告永远不显示。
                'notice.json',
