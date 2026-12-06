@@ -170,7 +170,18 @@
     /* 只看“正文视图”里有没有东西：导航栏、页脚这些静态骨架很早就有了，
        拿整页文字长度判断会在 300ms 就把骨架撤掉，等于没做。 */
     var main = document.querySelector('main:not([hidden])');
-    if (!(main && (main.innerText || '').trim().length > 30)) return false;
+    if (!(main && (main.textContent || '').trim().length > 30)) return false;
+    /* 3G 实测：styles.css 走 media=print 异步加载，样式未生效就撤门控，正文
+       会以「无样式块」露一下（#appnav 53→123→53、drill 一次 0.22 CLS）。
+       styles-loader 4 秒兜底会切到 all，所以这里最多多等几秒。 */
+    if (gated) {
+      var styleOk = true;
+      try {
+        var ln = document.querySelector('link[data-td-async-style]');
+        styleOk = !(ln && ln.media === 'print');
+      } catch (e) { styleOk = true; }
+      if (!styleOk) return false;
+    }
     if (gated) document.documentElement.classList.remove('td-preload');
     return true;
   }
@@ -178,6 +189,9 @@
   try { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) { }
   /* td-preload 是 class 变化，不属于 childList；单独盯 html 的 class，
      模考内容真正放出来后立刻撤骨架。 */
+  try {
+    document.addEventListener('td:style-ready', function () { if (contentReady()) hide(); });
+  } catch (e) { }
   var moClass = new MutationObserver(function () { if (contentReady()) hide(); });
   try { moClass.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
 })(window);
