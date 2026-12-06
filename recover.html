@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=eeb6fcc5009e">
+<link rel="manifest" href="manifest.webmanifest?v=c0e09463437f">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -39,7 +39,7 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=eeb6fcc5009e" defer></script><script src="big-store.js?v=eeb6fcc5009e" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=c0e09463437f" defer></script><script src="big-store.js?v=c0e09463437f" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -303,6 +303,52 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
      用户既看不到也没有入口用——等于“承诺了备份，却救不回来”。
      这里把最近的几份列出来，允许回滚；回滚前再把当前进度另存为
      tdsat_app_v1_pre_rollback_<ts>，所以误点也还能再退回来。 */
+  /* 每恢复一次就留一份完整副本，而副本只增不删：手机存储会被这些内部副本
+     一点点吃满，找回页每次打开还要把它们整份读出来。只留最近 5 份，更早的删掉。
+     回滚列表只展示 3 条，清到 5 份以内不会让用户少看到任何一项。 */
+  var BACKUP_KEEP=5;
+  /* 页面刚起时门面可能还没接管 localStorage，单走 removeItem 只会删掉
+     原生层那份（其实是空的），IndexedDB 里的正文会留下来——必须在 IndexedDB 里直删。 */
+  function deleteBigStore(k){
+    try{ localStorage.removeItem(k); }catch(e){}
+    if(!window.indexedDB) return Promise.resolve(false);
+    return new Promise(function(resolve){
+      var done=false;
+      var timer=setTimeout(function(){ if(!done){ done=true; resolve(false); } },2000);
+      var req;
+      try{ req=indexedDB.open('tdsat_big_v1',1); }catch(e){ clearTimeout(timer); return resolve(false); }
+      req.onerror=function(){ if(!done){ done=true; clearTimeout(timer); resolve(false); } };
+      req.onsuccess=function(){
+        var db=req.result;
+        var fin=function(ok){ try{ db.close(); }catch(e){} if(!done){ done=true; clearTimeout(timer); resolve(ok); } };
+        try{
+          var tx=db.transaction('kv','readwrite');
+          tx.objectStore('kv').delete(k);
+          tx.oncomplete=function(){ fin(true); };
+          tx.onerror=function(){ fin(false); };
+          tx.onabort=function(){ fin(false); };
+        }catch(e){ fin(false); }
+      };
+    });
+  }
+  function pruneBackups(){
+    return readBigStore().then(function(rows){
+      var mine=[];
+      (rows||[]).forEach(function(r){
+        if(!r||typeof r.k!=='string') return;
+        if(r.k.indexOf(LIVE+'_recover_backup_')!==0 && r.k.indexOf(LIVE+'_pre_rollback_')!==0) return;
+        var cut=r.k.lastIndexOf('_');
+        mine.push({k:r.k,t:Number(cut>=0?r.k.slice(cut+1):0)||0});
+      });
+      if(mine.length<=BACKUP_KEEP) return 0;
+      mine.sort(function(a,b){ return b.t-a.t; });
+      var drop=mine.slice(BACKUP_KEEP);
+      return Promise.all(drop.map(function(x){ return deleteBigStore(x.k); })).then(function(rs){
+        var n=0; rs.forEach(function(ok){ if(ok) n++; });
+        return n;
+      });
+    }).catch(function(){ return 0; });
+  }
   function listBackups(){
     return readBigStore().then(function(rows){
       var out=[], seen={};
@@ -327,7 +373,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       list.innerHTML=items.map(function(it){
         return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)">'+
           '<span class="muted">'+fmt(it.t)+L(' · '+it.n+' 题作答',' · '+it.n+' answered')+'</span>'+
-          '<button type="button" class="big ghost" data-undo="'+it.k+'" data-t="'+it.t+'" data-n="'+it.n+'" style="margin:0;min-height:40px">'+L('回滚到此','Roll back')+'</button>'+
+          '<button type="button" class="big ghost" data-undo="'+it.k+'" data-t="'+it.t+'" data-n="'+it.n+'" style="margin:0;min-height:44px">'+L('回滚到此','Roll back')+'</button>'+
           '</div>';
       }).join('');
       card.hidden=false;
@@ -432,6 +478,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var pMain=writeBigStore(LIVE, payload);
     return Promise.all([pBackup,pMain]).then(function(r){
       var idbOk=!!(r[0]||r[1]);
+      pruneBackups();
       var recovered=countSections(base).n;
       var pinNote=(pinsWritten||pinsKept)?L(
         (pinsWritten?' 另有 '+pinsWritten+' 条单题即时备份已写回。':'')+
@@ -629,7 +676,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var b=ev.target&&ev.target.closest?ev.target.closest('[data-undo]'):null;
     if(b) rollbackTo(b);
   });
-  function start(){ scan(); renderUndo(); if(AUTO) setTimeout(autoRescue,4000); }
+  function start(){ scan(); renderUndo(); pruneBackups(); if(AUTO) setTimeout(autoRescue,4000); }
   if(window.TD_BIG && typeof TD_BIG.ready==='function') TD_BIG.ready().then(start,start);
   else start();
 })();
