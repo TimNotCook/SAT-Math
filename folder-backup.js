@@ -45,14 +45,17 @@
     tdsat_auth_notice_v1: 1
   };
   /* 自动备份文件会落进 iCloud / Drive，不能把登录会话、匿名凭据和云同步缓存
-     一起写进去；以前只排除了 auth，匿名账号的邮箱/口令仍会被打包。 */
+     一起写进去；以前只排除了 auth，匿名账号的邮箱/口令仍会被打包。
+     恢复/回滚/坏档留底是内部历史副本，不是当前作答；写进同步盘会让备份
+     随每次恢复翻倍，导入时还会被当成旧记录再合并一遍。 */
+  var SKIP_RE = /^tdsat_(snap|anon|ans_cloud)|_(bad|recover_backup|pre_rollback)_/;
   function skipKey(k){
     if(!k) return true;
     /* 单题钉子是作答本身（tdpin_@@题号），不是内部状态；主状态写失败时
        它是最后一笔答案的唯一副本，必须跟文件夹备份一起走。 */
     if(k.indexOf('tdpin_@@') === 0) return false;
     if(k.indexOf('tdsat_') !== 0 || EXCLUDE[k]) return true;
-    return k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0;
+    return SKIP_RE.test(k);
   }
   var dbp = null;
   var dirHandle = null;

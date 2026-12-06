@@ -14,12 +14,16 @@ function read(f) {
   return fs.readFileSync(path.join(ROOT, f), 'utf8');
 }
 
-test('所有页面样式表同步加载，不再 preload 后异步换装', () => {
+test('样式表先以 media=print 异步加载，再由 styles-loader 启用，noscript 兜底', () => {
   for (const f of ALL_PAGES) {
     const html = read(f);
-    assert.doesNotMatch(html, /rel="preload"\s+as="style"[^>]*styles\.css/, `${f} 仍有异步样式换装`);
     if (!html.includes('styles.css')) continue; // 404/离线页按设计内联样式
-    assert.match(html, /<link rel="stylesheet" href="styles\.css\?v=[^"]+">/, `${f} 缺少阻塞样式表`);
+    assert.match(html, /<link rel="stylesheet" href="styles\.css\?v=[^"]+" media="print" data-td-async-style>/,
+      `${f} 的样式表不再是异步加载，首屏可能被 CSS 阻塞`);
+    assert.match(html, /<script defer src="styles-loader\.js\?v=[^"]+"><\/script>/,
+      `${f} 缺少 styles-loader，media=print 将永远不会切到 all`);
+    assert.match(html, /<noscript><link rel="stylesheet" href="styles\.css\?v=[^"]+"><\/noscript>/,
+      `${f} 缺少无 JS 时的同步样式兜底`);
   }
 });
 
