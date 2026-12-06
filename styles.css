@@ -5545,7 +5545,8 @@ html[data-theme="dark"] .tdf-links a { color:#b7c4da}
 .tdbs-acts { display:flex; gap:10px}
 .tdbs-btn {
   border:1px solid var(--ex-line,#cfd8e6); background:var(--ex-card,#fff); color:var(--ex-ink,#1a2d5a);
-  padding:8px 16px; border-radius:999px; font:inherit; cursor:pointer}
+  padding:8px 16px; min-height:44px; border-radius:999px; font:inherit; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center}
 .tdbs-btn.primary { background:#1a2d5a; border-color:#1a2d5a; color:#fff}
 @keyframes tdShimmer { 0% { background-position:100% 0} 100% { background-position:-100% 0} }
 @media (prefers-reduced-motion: reduce) {
