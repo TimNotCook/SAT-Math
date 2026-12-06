@@ -1800,7 +1800,7 @@
     $('resKV').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
     $('resBasis').textContent = isMock
       ? (EN_LANG()
-          ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, practice estimate only.'
+          ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, not an official score.'
           : (typeof est.basis === 'string' && est.basis ? est.basis + '。' : '') + O.scaleNote)
       : (EN ? 'Unit practice reports accuracy and the missed-question distribution only; it does not convert to an SAT score.' : '单元练习只统计本次正确率与错题分布，不换算 SAT 分数。');
 

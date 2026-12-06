@@ -123,7 +123,6 @@
     '让引擎自动认字配题；': ' to let the engine read it and match a question; ',
     '懒等': 'in a hurry? ',
     '就在下面搜框里敲题干里的几个词或数字，直接点题导入。导入只增不改，不会动你已有的作答记录。': ' type a few words or numbers from the question into the search box below and pick one to import. Import only adds records; your existing answers stay untouched.',
-    '贴图走本地引擎，首次要下载约 7MB 组件（十几秒），之后有缓存；登录云端账号可换成更准的模型。': 'Images are read by a local engine (about 7 MB the first time, then cached). Sign in to use the more accurate cloud model.',
     '云端账号：检测中…': 'Cloud account: checking…',
     '云端账号：未登录 · 本地识别可用，登录后精度更高': 'Cloud account: signed out',
     '云端账号：未登录（用离线识别）': 'Cloud account: signed out (offline OCR)',
