@@ -140,4 +140,6 @@ test('dark 账号输入占位符提亮', () => {
 test('dark 顶部导航里的账号按钮有深色底', () => {
   assert.match(css, /html\[data-theme="dark"\] \.appbar-inner \.td-acct-btn/);
   assert.doesNotMatch(css, /rail-settings\{/, '左栏设置按钮样式不该复活');
+  assert.match(css, /#offlineChip\{[^}]*display:inline-flex[^}]*background:#fff;color:#1f2733/);
+  assert.match(css, /html\[data-theme="dark"\] #offlineChip\{background:#16181d;color:#e8e8ea;border-color:rgba\(255,255,255,\.18\)/);
 });
