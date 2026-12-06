@@ -42,18 +42,24 @@ window.TD_CLOUD_CONFIG = {
     }
   }
   /* 答题页每秒都有 DOM/文本变化；直接拿 reconcile 当回调会在打字、草稿、
-     公式重绘时反复跑 querySelector。合并到一帧一次，既保持状态纠正，
-     又不把整页 MutationObserver 变成性能税。 */
+     公式重绘时反复跑 querySelector。这里做两层降载：面板找到后缓存引用，
+     不再每次变化都全页查询；合并到空闲时段执行，最多 250ms 一次。 */
+  var acctLayer = null;
+  function panelExists() {
+    if (acctLayer && document.documentElement.contains(acctLayer)) return true;
+    acctLayer = document.querySelector('.td-acct-layer');
+    return !!acctLayer;
+  }
   var scheduled = false;
   function scheduleReconcile() {
-    /* 账号面板还没创建时，整页的文本/节点变化和它无关；
-       先挡掉，避免首屏和答题页每次重绘都排一次 rAF + querySelector。 */
-    if (!document.querySelector('.td-acct-layer')) return;
+    /* 账号面板还没创建时，整页的文本/节点变化和它无关；先挡掉，
+       避免首屏和答题页每次重绘都排一次查询。 */
+    if (!panelExists()) return;
     if (scheduled) return;
     scheduled = true;
     var run = function () { scheduled = false; reconcile(); };
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
-    else setTimeout(run, 16);
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 500 });
+    else setTimeout(run, 250);
   }
   new MutationObserver(scheduleReconcile).observe(document.documentElement, {
     childList: true, subtree: true, characterData: true

@@ -266,6 +266,16 @@ def split_bank(out_root):
         )
         return '(function(o){' + pairs + '})(' + expr + ');'
 
+    def assign_compact(expr, rows):
+        """别名本身也有字节成本；只有确实变小才折叠，避免某个分片反而变大。"""
+        unique, aliases = dedupe_rows(rows)
+        plain = 'Object.assign(%s,%s);' % (expr, dump(rows))
+        packed = 'Object.assign(%s,%s);' % (expr, dump(unique)) + alias_js(expr, aliases)
+        # 别名语句会被压缩器展开；原始收益太小（如 t4 的 496 B）时，压缩后反而更大。
+        if len(plain) - len(packed) < 700:
+            return plain
+        return packed if len(packed) < len(plain) else plain
+
     bdir = os.path.join(out_root, 'data', 'bank')
     os.makedirs(bdir, exist_ok=True)
     with open(os.path.join(bdir, 'meta.js'), 'w', encoding='utf-8') as f:
@@ -298,10 +308,8 @@ def split_bank(out_root):
         for qid, row in texts.items():
             groups.setdefault(unit_of.get(qid, 0), {})[qid] = row
         for u, rows in sorted(groups.items()):
-            unique, aliases = dedupe_rows(rows)
-            out = ('(window.TD_TEXT=window.TD_TEXT||{});Object.assign(window.TD_TEXT,' + dump(unique) + ');'
+            out = ('(window.TD_TEXT=window.TD_TEXT||{});' + assign_compact('window.TD_TEXT', rows) +
                    '(window.__TD_TEXT_UNITS=window.__TD_TEXT_UNITS||[]).push(%d);' % u)
-            out += alias_js('window.TD_TEXT', aliases)
             path = os.path.join(bdir, 't%d.js' % u)
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(out)
@@ -331,14 +339,11 @@ def split_bank(out_root):
         for u in sorted(set(fgroups) | set(cgroups)):
             rows = fgroups.get(u, {})
             crows = cgroups.get(u, {})
-            unique, aliases = dedupe_rows(rows)
-            out = ('(window.TD_FIG_SPECS=window.TD_FIG_SPECS||{});Object.assign(window.TD_FIG_SPECS,' + dump(unique) + ');'
+            out = ('(window.TD_FIG_SPECS=window.TD_FIG_SPECS||{});' + assign_compact('window.TD_FIG_SPECS', rows) +
                    '(window.__TD_FIG_UNITS=window.__TD_FIG_UNITS||[]).push(%d);' % u)
-            out += alias_js('window.TD_FIG_SPECS', aliases)
             if crows:
-                cunique, caliases = dedupe_rows(crows)
-                out += ('(window.TD_CHOICE_GRAPHS=window.TD_CHOICE_GRAPHS||{});Object.assign(window.TD_CHOICE_GRAPHS,' + dump(cunique) + ');')
-                out += alias_js('window.TD_CHOICE_GRAPHS', caliases)
+                out += ('(window.TD_CHOICE_GRAPHS=window.TD_CHOICE_GRAPHS||{});' +
+                        assign_compact('window.TD_CHOICE_GRAPHS', crows))
             fp = os.path.join(bdir, 'f%d.js' % u)
             open(fp, 'w', encoding='utf-8').write(out)
             total += os.path.getsize(fp)
