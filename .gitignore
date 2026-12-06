@@ -26,3 +26,6 @@ _site/
 
 # canary 连续失败计数（本地产物；CI 里靠 actions/cache 传递）
 .canary-state.json
+
+# 依赖目录不入库（验收脚本用系统 Chrome/CDP，不依赖 node_modules）
+node_modules/
