@@ -110,7 +110,9 @@ html,body{margin:0;padding:0}
   <section class="imgimp-panel" id="imgImportPanel" hidden aria-label="图片识别导入">
     <!-- 面板里只留标题 + 直接能操作的入口：怎么用、几 MB、换成更准模型这些是系统说明书，
          摆在这里只会把真正的入口挤到第一屏折线以下。 -->
-    <div class="imgimp-head"><div><h2>图片识别导入</h2></div>
+    <div class="imgimp-head"><div><h2>图片识别导入</h2>
+      <p class="imgimp-note" id="imgimpPrivacyNote"></p>
+    </div>
       <button class="imgimp-x" id="imgImportClose" type="button" aria-label="关闭图片识别面板">关闭</button>
     </div>
     <div class="imgimp-drop" id="imgDropZone" role="button" tabindex="0" aria-label="拖入图片或点击选择，也可直接粘贴">
@@ -133,11 +135,11 @@ html,body{margin:0;padding:0}
       <button class="btn" id="btnImgRetry" type="button" hidden>重试失败项</button>
       <button class="btn" id="imgimpSelfTest" type="button" hidden title="不用贴图，自己造一张测试图跑一遍，确认这台机器能不能识别">自检</button>
       <button class="btn" id="imgimpUndo" type="button" hidden title="只删掉本次导入写进去的记录，不动你原来的作答">撤销本次导入</button>
-      <button class="btn" id="imgimpCloudSignIn" type="button" hidden title="登录云端账号后才能使用云端 AI 图片识别">
+      <button class="btn" id="imgimpCloudSignIn" type="button" hidden title="登录 WorkBuddy Cloud 后才能使用云端 AI 图片识别">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
-        登录云端账号
+        登录 WorkBuddy
       </button>
-      <span class="small muted imgimp-login-state" id="imgimpLoginState" role="status" aria-live="polite">云端账号：检测中…</span>
+      <span class="small muted imgimp-login-state" id="imgimpLoginState" role="status" aria-live="polite">WorkBuddy Cloud：检测中…</span>
     </div>
     <div class="imgimp-progress" aria-hidden="true"><i id="imgimpBar"></i></div>
     <p class="imgimp-status small" id="imgimpStatus" role="status" aria-live="polite"></p>

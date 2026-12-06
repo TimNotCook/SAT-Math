@@ -314,6 +314,17 @@ test('设置-关于页不得把图片识别写成站点登录', () => {
   assert.match(i18n, /图片识别需单独登录 WorkBuddy Cloud/, 'i18n 词典没有同步账号边界');
 });
 
+/* 2026-12-06：图片是在采集点上传到第三方的，不能只在隐私页里说；
+   面板本身必须点名 WorkBuddy Cloud，并给出隐私说明入口。 */
+test('图片导入在采集点写清 WorkBuddy Cloud 与隐私说明', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'wrong.html'), 'utf8');
+  assert.match(html, /id="imgimpPrivacyNote"/, '图片面板丢了采集点隐私说明');
+  const js = fs.readFileSync(path.join(ROOT, 'image-import.js'), 'utf8');
+  assert.match(js, /WorkBuddy Cloud：未登录/, '图片面板状态没有点名 WorkBuddy Cloud');
+  assert.match(js, /privacy\.html/, '隐私说明入口丢了');
+  assert.doesNotMatch(js, /云端账号：未登录/, '图片面板又退回含糊的「云端账号」');
+});
+
 /* 2026-12-06：英文词典已拆成 i18n-en.js，中文首屏本来就不该下载；
    但 SW 首装曾把它塞进 CORE_ASSETS，等于每个中文用户后台又下 26KB。
    完整离线包仍从 offline-manifest 补它，英文模式按需加载后由 SWR 缓存。 */

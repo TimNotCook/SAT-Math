@@ -484,9 +484,9 @@ function importedGroupHtml(){
  }
  function draftCloudNotice(q,login){
    return '<div class="draft-add-row draft-cloud-notice" data-qid="'+esc(q.id)+'"><span>'+
-     (login?TT('登录云端账号后查看这道题的草稿','Sign in to see this draft'):TT('云端草稿暂时没取下来','Could not fetch the cloud draft'))+
+     (login?TT('登录 WorkBuddy Cloud 后查看这道题的草稿','Sign in to WorkBuddy Cloud to see this draft'):TT('云端草稿暂时没取下来','Could not fetch the cloud draft'))+
      '</span><button type="button" class="link-btn" data-draft-'+(login?'signin':'retry')+'="1">'+
-     (login?TT('登录云端账号','Sign in'):TT('重试','Retry'))+'</button></div>';
+     (login?TT('登录 WorkBuddy','Sign in with WorkBuddy'):TT('重试','Retry'))+'</button></div>';
  }
  function draftCard(q,d,meta,pending){
    var stat=pending?TT('待上传云端 · '+(meta&&meta.n||0)+' 笔','Waiting to upload · '+(meta&&meta.n||0)+' strokes'):
@@ -494,7 +494,7 @@ function importedGroupHtml(){
      (meta?TT('云端已保存 · '+meta.n+' 笔','Saved in the cloud · '+meta.n+' strokes'):TT('旧版草稿 · 待转云端','Earlier draft · moving to cloud')));
    var photoTools=meta&&meta.source==='upload'?'<button type="button" class="link-btn" data-draft-add="1">'+TT('换一张','Replace')+'</button>'+
      '<button type="button" class="link-btn" data-draft-del="1">'+TT('删除照片','Remove photo')+'</button>':'';
-   var signin=pending?'<button type="button" class="link-btn" data-draft-signin="1">'+TT('登录后自动上云','Sign in to sync')+'</button>':'';
+   var signin=pending?'<button type="button" class="link-btn" data-draft-signin="1">'+TT('登录 WorkBuddy 后自动上云','Sign in with WorkBuddy to sync')+'</button>':'';
    return '<div class="draft-review'+(pending?' is-pending':'')+'" data-qid="'+esc(q.id)+'" data-draft-ts="'+esc((meta&&meta.ts)||0)+'">'+
      '<div class="draft-review-head"><b>'+TT('你当时的草稿','Your scratch work at the time')+'</b><span>'+esc(stat)+'</span></div>'+
      '<button type="button" class="draft-shot" data-draft-open="1" aria-label="'+TT('放大查看草稿','View scratch work larger')+'">'+draftShotInner(q,d)+'</button>'+
