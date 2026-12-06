@@ -54,11 +54,20 @@ async function nav(path) {
 await send('Runtime.enable');
 await send('Page.enable');
 
-await nav('/wrong.html');
+/* 必须在真正加载全量题库的 exam 页种存档：wrong.html 只挂目录壳，
+   TD_BANK.questions 还没到位，种出来的卷面是 0 题。 */
+await nav('/exam.html?mode=mock');
 await ev('localStorage.clear()');
-await nav('/wrong.html');
+await nav('/exam.html?mode=mock');
+for (let i = 0; i < 30; i++) {
+  const n = await ev(`(window.TD_BANK && (TD_BANK.all || TD_BANK.questions) || []).length`);
+  if (n >= 22) break;
+  await sleep(200);
+}
 const seeded = await ev(`(function(){
-  var ids = TD_APP.CATALOG['1.1'].slice(0, 22).map(function(q){ return q.id; });
+  /* exam 页不加载 app-core，TD_APP.CATALOG 可能不存在；题库真相在 TD_BANK。 */
+  var arr = (window.TD_BANK && (TD_BANK.all || TD_BANK.questions)) || [];
+  var ids = arr.filter(function(q){ return q && q.unit === 1 && q.id; }).slice(0, 22).map(function(q){ return q.id; });
   var paper = ids.map(function(id,i){ return { uid:'u'+i, id:id, from:'bank' }; });
   var ans = {}; paper.forEach(function(p){ ans[p.uid] = { v:'', marked:false, spent:0, locked:true }; });
   var now = Date.now();
@@ -74,7 +83,7 @@ const seeded = await ev(`(function(){
     durationSec:4200, moduleEndsAt:now+600000, finished:true, stage:'result',
     result:{ total:22, correct:5, elapsed:60, durationSec:4200, estimate:null, report:null,
       detail:paper.map(function(p,i){ return { pos:i+1, uid:p.uid, id:p.id, correct:false, given:'', answer:null }; }) } };
-  localStorage.setItem('tdsat_exam_suite_session_v1', JSON.stringify(s));
+  localStorage.setItem('tdsat_exam_suite_session_v1@mock', JSON.stringify(s));
   return paper.length;
 })()`);
 await nav('/exam.html?mode=mock');
