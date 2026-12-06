@@ -206,14 +206,6 @@
   }
   function lastError() { return lastErr; }
   var lastErr = '';
-  function reasonFor(st) {
-    return ({
-      'corrupt': '现有存档已损坏，为保护进度未被覆盖；请先处理该存档',
-      'version-mismatch': '存档版本不兼容，为保护进度未被覆盖',
-      'no-progress': '暂无可保存的进度',
-      'write-failed': '浏览器存储写入失败'
-    })[st] || '未知原因（' + st + '）';
-  }
   var timer = null;
   function autosave() {
     if (timer) clearTimeout(timer);

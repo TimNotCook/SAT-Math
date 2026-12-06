@@ -10,6 +10,16 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   const block = s.slice(s.indexOf('function exportLocalBackup'), s.indexOf('function runCloudDiag'));
   assert.match(block, /tdsat_anon_/, '没有排除匿名凭据');
   assert.match(block, /tdsat_ans_cloud_/, '没有排除云答案缓存');
+  const rescue = read('recover.html');
+  assert.match(rescue, /function exportableKey\(k\)/, '找回页导出没有统一的凭据过滤');
+  assert.match(rescue, /k==='tdsat_auth_v1'/, '找回页导出仍会打包登录会话');
+  assert.match(rescue, /tdsat_anon_/, '找回页导出仍会打包匿名凭据');
+  assert.match(rescue, /workbuddy-cloud\./, '找回页导出仍会打包 OAuth/PKCE 临时状态');
+  const folder = read('folder-backup.js');
+  assert.match(folder, /function skipKey\(k\)/, '文件夹自动备份没有统一的凭据过滤');
+  assert.match(folder, /tdsat_anon_/, '文件夹自动备份仍会打包匿名凭据');
+  assert.match(rescue, /for\(var i=0;i<localStorage\.length;i\+\+\)/, '找回页没有按 key(i) 枚举，BigStore 门面下会漏掉全部作答');
+  assert.doesNotMatch(rescue, /Object\.keys\(localStorage\)/, '找回页又用 Object.keys 枚举门面，只会拿到方法名');
 });
 
 test('04-008 草稿上传失败后有后台重试，队列挤出有事件', () => {

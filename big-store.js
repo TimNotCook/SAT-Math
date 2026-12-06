@@ -362,25 +362,74 @@
   };
   Object.defineProperty(shim, 'length', { get: function () { return keys().length; } });
 
+  /* 门面方法必须是「不可枚举」的自有属性：Object.keys(localStorage) 只能吐出真实数据键，
+     否则备份导出（recover.html）会把 getItem 等 5 个函数当成数据键一起打包。 */
+  ['getItem', 'setItem', 'removeItem', 'clear', 'key'].forEach(function (k) {
+    try {
+      Object.defineProperty(shim, k, { value: shim[k], writable: true, configurable: true, enumerable: false });
+    } catch (e) { }
+  });
+
+  /* 原生 Storage 的属性枚举是语言级的：Object.keys(localStorage) 能列出所有数据键。
+     门面是个普通对象，直接换上去会让 keys() 只剩门面自己的方法（备份导出因此丢掉全部小键）。
+     用 Proxy 把 ownKeys / 描述符转发到真实键上，语义对齐原生。 */
+  /* 枚举只吐「真的在原生 localStorage 里的小键」：大键住在 IndexedDB，
+     备份导出会单独打包，这里不能把内存副本再吐一遍，否则备份体积翻几倍。 */
+  function nativeKeys() {
+    var out = [], i, k;
+    if (!real) return out;
+    try {
+      for (i = 0; i < real.length; i++) {
+        k = real.key(i);
+        if (k && !isBig(k)) out.push(k);
+      }
+    } catch (e) { }
+    return out;
+  }
+  var facade = shim;
+  try {
+    facade = new Proxy(shim, {
+      ownKeys: function () { var ks = nativeKeys(); return ks.indexOf('length') < 0 ? ks.concat(['length']) : ks; },
+      getOwnPropertyDescriptor: function (t, k) {
+        if (typeof k === 'string' && k !== 'length') {
+          var v = real ? real.getItem(k) : null;
+          if (v != null) return { value: v, writable: true, enumerable: true, configurable: true };
+        }
+        return Object.getOwnPropertyDescriptor(t, k);
+      }
+    });
+  } catch (eProxy) { facade = shim; }
+
   function installShim() {
-    /* 旧构建往 Storage 实例上赋值 getItem 等，被当成 5 条垃圾键写进来。 */
+    var ok = false;
+    try {
+      Object.defineProperty(global, 'localStorage', { configurable: true, get: function () { return facade; } });
+      ok = true;
+    } catch (e) { ok = false; }
+    if (!ok) {
+      /* 个别浏览器不给改 window 属性：给 Storage.prototype 打补丁（只拦 localStorage），
+         绝不往 Storage 实例上赋值——那等于真的写一条名叫 getItem 的存储键。 */
+      try {
+        var proto = global.Storage && global.Storage.prototype;
+        if (proto) {
+          ['getItem', 'setItem', 'removeItem', 'clear', 'key'].forEach(function (name) {
+            var orig = proto[name];
+            if (typeof orig !== 'function') return;
+            proto[name] = function () {
+              if (this === real) return shim[name].apply(null, arguments);
+              return orig.apply(this, arguments);
+            };
+          });
+        }
+      } catch (e2) { }
+    }
+    /* 老版本曾经把 5 个函数写成同名存储键，清掉历史残留。 */
     try {
       ['getItem', 'setItem', 'removeItem', 'clear', 'key'].forEach(function (k) {
         var v = real.getItem(k);
-        if (v == null) return;
-        if (v === 'null' || v === 'undefined' || /^\s*function/.test(v)) real.removeItem(k);
+        if (v != null && /^\s*function/.test(v)) real.removeItem(k);
       });
     } catch (eJunk) { }
-    try {
-      Object.defineProperty(global, 'localStorage', { configurable: true, get: function () { return shim; } });
-    } catch (e) {
-      /* 个别浏览器不给改 window 属性：退回给原生 Storage 的方法打补丁。 */
-      try {
-        real.getItem = shim.getItem; real.setItem = shim.setItem;
-        real.removeItem = shim.removeItem; real.clear = shim.clear;
-        real.key = shim.key;
-      } catch (e2) { }
-    }
   }
 
   /* ---------- 等仓库就绪，再按原顺序加载业务脚本 ---------- */
