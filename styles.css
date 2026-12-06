@@ -4217,6 +4217,7 @@ html[data-theme="dark"] body.exam-page .exam-clock{background:transparent!import
 /* ---- 图片导入面板 ---- */
 .imgimp-drop{border:1.5px dashed rgba(120,140,165,.35)!important;background:rgba(255,255,255,.4)!important;
   border-radius:14px!important;color:var(--sub)!important}
+#imgimpPrivacyNote a{text-decoration:underline;text-underline-offset:2px}
 .imgimp-drop:hover,.imgimp-drop.is-dragover{border-color:rgba(37,99,235,.5)!important;
   background:rgba(255,255,255,.8)!important;color:var(--blue)!important;transform:translateY(-2px)}
 .imgimp-row select,.imgimp-grid select,.imgimp-actions select{
