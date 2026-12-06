@@ -384,11 +384,7 @@ body.exam-page:not(.is-mock) .exam-card-title.is-mock,
 body.exam-page.is-mock .exam-card-title.is-quiz{display:none}
 
 /* 错题页：page-head 大标题 + 副标题；hero 与筛选条拆成卡片网格。 */
-body.shell-wrong .wrong-hero{
-  display:grid!important;grid-template-columns:minmax(220px,.9fr) minmax(0,1.4fr);
-  gap:14px!important;align-items:stretch;
-  background:transparent!important;border:0!important;box-shadow:none!important;
-  padding:0!important;margin-bottom:20px!important}
+
 /* 错题为空时 #wrongHero 没有任何子节点，但 .stat-grid 仍保留最小高度，
    320 会在标题和「图片识别导入」之间留出一大块空白。空态直接收起。 */
 body.shell-wrong #wrongHero:empty{display:none!important}
@@ -430,7 +426,7 @@ body.shell-wrong .wrong-toolbar .unit-filter{display:flex;flex-wrap:wrap;gap:8px
 
 @media(max-width:999px){
       body.shell-drill .drill-unit-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-  body.shell-wrong .wrong-hero{grid-template-columns:1fr!important}
+
   }
 @media(max-width:560px){
   body.shell-drill .drill-unit-row{grid-template-columns:1fr!important}
@@ -1340,7 +1336,7 @@ html body.exam-page .unit-art{top:50%!important;transform:translateY(-50%)!impor
    ===================================================================== */
 
 /* 1) 卡片：从「一张白纸压一条浅边」改成「白纸有极轻的落影」 */
-html body .mock-main-card,html body .mock-stats,html body #introStartCard,html body .quiz-tabs,html body .empty-panel,html body .hist-empty,html body .wrong-import,html body .tile-section{
+html body .mock-main-card,html body .mock-stats,html body #introStartCard,html body .quiz-tabs,html body .empty-panel,html body .hist-empty,html body .tile-section{
   border-color:var(--ex-line,#e5eaf3)!important;
   box-shadow:0 1px 2px rgba(18,35,63,.045),0 14px 30px -22px rgba(18,35,63,.22)!important}
 html body .quiz-tabs,html body .mock-main-card,html body .mock-stats{border-radius:18px!important}
@@ -4559,16 +4555,10 @@ a:hover{color:var(--blue)}
 .wrong-page .page-head{border-bottom:0!important}
 .wrong-toolbar{border-top:0!important;border-bottom:0!important}
 /* 错题页：学习总览 hero —— 对齐单元抽查报告页 score-hero 的玻璃卡 + 大数字 + kv 风格 */
-.wrong-hero{
-  display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);
-  gap:28px;align-items:center;
-  background:var(--glass-bg)!important;
-  border:1px solid var(--glass-border)!important;border-radius:var(--radius-lg)!important;
-  box-shadow:var(--shadow-2),var(--glass-hi)!important;
-  padding:28px;margin-bottom:20px}
+
 
 @media(max-width:760px){
-  .wrong-hero{grid-template-columns:1fr;gap:18px;padding:22px}
+
 }
 
 /* ---------- number typography: Space Grotesk（仅落地页/结果页数字，做题页保持官方字体） ---------- */
