@@ -1081,9 +1081,6 @@
     tdsat_boot_retry_v1:1, tdsat_write_probe__:1, tdsat_signup_guard_v1:1,
     tdsat_signup_human_v1:1, tdsat_auth_notice_v1:1, tdsat_fb_queue_v1:1
   };
-  /* 快照、匿名凭据、云缓存和恢复/回滚/坏档留底都是内部副本，不是作答；
-     和文件夹自动备份用同一条命名规则，避免三个导出入口各漏一批。 */
-  var BACKUP_SKIP_RE = /^tdsat_(snap|anon|ans_cloud)|_(bad|recover_backup|pre_rollback)_/;
   function backupBlocked(k){
     if (!k) return true;
     /* 单题钉子是作答本身，不是内部状态：主状态写盘失败时只剩它，
@@ -1091,7 +1088,7 @@
     if (k.indexOf('tdpin_@@') === 0) return false;
     if (k.indexOf('tdsat_') !== 0) return true;
     if (BACKUP_SKIP[k]) return true;
-    return BACKUP_SKIP_RE.test(k);
+    return k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0;
   }
   /* 一键导出本机全部作答，不进云端也能落盘。用于本机 5MB 配额紧张或云端被
      代理拦截时先保住数据；导出的 JSON 可以原样导回，不依赖登录。 */
@@ -2187,6 +2184,7 @@
   function closePanel() {
     if (!ui || !ui.layer) return;
     if (sbRetryTimer) { clearInterval(sbRetryTimer); sbRetryTimer = null; }
+    if (signupGuard && signupGuard.timer) { clearInterval(signupGuard.timer); signupGuard.timer = 0; }
     ui.layer.setAttribute('data-open', '0');
     if (ui.btn) ui.btn.setAttribute('aria-expanded', 'false');
     /* 关掉面板时把上次的报错清掉：否则用户隔天再打开，注册页还挂着
@@ -3193,7 +3191,7 @@
       vRow.appendChild(vCanvas);
       var vInput = el('input', 'td-acct-input td-acct-verify-input');
       vInput.type = 'text';
-      vInput.placeholder = trText('填图片里的 4 位码');
+      vInput.placeholder = trText('4 位码');
       vInput.maxLength = 6;
       vInput.autocomplete = 'off';
       vInput.autocapitalize = 'characters';
@@ -3232,8 +3230,13 @@
       /* 脚本常见的两条路：直接给 value 赋值，或者 sendKeys 前先 setAttribute。
          每隔一帧比对一次，值不是靠可信输入事件进来的就记一笔。 */
       var lastVal = '';
-      setInterval(function () {
-        if (!signupGuard || signupGuard.input !== vInput) return;
+      var guardTimer = setInterval(function () {
+        /* 面板关闭或重开注册页后，旧的轮询必须自己停掉；否则每打开一次
+           就多一个 250ms 定时器，久了白耗 CPU。 */
+        if (!signupGuard || signupGuard.input !== vInput) {
+          clearInterval(guardTimer);
+          return;
+        }
         if (vInput.value !== lastVal) {
           /* 真人敲一个字一定会带一个可信 input 事件；脚本直接赋 value 不会。
              软键盘（iOS）不保证有 keydown，所以只认 input，不认 keydown。 */
@@ -3242,6 +3245,7 @@
         }
         signupGuard.sawInput = false;
       }, 250);
+      signupGuard.timer = guardTimer;
       refreshChallenge();
       vCanvas.addEventListener('click', function () { refreshChallenge(); vInput.focus(); });
 

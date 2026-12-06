@@ -591,7 +591,7 @@
       'Automated browser detected; sign-up blocked. Please open this site in a normal browser.',
     '还差一步：按下面的按钮，用本机指纹 / 面容 / 设备密码确认是本人。':
       'One more step: press the button below and confirm with your fingerprint / face / device passcode.',
-    '填图片里的 4 位码': 'Type the 4 characters',
+    '4 位码': '4-char code',
     '图片验证码，点一下换一张': 'Image code, click to get a new one',
     '看不清？点一下换一张': 'Hard to read? Click for a new one',
     '挡住批量注册用，填错会换一张': 'Keeps bulk sign-ups out; a wrong entry gets a new image',

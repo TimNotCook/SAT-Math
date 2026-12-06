@@ -417,3 +417,11 @@ test('退出登录不能被一次卡住的云端推送拖死', () => {
   assert.match(seg, /Promise\.race\(\[auth\(\)\.getArchive\(\), logoutDeadline\]\)/, '登出对账没有截止时间');
   assert.match(seg, /Promise\.race\(\[silentPush\(\{ fast: true \}\), waitMs\(3000\)\]\)/, '登出推送没有截止时间');
 });
+
+test('注册验证码的输入轮询在关面板或重开时停止，不累积 250ms 定时器', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'cloud-account.js'), 'utf8');
+  assert.match(src, /clearInterval\(guardTimer\)/, '旧验证码轮询没有自停');
+  assert.match(src, /signupGuard\.timer = guardTimer/, '验证码轮询没有登记句柄');
+  assert.match(src, /if \(signupGuard && signupGuard\.timer\) \{ clearInterval\(signupGuard\.timer\); signupGuard\.timer = 0; \}/,
+    '关闭设置面板时没有清掉验证码轮询');
+});
