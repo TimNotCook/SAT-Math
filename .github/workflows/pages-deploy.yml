@@ -30,8 +30,9 @@ jobs:
         with:
           # 真浏览器回归直接用全局 WebSocket，Node 20 没有；22 与本地验收一致
           node-version: '22'
-      - name: 安装构建期压缩依赖（PR 浏览器回归要测真实发布件）
-        if: github.event_name == 'pull_request'
+      - name: 安装构建期依赖（含 CSS 死声明剔除与 PR 浏览器回归）
+        # 主线的全量测试也会跑 test/css-dead-decl.test.js；不装 css-tree 时
+        # 工具会保守地原样返回，测试就失败并卡住整条 Pages 发布。
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: 构建期同步资源版本（不再提交生成行）
         # 版本号是内容哈希，合并到移动中的 main 时每页 ?v= 都会和主线打架。
