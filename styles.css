@@ -5911,7 +5911,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer
   html body.exam-page:has(#stage-answer:not([hidden])) #qStem{font-size:17.5px!important;line-height:1.55!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{font-size:16.5px!important}
   html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context-inner{padding-left:16px!important;padding-right:16px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #qStem .td-frac{font-size:.78em!important}
 }
 @media(max-width:899px){
   html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-footer-inner{
