@@ -6631,7 +6631,7 @@ body.scratch-on .mist-layer{background:transparent}
   html[lang="en"] body .appbar .appbar-inner .brand{flex:0 1 auto;min-width:0;padding:0 1px;gap:5px}
   html[lang="en"] body .appbar .appbar-inner .brand b{display:inline;font-size:11px;line-height:1;white-space:nowrap;letter-spacing:-.02em}
   html[lang="en"] body .appbar .appbar-inner .brand-mark{width:20px;height:20px;flex:0 0 20px;font-size:12px}
-  html[lang="en"] body .appbar .appbar-inner .rail-nav a{flex:1 1 0;min-width:0;padding-left:1px;padding-right:1px;font-size:10.5px}
+  html[lang="en"] body .appbar .appbar-inner .rail-nav a{flex:1 1 0;min-width:0;padding-left:1px;padding-right:1px;font-size:12px}
 }
 
 /* 2026-12-06 英文 360–480 两列卡：.tile-name 是 grid item，Chromium 会把
