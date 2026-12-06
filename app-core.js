@@ -115,6 +115,7 @@
      Legacy 64 curated questions -> L1 ... L3 in the drill side; L4 is gone:
      Unit 4 那 9 道已迁入讲义复习 JY4「教材原题」子组（练习册 P200–207）。 ---------- */
   var CATALOG = {};
+  function fillCatalog() {
   (BANK.questions || []).forEach(function (q) {
     /* retired / mergedInto：已被裁定去重（旧录副本 / 书内重复印），不进任何板块 */
     if (q.retired || q.mergedInto) return;
@@ -130,6 +131,7 @@
       return (a.no || 0) - (b.no || 0) || String(a.id).localeCompare(String(b.id));
     });
   });
+  }
   var isLegacy = function (s) { return /^L\d+$/.test(s); };
   /* 3.6.T6 ... 3.6.T16 are child sections of the "3.6 专项复习" group.
      They are real independent sections (own answers/cursor/result) but are
@@ -152,6 +154,19 @@
   BANK.units.forEach(function (u) {
     (u.sections || []).forEach(function (x) { if (x.hidden) HIDDEN[x.id] = true; });
   });
+  var SECS = [];
+  /* 目录可以晚建：错题页在「本来没有错题」时连目录壳都不下（省 72KB），
+     等用户点「手工记一道错题」再把题库拉下来，这里负责把 CATALOG/SECS
+     原地重建（对象/数组引用不变，别处缓存的引用照样有效）。 */
+  function buildCatalog() {
+    Object.keys(CATALOG).forEach(function (k) { delete CATALOG[k]; });
+    fillCatalog();
+    SECS.length = 0;
+    Object.keys(CATALOG).sort(function (a, b) { return secKey(a) - secKey(b); })
+      .filter(function (x) { return !HIDDEN[x]; })
+      .forEach(function (x) { SECS.push(x); });
+  }
+  buildCatalog();
   /* 旧节 → 新节：由 retired 题的 alias 反推，仅当该旧节全部题都归到同一个新节时成立。 */
   var SECTION_ALIAS = {};
   ALLQ.forEach(function (q) {
@@ -168,8 +183,6 @@
     var t = SECTION_ALIAS[id];
     return (t && CATALOG[t]) ? t : id;
   }
-  var SECS = Object.keys(CATALOG).sort(function (a, b) { return secKey(a) - secKey(b); })
-    .filter(function (s) { return !HIDDEN[s]; });
   /* 老 URL（drill.html?sec=2.6.T17）仍能进门：给旧节挂同一份题目数组，但不进 SECS/板块列表。 */
   Object.keys(SECTION_ALIAS).forEach(function (old) {
     if (CATALOG[old]) return;
@@ -1550,6 +1563,7 @@
   }
 
   window.TD_APP = {
+    refreshCatalog: buildCatalog,
     BANK: BANK, CATALOG: CATALOG, SECS: SECS, UNITS: UNITS, SECTION_CN: SECTION_CN, SECTION_SUB: SECTION_SUB,
     UNIT_OF: UNIT_OF, URL: URL, state: S, save: save, secState: secState, stats: stats,
     setAnswer: setAnswer, setCursor: setCursor, toggleMark: toggleMark, isCorrect: isCorrect,

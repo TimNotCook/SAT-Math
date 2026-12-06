@@ -8,7 +8,10 @@
    if(emptyHost){emptyHost.innerHTML='<div class="empty-panel"><h2>'+TT('题目数据没有加载成功','Question data could not load')+'</h2><p>'+TT('通常是网络中断或浏览器缓存了旧资源导致的。请先刷新页面重试；若仍失败，请强制刷新（Mac：Cmd+Shift+R）清掉旧缓存后再试。','This is usually a dropped connection or an old cached file. Refresh first; if it still fails, force-refresh (Mac: Cmd+Shift+R) to clear the old cache.')+'</p></div>';}
    return;
  }
- var esc=A.esc,T=window.TD_TEXT||{};
+ /* 题面文本可能比本页晚到（按需拉题库）：先占住同一个对象，t*.js 的
+   Object.assign 会灌进这里，别在加载前抄一个空对象当快照。 */
+window.TD_TEXT=window.TD_TEXT||{};
+var esc=A.esc,T=window.TD_TEXT;
  /* 错题页过去只做中文：英文界面一旦有错题，就会露出「显示 12 道 · 含历史错题与已订正记录」
     「第 5 题」「你的答案」这些中文。这里统一按界面语言出文案。 */
  function isEn(){try{return !!(window.TDI18n&&window.TDI18n.get&&window.TDI18n.get()==='en');}catch(e){return false;}}
@@ -686,31 +689,78 @@ function importedGroupHtml(){
      window.dispatchEvent(new CustomEvent('td:one-layer',{detail:'manual'}));
    }
    var secSel=mask.querySelector('#mwSec'),qSel=mask.querySelector('#mwQ'),ansBox=mask.querySelector('#mwAns');
-   var secs=(A.SECS||[]).filter(function(s0){return A.CATALOG[s0]&&A.CATALOG[s0].length;});
-   secSel.innerHTML=secs.map(function(s0){return '<option value="'+esc(s0)+'">'+esc(A.sectionLabel(s0))+'</option>';}).join('');
-   function fillQ(){
-     var list=A.CATALOG[secSel.value]||[];
-     qSel.innerHTML=list.map(function(q){return '<option value="'+esc(q.id)+'">'+esc(TT('第 '+(q.no||'—')+' 题','Q'+(q.no||'—')))+'</option>';}).join('');
-     fillAns();
-   }
-   function fillAns(){
-     var q=(A.CATALOG[secSel.value]||[]).filter(function(x){return x.id===qSel.value;})[0];
-     if(!q){ansBox.innerHTML='';return;}
-     var t=T[q.id]||{},ch=t.choices||{},keys=Object.keys(ch).sort();
-     if(keys.length){
-       ansBox.setAttribute('role','group');ansBox.setAttribute('aria-label',TT('你当时选的是','You picked'));
-       ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你当时选的是','You picked')+'</div>'
-         +keys.map(function(k){var cv=plainText(ch[k]);return '<label style="display:inline-flex;align-items:center;gap:5px;margin:0 14px 7px 0;font-size:13px;max-width:100%"><input type="radio" name="mwChoice" value="'+esc(k)+'"><b style="font-weight:600">'+esc(k)+'</b>'+(cv?'<span style="color:var(--sub,#64748b)">'+mathfmt(cv)+'</span>':'')+'</label>';}).join('');
-     }else{
-       ansBox.removeAttribute('role');ansBox.removeAttribute('aria-label');
-       ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你的答案','Your answer')+'（'+esc(TT('填当初写错的那个值','the wrong value you wrote'))+'）</div>'
-         +'<input id="mwVal" type="text" inputmode="text" autocomplete="off" aria-label="'+esc(TT('当初写错的答案','The answer you wrote'))+'" style="width:150px;padding:7px 9px;border:1px solid var(--line,#dfe7f2);border-radius:8px;font:13px inherit;background:var(--paper,#fff);color:inherit">';
-     }
-   }
-   secSel.addEventListener('change',fillQ);
-   qSel.addEventListener('change',fillAns);
-   fillQ();
-   /* 键盘用户：Esc 关闭，Tab 在弹层内闭环；打开后焦点落在第一个选择框，别留在背后的页面。 */
+  var saveBtn=mask.querySelector('[data-mw-save]');
+  function secsNow(){return (A.SECS||[]).filter(function(s0){return A.CATALOG[s0]&&A.CATALOG[s0].length;});}
+  function fillQ(){
+    var list=A.CATALOG[secSel.value]||[];
+    qSel.innerHTML=list.map(function(q){return '<option value="'+esc(q.id)+'">'+esc(TT('第 '+(q.no||'—')+' 题','Q'+(q.no||'—')))+'</option>';}).join('');
+    fillAns();
+  }
+  function fillAns(){
+    var q=(A.CATALOG[secSel.value]||[]).filter(function(x){return x.id===qSel.value;})[0];
+    if(!q){ansBox.innerHTML='';return;}
+    var t=T[q.id]||{},ch=t.choices||{},keys=Object.keys(ch).sort();
+    if(keys.length){
+      ansBox.setAttribute('role','group');ansBox.setAttribute('aria-label',TT('你当时选的是','You picked'));
+      ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你当时选的是','You picked')+'</div>'
+        +keys.map(function(k){var cv=plainText(ch[k]);return '<label style="display:inline-flex;align-items:center;gap:5px;margin:0 14px 7px 0;font-size:13px;max-width:100%"><input type="radio" name="mwChoice" value="'+esc(k)+'"><b style="font-weight:600">'+esc(k)+'</b>'+(cv?'<span style="color:var(--sub,#64748b)">'+mathfmt(cv)+'</span>':'')+'</label>';}).join('');
+    }else{
+      ansBox.removeAttribute('role');ansBox.removeAttribute('aria-label');
+      ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你的答案','Your answer')+'（'+esc(TT('填当初写错的那个值','the wrong value you wrote'))+'）</div>'
+        +'<input id="mwVal" type="text" inputmode="text" autocomplete="off" aria-label="'+esc(TT('当初写错的答案','The answer you wrote'))+'" style="width:150px;padding:7px 9px;border:1px solid var(--line,#dfe7f2);border-radius:8px;font:13px inherit;background:var(--paper,#fff);color:inherit">';
+    }
+  }
+  /* 本来没有错题时，错题页连目录壳都不下（省 72KB），这里 A.SECS 是空的。
+     用户真去点「手工记一道错题」时才按需拉全册，拉完原地重建目录再填选项。 */
+  function paint(){
+    var secs=secsNow();
+    if(!secs.length)return false;
+    secSel.innerHTML=secs.map(function(s0){return '<option value="'+esc(s0)+'">'+esc(A.sectionLabel(s0))+'</option>';}).join('');
+    fillQ();
+    return true;
+  }
+  function mwBusy(busy){
+    secSel.disabled=!!busy;qSel.disabled=!!busy;if(saveBtn)saveBtn.disabled=!!busy;
+  }
+  function mwFail(){
+    mwBusy(false);if(saveBtn)saveBtn.disabled=true;
+    ansBox.innerHTML='<p style="margin:0;color:#b45309">'+TT('题库没下载下来（可能断网）。','The bank did not download (maybe offline).')
+      +' <button type="button" class="link-btn" data-mw-retry="1">'+TT('重试','Retry')+'</button></p>';
+  }
+  /* 12 秒无进展就明确说没拉下来，别让两个下拉框一直显示「正在载入」。 */
+  function mwBoot(){
+    if(paint())return;
+    mwBusy(true);
+    secSel.innerHTML='<option value="">'+TT('正在载入题库…','Loading the question bank…')+'</option>';
+    qSel.innerHTML='<option value="">—</option>';
+    ansBox.innerHTML='';
+    var p=window.TD_LOAD_FULL_BANK?window.TD_LOAD_FULL_BANK():Promise.reject(new Error('no bank loader'));
+    var done=false;
+    var timer=setTimeout(function(){if(done)return;done=true;if(document.getElementById('mwMask'))mwFail();},12000);
+    Promise.resolve(p).then(function(){
+      if(done)return;done=true;clearTimeout(timer);
+      if(!document.getElementById('mwMask'))return;
+      if(A.refreshCatalog)A.refreshCatalog();
+      /* 全册已在手：告诉 app-core 四个单元都齐了，别因为「错题单元不在已载列表」
+         再 reload 一次——那一下会把刚填的面板连同这一笔记录一起打断。 */
+      try{
+        var need=window.__TD_BANK_NEED||(window.__TD_BANK_NEED=[]);
+        for(var n=1;n<=4;n++)if(need.indexOf(n)<0)need.push(n);
+        /* 启动时「没 hint」留下的重载标记也一并清掉：全册已拉齐，再 reload 只会
+           把这一笔刚记的错题丢掉。 */
+        window.__TD_BANK_HINT_RELOAD=false;
+      }catch(eNeed){}
+      mwBusy(false);
+      if(!paint())mwFail();
+    },function(){
+      if(done)return;done=true;clearTimeout(timer);
+      if(document.getElementById('mwMask'))mwFail();
+    });
+  }
+  secSel.addEventListener('change',fillQ);
+  qSel.addEventListener('change',fillAns);
+  mwBoot();
+  /* 键盘用户：Esc 关闭，Tab 在弹层内闭环；打开后焦点落在第一个选择框，别留在背后的页面。 */
    mask.addEventListener('keydown',function(e){
      if(e.key==='Escape'){e.preventDefault();closeManualPanel();return;}
      if(e.key!=='Tab')return;
@@ -723,7 +773,9 @@ function importedGroupHtml(){
    try{secSel.focus();}catch(e){}
    mask.addEventListener('click',function(e){
      if(e.target===mask||e.target.closest('[data-mw-close]')){closeManualPanel();return;}
+     if(e.target.closest('[data-mw-retry]')){e.preventDefault();mwBoot();return;}
      if(!e.target.closest('[data-mw-save]'))return;
+     if(!secSel.value||!qSel.value){notice(TT('题库还没就绪，请稍等。','The question bank is still loading.'));return;}
      var v='';
      var r=mask.querySelector('input[name="mwChoice"]:checked');
      if(r)v=r.value;
