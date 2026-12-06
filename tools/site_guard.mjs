@@ -58,6 +58,7 @@ for (const page of pages) {
     const usesFont = /font-family:[^;{}]*Space\s*Grotesk/i.test(html);
     if (!PLAIN.has(page) || usesFont) errors.push(`${page}: 没预加载数字字体`);
   } else {
+    if (page === 'index.html') errors.push(`${page}: 跳转页不要预加载数字字体`);
     if (!/type="font\/woff2"/.test(fontPre[0])) errors.push(`${page}: 字体 preload 缺 type`);
     if (!/crossorigin/.test(fontPre[0])) errors.push(`${page}: 字体 preload 缺 crossorigin（会重复下载）`);
     const href = (fontPre[0].match(/href="([^"]+)"/) || [])[1];

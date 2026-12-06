@@ -123,7 +123,7 @@ test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）',
   }
   /* 跳转页的预算：只许注册 SW + 跳转。样式/业务脚本一律不许挂回来。 */
   const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  for (const forbidden of ['styles.css', 'feedback-box.js', 'site-chrome.js', 'folder-backup.js', 'boot-skeleton.js']) {
+  for (const forbidden of ['styles.css', 'feedback-box.js', 'site-chrome.js', 'folder-backup.js', 'boot-skeleton.js', 'fonts/SpaceGrotesk-VF.woff2']) {
     assert.ok(!idx.includes(forbidden), `index.html 又挂回了 ${forbidden}（跳转前白加载）`);
   }
   assert.match(idx, /location\.replace\('drill\.html'/, 'index.html 不再直接跳做题页');
