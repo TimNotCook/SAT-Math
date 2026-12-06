@@ -15,6 +15,39 @@ const ansOf = (id) => BANK.find((x) => x.id === id).answer;
 const n = (v) => Number(String(v).replace(/,/g, ''));
 const cell = (id, r, c) => n(SPECS[id].rows[r][c]);
 
+test('TD-24-08：表格行列合计自洽，数学 20/80 = 1/4', () => {
+  const rows = SPECS['TD-24-08'].rows.map((r) => r.map(n));
+  const body = rows.slice(0, -1);
+  const total = rows[rows.length - 1];
+  body.forEach((r) => {
+    assert.strictEqual(r[r.length - 1], r.slice(1, -1).reduce((a, b) => a + b, 0), `行合计不一致：${r[0]}`);
+  });
+  for (let c = 1; c < total.length; c++) {
+    assert.strictEqual(total[c], body.reduce((a, r) => a + r[c], 0), `列合计不一致：第 ${c} 列`);
+  }
+  assert.strictEqual(body[1][4] / total[4], 0.25);
+});
+
+test('所有含 Total 行列的数据表都自洽，避免表格数字改错', () => {
+  const bad = [];
+  for (const [id, spec] of Object.entries(SPECS)) {
+    if (!spec || spec.type !== 'table' || !spec.rows || !spec.head) continue;
+    const totalCol = spec.head.findIndex((h) => /total/i.test(String(h || '')));
+    const totalRow = spec.rows.findIndex((r) => /total/i.test(String(r[0] || '')));
+    if (totalCol < 1 || totalRow < 0) continue;
+    for (let r = 0; r < spec.rows.length; r++) {
+      if (r === totalRow) continue;
+      const row = spec.rows[r].map(n);
+      if (row[totalCol] !== row.slice(1, totalCol).reduce((a, b) => a + b, 0)) bad.push(`${id} 行 ${r + 1}`);
+    }
+    for (let c = 1; c < totalCol; c++) {
+      const sum = spec.rows.slice(0, totalRow).reduce((a, row) => a + n(row[c]), 0);
+      if (n(spec.rows[totalRow][c]) !== sum) bad.push(`${id} 列 ${c + 1}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
 test('TD-24-14：P(站点 A | red maple) = 35/50 = 0.7', () => {
   assert.strictEqual(cell('TD-24-14', 0, 1) / cell('TD-24-14', 0, 3), 0.7);
   assert.strictEqual(String(ansOf('TD-24-14')), '0.7');

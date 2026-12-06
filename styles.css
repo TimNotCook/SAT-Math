@@ -3777,6 +3777,18 @@ body:has(#questionView:not([hidden])) .drill-question, body.exam-page:has(#stage
 .drill-choice-text .td-choice-table{border-collapse:collapse!important;margin:2px 0;font:400 14px/1.35 var(--bb-official-ui)!important;font-variant-numeric:tabular-nums}
 .drill-choice-text .td-choice-table th,.drill-choice-text .td-choice-table td{border:1px solid #b6c0cc!important;padding:2px 12px;text-align:center;min-width:56px;background:transparent!important}
 .drill-choice-text .td-choice-table th{font-weight:600!important;border-bottom:1.5px solid #6d7787!important}
+/* 2026-12-07 280 实测：选项小表每格 min-width:56 + 左右 12px padding，
+   4 列固定 320px，比 178px 的选项卡还宽，A/B/C/D 整排被推出屏幕。
+   窄屏把列宽交给表格自适应，值只有 1–3 个数字，不需要 80px 一格。 */
+@media(max-width:520px){
+  .drill-choice-text .td-choice-table{width:100%!important;table-layout:fixed;font-size:clamp(12.5px,4vw,14px)!important}
+  .drill-choice-text .td-choice-table th,
+  .drill-choice-text .td-choice-table td{min-width:0!important;padding:1px 2px!important}
+  /* 表格选项把左右内边距和字母间距收窄，给 4 列数字留出可读宽度；
+     否则 178px 选项卡扣掉 28px 字母和 14px 间距，表格只剩 78px。 */
+  .drill-choices.is-table-choices .drill-choice{padding:8px!important;gap:6px!important}
+  .drill-choices.is-table-choices .drill-choice-letter{width:22px!important;height:22px!important;flex-basis:22px!important;font-size:12px!important}
+}
 /* 选项里的联立方程组（原书带大括号）：用字面大括号 + 两行方程，不用图片 */
 .drill-choice-text .td-choice-system{display:inline-flex;align-items:center;gap:6px}
 .drill-choice-text .td-choice-brace{display:inline-block;font:400 26px/1 Georgia,"Times New Roman",serif;transform:scaleX(.72);transform-origin:left center}
@@ -6655,6 +6667,25 @@ html[data-theme="dark"] body.exam-page #stage-submit .exam-submit-count{color:#8
 .td-data-td{color:#162c46}
 .td-data-table tr.is-total{font-weight:600}
 .td-data-cap{text-align:center;font-size:12px;color:#5b6b7f;margin-top:4px}
+/* 窄屏数据表：2.4/2.5/2.6 的 4–5 列表格在 280px 会把整页撑出横滚
+   （表宽由内容撑到 283–428px，卡片的 auto margin 变成负值，题干被推到屏外）。
+   普通表格改成每条记录一张小卡、左边表头右边值；两行表头的大表仍可横向滑。 */
+@media(max-width:520px){
+  .td-figure--table{overflow-x:auto;overscroll-behavior-x:contain;padding:10px}
+  .td-figure--table .td-data-table[data-stack="1"]{display:block;width:100%;max-width:100%;margin:6px 0;border-collapse:separate;border-spacing:0;font-size:13px}
+  .td-data-table[data-stack="1"] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .td-data-table[data-stack="1"] tbody{display:block}
+  .td-data-table[data-stack="1"] tr{display:block;border:1px solid var(--bb-border,var(--ex-line,#e4eaf2));border-radius:8px;margin:0 0 8px;overflow:hidden}
+  .td-data-table[data-stack="1"] tr:last-child{margin-bottom:0}
+  .td-data-table[data-stack="1"] td{display:flex;justify-content:space-between;gap:12px;border:0;border-top:1px solid var(--bb-border,var(--ex-line,#e4eaf2));padding:6px 8px;text-align:right;white-space:normal;overflow-wrap:normal}
+  .td-data-table[data-stack="1"] tr td:first-child{border-top:0}
+  .td-data-table[data-stack="1"] td::before{content:attr(data-label);font-weight:600;text-align:left;flex:1 1 auto;min-width:0}
+  .td-data-table[data-stack="1"] td[data-label=""]::before{display:none}
+  .td-figure--table .td-data-table:not([data-stack="1"]){width:auto;min-width:0;max-width:none;margin:6px 0;font-size:13px}
+  .td-figure--table .td-data-table:not([data-stack="1"]) .td-data-th,
+  .td-figure--table .td-data-table:not([data-stack="1"]) .td-data-td{padding:6px 8px;white-space:normal;overflow-wrap:normal}
+  .td-data-cap{text-align:left}
+}
 html[data-theme="dark"] .td-data-th{background:#232a35;color:#e8ecf3;border-color:#465064}
 html[data-theme="dark"] .td-data-td{color:#e8ecf3;border-color:#465064}
 html[data-theme="dark"] .td-data-cap{color:#a7b4c6}
