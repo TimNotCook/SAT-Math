@@ -58,15 +58,17 @@
   /* ------------------------------------------------------------------
      REFERENCE SHEET — exact formulas and stated facts from Bluebook
      ------------------------------------------------------------------ */
+  /* 角度标签必须贴在各自的顶点内侧：原来 60°/30° 都飘在斜边上方的空白里，
+     读数时对不上是哪个角（图是直角在左下、上顶点≈55°、右顶点≈35°）。 */
   var TRI30 = '<svg viewBox="0 0 110 84" class="bb-fig" aria-label="30-60-90 triangle"><path d="M6 76 L6 8 L104 76 Z" fill="none" stroke="#1f2937" stroke-width="1.4"/>' +
-    '<text x="12" y="62" font-size="11" fill="#1f2937">60°</text><text x="62" y="16" font-size="11" fill="#1f2937">30°</text>' +
-    '<text x="48" y="84" font-size="12" fill="#1f2937">x√3</text><text x="0" y="46" font-size="12" fill="#1f2937">x</text>' +
-    '<text x="55" y="30" font-size="12" fill="#1f2937" transform="rotate(36 55 30)">2x</text>' +
+    '<text x="23" y="34" font-size="11" fill="#1f2937">60°</text><text x="72" y="70" font-size="11" fill="#1f2937">30°</text>' +
+    '<text x="46" y="84" font-size="12" fill="#1f2937">x√3</text><text x="0" y="46" font-size="12" fill="#1f2937">x</text>' +
+    '<text x="50" y="30" font-size="12" fill="#1f2937" transform="rotate(36 50 30)">2x</text>' +
     '<path d="M6 68 L14 76 L6 76 Z" fill="none" stroke="#1f2937" stroke-width="1"/></svg>';
   var TRI45 = '<svg viewBox="0 0 110 84" class="bb-fig" aria-label="45-45-90 triangle"><path d="M6 76 L6 8 L74 76 Z" fill="none" stroke="#1f2937" stroke-width="1.4"/>' +
-    '<text x="10" y="62" font-size="11" fill="#1f2937">45°</text><text x="40" y="18" font-size="11" fill="#1f2937">45°</text>' +
+    '<text x="22" y="34" font-size="11" fill="#1f2937">45°</text><text x="46" y="70" font-size="11" fill="#1f2937">45°</text>' +
     '<text x="30" y="84" font-size="12" fill="#1f2937">s</text><text x="0" y="46" font-size="12" fill="#1f2937">s</text>' +
-    '<text x="42" y="32" font-size="12" fill="#1f2937" transform="rotate(43 42 32)">s√2</text>' +
+    '<text x="50" y="40" font-size="12" fill="#1f2937" transform="rotate(43 50 40)">s√2</text>' +
     '<path d="M6 68 L14 76 L6 76 Z" fill="none" stroke="#1f2937" stroke-width="1"/></svg>';
 
   function formula(label, expr) {

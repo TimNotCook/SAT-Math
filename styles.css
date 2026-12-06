@@ -2517,6 +2517,13 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock-group{
   display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;width:auto!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{
   background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;display:block!important;min-height:0!important}
+/* 最后 5 分钟 `.exam-clock.warn` 本来只加了个琥珀底，但上面这条 transparent!important
+   把它整条吃掉：倒计时剩 38 秒时画面和剩 38 分钟一模一样，没有任何提示。改成数字转红
+   + 一层极淡红胶囊，暗色用更亮的红保证对比。 */
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock.warn{
+  background:rgba(211,59,59,.10)!important;border-radius:999px!important;padding:1px 12px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock.warn #clockText{color:#c0392b!important}
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .exam-clock.warn #clockText{color:#ff7b72!important}
 /* 「隐藏」按钮原先是 column 组的第三个孩子，28px 计时 + 30px 按钮 = 58px 刚好把顶栏
    60px 撑破，按钮底边压在同一条 1px 分隔线上（1280 截图里像贴纸）。挪到计时器右侧，
    垂直居中，不再参与纵向堆叠。 */
@@ -2575,6 +2582,15 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{
   height:38px!important;min-height:38px!important;border:0!important;background:transparent!important;
   color:var(--ex-ink,#2a3444)!important;border-radius:999px!important;font-weight:600!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:disabled{color:var(--ex-sub,#6b7280)!important;background:transparent!important}
+/* 最后一题的「下一题」是 disabled，但颜色仍是实打实的强调蓝、底还多一层浅蓝，
+   看起来比可点时更「可点」。点下去没反应，只能以为卡了。统一压到 42% 并去掉底色。 */
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:disabled,
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:disabled{
+  opacity:.42!important;color:var(--ex-sub,#6b7280)!important;border-color:var(--ex-line,#d5e0ee)!important;
+  background:transparent!important;box-shadow:none!important;cursor:not-allowed!important}
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:disabled,
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:disabled{
+  color:#7b8798!important;border-color:rgba(255,255,255,.14)!important;background:transparent!important}
 
 /* 窄屏收口：考场贴边会让题干和选项顶到屏幕边缘，左右留 16px；
    头部内层要撑满整宽，否则会被 flex 收缩成窄条并居中，标题压到计时上。 */
@@ -3342,7 +3358,7 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
 .bb-examples th, .bb-examples td{padding:9px 11px;border:1px solid var(--line);text-align:left;vertical-align:top}
 .bb-examples th{background:var(--wash);font-weight:700}
 .bb-ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
-.bb-formula{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bb-line-soft);font-size:14px}
+.bb-formula{display:grid;grid-template-columns:168px minmax(0,1fr);align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--bb-line-soft);font-size:14px}
 .bb-formula-label{color:var(--bb-sub);font-size:12.5px}
 .bb-formula-expr{white-space:nowrap}
 .bb-ref-title{margin:22px 0 10px;font-size:13px;font-weight:800;letter-spacing:.04em;text-align:center;color:var(--ink)}
@@ -3505,6 +3521,13 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .exam-section-title{margin:32px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:15px;font-weight:700}
 .bb-modal{position:relative;width:min(720px,100%);max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden;border:1px solid var(--line)}
 .bb-modal-backdrop{position:absolute;inset:0;background:var(--bb-veil)}
+/* 暗色下弹窗底 #14161b 与页面底只差一档，遮罩又是深藏青 42%（压不暗深色），整张参考表像
+   直接印在页面上，"一层纸"的边界没了。压暗遮罩、把纸提到 #1b1f27、补一圈极淡白描边。 */
+html[data-theme="dark"] body .bb-modal-backdrop,
+html[data-theme="dark"] body .drill-nav-backdrop{background:rgba(0,0,0,.62)!important}
+html[data-theme="dark"] body .bb-modal,
+html[data-theme="dark"] body .drill-nav-panel{background:#1b1f27!important;border-color:rgba(255,255,255,.10)!important;
+  box-shadow:0 28px 70px rgba(0,0,0,.66),0 0 0 1px rgba(255,255,255,.05)!important}
 .drill-nav-panel{position:relative;width:min(580px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px 26px;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
 .drill-nav-backdrop{position:absolute;inset:0;background:var(--bb-veil)}
 .bb-calc-panel{position:fixed;right:28px;top:188px;z-index:var(--z-panel,65);width:min(430px,92vw);height:min(520px,calc(100vh - 260px));height:min(520px,calc(100dvh - 260px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden}
@@ -6349,8 +6372,8 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
   .drill-resume{display:inline-flex;align-items:center;gap:8px;margin-bottom:20px}
 }
 /* 底栏三件悬停/按下：靠选择器特异性压住基础态 */
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:hover{background:color-mix(in srgb,var(--blue,#2b59d4) 8%,#fff) !important;border-color:var(--blue,#2b59d4) !important;color:var(--blue,#2b59d4) !important}
-html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:hover{background:color-mix(in srgb,#6f9dff 14%,#15171c) !important;border-color:#6f9dff !important;color:#c9d9ff !important}
+html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:not(:disabled):hover{background:color-mix(in srgb,var(--blue,#2b59d4) 8%,#fff) !important;border-color:var(--blue,#2b59d4) !important;color:var(--blue,#2b59d4) !important}
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:not(:disabled):hover{background:color-mix(in srgb,#6f9dff 14%,#15171c) !important;border-color:#6f9dff !important;color:#c9d9ff !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(:disabled):hover{background:var(--ex-tint,#f2f5fa) !important;color:var(--ex-ink,#12233f) !important}
 /* 桌面 Next 绝对定位靠 translateY(-50%) 居中；手机已 static，沿用会让按钮上跳、click 落空。 */
 @media (min-width:640px){
