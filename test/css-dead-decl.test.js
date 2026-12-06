@@ -7,12 +7,12 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 test('CSS 死声明剔除只删可证明被完全覆盖的普通声明', async (t) => {
-  let pruneDeadCss;
-  try {
-    ({ pruneDeadCss } = await import('../tools/css_dead_decl.mjs'));
-  } catch {
-    // 主线 push 的 test job 不装构建期依赖，css-tree 可能不存在；
-    // 这不是功能失败，构建 job 会安装依赖并运行真实构建。
+  // 主线 push 的 test job 不装构建期依赖，css-tree 可能不存在；
+  // 这不是功能失败，构建 job 会安装依赖并运行真实构建。
+  // 这里显式读模块导出的 hasCsstree，不能靠 import 抛错：
+  // tools/css_dead_decl.mjs 在缺依赖时是返回原串的空操作，不会抛。
+  const { pruneDeadCss, hasCsstree } = await import('../tools/css_dead_decl.mjs');
+  if (!hasCsstree) {
     t.skip('css-tree 未安装，跳过构建期模块测试');
     return;
   }

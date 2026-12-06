@@ -15,6 +15,9 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let csstree = null;
 try { csstree = require('css-tree'); } catch (e) { /* 构建期缺依赖时跳过 */ }
+/* 测试要能区分「依赖未安装」和「剔除器返回原串」：若直接把缺失依赖
+   当作空操作，单测会在主线 push 的未安装环境里误报红。 */
+export const hasCsstree = !!csstree;
 
 function mediaInterval(prelude) {
   if (!prelude) return [0, 1e9];
