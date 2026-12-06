@@ -60,7 +60,9 @@ async function minifyInlineHtml(file) {
   let out = src;
   out = out.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (all, open, body, close) => {
     try {
-      const css = csso.minify(body, { restructure: true }).css;
+      /* forceMediaMerge 合并条件相同的 @media，减少重复条件。它可能调整相邻
+         规则顺序，发布前用明暗×桌面/移动截图逐像素 + verify_all 锁住层叠结果。 */
+      const css = csso.minify(body, { restructure: true, forceMediaMerge: true }).css;
       return css && css.length < body.length ? open + css + close : all;
     } catch (e) { return all; }
   });
@@ -117,7 +119,12 @@ for (const file of jsFiles) {
   const old = bytes(file);
   try {
     const out = await terser.minify(src, {
-      compress: { passes: 2, drop_debugger: true },
+      compress: {
+        passes: 3,
+        drop_debugger: true,
+        /* 生产包不保留调试日志；console.error 仍保留，线上故障还能有迹可循。 */
+        pure_funcs: ['console.log', 'console.info', 'console.debug', 'console.warn'],
+      },
       mangle: true,
       format: { comments: false, ascii_only: false },
     });
@@ -136,7 +143,7 @@ if (statSync(cssFile).isFile()) {
   const src = readFileSync(cssFile, 'utf8');
   const old = bytes(cssFile);
   try {
-    const out = csso.minify(src, { restructure: true });
+    const out = csso.minify(src, { restructure: true, forceMediaMerge: true });
     if (out.css && out.css.length < old) {
       writeFileSync(cssFile, out.css);
       before += old;
