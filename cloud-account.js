@@ -1081,6 +1081,9 @@
     tdsat_boot_retry_v1:1, tdsat_write_probe__:1, tdsat_signup_guard_v1:1,
     tdsat_signup_human_v1:1, tdsat_auth_notice_v1:1, tdsat_fb_queue_v1:1
   };
+  /* 快照、匿名凭据、云缓存和恢复/回滚/坏档留底都是内部副本，不是作答；
+     和文件夹自动备份用同一条命名规则，避免三个导出入口各漏一批。 */
+  var BACKUP_SKIP_RE = /^tdsat_(snap|anon|ans_cloud)|_(bad|recover_backup|pre_rollback)_/;
   function backupBlocked(k){
     if (!k) return true;
     /* 单题钉子是作答本身，不是内部状态：主状态写盘失败时只剩它，
@@ -1088,7 +1091,7 @@
     if (k.indexOf('tdpin_@@') === 0) return false;
     if (k.indexOf('tdsat_') !== 0) return true;
     if (BACKUP_SKIP[k]) return true;
-    return k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0;
+    return BACKUP_SKIP_RE.test(k);
   }
   /* 一键导出本机全部作答，不进云端也能落盘。用于本机 5MB 配额紧张或云端被
      代理拦截时先保住数据；导出的 JSON 可以原样导回，不依赖登录。 */

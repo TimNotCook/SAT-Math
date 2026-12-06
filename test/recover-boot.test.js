@@ -152,8 +152,14 @@ test('恢复备份不算「作答记录」：不进记录表，也不进导出�
   /* 每次恢复都会写一份 tdsat_app_v1_recover_backup_<ts>。若它被当成记录，
      记录表和导出包会随每次恢复越滚越大，用户还会看到一堆自己没导过的“来源”。 */
   const fn = s.slice(s.indexOf('function exportableKey'), s.indexOf('function importBackupFile'));
-  assert.ok(/k\.indexOf\(LIVE\+'_recover_backup_'\)===0\) return false/.test(fn), '恢复备份要排除在记录/导出之外');
-  assert.ok(/k\.indexOf\(LIVE\+'_pre_rollback_'\)===0\) return false/.test(fn), '回滚前副本也要排除');
+  assert.ok(/k\.indexOf\(LIVE\+'_recover_backup_'\)===0/.test(fn), '恢复备份要排除在记录/导出之外');
+  assert.ok(/k\.indexOf\(LIVE\+'_pre_rollback_'\)===0/.test(fn), '回滚前副本也要排除');
+  const exportKey = new Function("var LIVE='tdsat_app_v1';" + fn + '; return exportableKey;')();
+  for (const key of ['tdsat_app_v1_recover_backup_x', 'tdsat_app_v1_pre_rollback_x', 'tdsat_app_v1_bad_x', 'tdsat_progress_save_v1_bad_x', 'tdsat_anon_x', 'tdsat_snap_x', 'tdsat_ans_cloud_x']) {
+    assert.equal(exportKey(key), false, '找回页实际仍会导出内部副本 ' + key);
+  }
+  assert.equal(exportKey('tdsat_app_v1'), true, '找回页误伤正常作答键');
+  assert.equal(exportKey('tdpin_@@x'), true, '找回页把单题钉子也滤掉了');
   /* 回滚列表必须还能看到它们，否则这道过滤会把回滚入口也一起关掉。 */
   assert.ok(/function listBackups\(\)/.test(s), '回滚列表不能跟着被过滤掉');
 });

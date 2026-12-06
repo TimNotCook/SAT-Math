@@ -8,8 +8,6 @@ const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   const s = read('cloud-account.js');
   const block = s.slice(s.indexOf('var BACKUP_SKIP'), s.indexOf('function runCloudDiag'));
-  assert.match(block, /tdsat_anon_/, '没有排除匿名凭据');
-  assert.match(block, /tdsat_ans_cloud_/, '没有排除云答案缓存');
   assert.match(block, /tdsat_mail_wait_v1/, '没有排除待确认邮箱');
   for (const key of ['tdsat_fb_queue_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_auth_notice_v1',
     'tdsat_ans_journal_v1', 'tdsat_ans_shadow_v1', 'tdsat_cloud_backup_v1', 'tdsat_recovery_v1',
@@ -25,10 +23,11 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
     'tdsat_boot_retry_v1', 'tdsat_write_probe__', 'tdsat_signup_guard_v1', 'tdsat_signup_human_v1']) {
     assert.ok(rescue.includes("k==='" + key + "'") || rescue.includes("k==='" + key + "' ||"), '找回页导出仍会打包身份/待发/内部键 ' + key);
   }
-  assert.match(rescue, /tdsat_anon_/, '找回页导出仍会打包匿名凭据');
+  assert.match(rescue, /\^tdsat_\(anon\|snap\|ans_cloud\)_/, '找回页导出仍会打包匿名凭据/快照/云缓存');
   assert.match(rescue, /workbuddy-cloud\./, '找回页导出仍会打包 OAuth/PKCE 临时状态');
   assert.match(rescue, /tdsat_ans_journal_v1/, '找回页导出仍会打包答案日志');
   assert.match(rescue, /tdsat_cloud_backup_v1/, '找回页导出仍会打包云端上一版');
+  assert.match(rescue, /k\.indexOf\('_bad_'\)>=0/, '找回页导出仍会打包坏档留底');
   const folder = read('folder-backup.js');
   assert.match(folder, /function skipKey\(k\)/, '文件夹自动备份没有统一的凭据过滤');
   assert.ok(folder.includes('tdsat_mail_wait_v1: 1'), '文件夹自动备份仍会打包待确认邮箱');
@@ -69,6 +68,19 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
      失败时仅剩的单题钉子会被所有备份静默丢掉。 */
   const cloudBlock = settings.slice(settings.indexOf('function backupBlocked'), settings.indexOf('function exportLocalBackup'));
   assert.match(cloudBlock, /if \(k\.indexOf\('tdpin_@@'\) === 0\) return false;[\s\S]*?if \(k\.indexOf\('tdsat_'\) !== 0\) return true;/, '设置备份把单题钉子当内部键丢掉了');
+  const cloudSkipMatch = settings.match(/var BACKUP_SKIP_RE = (\/[^\n]+\/);/);
+  assert.ok(cloudSkipMatch, '设置备份缺少统一的内部历史副本排除规则');
+  const cloudSkipRe = new Function('return ' + cloudSkipMatch[1])();
+  for (const key of ['tdsat_snap_x', 'tdsat_anon_x', 'tdsat_ans_cloud_x', 'tdsat_app_v1_recover_backup_x', 'tdsat_app_v1_pre_rollback_x', 'tdsat_app_v1_bad_x', 'tdsat_progress_save_v1_bad_x']) {
+    assert.ok(cloudSkipRe.test(key), '设置备份没有排除内部历史副本 ' + key);
+  }
+  assert.ok(!cloudSkipRe.test('tdsat_app_v1'), '设置备份的排除规则误伤了正常作答键');
+  const cloudFn = new Function(settings.slice(settings.indexOf('var BACKUP_SKIP'), settings.indexOf('function exportLocalBackup')) + '; return backupBlocked;')();
+  assert.equal(cloudFn('tdpin_@@x'), false, '设置备份把单题钉子当内部键丢掉了');
+  assert.equal(cloudFn('tdsat_app_v1'), false, '设置备份误伤正常作答键');
+  for (const key of ['tdsat_app_v1_recover_backup_x', 'tdsat_app_v1_pre_rollback_x', 'tdsat_app_v1_bad_x', 'tdsat_progress_save_v1_bad_x']) {
+    assert.equal(cloudFn(key), true, '设置备份实际仍会导出内部副本 ' + key);
+  }
   const folderBlock = folder.slice(folder.indexOf('function skipKey'), folder.indexOf('var dbp'));
   assert.match(folderBlock, /if\(k\.indexOf\('tdpin_@@'\) === 0\) return false;[\s\S]*?if\(k\.indexOf\('tdsat_'\) !== 0 \|\| EXCLUDE\[k\]\) return true;/, '文件夹备份把单题钉子当内部键丢掉了');
   const skipMatch = folder.match(/var SKIP_RE = (\/[^\n]+\/);/);

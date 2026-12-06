@@ -60,7 +60,8 @@ test('03-008 recover 页加载 BigStore，等就绪后扫描，写主档不再�
   assert.match(s, /TD_BIG\.enabled\(\)\) return Promise\.resolve\(true\)/, '仍无条件开第二条 IDB 写连接');
   assert.match(s, /function exportableKey\(k\)/, '找回页导出缺凭据过滤函数');
   assert.match(s, /k==='tdsat_auth_v1'/, '找回页导出又给登录会话留了口子');
-  assert.match(s, /k\.indexOf\('tdsat_anon_'\)===0/, '找回页导出又给匿名凭据留了口子');
+  assert.match(s, /k\.indexOf\(LIVE\+'_recover_backup_'\)===0/, '找回页导出又给恢复副本留了口子');
+  assert.match(s, /\^tdsat_\(anon\|snap\|ans_cloud\)_/, '找回页导出又给匿名凭据留了口子');
   assert.ok(s.includes('for(var i=0;i<localStorage.length;i++)'), '找回页又用 Object.keys(localStorage) 扫不到键');
   assert.ok(!s.includes('Object.keys(localStorage)'), '找回页又用 Object.keys(localStorage) 扫不到键');
 });

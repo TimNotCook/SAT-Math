@@ -63,7 +63,12 @@ test('写盘成功后才写快照，且带 10 分钟节流', () => {
 test('快照不进云端导出与文件夹备份', () => {
   const ac = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
   const acFilter = ac.slice(ac.indexOf('var BACKUP_SKIP'), ac.indexOf('function exportLocalBackup'));
-  assert.ok(acFilter.indexOf("k.indexOf('tdsat_snap_') === 0") >= 0, '本机备份会把 10 份快照一起导出');
+  const acSkipMatch = acFilter.match(/var BACKUP_SKIP_RE = (\/[^\n]+\/);/);
+  assert.ok(acSkipMatch, '本机备份缺少统一的内部键排除规则');
+  const acSkipRe = new Function('return ' + acSkipMatch[1])();
+  for (const key of ['tdsat_snap_x', 'tdsat_anon_x', 'tdsat_ans_cloud_x']) {
+    assert.ok(acSkipRe.test(key), '本机备份会把 ' + key + ' 一起导出');
+  }
   const fb = fs.readFileSync(path.join(ROOT, 'folder-backup.js'), 'utf8');
   const skipMatch = fb.match(/var SKIP_RE = (\/[^\n]+\/);/);
   assert.ok(skipMatch, '文件夹备份缺少统一的内部键排除规则');
