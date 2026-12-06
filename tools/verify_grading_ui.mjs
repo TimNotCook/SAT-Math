@@ -63,7 +63,7 @@ await send('Runtime.enable');
 
 /* 等页面真的画出答案区再动手：固定 sleep 在大题库 + 并发加载时会把「还没渲染」
    读成「没有选项」（本轮真踩到一次：mcq 答对报 操作=missing）。 */
-async function waitFor(expr, ms = 7000) {
+async function waitFor(expr, ms = 15000) {
   const until = Date.now() + ms;
   while (Date.now() < until) {
     /* 交卷会整页跳到结果页：轮询期间执行上下文被销毁是正常现象，
