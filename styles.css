@@ -3041,7 +3041,7 @@ html body .appbar.side-rail .appbar-actions .appbar-fb{border-radius:999px!impor
 html[data-theme="dark"] .drill-question-grid button{background:#2c2c2e!important;color:#f5f5f7!important;border-color:rgba(255,255,255,.14)!important}
 html[data-theme="dark"] .drill-question-grid button:hover{background:#3a3a3c!important;border-color:#5b8cff!important}
 html[data-theme="dark"] .drill-question-grid button.is-answered{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
-html[data-theme="dark"] .drill-question-grid button.is-current{outline-color:#f5f5f7!important}
+html[data-theme="dark"] #questionGrid button.is-current{outline:2px solid #f5f5f7!important;outline-offset:2px}
 /* 题号面板的 scrim 只保留 .drill-nav-backdrop 这一层：layer 本身不再叠第二块底色，
    否则同一屏会有两层遮罩，深色下题干被压成近黑。 */
 
@@ -3792,6 +3792,12 @@ body:has(#questionView:not([hidden])) .drill-footer-inner, body.exam-page:has(#s
 .drill-page-button.drill-next-button{border-color:var(--blue);background:var(--ex-card,#fff)!important;color:var(--ex-ink,#202633)!important;transition:background-color .15s var(--ease),border-color .15s var(--ease);border:1px solid #8a94a3!important}
 .drill-page-button:disabled{border-color:var(--bb-disabled);background:var(--paper);color:var(--sub)!important;cursor:not-allowed;opacity:1!important;box-shadow:none}
 .drill-question-grid button.is-current{outline:2px solid var(--bb-accent,#2563eb)!important;outline-offset:2px}
+/* 2026-12-07 实测：当前题同时是已答题时，描边用的是 --bb-accent，正好和 is-answered
+   的蓝底同色 —— light 1.00:1、dark 1.30:1，等于「我在第几题」这个标记不存在。
+   已答状态改用白描边（蓝底 4.9:1）；暗色未答状态原来的 outline-color 覆盖没生效，
+   改成 shorthand 提高优先级（灰底 12:1）。形状/偏移都不动，只换颜色。 */
+.drill-question-grid button.is-answered.is-current{outline-color:#fff!important}
+html[data-theme="dark"] .drill-question-grid button.is-current{outline:2px solid #f5f5f7!important;outline-offset:2px}
 body:has(#questionView:not([hidden])) .drill-context-right.bb-tools{display:flex!important;justify-content:flex-end;gap:14px}
 .bb-toolcluster{display:flex;align-items:center;gap:14px}
 .bb-tool{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--ex-ink,#2b3442)!important;font:12px var(--bb-official-ui)!important;cursor:pointer;padding:4px 2px}
@@ -5402,6 +5408,11 @@ html[data-theme="dark"] body.exam-page :focus-visible{
 html[data-theme="dark"] body.exam-page .btn.primary:focus-visible,
 html[data-theme="dark"] body.exam-page .btn:focus-visible{
   outline:2px solid #1d4ed8!important;outline-offset:2px}
+/* 2026-12-07 实测：上面这条深蓝 ring 是按「白纸卷面」定的，题目导航面板却是深色底：
+   #1D4ED8 落在 #2C2C2E 上只有 2.08:1，落在已答蓝格 #2563EB 上 1.30:1 ——
+   键盘用户打开题号盘看不出焦点/当前题在哪。面板内换成浅色 ring（灰底 12:1、蓝底 4.9:1）。 */
+html[data-theme="dark"] body.exam-page #questionNav :focus-visible{
+  outline:2px solid #f5f5f7!important;outline-offset:2px}
 
 /* 2026-11-28：结果页「知识点总结」（具体知识点）下线。
    只隐藏外壳（h3 + 面板），DOM 里的 #resTopics 保留——exam.js 仍会往里写内容，
