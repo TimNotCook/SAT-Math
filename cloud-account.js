@@ -2480,6 +2480,18 @@
       '.td-acct-panel{padding:10px}',
       '.td-acct-head{margin-bottom:6px}',
       '.td-acct-status{margin-bottom:6px}',
+      '}',
+      /* 280×653：不是矮屏（653>640），但内容 646px 刚好比面板多 35px，
+         底部「改用邮箱链接登录」只露出半行，看起来像被裁掉。按宽度再收一轮
+         留白，不改字号和可点高度，让未登录首屏完整收在面板里。 */
+      '@media(max-width:340px){',
+      '.td-acct-panel{padding:10px}',
+      '.td-acct-head{margin-bottom:6px}',
+      '.td-set-tabs{margin-bottom:8px}',
+      '.td-acct-status{margin-bottom:6px}',
+      '.td-acct-field{margin-bottom:7px}',
+      '.td-acct-input{padding:7px 8px}',
+      '.td-acct-actions{margin-bottom:8px}',
       '}'
     ].join('');
     document.head.appendChild(css);
