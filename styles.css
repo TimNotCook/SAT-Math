@@ -338,10 +338,10 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 .td-frac .td-num,.td-frac .td-den{grid-column:1!important;grid-row:auto;display:block!important;width:100%!important;justify-self:stretch!important;text-align:center;padding-left:.18em;padding-right:.18em}
 .td-frac .td-num{border-bottom:1.4px solid currentColor}
 
-/* 离线状态胶囊：只在断网时出现，固定右下角。 */
-#offlineChip{position:fixed;left:auto;right:68px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));transform:none;z-index:var(--z-float,60)}
-/* 有底栏的页（讲义/练习）里反馈圆钮被抬到 84px，胶囊 72 会压住它上半截：再抬一格。 */
-body.has-drill-foot #offlineChip{bottom:calc(140px + env(safe-area-inset-bottom))}
+/* 离线状态胶囊：只在断网时出现，固定右下角。意见箱悬浮球已撤掉，不再为它让位。 */
+#offlineChip{position:fixed;left:auto;right:14px;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;z-index:var(--z-float,60)}
+/* 有固定底栏的页（讲义/练习）里抬到底栏上方，别压住「下一题」。 */
+body.has-drill-foot #offlineChip{bottom:calc(84px + env(safe-area-inset-bottom))}
 /* 设置弹层打开时，右下角的离线圆点会飘在遮罩和面板上面：弹层期间收起来。 */
 body:has(.td-acct-layer[data-open="1"]) #offlineChip{display:none!important}
 body.fb-open #offlineChip,
@@ -5467,8 +5467,6 @@ body.site-shell>.td-site-foot{margin-top:auto}
 .tdf-links { display:flex; flex-wrap:wrap; gap:6px 18px}
 .tdf-br { display:none}
 .tdf-links a { color:#3d5478; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 4px}
-.tdf-links button { font:inherit; color:#3d5478; background:none; border:0; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 4px}
-.tdf-links button:hover { color:var(--ex-ink,#1a2d5a); text-decoration:underline; text-underline-offset:3px}
 .tdf-links a:hover { color:var(--ex-ink,#1a2d5a); text-decoration:underline; text-underline-offset:3px}
 .tdf-legal { color:var(--sub); font-size:12.5px}
 
