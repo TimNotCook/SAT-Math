@@ -51,6 +51,12 @@
      board=unit，由新页面再拉目录。省掉这 3 个请求，首题更快。
      注意只对 drill.html 生效：错题/记录/模考各有自己的最小集。 */
   var questionOnly = page === 'drill.html' && !!secRaw && !/[?&](board|topic|special)=/.test(q);
+  /* 存档校验（progress-save）要知道当前 CATALOG 是不是全量。答题深链只带
+     当前单元的 c 壳，别的板块不在内存里并不等于「存档指向的板块已不存在」；
+     旧实现把这种情况判成坏档，开机自修还会把别的单元作答当垃圾丢掉。 */
+  /* 默认按“目录不全”处理：只有确认全册/全目录都下发的分支才翻成 true。
+     存档校验据此避免把尚未加载的板块误判为已下线。 */
+  try { window.__TD_CATALOG_FULL = false; } catch (eFlag) { }
   var listOnly = page === 'drill.html' && !focused;
   /* 模考开场页只画规则和按钮，题目在点「开始模考」后才需要。先把这 1.5MB
      题库留到真正开考时再下，首屏只拿 6KB 的 meta。带 resume=1 的深链例外：
@@ -263,6 +269,7 @@
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
+      try { window.__TD_CATALOG_FULL = true; } catch (eFlag2) { }
     } else {
       bankHintReload = true;
     }
@@ -280,12 +287,14 @@
   } else if (listOnly) {
     /* 目录首屏只要能建 CATALOG 的最小字段；答案/题干等进板块再按 unit 拿。 */
     for (i = 1; i <= UNITS_TOTAL; i++) w('data/bank/c' + i + '.js');
+    try { window.__TD_CATALOG_FULL = true; } catch (eFlag3) { }
   } else if (examIntro) {
     /* 开场页只留 meta；u/t/f 由 exam.js 在「开始模考」时调 TD_LOAD_FULL_BANK 拉。 */
   } else if (all || unit < 1 || unit > UNITS_TOTAL) {
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
+    try { window.__TD_CATALOG_FULL = true; } catch (eFlag4) { }
   } else {
     w('data/bank/u' + unit + '.js');
     need.push(unit);
@@ -293,7 +302,10 @@
        单元抽查（?mode=quiz&unit=N）只组当前单元的卷，组卷范围与 tab 也只列当前单元；
        直接做题（带 sec 的 drill 深链）只渲染当前板块，退出会重新导航到落地页。
        这两种页面都不会读其它单元的目录壳（每份 15–28KB），直接不发。 */
-    if (mode !== 'quiz' && !questionOnly) for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/c' + i + '.js');
+    if (mode !== 'quiz' && !questionOnly) {
+      for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/c' + i + '.js');
+      try { window.__TD_CATALOG_FULL = true; } catch (eFlag5) { }
+    }
     /* 题干/选项只发当前单元：跨单元展示靠 q.stem 与 TD_TEXT 的兜底，本来就不全。 */
     w('data/bank/t' + unit + '.js');
     tneed.push(unit);

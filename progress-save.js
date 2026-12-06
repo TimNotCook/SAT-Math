@@ -63,6 +63,18 @@
     try { return !!(A && A.CATALOG && Object.keys(A.CATALOG).length && A.SECS && A.SECS.length); }
     catch (e) { return false; }
   }
+  /* CATALOG 可能是按需加载的：答题深链只带当前单元，记录页只带涉及单元。
+     这种情况下「存档里的板块不在这台机器的 CATALOG 里」只说明它来自别的
+     板块，不能判坏档；否则开机自修会把别的单元作答当垃圾丢掉。全量目录
+     （落地页 / 全册页）才允许做板块存在性与题号上限校验。 */
+  function catalogComplete() {
+    try {
+      if (typeof window !== 'undefined' && window.__TD_CATALOG_FULL === false) return false;
+      if (!A || !A.CATALOG || !A.SECS || !A.SECS.length) return false;
+      for (var i = 0; i < A.SECS.length; i++) if (!A.CATALOG[A.SECS[i]]) return false;
+      return true;
+    } catch (e) { return false; }
+  }
   function inspect() {
     var raw = readRaw();
     if (raw != null && !appReady()) return { status: 'loading' };
@@ -92,10 +104,14 @@
     /* 旧存档的 position.sec 可能还是迁移前的板块 id（2.6.T17 等）：
        不 resolveSec 会把它判成「板块已不存在」，老存档永远恢复不了。 */
     var psec = p.sec && A.resolveSec ? A.resolveSec(p.sec) : p.sec;
-    if (!psec || !A.CATALOG[psec])
+    var knownSec = !!(psec && A.CATALOG && A.CATALOG[psec]);
+    /* 目录不全时只校验结构，不校验板块是否存在；否则跨单元存档会被误杀。 */
+    if (!psec || (!knownSec && catalogComplete()))
       return { status: 'corrupt', reason: '存档指向的板块已不存在' };
     var pn = Number(p.n);
-    if (typeof p.n === 'boolean' || !isFinite(pn) || Math.floor(pn) !== pn || pn < 1 || pn > (A.CATALOG[psec].length || 1))
+    if (typeof p.n === 'boolean' || !isFinite(pn) || Math.floor(pn) !== pn || pn < 1)
+      return { status: 'corrupt', reason: '存档的题目位置超出范围' };
+    if (knownSec && pn > (A.CATALOG[psec].length || 1))
       return { status: 'corrupt', reason: '存档的题目位置超出范围' };
 
     // summary from the archive itself, not from live state
@@ -262,7 +278,10 @@
       /* 旧存档的 section key 可能也是迁移前 id：先归一再合并，别让老存档的
          作答因为「未知板块」被整段丢掉。 */
       var sidN = A.resolveSec ? A.resolveSec(sid) : sid;
-      if (!A.CATALOG[sidN]) return;        // unknown section: ignore, never inject
+      /* 全量目录下未知板块一律忽略；按需加载的页面上它只是还没到，先原样
+         合并进本机，等跳到该板块再校验。绝不能因为当前没加载就丢掉恢复的作答。 */
+      if (!sidN || sidN === '__proto__' || sidN === 'constructor' || sidN === 'prototype') return;
+      if (!A.CATALOG[sidN] && catalogComplete()) return;
       var cur = live.sections[sidN];
       if (!cur || typeof cur !== 'object' || Array.isArray(cur)) cur = { answers: {}, marks: {}, cursor: 0 };
       /* 本机 answers/marks 也可能是字符串（旧版/云端覆盖）：只判 undefined/数组
@@ -382,6 +401,8 @@
     /* 题库没就绪就动手，会把「暂时不认识的板块 id」当垃圾丢掉，还可能把
        同一份坏档反复留底好几遍。等就绪再修，一条作答都不丢。 */
     if (!appReady()) return { ok: false, status: 'not-ready', repaired: false };
+    /* 目录不全时不要修：会把「暂时没加载」的板块当成已下线，连同作答一起丢。 */
+    if (!catalogComplete()) return { ok: false, status: 'not-ready', repaired: false };
     var raw = readRaw();
     if (raw == null) return { ok: true, status: 'absent', repaired: false };
     var d = null;

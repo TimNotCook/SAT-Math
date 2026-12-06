@@ -36,13 +36,14 @@ var CORE_ASSETS = [
   'analysis.js', 'bluebook-shell.js', 'supa-cloud.js', 'answer-cloud.js',
   'exam-core.js', 'exam.js', 'wrong-page.js', 'history-page.js',
   'jiangyi-core.js', 'jiangyi-page.js', 'recover-boot.js',
-  'cloud-account.js', 'folder-backup.js',
+  'cloud-account.js',
+  /* folder-backup 是 data-td-lazy，用户点备份才加载；首装不预取。 */
   'site-chrome.js', 'site-nav.js', 'lazy-apps.js',
   'data/aliases.js', 'data/bank-active.js', 'data/bank/meta.js',
   'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
   'data/jiangyi.js', 'data/jiangyi_figures.js',
   'styles.css', 'notice.json', 'icons/favicon-32.png', 'icons/icon-192.png',
-  'icons/icon-512.png', 'icons/apple-touch-icon.png', 'fonts/SpaceGrotesk-VF.woff2'
+  'icons/icon-512.png', 'icons/apple-touch-icon.png', 'fonts/SpaceGrotesk-VF.woff2', 'fonts/OFL.txt'
 ];
 var CORE_MARK = '__offline-core__';
 
