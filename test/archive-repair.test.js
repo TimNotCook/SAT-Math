@@ -131,7 +131,24 @@ test('存档完全读不出来时，用本机主状态重建外壳（作答仍�
   assert.equal(SAVE.inspect().status, 'ok');
 });
 
+test('按需题库只带当前单元时，跨单元存档不判坏、不被自修丢掉', () => {
+  const archive = {
+    producer: 'tdsat-bluebook', version: 1, savedAt: 1700000000000,
+    position: { sec: '2.1', n: 1 },
+    sections: { '2.1': { answers: { Q21: { v: 'A', correct: true, ts: 1 } }, marks: {}, wrongLog: {}, cursor: 0 } },
+  };
+  const { SAVE, A, store } = boot({ sections: {}, last: null }, archive);
+  /* 答题深链只加载当前单元：CATALOG 里没有 2.1，但 A.SECS 仍是全量。 */
+  Object.keys(A.CATALOG).forEach(k => { if (k !== '4.1') delete A.CATALOG[k]; });
+  assert.equal(SAVE.inspect().status, 'ok', '目录不全时把别的板块误判成坏档');
+  const before = store[SAVE_KEY];
+  const r = SAVE.repair();
+  assert.equal(r.repaired, false, '目录不全时 repair 不应动手');
+  assert.equal(store[SAVE_KEY], before, '目录不全时自修改写了存档');
+});
+
 test('修复前先给坏档留底，且留底数量有上限', () => {
+
   const { SAVE, store } = boot({ sections: {}, last: null }, mkArchive(T.sec, { position: { sec: '9.9.T99', n: 1 } }));
   SAVE.repair();
   const bad = Object.keys(store).filter(k => k.indexOf('tdsat_progress_save_v1_bad_') === 0);
