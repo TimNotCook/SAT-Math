@@ -1363,27 +1363,7 @@
   /* ---------- grading：唯一实现在 grade-core.js（window.TDGrade），本 core 与 exam-core.js 共用 ---------- */
   /* 历史上这里是与 exam-core.js 手工同步的拷贝，容差分母基准曾分叉（2026-11 合一）。 */
   /* 不直接解引用 window.TDGrade：判分脚本偶发晚到/加载失败时，整页不该因此白屏。 */
-  var gridEntry = function (raw) {
-        var g = window.TDGrade;
-        return g && g.gridEntry ? g.gridEntry(raw) : null;
-      },
-      parseNum = function (raw) {
-        var g = window.TDGrade;
-        return g && g.parseNum ? g.parseNum(raw) : null;
-      },
-      acceptedValues = function (q) {
-        var g = window.TDGrade;
-        return g && g.acceptedValues ? g.acceptedValues(q) : [];
-      },
-      sameExact = function (a, b) {
-        var g = window.TDGrade;
-        return g && g.sameExact ? g.sameExact(a, b) : (Number(a) === Number(b));
-      },
-      sameTol = function (a, b) {
-        var g = window.TDGrade;
-        return g && g.sameTol ? g.sameTol(a, b) : (Number(a) === Number(b));
-      },
-      isCorrect = function (q, v) {
+  var isCorrect = function (q, v) {
         var g = window.TDGrade;
         if (g && g.isCorrect) return g.isCorrect(q, v);
         /* 判分器没到 ≠ 答错。这里必须交回 null（未判分），绝不能 return false：

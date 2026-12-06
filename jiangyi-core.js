@@ -51,7 +51,6 @@
   };
   var KEY = 'tdsat_jiangyi_v1';
   var RESULTS_KEY = 'tdsat_exam_suite_results_v1';
-  var CJK = /[\u4e00-\u9fff]/;
 
   function read(key) {
     try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }

@@ -270,9 +270,9 @@
         finish(false); return false;
       }
       return readAll().then(function (rows) {
-        var map = Object.create(null), hasMeta = false;
+        var map = Object.create(null);
         rows.forEach(function (r) {
-          if (r.k === META_KEY) { hasMeta = true; return; }
+          if (r.k === META_KEY) return;
           map[r.k] = r.v;
         });
         var adds = [];

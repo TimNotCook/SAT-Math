@@ -90,7 +90,7 @@
 
   function openBoard(id) {
     boardId = id; section = null;
-    var b = J.board(id), st = J.boardStats(id);
+    var b = J.board(id);
     els.jyCrumb.textContent = '讲义复习 › 单元 ' + b.unit;
     els.jyBoardTitle.textContent = b.cn + ' · 单元 ' + b.unit;
     els.jyBoardLead.textContent = '';
@@ -118,10 +118,7 @@
       }
       var sub = J.submittedOf(s);
       var state = sub ? 'is-done' : (x.answered ? 'is-active' : 'is-new');
-        function stateLabel(state){
-    return state === 'is-done' ? '已完成' : state === 'is-active' ? '进行中' : '未开始';
-  }
-        var tier = x.total >= 20 ? 'tile-lg' : x.total >= 10 ? 'tile-md' : 'tile-sm';
+      var tier = x.total >= 20 ? 'tile-lg' : x.total >= 10 ? 'tile-md' : 'tile-sm';
       var deep = 'jiangyi.html?b=' + encodeURIComponent(id) + '&s=' + encodeURIComponent(s);
       return '<a class="tile-section drill-section-row ' + tier + ' ' + state + '" href="' + esc(deep) + '" data-sec="' + esc(s) + '"' + (sub ? ' data-result="1"' : '') + '>' +
         '<span class="tile-code">' + esc(s) + '</span>' +
