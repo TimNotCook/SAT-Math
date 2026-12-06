@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=ed1e0d003d86">
+<link rel="manifest" href="manifest.webmanifest?v=fd3cf72b9f71">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -38,7 +38,7 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=ed1e0d003d86" defer></script><script src="big-store.js?v=ed1e0d003d86" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=fd3cf72b9f71" defer></script><script src="big-store.js?v=fd3cf72b9f71" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -46,6 +46,10 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     <p id="pageIntro">这个页面只读本机浏览器里的 SAT Math 数据，不会上传、不会删除原有记录。找到后可以合并回练习进度。</p>
     <p id="noteLine" class="muted">注意：本页先读这台设备上的记录；换了设备或清过浏览器缓存，点下面的「从备份文件恢复」，选之前导出的备份文件即可。iPad 上 Safari 请用 <b id="recoverUrl">https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
     <div id="status" class="muted" role="status" aria-live="polite">正在扫描本机存储…</div>
+    <div style="margin-top:10px">
+      <button type="button" class="big ghost" id="btnImport">从备份文件恢复</button>
+      <input type="file" id="backupPick" accept=".json,application/json" hidden aria-label="选择 SAT Math 备份文件">
+    </div>
   </div>
   <div class="card" id="resultCard" hidden>
     <h2 id="resultTitle" style="font-size:17px;margin:0 0 4px">本机找到的记录</h2>
@@ -54,8 +58,6 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     <div style="margin-top:14px">
       <button type="button" class="big" id="btnRestore" disabled>把找到的作答合并回练习进度</button>
       <button type="button" class="big ghost" id="btnExport">导出完整备份</button>
-      <button type="button" class="big ghost" id="btnImport">从备份文件恢复</button>
-      <input type="file" id="backupPick" accept=".json,application/json" hidden aria-label="选择 SAT Math 备份文件">
     </div>
     <p class="muted" id="hint"></p>
   </div>
@@ -205,7 +207,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var idbNote=L(idb?'（其中 '+idb+' 份来自 IndexedDB 大仓库）':'', idb?' ('+idb+' from the IndexedDB store)':'');
     document.getElementById('status').innerHTML = sources.length
       ? L('扫描完成，找到 '+sources.length+' 份含作答的记录'+idbNote+'。','Scan complete: '+sources.length+' record'+(sources.length>1?'s':'')+' with answers'+idbNote+'.')
-      : '<span class="warn">'+L('本机没有找到任何作答记录。先不要清理 Safari 数据；换同一浏览器/同一网址再试，或检查是否用了无痕模式。','No answers found on this device. Do not clear Safari data yet — try the same browser and address again, and check you were not in private browsing.')+'</span>';
+      : '<span class="warn">'+L('本机没有找到任何作答记录。若你用过另一台设备或清过浏览器数据，点上面的「从备份文件恢复」导入之前导出的备份；否则先别清理 Safari 数据，换同一浏览器/同一网址再试，并确认没开无痕模式。','No answers found on this device. If you used another device or cleared browser data, use “Restore from a backup file” above to load a backup you exported earlier. Otherwise, don’t clear Safari data yet — retry in the same browser and address, and make sure you were not in private browsing.')+'</span>';
     if(!sources.length) return;
     document.getElementById('resultCard').hidden=false;
     document.getElementById('summary').innerHTML=L('<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+(restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回。':'。')+'</p>',
