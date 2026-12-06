@@ -596,6 +596,15 @@
   render();
   document.addEventListener('DOMContentLoaded', render);
   window.addEventListener('load', render);
+  /* 语言切换只替换现有文本节点，已经画好的「用时 16 小时 40 分」「题目暂缺」
+     是渲染时按旧语言拼出来的，替换文本治不到。重画一遍再补一次翻译，
+     让时长单位、缺题占位和未做完状态都跟当前语言一致。 */
+  window.addEventListener('td-lang-change', function () {
+    render(true);
+    if (window.TDI18n && typeof window.TDI18n.apply === 'function') {
+      try { window.TDI18n.apply(); } catch (e) { }
+    }
+  });
   /* BigStore 把大会话放 IndexedDB；defer 执行时 mem 可能还没灌完，
      只读 localStorage 会把「还能继续」误判成失效。等它就绪再重画一次。 */
   if (window.TD_BIG && TD_BIG.ready && typeof TD_BIG.ready.then === 'function') {
