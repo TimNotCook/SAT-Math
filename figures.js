@@ -703,7 +703,7 @@
         var rg = (s.points || []).map(function (p) { return [PX(p[0]), PY(p[1])]; });
         if (rg.length > 2) {
           out.push('<polygon points="' + rg.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') +
-            '" fill="rgba(22,44,70,0.12)" stroke="none"/>');
+            '" fill="var(--fig-region,rgba(22,44,70,0.12))" stroke="none"/>');
         }
       } else if (s.kind === 'exp') {
         var pts = [], stepD = (x.step / 20) || 0.5;
@@ -743,13 +743,13 @@
           var x0 = PX(b.x0), x1 = PX(b.x1), h = PY((s.kind === 'hist' ? (y.min + (b.n / s.maxN) * (y.max - y.min)) : b.h));
           out.push('<rect x="' + Math.min(x0, x1).toFixed(1) + '" y="' + h.toFixed(1) +
             '" width="' + Math.abs(x1 - x0).toFixed(1) + '" height="' + (PY(y.min) - h).toFixed(1) +
-            '" fill="' + (s.kind === 'hist' ? 'rgba(194,65,12,0.18)' : ACCENT) + '" stroke="' + ACCENT + '" stroke-width="1.4"/>');
+            '" fill="' + (s.kind === 'hist' ? 'var(--fig-accent-soft,rgba(194,65,12,0.18))' : ACCENT) + '" stroke="' + ACCENT + '" stroke-width="1.4"/>');
         });
       } else if (s.kind === 'box') {
         var lo = PX(s.lo), hi = PX(s.hi), q1x = PX(s.q1), q3x = PX(s.q3), medx = PX(s.med);
         var midY = padT + ph / 2, bw = 20;
         out.push('<line x1="' + lo.toFixed(1) + '" y1="' + midY.toFixed(1) + '" x2="' + hi.toFixed(1) + '" y2="' + midY.toFixed(1) + '" stroke="' + INK + '" stroke-width="1.6"/>');
-        out.push('<rect x="' + Math.min(q1x, q3x).toFixed(1) + '" y="' + (midY - bw).toFixed(1) + '" width="' + Math.abs(q3x - q1x).toFixed(1) + '" height="' + (bw * 2).toFixed(1) + '" fill="rgba(194,65,12,0.12)" stroke="' + INK + '" stroke-width="1.6"/>');
+        out.push('<rect x="' + Math.min(q1x, q3x).toFixed(1) + '" y="' + (midY - bw).toFixed(1) + '" width="' + Math.abs(q3x - q1x).toFixed(1) + '" height="' + (bw * 2).toFixed(1) + '" fill="var(--fig-box-soft,rgba(194,65,12,0.12))" stroke="' + INK + '" stroke-width="1.6"/>');
         out.push('<line x1="' + lo.toFixed(1) + '" y1="' + (midY - 6).toFixed(1) + '" x2="' + lo.toFixed(1) + '" y2="' + (midY + 6).toFixed(1) + '" stroke="' + INK + '" stroke-width="1.4"/>');
         out.push('<line x1="' + hi.toFixed(1) + '" y1="' + (midY - 6).toFixed(1) + '" x2="' + hi.toFixed(1) + '" y2="' + (midY + 6).toFixed(1) + '" stroke="' + INK + '" stroke-width="1.4"/>');
         out.push('<line x1="' + medx.toFixed(1) + '" y1="' + (midY - bw).toFixed(1) + '" x2="' + medx.toFixed(1) + '" y2="' + (midY + bw).toFixed(1) + '" stroke="' + INK + '" stroke-width="1.8"/>');

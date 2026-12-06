@@ -8,7 +8,7 @@
 /* TD SAT Math · Academic design system
    Navy + neutral paper + one accent. No gradients, no decorative imagery.
    All colour lives in tokens; components only reference tokens. */
-:root{--fig-ink:#162c46;--fig-accent:#c2410c;--fig-grid:#e6ebf1;--fig-faint:#5b6b7f;--fig-dot:#0f2a47;--fig-paper:#fbfcfe;--fig-halo:#ffffff;
+:root{--fig-ink:#162c46;--fig-accent:#c2410c;--fig-grid:#e6ebf1;--fig-faint:#5b6b7f;--fig-dot:#0f2a47;--fig-paper:#fbfcfe;--fig-halo:#ffffff;--fig-region:rgba(22,44,70,.12);--fig-accent-soft:rgba(194,65,12,.18);--fig-box-soft:rgba(194,65,12,.12);
   /* --- palette:Delta Force light blue-white tactical theme --- */
   --ink:#12233f; --ink-2:#28365a; --sub:#51648a; --faint:#8294b4;
   --line:#d2e0f1; --line-soft:#eef3fb; --line-strong:#bcd0e8; --card-line:#e8ecf3;
@@ -5453,7 +5453,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
   html{--bg:#fff!important;--paper:#fff!important;--ex-tint:#fff!important;--ex-card:#fff!important;
        --wash:#f4f4f4!important;--bb-ink:#111!important;--ink:#111!important;--sub:#333!important;
        /* 深色主题下图形描边走 --fig-*，打印必须换回纸面配色，否则浅墨落在白纸上等于没画 */
-       --fig-ink:#162c46!important;--fig-accent:#c2410c!important;--fig-grid:#e6ebf1!important;--fig-faint:#5b6b7f!important;--fig-dot:#0f2a47!important;--fig-paper:#fbfcfe!important;--fig-halo:#ffffff!important}
+       --fig-ink:#162c46!important;--fig-accent:#c2410c!important;--fig-grid:#e6ebf1!important;--fig-faint:#5b6b7f!important;--fig-dot:#0f2a47!important;--fig-paper:#fbfcfe!important;--fig-halo:#ffffff!important;--fig-region:rgba(22,44,70,.12)!important}
 }
 
 /* ==================== site-chrome.css ==================== */
@@ -6186,7 +6186,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
   --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
   --rail-active:#eef2f7;--rail-accent:#2f6fed}
-html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#0a0a0c;
+html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#0a0a0c;--fig-region:rgba(122,167,240,.20);--fig-accent-soft:rgba(255,143,90,.24);--fig-box-soft:rgba(255,143,90,.16);
   /* 侧栏默认白底（2026-12-05 Tim 定稿），不再跟暗黑主题一起变黑；
      自定义深色由 theme.js 在根节点写 --rail-* 覆盖。 */
   --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
@@ -6635,4 +6635,35 @@ html[data-theme="dark"] body.drill-page{--ex-sub:#a7b4c6}
 @media (max-width:480px){
   .mock-legal{font-size:12.5px}
   .mock-legal a,.doc-page a{display:inline-block;padding:7px 4px;margin:-7px -4px}
+}
+
+
+/* 手绘图上的坐标轴/梯形边全是写死的 #162c46（浅色主题的墨色），
+   暗色主题下等于近黑画在近黑上：整张图看不见，学生只能看到一个空框。
+   属性选择器优先级高于 SVG 的 presentation attribute，这里按主题重映射；
+   照抄 tokens（--fig-ink / --fig-grid / --fig-accent / --fig-paper）。 */
+html[data-theme="dark"] .td-figsvg [stroke="#162c46"],
+html[data-theme="dark"] .td-figsvg [stroke="#0f2a47"]{stroke:#d7e2f2}
+html[data-theme="dark"] .td-figsvg [fill="#162c46"],
+html[data-theme="dark"] .td-figsvg [fill="#0f2a47"]{fill:#d7e2f2}
+html[data-theme="dark"] .td-figsvg [stroke="#e4e9f0"]{stroke:#2b3240}
+html[data-theme="dark"] .td-figsvg [fill="#e4e9f0"]{fill:#2b3240}
+html[data-theme="dark"] .td-figsvg [stroke="#c2410c"]{stroke:#ff8f5a}
+html[data-theme="dark"] .td-figsvg [fill="#c2410c"]{fill:#ff8f5a}
+html[data-theme="dark"] .td-figsvg [fill="#f7f9fc"]{fill:#12151c}
+html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,167,240,.28)}
+
+/* 打印时 @media print 已把 --fig-* 换回纸面配色；rawSvg 的颜色是属性而不是变量，
+   若仍停在暗色主题，上面的重映射会把浅墨打在白纸上。这里在打印媒体里反向还原。 */
+@media print{
+  html[data-theme="dark"] .td-figsvg [stroke="#162c46"],
+  html[data-theme="dark"] .td-figsvg [stroke="#0f2a47"]{stroke:#162c46}
+  html[data-theme="dark"] .td-figsvg [fill="#162c46"],
+  html[data-theme="dark"] .td-figsvg [fill="#0f2a47"]{fill:#162c46}
+  html[data-theme="dark"] .td-figsvg [stroke="#e4e9f0"]{stroke:#e4e9f0}
+  html[data-theme="dark"] .td-figsvg [fill="#e4e9f0"]{fill:#e4e9f0}
+  html[data-theme="dark"] .td-figsvg [stroke="#c2410c"]{stroke:#c2410c}
+  html[data-theme="dark"] .td-figsvg [fill="#c2410c"]{fill:#c2410c}
+  html[data-theme="dark"] .td-figsvg [fill="#f7f9fc"]{fill:#f7f9fc}
+  html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(22,44,70,0.22)}
 }
