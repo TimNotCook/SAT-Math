@@ -113,6 +113,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <h2>Where the data lives</h2>
 <ul>
 <li>Answers, drafts, mistakes: stored first in your browser (IndexedDB / localStorage) and backed up automatically to Supabase by the device profile; never used for ads or profiling.</li>
+<li>Optional folder backup: if you choose a folder in Settings → Practice → Advanced, a JSON copy of your answers is also written to that folder (for example iCloud Drive or Google Drive). The file excludes sign-in sessions, anonymous/guest credentials and internal caches; turn the feature off in Settings, then delete the file if you want it gone.</li>
 <li>Profile after sign-in: stored in Supabase (region ap-southeast-2, Sydney), used for cross-device sync and recovery. It does not authorize image recognition; image recognition requires a separate WorkBuddy Cloud sign-in.</li>
 <li>Hosting: GitHub Pages (GitHub, Inc.) as the main site and Firebase Hosting (Google LLC) as an optional mirror/disaster recovery; sign-in email is sent by Supabase or a self-hosted SMTP relay depending on the channel enabled.</li>
 </ul>
@@ -140,6 +141,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <h2>数据放在哪里</h2>
   <ul>
        <li>答题、草稿、错题：先存在你浏览器本机（IndexedDB / localStorage），并由设备档案自动备份到 Supabase；不用于广告或画像。</li>
+    <li>可选的文件夹备份：在「设置 → 练习 → 高级」选一个文件夹后，答案会另写一份 JSON 到该目录（例如 iCloud Drive / Google Drive）。文件不包含登录会话、匿名/游客凭据或内部缓存；可在设置里关闭，想彻底删除就自行删除该文件。</li>
     <li>登录后的档案：保存在 Supabase（区域 ap-southeast-2，悉尼），用于跨设备同步、找回；不用于图片识别授权，图片识别需要单独登录 WorkBuddy Cloud。</li>
        <li>站点托管：GitHub Pages（GitHub, Inc.）为主站，Firebase Hosting（Google LLC）为可选镜像/灾备；登录邮件由 Supabase 或自建 SMTP 中继按实际开通通道发送。</li>
   </ul>
