@@ -753,6 +753,27 @@
      Stage machine
      ===================================================================== */
   const STAGE_LABEL = { intro: 'START', directions: 'DIRECTIONS', answer: 'ANSWER', review: 'REVIEW', submit: 'SUBMIT', result: 'RESULT' };
+  /* 撤首屏门控必须等样式生效：慢网下 CSS 晚到，提前放行会把无样式页面
+     整块露出来，样式一到又整体重排（实测 CLS 0.25）。styles-loader 负责广播。 */
+  function releaseGate() {
+    var link = null;
+    try { link = document.querySelector('link[data-td-async-style]'); } catch (e) { }
+    /* 样式状态未就绪、或媒体还是 print 时都不放行；两者任一成立都继续等。 */
+    var styleOk = window.__TD_STYLES_READY !== false && !(link && link.media === 'print');
+    if (!styleOk) {
+      if (!releaseGate.since) releaseGate.since = Date.now();
+      /* CSS 404 / loader 缺失时最多等 5 秒，不能把用户永久锁在骨架后。 */
+      if (Date.now() - releaseGate.since <= 5000) {
+        if (!releaseGate.bound) {
+          releaseGate.bound = true;
+          try { window.addEventListener('td:styles-ready', releaseGate); } catch (e) { }
+        }
+        setTimeout(releaseGate, 120);
+        return;
+      }
+    }
+    try { document.documentElement.classList.remove('td-preload'); } catch (e) { }
+  }
   /* Single source of truth for visibility: the `hidden` attribute is a hard
      guarantee, so even if a stylesheet is missing the other stages cannot leak. */
   function showStage(name) {
@@ -769,9 +790,7 @@
     document.body.classList.toggle('is-directions', name === 'directions');
     /* 只靠 renderIntro 撤门控不够：恢复/超时直达成绩页时不会走开场，
        结果被 td-preload 一直藏着，骨架也等不到正文。除开场外任何阶段都放行。 */
-    if (name !== 'intro') {
-      try { document.documentElement.classList.remove('td-preload'); } catch (e) { }
-    }
+    if (name !== 'intro') releaseGate();
     /* 计算器只在答题阶段出现；抽查与模考均可用，其它阶段收起。 */
     const calcBtn = $('btnCalculator');
     if (calcBtn) calcBtn.hidden = name !== 'answer';
@@ -943,7 +962,9 @@
         const card = document.getElementById('introStartCard');
         const copy = card && card.querySelector('.mock-card-copy');
         if (copy && !scope) {
-          scope = document.createElement('aside');
+          /* main 里再嵌 <aside> 会形成嵌套地标，读屏会把它当成第二个 complementary；
+             这里只是开场卡右侧的考点清单，用普通容器 + 可见标题即可。 */
+          scope = document.createElement('div');
           scope.id = 'quizScope'; scope.className = 'quiz-scope';
           copy.parentNode.insertBefore(scope, copy.nextSibling);
         }
@@ -990,25 +1011,7 @@
     /* 抽查开场的内容要等题库 747KB 到位才齐；先让静态骨架占满最终高度，
        再把真实卡片一次性显出来，避免 114→756 的长高被记成 CLS。 */
     document.body.classList.add('intro-ready');
-    /* 3G 实测：样式表 media=print 异步加载，若在它生效前撤门控，正文会以
-       无样式形态露面（#appnav 53→123→53px，一次就记 0.28 CLS——本页 CLS 的
-       全部来源）。等 media 真切成 all 再放行，5 秒兜底不再等。 */
-    (function releaseGate() {
-      var t0 = Date.now();
-      (function tick() {
-        var ready = false;
-        try {
-          var l = document.querySelector('link[data-td-async-style]');
-          /* sheet 存在 ≠ 样式已生效：媒体还是 print 时不应用。 */
-          ready = !!(l && l.sheet && l.media !== 'print');
-        } catch (e) { ready = false; }
-        if (ready || Date.now() - t0 > 5000) {
-          try { document.documentElement.classList.remove('td-preload'); } catch (e) { }
-          return;
-        }
-        setTimeout(tick, 120);
-      })();
-    })();
+    releaseGate();
     $('clockText').textContent = fmt((official ? O.secondsPerModule : S.durationSec) * 1000);
     $('clockLabel').textContent = T('剩余时间', 'Time Remaining');
     $('tbTotal').textContent = official ? 'Section 2 of 2 · Math' : (EN_LANG() ? 'Unit ' + QUIZ_UNIT : '单元 ' + QUIZ_UNIT);

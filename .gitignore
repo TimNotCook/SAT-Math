@@ -29,3 +29,7 @@ _site/
 
 # 依赖目录不入库（验收脚本用系统 Chrome/CDP，不依赖 node_modules）
 node_modules/
+
+# verify_cloud_branches 的临时替身页：跑完即删，绝不入库
+/vc-*-*.html
+/vc-*-stub.js

@@ -6,6 +6,15 @@
    避免样式一到就把骨架后面的正文提前露出来，重新引入 CLS。 */
 (function () {
   'use strict';
+  /* 样式是否真的生效：boot-skeleton / exam.js 只有拿到这个信号才撤首屏门控。
+     慢网下 CSS 比业务脚本晚到，提前放行会让整页先以无样式排版出现，
+     样式一到再整体重排，实测 CLS 0.25~0.85。 */
+  window.__TD_STYLES_READY = false;
+  function markReady() {
+    if (window.__TD_STYLES_READY === true) return;
+    window.__TD_STYLES_READY = true;
+    try { window.dispatchEvent(new CustomEvent('td:styles-ready')); } catch (e) { }
+  }
   function show(link) {
     try { link.media = 'all'; } catch (e) {}
     /* 样式真正生效的时刻要广播：骨架只靠 DOM mutation 判断正文就绪，
@@ -18,14 +27,24 @@
     try { document.documentElement.classList.remove('td-preload'); } catch (e) {}
   }
   function bind(link) {
-    if (link.sheet) { show(link); return; }
-    link.addEventListener('load', function () { show(link); }, { once: true });
-    link.addEventListener('error', function () { fail(link); }, { once: true });
+    if (link.sheet) { show(link); markReady(); return; }
+    link.addEventListener('load', function () { show(link); markReady(); }, { once: true });
+    link.addEventListener('error', function () {
+      /* CSS 彻底失败时不能再等：标记成失败，门控放行，至少让内容可读。 */
+      window.__TD_STYLES_READY = 'failed';
+      try { window.dispatchEvent(new CustomEvent('td:styles-ready')); } catch (e) { }
+      fail(link);
+    }, { once: true });
   }
   var links = document.querySelectorAll('link[data-td-async-style]');
   for (var i = 0; i < links.length; i++) bind(links[i]);
   /* 网络异常时也不要把页面永久锁在打印样式；4 秒后只切 media，不抢先撤门控。 */
   setTimeout(function () {
     for (var j = 0; j < links.length; j++) show(links[j]);
+    /* 4 秒还没 load，说明网络很差；先放行，不能把用户锁在骨架里。 */
+    if (window.__TD_STYLES_READY === false) {
+      window.__TD_STYLES_READY = 'timeout';
+      try { window.dispatchEvent(new CustomEvent('td:styles-ready')); } catch (e) { }
+    }
   }, 4000);
 })();
