@@ -211,6 +211,14 @@ test('法务页中英文日期一致，数据地区写的是真实区域', () =>
   assert.match(privacy, /找回页「导出完整备份」/, '中文隐私页漏了找回页手动导出');
 });
 
+test('隐私页准确披露 Desmos iframe 自己的统计与 cookie', () => {
+  const priv = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  assert.match(priv, /SAT Math's own pages load no third-party analytics or advertising scripts/);
+  assert.match(priv, /Desmos may load its own analytics and set its own cookies or local storage/, '英文隐私页漏了 Desmos 自己的统计/cookie');
+  assert.match(priv, /Desmos 可能按自己的隐私政策加载统计脚本、写入 cookie 或本地存储/, '中文隐私页漏了 Desmos 自己的统计/cookie');
+  assert.match(priv, /SAT Math 自己的页面不接入第三方统计或广告脚本/, '中文「无第三方统计」没有限定在 SAT Math 自己的页面');
+});
+
 test('隐私页如实披露意见箱文字走公开频道', () => {
   const s = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.match(s, /ntfy\.sh[^。]*频道/);
