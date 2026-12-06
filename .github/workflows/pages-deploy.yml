@@ -13,10 +13,17 @@ permissions:
 concurrency:
   # PR 校验与 main 发布分开排队：共用 pages 组会被主线部署不断抢占，PR 的 test 永远轮不到
   group: pages-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: false
+  # 主线每推一次都要重跑「全量测试 + 真浏览器回归 + 构建 + 发布」，一轮 6–8 分钟。
+  # 连续合并时旧轮次还占着唯一名额，新提交只能排队：2026-12-06 实测 main 已到
+  # 51314ef3，线上还停在 30a8005c（落后 30 分钟），用户看到的是旧 bug。
+  # push 与 PR 都抢占：新提交作废旧轮次，线上永远追最新；同一个 PR 反复推也
+  # 只留最后一轮，避免旧 commit 的回归占着 runner（实测 PR 校验排队 10 分钟+）。
+  # 手动触发的 workflow_dispatch 仍排队，便于对比两次发布。
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +40,7 @@ jobs:
           fi
       - name: 全量测试与发布前检查
         run: |
+          set -euo pipefail
           node --check exam.js
           node --check drill.js
           node --test test/*.test.js
@@ -42,13 +50,17 @@ jobs:
           # 2026-12-05：批斗六项根因的常驻判据（版心/页脚/说明腔/状态色/首屏预算/404/浮层）
           python3 tools/ui_invariants.py
       - name: 真浏览器回归（手机底栏 / 下一题 / 续卷）
+        # 每一步单独限时：CDP 脚本偶发卡在等一个永远不来的 load/事件上，
+        # 没有上限就会一直占着 runner，整条发布队列跟着堵（2026-12-06 实测
+        # 单步跑了 20 分钟不结束）。超时按失败处理，重跑一次即可。
         run: |
-          node tools/ux_smoke.mjs --quick
-          node tools/verify_a11y.mjs
-          node tools/verify_calc_small.mjs
-          node tools/verify_exam_resume.mjs
-          node tools/verify_duration_nan.mjs
-          node tools/verify_dark_contrast.mjs
+          set -euo pipefail
+          timeout 240 node tools/ux_smoke.mjs --quick
+          timeout 180 node tools/verify_a11y.mjs
+          timeout 180 node tools/verify_calc_small.mjs
+          timeout 180 node tools/verify_exam_resume.mjs
+          timeout 120 node tools/verify_duration_nan.mjs
+          timeout 180 node tools/verify_dark_contrast.mjs
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:
@@ -64,6 +76,7 @@ jobs:
     needs: test
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -106,6 +119,7 @@ jobs:
     needs: build
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
