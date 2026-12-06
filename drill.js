@@ -1232,7 +1232,9 @@
     if (!fig) return;
     var wrap = document.createElement('div');
     wrap.innerHTML = fig;
-    els.question.insertBefore(wrap.firstChild, els.answers);
+    /* 同 exam.js：题干说 “shown above” 时图要落在文字上方，不能一律塞到选项前。 */
+    var figAbove = /shown\s+(?:above|in\s+the\s+(?:table|graph|figure|chart|scatterplot|bar\s+(?:graph|chart))\s+above)/i.test(q.stem || '');
+    els.question.insertBefore(wrap.firstChild, figAbove ? els.stem : els.answers);
   }
   function appendLineToggle(area, q) {
     if (!window.TD_FIG || !window.TD_FIG.hasLine(q)) return;
