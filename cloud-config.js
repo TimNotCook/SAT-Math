@@ -46,6 +46,9 @@ window.TD_CLOUD_CONFIG = {
      又不把整页 MutationObserver 变成性能税。 */
   var scheduled = false;
   function scheduleReconcile() {
+    /* 账号面板还没创建时，整页的文本/节点变化和它无关；
+       先挡掉，避免首屏和答题页每次重绘都排一次 rAF + querySelector。 */
+    if (!document.querySelector('.td-acct-layer')) return;
     if (scheduled) return;
     scheduled = true;
     var run = function () { scheduled = false; reconcile(); };
