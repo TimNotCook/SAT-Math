@@ -73,8 +73,9 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      2026-12-07 答题面 aria 双语收口：en-copy-coverage 追加 1 条（选项组 / 单元 tab /
      设置齿轮定位），同步到 76 文件 / 583 用例。
      2026-12-07 找回页补「从备份文件恢复」闭环（1 条守门：导入前缀 + 不直接写盘），
-     同步到 76 文件 / 584 用例。 */
-  const baseline = { files: 76, cases: 584 };
+     同步到 76 文件 / 584 用例。
+     2026-12-07 英文找回页保留 #recoverUrl 守门（1 条），同步到 76 文件 / 585 用例。 */
+  const baseline = { files: 76, cases: 585 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
