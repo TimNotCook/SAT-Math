@@ -151,3 +151,26 @@ test('成绩页未作答的填空不能拿 q.value 冒充「你的答案」，�
   assert.ok(js.includes('function tidyNum'), '长小数没格式化');
   assert.ok(js.includes('\\.\\d{6,}'), '格式化只认特定小数位数');
 });
+
+test('答题选项组/单元标签/设置入口：aria 与提示走 i18n，不靠中文 aria-label 定位', () => {
+  const ex = read('exam.js'), dr = read('drill.js');
+  /* 2026-12-07 真事：英文界面 9 页 CJK 扫描是 0，但那只扫可见文本。
+     选项组的 aria-label、单元 tab 的 aria-label 都是 JS 拼出来的中文，
+     屏幕阅读器在英文界面照读「答案选项」；drill.js 更用
+     button[aria-label="设置"] 去点设置齿轮，英文下 aria-label 是 Settings，
+     查询落空 → 云端登录失效时点不动设置，只弹一句 toast。 */
+  assert.ok(ex.includes("T('答案选项', 'Answer choices')"), 'exam 选项组 aria 又写死中文');
+  assert.ok(ex.includes("T('选择单元', 'Choose a unit')"), 'exam 单元 tab aria 又写死中文');
+  assert.ok(ex.includes("T('道题', ' questions')"), '专项卡题量又写死「道题」');
+  assert.ok(!ex.includes('role="radiogroup" aria-label="答案选项"'), 'exam 又出现裸中文 radiogroup label');
+  assert.ok(dr.includes('function AT(zh, en)'), 'drill.js 缺 aria 文案选择器 AT');
+  assert.ok(dr.includes("AT('答案选项', 'Answer choices')"), 'drill 选项组 aria 又写死中文');
+  assert.ok(dr.includes("document.querySelector('.td-acct-btn.ctx-settings')"),
+    '设置齿轮又只用中文 aria-label 定位');
+  /* 允许留中文 aria-label 兜底，但同一行必须先试类名：只有兜底没有类名 = 退回老写法。 */
+  for (const line of dr.split('\n')) {
+    if (line.includes('button[aria-label="设置"]')) {
+      assert.ok(line.includes('.td-acct-btn.ctx-settings'), 'drill.js 又回到只按中文 aria-label 找设置按钮');
+    }
+  }
+});

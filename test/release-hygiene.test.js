@@ -69,8 +69,10 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      75 文件 / 578 用例；此后静态断言只降不升，新增请写行为测试。
      2026-12-05 官方模考恒英文收口：补 H 组两条守门（mock 启动 force('en')、
      模考流程静态 UI 字典无中文残留），快照同步到 74 文件 / 580 用例。
-     2026-12-06 #302 补模考英文占位 CSS 首帧守门（2 条），同步到 76 文件 / 582 用例。 */
-  const baseline = { files: 76, cases: 582 };
+     2026-12-06 #302 补模考英文占位 CSS 首帧守门（2 条），同步到 76 文件 / 582 用例。
+     2026-12-07 答题面 aria 双语收口：en-copy-coverage 追加 1 条（选项组 / 单元 tab /
+     设置齿轮定位），同步到 76 文件 / 583 用例。 */
+  const baseline = { files: 76, cases: 583 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
