@@ -5812,6 +5812,25 @@ html body.exam-page:not(.is-mock) .unit-art{right:0}
 .fb-text:focus, .fb-text:focus-visible { outline:none !important; border-color:#9db8e8; background:var(--ex-card,#fff); box-shadow:0 0 0 3px rgba(29, 78, 216, .08)}
 
 .fb-foot { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:12px}
+/* 附图按钮靠左，发送始终靠右：贴上图后按钮会藏起来，发送不能跟着跑到左边。 */
+.fb-foot .fb-attach { margin-right:auto}
+.fb-attach {
+  flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 13px;
+  border:1px solid var(--ex-line,#e2e8f0); border-radius:20px; background:var(--ex-tint,#fbfcfe);
+  color:#41536b; font:600 13px/1 inherit; cursor:pointer}
+.fb-attach svg { width:16px; height:16px; flex:0 0 auto}
+.fb-attach:hover { border-color:#9db8e8; color:#1d4ed8}
+.fb-sub a { white-space:nowrap}
+.fb-shot-wrap { position:relative; display:inline-block; margin-top:10px}
+.fb-shot {
+  display:block; width:88px; height:88px; object-fit:cover;
+  border:1px solid var(--ex-line,#e2e8f0); border-radius:12px; background:var(--ex-tint,#f1f5fa)}
+.fb-shot-x {
+  position:absolute; top:-7px; right:-7px; width:24px; height:24px; padding:0;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--ex-line,#e2e8f0); border-radius:50%; background:var(--ex-card,#fff);
+  color:#5b6b82; font:400 12px/1 inherit; cursor:pointer}
+.fb-shot-x:hover { color:#b42318; border-color:#e6b3ae}
 .fb-send {
   flex:0 0 auto; height:44px; padding:0 22px; border:1px solid #1d4ed8; border-radius:999px;
   background:transparent; color:#1d4ed8; font:600 14px/1 inherit; cursor:pointer}
@@ -6388,6 +6407,10 @@ html[data-theme="dark"] .fb-x:hover{background:#2c2c2e;color:#f5f5f7}
 html[data-theme="dark"] .fb-text{background:#131316;border-color:rgba(255,255,255,.14);color:#e8e8ea}
 html[data-theme="dark"] .fb-text::placeholder{color:#6e6e73}
 html[data-theme="dark"] .fb-text:focus-visible{background:#131316;border-color:#5b8def;box-shadow:0 0 0 3px rgba(91,141,239,.18)}
+html[data-theme="dark"] .fb-attach{background:#131316;border-color:rgba(255,255,255,.14);color:#c8ccd4}
+html[data-theme="dark"] .fb-attach:hover{border-color:#5b8def;color:#8ab4ff}
+html[data-theme="dark"] .fb-shot{background:#131316;border-color:rgba(255,255,255,.14)}
+html[data-theme="dark"] .fb-shot-x{background:#2c2c2e;border-color:rgba(255,255,255,.16);color:#c8ccd4}
 
 /* 状态记形：已完成打勾、进行中实心小点。11px 的灰字在深底上只有颜色差异时
    仍然难分，加形状后不依赖彩度也能一眼分开。 */

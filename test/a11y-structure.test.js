@@ -65,7 +65,8 @@ test('隐私页保留云端识图与年龄口径', () => {
   assert.doesNotMatch(s, /未登录或离线时改用本机 Tesseract/);
   assert.match(s, /COPPA/);
   assert.match(s, /GDPR/);
-  assert.match(s, /不接收截图/);
+  /* 2026-12-06：意见箱恢复附图，口径改为「可附图、图与消息约 3 小时过期」 */
+  assert.match(s, /消息与附件约 3 小时过期/);
 });
 
 test('裸链模考默认 is-mock，主按钮不再压描述', () => {
