@@ -164,3 +164,31 @@ test('恢复出来的进度带 savedAt，别在按时间比新旧时被当成 19
   assert.ok(/if\(!base\.savedAt\)\s*base\.savedAt\s*=\s*Date\.now\(\)/.test(fn), '合并完要补 savedAt');
   assert.ok(fn.indexOf('base.savedAt') < fn.indexOf('payload=JSON.stringify(base)'), 'savedAt 要在序列化 payload 之前补上');
 });
+
+test('找回页导入单题钉子：导入只收集，恢复时才按时间戳写回', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  assert.match(s, /PIN_PREFIX='tdpin_@@'/, '找回页没有识别单题钉子前缀');
+  assert.match(s, /function pinOf\(k,raw\)/, '找回页没有解析单题钉子');
+  assert.match(s, /if\(k\.indexOf\(PIN_PREFIX\)===0\)\{ addPin\(k,raw,false\); continue; \}/,
+    '本机扫描必须认出单题钉子，否则只有钉子的设备仍显示“没有找到记录”');
+  const imp = s.slice(s.indexOf('function importBackupFile'), s.indexOf('function exportAll'));
+  assert.match(imp, /addPin\(k,raw,true\)/, '导入备份没有收下单题钉子');
+  assert.match(imp, /filePins\[k\]=1/, '导入备份没有统计单题钉子');
+  assert.ok(!/localStorage\.setItem/.test(imp), '导入阶段不许直接写存储，必须等 restore()');
+  const rest = s.slice(s.indexOf('function restore('), s.indexOf('function importBackupFile'));
+  assert.match(rest, /pinBag\[k\]; if\(!ent \|\| !ent\.file\) return;/, '恢复时没有只写导入文件里的钉子');
+  assert.match(rest, /localStorage\.setItem\(k,raw\)/, '恢复时没有把单题钉子写回');
+  assert.match(rest, /inc\.ts>=oldPin\.ts/, '恢复时没有按时间戳保护本机更新的钉子');
+});
+
+test('恢复备份只留最近 5 份，别让内部副本无限吃存储', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  assert.ok(/var BACKUP_KEEP=5/.test(s), '要有明确保留上限');
+  const fn = s.slice(s.indexOf('function pruneBackups'), s.indexOf('function listBackups'));
+  assert.ok(/function deleteBigStore\(k\)/.test(s), '要有直删 IndexedDB 的能力（门面没接管时 removeItem 只删原生层）');
+  assert.ok(/deleteBigStore\(x\.k\)/.test(fn), '超出上限的副本要真的删掉');
+  assert.ok(/indexOf\(LIVE\+'_recover_backup_'\)/.test(fn) && /indexOf\(LIVE\+'_pre_rollback_'\)/.test(fn),
+    '只清这两种内部副本，不许误伤作答记录');
+  assert.ok(/function start\(\)\{ scan\(\); renderUndo\(\); pruneBackups\(\);/.test(s), '每次打开找回页顺手收敛一次');
+  assert.ok(!/min-height:40px/.test(s), '回滚按钮不该比其它按钮矮');
+});

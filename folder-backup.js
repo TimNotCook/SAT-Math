@@ -47,7 +47,11 @@
   /* 自动备份文件会落进 iCloud / Drive，不能把登录会话、匿名凭据和云同步缓存
      一起写进去；以前只排除了 auth，匿名账号的邮箱/口令仍会被打包。 */
   function skipKey(k){
-    if(!k || k.indexOf('tdsat_') !== 0 || EXCLUDE[k]) return true;
+    if(!k) return true;
+    /* 单题钉子是作答本身（tdpin_@@题号），不是内部状态；主状态写失败时
+       它是最后一笔答案的唯一副本，必须跟文件夹备份一起走。 */
+    if(k.indexOf('tdpin_@@') === 0) return false;
+    if(k.indexOf('tdsat_') !== 0 || EXCLUDE[k]) return true;
     return k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0;
   }
   var dbp = null;
@@ -105,6 +109,19 @@
     if (!keys || typeof keys !== 'object') return 0;
     var n = Math.max(countState(keys.tdsat_app_v1), countState(keys.tdsat_progress_save_v1), countState(keys.tdsat_state_v1));
     if (!n) n = examScore(keys.tdsat_exam_suite_results_v1);
+    return n;
+  }
+  /* 主状态写盘失败时，可能只剩单题钉子。它必须能把备份从“空壳”里救出来，
+     但不能混进 answerScore 的覆盖量：钉子只有最后一题，拿它跟旧备份的
+     整卷题量比大小，会让空壳误以为“够多”而盖掉旧答案。 */
+  function pinCount(keys) {
+    if (!keys || typeof keys !== 'object') return 0;
+    var n = 0;
+    Object.keys(keys).forEach(function (k) {
+      if (k.indexOf('tdpin_@@') !== 0) return;
+      var v = keys[k];
+      if (typeof v === 'string' && v.indexOf('#DEL#|') !== 0) n++;
+    });
     return n;
   }
   async function readBackupKeys(handle) {
@@ -350,6 +367,7 @@
       }
       await ensureGoodCount();
       var curCount = answerScore(payload.keys);
+      var pinN = pinCount(payload.keys);
       /* 空壳 app（有 sections 但 0 题）同样不算作答；已经写过的备份里有更多
          作答时先合并旧答案，而不是用空壳覆盖。 */
       if (curCount < lastGoodCount) {
@@ -365,7 +383,9 @@
           curCount = answerScore(payload.keys);
         }
       }
-      if (!curCount || curCount < lastGoodCount) {
+      /* 有钉子就允许写：它是主状态失败时的唯一副本。但如果旧备份的整卷
+         作答量仍比当前多，合并失败时必须放弃，不能让少量钉子盖掉旧整卷。 */
+      if (curCount < lastGoodCount || (!curCount && !pinN)) {
         lastSig = sig;
         lastError = '';
         hideChip();

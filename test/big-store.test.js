@@ -67,3 +67,11 @@ test('bump_assets 把 big-store 纳入版本哈希，避免缓存旧仓库逻辑
   const s = read('bump_assets.py');
   assert.match(s, /'big-store\.js'/);
 });
+
+test('单题钉子留在原生 localStorage，旧 IDB 钉子启动时搬回', () => {
+  const s = read('big-store.js');
+  assert.match(s, /var PIN_PREFIX = 'tdpin_@@'/, '大仓库没有识别单题钉子');
+  assert.match(s, /function isBig\(k\) \{[\s\S]{0,300}?k\.indexOf\(PIN_PREFIX\) === 0\) return false/, '钉子仍被当成大键，会走异步 IndexedDB');
+  assert.match(s, /Object\.keys\(map\)\.forEach\(function \(k\) \{[\s\S]{0,600}?k\.indexOf\(PIN_PREFIX\) !== 0/, '启动时没有迁移旧的 IDB 钉子');
+  assert.match(s, /real\.setItem\(k, v\)[\s\S]{0,200}?deleteOne\(k\)/, '迁移后没有删除 IDB 旧副本');
+});

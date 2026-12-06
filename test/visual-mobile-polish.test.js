@@ -483,3 +483,7 @@ test('320 侧栏顶栏五个短标签保持一行，不把「记录」挤到第�
   assert.match(app, /@media \(max-width:340px\)\{\s*\/\*[\s\S]*?\*\/\s*(?:body \.appbar\.side-rail|\.side-rail) \.rail-nav\{gap:0\}/);
   assert.match(app, /@media \(max-width:340px\)\{[\s\S]*?\.side-rail \.rail-nav a\{padding:8px 4px\}/);
 });
+
+test('361–420 顶栏让出品牌位，五项导航不被设置齿轮压住', () => {
+  assert.match(app, /@media \(min-width:361px\) and \(max-width:420px\)\{[\s\S]*?body \.appbar\.side-rail \.side-rail-head\{display:none\}/);
+});

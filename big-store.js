@@ -47,8 +47,17 @@
      否则一张手写草稿就能把答题记录挤到写不进去。 */
   var REGEN = /^tdsat_(draft_v1_|draft_vec_v1_|scratch_)/;
   function isRegenerable(k) { return REGEN.test(k || ''); }
+  /* 单题钉子是「答完立刻刷新」的最后一道保险：必须同步落在原生
+     localStorage，不能像大键一样等 IndexedDB 事务。旧版本把它也吞进
+     大仓库，用户刷新时最后一笔仍在异步队列里，钉子等于没钉住。 */
+  var PIN_PREFIX = 'tdpin_@@';
+  function pinStamp(v) {
+    var s = String(v == null ? '' : v), bar = s.lastIndexOf('|');
+    return Number(s.slice(bar + 1)) || 0;
+  }
   function isBig(k) {
     if (!k) return false;
+    if (k.indexOf(PIN_PREFIX) === 0) return false;
     if (SMALL_EXACT[k]) return false;
     /* 不再按前缀挑：同源下任何历史键/第三方键，只要不是上面那几个启动即读的
        小键，一律进 IndexedDB。以前漏一个没列到的键，就会继续占 5MB 配额。 */
@@ -309,6 +318,26 @@
               delete map[k];
             });
           } catch (e6) { }
+          /* 旧版本把单题钉子当大键吞进了 IDB；把它们搬回原生层并删掉
+             旧副本。搬不回去时保留内存副本，getItem 会按时间戳取较新的
+             那份，不会让升级本身弄丢用户的最后一笔答案。 */
+          try {
+            Object.keys(map).forEach(function (k) {
+              if (k.indexOf(PIN_PREFIX) !== 0) return;
+              var v = map[k];
+              if (v == null) { delete map[k]; return; }
+              var old = null;
+              try { old = real.getItem(k); } catch (e7) { old = null; }
+              var nativeNewer = old != null && pinStamp(old) >= pinStamp(v);
+              if (!nativeNewer) {
+                try { real.setItem(k, v); old = v; } catch (e8) { }
+              }
+              if (old != null && pinStamp(old) >= pinStamp(v)) {
+                delete map[k];
+                try { deleteOne(k).catch(function () { }); } catch (e9) { }
+              }
+            });
+          } catch (e10) { }
           mem = map;
           finish(true);
           /* 请求持久化：浏览器在磁盘紧张时不会优先清掉学习记录和草稿。 */
@@ -345,6 +374,13 @@
   var shim = {
     getItem: function (k) {
       k = String(k);
+      if (k.indexOf(PIN_PREFIX) === 0) {
+        var nv = null, mv = Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+        try { nv = real ? real.getItem(k) : null; } catch (ePin) { nv = null; }
+        if (nv == null) return mv;
+        if (mv == null) return nv;
+        return pinStamp(nv) >= pinStamp(mv) ? nv : mv;
+      }
       if (isBig(k) && Object.prototype.hasOwnProperty.call(mem, k)) return mem[k];
       try { return real ? real.getItem(k) : null; } catch (e) { return null; }
     },
@@ -352,6 +388,7 @@
       k = String(k); v = String(v);
       if (!isBig(k)) {
         try { if (real) real.setItem(k, v); } catch (e) { throw e; }
+        if (k.indexOf(PIN_PREFIX) === 0) delete mem[k];
         return;
       }
       mem[k] = v;
@@ -360,7 +397,11 @@
     },
     removeItem: function (k) {
       k = String(k);
-      if (!isBig(k)) { try { if (real) real.removeItem(k); } catch (e) { } return; }
+      if (!isBig(k)) {
+        try { if (real) real.removeItem(k); } catch (e) { }
+        if (k.indexOf(PIN_PREFIX) === 0) delete mem[k];
+        return;
+      }
       delete mem[k];
       if (channel) try { channel.postMessage({ k: k, v: null }); } catch (e) { }
       enqueue(k, null);

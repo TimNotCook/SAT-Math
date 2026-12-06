@@ -39,3 +39,31 @@ test('图卡把直接子 svg 锁在容器宽度内', () => {
   const figs = fs.readFileSync(path.join(ROOT, 'figures.js'), 'utf8');
   assert.ok(figs.includes("'<svg class=\"td-figsvg\" '"), 'rawSvg 未给裸 svg 注入类');
 });
+
+test('窄屏数据表改成堆叠卡片，表头不会把页面撑出横滚', () => {
+  const win = loadRenderers();
+  const simple = win.TD_FIG.showFigure({ id: 'TD-25-29' });
+  assert.match(simple, /data-stack="1"/, '简单表头未标记可堆叠');
+  assert.match(simple, /data-label="Data set A frequency"/, '简单表头未写进 data-label');
+  const grouped = win.TD_FIG.showFigure({ id: 'R03-361' });
+  assert.match(grouped, /data-stack="1"/, '两行表头未标记可堆叠');
+  assert.match(grouped, /data-label="Number of points per round · 6 to 13 points"/, '分组表头丢了组名');
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  assert.match(css, /@media\(max-width:520px\)\{[\s\S]*?\.td-data-table\[data-stack="1"\]/, '缺窄屏堆叠表规则');
+  assert.match(css, /\.td-data-table\[data-stack="1"\] td::before\{content:attr\(data-label\)/, '堆叠卡片缺表头标签');
+});
+
+test('双面板统计图在窄屏换行，不再把页面撑宽', () => {
+  const win = loadRenderers();
+  const html = win.TD_FIG.showFigure({ id: 'R03-123' });
+  assert.match(html, /class="td-figure-pair"/, '双面板容器缺失');
+  assert.match(html, /flex-wrap:wrap/, '双面板仍强制不换行');
+  assert.match(html, /class="td-pair-cell"[^>]*max-width:100%/, '双面板未限制最大宽度');
+});
+
+test('窄屏表格选项按选项卡宽度收缩，不把 ABCD 推出屏幕', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  assert.match(css, /@media\(max-width:520px\)\{[\s\S]*?\.drill-choice-text \.td-choice-table\{width:100%!important;table-layout:fixed/, '缺窄屏选项表格宽度规则');
+  assert.match(css, /\.drill-choices\.is-table-choices \.drill-choice\{padding:8px!important;gap:6px!important\}/, '选项表格未给数字留出可读宽度');
+  assert.match(css, /\.drill-choice-text \.td-choice-table th,[\s\S]*?\.drill-choice-text \.td-choice-table td\{min-width:0!important;padding:1px 2px!important\}/, '选项表格单元格仍有 56px 最小宽度');
+});

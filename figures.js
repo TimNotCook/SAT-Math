@@ -831,14 +831,29 @@
       }).join('');
       head = head ? '<thead><tr>' + head + '</tr></thead>' : '';
     }
+    var stack = !!(o.head && o.head.length);
+    /* 窄屏把行拆成“表头：值”的小卡。两行表头的组名（Number of points per round）
+       也要并进每列的 data-label，否则窄屏会丢掉这层含义。 */
+    var labels = (o.head || []).slice();
+    if (o.headGroups && o.headGroups.length) {
+      var col = 1;
+      o.headGroups.forEach(function (g) {
+        var span = g.span || 1;
+        for (var j = 0; j < span && col + j < labels.length; j++) {
+          labels[col + j] = (g.label ? g.label + ' · ' : '') + (labels[col + j] || '');
+        }
+        col += span;
+      });
+    }
     var rows = (o.rows || []).map(function (r, ri) {
       var cls = /total/i.test(r.join(' ')) ? ' class="is-total"' : '';
-      var cells = r.map(function (c) {
-        return '<td ' + tdS + '>' + esc(c) + '</td>';
+      var cells = r.map(function (c, ci) {
+        var label = stack ? labels[ci] : '';
+        return '<td ' + tdS + (stack ? ' data-label="' + esc(label) + '"' : '') + '>' + esc(c) + '</td>';
       }).join('');
       return '<tr' + cls + '>' + cells + '</tr>';
     }).join('');
-    var table = '<table class="td-data-table">' + head +
+    var table = '<table class="td-data-table"' + (stack ? ' data-stack="1"' : '') + '>' + head +
       '<tbody>' + rows + '</tbody></table>';
     var cap = o.caption ? '<div class="td-data-cap">' + esc(o.caption) + '</div>' : '';
     return '<div class="td-figure td-figure--table">' + cap + table + '</div>';
@@ -872,9 +887,9 @@
       var head = p.title
         ? '<div style="font:600 14px/1.4 system-ui,sans-serif;text-align:center;margin-bottom:2px">' + p.title + '</div>'
         : '';
-      return '<div class="td-pair-cell" style="display:flex;flex-direction:column;align-items:center;width:' + c.w + 'px;flex:0 0 ' + c.w + 'px">' + head + chartFn(c) + '</div>';
+      return '<div class="td-pair-cell" style="display:flex;flex-direction:column;align-items:center;width:' + c.w + 'px;max-width:100%;min-width:0;flex:0 0 ' + c.w + 'px">' + head + chartFn(c) + '</div>';
     }).join('');
-    return '<div class="td-figure-pair" style="display:flex;gap:10px;justify-content:center;align-items:flex-start;flex-wrap:nowrap">' + cells + '</div>';
+    return '<div class="td-figure-pair" style="display:flex;gap:10px;justify-content:center;align-items:flex-start;flex-wrap:wrap">' + cells + '</div>';
   }
   var TEMPLATES = {
     pairchart: function (o) { return TEMPLATES_PAIR(o, chart); },
