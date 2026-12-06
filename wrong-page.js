@@ -229,6 +229,72 @@ function questionById(id){
   return q;
 }
 function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*$/,'').trim()||A.SECTION_CN[q.section]||'综合';}
+ /* topic 常是「1.5 由图像反推不等式」这种带小节号的标签。先把小节号拆出来，
+    再把后半截交给 i18n；整串丢进 t() 会因为 EN 表没有这个组合而漏翻。 */
+ function topicEn(q){
+   var raw=topic(q);
+   if(!isEn())return raw;
+   var m=/^(\d+(?:\.\d+)?(?:\.T\d+)?)\s+(.+)$/.exec(raw);
+   var prefix=m?m[1]:'', tail=m?m[2]:raw, tr=tail;
+   try{if(window.__i18nT)tr=window.__i18nT(tail);}catch(e){}
+   if(prefix&&tr!==tail)return prefix+' '+tr;
+   if(/[\u4e00-\u9fff]/.test(tr))return prefix||TT('综合','Mixed');
+   return prefix?prefix+' '+tr:tr;
+ }
+ function analysisTitle(t){
+   t=String(t==null?'':t);
+   if(!isEn())return t;
+   var parts=t.split(' · ');
+   if(parts.length>1){
+     var head=parts.shift();
+     try{if(window.__i18nT)head=window.__i18nT(head);}catch(e){}
+     return head+' · '+topicEn({topic:parts.join(' · ')});
+   }
+   var v=t;
+   try{if(window.__i18nT)v=window.__i18nT(t);}catch(e){}
+   return /[\u4e00-\u9fff]/.test(v)?TT('题目信息','Question info'):v;
+ }
+ function sourceEn(s){
+   var v=String(s==null?'':s).trim();
+   if(!isEn())return v;
+   var map={'单元练习':'Unit Practice','模考':'Mock Test','真题练习':'Practice','导入错题':'Imported mistake','讲义':'Lecture'};
+   if(map[v])return map[v];
+   try{if(window.__i18nT)return window.__i18nT(v);}catch(e){}
+   return v;
+ }
+ /* topic 常是「1.5 由图像反推不等式」这种带小节号的标签。先把小节号拆出来，
+    再把后半截交给 i18n；整串丢进 t() 会因为 EN 表没有这个组合而漏翻。 */
+ function topicEn(q){
+   var raw=topic(q);
+   if(!isEn())return raw;
+   var m=/^(\d+(?:\.\d+)?(?:\.T\d+)?)\s+(.+)$/.exec(raw);
+   var prefix=m?m[1]:'', tail=m?m[2]:raw, tr=tail;
+   try{if(window.__i18nT)tr=window.__i18nT(tail);}catch(e){}
+   if(prefix&&tr!==tail)return prefix+' '+tr;
+   if(/[\u4e00-\u9fff]/.test(tr))return prefix||TT('综合','Mixed');
+   return prefix?prefix+' '+tr:tr;
+ }
+ function analysisTitle(t){
+   t=String(t==null?'':t);
+   if(!isEn())return t;
+   var parts=t.split(' · ');
+   if(parts.length>1){
+     var head=parts.shift();
+     try{if(window.__i18nT)head=window.__i18nT(head);}catch(e){}
+     return head+' · '+topicEn({topic:parts.join(' · ')});
+   }
+   var v=t;
+   try{if(window.__i18nT)v=window.__i18nT(t);}catch(e){}
+   return /[\u4e00-\u9fff]/.test(v)?TT('题目信息','Question info'):v;
+ }
+ function sourceEn(s){
+   var v=String(s==null?'':s).trim();
+   if(!isEn())return v;
+   var map={'单元练习':'Unit Practice','模考':'Mock Test','真题练习':'Practice','导入错题':'Imported mistake','讲义':'Lecture'};
+   if(map[v])return map[v];
+   try{if(window.__i18nT)return window.__i18nT(v);}catch(e){}
+   return v;
+ }
  function add(map,q,given,source,date){
    /* dup = 与教材板块同题干的精编重题（如 U4-02 ↔ TD-41-02），只留在板块里练习，
       不重复进错题本。 */
@@ -407,8 +473,8 @@ function importedGroupHtml(){
       figHtml(q)+
       '<p class="wrong-stem">'+mathfmt(plainText(q.stem).trim()||TT('题干文字暂缺。','Question text unavailable.'))+'</p>'+
       '<div class="answer-compare"><div><span>'+TT('你的答案','Your answer')+'</span><b class="your-answer">'+mathfmt(answerLabel(x,false))+'</b></div><div><span>'+TT('正确答案','Correct answer')+'</span><b>'+mathfmt(answerLabel(x,true))+'</b></div></div>'+
-      '<div class="cause-box"><b>'+esc(a.title)+'</b><p>'+esc(a.detail)+'</p></div>'+
-      '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topic(q))+'</span><span class="small muted">'+TT(ro?('该题已有作答记录（'+esc(impMatch)+'），按只增不改原则未写入'):'未在题库中找到对应题目，无法进入抽查抽题', ro?('This question already has an attempt ('+esc(impMatch)+'); nothing was overwritten.'):'Not found in the bank, so it cannot be used in quizzes.')+'</span></div></article>';
+      '<div class="cause-box"><b>'+esc(analysisTitle(a.title))+'</b><p>'+esc(a.detail)+'</p></div>'+
+      '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topicEn(q))+'</span><span class="small muted">'+TT(ro?('该题已有作答记录（'+esc(impMatch)+'），按只增不改原则未写入'):'未在题库中找到对应题目，无法进入抽查抽题', ro?('This question already has an attempt ('+esc(impMatch)+'); nothing was overwritten.'):'Not found in the bank, so it cannot be used in quizzes.')+'</span></div></article>';
   }).join('')+'</section>';
 }
  /* 统计卡（待订正 / 已订正 / 涉及单元 / 今日新增）按 Tim 的要求整块下线：
@@ -744,18 +810,18 @@ function importedGroupHtml(){
      if(n)parts.push('<a href="#" data-ignore-restore="1" style="color:#2563eb">'+TT('已隐去 '+n+' 条 · 全部恢复', n+' hidden · restore all')+'</a>');
      noteEl.innerHTML=parts.join('<span style="margin:0 6px">·</span>');
    })();
-   document.getElementById('weakPanel').innerHTML=weak.length?'<div><h2>'+TT('优先补强','Focus here')+'</h2><p>'+weak.slice(0,3).map(function(w){return'<span class="weak-topic">'+esc(w.k)+' · <em>'+w.n+TT(' 道错题',' missed')+'</em></span>';}).join('')+'</p><small>'+esc(reviewTip(activeUnit||weak.length&&rows.find(function(x){return topic(x.q)===weak[0].k;}).q.unit))+'</small></div>':'<div><h2>'+TT('薄弱点','Weak spots')+'</h2><p class="muted">'+TT('当前范围没有待订正错题。','Nothing to fix in this range.')+'</p></div>';
+   document.getElementById('weakPanel').innerHTML=weak.length?'<div><h2>'+TT('优先补强','Focus here')+'</h2><p>'+weak.slice(0,3).map(function(w){return'<span class="weak-topic">'+esc(topicEn({topic:w.k}))+' · <em>'+w.n+TT(' 道错题',' missed')+'</em></span>';}).join('')+'</p><small>'+esc(reviewTip(activeUnit||weak.length&&rows.find(function(x){return topic(x.q)===weak[0].k;}).q.unit))+'</small></div>':'<div><h2>'+TT('薄弱点','Weak spots')+'</h2><p class="muted">'+TT('当前范围没有待订正错题。','Nothing to fix in this range.')+'</p></div>';
    var importedHtml=importedGroupHtml();
    if(!rows.length){document.getElementById('wrongList').innerHTML='<div class="empty-panel wrong-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><rect x="30" y="10" width="52" height="66" rx="11" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M42 30h28M42 41h28M42 52h17" stroke="#dde9f9" stroke-width="1.6"/></svg><div class="empty-copy"><h2>'+(all.length?TT('该单元暂无错题记录','No mistakes in this unit yet'):(importedHtml?TT('还没有真题错题','No practice mistakes yet'):TT('还没有错题记录','No mistakes logged yet')))+'</h2><p>'+TT(importedHtml?'下面是你导入的错题；做真题或抽查答错的题也会记到这里。':'完成真题练习、单元抽查或模考后，错题会自动汇总到这里。', importedHtml?'Your imported mistakes appear below; practice or quiz mistakes will also land here.':'Finish a practice set, a quiz, or a mock exam and mistakes will collect here automatically.')+'</p></div>'+'<div class="empty-actions"><a class="btn primary" href="drill.html">'+TT('开始真题练习','Start practice')+'</a><button type="button" class="btn wrong-import-link" data-open-import="1">'+TT('图片识别导入','Import a screenshot')+'</button><button type="button" class="btn" data-manual-wrong="1">'+TT('手工记一道错题','Log a mistake by hand')+'</button></div></div>'+importedHtml;return;}
    var html='';A.UNITS.forEach(function(u){var list=rows.filter(function(x){return x.q.unit===u.id;});if(!list.length)return;
      html+='<section class="wrong-unit"><h2>'+TT('单元 ','Unit ')+u.id+' · '+unitName(u)+'<span>'+list.length+TT(' 道',' missed')+'</span></h2>'+list.map(function(x){var q=x.q,a=analysis(x),sec=q.section||'L'+q.unit;
-       return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+
+       return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.map(sourceEn).join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+
        figHtml(q)+
        '<p class="wrong-stem">'+mathfmt(plainText((T[q.id]||{}).stem||q.stem||TT('题干文字暂缺。','Question text unavailable.')).trim())+'</p>'+
        '<div class="answer-compare"><div><span>'+TT('你的答案','Your answer')+'</span><b class="your-answer">'+mathfmt(answerLabel(x,false))+'</b></div><div><span>'+TT('正确答案','Correct answer')+'</span><b>'+mathfmt(answerLabel(x,true))+'</b></div></div>'+
-       '<div class="cause-box"><b>'+esc(a.title)+'</b><p>'+esc(a.detail)+'</p></div>'+
+       '<div class="cause-box"><b>'+esc(analysisTitle(a.title))+'</b><p>'+esc(a.detail)+'</p></div>'+
        draftBlock(q,x)+
-       '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topic(q))+'</span>'+
+       '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topicEn(q))+'</span>'+
        '<button type="button" class="link-btn" data-ignore="'+esc(q.id)+'" title="'+TT('这条不是我做的，从错题本里隐去（不改成绩）','Hide this record — it is not mine (grades untouched)')+'">'+TT('不是我的错题','Not mine')+'</button>'+
        '<div class="wrong-card-actions"><a class="drill-result-jump wrong-view-link" href="'+esc(drillLink(q))+'">'+TT('查看本题','View question')+'</a></div></article>';}).join('')+'</section>';});
    document.getElementById('wrongList').innerHTML=html+importedHtml;
