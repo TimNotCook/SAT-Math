@@ -227,7 +227,7 @@
     if (x) x.setAttribute('aria-label', T('关闭', 'Close'));
     if (textarea) {
       textarea.setAttribute('aria-label', T('意见内容', 'Feedback text'));
-      textarea.setAttribute('placeholder', T('哪里别扭、哪里卡住、哪里丑，写在这儿。', 'Anything off — layout, wording, a bug.'));
+      textarea.setAttribute('placeholder', T('哪里别扭、哪里卡住、哪里丑，写在这儿；也可以直接粘贴截图。', 'Anything off — layout, wording, a bug. Paste a screenshot too.'));
     }
     if (sendEl) sendEl.textContent = T('发送', 'Send');
     var attachBtn = panel.querySelector('.fb-attach');
@@ -253,7 +253,7 @@
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +
-        T('哪里别扭、哪里卡住、哪里丑，写在这儿。', 'Anything off — layout, wording, a bug.') +
+        T('哪里别扭、哪里卡住、哪里丑，写在这儿；也可以直接粘贴截图。', 'Anything off — layout, wording, a bug. Paste a screenshot too.') +
       '"></textarea>' +
       '<div class="fb-shot-wrap" hidden>' +
         '<img class="fb-shot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="' + T('待发送的附图', 'Attached image') + '">' +
@@ -318,9 +318,7 @@
     var wrap = panel.querySelector('.fb-shot-wrap');
     var shotEl = panel.querySelector('.fb-shot');
     attachEl.addEventListener('click', function () { fileEl.click(); });
-    fileEl.addEventListener('change', function () {
-      var f = fileEl.files && fileEl.files[0];
-      fileEl.value = '';   /* 允许再选同一张 */
+    function useFile(f) {
       if (!f) return;
       setStatus('busy', T('正在压图…', 'Compressing…'));
       shrink(f).then(function (blob) {
@@ -335,6 +333,34 @@
           ? T('压完还超 2.6MB，换张图或先裁一下。', 'Still over 2.6MB after compression — try another.')
           : T('这张图读不出来，换一张。', 'Image could not be read — try another.'));
       });
+    }
+    fileEl.addEventListener('change', function () {
+      var f = fileEl.files && fileEl.files[0];
+      fileEl.value = '';   /* 允许再选同一张 */
+      useFile(f);
+    });
+    /* 手机/桌面截图最顺手的是 Ctrl/⌘+V。剪贴板里的图片是 File，和文件选择
+       走同一条压图/发送通道；纯文字粘贴不拦，用户仍可正常编辑。 */
+    panel.addEventListener('paste', function (e) {
+      var dt = e.clipboardData;
+      if (!dt) return;
+      var f = null;
+      if (dt.items) {
+        for (var i = 0; i < dt.items.length; i++) {
+          if (dt.items[i].kind === 'file' && /^image\//.test(dt.items[i].type || '')) {
+            f = dt.items[i].getAsFile();
+            break;
+          }
+        }
+      }
+      if (!f && dt.files && dt.files.length) {
+        for (var j = 0; j < dt.files.length; j++) {
+          if (/^image\//.test(dt.files[j].type || '')) { f = dt.files[j]; break; }
+        }
+      }
+      if (!f) return;
+      e.preventDefault();
+      useFile(f);
     });
     panel.querySelector('.fb-shot-x').addEventListener('click', function () {
       clearShot();
