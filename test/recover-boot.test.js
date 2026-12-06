@@ -99,6 +99,11 @@ test('找回页自己就能从导出的备份文件恢复（导出/导入在同�
   const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
   assert.ok(/id="btnImport"/.test(s), '找回页缺「从备份文件恢复」入口');
   assert.ok(/id="backupPick"[^>]*type="file"|type="file"[^>]*id="backupPick"/.test(s), '缺文件选择框');
+  /* 空机（本机没有可扫描记录）时 resultCard 是 hidden；导入入口若藏在里面，
+     用户就永远点不到——这恰好是“换了设备/清了缓存”最需要它的时候。 */
+  const importAt = s.indexOf('id="btnImport"');
+  const resultAt = s.indexOf('id="resultCard"');
+  assert.ok(importAt >= 0 && importAt < resultAt, '「从备份文件恢复」必须在 resultCard 之外，空机也要可见');
   const imp = s.slice(s.indexOf('function importBackupFile'), s.indexOf('function exportAll'));
   assert.ok(imp.length > 200, '导入解析函数没找到');
   assert.ok(/addSource\('import:'\+k/.test(imp), '导入记录要带 import: 前缀，否则 restore 会把它当当前进度排除，导入变空操作');
