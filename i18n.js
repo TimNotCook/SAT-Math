@@ -307,8 +307,6 @@
     '你的答案': 'Your answer',
     '跳转': 'Go',
     '剩余时间': 'Time left',
-    '计时开始，不可暂停或重置': 'Timer started; it cannot be paused or reset',
-    '计时继续，不可暂停或重置': 'Timer continues; it cannot be paused or reset',
     '交卷并锁定答案': 'Submit and lock answers',
     '确认交卷？': 'Submit the test?',
     '确认交卷并锁定答案': 'Submit and lock answers',
