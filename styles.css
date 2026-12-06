@@ -1222,7 +1222,8 @@ html body .btn.primary:focus-visible,html body.exam-page #btnStart:focus-visible
 /* 单元切换：撤掉四个彩色圆点（蓝/紫/橙/绿没有语义，只会显廉价） */
 html body.exam-page .quiz-tab .qt-dot{display:none!important}
 html body.exam-page .quiz-tab{justify-content:center!important;gap:0!important}
-html body.exam-page .quiz-tab .qt-name{font-size:13.5px!important;font-weight:600!important;color:var(--ex-ink,#3c4a5e)!important}
+html body.exam-page .quiz-tab .qt-name{font-size:clamp(12px,3.5vw,13.5px)!important;font-weight:600!important;color:var(--ex-ink,#3c4a5e)!important}
+@media(max-width:360px){html body.exam-page .quiz-tab{padding:0 6px}}
 html body.exam-page .quiz-tab.on .qt-name{font-weight:700!important;color:#1d4ed8!important}
 
 /* 空态插画：一张纸 / 一页题的线稿，只用浅蓝描边，不做图标牌 */
@@ -3337,7 +3338,7 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
 .bb-directions p{margin:0 0 12px}
 .bb-directions ul{margin:0 0 14px;padding-left:22px}
 .bb-directions li{margin:0 0 5px}
-.bb-directions h4{margin:20px 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.bb-directions h3{margin:20px 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .bb-examples{width:100%;border-collapse:collapse;font-size:12.5px}
 .bb-examples th, .bb-examples td{padding:9px 11px;border:1px solid var(--line);text-align:left;vertical-align:top}
 .bb-examples th{background:var(--wash);font-weight:700}
