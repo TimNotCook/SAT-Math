@@ -38,19 +38,19 @@
     var row = document.createElement('p');
     row.className = 'exam-legal-row';
     row.innerHTML =
-      '<button type="button" class="exam-legal-link" id="btnExamFeedback" data-td-feedback-open="1">' + T('意见反馈', 'Feedback') + '</button>' +
+      '<a class="exam-legal-link" id="btnExamFeedback" href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1" aria-haspopup="dialog" aria-controls="fbPanel" aria-expanded="false">' + T('意见反馈', 'Feedback') + '</a>' +
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>' +
       '<a href="terms.html" target="_blank" rel="noopener noreferrer">' + T('使用条款', 'Terms') + '</a>' +
       '<a href="licenses.html" target="_blank" rel="noopener noreferrer">' + T('开源许可', 'Licenses') + '</a>';
     intro.appendChild(row);
     var fb = row.querySelector('#btnExamFeedback');
     if (fb) {
-      fb.addEventListener('click', function () {
+      fb.addEventListener('click', function (e) {
         if (window.TDFeedback && typeof window.TDFeedback.open === 'function') {
+          e.preventDefault();
           window.TDFeedback.open();
-          return;
         }
-        window.open('https://github.com/TimNotCook/SAT-Math/issues', '_blank', 'noopener,noreferrer');
+        /* 没有反馈脚本时保留 <a> 的默认跳转，Issues 是有效兜底。 */
       });
     }
   }
@@ -88,7 +88,9 @@
           '<a href="licenses.html">' + T('开源许可', 'Licenses') + '</a>' +
           '<span class="tdf-br" aria-hidden="true"></span>' +
           '<a href="https://github.com/TimNotCook/SAT-Math" target="_blank" rel="noopener noreferrer">GitHub</a>' +
-          '<button type="button" data-td-feedback-open="1">' + T('反馈', 'Feedback') + '</button>' +
+          /* 用真链接而不是按钮：法务/静态页不加载 feedback-box.js，按钮会变成死控件；
+             装了反馈脚本的页面由 feedback-box.js 拦截点击改成站内面板，没装则正常去 Issues。 */
+          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1" aria-haspopup="dialog" aria-controls="fbPanel" aria-expanded="false">' + T('反馈', 'Feedback') + '</a>' +
         '</nav>' +
         '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +
           T('独立练习工具，与 College Board 无隶属关系，也不代表其官方命题。',
