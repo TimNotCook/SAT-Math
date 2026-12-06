@@ -6,16 +6,11 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-test('CSS 死声明剔除只删可证明被完全覆盖的普通声明', async (t) => {
-  let pruneDeadCss;
-  try {
-    ({ pruneDeadCss } = await import('../tools/css_dead_decl.mjs'));
-  } catch {
-    // 主线 push 的 test job 不装构建期依赖，css-tree 可能不存在；
-    // 这不是功能失败，构建 job 会安装依赖并运行真实构建。
-    t.skip('css-tree 未安装，跳过构建期模块测试');
-    return;
-  }
+let hasCssTree = true;
+try { require.resolve('css-tree'); } catch { hasCssTree = false; }
+
+test('CSS 死声明剔除只删可证明被完全覆盖的普通声明', { skip: !hasCssTree && 'css-tree 未安装，跳过构建期模块测试' }, async () => {
+  const { pruneDeadCss } = await import('../tools/css_dead_decl.mjs');
   const css = [
     '.a{color:red}',
     '@media(max-width:640px){.a{color:blue}}',
