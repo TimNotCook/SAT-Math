@@ -19,14 +19,6 @@
      DOMContentLoaded 要 9s，骨架也就在 9s 才出现——等于没救白屏。
      现在 5 个业务页把「底色 + 一行字」的极简骨架直接内联进 <body>，本文件
      负责接管升级（补完整卡片、定时器、超时重载）。内联版不存在时仍走原路创建。 */
-  /* 页面自己的脚本下不下来（离线、断网、弱网丢包）时，浏览器不会抛 JS 错，
-     只会给 script 元素一个 error 事件。没有这个计数，兜底分不清「慢」和
-     「根本没到」，只能一直劝用户「重新加载」。 */
-  var hardFail = 0;
-  document.addEventListener('error', function (e) {
-    var t = e && e.target;
-    if (t && t.tagName === 'SCRIPT') hardFail++;
-  }, true);
   var el = document.getElementById('tdBootSkeleton');
   var preset = !!el;
   var MIN_SHOW = 350;     // 太快出现会闪一下，反而像故障
@@ -66,7 +58,7 @@
     'background:' + PAL.bg + ';color:' + PAL.fg + ';font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:24px;';
   el.innerHTML =
     '<div class="tdbs-card">' +
-      '<div class="tdbs-brand">SAT Math</div>' +
+      '<h1 class="tdbs-brand">SAT Math</h1>' +
       '<div class="tdbs-title"></div>' +
       '<div class="tdbs-line w1"></div>' +
       '<div class="tdbs-line w2"></div>' +
@@ -130,26 +122,6 @@
     var slow = el.querySelector('.tdbs-slow');
     if (!slow || !slow.hidden) return;
     slow.hidden = false;
-    /* 离线且这一页没被缓存过：脚本根本下不来，再怎么「重新加载」都是同一个死局。
-       别再说「网络比平时慢」误导用户——直说没缓存，给一条回得去的路（练习页在
-       核心缓存里）。 */
-    var offline = false;
-    try { offline = navigator.onLine === false; } catch (e) { }
-    if (offline || hardFail >= 2) {
-      var p = slow.querySelector('p');
-      if (p) p.textContent = T('这一页的内容没下载到本机（当前离线或网络不通）。连上网络后打开一次，之后断网也能看。',
-        'This page is not saved on this device yet — you are offline or the network is down. Open it once online and it will work offline.');
-      var rel = document.getElementById('tdbsReload');
-      if (rel) {
-        var back = document.createElement('a');
-        back.id = 'tdbsBackDrill';
-        back.className = 'tdbs-btn primary';
-        back.href = 'drill.html';
-        back.textContent = T('回到练习', 'Back to Practice');
-        rel.parentNode.insertBefore(back, rel);
-        rel.textContent = T('重试', 'Retry');
-      }
-    }
     var b = document.getElementById('tdbsReload'), w = document.getElementById('tdbsWait');
     if (b && !b.dataset.tdbsBound) {
       b.dataset.tdbsBound = '1';
@@ -196,11 +168,6 @@
       if (retryTries < 4) { retryTries++; retryTimer = setTimeout(checkStall, 5000); }
       return;
     }
-    /* 离线：没有可重试的网络。自动 reload 只会把用户关进「闪一下再转」的循环，
-       直接摆出离线说明 + 回练习入口。 */
-    var offlineNow = false;
-    try { offlineNow = navigator.onLine === false; } catch (e) { }
-    if (offlineNow || hardFail >= 2) { fallback(); return; }
     try { sessionStorage.setItem(RETRY_KEY, '1'); } catch (e) { }
     var hint = el.querySelector('.tdbs-hint');
     if (hint) hint.textContent = T('加载超时，正在自动重新载入…', 'Loading timed out — reloading…');
