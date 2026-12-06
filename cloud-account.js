@@ -140,7 +140,10 @@
     /* 设备级状态一律不上云：匿名账号凭据只属于这台机器，传上去等于把密码写进
        云端；时间点快照是本机兜底（全量 ×10），传上去只会把 payload 撑大。 */
     'tdsat_ans_cloud_state_v1': 1, 'tdsat_ans_cloud_count_v1': 1,
-    'tdsat_ans_cloud_remote_count_v1': 1, 'tdsat_ans_cloud_last_v1': 1
+    'tdsat_ans_cloud_remote_count_v1': 1, 'tdsat_ans_cloud_last_v1': 1,
+    /* 反馈待发队列是用户写给站长的原文，可能含个人信息；邮箱确权等待里有真实邮箱。
+       两者都只属于这台设备，不能跟着档案上云，也不能被云端整份替换误删。 */
+    'tdsat_fb_queue_v1': 1, 'tdsat_mail_wait_v1': 1
   };
   /* 带后缀/前缀的键按规则排除，避免每加一个键就漏一个。 */
   var NO_SYNC_PREFIX = ['tdsat_snap_', 'tdsat_anon_', 'tdsat_ans_cloud_'];
