@@ -330,6 +330,15 @@ test('图片导入在采集点写清 WorkBuddy Cloud 与隐私说明', () => {
 /* 2026-12-06：英文词典已拆成 i18n-en.js，中文首屏本来就不该下载；
    但 SW 首装曾把它塞进 CORE_ASSETS，等于每个中文用户后台又下 26KB。
    完整离线包仍从 offline-manifest 补它，英文模式按需加载后由 SWR 缓存。 */
+/* 2026-12-06：按需脚本没下下来时曾只写 console.error，用户点按钮像没反应；
+   现在必须有可见、可读屏的兜底提示。 */
+test('按需脚本失败要有可见兜底提示', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'lazy-apps.js'), 'utf8');
+  assert.match(js, /tdLazyFail/, '懒加载失败没有可见提示节点');
+  assert.match(js, /setAttribute\('role', 'alert'\)/, '兜底提示没有 alert 语义');
+  assert.match(js, /意见箱没加载成功/, '意见箱失败没有说明刷新/反馈路径');
+});
+
 test('SW 首装不预取英文词典，完整离线清单仍保留', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const core = sw.match(/var CORE_ASSETS = \[([\s\S]*?)\];/);

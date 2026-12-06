@@ -16,10 +16,40 @@
     return Promise.resolve(false);
   }
 
+  var failTimer = null;
   function fail(where, name) {
     try {
       console.error('按需脚本没下下来：' + name);
       global.dispatchEvent(new CustomEvent('td:lazy-failed', { detail: { name: name, where: where } }));
+    } catch (e) { }
+    /* 离线/弱网下脚本没下来时，按钮看起来像“点了没反应”。
+       给一个可见、可被读屏读到的兜底提示；只提示，不假装功能可用。 */
+    try {
+      var en = document.documentElement.lang === 'en' ||
+        !!document.querySelector('[data-i18n-en="1"]');
+      var msg = where === 'import'
+        ? (en ? 'The image-import script did not load. Refresh and try again.'
+              : '图片识别脚本没加载成功（网络原因）。刷新一次再试。')
+        : where === 'scratch'
+          ? (en ? 'The scratch pad did not load. Refresh and try again.'
+                : '草稿板没加载成功（网络原因）。刷新一次再试。')
+          : (en ? 'The feedback box did not load. Refresh and try again, or use GitHub Issues.'
+                : '意见箱没加载成功（网络原因）。刷新一次再试，或到 GitHub Issues 反馈。');
+      var d = document.getElementById('tdLazyFail');
+      if (!d) {
+        d = document.createElement('div');
+        d.id = 'tdLazyFail';
+        d.setAttribute('role', 'alert');
+        d.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));' +
+          'transform:translateX(-50%);max-width:min(92vw,520px);padding:10px 14px;border-radius:10px;' +
+          'background:rgba(15,35,63,.94);color:#fff;font-size:13px;line-height:1.5;' +
+          'z-index:var(--z-toast,80);text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25);';
+        document.body.appendChild(d);
+      }
+      d.textContent = msg;
+      d.hidden = false;
+      clearTimeout(failTimer);
+      failTimer = setTimeout(function () { d.hidden = true; }, 8000);
     } catch (e) { }
   }
 
