@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=cb51e8638e49">
+<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=0609710ebe8e">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -38,7 +38,7 @@ html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] pre{background:#0b0f15;color:#cfe1ff}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=cb51e8638e49" defer></script><script src="big-store.js?v=cb51e8638e49" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=0609710ebe8e" defer></script><script src="big-store.js?v=0609710ebe8e" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <div class="wrap" role="main">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -53,8 +53,9 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     <div id="table"></div>
     <div style="margin-top:14px">
       <button class="big" id="btnRestore" disabled>把找到的作答合并回练习进度</button>
-      <button class="big ghost" id="btnExport">导出完整备份</button>
+      <button class="big ghost" id="btnExport" title="不含登录凭据或云端会话">导出完整备份</button>
     </div>
+    <p class="muted" id="exportNote">导出只含作答、草稿和错题记录；登录会话、匿名凭据和云端缓存不会写进文件。</p>
     <p class="muted" id="hint"></p>
   </div>
   <div class="card" id="rawCard" hidden>
@@ -78,6 +79,9 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     setT('resultTitle', 'Records found on this device');
     setT('btnRestore', 'Merge the found answers into my progress');
     setT('btnExport', 'Export a full backup');
+    setT('exportNote', 'The export contains answers, drafts and mistakes only. Sign-in sessions, anonymous credentials and cloud caches are never written to the file.');
+    var exBtn = document.getElementById('btnExport');
+    if (exBtn) exBtn.title = 'No sign-in credentials or cloud sessions';
     setT('rawTitle', 'Raw data (read-only)');
     document.title = 'Recover answers · SAT Math';
   }
@@ -167,10 +171,13 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   }
   function scan(){
     try{
-      Object.keys(localStorage).forEach(function(k){
-        var raw=localStorage.getItem(k); if(!raw) return;
+      /* BigStore 会把 localStorage 换成只暴露 getItem/setItem/key/length 的门面，
+         对象枚举只剩方法名，会把所有作答漏掉；必须用 key(i)。 */
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i); if(!k) continue;
+        var raw=localStorage.getItem(k); if(!raw) continue;
         addSource(k,parse(raw),raw,'local');
-      });
+      }
     }catch(e){ document.getElementById('status').innerHTML='<span class="err">'+L('读取本机存储失败：','Could not read this device’s storage: ')+e+'</span>'; return; }
     readBigStore().then(function(rows){
       var idb=0; bigRows=rows;
@@ -272,11 +279,23 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       location.href='drill.html';
     });
   }
+  /* 导出是给“换设备/清缓存前留一份作答”，不是搬账号：
+     登录会话、匿名凭据、云端快照和 OAuth/PKCE 临时状态一律不打包。
+     否则用户把这份 JSON 发给别人排错，就等于把账号会话一起送出去。 */
+  function exportableKey(k){
+    if(!k) return false;
+    if(k.indexOf('workbuddy-cloud.')===0) return false;
+    if(k==='tdsat_auth_v1') return false;
+    if(k.indexOf('tdsat_anon_')===0) return false;
+    if(k.indexOf('tdsat_snap_')===0) return false;
+    if(k.indexOf('tdsat_ans_cloud_')===0) return false;
+    return true;
+  }
   function exportAll(){
     var all={exportedAt:new Date().toISOString(),localStorage:{},sessionStorage:{},indexedDB:{}};
-    try{ Object.keys(localStorage).forEach(function(k){ all.localStorage[k]=localStorage.getItem(k); }); }catch(e){}
-    try{ Object.keys(sessionStorage).forEach(function(k){ all.sessionStorage[k]=sessionStorage.getItem(k); }); }catch(e){}
-    try{ bigRows.forEach(function(r){ if(r&&r.k&&r.k!=='__meta__') all.indexedDB[r.k]=r.v; }); }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(!k||!exportableKey(k)) continue; all.localStorage[k]=localStorage.getItem(k); } }catch(e){}
+    /* sessionStorage 只放一次性重试/登录回调守卫，没有可恢复的作答；不导出。 */
+    try{ bigRows.forEach(function(r){ if(r&&r.k&&r.k!=='__meta__'&&exportableKey(r.k)) all.indexedDB[r.k]=r.v; }); }catch(e){}
     var blob=new Blob([JSON.stringify(all,null,2)],{type:'application/json'});
     var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='satmath-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
@@ -298,7 +317,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var out=[];
     try{
       for(var i=0;i<localStorage.length;i++){
-        var k=localStorage.key(i); if(!k||k.indexOf('tdsat')!==0) continue;
+        var k=localStorage.key(i); if(!k||k.indexOf('tdsat')!==0||!exportableKey(k)) continue;
         out.push({k:k,bytes:(localStorage.getItem(k)||'').length});
       }
     }catch(e){}
