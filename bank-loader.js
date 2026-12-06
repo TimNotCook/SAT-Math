@@ -156,7 +156,8 @@
   } else {
     w('data/bank/u' + unit + '.js');
     need.push(unit);
-    for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/s' + i + '.js');
+    /* 其它单元只要目录壳就能画侧栏与计数；s 里的 topic/level 在板块视图用不到。 */
+    for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/c' + i + '.js');
     /* 题干/选项只发当前单元：跨单元展示靠 q.stem 与 TD_TEXT 的兜底，本来就不全。 */
     w('data/bank/t' + unit + '.js');
     tneed.push(unit);
