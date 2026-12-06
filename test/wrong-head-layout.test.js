@@ -28,3 +28,14 @@ test('320 错题统计四张卡同高，不因长单元名一高一矮', () => {
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'styles.css'), 'utf8');
   assert.match(css, /@media\(max-width:360px\)\{[\s\S]*?body\.shell-wrong \.unit-stat\{min-height:130px!important\}/);
 });
+
+test('错题草稿放大同一时间只保留一层', () => {
+  const s = require('fs').readFileSync(require('path').join(__dirname, '..', 'wrong-page.js'), 'utf8');
+  /* 2026-12-07：每张草稿卡各自 toggle，先点第一张再点第二张会同时撑开两张
+     巨图。和模考记录一致：打开新卡前先收起其他卡，读屏状态同步。 */
+  assert.match(s, /querySelectorAll\('\.draft-review\.expanded'\)/, '缺少关闭其他展开卡的逻辑');
+  assert.match(s, /data-draft-open="1" aria-expanded="false"/, '草稿按钮初始应声明折叠状态');
+  const block = s.slice(s.indexOf('if(open){'), s.indexOf('document.addEventListener(\'click\',function(e){var b=e.target.closest(\'[data-unit]\')'));
+  assert.match(block, /aria-expanded/, '展开/收起未同步 aria-expanded');
+  assert.match(block, /classList\.toggle\('expanded',on\)/, '当前卡未按 on 状态展开');
+});
