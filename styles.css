@@ -881,7 +881,9 @@ html body.exam-page #stage-review .rev-meta{display:flex!important;align-items:c
   font-size:12.5px!important;color:var(--ex-sub,#5b6678)!important;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 html body.exam-page #stage-review .rev-meta span{white-space:nowrap!important}
 html body.exam-page #stage-review .rev-meta b{margin-left:5px;font-size:14px!important;font-weight:800!important;color:var(--ex-ink,#12233f)!important}
-html body.exam-page #stage-review .rev-meta i{display:block;width:1px!important;height:14px!important;background:var(--ex-tint,#e6ebf3)!important}
+/* 竖线分隔在 390 换行时会孤零零挂在行尾：去掉，用 gap 分隔 */
+html body.exam-page #stage-review .rev-meta{gap:6px 16px!important}
+html body.exam-page #stage-review .rev-meta i{display:none!important}
 html body.exam-page #stage-review .exam-table-wrap{background:var(--ex-card,#fff)!important;border:1px solid var(--ex-line,#e6ebf3)!important;border-radius:14px!important;
   overflow:hidden!important;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 html body.exam-page #stage-review .rev-grid{grid-template-columns:repeat(10,44px);gap:8px 10px;justify-content:center}
@@ -3186,7 +3188,8 @@ body.drill-nav-open{overflow:hidden}
 .pill.no{border-color:var(--bad-line);color:var(--bad);background:var(--bad-soft)}
 
 .gridmini{width:110px;height:36px;padding:0 9px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);font-size:13px;background:var(--paper)}
-.exam-review-actions{justify-content:space-between}
+/* 两个按钮原来被 space-between 甩到两端，中间空出 400px；并排靠右才像一组操作 */
+.exam-review-actions{justify-content:flex-end;gap:10px}
 .exam-submit-main{width:min(660px,calc(100% - 48px));margin:64px auto 96px;padding:32px;text-align:left;background:var(--paper);border:1px solid var(--bb-line);border-radius:var(--radius-lg);box-shadow:var(--shadow-2)}
 .exam-submit-count{margin:20px 0 6px;color:var(--bb-ink);font-size:44px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .exam-submit-actions{justify-content:flex-start}
@@ -3927,8 +3930,22 @@ body.exam-page:has(#stage-review.active) .exam-mobile-exit,
 body.exam-page:has(#stage-submit.active) .exam-mobile-exit{display:inline-flex!important;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap}
 body.exam-page:has(#stage-review.active) .exam-clock-group,
 body.exam-page:has(#stage-submit.active) .exam-clock-group{display:flex!important;margin-left:auto;align-items:center}
-body.exam-page:has(#stage-review.active) .exam-clock,
-body.exam-page:has(#stage-submit.active) .exam-clock{height:36px;min-height:36px;padding:0 12px;border-radius:9px;display:flex;flex-direction:row;align-items:center;justify-content:center;background:rgba(148,163,184,.22);border:0}
+body.exam-page:has(#stage-review.active) .exam-clock{height:36px;min-height:36px;padding:0 12px;border-radius:9px;display:flex;flex-direction:row;align-items:center;justify-content:center}
+/* 亮色主题下这条顶栏原来沿用深色玻璃（rgba(15,30,54,.74)）压在浅色页面上，
+   整条变成浑浊灰蓝，「退出」的蓝色在上面对比不足。亮色改回白底 + 细分隔线。 */
+html:not([data-theme="dark"]) body.exam-page:has(#stage-review.active) .exam-context,
+html:not([data-theme="dark"]) body.exam-page:has(#stage-submit.active) .exam-context{
+  background:var(--ex-card,#fff)!important;border-bottom:1px solid var(--ex-line,#e6ebf3)!important}
+/* 亮色顶栏是白的，白胶囊上去只剩阴影：给一个淡底和描边 */
+html:not([data-theme="dark"]) body.exam-page:has(#stage-review.active) .exam-clock,
+html:not([data-theme="dark"]) body.exam-page:has(#stage-submit.active) .exam-clock{
+  background:var(--ex-soft,#f1f5f9)!important;border:1px solid var(--ex-line,#e2e8f0)!important;box-shadow:none!important}
+/* 作答闭环里不出现站点页脚：唯一出口是左上角「退出」，页脚会把人带出考试 */
+body.exam-page:has(#stage-answer.active) .td-site-foot,
+body.exam-page:has(#stage-review.active) .td-site-foot,
+body.exam-page:has(#stage-submit.active) .td-site-foot{display:none!important}
+/* 交卷确认是压在暗色答题页上的弹层，底还是暗的：只借尺寸，不借复查页那块浅灰底和去边框 */
+body.exam-page:has(#stage-submit.active) .exam-clock{height:36px;min-height:36px;padding:0 12px;border-radius:9px;display:flex;flex-direction:row;align-items:center;justify-content:center}
 body.exam-page:has(#stage-review.active) #clockLabel,
 body.exam-page:has(#stage-submit.active) #clockLabel{display:none}
 @media(max-width:640px){
@@ -3961,6 +3978,8 @@ body.exam-page:has(#stage-submit.active) #clockLabel{display:none}
   box-shadow:0 8px 24px rgba(31,45,61,.12)!important}
 .mist-toolbar button.on{background:rgba(37,99,235,.12)!important;border-color:rgba(37,99,235,.35)!important}
 .exam-clock{background:rgba(255,255,255,.5)!important;border:1px solid var(--glass-border)!important;border-radius:12px!important}
+/* 暗色卷面上计时胶囊不铺白底，跟答题页一致：透明 + 半透明白边 */
+html[data-theme="dark"] body.exam-page .exam-clock{background:transparent!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:none!important}
 
 /* ---- 结果 / 报告页 ---- */
 /* 你的答案框：默认中性白玻璃；答对绿。 */
@@ -4758,14 +4777,13 @@ html[data-theme="dark"] body.exam-page{
   color:var(--ink)!important}
 html[data-theme="dark"] body.exam-page #introKicker{color:#8ab4ff!important}
 
-/* 普通 .btn 的暗黑补丁（rgba(255,255,255,.08) 底 + #e8e8ea 字）同样只适合深底；
-   exam 页是白纸，成绩页「Review Missed Questions / Take Another Test」会变成白底浅字。
-   这里把 exam 页的次要按钮整体还原成浅色主题观感，danger 仍保留红底白字。 */
+/* 暗色 exam 页的卷面是深底：次要按钮用线框胶囊，不能再铺一块 #fff（那是白纸时期
+   的补丁，深底上会变成贴纸）。danger 仍保留红底白字。 */
 html[data-theme="dark"] body.exam-page .btn:not(.primary):not(.danger):not(.ghost){
-  background:#fff!important;border-color:#bcd0e8!important;color:#12233f!important;
-  box-shadow:0 1px 2px rgba(35,35,40,.06)!important}
+  background:transparent!important;border-color:rgba(255,255,255,.42)!important;color:#e8ecf3!important;
+  box-shadow:none!important}
 html[data-theme="dark"] body.exam-page .btn:not(.primary):not(.danger):not(.ghost):hover{
-  background:var(--ex-soft)!important;border-color:#4d8dff!important;color:var(--ex-ink)!important}
+  background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.62)!important;color:#fff!important}
 html[data-theme="dark"] body.exam-page .btn.danger{
   background:#c0392b!important;border-color:#c0392b!important;color:#fff!important}
 /* 成绩页副标题（时间 · 交卷方式 · 路径）走的是 --bb-sub，而 --bb-sub 是
@@ -6042,6 +6060,12 @@ html body.exam-page #introParams[hidden]::before,
 html body.exam-page #introParams[hidden]::after{content:none!important;display:none!important}
 html body.exam-page.is-mock:has(#stage-intro:not([hidden])) .ctx-settings,
 html body.exam-page.is-mock:has(#stage-intro:not([hidden])) .floating-settings{display:none!important}
+
+/* ---- 复查 / 交卷确认同属作答闭环：不外露站点设置入口（抽查与模考一样）---- */
+html body.exam-page:has(#stage-review:not([hidden])) .ctx-settings,
+html body.exam-page:has(#stage-review:not([hidden])) .floating-settings,
+html body.exam-page:has(#stage-submit:not([hidden])) .ctx-settings,
+html body.exam-page:has(#stage-submit:not([hidden])) .floating-settings{display:none!important}
 
 /* ---- 复查 / 交卷确认同属作答闭环：不外露站点设置入口 ---- */
 html body.exam-page.is-mock:has(#stage-review:not([hidden])) .ctx-settings,
