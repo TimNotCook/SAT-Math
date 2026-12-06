@@ -157,3 +157,10 @@ test('恢复备份不算「作答记录」：不进记录表，也不进导出�
   /* 回滚列表必须还能看到它们，否则这道过滤会把回滚入口也一起关掉。 */
   assert.ok(/function listBackups\(\)/.test(s), '回滚列表不能跟着被过滤掉');
 });
+
+test('恢复出来的进度带 savedAt，别在按时间比新旧时被当成 1970 年的旧数据', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  const fn = s.slice(s.indexOf('function restore('), s.indexOf('function exportableKey'));
+  assert.ok(/if\(!base\.savedAt\)\s*base\.savedAt\s*=\s*Date\.now\(\)/.test(fn), '合并完要补 savedAt');
+  assert.ok(fn.indexOf('base.savedAt') < fn.indexOf('payload=JSON.stringify(base)'), 'savedAt 要在序列化 payload 之前补上');
+});
