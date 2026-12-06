@@ -77,22 +77,40 @@
         '</div>' +
       '</div>' +
     '</div>';
-  /* 骨架在 CSS 到位前也要占最终尺寸：未样式化时只有一行品牌字，
-     样式一到卡片从 182×126 变成整卡，自己就贡献 0.11 CLS。 */
+  /* 骨架在 CSS 到位前也要占最终尺寸，而且必须自己带底色/骨架条颜色。
+     2026-12-06 慢网实测：styles.css 还没到时 .tdbs-card/.tdbs-line 全透明，
+     整块骨架退化成“SAT Math + 正在载入题库”一行字，正是要消灭的长时间裸加载。
+     这里把暗/浅两套颜色都写成内联值，CSS 到位后只是接管动画，不再决定看不看得见。 */
   (function sizeSkeletonCard() {
     var card = el.querySelector('.tdbs-card');
     if (!card) return;
     var mob = (window.innerWidth || 390) <= 640;
-    /* 只钉尺寸，不写底色/描边：暗色主题的卡片底色由 CSS 覆盖，
-       写在行内会把 #1c1c1e 顶成白卡，白字直接看不见。 */
-    card.style.cssText = 'box-sizing:border-box;width:min(430px,88vw);padding:34px 30px;border-radius:18px;';
+    var sk = dark ? {
+      card: '#1c1c1e', border: 'rgba(255,255,255,.12)', line: '#2c2c2e',
+      lineHi: '#3a3a3c', brand: '#f5f5f7', hint: '#a1a1a6',
+      shadow: '0 14px 44px rgba(0,0,0,.45)'
+    } : {
+      card: '#fff', border: '#e7ecf4', line: '#e8edf5',
+      lineHi: '#f3f6fa', brand: '#1a2d5a', hint: '#667085',
+      shadow: '0 14px 44px rgba(15,42,82,.07)'
+    };
+    card.style.cssText = 'box-sizing:border-box;width:min(430px,88vw);padding:34px 30px;border-radius:18px;' +
+      'background:' + sk.card + ';border:1px solid ' + sk.border + ';box-shadow:' + sk.shadow;
+    var brand = card.querySelector('.tdbs-brand');
+    if (brand) brand.style.cssText = 'font-size:19px;font-weight:800;line-height:1.3;letter-spacing:.01em;' +
+      'margin:0 0 3px;color:' + sk.brand;
     var title = card.querySelector('.tdbs-title');
-    if (title) title.style.cssText = 'width:' + (mob ? 110 : 142) + 'px;height:' + (mob ? 22 : 26) + 'px;margin:0 0 ' + (mob ? 12 : 18) + 'px';
+    if (title) title.style.cssText = 'width:' + (mob ? 110 : 142) + 'px;height:' + (mob ? 22 : 26) + 'px;' +
+      'margin:0 0 ' + (mob ? 12 : 18) + 'px;border-radius:7px;background:' + sk.line;
     Array.prototype.forEach.call(card.querySelectorAll('.tdbs-line'), function (line) {
-      line.style.cssText = 'height:' + (mob ? 10 : 12) + 'px;margin:' + (mob ? 8 : 10) + 'px 0';
+      line.style.cssText = 'height:' + (mob ? 10 : 12) + 'px;margin:' + (mob ? 8 : 10) + 'px 0;' +
+        'border-radius:8px;background:linear-gradient(90deg,' + sk.line + ' 25%,' + sk.lineHi + ' 37%,' + sk.line + ' 63%)';
     });
     var panel = card.querySelector('.tdbs-panel');
-    if (panel) panel.style.cssText = 'height:' + (mob ? 92 : 118) + 'px;margin:' + (mob ? 12 : 16) + 'px 0 4px';
+    if (panel) panel.style.cssText = 'height:' + (mob ? 92 : 118) + 'px;margin:' + (mob ? 12 : 16) + 'px 0 4px;' +
+      'border:1px solid ' + sk.border + ';border-radius:12px;background:' + sk.card;
+    var hint = card.querySelector('.tdbs-hint');
+    if (hint) hint.style.cssText = 'margin-top:20px;color:' + sk.hint + ';font-size:13px;line-height:1.7';
   })();
 
   /* 反馈：打开题会莫名其妙卡在「正在载入…」，退出重进又好了。
