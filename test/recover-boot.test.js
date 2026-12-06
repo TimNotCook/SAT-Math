@@ -104,6 +104,11 @@ test('找回页自己就能从导出的备份文件恢复（导出/导入在同�
   const importAt = s.indexOf('id="btnImport"');
   const resultAt = s.indexOf('id="resultCard"');
   assert.ok(importAt >= 0 && importAt < resultAt, '「从备份文件恢复」必须在 resultCard 之外，空机也要可见');
+  /* 280/320 导入备份后记录表不能被时间列撑爆；#507 曾把 #508 的窄屏规则整段回退。 */
+  assert.match(s, /th\{color:#667085;font-weight:500;white-space:nowrap\}/, '记录表表头必须不换行');
+  assert.match(s, /td:nth-child\(2\),th:nth-child\(2\)\{white-space:nowrap\}/, '作答数列必须不换行');
+  assert.match(s, /@media\(max-width:360px\)\{table\{table-layout:fixed\}/, '280/320 记录表必须固定布局');
+  assert.match(s, /s\.store==='file'\?L\('备份文件'/, '导入的记录必须显示“备份文件”，不能露出 tdsat_app_v1');
   const imp = s.slice(s.indexOf('function importBackupFile'), s.indexOf('function exportAll'));
   assert.ok(imp.length > 200, '导入解析函数没找到');
   assert.ok(/addSource\('import:'\+k/.test(imp), '导入记录要带 import: 前缀，否则 restore 会把它当当前进度排除，导入变空操作');
