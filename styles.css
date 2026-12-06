@@ -1032,7 +1032,7 @@ html body.exam-page #btnStart{height:46px!important;min-width:168px!important;pa
   font-weight:700!important;border-radius:11px!important;transition:background-color .16s ease,box-shadow .16s ease,transform .16s ease}
 html body.exam-page #btnStart:hover{background:#1d4ed8!important;box-shadow:0 4px 14px rgba(37,99,235,.24)!important}
 html body.exam-page #btnStart:active{transform:translateY(1px)}
-html body.exam-page #btnStart:disabled{background:#c8d6ee!important;box-shadow:none!important;cursor:default}
+html body.exam-page #btnStart:disabled{background:#c8d6ee!important;color:#1a2d5a!important;opacity:1!important;box-shadow:none!important;cursor:default}
 html body.exam-page .mock-main-card{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-content:start!important;gap:0!important}
 html body.exam-page .mock-card-copy{display:flex!important;flex-direction:column!important}
 html body.exam-page .mock-card-copy #btnStart{align-self:flex-start!important}

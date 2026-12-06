@@ -1147,6 +1147,16 @@
         if (typeof drillToast === 'function') {
           drillToast('本机存档已修复' + (rep.answered ? '，' + rep.answered + ' 题作答还在' : '') + '；自动保存已恢复');
         }
+        /* 修好了就到此为止：再往下画一次红色会把刚恢复的绿字又盖回去。 */
+        return;
+      }
+      /* 题库还没就绪（懒加载）时先别报红：等题库到了，开机自修会重跑并广播
+         td:archive-repaired，那时这里会被重新画一次。 */
+      if (rep && rep.status === 'not-ready') {
+        saveBase = '本机自动保存';
+        saveBaseTitle = '正在检查本机存档；题库就绪后会自动校正。';
+        paintSaveState(saveBase, saveBaseTitle, false);
+        return;
       }
       saveBaseTitle = '本机存档格式异常；答案仍会写入本机备份，建议先导出本机备份。';
       paintSaveState(saveBase, saveBaseTitle, true);

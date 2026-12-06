@@ -229,37 +229,6 @@ function questionById(id){
   return q;
 }
 function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*$/,'').trim()||A.SECTION_CN[q.section]||'综合';}
- function topicEn(q){
-   var raw=topic(q);
-   if(!isEn())return raw;
-   var m=/^(\d+(?:\.\d+)?(?:\.T\d+)?)\s+(.+)$/.exec(raw);
-   var prefix=m?m[1]:'', tail=m?m[2]:raw, tr=tail;
-   try{if(window.__i18nT)tr=window.__i18nT(tail);}catch(e){}
-   if(prefix&&tr!==tail)return prefix+' '+tr;
-   if(/[\u4e00-\u9fff]/.test(tr))return prefix||TT('综合','Mixed');
-   return prefix?prefix+' '+tr:tr;
- }
- function analysisTitle(t){
-   t=String(t==null?'':t);
-   if(!isEn())return t;
-   var parts=t.split(' · ');
-   if(parts.length>1){
-     var head=parts.shift();
-     try{if(window.__i18nT)head=window.__i18nT(head);}catch(e){}
-     return head+' · '+topicEn({topic:parts.join(' · ')});
-   }
-   var v=t;
-   try{if(window.__i18nT)v=window.__i18nT(t);}catch(e){}
-   return /[\u4e00-\u9fff]/.test(v)?TT('题目信息','Question info'):v;
- }
- function sourceEn(s){
-   var v=String(s==null?'':s).trim();
-   if(!isEn())return v;
-   var map={'单元练习':'Unit Practice','模考':'Mock Test','真题练习':'Practice','导入错题':'Imported mistake','讲义':'Lecture'};
-   if(map[v])return map[v];
-   try{if(window.__i18nT)return window.__i18nT(v);}catch(e){}
-   return v;
- }
  /* topic 常是「1.5 由图像反推不等式」这种带小节号的标签。先把小节号拆出来，
     再把后半截交给 i18n；整串丢进 t() 会因为 EN 表没有这个组合而漏翻。 */
  function topicEn(q){
@@ -293,73 +262,7 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    try{if(window.__i18nT)return window.__i18nT(v);}catch(e){}
    return v;
  }
- /* topic 常是「1.5 由图像反推不等式」这种带小节号的标签。先把小节号拆出来，
-    再把后半截交给 i18n；整串丢进 t() 会因为 EN 表没有这个组合而漏翻。 */
- function topicEn(q){
-   var raw=topic(q);
-   if(!isEn())return raw;
-   var m=/^(\d+(?:\.\d+)?(?:\.T\d+)?)\s+(.+)$/.exec(raw);
-   var prefix=m?m[1]:'', tail=m?m[2]:raw, tr=tail;
-   try{if(window.__i18nT)tr=window.__i18nT(tail);}catch(e){}
-   if(prefix&&tr!==tail)return prefix+' '+tr;
-   if(/[\u4e00-\u9fff]/.test(tr))return prefix||TT('综合','Mixed');
-   return prefix?prefix+' '+tr:tr;
- }
- function analysisTitle(t){
-   t=String(t==null?'':t);
-   if(!isEn())return t;
-   var parts=t.split(' · ');
-   if(parts.length>1){
-     var head=parts.shift();
-     try{if(window.__i18nT)head=window.__i18nT(head);}catch(e){}
-     return head+' · '+topicEn({topic:parts.join(' · ')});
-   }
-   var v=t;
-   try{if(window.__i18nT)v=window.__i18nT(t);}catch(e){}
-   return /[\u4e00-\u9fff]/.test(v)?TT('题目信息','Question info'):v;
- }
- function sourceEn(s){
-   var v=String(s==null?'':s).trim();
-   if(!isEn())return v;
-   var map={'单元练习':'Unit Practice','模考':'Mock Test','真题练习':'Practice','导入错题':'Imported mistake','讲义':'Lecture'};
-   if(map[v])return map[v];
-   try{if(window.__i18nT)return window.__i18nT(v);}catch(e){}
-   return v;
- }
- /* topic 常是「1.5 由图像反推不等式」这种带小节号的标签。先把小节号拆出来，
-    再把后半截交给 i18n；整串丢进 t() 会因为 EN 表没有这个组合而漏翻。 */
- function topicEn(q){
-   var raw=topic(q);
-   if(!isEn())return raw;
-   var m=/^(\d+(?:\.\d+)?(?:\.T\d+)?)\s+(.+)$/.exec(raw);
-   var prefix=m?m[1]:'', tail=m?m[2]:raw, tr=tail;
-   try{if(window.__i18nT)tr=window.__i18nT(tail);}catch(e){}
-   if(prefix&&tr!==tail)return prefix+' '+tr;
-   if(/[\u4e00-\u9fff]/.test(tr))return prefix||TT('综合','Mixed');
-   return prefix?prefix+' '+tr:tr;
- }
- function analysisTitle(t){
-   t=String(t==null?'':t);
-   if(!isEn())return t;
-   var parts=t.split(' · ');
-   if(parts.length>1){
-     var head=parts.shift();
-     try{if(window.__i18nT)head=window.__i18nT(head);}catch(e){}
-     return head+' · '+topicEn({topic:parts.join(' · ')});
-   }
-   var v=t;
-   try{if(window.__i18nT)v=window.__i18nT(t);}catch(e){}
-   return /[\u4e00-\u9fff]/.test(v)?TT('题目信息','Question info'):v;
- }
- function sourceEn(s){
-   var v=String(s==null?'':s).trim();
-   if(!isEn())return v;
-   var map={'单元练习':'Unit Practice','模考':'Mock Test','真题练习':'Practice','导入错题':'Imported mistake','讲义':'Lecture'};
-   if(map[v])return map[v];
-   try{if(window.__i18nT)return window.__i18nT(v);}catch(e){}
-   return v;
- }
- function add(map,q,given,source,date){
+function add(map,q,given,source,date){
    /* dup = 与教材板块同题干的精编重题（如 U4-02 ↔ TD-41-02），只留在板块里练习，
       不重复进错题本。 */
    if(q&&q.dup)return;
