@@ -164,6 +164,7 @@ test('浮层触发器声明并同步 aria-expanded（Directions/Reference/计算
   assert.match(pad, /layer\.id = 'tdScratchLayer'/, '草稿层缺少可被 aria-controls 指向的 id');
   assert.match(pad, /syncPadExpanded\(true\)/, '草稿打开时没同步展开态');
   assert.match(pad, /syncPadExpanded\(false\)/, '草稿关闭时没同步展开态');
+  assert.doesNotMatch(pad, /button\.setAttribute\('aria-pressed'/, '草稿入口是弹层触发器，不能再叠 toggle 按钮语义');
 });
 
 test('草稿工具栏按钮声明并同步 aria-pressed，英文模式有可访问名', () => {
