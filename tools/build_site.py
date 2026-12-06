@@ -352,12 +352,13 @@ def inject_preloads(out_root):
         return
     with open(path, encoding='utf-8') as f:
         html = f.read()
-    if 'i18n-en.js' in html:
+    if 'rel="preload" as="script" href="i18n-en.js' in html:
         return
-    m = re.search(r'\?v=([0-9a-z]+)', html)
-    if not m:
+    with open(os.path.join(out_root, 'version.json'), encoding='utf-8') as f:
+        version = json.load(f).get('v')
+    if not version:
         return
-    tag = '<link rel="preload" as="script" href="i18n-en.js?v=%s">' % m.group(1)
+    tag = '<link rel="preload" as="script" href="i18n-en.js?v=%s">' % version
     html = html.replace('</head>', tag + '</head>', 1)
     with open(path, 'w', encoding='utf-8') as f:
         f.write(html)
