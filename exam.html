@@ -337,7 +337,9 @@
    不让 800KB 题库把整屏藏到 4 秒后。题库没到前按钮仍是 disabled；
    boot-skeleton.js 会看到 __TD_STATIC_INTRO_RELEASED 并直接退出。 */
 (function () {
-  if (!document.body.classList.contains('is-mock')) return;
+  /* 单元抽查（quiz）的开场也是静态 HTML：单元名由卡片内联脚本按 query 填好，
+     卡片高度由 CSS 预留，所以不必等题库；题库到位后 exam.js 再补齐按钮与参数。 */
+  if (!document.body.classList.contains('is-mock') && new URLSearchParams(location.search).get('mode') !== 'quiz') return;
   var tries = 0;
   function go() {
     if (++tries > 125) return;  /* ~15s 还没样式就交给 boot-skeleton 的兜底 */
