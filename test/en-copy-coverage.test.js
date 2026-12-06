@@ -93,6 +93,7 @@ test('错题导入面板：没有失败项时不预先宣告失败，也不再�
   assert.ok(!js.includes("' · 数字校验 '"), '行内又印「数字校验」');
   assert.ok(!js.includes('离线识别'), '本地 OCR 已移除，状态行不能再写回离线识别');
   assert.ok(js.includes('图片识别需登录'), '云端账号状态行没有说明图片识别需要登录');
+  assert.ok(js.includes('WorkBuddy Cloud：未登录'), '图片导入状态行没有点名 WorkBuddy Cloud 账号');
 });
 
 test('导入面板不再摆系统说明书与内核诊断行', () => {
