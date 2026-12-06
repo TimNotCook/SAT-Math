@@ -243,7 +243,6 @@
        再拼一次题号只是噪音，且 320 宽会把标题换行成三行。先剥掉。 */
     var topic = String(q.topic || '').replace(/\s*·\s*(?:Question|第)\s*\d+\s*(?:题)?$/i, ''),
         section = String(q.section || ''), stem = String(text.stem || q.stem || '');
-    var fix = sectionFix(section, topic, stem);
 
     /* 未作答 */
     if (!given) {
