@@ -507,7 +507,6 @@
       else if (target === 'submit') { renderSubmit(); startTicker(); }
       else { renderAll(); startTicker(); }
       lastQTs = Date.now();
-      if (!OFFICIAL && !S.finished) toast('计时继续，不可暂停或重置');
       return;
     }
     enterFullscreen();
@@ -551,7 +550,6 @@
       rememberPaper(S.paper);
       lastQTs = Date.now();
       setStage('answer'); renderAll(); startTicker();
-      if (!OFFICIAL) toast('计时开始，不可暂停或重置');
     }
     /* 题干按需加载时，必须等 text.js 真正可用再开始计时；否则空白卷面先跑 35 分钟。 */
     if (window.TD_LOAD_TEXT && !window.TD_TEXT) {
@@ -2002,8 +2000,6 @@
      翻译（它是后插入的纯文本），所以在这里补一张精确匹配表。只影响中文原文，
      已经是英文的提示原样通过；调用点保持中文，测试和历史文案都不用改。 */
   const TOAST_EN = {
-    '计时继续，不可暂停或重置': 'Timer continues; it cannot be paused or reset.',
-    '计时开始，不可暂停或重置': 'Timer started; it cannot be paused or reset.',
     '旧卷留档写入失败：本地存储不可写，原会话已保留；清出空间后刷新可重试': 'Couldn’t archive the old paper — local storage is not writable. The session is kept; free up space and refresh to retry.',
     '答题进度保存失败：本地存储不可写，刷新后可能丢失': 'Couldn’t save progress — local storage is not writable. Refreshing may lose it.',
     '成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失': 'Couldn’t save the score — local storage is not writable. Refreshing may lose this result.',
