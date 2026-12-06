@@ -120,11 +120,24 @@
         var k = localStorage.key(i);
         if (skipKey(k)) continue;
         var v = localStorage.getItem(k) || '';
-        sig.push(k + ':' + v.length);
+        /* 不能只比较长度：把答案 3 改成 4、把 A 改成 B，长度一样，
+           旧的 tick 就永远不写盘。小值直接比内容，大值用双哈希 + 长度，
+           既保证改动能被发现，又不把整份答案复制进每次 6 秒的签名。 */
+        sig.push(k + ':' + fingerprint(v));
       }
     } catch (e) { }
     sig.sort();
     return sig.join('|');
+  }
+  function fingerprint(v) {
+    if (v.length <= 16384) return v;
+    var h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    for (var i = 0; i < v.length; i++) {
+      var c = v.charCodeAt(i);
+      h1 ^= c; h1 = Math.imul(h1, 16777619);
+      h2 = Math.imul(h2 ^ c, 2246822519);
+    }
+    return v.length + '#' + (h1 >>> 0).toString(36) + '#' + (h2 >>> 0).toString(36);
   }
 
   var flashTimer = null;
