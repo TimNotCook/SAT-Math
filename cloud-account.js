@@ -2517,10 +2517,14 @@
     layer.setAttribute('data-open', '0');
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-modal', 'true');
-    layer.setAttribute('aria-label', '设置');
+    /* 对话框的可访问名必须跟着界面语言走；把标题本身作为 aria-labelledby，
+       i18n 改写标题时读屏名称一起变，不再固定成中文「设置」。 */
+    layer.setAttribute('aria-labelledby', 'td-set-title');
     var panel = el('div', 'td-acct-panel');
     var head = el('div', 'td-acct-head');
-    head.appendChild(el('h2', '', '设置'));
+    var setTitle = el('h2', '', '设置');
+    setTitle.id = 'td-set-title';
+    head.appendChild(setTitle);
     var x = el('button', 'td-acct-x', '×');
     x.type = 'button'; x.setAttribute('aria-label', '关闭');
     x.onclick = function () { closePanel(); };

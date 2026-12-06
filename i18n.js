@@ -77,6 +77,13 @@
     '返回答题': 'Back to test',
 
     /* 通用按钮 / 状态 */
+    '答题工具栏': 'Question toolbar',
+    '考试工具栏': 'Test toolbar',
+    '保存状态': 'Save status',
+    '草稿板：用电子笔书写；手指和鼠标只用来点按钮': 'Scratch pad: write with the pen; use touch or mouse only to tap buttons',
+    '不再显示划掉说明': 'Hide this cross-out hint',
+    '选择题目的截图': 'Choose a screenshot of the question',
+    '关键词，如 4x 或 slope': 'Keywords, e.g. 4x or slope',
     '上一题': 'Previous',
     '下一题': 'Next',
     '标记': 'Mark',
