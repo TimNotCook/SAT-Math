@@ -8,8 +8,8 @@
 (function () {
   try {
     var base = document.createElement('base');
-    var m = location.pathname.match(/^(.*\/SAT-Math\/)/);
-    base.href = m ? m[1] : (location.protocol === 'file:' ? './' : '/');
+    var m = location.pathname.match(/^(.*\/SAT-Math)(?:\/|$)/);
+    base.href = m ? m[1] + '/' : (location.protocol === 'file:' ? './' : '/');
     document.head.appendChild(base);
   } catch (e) {}
 })();
