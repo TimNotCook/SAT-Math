@@ -122,7 +122,10 @@
         fbPending = null;
         if (!ok) { fail('feedback', 'feedback-box.js'); return; }
         fbReady = true;
-        try { entry.click(); } catch (err) { }
+        /* site-chrome 可能在下载期间重绘页脚，旧 entry 已脱离文档；
+           补点击必须重新取当前入口，否则用户点一次没反应。 */
+        var fresh = doc.querySelector('[data-td-feedback-open]');
+        try { (fresh || entry).click(); } catch (err) { }
       });
     }, true);
   }
