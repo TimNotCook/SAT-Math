@@ -1079,6 +1079,56 @@
     }
   }
 
+  /* 页面元数据（浏览器「页面信息」与分享预览）不在 body 里，walk() 翻不到。
+     英文模式如果只翻标题，description / og:* 仍是中文，分享出去的卡片和
+     书签详情就是一句中文；这里把站内这几个固定描述按原文映射成英文。 */
+  var META_EN = {
+    'SAT Math：SAT 数学练习（单元练习 / 专项训练）、讲义复习、单元抽查、计时模考与错题回顾。':
+      'SAT Math: digital SAT math practice (unit drills and targeted sets), notes review, unit quizzes, timed mock tests, and mistake review.',
+    'SAT Math 真题练习：单元练习与专项训练，按单元与板块刷题，内置参考公式表、题目导航，做题进度保存在本机。':
+      'SAT Math practice: unit drills and targeted practice by unit and section, with a built-in reference sheet, question navigator and progress saved on this device.',
+    'SAT Math 模考记录：历次模考与抽查成绩、未做完存档、错题与补强报告。':
+      'SAT Math records: scores from past mock tests and unit quizzes, unfinished sessions, mistakes and focus reports.',
+    'SAT Math 错题回顾：集中查看、重做与导入错题，做题进度保存在本机。':
+      'SAT Math mistakes: review, redo and import missed questions; progress stays on this device.',
+    'SAT Math 单元抽查与计时模考：按单元抽测、计时模拟，含参考公式表、答题导航与成绩报告。':
+      'SAT Math unit quizzes and timed mock tests: per-unit quizzes, timed simulation, reference sheet, question navigator and score reports.',
+    '讲义复习：按原书小节顺序练习讲义题目，题卡标注 讲义 p{页} #{页内题号}，与真题板块完全分开。':
+      'Notes review: work through the lecture questions in book order; cards show the lecture page and question number and stay separate from practice sections.',
+    'Digital SAT 数学练习、计时模考、错题追踪与讲义复习。':
+      'Digital SAT math practice, timed mock tests, mistake tracking and notes review.',
+    'SAT Math 是什么、由谁维护、数据放在哪里、如何联系我们。':
+      'What SAT Math is, who maintains it, where data is stored, and how to contact us.',
+    'SAT Math 收集哪些数据、为什么收集、存在哪里、保留多久、怎么删除。':
+      'What SAT Math collects, why, where it is stored, how long it is kept, and how to delete it.',
+    'SAT Math 的使用范围、内容版权、免责与账号规则。':
+      'SAT Math scope of use, content rights, disclaimers and account rules.',
+    'SAT Math 使用的第三方字体、图标与开源组件许可。':
+      'Licenses for the third-party fonts, icons and open-source components used by SAT Math.',
+    'SAT Math 离线可用性：检查缓存、补齐离线资源，断网也能继续练。':
+      'SAT Math offline availability: check the cache and fill in offline resources so practice continues without a network.',
+    'SAT Math 找回作答：用邮箱链接或设备档案恢复本机进度。':
+      'SAT Math recover answers: restore this device’s progress with an email link or device profile.'
+  };
+  var META_SELECTOR = 'meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]';
+  function applyMeta() {
+    if (typeof document === 'undefined') return;
+    var en = getLang() === 'en';
+    var nodes = document.querySelectorAll(META_SELECTOR);
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el.hasAttribute('data-zh-content')) el.setAttribute('data-zh-content', el.getAttribute('content') || '');
+      var zh = el.getAttribute('data-zh-content') || '';
+      el.setAttribute('content', en ? (META_EN[zh] || zh) : zh);
+    }
+    /* og:title / twitter:title 跟标签页标题走，避免同一个页面两个名字 */
+    var title = document.title;
+    var titles = document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]');
+    for (var j = 0; j < titles.length; j++) {
+      if (!titles[j].hasAttribute('data-zh-title')) titles[j].setAttribute('data-zh-title', titles[j].getAttribute('content') || '');
+      titles[j].setAttribute('content', en ? title : (titles[j].getAttribute('data-zh-title') || title));
+    }
+  }
   var ORIG_TITLE = null;
   function applyAll() {
     if (typeof document === 'undefined') return;
@@ -1090,6 +1140,7 @@
     /* 浏览器标签标题也一起翻（首屏只翻一次，切回中文用原文还原） */
     if (ORIG_TITLE == null) ORIG_TITLE = document.title;
     document.title = getLang() === 'en' ? t(ORIG_TITLE) : ORIG_TITLE;
+    applyMeta();
   }
 
   /* 发布版把英文词典拆到 i18n-en.js，中文模式完全不下载它（省 26KB gzip）。
