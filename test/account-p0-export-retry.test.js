@@ -18,6 +18,9 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(rescue, /function exportableKey\(k\)/, '找回页导出没有统一的凭据过滤');
   assert.match(rescue, /k==='tdsat_auth_v1'/, '找回页导出仍会打包登录会话');
   assert.match(rescue, /k==='tdsat_mail_wait_v1'/, '找回页导出仍会打包待确认邮箱');
+  for (const key of ['tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1']) {
+    assert.ok(rescue.includes("k==='" + key + "'"), '找回页导出仍会打包身份/待发键 ' + key);
+  }
   assert.match(rescue, /tdsat_anon_/, '找回页导出仍会打包匿名凭据');
   assert.match(rescue, /workbuddy-cloud\./, '找回页导出仍会打包 OAuth/PKCE 临时状态');
   const folder = read('folder-backup.js');

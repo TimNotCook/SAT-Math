@@ -153,6 +153,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <tr><td>Technical logs</td><td>During visits and sync</td><td>Diagnose failures</td><td>Standard logs of the hosting and database providers, retained per their policies</td></tr>
 </table>
 <p>The optional folder backup is off by default. It writes a local JSON file to the folder you choose; it is not uploaded to SAT Math. If the folder is synchronized by a cloud drive, that provider may upload it under its own policy.</p>
+<p>The manual backup on Recover → Export also writes a local JSON file; it is not uploaded. That file excludes sign-in sessions, pending email confirmations, ownership/device markers, the feedback outbox and local credential/cloud-sync caches. Keep or delete the file yourself.</p>
 <h2>The feedback box</h2>
 <p>The feedback box needs no sign-in; you can send <b>text and one image</b>. Both go to a public channel on ntfy.sh that is not end-to-end encrypted; anyone who knows the channel name can in principle read them, so never include your email, phone number, real name, school, or other personal information. Text expires in about 12 hours, an attached image in about 3 hours, and our server keeps no copy. If sending fails, the text waits in a local outbox (localStorage) and retries next time; it is deleted once delivered or when you clear browser data. The current page path (without query string) is attached only to locate the screen.</p>
 <p>An attached image is re-encoded in your browser before sending, so EXIF data (including location) is stripped. If you do not want an image public, do not attach it. For longer discussions, use <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> (publicly visible); if you do not want them public, do not post. Screenshots are retained under GitHub rules and can be deleted on request in the issue; we keep no copy. Both feedback text and GitHub screenshots are used only to locate and fix problems.</p>
@@ -204,6 +205,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   </table>
 
   <p>可选的文件夹备份默认关闭。它只会把一份本机 JSON 文件写到你选择的文件夹，不会上传到 SAT Math；若该文件夹由云盘同步，云盘服务商可能按自己的政策上传该文件。</p>
+  <p>找回页「导出完整备份」同样只会写一份本机 JSON 文件，不会上传；该文件不包含登录会话、待确认邮箱、设备归属标记、意见箱待发队列或本地凭据/云同步缓存。文件保留多久由你自己决定。</p>
   <h2>意见箱</h2>
   <p>意见箱不需要登录，<b>可以发文字，也可以附一张图</b>。两者都会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名、学校等个人信息，附图也请先打码；文字约 12 小时过期，附图约 3 小时过期，本站服务器不另存副本。发送失败时，文字会暂存在你本机的待发队列（localStorage），下次打开自动重试，成功送达或你清理浏览器数据后删除。提交时还会附带当前页面路径（不含查询参数），只用于定位界面。</p>
   <p>附图上送前会先在你本机重编码，EXIF（含拍摄地点）不会跟着走。不愿公开的图不要附。需要长文讨论或贴代码时，仍可用 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>（公开可见）；不愿公开就不要发。截图按 GitHub 的规则保留，可在 issue 中要求删除；本站不另存副本。上述意见箱文字与 GitHub 截图都只用于定位和修复问题。</p>
