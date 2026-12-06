@@ -2887,7 +2887,7 @@ html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
 body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(#questionNav:not([hidden])) #fbBox,body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
-.td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
+.td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);box-sizing:border-box;min-height:44px;display:flex;align-items:center;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
 /* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
    用户主动选了自定义色（data-rail-custom=1）时不再覆盖，让所选颜色贯穿手机。 */
