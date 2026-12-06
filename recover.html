@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=c9f9fa7f5601">
+<link rel="manifest" href="manifest.webmanifest?v=fd3cf72b9f71">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -18,8 +18,7 @@
 *{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;background:#f5f7fb;color:#16243a;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 .wrap{max-width:760px;margin:0 auto}.card{background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 8px 30px rgba(15,39,68,.06)}
 h1{font-size:22px;margin:0 0 8px}p{color:#5b6b80;margin:8px 0}.muted{font-size:13px;color:#667085}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #eef2f8;text-align:left}th{color:#667085;font-weight:500;white-space:nowrap}td:nth-child(2),th:nth-child(2){white-space:nowrap}th:nth-child(2){width:48px}
-@media(max-width:360px){table{table-layout:fixed}td,th{overflow-wrap:anywhere}th:nth-child(2),td:nth-child(2){width:44px}}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #eef2f8;text-align:left}th{color:#667085;font-weight:500}
 .big{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:600 15px inherit;cursor:pointer;margin:8px 8px 0 0}
 .ghost{background:#fff;color:#2563eb;border:1px solid #cbd9ee}.big:disabled{opacity:.45;cursor:not-allowed}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#e8f1ff;color:#2563eb;font-size:12px;margin-left:6px}
@@ -39,15 +38,15 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=c9f9fa7f5601" defer></script><script src="big-store.js?v=c9f9fa7f5601" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=fd3cf72b9f71" defer></script><script src="big-store.js?v=fd3cf72b9f71" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
     <h1 id="pageTitle">找回我的作答</h1>
     <p id="pageIntro">这个页面只读本机浏览器里的 SAT Math 数据，不会上传、不会删除原有记录。找到后可以合并回练习进度。</p>
-    <p id="noteLine" class="muted">注意：必须用你做题时的同一个浏览器、同一个网址打开。iPad 上 Safari 请用 <b id="recoverUrl">https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
+    <p id="noteLine" class="muted">注意：本页先读这台设备上的记录；换了设备或清过浏览器缓存，点下面的「从备份文件恢复」，选之前导出的备份文件即可。iPad 上 Safari 请用 <b id="recoverUrl">https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
     <div id="status" class="muted" role="status" aria-live="polite">正在扫描本机存储…</div>
-    <div style="margin-top:14px">
+    <div style="margin-top:10px">
       <button type="button" class="big ghost" id="btnImport">从备份文件恢复</button>
       <input type="file" id="backupPick" accept=".json,application/json" hidden aria-label="选择 SAT Math 备份文件">
     </div>
@@ -74,7 +73,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     setT('backLink', '← Back to practice');
     setT('pageTitle', 'Recover my answers');
     setT('pageIntro', 'This page only reads SAT Math data in this browser. It uploads nothing and deletes nothing; anything found can be merged back into your practice progress.');
-    setT('noteLine', 'Important: open this in the same browser and at the same address you practised in. On an iPad with Safari use ');
+    setT('noteLine', 'Note: this page reads records stored on this device. If you switched devices or cleared your browser data, use "Restore from a backup file" below to load a backup you exported earlier. On an iPad with Safari use ');
     setT('status', 'Scanning this device…');
     setT('resultTitle', 'Records found on this device');
     setT('btnRestore', 'Merge the found answers into my progress');
@@ -208,14 +207,13 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var idbNote=L(idb?'（其中 '+idb+' 份来自 IndexedDB 大仓库）':'', idb?' ('+idb+' from the IndexedDB store)':'');
     document.getElementById('status').innerHTML = sources.length
       ? L('扫描完成，找到 '+sources.length+' 份含作答的记录'+idbNote+'。','Scan complete: '+sources.length+' record'+(sources.length>1?'s':'')+' with answers'+idbNote+'.')
-      : '<span class="warn">'+L('本机没有找到任何作答记录。先不要清理 Safari 数据；换同一浏览器/同一网址再试，或检查是否用了无痕模式。','No answers found on this device. Do not clear Safari data yet — try the same browser and address again, and check you were not in private browsing.')+'</span>';
+      : '<span class="warn">'+L('本机没有找到任何作答记录。若你用过另一台设备或清过浏览器数据，点上面的「从备份文件恢复」导入之前导出的备份；否则先别清理 Safari 数据，换同一浏览器/同一网址再试，并确认没开无痕模式。','No answers found on this device. If you used another device or cleared browser data, use “Restore from a backup file” above to load a backup you exported earlier. Otherwise, don’t clear Safari data yet — retry in the same browser and address, and make sure you were not in private browsing.')+'</span>';
     if(!sources.length) return;
     document.getElementById('resultCard').hidden=false;
     document.getElementById('summary').innerHTML=L('<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+(restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回。':'。')+'</p>',
       '<p>Current progress: <b>'+liveCount+'</b> answered question'+(liveCount===1?'':'s')+(restoreable.length?'; '+restoreable.length+' older record'+(restoreable.length>1?'s':'')+' can be merged in.':'.')+'</p>');
     var rowsHtml=sources.map(function(s){
-      var srcLabel=s.key===LIVE?L('当前进度','Current progress'):s.key===ARCHIVE?L('自动答题存档','Auto-saved answers'):s.store==='file'?L('备份文件','Backup file'):s.key;
-      return '<tr><td><b>'+srcLabel+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+(s.store==='idb'?'IndexedDB':'本机'), s.bytes+' bytes · '+(s.store==='idb'?'IndexedDB':'this device'))+'</span></td>'+
+      return '<tr><td><b>'+(s.key===LIVE?L('当前进度','Current progress'):s.key===ARCHIVE?L('自动答题存档','Auto-saved answers'):s.key)+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+(s.store==='idb'?'IndexedDB':'本机'), s.bytes+' bytes · '+(s.store==='idb'?'IndexedDB':'this device'))+'</span></td>'+
         '<td>'+(EN?s.count+' answered':s.count+' 题')+(s.wrong?'<br><span class="muted">'+(EN?'wrong '+s.wrong:'错题 '+s.wrong)+'</span>':'')+'</td><td>'+fmt(s.stamp)+'</td></tr>';
     }).join('');
     document.getElementById('table').innerHTML='<table><thead><tr><th>'+L('来源','Source')+'</th><th>'+L('作答','Answers')+'</th><th>'+L('最后更新','Last updated')+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>';
