@@ -1874,8 +1874,25 @@
     if (S.stage !== 'answer') setStage('answer');
     goTo(target);
   });
+  /* 题号盘是 aria-modal 浮层，Tab 必须留在盘内，不能在背景按钮里转。 */
+  function navFocusables() {
+    const nav = $('questionNav');
+    return Array.prototype.filter.call(
+      nav.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      n => !n.disabled && n.getClientRects().length > 0
+    );
+  }
+  function trapNavTab(event) {
+    const nav = $('questionNav'), list = navFocusables();
+    if (!list.length) return;
+    const first = list[0], last = list[list.length - 1], active = document.activeElement;
+    const inside = !!(active && nav.contains(active));
+    if (event.shiftKey && (!inside || active === first)) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && (!inside || active === last)) { event.preventDefault(); first.focus(); }
+  }
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !$('questionNav').hidden) closeNavigator(true);
+    if (event.key === 'Escape' && !$('questionNav').hidden) { event.preventDefault(); closeNavigator(true); return; }
+    if (event.key === 'Tab' && !$('questionNav').hidden) { trapNavTab(event); return; }
     if (event.repeat || S.stage !== 'answer') return;
     const letter = window.TD_CROSSOUT && window.TD_CROSSOUT.keyLetter(event);
     if (!letter || window.TD_CROSSOUT.isEditableTarget(event.target)) return;
