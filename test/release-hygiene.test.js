@@ -295,6 +295,15 @@ test('法律四页默认中文，显式 en 才显示英文', () => {
   }
 });
 
+/* 2026-12-06：关于页曾把「站点登录」写成图片识别授权，和隐私页的
+   独立 WorkBuddy Cloud 账号口径打架。这里锁住两个方向，避免文案再漂回去。 */
+test('关于页不得把站点登录写成图片识别授权', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'about.html'), 'utf8');
+  assert.doesNotMatch(html, /unlocks cloud image recognition/, '英文关于页又把站点登录写成解锁图片识别');
+  assert.doesNotMatch(html, /以及使用云端图片识别|图片识别时的账号校验/, '中文关于页又把站点登录写成图片识别授权');
+  assert.match(html, /does not unlock it|不用于图片识别授权/, '关于页没有明确站点账号不授权图片识别');
+});
+
 /* 2026-12-06：英文词典已拆成 i18n-en.js，中文首屏本来就不该下载；
    但 SW 首装曾把它塞进 CORE_ASSETS，等于每个中文用户后台又下 26KB。
    完整离线包仍从 offline-manifest 补它，英文模式按需加载后由 SWR 缓存。 */
