@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><meta name="description" content="SAT Math 离线可用性：检查缓存、补齐离线资源，断网也能继续练。">
+<meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>try{var l=localStorage.getItem("tdsat_lang");var zh=(l!=="en");document.documentElement.lang=zh?"zh-CN":"en";document.documentElement.setAttribute("data-lang",zh?"zh":"en")}catch(e){}</script><meta name="description" content="SAT Math 离线可用性：检查缓存、补齐离线资源，断网也能继续练。">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=7a74448f45fd">
+<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=1116f18b2beb">
 
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 
@@ -41,10 +41,10 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
 <style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head>
 <body>
 <div class="wrap" role="main">
-  <a href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
+  <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
-    <h1>离线可用性</h1>
-    <p>这个页面检查本机的离线缓存，并可以一键补全整站离线包。第一次必须联网打开。</p>
+    <h1 id="pageTitle">离线可用性</h1>
+    <p id="pageIntro">这个页面检查本机的离线缓存，并可以一键补全整站离线包。第一次必须联网打开。</p>
     <p class="state" id="state">正在检查…</p>
     <div id="detail" class="muted"></div>
     <div id="ocrLine" class="muted"></div>
@@ -54,13 +54,29 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     <p class="muted" id="hint"></p>
   </div>
   <div class="card">
-    <p style="margin:0">补全后，断网也能打开：真题练习、单元抽查、模考、错题、模考记录、讲义、找回作答。</p>
-    <p class="muted" style="margin-bottom:0">图片识别（OCR）引擎体积较大，默认不预装；“完整包”会一起下载。</p>
+    <p id="coverList" style="margin:0">补全后，断网也能打开：真题练习、单元抽查、模考、错题、模考记录、讲义、找回作答。</p>
+    <p id="ocrNote" class="muted" style="margin-bottom:0">图片识别（OCR）引擎体积较大，默认不预装；“完整包”会一起下载。</p>
   </div>
 </div>
-<script src="theme.js?v=7a74448f45fd" defer></script>
+<script src="theme.js?v=1116f18b2beb" defer></script>
 <script>
 (function(){
+  var EN = false;
+  try { EN = document.documentElement.getAttribute('data-lang') === 'en'; } catch (e) { }
+  function L(zh, en) { return EN ? en : zh; }
+  if (EN) {
+    /* 静态骨架先换掉，后面 JS 里的状态串都走 L()。 */
+    var set = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+    set('backLink', '← Back to practice');
+    set('pageTitle', 'Offline availability');
+    set('pageIntro', 'This page checks this device’s offline cache and can complete the whole offline pack in one tap. The first run must be online.');
+    set('coverList', 'Once complete, these open without a connection: practice, unit quizzes, mock tests, wrong answers, test history, lecture review, and answer recovery.');
+    set('ocrNote', 'The OCR engine is large and not preinstalled by default; “Full pack” downloads it too.');
+    set('warm', 'Complete offline pack');
+    set('full', 'Full pack (with OCR)');
+    set('check', 'Check again');
+    document.title = 'Offline availability · SAT Math';
+  }
   var state=document.getElementById('state'), detail=document.getElementById('detail'), ocrLine=document.getElementById('ocrLine'), hint=document.getElementById('hint');
   var warm=document.getElementById('warm'), full=document.getElementById('full'), check=document.getElementById('check');
   var pollTimer=null, ocrShort=0, warming=false;
@@ -138,7 +154,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   }
   function refresh(){
     if(pollTimer){ clearTimeout(pollTimer); pollTimer=null; }
-    setState('正在检查…');
+    setState(L('正在检查…','Checking…'));
     var manifestOk=false;
     fetch('offline-manifest.json?t='+Date.now(),{cache:'no-store'})
       .then(function(r){ if(!r.ok) throw new Error('manifest '+r.status); manifestOk=true; return r.json(); })
@@ -148,9 +164,9 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
         if(!manifestOk){
           /* 清单读不到时不能只拿根路径去算覆盖：那样会显示 1/1“已就绪”，
              实际整包可能根本没下完。 */
-          setState('读不到离线清单，先别断网','warn');
-          detail.textContent='无法读取 offline-manifest.json；联网后点“重新检查”。';
-          hint.textContent=navigator.onLine ? '联网时可以直接点“补全离线包”，会把清单一起补回来。' : '保持联网，先不要断网。';
+          setState(L('读不到离线清单，先别断网','Cannot read the offline manifest — stay online'),'warn');
+          detail.textContent=L('无法读取 offline-manifest.json；联网后点“重新检查”。','Could not load offline-manifest.json. Go online and tap “Check again”.');
+          hint.textContent=L(navigator.onLine ? '联网时可以直接点“补全离线包”，会把清单一起补回来。' : '保持联网，先不要断网。', navigator.onLine ? 'While online you can tap “Complete offline pack” — it re-fetches the manifest too.' : 'Stay online for now.');
           /* 清单读不到时不能把补全按钮也锁死：warmOffline 自己会重新抓清单，
              这恰好是修复“所有文件下完但页面读不到清单”的唯一入口。 */
           warm.hidden=false;
@@ -169,7 +185,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       var cov=r[0], n=cov.n, total=cov.total, est=r[1], reg=r[2], ocr=r[3]||{n:0,total:4};
       if(!total){
         setState('读不到离线清单，先别断网','warn');
-        detail.textContent='无法读取 offline-manifest.json；联网后点“重新检查”。';
+        detail.textContent=L('无法读取 offline-manifest.json；联网后点“重新检查”。','Could not load offline-manifest.json. Go online and tap “Check again”.');
         /* 清单为空同样不能把补全入口锁死；warmOffline 会重新抓清单。 */
         warm.hidden=false;
         warm.disabled=!navigator.onLine||warming;
@@ -177,21 +193,21 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
         if(navigator.onLine) pollTimer=setTimeout(refresh,3000);
         return;
       }
-      var mb=est&&est.usage?('约 '+(est.usage/1048576).toFixed(1)+' MB'):'';
-      detail.textContent='已缓存 '+n+'/'+total+(mb?' · '+mb:'')+(navigator.onLine?'':' · 离线模式');
-      ocrLine.textContent = ocr.n>=ocr.total ? '图片识别已就绪'
-        : (ocr.n ? '图片识别 '+ocr.n+' / '+ocr.total+'（可选）'
-                 : '图片识别未下载（可选）');
+      var mb=est&&est.usage?L('约 '+(est.usage/1048576).toFixed(1)+' MB','about '+(est.usage/1048576).toFixed(1)+' MB'):'';
+      detail.textContent=L('已缓存 '+n+'/'+total+' 个文件','Cached '+n+' of '+total+' files')+(mb?' · '+mb:'')+(navigator.onLine?'':' '+L('· 离线模式','· offline'));
+      ocrLine.textContent = ocr.n>=ocr.total ? L('图片识别已就绪','OCR ready')
+        : (ocr.n ? L('图片识别 '+ocr.n+' / '+ocr.total+'（可选）','OCR '+ocr.n+' of '+ocr.total+' (optional)')
+                 : L('图片识别未下载（可选）','OCR not downloaded (optional)'));
       /* 按清单逐个核对，而不是只数缓存条目：多出来的旧条目不能掩盖少掉的关键脚本。 */
       /* 缓存齐了但 Service Worker 还没激活也不能说“可以断网”：没有控制器，
          断网导航根本不会回缓存。 */
       var active=swReady||!!(reg&&reg.active);
       var ready=n>=total&&active;
       var installing=!!(reg&&(reg.installing||reg.waiting));
-      if(ready) setState(ocrShort ? '离线包已就绪 · 图片识别缺 '+ocrShort+' 项' : '离线包已就绪', ocrShort ? 'warn' : 'ok');
-      else if(n>=total&&!active) setState('离线包准备中…','plain');
-      else if(installing) setState('离线包正在下载…','plain');
-      else setState('离线包还没下完整','warn');
+      if(ready) setState(ocrShort ? L('离线包已就绪 · 图片识别缺 '+ocrShort+' 项','Offline pack ready · OCR missing '+ocrShort+' files') : L('离线包已就绪','Offline pack ready'), ocrShort ? 'warn' : 'ok');
+      else if(n>=total&&!active) setState(L('离线包准备中…','Preparing the offline pack…'),'plain');
+      else if(installing) setState(L('离线包正在下载…','Downloading the offline pack…'),'plain');
+      else setState(L('离线包还没下完整','Offline pack incomplete'),'warn');
       warm.disabled=!navigator.onLine||!active||warming;
       full.disabled=!navigator.onLine||!active||warming;
       /* 已经 72/72 时，「补全离线包」按下去只是把清单再对一遍，用户会以为按钮坏了。
@@ -200,18 +216,21 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       /* 已就绪的旧用户也要补一次申请，否则只有刚点过补全的人受保护。 */
       if(ready) askPersist();
       hint.textContent=ready
-        ? (ocrShort ? (navigator.onLine ? '练习页和题库已可离线；图片识别还缺组件，保持联网再点一次“完整包”。' : '练习页和题库已可离线；联网后再点“完整包”补上图片识别。')
-          : (ocr.n<ocr.total ? (navigator.onLine ? '练习页和题库已可离线；图片识别未下载，需要时联网点“完整包”。' : '练习页和题库已可离线；联网后再点“完整包”下载图片识别。')
-            : (navigator.onLine ? '现在可以断网打开练习页试试。' : '现在就是离线状态，可以直接打开练习页。')))
-        : (installing?'首次安装会自动下完，等进度到 '+total+' 再断网。':'联网时点“补全离线包”，等进度走完再断网。');
+        ? (ocrShort ? (navigator.onLine ? L('练习页和题库已可离线；图片识别还缺组件，保持联网再点一次“完整包”。','Practice and the question bank work offline; OCR still misses files — stay online and tap “Full pack” once more.')
+          : L('练习页和题库已可离线；联网后再点“完整包”补上图片识别。','Practice and the question bank work offline; go online and tap “Full pack” for OCR.'))
+          : (ocr.n<ocr.total ? (navigator.onLine ? L('练习页和题库已可离线；图片识别未下载，需要时联网点“完整包”。','Practice and the question bank work offline; OCR is optional — tap “Full pack” when you need it.')
+            : L('练习页和题库已可离线；联网后再点“完整包”下载图片识别。','Practice and the question bank work offline; go online and tap “Full pack” for OCR.'))
+            : (navigator.onLine ? L('现在可以断网打开练习页试试。','You can go offline and open practice now.')
+              : L('现在就是离线状态，可以直接打开练习页。','You are offline — open practice directly.'))))
+        : (installing? L('首次安装会自动下完，等进度到 '+total+' 再断网。','The first install finishes automatically — wait until '+total+' before going offline.') : L('联网时点“补全离线包”，等进度走完再断网。','While online, tap “Complete offline pack” and wait for it to finish before disconnecting.'));
       /* 首装不会给页面发进度；这里自己轮询，别让用户盯着一个永远 0/72 的页面。 */
       if(!ready && navigator.onLine && total) pollTimer=setTimeout(refresh,1500);
     }).catch(function(e){
-      setState('检查失败','err'); detail.textContent=String(e&&e.message||e);
+      setState(L('检查失败','Check failed'),'err'); detail.textContent=String(e&&e.message||e);
     });
   }
   function readySW(){
-    if(!navigator.serviceWorker) return Promise.reject(new Error('这个浏览器不支持 Service Worker'));
+    if(!navigator.serviceWorker) return Promise.reject(new Error(L('这个浏览器不支持 Service Worker','This browser does not support Service Worker')));
     return navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(function(reg){
       return navigator.serviceWorker.ready;
     });
@@ -230,19 +249,19 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   function post(type,extra){
     readySW().then(function(reg){
       var sw=reg.active||navigator.serviceWorker.controller;
-      if(!sw) throw new Error('Service Worker 尚未激活');
+      if(!sw) throw new Error(L('Service Worker 尚未激活','Service Worker is not active yet'));
       sw.postMessage(Object.assign({type:type},extra||{}));
     }).catch(function(e){
       warming=false;
-      setState('启动离线失败：'+(e&&e.message||e),'err');
+      setState(L('启动离线失败：','Could not start offline mode: ')+(e&&e.message||e),'err');
       /* post 失败（SW 尚未激活/注册被拒）时不能把两个按钮永久锁死：
          重新按当前在线状态放开，让用户能重试或点“重新检查”。 */
       warm.disabled=!navigator.onLine||!swReady;
       full.disabled=!navigator.onLine||!swReady;
     });
   }
-  warm.addEventListener('click',function(){warming=true; ocrShort=0; try{localStorage.setItem('tdsat_offline_interest','1')}catch(e){}; askPersist(); post('warm-offline'); setState('正在补全离线包…'); warm.disabled=true; full.disabled=true;});
-  full.addEventListener('click',function(){warming=true; ocrShort=0; try{localStorage.setItem('tdsat_offline_interest','1')}catch(e){}; askPersist(); post('warm-offline',{full:true}); setState('正在下载完整包（含图片识别）…'); warm.disabled=true; full.disabled=true;});
+  warm.addEventListener('click',function(){warming=true; ocrShort=0; try{localStorage.setItem('tdsat_offline_interest','1')}catch(e){}; askPersist(); post('warm-offline'); setState(L('正在补全离线包…','Completing the offline pack…')); warm.disabled=true; full.disabled=true;});
+  full.addEventListener('click',function(){warming=true; ocrShort=0; try{localStorage.setItem('tdsat_offline_interest','1')}catch(e){}; askPersist(); post('warm-offline',{full:true}); setState(L('正在下载完整包（含图片识别）…','Downloading the full pack (with OCR)…')); warm.disabled=true; full.disabled=true;});
   check.addEventListener('click',refresh);
   window.addEventListener('online',refresh);
   window.addEventListener('offline',refresh);
@@ -254,30 +273,30 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
            否则用户会同时开两次 79 文件下载。 */
         warming=true;
         warm.disabled=true; full.disabled=true;
-        setState('正在缓存 '+d.done+'/'+d.total+'：'+d.current);
+        setState(L('正在缓存 '+d.done+'/'+d.total+'：'+d.current,'Caching '+d.done+'/'+d.total+': '+d.current));
       } else if(d.type==='offline-ocr'){
         warming=true;
         warm.disabled=true; full.disabled=true;
-        setState('正在缓存图片识别引擎…');
+        setState(L('正在缓存图片识别引擎…','Caching the OCR engine…'));
       } else if(d.type==='offline-ready'){
         warming=false;
         askPersist();
         ocrShort=Number(d.ocrFailed)||0;
         if(d.failed){
-          setState('还有 '+d.failed+' 个文件没缓存上','warn');
-          hint.textContent='保持联网，再点一次“补全离线包”；这次先别断网。';
+          setState(L('还有 '+d.failed+' 个文件没缓存上','Still missing '+d.failed+' files'),'warn');
+          hint.textContent=L('保持联网，再点一次“补全离线包”；这次先别断网。','Stay online and tap “Complete offline pack” again — do not disconnect yet.');
         } else if(ocrShort){
-          setState('离线包已就绪 · 图片识别缺 '+ocrShort+' 项','warn');
-          hint.textContent='练习页和题库可离线；图片识别还缺组件，保持联网再点一次“完整包”。';
+          setState(L('离线包已就绪 · 图片识别缺 '+ocrShort+' 项','Offline pack ready · OCR missing '+ocrShort+' files'),'warn');
+          hint.textContent=L('练习页和题库可离线；图片识别还缺组件，保持联网再点一次“完整包”。','Practice and the question bank work offline; OCR still misses files — stay online and tap “Full pack” again.');
         } else {
-          setState('离线包已就绪','ok'); hint.textContent='可以断网打开了。';
+          setState(L('离线包已就绪','Offline pack ready'),'ok'); hint.textContent=L('可以断网打开了。','You can go offline now.');
         }
         setTimeout(refresh,300);
       }
     });
   }
   refresh();
-  readySW().then(function(){ swReady=true; refresh(); }).catch(function(e){setState('Service Worker 没有启动：'+(e&&e.message||e),'err');});
+  readySW().then(function(){ swReady=true; refresh(); }).catch(function(e){setState(L('Service Worker 没有启动：','Service Worker did not start: ')+(e&&e.message||e),'err');});
   if(navigator.serviceWorker){
     navigator.serviceWorker.addEventListener('controllerchange',function(){ swReady=true; refresh(); });
   }

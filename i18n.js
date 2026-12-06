@@ -1166,6 +1166,8 @@
     '进行中': 'In progress',
     '已完成': 'Completed',
     '继续上次练习 · ': 'Resume · ',
+    /* 练习页横幅把 kicker 与分隔符拆成两个节点，单看 kicker 只有这五个字。 */
+    '继续上次练习': 'Resume',
     '教材原题（练习册 P200–207）': 'Textbook questions (Workbook P200–207)',
     '讲义（TESTDAILY）': 'Lecture (TESTDAILY)',
     '专项训练': 'Targeted Practice',
