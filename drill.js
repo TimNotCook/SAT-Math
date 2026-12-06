@@ -975,6 +975,9 @@
       return { kind: 'pending', hint: '本机已保存；云端状态暂时读不到。' };
     }
   }
+  function EN_LANG() {
+    try { return document.documentElement.getAttribute('data-lang') === 'en'; } catch (e) { return false; }
+  }
   var saveBase = '本机自动保存';
   var saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
   var saveBusy = false;
@@ -1011,8 +1014,41 @@
     if (!isError && c.kind === 'pending') action = ' 点此打开设置，登录后自动备份。';
     else if (!isError && c.kind === 'auth') action = ' 点此打开设置，重新登录云端账号。';
     else if (!isError && c.kind === 'warn') action = ' 点此立即重试云端备份。';
+    /* 英文模式：这条状态是页面上唯一常驻中文（词典翻不了「已存 14:32」这种
+       带时间的动态串），直接按语言出词。 */
+    if (EN_LANG()) {
+      var hm = (shown.match(/\d{1,2}:\d{2}/) || [''])[0];
+      var isErr = base.indexOf('存档异常') >= 0;
+      if (narrow) {
+        shown = isErr ? 'Save error'
+          : (c.kind === 'pending' || c.kind === 'auth') ? 'Local only'
+            : c.kind === 'warn' ? 'Saved'
+              : (hm ? 'Saved ' + hm : 'Saved');
+        suffix = '';
+      } else {
+        shown = isErr ? 'Save error' : (hm ? 'Saved ' + hm : 'Saved locally');
+        suffix = ({
+          pending: ' · not backed up',
+          auth: ' · cloud sign-in needed',
+          warn: ' · cloud sync failed',
+          offline: ' · offline, local only'
+        })[c.kind] || '';
+      }
+      action = c.kind === 'pending' ? ' Open settings to sign in for backup.'
+        : c.kind === 'auth' ? ' Open settings to sign in again.'
+          : c.kind === 'warn' ? ' Retry cloud backup now.' : '';
+      var t0 = (c.hint || '').match(/\d{1,2}:\d{2}/);
+      title = isError
+        ? 'Local save is in an unusual format; answers still go to the local backup — export a copy first.'
+        : 'Answers save to this device as you work — refreshing or leaving will not lose them.';
+      if (!isError && c.kind === 'ok') title += ' Last cloud backup: ' + (t0 ? t0[0] : '—') + '.';
+      else if (c.kind === 'pending') title += ' No cloud backup yet — it will back up after you sign in.';
+      else if (c.kind === 'auth') title += ' Cloud sign-in expired — sign in again to resume backup.';
+      else if (c.kind === 'warn') title += ' Cloud backup failed; it will retry automatically.';
+      else if (c.kind === 'offline') title += ' Offline: answers stay here and back up when you are online.';
+    }
     els.save.textContent = shown + suffix;
-    els.save.title = title + (c.hint ? ' ' + c.hint : '') + action;
+    els.save.title = title + (EN_LANG() || !c.hint ? '' : ' ' + c.hint) + action;
     els.save.setAttribute('aria-label', title + suffix + action);
     els.save.setAttribute('data-cloud', c.kind);
   }
@@ -1047,8 +1083,8 @@
       return;
     }
     saveBusy = true;
-    els.save.textContent = '正在重试云端…';
-    els.save.title = '正在把本机答案补传到云端。';
+    els.save.textContent = EN_LANG() ? 'Retrying cloud…' : '正在重试云端…';
+    els.save.title = EN_LANG() ? 'Pushing this device’s answers to the cloud.' : '正在把本机答案补传到云端。';
     var done = function () {
       saveBusy = false;
       paintSaveState(saveBase, saveBaseTitle, false);
