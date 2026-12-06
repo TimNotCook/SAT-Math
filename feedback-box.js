@@ -62,12 +62,20 @@
       var raw = localStorage.getItem(QKEY);
       var arr = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(arr)) return [];
-      var out = [], seen = {};
+      var out = [], seen = {}, changed = false;
       for (var i = 0; i < arr.length; i++) {
         var it = cleanItem(arr[i]);
-        if (!it || seen[it.id]) continue;
+        if (!it || seen[it.id]) { changed = true; continue; }
         seen[it.id] = 1;
+        var old = arr[i];
+        /* 旧条目带 image/imageName/超长文本时，归一结果必须写回本机；
+           只在内存里剥掉字段，base64 仍会永久占着 localStorage，隐私说明也不成立。 */
+        if (old.id !== it.id || old.at !== it.at || old.page !== it.page ||
+            old.text !== it.text || Object.keys(old).length !== 4) changed = true;
         out.push(it);
+      }
+      if (changed) {
+        try { writeQueue(out); } catch (e) { }
       }
       return out;
     } catch (e) { return []; }
@@ -557,5 +565,5 @@
 
   /* 设置 → 关于、页脚、模考法务行都用它开面板；整站没有常驻浮动按钮。 */
   /* _cleanItem 是队列归一的纯函数，留给行为测试核对旧字段剥离；它不读 DOM。 */
-  window.TDFeedback = { open: open, close: close, _cleanItem: cleanItem };
+  window.TDFeedback = { open: open, close: close, _cleanItem: cleanItem, _readQueue: readQueue };
 })();
