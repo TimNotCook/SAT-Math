@@ -69,6 +69,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   var EN = false;
   try { EN = document.documentElement.getAttribute('data-lang') === 'en'; } catch (e) { }
   function L(zh, en) { return EN ? en : zh; }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   if (EN) {
     var setT = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
     setT('backLink', '← Back to practice');
@@ -226,7 +227,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       '<p>Current progress: <b>'+liveCount+'</b> answered question'+(liveCount===1?'':'s')+(restoreable.length?'; '+restoreable.length+' older record'+(restoreable.length>1?'s':'')+' can be merged in.':'.')+'</p>');
     var rowsHtml=sources.map(function(s){
       var srcLabel=s.key===LIVE?L('当前进度','Current progress'):s.key===ARCHIVE?L('自动答题存档','Auto-saved answers'):s.store==='file'?L('备份文件','Backup file'):s.key;
-      return '<tr><td><b>'+srcLabel+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+(s.store==='idb'?'IndexedDB':'本机'), s.bytes+' bytes · '+(s.store==='idb'?'IndexedDB':'this device'))+'</span></td>'+
+      var storeLabel=s.store==='idb'?L('IndexedDB','IndexedDB'):s.store==='file'?L('备份文件','backup file'):L('本机','this device');
+      return '<tr><td><b>'+esc(srcLabel)+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+storeLabel, s.bytes+' bytes · '+storeLabel)+'</span></td>'+
         '<td>'+(EN?s.count+' answered':s.count+' 题')+(s.wrong?'<br><span class="muted">'+(EN?'wrong '+s.wrong:'错题 '+s.wrong)+'</span>':'')+'</td><td>'+fmt(s.stamp)+'</td></tr>';
     }).join('');
     document.getElementById('table').innerHTML='<table><thead><tr><th>'+L('来源','Source')+'</th><th>'+L('作答','Answers')+'</th><th>'+L('最后更新','Last updated')+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>';
@@ -329,12 +331,18 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   function importBackupFile(text){
     var data=null;
     try{ data=JSON.parse(String(text||'')); }catch(e){}
-    if(!isObj(data) || (!isObj(data.localStorage) && !isObj(data.indexedDB))){
-      return {ok:false,msg:L('这个文件不是本站导出的备份（找不到 localStorage / indexedDB 段）。','This file is not a SAT Math backup — no localStorage / indexedDB section found.')};
+    /* 兼容设置页/文件夹备份的 {keys:{...}} 和找回页自己的
+       {localStorage,indexedDB}。用户从任一入口下载，都应在任一入口能恢复。 */
+    var flat=isObj(data)&&isObj(data.keys)?data.keys:null;
+    if(!isObj(data) || (!isObj(data.localStorage) && !isObj(data.indexedDB) && !flat)){
+      return {ok:false,msg:L('这个文件不是本站导出的备份（找不到 keys / localStorage / indexedDB 段）。','This file is not a SAT Math backup — no keys / localStorage / indexedDB section found.')};
     }
     var got=0, skipped=0;
-    ['localStorage','indexedDB'].forEach(function(sec){
-      var bag=data[sec]; if(!isObj(bag)) return;
+    var bags=[];
+    if(flat) bags.push(flat);
+    if(isObj(data.localStorage)) bags.push(data.localStorage);
+    if(isObj(data.indexedDB)) bags.push(data.indexedDB);
+    bags.forEach(function(bag){
       Object.keys(bag).forEach(function(k){
         if(!exportableKey(k)){ skipped++; return; }
         var raw=bag[k]; if(typeof raw!=='string'){ skipped++; return; }

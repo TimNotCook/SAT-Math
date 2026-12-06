@@ -57,6 +57,12 @@
   var chip = null;
   var lastOkAt = 0;
   var lastError = '';
+  /* 写盘持续失败时不能每 6 秒重试一次：目录被移动、磁盘满、权限被收回
+     都会让 tick 一直看到“答案变了”，旧实现会无限刷写和 console.warn。
+     失败后按 30s / 60s / 2min … 最长 30min 退避；用户重新选目录或页面
+     重新打开时仍会强制试一次。 */
+  var retryAt = 0;
+  var failStreak = 0;
 
   function openDb() {
     if (dbp) return dbp;
@@ -116,7 +122,8 @@
         if (skipKey(k)) continue;
         var v = localStorage.getItem(k);
         if (v == null) continue;
-        if (v.length > 2000000) continue;
+        /* 不再按 2MB 静默丢弃：localStorage 本身最多 5MB 左右，
+           一个大键被跳过会让用户以为备份完整。 */
         keys[k] = v;
         n++;
       }
@@ -236,16 +243,28 @@
 
   async function writeNow(force) {
     if (!dirHandle || writing) return false;
+    if (!force && retryAt && Date.now() < retryAt) return false;
     var sig = signature();
     if (!force && sig === lastSig) return true;
     writing = true;
     try {
       if (!(await verify(dirHandle))) {
         lastError = L('备份目录需要重新授权：', 'Backup folder needs permission again: ') + (dirHandle.name || '');
+        failStreak++;
+        retryAt = Date.now() + Math.min(30000 * Math.pow(2, failStreak - 1), 30 * 60 * 1000);
         flash(lastError, 'warn', 6000);
         return false;
       }
       var payload = collect();
+      /* 空备份绝不能覆盖已有文件：用户清空浏览器数据、或页面刚启动尚未
+         读到作答时，旧实现会写一份 {keys:{}} 把最后一根救命稻草盖掉。
+         没有作答就不写盘，等下一次有答案变化再写。 */
+      if (!payload.n) {
+        lastSig = sig;
+        lastError = '';
+        hideChip();
+        return true;
+      }
       var body = {
         app: 'SAT-Math',
         exportedAt: new Date().toISOString(),
@@ -259,12 +278,16 @@
       lastSig = sig;
       lastOkAt = Date.now();
       lastError = '';
+      retryAt = 0;
+      failStreak = 0;
       hideChip();
       window.__tdFolderLastBackup = lastOkAt;
       return true;
     } catch (e) {
       console.warn('写备份文件失败', e);
       lastError = L('备份失败：', 'Backup failed: ') + (e && e.name ? e.name : L('未知错误', 'unknown error'));
+      failStreak++;
+      retryAt = Date.now() + Math.min(30000 * Math.pow(2, failStreak - 1), 30 * 60 * 1000);
       flash(lastError, 'warn');
       return false;
     } finally {
@@ -274,10 +297,13 @@
 
   function schedule(delay) {
     clearTimeout(schedule.t);
-    schedule.t = setTimeout(function () { writeNow(false); }, delay || 2000);
+    var wait = delay || 2000;
+    if (retryAt && Date.now() < retryAt) wait = Math.max(wait, retryAt - Date.now());
+    schedule.t = setTimeout(function () { writeNow(false); }, wait);
   }
   function tick() {
     if (!dirHandle) return;
+    if (Date.now() < retryAt) return;
     if (signature() !== lastSig) schedule(2000);
   }
 
@@ -298,9 +324,15 @@
     setInterval(tick, 6000);
     /* 任何业务浮层打开时，先把备份错误 chip 收掉，避免 toast 压到设置/意见箱上。 */
     window.addEventListener('td:one-layer', hideChip);
-    window.addEventListener('online', function () { schedule(3000); });
+    function retrySoon(delay) {
+      /* 用户回到页面/网络恢复时给一次立即重试机会；失败会重新进入退避，
+         不会因为一次 focus 又变回每 6 秒刷。 */
+      retryAt = 0;
+      schedule(delay);
+    }
+    window.addEventListener('online', function () { retrySoon(3000); });
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') schedule(1500);
+      if (document.visibilityState === 'visible') retrySoon(1500);
     });
   }
 
@@ -309,6 +341,8 @@
     lastSig = '';
     lastOkAt = 0;
     lastError = '';
+    retryAt = 0;
+    failStreak = 0;
     await dbDel(HANDLE_KEY);
     hideChip();
     flash(L('已关闭文件夹自动备份。', 'Folder auto-backup is off.'), '', 5000);

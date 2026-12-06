@@ -1113,13 +1113,27 @@
   function importLocalBackupText(text) {
     var obj;
     try { obj = JSON.parse(String(text || '')); } catch (e) { return { ok: false, msg: '文件不是合法 JSON' }; }
-    if (!obj || obj.app !== 'SAT-Math' || !obj.keys || typeof obj.keys !== 'object') {
+    /* 兼容三种本站备份：设置页导出的 {app,keys}、文件夹自动备份的 {app,keys}，
+       以及找回页导出的 {localStorage,indexedDB}。以前只认第一种，用户从找回页
+       下载的文件拿到设置里导入会被判成“不是本站备份”。 */
+    var bag = {}, hasBag = false;
+    function take(src) {
+      if (!src || typeof src !== 'object' || Array.isArray(src)) return;
+      Object.keys(src).forEach(function (k) { bag[k] = src[k]; });
+      hasBag = true;
+    }
+    if (obj) {
+      take(obj.indexedDB);
+      take(obj.localStorage);
+      take(obj.keys);
+    }
+    if (!obj || (obj.app && obj.app !== 'SAT-Math') || !hasBag) {
       return { ok: false, msg: '这不是 SAT-Math 的本机备份文件' };
     }
     var okN = 0, failed = 0, skipped = 0;
-    Object.keys(obj.keys).forEach(function (k) {
+    Object.keys(bag).forEach(function (k) {
       if (backupBlocked(k)) { skipped++; return; }
-      var v = obj.keys[k];
+      var v = bag[k];
       if (typeof v !== 'string') { skipped++; return; }
       try { localStorage.setItem(k, v); okN++; } catch (e) { failed++; }
     });
