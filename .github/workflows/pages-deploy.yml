@@ -53,7 +53,9 @@ jobs:
           python3 tools/ui_invariants.py
       - name: 构建发布产物（浏览器回归必须测拆库后的真页面）
         if: github.event_name == 'pull_request'
-        run: python3 tools/build_site.py
+        run: |
+          python3 tools/build_site.py
+          python3 tools/preload_site_nav.py _site
       - name: 真浏览器回归（手机底栏 / 下一题 / 续卷）
         # 只在 PR 上跑：这里是「改动有没有把界面弄坏」的守门，属于代码评审环节。
         # 主线 push 再跑一遍没有增量价值，却把发布链路拖到 6–8 分钟；2026-12-06
@@ -98,6 +100,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/build_site.py
+          python3 tools/preload_site_nav.py _site
           # 工件里出现内部目录就直接失败：docs 里是历史审计与截图，
           # test/tools/patches 是源码工具，都不该被匿名下载。
           leaked=$(cd _site && ls -A | grep -E '^(docs|test|tools|patches|shots-live.*|\.github|supabase|AGENTS\.md|package(-lock)?\.json|ci-ocr\.log)$' || true)
