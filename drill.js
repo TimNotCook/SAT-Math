@@ -497,9 +497,23 @@
     showView('result');
     window.scrollTo(0, 0);
   }
+  function hasResultRecord(st) {
+    if (!st) return false;
+    var answers = st.answers || {};
+    return Object.keys(answers).some(function (qid) {
+      var a = answers[qid]; return !!(a && String(a.v == null ? '' : a.v).trim());
+    }) ||
+      Object.keys(st.marks || {}).length > 0 ||
+      Object.keys(st.wrongLog || {}).length > 0 ||
+      isTrueFlag(st.submitted) ||
+      Number(st.cursor) > 0;
+  }
   function renderResult(sec) {
     var en0 = document.documentElement.getAttribute('data-lang') === 'en';
-    if (!A.secState(sec, false)) { renderResultNoRecord(sec, en0); return; }
+    /* 有对象不等于有记录：未开始的板块可能被建过空壳 {answers:{},cursor:0}，
+       只查对象会把空壳算成 0% 成绩单；纯空壳走无记录。 */
+    var saved0 = A.secState(sec, false);
+    if (!hasResultRecord(saved0)) { renderResultNoRecord(sec, en0); return; }
     var rows = gradeSection(sec), total = rows.length;
     var right = rows.filter(function (r) { return r.correct; }).length;
     var wrong = rows.filter(function (r) { return r.answered && !r.correct; }).length;
