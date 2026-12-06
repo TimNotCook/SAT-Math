@@ -69,7 +69,7 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .brand::before{content:"T";display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px;
   border-radius:7px;background:var(--navy);color:var(--paper);font-size:14px;font-weight:800;
   letter-spacing:-.02em;box-shadow:var(--shadow-1)}
-.brand:hover{text-decoration:none;color:var(--navy)}
+
 .brand b{font-size:15.5px;font-weight:750;letter-spacing:.01em}
 
 .mainnav{display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap}
@@ -217,13 +217,13 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .weak-panel{border:1px solid var(--blue-line);background:var(--blue-soft);padding:18px 20px;margin-bottom:24px;border-radius:var(--radius-lg)}
 .weak-panel h2{font-size:14px;margin:0 0 10px;color:var(--navy)}
 .weak-panel p{margin:0 0 8px;display:flex;gap:16px;flex-wrap:wrap}
-.weak-panel small{color:var(--sub)}.weak-topic{font-size:13px}.weak-topic em{font-style:normal;white-space:nowrap}.weak-topic b{color:var(--blue)}
-.wrong-unit{margin:28px 0}.wrong-unit>h2{font-size:17px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+.weak-panel small{color:var(--sub)}.weak-topic em{font-style:normal;white-space:nowrap}
+.wrong-unit{margin:28px 0}
 .wrong-unit>h2 span{font-size:12px;color:var(--sub);font-weight:500;white-space:nowrap;flex:none;margin-left:12px}
 .wrong-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);padding:22px 24px;margin-bottom:14px;box-shadow:var(--shadow-1)}
 .wrong-card.corrected{border-left:3px solid var(--ok)}
 .wrong-card-head{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--sub);flex-wrap:wrap}
-.wrong-card-head b{color:var(--ink);font-size:13.5px}
+
 .wrong-stem{font-family:var(--serif);font-size:15.5px;line-height:1.5;margin:16px 0 18px;color:var(--ink);white-space:pre-wrap}
 .answer-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .answer-compare>div{border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;min-width:0;background:var(--wash)}
@@ -232,7 +232,7 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .answer-compare span{display:block;font-size:11px;color:var(--sub);margin-bottom:5px;letter-spacing:.03em}
 .answer-compare b{font-size:14px;word-break:break-word;font-variant-numeric:tabular-nums}.answer-compare .your-answer{color:var(--bad)}
 .cause-box{background:var(--wash);border-left:3px solid var(--blue);border-radius:var(--radius-sm);padding:13px 16px}
-.cause-box b{font-size:13px;color:var(--ink)}.cause-box p{font-size:13px;color:var(--sub);margin:5px 0 0;line-height:1.7}
+
 .cause-box .fix{color:var(--blue-strong,#1d4ed8);margin-top:6px}.cause-box .fix::before{content:"改进方向："}
 /* 这段前缀是 CSS 里写死的中文，英文界面下会跟正文的「How to improve」叠成两个前缀。 */
 html[data-lang="en"] .cause-box .fix::before{content:"How to improve: "}
@@ -2051,8 +2051,7 @@ html body .exam-mobile-exit{display:none!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar{
     height:auto!important;min-height:56px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-questionbar-inner{
-    min-height:56px!important;padding:4px 8px!important;row-gap:2px!important}
+
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-toolbar-actions button{
     padding:0 6px!important;font-size:12px!important}
 }
@@ -2082,7 +2081,7 @@ html[data-theme="dark"] body.exam-page .quiz-module-state{
 html body.exam-page .quiz-card-facts .quiz-fact:nth-child(2){
   border-right:0!important;margin-right:0!important;padding-right:0!important}
 @media(max-width:640px){
-  html body.exam-page .quiz-card-facts{gap:6px 20px!important}
+
   html body.exam-page .quiz-module-state{margin-top:8px!important;margin-left:0!important}
 }
 
@@ -2134,8 +2133,7 @@ html[data-theme="dark"] body [data-manual-wrong]:hover,html[data-theme="dark"] b
     flex:1 1 auto!important;width:auto!important;min-width:0!important;
     justify-content:flex-start!important}
   /* 工具组一行排完：Submit 不许再被挤到第三行，按钮可压窄但不换行。 */
-  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-toolbar-actions{
-    flex-wrap:nowrap!important;min-width:0!important;gap:2px!important}
+
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-toolbar-actions button,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-toolbar-actions .exam-tool-link{
     flex:0 1 auto!important;min-width:0!important;padding:0 5px!important;font-size:11.5px!important}
@@ -2476,7 +2474,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{
 @media(max-width:900px){
   html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{margin:10px auto 8px!important;max-width:min(340px,74vw)!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-stem{margin:0 0 14px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{min-height:48px!important;padding:9px 16px!important}
+
 
 }
 
@@ -2524,6 +2522,10 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock.warn{
   background:rgba(211,59,59,.10)!important;border-radius:999px!important;padding:1px 12px!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock.warn #clockText{color:#c0392b!important}
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .exam-clock.warn #clockText{color:#ff7b72!important}
+/* 暗色「上一题 / 下一题」的 13.5px 小字是 --ex-sub(#7b8798) 压在 #1c2433 键面上，只有 4.27:1，
+   低于正文 4.5:1。启用态提亮到 #9aa6b8(6.5:1)；禁用态按 WCAG 1.4.3 豁免不处理。 */
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:not(:disabled) .drill-nav-label{
+  color:#9aa6b8!important}
 /* 「隐藏」按钮原先是 column 组的第三个孩子，28px 计时 + 30px 按钮 = 58px 刚好把顶栏
    60px 撑破，按钮底边压在同一条 1px 分隔线上（1280 截图里像贴纸）。挪到计时器右侧，
    垂直居中，不再参与纵向堆叠。 */
@@ -2596,11 +2598,11 @@ html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-a
    头部内层要撑满整宽，否则会被 flex 收缩成窄条并居中，标题压到计时上。 */
 @media(max-width:900px){
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{width:100%!important;box-sizing:border-box!important;padding:0 16px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{padding:0 16px!important}
+
   html body.exam-page:has(#stage-answer:not([hidden])) #clockText{font-size:26px!important;line-height:30px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) #tbSection{font-size:14px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #qStem{font-size:17px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{font-size:16px!important}
+
+
 }
 
 /* 「复查」必须留在工具条里：上一轮把它和「交卷」一起 display:none 了，
@@ -2687,8 +2689,7 @@ html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context-inner
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected{padding:7px 12px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer,
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button{height:44px!important;min-height:44px!important;font-size:13px!important;padding:0 14px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #btnPrev,
-  html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{height:40px!important;min-height:40px!important;padding:0 18px!important}
+
 }
 
 /* 窄屏：工具文字不许折成竖排，题号条左右各留 10px */
@@ -3616,9 +3617,9 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-next-button:disabled{background:var(--ex-card,#fff)!important;border-color:var(--line)!important;color:var(--faint)!important}
 .drill-questionbar, .drill-footer{background:var(--ex-card,#fff)!important;border-color:var(--line)!important;box-shadow:none!important}
 .drill-question{outline:none;background:var(--ex-card,#fff)!important;border:1px solid var(--line)!important;border-radius:14px!important;padding:40px 44px 36px;box-shadow:0 2px 12px rgba(16,39,66,.05)!important}
-.drill-choice[aria-pressed="true"], .drill-choice[aria-checked="true"], .drill-choice.is-selected{border-color:var(--blue)!important;background:var(--blue-soft)!important}
+
 .drill-choice-letter{border-color:var(--line-strong)!important;background:var(--ex-card,#fff)!important;color:var(--sub)!important}
-.drill-choice[aria-pressed="true"] .drill-choice-letter, .drill-choice[aria-checked="true"] .drill-choice-letter, .drill-choice.is-selected .drill-choice-letter{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
+
 .drill-question-grid button{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:8px!important;background:var(--ex-card,#fff)!important;color:var(--bb-ink);font-size:13px;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease);border-color:var(--line)!important}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .drill-question-grid button.is-answered{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
