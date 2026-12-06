@@ -1391,6 +1391,16 @@
     setSaved(); updateMark();
     if (!els.nav.hidden) renderNavigator();
   });
+  function offlineBankNotice() {
+    /* 首次只打开板块列表就断网，深链所需的 uN/tN/fN 分片本来不在首装包里。
+       以前会静默停在列表，用户以为点错了；这里给一条可执行的说明，不伪造题目。 */
+    if (!els.boardPanel || navigator.onLine !== false) return;
+    var en = document.documentElement.getAttribute('data-lang') === 'en';
+    var msg = en
+      ? 'You are offline and this section is not saved on this device yet. Reconnect and open it once, or download the complete pack from the <a href="offline.html">Offline page</a>.'
+      : '当前离线，这个板块的题库还没下载到本机。联网后打开一次即可，或先到<a href="offline.html">离线页</a>补全离线包。';
+    els.boardPanel.insertAdjacentHTML('afterbegin', '<div class="empty" role="status">' + msg + '</div>');
+  }
   function routeFromUrl() {
     var p = new URLSearchParams(location.search);
     if (p.get('result') === '1' && A.CATALOG[p.get('sec')]) { renderResult(p.get('sec')); return; }
@@ -1403,7 +1413,11 @@
     if (p.get('board') === 'unit' || (p.get('unit') && !p.get('sec'))) {
       renderLanding('unit'); return;
     }
-    if (!p.get('sec') || !A.CATALOG[p.get('sec')]) { renderLanding(); return; }
+    if (!p.get('sec') || !A.CATALOG[p.get('sec')]) {
+      renderLanding();
+      if (p.get('sec')) offlineBankNotice();
+      return;
+    }
     var target = readLocation();
     /* 已交卷的板块进只读查看模式（2026-12 需求恢复）：能看题和自己的答案，不能改。 */
     showView('question');
