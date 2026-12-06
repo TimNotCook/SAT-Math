@@ -24,5 +24,7 @@ test('exam.html 保留题库加载失败兜底', () => {
   assert.match(html, /removeItem\(/, '正常态清除重试标记的逻辑不见了');
   /* BigStore 异步注入业务脚本，load 可能早于 exam.js：先缓冲两拍再判故障 */
   assert.match(html, /bootGrace/, '缺 BigStore 注入期的缓冲，模考开场会误报判分脚本没加载');
-  assert.match(html, /setTimeout\(bootCheck, 1200\)/, '缓冲复查没接上');
+  /* 缓冲复查必须强制绕过 __tdBootChecked，否则第一次 12s 已把标记置 1，
+     内部 setTimeout(bootCheck,1200) 会立刻 return，重载/Reload 永远不执行。 */
+  assert.match(html, /setTimeout\(function \(\) \{ bootCheck\(true\); \}, 1200\)/, '缓冲复查没接上（或被启动标记挡死）');
 });
