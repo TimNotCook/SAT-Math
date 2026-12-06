@@ -66,10 +66,28 @@ test('错题页明确没有错题时只拉 meta', () => {
   assert.deepStrictEqual(out, ['data/bank/meta.js', 'bank-fallback.js']);
 });
 
+test('错题页只有讲义作答时只多拉讲义题库，不拉数学分片', () => {
+  const out = written('/wrong.html', '', fakeStorage({
+    tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [], answered: [], jy: 1 })
+  }));
+  assert.deepStrictEqual(out, ['data/bank/meta.js', 'data/jiangyi.js', 'bank-fallback.js']);
+});
+
+test('错题页同时有数学错题和讲义作答时两套题库都只拉用到的那片', () => {
+  const out = written('/wrong.html', '', fakeStorage({
+    tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [1], answered: [1], jy: 1 })
+  }));
+  assert.deepStrictEqual(out, [
+    'data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js',
+    'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js', 'data/jiangyi.js',
+    'bank-fallback.js'
+  ]);
+});
+
 test('错题页没有 hint 但能扫到旧记录时退回全册', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
     'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
-    'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
+    'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'data/jiangyi.js', 'bank-fallback.js'];
   assert.deepStrictEqual(written('/wrong.html', '', fakeStorage({ tdsat_app_v1: '{"sections":{}}' })), full);
 });
 
@@ -84,9 +102,9 @@ test('localStorage 不可用时错题页/记录页/模考仍拉全册', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
     'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
     'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
-  for (const [p, q] of [['/wrong.html', ''], ['/exam.html', '?mode=mock']]) {
-    assert.deepStrictEqual(written(p, q), full, p + q + ' 必须拿全册');
-  }
+  const wrongFull = full.slice(0, -1).concat('data/jiangyi.js', 'bank-fallback.js');
+  assert.deepStrictEqual(written('/wrong.html', '', null), wrongFull, '/wrong.html 必须拿全册和讲义题库');
+  assert.deepStrictEqual(written('/exam.html', '?mode=mock'), full, '/exam.html 不需要讲义题库');
   assert.deepStrictEqual(written('/history.html', '', null), HIST_FULL, '记录页无存储时也要有题干');
 });
 
@@ -146,4 +164,10 @@ test('旧深链没有 unit 但有 sec 时只拉当前单元', () => {
 test('旧编号 sec=L1 无法判断单元时仍回全册，避免半截题库', () => {
   const out = written('/drill.html', '?sec=L1');
   assert.ok(out.includes('data/bank/u1.js') && out.includes('data/bank/f4.js'), '无法判断单元必须全量兜底');
+});
+
+test('错题页不再静态加载 110KB 的讲义题库，必须由 student hint 触发', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'wrong.html'), 'utf8');
+  assert.ok(!/<script[^>]+src=["']data\/jiangyi\.js/i.test(html),
+    'wrong.html 又把 data/jiangyi.js 写回静态标签了；没有讲义错题的用户会被拖 110KB');
 });

@@ -94,7 +94,7 @@
     return { units: units, all: all };
   }
 
-  var i, need = [], tneed = [], fneed = [], bankHintReload = false;
+  var i, need = [], tneed = [], fneed = [], bankHintReload = false, jyNeed = false;
   w('data/bank/meta.js');
   if (page === 'wrong.html') {
     /* 错题页优先按 tdsat_units_hint_v1 只拉「真的有错题」的单元。
@@ -120,7 +120,9 @@
     }) : [];
     if (hint && Array.isArray(hint.wrong) && !wrongUnits.length) {
       /* 明确没有错题：meta 已够画空态；catalog/统计壳都不必拉。 */
+      jyNeed = !!hint.jy;
     } else if (wrongUnits.length) {
+      jyNeed = !!hint.jy;
       wrongUnits.forEach(function (u) {
         w('data/bank/u' + u + '.js'); need.push(u);
         w('data/bank/t' + u + '.js'); tneed.push(u);
@@ -129,6 +131,7 @@
       /* 非错题单元只要目录极简字段；u 只给真正有错题的单元。 */
       for (i = 1; i <= UNITS_TOTAL; i++) if (wrongUnits.indexOf(i) < 0) w('data/bank/c' + i + '.js');
     } else if (!hasStorage || hasNativeRecords) {
+      jyNeed = true;
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
@@ -163,6 +166,13 @@
     /* 题图规格同样按单元：exam?unit=3 一份 newsletter 图用不到另外三单元的 SVG。 */
     w('data/bank/f' + unit + '.js');
     fneed.push(unit);
+  }
+  /* 讲义错题是另一个题库：没有讲义作答时不要陪错题页下 110KB。
+     jy 位由 app-core 写进同一个同步索引；旧索引没有这一位时，
+     app-core 会发现缺少讲义题库并重载一次。 */
+  if (jyNeed) {
+    w('data/jiangyi.js');
+    window.__TD_JY_NEED = true;
   }
   window.__TD_BANK_NEED = need;
   window.__TD_TEXT_NEED = tneed;
