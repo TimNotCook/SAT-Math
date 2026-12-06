@@ -960,6 +960,10 @@
   var FORCED_LANG = null;
   function getLang() {
     if (FORCED_LANG) return FORCED_LANG;
+    /* 模考从第一帧就是英文：骨架、skip link、导航都要在 exam.js 之前说英文。 */
+    try {
+      if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mode') === 'mock') return 'en';
+    } catch (e) {}
     try {
       var v = localStorage.getItem(KEY);
       if (v === 'en' || v === 'zh') return v;
