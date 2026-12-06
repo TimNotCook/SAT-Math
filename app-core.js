@@ -606,9 +606,35 @@
     } catch (e) { }
   }
   var UNITS_TOTAL_HINT = 4;
+  var LIVE_BAD_PREFIX = 'tdsat_app_v1_bad_';
+  var liveBadKept = false;
+  function guardCorruptLive() {
+    if (liveBadKept) return;
+    liveBadKept = true;
+    var prev = null;
+    try { prev = localStorage.getItem(KEY); } catch (e) { return; }
+    if (!prev) return;
+    var fine = true;
+    try { JSON.parse(prev); } catch (e2) { fine = false; }
+    if (fine) return;
+    var big = prev.length > 400 * 1024;
+    try {
+      localStorage.setItem(LIVE_BAD_PREFIX + Date.now(), prev);
+      var ks = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(LIVE_BAD_PREFIX) === 0) ks.push(k);
+      }
+      ks.sort();
+      var keep = big ? 1 : 2;
+      while (ks.length > keep) localStorage.removeItem(ks.shift());
+    } catch (e3) { }
+    try { console.warn('主状态不是合法 JSON：已留底一份再覆盖，日志/影子仍可补答案'); } catch (e4) { }
+  }
   function writeDisk(st) {
     /* 先钉单题（同步落盘），再写整包（异步大仓库）：顺序反了就等于把最后一题押在事务上。 */
     try { pinSync(st); } catch (ePin) { }
+    try { guardCorruptLive(); } catch (eGuard) { }
     var prevBase = BASE, ok = true, raw;
     /* 每次落盘前先看水位：接近 5MB 就先做无损压缩/清可再生成缓存。
        以前只在写失败后清草稿，旧模考记录和同步基线照样占着，清完还是写不进。 */
