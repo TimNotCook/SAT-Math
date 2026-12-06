@@ -49,35 +49,21 @@ function fakeStorage(map) {
   };
 }
 
-test('错题页有原生单元索引时只拉有错题的单元，不再整册', () => {
-  const out = written('/wrong.html', '', fakeStorage({
-    tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [1], answered: [1] })
-  }));
-  assert.deepStrictEqual(out, [
-    'data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js',
-    'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js', 'bank-fallback.js'
-  ]);
-});
-
-test('错题页索引明确为空时只拉 meta，不拉整册', () => {
-  const out = written('/wrong.html', '', fakeStorage({
-    tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [], answered: [] })
-  }));
-  assert.deepStrictEqual(out, [
-    'data/bank/meta.js', 'bank-fallback.js'
-  ]);
-});
-
-test('错题页没有索引且原生层完全空白时先只拉 meta，等启动后重载', () => {
-  const out = written('/wrong.html', '', fakeStorage({}));
-  assert.deepStrictEqual(out, ['data/bank/meta.js', 'bank-fallback.js']);
-});
-
-test('错题页没有索引但能看到旧记录键时仍拉全册，避免空壳', () => {
-  const out = written('/wrong.html', '', fakeStorage({
-    tdsat_app_v1: '{"sections":{}}'
-  }));
-  assert.ok(out.includes('data/bank/u1.js') && out.includes('data/bank/f4.js'), '旧记录必须全量兜底');
+test('错题页一律拉全册：hint 在解析期读不到，不能拿它裁题库', () => {
+  const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
+    'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
+    'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
+  /* hint/成绩都在 big-store 的 IndexedDB 门面后面；bank-loader 解析期执行时
+     原生 localStorage 可能完全空白。任何 hint 形态都不能成为「只拉 meta」的依据。 */
+  for (const map of [
+    { tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [1], answered: [1] }) },
+    { tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [], answered: [] }) },
+    {},
+    { tdsat_app_v1: '{"sections":{}}' }
+  ]) {
+    assert.deepStrictEqual(written('/wrong.html', '', fakeStorage(map)), full,
+      '错题页必须拿全册：' + JSON.stringify(map));
+  }
 });
 
 const HIST_FULL = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js', 'bank-fallback.js'];
