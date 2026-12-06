@@ -322,6 +322,16 @@ def write_optimized(src, dst, rel):
     raw = os.path.getsize(src)
     if rel == 'styles.css' and rcssmin:
         open(dst, 'w', encoding='utf-8').write(rcssmin.cssmin(open(src, encoding='utf-8').read()))
+    elif rel.endswith('.html') and rcssmin:
+        # 页面里的 <style> 是首屏兜底，量不大但每页都有一块；构建时顺手压掉
+        # 空白和注释，不改源文件可读性。只动 style，不碰内联 script。
+        html = open(src, encoding='utf-8').read()
+        html = re.sub(
+            r'(<style\b[^>]*>)([\s\S]*?)(</style>)',
+            lambda m: m.group(1) + rcssmin.cssmin(m.group(2)) + m.group(3),
+            html,
+        )
+        open(dst, 'w', encoding='utf-8').write(html)
     elif rel.endswith('.js') and rjsmin and not rel.startswith('vendor/'):
         open(dst, 'w', encoding='utf-8').write(rjsmin.jsmin(open(src, encoding='utf-8').read()))
     else:

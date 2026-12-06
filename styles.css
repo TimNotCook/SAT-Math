@@ -25,7 +25,7 @@
   --bad:#c0392b; --bad-soft:#fdecea; --bad-line:#f0bcb8;
   --veil:rgba(18,35,63,.45);
   /* 2026-12-05 唯一一套浮层层级：只许用这十档，不再写 999x */
-  --z-rail:40;--z-sticky:45;--z-float:60;--z-panel:65;--z-drawer:68;--z-modal:70;--z-toast:80;--z-banner:90;--z-boot:100;--z-skip:110;
+  --z-rail:40;--z-sticky:45;--z-float:60;--z-panel:65;--z-drawer:68;--z-modal:70;--z-toast:80;--z-banner:90;--z-boot:100;--z-skip:110;--z-appbar:20;--z-footer:15;--z-questionbar:12;
   --shadow-1:0 1px 2px rgba(18,35,63,.07),0 1px 1px rgba(18,35,63,.04);
   --shadow-2:0 2px 4px rgba(18,35,63,.06),0 10px 28px rgba(18,35,63,.10);
   --shadow-3:0 16px 40px rgba(18,35,63,.18);
@@ -2055,7 +2055,7 @@ html body .exam-mobile-exit{display:none!important}
 
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-context{
     height:50px!important;min-height:50px!important;position:sticky!important;top:0!important;
-    z-index:40!important;background:var(--ex-card,#fff)!important}
+    z-index:var(--z-rail,40)!important;background:var(--ex-card,#fff)!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{
     height:50px!important;min-height:50px!important;padding:0 10px!important;
     display:flex!important;align-items:center!important;justify-content:space-between!important}
@@ -3143,7 +3143,7 @@ html[data-lang="en"] body.exam-page:not(.is-mock):not(.intro-ready) #introStartC
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/SpaceGrotesk-VF.woff2?v=f7") format("woff2")}
 
 body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15px/1.65 var(--sans)}
-.drill-page .appbar, .exam-page .appbar{position:relative;z-index:20;border-bottom-color:var(--bb-line)}
+.drill-page .appbar, .exam-page .appbar{position:relative;z-index:var(--z-appbar,20);border-bottom-color:var(--bb-line)}
 .drill-page .appbar-inner, .exam-page .appbar-inner{max-width:1240px;height:60px;min-height:60px;padding:0 28px;gap:28px;flex-wrap:nowrap}
 .drill-page .brand, .exam-page .brand{flex:0 0 auto}
 
@@ -3192,13 +3192,13 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-gridin .drill-input-note{margin:8px 0 0;color:var(--bb-faint);font-size:12.5px}
 .drill-gridin input.is-invalid{border-color:var(--bad);outline:2px solid var(--bad-soft);outline-offset:0}
 .drill-gridin .drill-input-warn{margin:8px 0 0;color:var(--bad);font-size:12.5px;line-height:1.5}
-.drill-footer{position:sticky;bottom:0;z-index:15;height:66px}
+.drill-footer{position:sticky;bottom:0;z-index:var(--z-footer,15);height:66px}
 .drill-footer-inner{height:66px;max-width:1240px;margin:0 auto;padding:0 28px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
 .drill-position-button:hover{border-color:var(--bb-accent);background:var(--bb-hover)}
 .drill-footer-actions{display:flex;justify-content:flex-end;gap:8px}
 .drill-page-button:hover{border-color:var(--bb-accent);background:var(--bb-hover)}
 .drill-page-button:disabled svg{opacity:.6}
-.drill-nav-layer{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px}
+.drill-nav-layer{position:fixed;inset:0;z-index:var(--z-float,60);display:grid;place-items:center;padding:24px}
 .drill-nav-layer[hidden]{display:none!important}
 .drill-nav-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
 .drill-nav-header h2{font-size:17px;font-weight:700}
@@ -3231,7 +3231,7 @@ body.drill-nav-open{overflow:hidden}
 .exam-page .btn{min-height:42px;padding:9px 16px;border-color:var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--bb-ink);font-size:13.5px;font-weight:600;box-shadow:var(--shadow-1);transition:border-color .15s var(--ease),background-color .15s var(--ease)}
 .exam-page .btn:hover{border-color:var(--bb-accent);background:var(--bb-hover);color:var(--bb-ink)}
 .exam-page .btn.danger{border-color:var(--bad);background:var(--bad);color:var(--paper)}
-.exam-questionbar{position:relative;z-index:12}
+.exam-questionbar{position:relative;z-index:var(--z-questionbar,12)}
 .exam-toolbar-actions{gap:6px}
 .exam-action-button{min-height:42px;padding:0 11px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--bb-ink);font-size:13px;font-weight:600;box-shadow:var(--shadow-1)}
 .exam-action-button:hover{border-color:var(--bb-accent);background:var(--bb-hover)}
@@ -3785,12 +3785,12 @@ body::before, body::after, body:has(#questionView:not([hidden]))::before, body:h
 
 .drill-group-h{font-size:14px;font-weight:800;color:var(--sub);letter-spacing:.02em;margin:20px 0 8px}
 .drill-group-h:first-child{margin-top:0}
-.mist-toolbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:61;pointer-events:auto;display:flex;gap:6px;align-items:center;padding:6px 8px}
+.mist-toolbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:calc(var(--z-panel,65) - 4);pointer-events:auto;display:flex;gap:6px;align-items:center;padding:6px 8px}
 .mist-toolbar button{min-width:44px;height:34px;padding:0 10px;border:1px solid transparent;border-radius:calc(var(--bb-radius,10px) - 2px);background:transparent;color:var(--bb-sub,var(--ex-sub,#6b7280));font-size:13px;font-weight:500;cursor:pointer}
 .mist-toolbar button:hover{background:var(--bb-hover,var(--ex-tint,#f3f4f6));color:var(--bb-ink,var(--ex-ink,#111827))}
 .mist-toolbar button.on{color:var(--bb-navy,var(--ex-ink,#1e3a8a));font-weight:600}
 .mist-toolbar .mist-done{background:var(--bb-navy,#1e3a8a);color:#fff;border-color:var(--bb-navy,#1e3a8a)}
-body.scratch-on #answerArea{position:relative;z-index:65}
+body.scratch-on #answerArea{position:relative;z-index:var(--z-panel,65)}
 
 @media (max-width:760px) {
   .drill-page .appbar-inner, .drill-context-inner, .drill-questionbar-inner, .drill-footer-inner{padding-left:16px;padding-right:16px}
@@ -3910,7 +3910,7 @@ body::before{content:none!important}
 ::selection{background:rgba(37,99,235,.18)}
 
 /* ---- 顶栏：磨砂玻璃条 ---- */
-.appbar{position:sticky;top:0;z-index:40;background:var(--appbar-bg,rgba(255,255,255,.55))!important;
+.appbar{position:sticky;top:0;z-index:var(--z-rail,40);background:var(--appbar-bg,rgba(255,255,255,.55))!important;
   border-bottom:1px solid var(--glass-line)!important;box-shadow:0 4px 20px rgba(31,45,61,.05)!important}
 .brand::before{content:none!important}
 .brand b{color:var(--ink)}
@@ -3982,7 +3982,7 @@ body.exam-page:has(#stage-answer.active) .exam-context{display:flex!important}
 /* 复查/交卷仍是计时考试：顶栏保留退出与倒计时，工具/科目等重复信息收掉。
    旧版只给 answer 放行，review/submit 整条 header 消失，倒计时在跑但考生看不见。 */
 body.exam-page:has(#stage-review.active) .exam-context,
-body.exam-page:has(#stage-submit.active) .exam-context{display:flex!important;align-items:center;position:relative;z-index:40}
+body.exam-page:has(#stage-submit.active) .exam-context{display:flex!important;align-items:center;position:relative;z-index:var(--z-rail,40)}
 body.exam-page:has(#stage-review.active) .exam-context-inner,
 body.exam-page:has(#stage-submit.active) .exam-context-inner{width:100%;max-width:none;margin:0;padding:0 16px;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px}
 body.exam-page:has(#stage-review.active) .exam-context-tools,
@@ -5505,7 +5505,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
    只做两件事：一条安静的页脚、一条可关闭的公告条。刻意不抢正文的视觉。 */
 .td-notice {
   position:relative;
-  z-index:40;
+  z-index:var(--z-rail,40);
   display:flex;
   align-items:center;
   gap:12px;
@@ -6021,7 +6021,7 @@ html body.exam-page.is-directions .exam-context::after{display:none!important}
 #stage-directions .exam-directions-sheet li{font-size:19px;line-height:1.6;margin:0 0 10px}
 #stage-directions .exam-directions-clock{margin-top:34px!important;padding-top:18px;border-top:1px solid var(--ex-line,#d7dbe0);color:var(--ex-ink,#3c4149);font-size:17px!important}
 #stage-directions .exam-directions-bar{
-  position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;
+  position:fixed;left:0;right:0;bottom:0;z-index:var(--z-rail,40);display:flex;align-items:center;
   justify-content:space-between;gap:16px;padding:14px 32px;background:var(--ex-card,#fff);border-top:1px solid var(--ex-line,#d7dbe0)}
 #stage-directions .exam-directions-hint{font-size:14px;color:var(--ex-sub,#6b7280)}
 #stage-directions .exam-directions-bar .btn{min-width:148px;height:46px;font-size:16px;border-radius:24px}
@@ -6282,7 +6282,7 @@ html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b324
   body.has-rail.exam-page:has(#stage-submit:not([hidden])){--rail-w:0px}
 }
 @media (max-width:899px){
-  .appbar.side-rail{position:sticky;top:0;z-index:60;width:auto;display:block;border-bottom:1px solid var(--rail-line,var(--line));
+  .appbar.side-rail{position:sticky;top:0;z-index:var(--z-float,60);width:auto;display:block;border-bottom:1px solid var(--rail-line,var(--line));
     border-right:0;background:var(--rail-bg,var(--paper));box-shadow:var(--shadow-1);overflow:visible}
   .side-rail .appbar-inner{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;
     max-width:1240px;width:auto;min-height:60px;height:auto;padding:0 18px;gap:14px}

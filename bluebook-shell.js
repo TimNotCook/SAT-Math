@@ -15,7 +15,7 @@
   function officialMock() { return /[?&]mode=mock(&|$|\b)/.test(location.search); }
   function forceEn() { return officialMock() || langEn(); }
 
-  /* 题号导航必须高于答案区（答案区 z-index:65），否则选项卡片会盖住弹层；
+  /* 题号导航必须高于答案区（答案区 z-index:var(--z-panel,65)），否则选项卡片会盖住弹层；
      仍低于草稿画布(70)与草稿工具栏(71)，不会挡住书写工具。 */
   function injectNavLayer() {
     var ID = 'td-nav-layer-fix';
