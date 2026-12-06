@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 
 <meta name="theme-color" content="#0a0a0c">
-<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f7" crossorigin><link rel="manifest" href="manifest.webmanifest?v=ae902d6924ec">
+<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f7" crossorigin><link rel="manifest" href="manifest.webmanifest?v=836bf9e232f0">
 <title>关于本站 · About · SAT Math</title><meta name="td-title-en" content="About · SAT Math">
 <meta name="description" content="SAT Math 是什么、由谁维护、数据放在哪里、如何联系我们。">
 <meta property="og:type" content="website">
@@ -26,7 +26,7 @@
 
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<script src="theme.js?v=ae902d6924ec"></script>
+<script src="theme.js?v=836bf9e232f0"></script>
 <style>
 
   *{box-sizing:border-box}
@@ -103,13 +103,13 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <a class="back back-top" href="drill.html">← Back to practice</a>
 <h1>About</h1>
 <p class="doc-sub">A practice tool for Digital SAT Math</p>
-<p>SAT Math is a practice tool for Digital SAT Math: unit-by-unit real-question practice, targeted drills, unit quizzes, and mock tests, together with mistake review, explanation review, and score history. The site is static: answers and scratch work are stored on this device first, while a cloud device profile is created automatically to back up answers and progress; signing in binds that profile to your account and shares it across devices. Image recognition uses a separate WorkBuddy Cloud account system and needs its own sign-in; the site account does not unlock it.</p>
+<p>SAT Math is a practice tool for Digital SAT Math: unit-by-unit real-question practice, targeted drills, unit quizzes, and mock tests, together with mistake review, explanation review, and score history. The site is static: answers and scratch work are stored on this device first, while a cloud device profile is created automatically to back up answers and progress; signing in binds that profile to your account, shares it across devices, and unlocks cloud image recognition.</p>
 <h2>Who maintains it</h2>
 <p>The site is independently developed and maintained by the SAT Math team, with no affiliation with College Board, and does not represent College Board's questions or scoring. The site structure, interface, and our own explanations are maintained by the SAT Math team; questions and explanations are partly compiled from publicly available prep materials, remain the property of their rights holders, and we claim no copyright in the original questions. Corrections are welcome.</p>
 <h2>Where the data lives</h2>
 <ul>
 <li>Answers, drafts, mistakes: stored first in your browser (IndexedDB / localStorage) and backed up automatically to Supabase by the device profile; never used for ads or profiling.</li>
-<li>Profile after sign-in: stored in Supabase (region ap-southeast-2, Sydney), used only for cross-device sync and recovery.</li>
+<li>Profile after sign-in: stored in Supabase (region ap-southeast-2, Sydney), used for cross-device sync and recovery, and to authenticate cloud image recognition.</li>
 <li>Hosting: GitHub Pages (GitHub, Inc.) as the main site and Firebase Hosting (Google LLC) as an optional mirror/disaster recovery; sign-in email is sent by Supabase or a self-hosted SMTP relay depending on the channel enabled.</li>
 </ul>
 <p>See the <a href="privacy.html">Privacy Notice</a> for details.</p>
@@ -128,7 +128,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <h1>关于本站</h1>
   <p class="doc-sub">Digital SAT 数学练习工具</p>
 
-  <p>SAT Math 是一个面向 Digital SAT 数学的练习工具：按单元做真题练习、专项训练、单元抽查、模考，配合错题回顾、讲义复习与成绩记录。站点为静态页面：答题与草稿先存在这台设备，同时自动建立云端设备档案、把答案和进度备份上去；登录用于把档案绑到自己的账号、跨设备共用。图片识别走独立的 WorkBuddy Cloud 账号体系，需要单独登录，和站点账号不通用。</p>
+  <p>SAT Math 是一个面向 Digital SAT 数学的练习工具：按单元做真题练习、专项训练、单元抽查、模考，配合错题回顾、讲义复习与成绩记录。站点为静态页面：答题与草稿先存在这台设备，同时自动建立云端设备档案、把答案和进度备份上去；登录用于把档案绑到自己的账号、跨设备共用，以及使用云端图片识别。</p>
 
   <h2>谁在维护</h2>
   <p>本站由 SAT Math 团队独立开发和维护，与 College Board 没有任何隶属关系，也不代表 College Board 的命题或评分。站点结构、界面与自有解析由 SAT Math 团队维护；题目与解析部分整理自公开备考资料，版权归原权利人，本站不主张对原题拥有版权。如有疏漏，欢迎指出并更正。</p>
@@ -136,7 +136,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <h2>数据放在哪里</h2>
   <ul>
        <li>答题、草稿、错题：先存在你浏览器本机（IndexedDB / localStorage），并由设备档案自动备份到 Supabase；不用于广告或画像。</li>
-    <li>登录后的档案：保存在 Supabase（区域 ap-southeast-2，悉尼），仅用于跨设备同步与找回。</li>
+    <li>登录后的档案：保存在 Supabase（区域 ap-southeast-2，悉尼），用于跨设备同步、找回，以及云端图片识别时的账号校验。</li>
        <li>站点托管：GitHub Pages（GitHub, Inc.）为主站，Firebase Hosting（Google LLC）为可选镜像/灾备；登录邮件由 Supabase 或自建 SMTP 中继按实际开通通道发送。</li>
   </ul>
   <p>详见<a href="privacy.html">隐私说明</a>。</p>
@@ -154,6 +154,6 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <a class="back" href="drill.html">← 返回练习</a>
 </div>
 </main>
-<script src="site-chrome.js?v=ae902d6924ec"></script>
+<script src="site-chrome.js?v=836bf9e232f0"></script>
 </body>
 </html>

@@ -294,8 +294,10 @@
   } else {
     w('data/bank/u' + unit + '.js');
     need.push(unit);
-    /* 其它单元只负责目录/数量：c 壳就够，不必为目录拉带答案字段的 s 壳。 */
-    for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/c' + i + '.js');
+    /* 其它单元只负责目录/数量：c 壳就够，不必为目录拉带答案字段的 s 壳。
+       单元抽查（?mode=quiz&unit=N）只组当前单元的卷，组卷范围与 tab 也只列当前单元，
+       其它单元的目录壳（每份 17–24KB）没有任何页面会读，直接不发。 */
+    if (mode !== 'quiz') for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/c' + i + '.js');
     /* 题干/选项只发当前单元：跨单元展示靠 q.stem 与 TD_TEXT 的兜底，本来就不全。 */
     w('data/bank/t' + unit + '.js');
     tneed.push(unit);
