@@ -140,7 +140,10 @@
     /* 设备级状态一律不上云：匿名账号凭据只属于这台机器，传上去等于把密码写进
        云端；时间点快照是本机兜底（全量 ×10），传上去只会把 payload 撑大。 */
     'tdsat_ans_cloud_state_v1': 1, 'tdsat_ans_cloud_count_v1': 1,
-    'tdsat_ans_cloud_remote_count_v1': 1, 'tdsat_ans_cloud_last_v1': 1
+    'tdsat_ans_cloud_remote_count_v1': 1, 'tdsat_ans_cloud_last_v1': 1,
+    /* 反馈待发队列是用户写给站长的原文，可能含个人信息；邮箱确权等待里有真实邮箱。
+       两者都只属于这台设备，不能跟着档案上云。 */
+    'tdsat_fb_queue_v1': 1, 'tdsat_mail_wait_v1': 1
   };
   /* 带后缀/前缀的键按规则排除，避免每加一个键就漏一个。 */
   var NO_SYNC_PREFIX = ['tdsat_snap_', 'tdsat_anon_', 'tdsat_ans_cloud_'];
@@ -1079,7 +1082,7 @@
         /* 04-005：导出是给用户换机/排障用的进度备份，不能把可登录凭据一起打包。
            会话、匿名账号钥匙、云答案缓存一律不带出门；需要迁移钥匙时单独提示用户
            在本机查看，不写进普通备份文件。 */
-        if (k && k.indexOf('tdsat_') === 0 && k !== 'tdsat_auth_v1' && k !== 'tdsat_mail_wait_v1' &&
+        if (k && k.indexOf('tdsat_') === 0 && k !== 'tdsat_auth_v1' && k !== 'tdsat_mail_wait_v1' && k !== 'tdsat_fb_queue_v1' &&
             k.indexOf('tdsat_snap_') !== 0 && k.indexOf('tdsat_anon_') !== 0 && k.indexOf('tdsat_ans_cloud_') !== 0) out.keys[k] = localStorage.getItem(k);
       }
       var blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
@@ -1103,7 +1106,7 @@
     var okN = 0, failed = 0, skipped = 0;
     Object.keys(obj.keys).forEach(function (k) {
       if (!k || k.indexOf('tdsat_') !== 0) { skipped++; return; }
-      if (k === 'tdsat_auth_v1' || k === 'tdsat_mail_wait_v1' || k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0) {
+      if (k === 'tdsat_auth_v1' || k === 'tdsat_mail_wait_v1' || k === 'tdsat_fb_queue_v1' || k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0) {
         skipped++; return;
       }
       var v = obj.keys[k];

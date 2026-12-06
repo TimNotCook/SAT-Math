@@ -34,6 +34,8 @@
     tdsat_recovery_v1: 1,
     /* 邮箱确权等待里存着用户的真实邮箱；备份文件会落进 iCloud/Drive，不能带走。 */
     tdsat_mail_wait_v1: 1,
+    /* 反馈待发队列可能含用户原文/个人信息，文件夹备份只备份作答，不带它。 */
+    tdsat_fb_queue_v1: 1,
     tdsat_boot_retry_v1: 1,
     tdsat_write_probe__: 1,
     tdsat_signup_guard_v1: 1,

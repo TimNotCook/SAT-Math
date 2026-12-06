@@ -11,16 +11,19 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(block, /tdsat_anon_/, '没有排除匿名凭据');
   assert.match(block, /tdsat_ans_cloud_/, '没有排除云答案缓存');
   assert.match(block, /tdsat_mail_wait_v1/, '没有排除待确认邮箱');
+  assert.match(block, /tdsat_fb_queue_v1/, '没有排除反馈待发队列');
   const rescue = read('recover.html');
   assert.match(rescue, /function exportableKey\(k\)/, '找回页导出没有统一的凭据过滤');
   assert.match(rescue, /k==='tdsat_auth_v1'/, '找回页导出仍会打包登录会话');
   assert.match(rescue, /k==='tdsat_mail_wait_v1'/, '找回页导出仍会打包待确认邮箱');
+  assert.match(rescue, /k==='tdsat_fb_queue_v1'/, '找回页导出仍会打包反馈待发队列');
   assert.match(rescue, /tdsat_anon_/, '找回页导出仍会打包匿名凭据');
   assert.match(rescue, /workbuddy-cloud\./, '找回页导出仍会打包 OAuth/PKCE 临时状态');
   const folder = read('folder-backup.js');
   assert.match(folder, /function skipKey\(k\)/, '文件夹自动备份没有统一的凭据过滤');
   assert.match(folder, /tdsat_anon_/, '文件夹自动备份仍会打包匿名凭据');
   assert.ok(folder.includes('tdsat_mail_wait_v1: 1'), '文件夹自动备份仍会打包待确认邮箱');
+  assert.ok(folder.includes('tdsat_fb_queue_v1: 1'), '文件夹自动备份仍会打包反馈待发队列');
   const settings = read('cloud-account.js');
   assert.match(settings, /tdsatFolderBackup/, '设置里没有文件夹备份入口');
   assert.match(settings, /folderApi\.disable/, '文件夹备份没有关闭入口');
@@ -36,6 +39,8 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_ans_shadow_v1']) {
     assert.ok(folder.includes(key + ': 1'), '文件夹备份没有排除内部/凭据键 ' + key);
   }
+  assert.match(settings, /'tdsat_fb_queue_v1': 1/, '云同步仍会打包反馈待发队列');
+  assert.match(settings, /'tdsat_mail_wait_v1': 1/, '云同步仍会打包待确认邮箱');
   assert.match(settings, /var unsupported = !!\(st && st\.supported === false\)/, '设置页没有识别浏览器不支持');
   assert.match(settings, /folderChoose\.disabled = !folderApi \|\| unsupported/, '不支持的浏览器仍能点选择文件夹');
   assert.match(settings, /btn\.setAttribute\('aria-controls', 'td-acct-layer'\)/, '设置入口没有 aria-controls');
