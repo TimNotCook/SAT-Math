@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=0adbffa85f40">
+<link rel="manifest" href="manifest.webmanifest?v=a85ee2e753b4">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -38,7 +38,7 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=0adbffa85f40" defer></script><script src="big-store.js?v=0adbffa85f40" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=a85ee2e753b4" defer></script><script src="big-store.js?v=a85ee2e753b4" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -54,6 +54,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     <div style="margin-top:14px">
       <button type="button" class="big" id="btnRestore" disabled>把找到的作答合并回练习进度</button>
       <button type="button" class="big ghost" id="btnExport">导出完整备份</button>
+      <button type="button" class="big ghost" id="btnImport">从备份文件恢复</button>
+      <input type="file" id="backupPick" accept=".json,application/json" hidden aria-label="选择 SAT Math 备份文件">
     </div>
     <p class="muted" id="hint"></p>
   </div>
@@ -74,6 +76,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     setT('resultTitle', 'Records found on this device');
     setT('btnRestore', 'Merge the found answers into my progress');
     setT('btnExport', 'Export a full backup');
+    setT('btnImport', 'Restore from a backup file');
+    var bp=document.getElementById('backupPick'); if(bp) bp.setAttribute('aria-label','Choose a SAT Math backup file');
     document.title = 'Recover answers · SAT Math';
   }
   var LIVE='tdsat_app_v1', ARCHIVE='tdsat_progress_save_v1';
@@ -180,37 +184,42 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
         addSource(r.k,o,r.v,'idb');
         if(sources.length>before || sources.some(function(x){return x.key===r.k&&x.store==='idb';})) idb++;
       });
-      sources.sort(function(a,b){ return (b.count-a.count)||(b.stamp-a.stamp); });
-      var liveItems=sources.filter(function(s){return s.key===LIVE;});
-      /* 先认时间戳，再认体积：体积大的可能是迁移前的旧副本，不能因为它长
-         就把新做的答案当成“旧记录”盖过去。 */
-      var liveSrc=liveItems.sort(function(a,b){return (b.stamp-a.stamp)||(b.bytes-a.bytes);})[0]||null;
-      /* live 必须是真正的进度对象，不是 sources 里的包装项；否则恢复时会把
-         {key,obj,count,...} 当成 sections 写回去，越恢复越丢答案。 */
-      live=liveSrc?liveSrc.obj:null;
-      liveCount=liveSrc?liveSrc.count:0;
-      restoreable=sources.filter(function(s){ return s.key!==LIVE && isObj(s.obj.sections); });
-      var idbNote=L(idb?'（其中 '+idb+' 份来自 IndexedDB 大仓库）':'', idb?' ('+idb+' from the IndexedDB store)':'');
-      document.getElementById('status').innerHTML = sources.length
-        ? L('扫描完成，找到 '+sources.length+' 份含作答的记录'+idbNote+'。','Scan complete: '+sources.length+' record'+(sources.length>1?'s':'')+' with answers'+idbNote+'.')
-        : '<span class="warn">'+L('本机没有找到任何作答记录。先不要清理 Safari 数据；换同一浏览器/同一网址再试，或检查是否用了无痕模式。','No answers found on this device. Do not clear Safari data yet — try the same browser and address again, and check you were not in private browsing.')+'</span>';
-      if(!sources.length) return;
-      document.getElementById('resultCard').hidden=false;
-      document.getElementById('summary').innerHTML=L('<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+(restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回。':'。')+'</p>',
-        '<p>Current progress: <b>'+liveCount+'</b> answered question'+(liveCount===1?'':'s')+(restoreable.length?'; '+restoreable.length+' older record'+(restoreable.length>1?'s':'')+' can be merged in.':'.')+'</p>');
-      var rowsHtml=sources.map(function(s){
-        return '<tr><td><b>'+(s.key===LIVE?L('当前进度','Current progress'):s.key===ARCHIVE?L('自动答题存档','Auto-saved answers'):s.key)+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+(s.store==='idb'?'IndexedDB':'本机'), s.bytes+' bytes · '+(s.store==='idb'?'IndexedDB':'this device'))+'</span></td>'+
-          '<td>'+(EN?s.count+' answered':s.count+' 题')+(s.wrong?'<br><span class="muted">'+(EN?'wrong '+s.wrong:'错题 '+s.wrong)+'</span>':'')+'</td><td>'+fmt(s.stamp)+'</td></tr>';
-      }).join('');
-      document.getElementById('table').innerHTML='<table><thead><tr><th>'+L('来源','Source')+'</th><th>'+L('作答','Answers')+'</th><th>'+L('最后更新','Last updated')+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>';
-      var btn=document.getElementById('btnRestore');
-      btn.disabled=restoreable.length===0;
-      document.getElementById('hint').innerHTML=restoreable.length
-        ? L('恢复只合并旧记录里较新的答案，不会删掉当前已有的作答。恢复前会自动备份当前进度。','Recovery only merges newer answers from older records; nothing currently saved is deleted. Your progress is backed up automatically first.')
-        : L('当前进度里已经有这些作答，不需要再恢复。','Your current progress already contains these answers — nothing to recover.');
+      refreshResult(idb);
     }).catch(function(e){
       document.getElementById('status').innerHTML='<span class="err">'+L('读取 IndexedDB 失败：','Could not read IndexedDB: ')+e+'</span>';
     });
+  }
+  /* sources 的渲染只留一份：本机扫描与「从备份文件恢复」都走这里，
+     否则两条路径各算一套题数，页面上的数字会互相对不上。 */
+  function refreshResult(idb){
+    sources.sort(function(a,b){ return (b.count-a.count)||(b.stamp-a.stamp); });
+    var liveItems=sources.filter(function(s){return s.key===LIVE;});
+    /* 先认时间戳，再认体积：体积大的可能是迁移前的旧副本，不能因为它长
+       就把新做的答案当成“旧记录”盖过去。 */
+    var liveSrc=liveItems.sort(function(a,b){return (b.stamp-a.stamp)||(b.bytes-a.bytes);})[0]||null;
+    /* live 必须是真正的进度对象，不是 sources 里的包装项；否则恢复时会把
+       {key,obj,count,...} 当成 sections 写回去，越恢复越丢答案。 */
+    live=liveSrc?liveSrc.obj:null;
+    liveCount=liveSrc?liveSrc.count:0;
+    restoreable=sources.filter(function(s){ return s.key!==LIVE && isObj(s.obj.sections); });
+    var idbNote=L(idb?'（其中 '+idb+' 份来自 IndexedDB 大仓库）':'', idb?' ('+idb+' from the IndexedDB store)':'');
+    document.getElementById('status').innerHTML = sources.length
+      ? L('扫描完成，找到 '+sources.length+' 份含作答的记录'+idbNote+'。','Scan complete: '+sources.length+' record'+(sources.length>1?'s':'')+' with answers'+idbNote+'.')
+      : '<span class="warn">'+L('本机没有找到任何作答记录。先不要清理 Safari 数据；换同一浏览器/同一网址再试，或检查是否用了无痕模式。','No answers found on this device. Do not clear Safari data yet — try the same browser and address again, and check you were not in private browsing.')+'</span>';
+    if(!sources.length) return;
+    document.getElementById('resultCard').hidden=false;
+    document.getElementById('summary').innerHTML=L('<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+(restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回。':'。')+'</p>',
+      '<p>Current progress: <b>'+liveCount+'</b> answered question'+(liveCount===1?'':'s')+(restoreable.length?'; '+restoreable.length+' older record'+(restoreable.length>1?'s':'')+' can be merged in.':'.')+'</p>');
+    var rowsHtml=sources.map(function(s){
+      return '<tr><td><b>'+(s.key===LIVE?L('当前进度','Current progress'):s.key===ARCHIVE?L('自动答题存档','Auto-saved answers'):s.key)+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+(s.store==='idb'?'IndexedDB':'本机'), s.bytes+' bytes · '+(s.store==='idb'?'IndexedDB':'this device'))+'</span></td>'+
+        '<td>'+(EN?s.count+' answered':s.count+' 题')+(s.wrong?'<br><span class="muted">'+(EN?'wrong '+s.wrong:'错题 '+s.wrong)+'</span>':'')+'</td><td>'+fmt(s.stamp)+'</td></tr>';
+    }).join('');
+    document.getElementById('table').innerHTML='<table><thead><tr><th>'+L('来源','Source')+'</th><th>'+L('作答','Answers')+'</th><th>'+L('最后更新','Last updated')+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>';
+    var btn=document.getElementById('btnRestore');
+    btn.disabled=restoreable.length===0;
+    document.getElementById('hint').innerHTML=restoreable.length
+      ? L('恢复只合并旧记录里较新的答案，不会删掉当前已有的作答。恢复前会自动备份当前进度。','Recovery only merges newer answers from older records; nothing currently saved is deleted. Your progress is backed up automatically first.')
+      : L('当前进度里已经有这些作答，不需要再恢复。','Your current progress already contains these answers — nothing to recover.');
   }
   function newer(incoming, existing){
     if(!existing) return true;
@@ -287,6 +296,37 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     if(k.indexOf('tdsat_ans_cloud_')===0) return false;
     return true;
   }
+  /* 从「导出完整备份」得到的 JSON 读回答作。之前只有导出口、没有入口：
+     用户按页面提示导出后清了缓存或换了设备，手里那份文件在本页没有任何用处。
+     导入只把记录塞进 sources 当「旧记录」，写入仍走下面同一个 restore()——
+     一样只增不减、一样恢复前先备份，不新增第二条写盘路径。 */
+  function importBackupFile(text){
+    var data=null;
+    try{ data=JSON.parse(String(text||'')); }catch(e){}
+    if(!isObj(data) || (!isObj(data.localStorage) && !isObj(data.indexedDB))){
+      return {ok:false,msg:L('这个文件不是本站导出的备份（找不到 localStorage / indexedDB 段）。','This file is not a SAT Math backup — no localStorage / indexedDB section found.')};
+    }
+    var got=0, skipped=0;
+    ['localStorage','indexedDB'].forEach(function(sec){
+      var bag=data[sec]; if(!isObj(bag)) return;
+      Object.keys(bag).forEach(function(k){
+        if(!exportableKey(k)){ skipped++; return; }
+        var raw=bag[k]; if(typeof raw!=='string'){ skipped++; return; }
+        var o=parse(raw); if(!isObj(o)){ skipped++; return; }
+        var before=sources.length;
+        /* 前缀不能省：restore() 只合并 key !== 当前 LIVE 的源，
+           原样塞进来会被当成"当前进度自己"而排除，导入变成空操作。 */
+        addSource('import:'+k,o,raw,'file');
+        if(sources.length>before) got++;
+      });
+    });
+    if(!got) return {ok:false,msg:L('备份里没有可合并的作答记录。','The backup contains no mergeable answers.')};
+    refreshResult(0);
+    document.getElementById('resultCard').hidden=false;
+    var btn=document.getElementById('btnRestore');
+    if(btn) btn.disabled=restoreable.length===0;
+    return {ok:true,got:got,skipped:skipped};
+  }
   function exportAll(){
     var all={exportedAt:new Date().toISOString(),localStorage:{},sessionStorage:{},indexedDB:{}};
     try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(!k||!exportableKey(k)) continue; all.localStorage[k]=localStorage.getItem(k); } }catch(e){}
@@ -359,6 +399,24 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       restore({silent:true}).then(function(res){ finish(res,null); },function(e){ window.__autoErr=String(e); finish(null,e); });
     }catch(e){ window.__autoErr='sync:'+e; finish(null,e); }
   }
+  document.getElementById('btnImport').addEventListener('click',function(){
+    var pick=document.getElementById('backupPick');
+    try{ pick.value=''; }catch(e){}
+    pick.click();
+  });
+  document.getElementById('backupPick').addEventListener('change',function(){
+    var f=this.files && this.files[0]; if(!f) return;
+    var st=document.getElementById('status');
+    if(st) st.textContent=L('正在读取备份文件…','Reading the backup file…');
+    var fr=new FileReader();
+    fr.onload=function(){
+      var r=importBackupFile(fr.result);
+      if(!r.ok){ if(st) st.innerHTML='<span class="err">'+r.msg+'</span>'; return; }
+      if(st) st.innerHTML='<span class="ok">'+L('已从备份读入 '+r.got+' 份记录（跳过 '+r.skipped+' 个非作答项）。确认后点「把找到的作答合并回练习进度」。','Read '+r.got+' record(s) from the backup ('+r.skipped+' non-answer entries skipped). Use the merge button above to apply them.')+'</span>';
+    };
+    fr.onerror=function(){ if(st) st.innerHTML='<span class="err">'+L('读取文件失败，换一个文件再试。','Could not read the file — try another one.')+'</span>'; };
+    fr.readAsText(f);
+  });
   document.getElementById('btnRestore').addEventListener('click',restore);
   document.getElementById('btnExport').addEventListener('click',exportAll);
   /* 等 BigStore 把 IDB 键灌进 localStorage 门面后再扫描；不等会漏掉大键，
