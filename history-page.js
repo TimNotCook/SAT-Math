@@ -517,8 +517,10 @@
     /* 旧记录/云端合并可能只有 scaled/raw、没有 path。原逻辑只要 estimate
        有任意键就印「自适应路径 harder」，把「没记录」硬说成走了更难路径。
        只有明确 easy/hard 才显示，未知就少这一格。 */
-    var pathTxt = /^(easy|easier)$/.test(pathKey) ? 'easier'
-      : /^(hard|harder)$/.test(pathKey) ? 'harder' : '';
+    /* 中文记录页不要夹英文 easier/harder：这是给学生看的成绩卡，
+       用「较易/较难」；英文界面仍用官方 Bluebook 的 easier/harder。 */
+    var pathTxt = /^(easy|easier)$/.test(pathKey) ? (isEn() ? 'easier' : '较易')
+      : /^(hard|harder)$/.test(pathKey) ? (isEn() ? 'harder' : '较难') : '';
     var html = '<div class="hist-kv">' +
       '<span>答对 <b>' + numTxt(scoreParts(rec).correct) + ' / ' + numTxt(scoreParts(rec).total) + '</b></span>' +
       /* 讲义复习没有计时（elapsed 恒为 0），印「用时 0 秒」像没跑起来。 */
