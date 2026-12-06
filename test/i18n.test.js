@@ -179,3 +179,19 @@ test('英文模式下错题页错因标题与「继续这卷」不能留中文',
   /* 记录页「继续这卷」按钮 */
   assert.strictEqual(i18n.t('继续这卷'), 'Continue this test');
 });
+
+test('语言切换后草稿板与保存状态不残留中文', () => {
+  const i18n = require(path.join(ROOT, 'i18n.js'));
+  assert.strictEqual(i18n.t('橡皮（擦除笔迹）'), 'Eraser');
+  assert.strictEqual(i18n.t('请用电子笔写；手指和鼠标只用来点按钮、翻页'),
+    'Use the stylus to write; finger and mouse only click buttons');
+  assert.strictEqual(i18n.t('草稿未能保存：本地存储空间不足'),
+    'Could not save scratch work: this device is out of storage');
+  assert.strictEqual(i18n.t('草稿纸加载失败，检查网络后重试'),
+    'Scratch pad could not load — check your connection and try again');
+  const pad = fs.readFileSync(path.join(ROOT, 'scratch-pad.js'), 'utf8');
+  assert.match(pad, /TDI18n\.get\(\) === 'en'/, '草稿模块把首次语言焊死了，切换后新提示仍会出中文');
+  const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
+  assert.match(drill, /addEventListener\('td-lang-change',[\s\S]{0,180}paintSaveState/,
+    '语言切换后保存状态没有重画，会一直停在旧语言');
+});

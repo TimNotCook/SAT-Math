@@ -28,7 +28,9 @@ test('WebKit 手掌遮挡仍只补 stylus，不补手指', () => {
 
 test('草稿板文案跟随界面语言，模考/抽查屏仍英文', () => {
   assert.match(SRC, /var EN = MOCK \|\| EXAM_SCREEN \|\| langEn;/);
-  assert.match(SRC, /var TOOL = function \(zh, en\) \{ return EN \? en : zh; \}/);
+  assert.match(SRC, /function langIsEn\(\)[\s\S]{0,220}TDI18n\.get\(\) === 'en'/,
+    '草稿模块没有读当前语言，页面内切到英文后新提示仍会出中文');
+  assert.match(SRC, /var TOOL = function \(zh, en\) \{ return langIsEn\(\) \? en : zh; \}/);
   assert.doesNotMatch(SRC, /PRACTICE\) \? en : zh/);
-  assert.match(SRC, /var T = function \(zh, en\) \{ return EN \? en : zh; \}/);
+  assert.match(SRC, /var T = function \(zh, en\) \{ return langIsEn\(\) \? en : zh; \}/);
 });
