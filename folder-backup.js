@@ -21,9 +21,9 @@
   var HANDLE_KEY = 'backupDir';
   var FILE_NAME = 'SAT-Math-答案备份.json';
   /* 只排除凭据与内部状态：登录会话、匿名/游客凭据、云同步缓存、
-     恢复标记、注册闸门和内部快照。这些键写进用户选的同步目录，
-     等于把令牌或设备身份复制到 iCloud / Drive，而且会让备份文件
-     带着一份重复的大 JSON。 */
+     设备归属标记、意见箱待发队列、恢复标记、注册闸门和内部快照。
+     这些键写进用户选的同步目录，等于把令牌、身份信息或未发出的反馈
+     复制到 iCloud / Drive，而且会让备份文件带着一份重复的大 JSON。 */
   var EXCLUDE = {
     tdsat_auth_v1: 1,
     tdsat_ans_journal_v1: 1,
@@ -37,7 +37,12 @@
     tdsat_boot_retry_v1: 1,
     tdsat_write_probe__: 1,
     tdsat_signup_guard_v1: 1,
-    tdsat_signup_human_v1: 1
+    tdsat_signup_human_v1: 1,
+    /* 设备归属标记、意见箱待发内容和登录提示状态同样不是答题数据；
+       它们会带设备 ID 或未发出的反馈原文，不能复制进同步盘。 */
+    tdsat_owner_stamped_v1: 1,
+    tdsat_fb_queue_v1: 1,
+    tdsat_auth_notice_v1: 1
   };
   /* 自动备份文件会落进 iCloud / Drive，不能把登录会话、匿名凭据和云同步缓存
      一起写进去；以前只排除了 auth，匿名账号的邮箱/口令仍会被打包。 */

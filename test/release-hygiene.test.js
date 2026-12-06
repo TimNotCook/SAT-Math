@@ -199,6 +199,11 @@ test('法务页中英文日期一致，数据地区写的是真实区域', () =>
   /* 登录支持邮箱或手机号，隐私表格不能只写邮箱。 */
   assert.match(privacy, /邮箱或手机号/, '隐私表格漏了手机号登录');
   assert.match(privacy, /Email address or phone number/, '英文隐私表格漏了手机号登录');
+  /* 文件夹备份必须把“身份/意见箱待发队列也排除、且不上传”说清楚，
+     否则用户会以为本机 JSON 只是一次云端同步。 */
+  assert.match(privacy, /ownership\/device markers, the feedback outbox/, '英文隐私页漏了身份/待发队列排除');
+  assert.match(privacy, /设备归属标记、意见箱待发队列/, '中文隐私页漏了身份/待发队列排除');
+  assert.match(privacy, /not uploaded to SAT Math/, '隐私页没说清文件夹备份不上传');
 });
 
 test('隐私页如实披露意见箱文字走公开频道', () => {

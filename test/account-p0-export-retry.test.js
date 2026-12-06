@@ -33,7 +33,7 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /supported: supported\(\)/, 'state 没有暴露浏览器支持状态');
   assert.match(folder, /function fingerprint\(v\)/, '签名没有内容指纹，同长度改动会漏备份');
   assert.match(folder, /sig\.push\(k \+ ':' \+ fingerprint\(v\)\)/, '签名仍只看长度');
-  for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_ans_shadow_v1']) {
+  for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1', 'tdsat_ans_shadow_v1']) {
     assert.ok(folder.includes(key + ': 1'), '文件夹备份没有排除内部/凭据键 ' + key);
   }
   assert.match(settings, /var unsupported = !!\(st && st\.supported === false\)/, '设置页没有识别浏览器不支持');
