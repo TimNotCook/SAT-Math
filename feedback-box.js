@@ -24,17 +24,9 @@
     return /^en/.test((lang || document.documentElement.lang || '').toLowerCase()) ? en : zh;
   }
 
-  /* 模考页是整屏考场，不挂浮动按钮；但开场页的法律入口需要一个能打开的面板，
-     所以脚本仍然初始化，只是把按钮藏起来。 */
-  var MOCK = /[?&]mode=mock(?:&|$)/.test(location.search) ||
-    !!(document.body && document.body.classList.contains('is-mock'));
-  if (document.getElementById('fbBox')) return;
-
-  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
-    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>' +
-    '<path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>' +
-    '</svg>';
+  /* 整站只留导航一层浮层：没有常驻浮动按钮，面板由页脚 / 设置 / 模考法务行的
+     [data-td-feedback-open] 触发。 */
+  if (document.getElementById('fbPanel')) return;
 
   /* ── 队列 ─────────────────────────────────────────── */
   function readQueue() {
@@ -115,7 +107,7 @@
 
   /* ── UI ───────────────────────────────────────────── */
   var busy = false;
-  var btn, panel, textarea, statusEl, sendEl, lastFocus = null;
+  var panel, textarea, statusEl, sendEl, lastFocus = null;
 
   function subHTML() {
     return T('匿名，不用登录。文字走公开频道，别人也能读到，别写个人信息；截图请先打码，发到 ', 'Anonymous. Text goes to a public channel others can read — no personal details. For screenshots, mask personal info and post at ') +
@@ -125,8 +117,6 @@
 
   function applyCopy() {
     if (!panel) return;
-    btn.title = T('意见箱', 'Feedback');
-    btn.setAttribute('aria-label', T('意见箱：写下问题或建议', 'Feedback box'));
     var title = panel.querySelector('#fbTitle');
     if (title) title.textContent = T('意见箱', 'Feedback');
     var sub = panel.querySelector('.fb-sub');
@@ -141,21 +131,6 @@
   }
 
   function build() {
-    btn = document.createElement('button');
-    btn.id = 'fbBox';
-    btn.type = 'button';
-    btn.title = T('意见箱', 'Feedback');
-    btn.setAttribute('aria-label', T('意见箱：写下问题或建议', 'Feedback box'));
-    btn.setAttribute('aria-haspopup', 'dialog');
-    btn.setAttribute('aria-controls', 'fbPanel');
-    btn.setAttribute('aria-expanded', 'false');
-    btn.innerHTML = ICON;
-    /* 样式表是异步的。未样式化时按钮/面板会以普通流插入页面（面板整块可见），
-       等 CSS 到位再变成 fixed，实测把正文推上推下（CLS 0.23）。
-       先用内联 display:none 钉住，确认 CSS 的 fixed 生效后再放出来。 */
-    btn.style.display = 'none';
-    document.body.appendChild(btn);
-
     panel = document.createElement('div');
     panel.id = 'fbPanel';
     panel.setAttribute('role', 'dialog');
@@ -180,15 +155,14 @@
     function reveal(force) {
       if (revealed) return;
       if (!force) {
-        var bp = '', pp = '';
-        try { bp = getComputedStyle(btn).position; pp = getComputedStyle(panel).position; } catch (e) { }
+        var pp = '';
+        try { pp = getComputedStyle(panel).position; } catch (e) { }
         /* 样式慢到 6 秒以上时不能永久消失：宽限到 30 秒，并订阅样式就绪事件。
            CSS 彻底没来时宁可不显示，也不把未样式化面板塞进正文。 */
-        if ((bp !== 'fixed' || pp !== 'fixed') && ++revealTries <= 375) { setTimeout(reveal, 80); return; }
-        if (bp !== 'fixed' || pp !== 'fixed') return;
+        if (pp !== 'fixed' && ++revealTries <= 375) { setTimeout(reveal, 80); return; }
+        if (pp !== 'fixed') return;
       }
       revealed = true;
-      btn.style.display = MOCK ? 'none' : '';
       panel.style.display = '';
     }
     reveal();
@@ -204,7 +178,12 @@
     statusEl = panel.querySelector('.fb-status');
     sendEl = panel.querySelector('.fb-send');
 
-    btn.addEventListener('click', open);
+    /* 反馈入口全部走 data-td-feedback-open：页脚、设置面板、模考页法务行各一枚，
+       页面主体不再常驻一颗浮动球（用户要求整站只留一层浮层）。 */
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('[data-td-feedback-open]')) { e.preventDefault(); open(); }
+    });
     panel.querySelector('.fb-x').addEventListener('click', close);
     sendEl.addEventListener('click', submit);
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -222,7 +201,7 @@
       else if (!e.shiftKey && (!inside || a === last)) { e.preventDefault(); first.focus(); }
     });
     document.addEventListener('click', function (e) {
-      if (panel.getAttribute('data-open') === '1' && !panel.contains(e.target) && !btn.contains(e.target) &&
+      if (panel.getAttribute('data-open') === '1' && !panel.contains(e.target) &&
           !(e.target.closest && e.target.closest('[data-td-feedback-open]'))) close();
     });
 
@@ -230,10 +209,16 @@
     flush();
   }
 
+  function syncTriggers(v) {
+    try {
+      var ns = document.querySelectorAll('[data-td-feedback-open]');
+      for (var i = 0; i < ns.length; i++) ns[i].setAttribute('aria-expanded', v);
+    } catch (e) { }
+  }
   function open() {
     if (!panel) ready();
     /* 面板可能还在等样式放行；从设置/模考法务入口直接点开时不能是 display:none。 */
-    try { if (panel && getComputedStyle(panel).position === 'fixed') { panel.style.display = ''; btn.style.display = MOCK ? 'none' : ''; } } catch (e) { }
+    try { if (panel && getComputedStyle(panel).position === 'fixed') { panel.style.display = ''; } } catch (e) { }
     try {
       if (window.TD_UI) {
         if (!open._bound) { TD_UI.onOther('fb', close); open._bound = true; }
@@ -244,16 +229,16 @@
     } catch (e) { }
     try { lastFocus = document.activeElement; } catch (e) { lastFocus = null; }
     panel.setAttribute('data-open', '1');
-    if (btn) btn.setAttribute('aria-expanded', 'true');
+    syncTriggers('true');
     document.body.classList.add('fb-open');
     setTimeout(function () { textarea.focus(); }, 60);
   }
   function close() {
     if (!panel || panel.getAttribute('data-open') !== '1') return;
     panel.removeAttribute('data-open');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
+    syncTriggers('false');
     document.body.classList.remove('fb-open');
-    try { (lastFocus && lastFocus.focus) ? lastFocus.focus() : btn.focus(); } catch (e) { }
+    try { if (lastFocus && lastFocus.focus) lastFocus.focus(); } catch (e) { }
   }
   window.addEventListener('td:one-layer', function (e) {
     var id = e.detail && typeof e.detail === 'object' ? e.detail.id : e.detail;
@@ -315,6 +300,6 @@
 
   window.addEventListener('td-lang-change', applyCopy);
 
-  /* 设置 → 关于 里的「意见反馈」用它开面板；答题页隐藏浮动按钮后仍有入口。 */
+  /* 设置 → 关于、页脚、模考法务行都用它开面板；整站没有常驻浮动按钮。 */
   window.TDFeedback = { open: open, close: close };
 })();
