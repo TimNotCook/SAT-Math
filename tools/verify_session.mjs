@@ -72,6 +72,37 @@ const goto = async url => {
   for (let i = 0; i < 60; i++) { await sleep(120); if ((await ev('document.readyState')) === 'complete') break; }
   await sleep(900);
 };
+/* 2026-12-06：题库按需加载后，按钮 enabled 早于 __TD_EXAM__ 就绪；
+   固定 sleep 会点到 disabled 的 Start，freshSave 拿到 null 后整条脚本崩在 delete。
+   所有「开始模考」动作前先等真的可点，存档读取也轮询到写入为止。 */
+async function waitFor(expr, ms = 15000) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    try { if (await ev(expr)) return true; } catch (e) { }
+    await sleep(200);
+  }
+  return false;
+}
+async function waitExamReady() {
+  return waitFor(`(function(){var b=document.getElementById('btnStart');
+    return !!(b && b.offsetParent!==null && !b.disabled && window.__TD_EXAM__);})()`);
+}
+async function enterExam() {
+  await waitExamReady();
+  await ev(`document.getElementById('btnStart').click()`);
+  await waitFor(`(function(){var b=document.getElementById('btnDirContinue');return !!(b&&b.offsetParent!==null);})()`);
+  await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
+  await waitFor(`document.querySelectorAll('#answerArea .drill-choice').length>0`);
+  await sleep(300);
+}
+async function readSession() {
+  for (let i = 0; i < 50; i++) {
+    const raw = await ev(`localStorage.getItem(${JSON.stringify(SK)})`);
+    if (raw) { try { return JSON.parse(raw); } catch (e) { } }
+    await sleep(200);
+  }
+  return null;
+}
 
 await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -89,26 +120,21 @@ async function freshSave() {
   await goto(`${BASE}/exam.html?mode=mock`);
   await ev(`localStorage.removeItem(${JSON.stringify(SK)});localStorage.removeItem(${JSON.stringify(RK)});`);
   await goto(`${BASE}/exam.html?mode=mock`);
-  await ev(`document.getElementById('btnStart').click()`);
-  await sleep(350);
-  await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
-  await sleep(800);
-  return JSON.parse(await ev(`localStorage.getItem(${JSON.stringify(SK)})`));
+  await enterExam();
+  return await readSession();
 }
 async function secondSave() {
   await goto(`${BASE}/exam.html?mode=mock`);
   await ev(`localStorage.removeItem(${JSON.stringify(SK)})`);
   await goto(`${BASE}/exam.html?mode=mock`);
-  await ev(`document.getElementById('btnStart').click()`);
-  await sleep(350);
-  await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
-  await sleep(800);
-  return JSON.parse(await ev(`localStorage.getItem(${JSON.stringify(SK)})`));
+  await enterExam();
+  return await readSession();
 }
 async function loadSave(obj) {
   await goto(`${BASE}/exam.html?mode=mock`);
   await ev(`localStorage.setItem(${JSON.stringify(SK)}, ${JSON.stringify(JSON.stringify(obj))})`);
   await goto(`${BASE}/exam.html?mode=mock`);
+  await waitExamReady();
   await sleep(400);
 }
 const stages = () => ev(`(()=>{const on=n=>{const s=document.getElementById('stage-'+n);return !!(s&&!s.hidden)};
