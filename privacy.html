@@ -132,7 +132,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <div class="doc-en" lang="en">
 <a class="back back-top" href="drill.html">← Back to practice</a>
 <h1>Privacy Notice</h1>
-<p class="doc-sub">Last updated: December 6, 2026</p>
+<p class="doc-sub">Last updated: December 7, 2026</p>
 <p>This notice covers one thing only: what we receive, why we receive it, where it lives, and when it is deleted. No third-party ads, no cross-site tracking.</p>
 <h2>What we do not collect</h2>
 <ul>
@@ -145,6 +145,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <tr><th>Data</th><th>When</th><th>Purpose</th><th>Where</th></tr>
 <tr><td>Email address or phone number</td><td>When you sign in</td><td>Account identification, sign-in notices</td><td>Supabase (ap-southeast-2, Sydney)</td></tr>
 <tr><td>Answers, drafts, mistakes, mock scores</td><td>While you practice</td><td>Resume where you left off, restore on another device, cross-device sync</td><td>On this device, plus an anonymous device profile backed up automatically to Supabase; merged into your account after sign-in</td></tr>
+<tr><td>Optional folder backup file</td><td>When you choose a folder under Settings → Practice → Advanced, and after answers change</td><td>Keep a copy of your answers in a folder you control</td><td>The folder you choose (for example iCloud Drive or Google Drive). The JSON file excludes sign-in sessions, anonymous/guest credentials and internal caches. Turn it off in Settings; a file already written stays until you delete it.</td></tr>
 <tr><td>Anonymous account ID</td><td>Created automatically when you answer without signing in</td><td>Keeps a cloud copy while signed out, so clearing the browser does not lose your answers</td><td>Supabase; the email is a system-generated placeholder and is never used to send mail</td></tr>
 <tr><td>Question images</td><td>When you import an image</td><td>Recognize the stem and choices so you do not have to type them</td><td>Uploaded to the WorkBuddy Cloud vision model for that single recognition request; requires a separate WorkBuddy Cloud sign-in and a connection; never written into the question bank or your account profile, and no image is retained long-term</td></tr>
 <tr><td>Feedback text and attached image</td><td>When you submit the feedback box</td><td>Locate the interface problem you reported and reproduce the bug</td><td>A public ntfy.sh channel (text expires in about 12 hours; an attached image in about 3 hours); our server keeps no copy. If sending fails, the text waits in a local outbox (localStorage) and retries next time; it is deleted once delivered or when you clear browser data. The current page path (without query string) is attached only to locate the screen</td></tr>
@@ -177,7 +178,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <div class="doc-zh" lang="zh-CN">
   <a class="back back-top" href="drill.html">← 返回练习</a>
   <h1>隐私说明</h1>
-  <p class="doc-sub">最后更新：2026 年 12 月 6 日</p>
+  <p class="doc-sub">最后更新：2026 年 12 月 7 日</p>
 
   <p>这份说明只讲一件事：我们拿到什么、为什么拿、放在哪、多久删。没有第三方广告，也没有跨站追踪。</p>
 
@@ -193,6 +194,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
     <tr><th>数据</th><th>什么时候产生</th><th>用途</th><th>存放位置</th></tr>
     <tr><td>邮箱或手机号</td><td>你主动登录时</td><td>账号识别、登录通知</td><td>Supabase（ap-southeast-2，悉尼）</td></tr>
     <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>断点续做、换设备找回、跨设备同步</td><td>本机 + 匿名设备档案自动备份到 Supabase；登录后并入账号档案</td></tr>
+    <tr><td>可选的文件夹备份文件</td><td>你在「设置 → 练习 → 高级」选择文件夹后，以及作答变化时</td><td>把答案副本保存在你自己能控制的目录</td><td>你选择的文件夹（例如 iCloud Drive / Google Drive）。JSON 文件不包含登录会话、匿名/游客凭据或内部缓存；在设置里可关闭，已经写出的文件需要你自己删除。</td></tr>
     <tr><td>匿名账号标识</td><td>未登录但有作答时自动创建</td><td>未登录状态下也能云端留底，避免清空浏览器丢答案</td><td>Supabase；邮箱为系统生成的占位地址，不对外发信</td></tr>
     <tr><td>题目图片</td><td>你主动导入图片时</td><td>识别题干与选项，省去手打</td><td>上传到 WorkBuddy Cloud 视觉模型做识别，只用于这一次请求；需要单独登录 WorkBuddy Cloud 并保持联网；本站不写入题库或账号档案，也不长期保存图片</td></tr>
     <tr><td>意见箱文字与附图</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（文字约 12 小时过期，附图约 3 小时过期）；本站服务器不另存副本。发送失败时，文字会暂存在你本机的待发队列（localStorage），下次打开自动重试，成功送达或你清理浏览器数据后删除。提交时附带当前页面路径（不含查询参数），用于定位界面</td></tr>
