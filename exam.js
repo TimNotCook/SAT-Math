@@ -731,13 +731,13 @@
       var startBtn = $('btnStart');
       if (startBtn) startBtn.disabled = true;
       window.TD_LOAD_FULL_BANK().then(function () {
-        if (startBtn) startBtn.disabled = false;
+        if (startBtn) { startBtn.disabled = false; startBtn.removeAttribute('aria-busy'); }
         restoreOrIntro();
         /* restoreOrIntro 里还可能再发一次按需加载；恢复完成后必须解禁，
            否则「继续这卷」在弱网/开发兜底下会一直灰着。 */
-        if (startBtn) startBtn.disabled = false;
+        if (startBtn) { startBtn.disabled = false; startBtn.removeAttribute('aria-busy'); }
       }, function () {
-        if (startBtn) startBtn.disabled = false;
+        if (startBtn) { startBtn.disabled = false; startBtn.removeAttribute('aria-busy'); }
         sessionExpired = true;
         toast(EN_LANG() ? 'The question bank did not load. Check your connection and reload.' : '题库没有加载成功，请检查网络后刷新。');
       });
@@ -749,7 +749,7 @@
       /* 补齐后的字段写回磁盘，下一次刷新不用再修一遍 */
       save(KEY_SESSION, s);
       adopt(s);
-      if ($('btnStart')) $('btnStart').disabled = false;
+      if ($('btnStart')) { $('btnStart').disabled = false; $('btnStart').removeAttribute('aria-busy'); }
       clearAbandoned(s.startedAt);
       lastQTs = Date.now();
       resumeStage = s.finished && s.result ? 'result'
@@ -959,7 +959,7 @@
     const official = MODE === 'mock';
     /* 开场页一旦真正渲染出来，Start 就必须可点；恢复存档的异步回调
        可能比 bootRestore 的禁用逻辑晚，不能让它把按钮永久留在灰态。 */
-    if (!sessionExpired && $('btnStart')) $('btnStart').disabled = false;
+    if (!sessionExpired && $('btnStart')) { $('btnStart').disabled = false; $('btnStart').removeAttribute('aria-busy'); }
     /* introNotice 只留启动失败那条兜底（见 exam.html 的 load 体检），正常流程不写。 */
     const preflight = $('introPreflight');
     if (preflight) preflight.hidden = !official;
@@ -2265,6 +2265,7 @@
       /* 真正的「全册还没到」分支会自己把按钮禁用并在回调里解；
          这里不再按 restoreOrIntro 的布尔值补刀，否则恢复成功也被灰掉。 */
       $('btnStart').disabled = false;
+      $('btnStart').removeAttribute('aria-busy');
       /* 记录页的「继续这卷」带 resume=1：恢复的是答题态时直接开答，
          不让用户在同一张卷的开场页再点一次「继续这卷」。 */
       if ((resumeStage === 'answer' || resumeStage === 'review' || resumeStage === 'submit') && /[?&]resume=1(?:&|$)/.test(location.search)) {

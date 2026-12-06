@@ -63,8 +63,9 @@ test('模考开场页：标题下不放任何说明小字（存档作废 / 恢�
 test('模考页：Start 在脚本绑好前必须禁用，绑好后与兜底 Reload 都要解禁', () => {
   const html = read('exam.html');
   const js = read('exam.js');
-  assert.match(html, /id="btnStart"[^>]*disabled/, '静态 Start 必须先禁用，避免第一下点空');
+  assert.match(html, /id="btnStart"[^>]*disabled[^>]*aria-busy="true"/, '静态 Start 必须先禁用并标记忙碌，避免第一下点空');
   assert.match(js, /\$\('btnStart'\)\.disabled\s*=\s*false/, '绑定 click 后必须解禁');
+  assert.match(js, /removeAttribute\('aria-busy'\)/, '就绪后必须清掉忙碌态');
   assert.match(js, /location\.assign\(url\.href\)/, '抽查切换单元必须整页加载，不能用目录壳建卷');
   assert.match(html, /btn\.textContent = 'Reload'; btn\.disabled = false/, '兜底变 Reload 时必须解禁');
   assert.match(js, /location\.assign\(url\.href\)/, '抽查切换单元必须整页加载，不能用目录壳建卷');
@@ -119,10 +120,10 @@ test('加载骨架的品牌 h1 在应用接管后必须让位，不能盖住顶�
   assert.match(js, /function showStage\(name\) \{[\s\S]*?classList\.add\('app-ready'\)/,
     'showStage 必须标记 app-ready');
   /* 同一处加载态的两个可见性回归：浅色按钮白底白字、窄屏法务入口只剩一个分隔点。 */
-  assert.match(html, /#btnStart::after\{[^}]*color:var\(--blue-strong/,
-    '准备态伪元素必须用主题强调色，不能写死白色（浅色按钮白底白字等于消失）');
+  assert.match(html, /#btnStart::after\{[^}]*color:#12233f/,
+    '准备态伪元素必须用固定深色；暗色主题会把 --blue-strong 翻成近白色，压在浅蓝按钮上看不见');
   assert.doesNotMatch(html, /#btnStart::after\{[^}]*color:#fff/,
-    '准备态伪元素又写回白色了，浅色主题会看不见');
+    '准备态伪元素又写回白色了，浅色按钮会看不见');
   assert.match(html, /\.mock-legal-links\{display:inline-flex;flex-wrap:wrap;column-gap:/,
     '法务链接要用可换行的间距排版，不能靠文字里的「·」');
   assert.doesNotMatch(html, /Feedback<\/a> · /, '法务链接之间不要再塞文字分隔点');
