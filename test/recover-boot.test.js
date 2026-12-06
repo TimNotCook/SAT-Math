@@ -115,3 +115,15 @@ test('找回页自己就能从导出的备份文件恢复（导出/导入在同�
   /* 导入本身不许落盘：写入交给 restore()，才保住「只增不减 + 恢复前自动备份」。 */
   assert.ok(!/localStorage\.setItem/.test(imp), '导入不许直接写存储，必须走 restore()');
 });
+
+test('英文找回说明不能把可复制网址一起翻没', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  /* 2026-12-07：英文 setT 原来直接改 #noteLine.textContent，把里面的
+     <b id="recoverUrl"> 整段删掉，页面停在 “On an iPad with Safari use”，
+     用户拿不到任何网址。翻译只能改前后文字块，网址节点必须留着。 */
+  assert.match(s, /id="noteLead"/, '英文说明前半句需要独立节点');
+  assert.match(s, /id="noteTail"/, '英文句末标点需要独立节点');
+  assert.match(s, /id="recoverUrl"/, '可复制网址节点不能删');
+  assert.ok(!/setT\('noteLine'/.test(s), '不能整段改写 noteLine，否则会删掉网址');
+  assert.match(s, /setT\('noteLead'/, '英文前缀应写进独立节点');
+});

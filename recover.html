@@ -45,7 +45,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   <div class="card">
     <h1 id="pageTitle">找回我的作答</h1>
     <p id="pageIntro">这个页面只读本机浏览器里的 SAT Math 数据，不会上传、不会删除原有记录。找到后可以合并回练习进度。</p>
-    <p id="noteLine" class="muted">注意：本页先读这台设备上的记录；换了设备或清过浏览器缓存，点下面的「从备份文件恢复」，选之前导出的备份文件即可。iPad 上 Safari 请用 <b id="recoverUrl">https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
+    <p id="noteLine" class="muted"><span id="noteLead">注意：本页先读这台设备上的记录；换了设备或清过浏览器缓存，点下面的「从备份文件恢复」，选之前导出的备份文件即可。iPad 上 Safari 请用</span> <b id="recoverUrl">https://timnotcook.github.io/SAT-Math/recover.html</b><span id="noteTail">。</span></p>
     <div id="status" class="muted" role="status" aria-live="polite">正在扫描本机存储…</div>
     <div style="margin-top:10px">
       <button type="button" class="big ghost" id="btnImport">从备份文件恢复</button>
@@ -74,7 +74,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     setT('backLink', '← Back to practice');
     setT('pageTitle', 'Recover my answers');
     setT('pageIntro', 'This page only reads SAT Math data in this browser. It uploads nothing and deletes nothing; anything found can be merged back into your practice progress.');
-    setT('noteLine', 'Note: this page reads records stored on this device. If you switched devices or cleared your browser data, use "Restore from a backup file" below to load a backup you exported earlier. On an iPad with Safari use ');
+    setT('noteLead', 'Note: this page reads records stored on this device. If you switched devices or cleared your browser data, use "Restore from a backup file" below to load a backup you exported earlier. On an iPad with Safari use');
+    setT('noteTail', '.');
     setT('status', 'Scanning this device…');
     setT('resultTitle', 'Records found on this device');
     setT('btnRestore', 'Merge the found answers into my progress');
