@@ -4021,8 +4021,8 @@
       ? 'Each signed-in user gets a separate study profile; progress saves and follows automatically.'
       : '登录后每位用户都有独立的学习档案，进度自动保存、自动跟随。'));
     b.appendChild(el('p', 'td-acct-note', en
-      ? 'Signing in is optional — practice, mock tests and on-device progress work without an account; cloud image recognition needs a sign-in.'
-      : '登录完全自愿，不登录也能做题、模考和保存本机进度；图片精确识别需登录。'));
+      ? 'Signing in here is optional — practice, mock tests and on-device progress work without an account; image recognition needs a separate WorkBuddy Cloud sign-in.'
+      : '登录完全自愿，不登录也能做题、模考和保存本机进度；图片识别需单独登录 WorkBuddy Cloud。'));
     /* 答题页的浮动意见箱在手机上会压住选项，已隐藏；这里是稳定替代入口。 */
     var fbBtn = el('button', 'td-acct-linkbtn', en ? 'Send feedback' : '意见反馈');
     fbBtn.type = 'button';
