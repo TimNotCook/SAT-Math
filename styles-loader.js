@@ -23,11 +23,23 @@
   }
   function fail(link) {
     show(link);
-    /* CSS 404/断网时不能把整页锁到 8 秒超时；先撤门控让人看到可读内容。 */
+    /* CSS 404/断网时不能把整页锁到 8 秒超时；先撤门控让人看到可读内容。
+       HTML 内联的深色底会让默认黑字变成黑压黑，CSS 既然确定失败就退回白底黑字。 */
+    try {
+      document.documentElement.classList.add('td-style-failed');
+      document.documentElement.style.background = '#fff';
+      if (document.body) {
+        document.body.style.background = '#fff';
+        document.body.style.color = '#111';
+      }
+    } catch (e) {}
     try { document.documentElement.classList.remove('td-preload'); } catch (e) {}
   }
+  function sheetReady(link) {
+    try { return !!(link.sheet && link.sheet.cssRules && link.sheet.cssRules.length > 0); } catch (e) { return false; }
+  }
   function bind(link) {
-    if (link.sheet) { show(link); markReady(); return; }
+    if (sheetReady(link)) { show(link); markReady(); return; }
     link.addEventListener('load', function () { show(link); markReady(); }, { once: true });
     link.addEventListener('error', function () {
       /* CSS 彻底失败时不能再等：标记成失败，门控放行，至少让内容可读。 */
@@ -38,13 +50,19 @@
   }
   var links = document.querySelectorAll('link[data-td-async-style]');
   for (var i = 0; i < links.length; i++) bind(links[i]);
-  /* 网络异常时也不要把页面永久锁在打印样式；4 秒后只切 media，不抢先撤门控。 */
+  /* 网络异常时也不要把页面永久锁在打印样式。样式表对象存在但 0 条规则，
+     说明请求已经失败（部分浏览器仍给一个空 sheet）；这时直接走可读兜底，
+     不能把一个无样式的黑底页面放出来。还没拿到 sheet 的继续等 load/error。 */
   setTimeout(function () {
-    for (var j = 0; j < links.length; j++) show(links[j]);
-    /* 4 秒还没 load，说明网络很差；先放行，不能把用户锁在骨架里。 */
-    if (window.__TD_STYLES_READY === false) {
-      window.__TD_STYLES_READY = 'timeout';
-      try { window.dispatchEvent(new CustomEvent('td:styles-ready')); } catch (e) { }
+    for (var j = 0; j < links.length; j++) {
+      if (sheetReady(links[j])) { show(links[j]); continue; }
+      var empty = false;
+      try { empty = !!(links[j].sheet && links[j].sheet.cssRules && links[j].sheet.cssRules.length === 0); } catch (e) { empty = true; }
+      if (empty) {
+        window.__TD_STYLES_READY = 'failed';
+        try { window.dispatchEvent(new CustomEvent('td:styles-ready')); } catch (e) { }
+        fail(links[j]);
+      }
     }
   }, 4000);
 })();
