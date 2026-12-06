@@ -516,7 +516,7 @@
     /* data-td-lazy 的脚本（草稿板、图片导入这类「点了才用」的）不参加首波注入：
        页面不点它们就用不上，跟着题库一起在首屏下载纯属白费带宽。
        需要时由 TD_LOAD_APP 插进来（见 lazy-apps.js）。 */
-    var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]:not([data-td-lazy])'));
+    var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]:not([data-td-lazy]):not([data-td-after])'));
     /* cloud-account.js 约 240KB，负责设置面板与账号，不是首屏主功能。
        以前把它强行排到最前，导致 drill.js / exam.js 都要等它下载执行完；
        设置齿轮是早了，答题入口反而晚。现在按页面原顺序加载，核心脚本先跑，
@@ -526,6 +526,7 @@
     patchEventTarget(global);
     if (!left) {
       try { global.dispatchEvent(new Event('td:apps-ready')); } catch (e) { }
+      loadAfter();
       return;
     }
     /* 业务脚本必须按原顺序执行，但不必一个一个等下载跑完：动态脚本设
@@ -536,6 +537,7 @@
       left--;
       if (left > 0) return;
       try { global.dispatchEvent(new Event('td:apps-ready')); } catch (e) { }
+      loadAfter();
     }
     tags.forEach(function (tag) {
       var s = document.createElement('script');
@@ -560,6 +562,70 @@
       };
       (document.head || document.documentElement).appendChild(s);
     });
+  }
+
+  /* 低优先级业务脚本：账号/设置面板约 140KB，首屏一问用不到。
+     等题库、判分、答题脚本都跑完，并且首题和 styles.css 都就绪后再拉；
+     用户先看到题目，设置齿轮随后挂出，不和首屏抢带宽。
+     失败只登记、不阻塞答题；账号面板里的「重新加载」仍可自救。 */
+  var afterStarted = false;
+  function loadAfter() {
+    if (afterStarted) return;
+    afterStarted = true;
+    var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app][data-td-after]'));
+    if (!tags.length) return;
+    function inject() {
+      var left = tags.length;
+      function one() {
+        left--;
+        if (!left) { try { global.dispatchEvent(new Event('td:after-ready')); } catch (e) { } }
+      }
+      tags.forEach(function (tag) {
+        var s = document.createElement('script');
+        s.src = tag.getAttribute('src');
+        s.async = true;
+        if (tag.getAttribute('crossorigin')) s.crossOrigin = tag.getAttribute('crossorigin');
+        if (tag.getAttribute('integrity')) s.integrity = tag.getAttribute('integrity');
+        s.onload = one;
+        s.onerror = function () {
+          try {
+            var name = String(s.src || '').split('/').pop().split('?')[0];
+            var reg = (global.__TD_LOAD_FAIL = global.__TD_LOAD_FAIL || {});
+            reg[name] = { src: String(s.src || ''), at: Date.now(), online: navigator.onLine !== false };
+            global.dispatchEvent(new CustomEvent('td:script-failed', { detail: reg[name] }));
+            console.warn('延迟业务脚本加载失败：' + name);
+          } catch (e) { }
+          one();
+        };
+        (document.head || document.documentElement).appendChild(s);
+      });
+    }
+    /* 账号脚本要等两件事：首题真的画出来（练习页）和 styles.css 生效。
+       样式表本身 370KB，弱网下它和账号脚本同时抢带宽，首题就会被拖到
+       样式下载完；先把首题和样式让过去，再拉设置入口。 */
+    var styleReady = global.__TD_STYLES_READY !== false;
+    /* 只有带 sec/i 的练习页才会画题；列表主页虽然有 .drill-question 容器，
+       但它一直 hidden，不能等一个永远不会来的首题事件。 */
+    var wantsQuestion = /(?:^|[?&])(?:sec|i)=/.test(location.search);
+    var firstReady = !(wantsQuestion && document.querySelector('.drill-question')) || !!global.__TD_FIRST_Q_FIRED;
+    var fired = false;
+    function go() {
+      if (fired) return;
+      fired = true;
+      setTimeout(inject, 280);
+    }
+    function maybe() { if (styleReady && firstReady) go(); }
+    if (!styleReady) {
+      window.addEventListener('td:styles-ready', function () { styleReady = true; maybe(); }, { once: true });
+    }
+    if (!firstReady) {
+      document.addEventListener('td:first-question', function () { firstReady = true; maybe(); }, { once: true });
+      setTimeout(function () { firstReady = true; maybe(); }, 1800);
+    }
+    maybe();
+    /* 样式被 404/断网卡住时，styles-loader 4 秒会广播 timeout；再兜一层，
+       防止脚本被旧缓存或异常路径吞掉后，设置入口永久不出现。 */
+    setTimeout(go, 4500);
   }
 
   /* 供账号面板自救：重新插入单个业务脚本（带时间戳绕开旧缓存），

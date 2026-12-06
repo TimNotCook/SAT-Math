@@ -1223,6 +1223,14 @@
     els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
     updateFooter(); renderAnswers(); applyReadonlyAnswers(); updateMark(); refreshSaveStatus();
     insertFigure(q); // geometry figure block (inserted before #answerArea)
+    if (!window.__TD_FIRST_Q_FIRED) {
+      window.__TD_FIRST_Q_FIRED = 1;
+      /* 等首题真的画到屏幕上再叫账号脚本；在 render 里同步发事件，
+         浏览器还没布局，账号下载会继续和首题的图/选项抢带宽。 */
+      var ping = function () { try { document.dispatchEvent(new Event('td:first-question')); } catch (eFirst) { } };
+      if (window.requestAnimationFrame) window.requestAnimationFrame(function () { setTimeout(ping, 0); });
+      else setTimeout(ping, 0);
+    }
   }
   function insertFigure(q) {
     var old = els.question.querySelector('.td-figure');
