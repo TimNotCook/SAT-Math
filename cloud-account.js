@@ -2493,6 +2493,11 @@
     panel.appendChild(head);
     // 标签栏：账户 / 外观 / 关于
     var tabs = el('div', 'td-set-tabs');
+    /* 读屏用户听到的是一排没有任何状态的普通按钮：不知道哪一页是当前页，
+       也不知道这里是个页签组。按 ARIA tabs 模式补齐角色、选中态和左右键切换；
+       键盘只让当前页签进 Tab 序列（roving tabindex），和其它页签组一致。 */
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', '设置分类');
     /* 模考页是英文 Bluebook 界面，语言由页面强制英文；「语言」页签在那儿点了也没用，
        干脆不摆出来（宁可不显示，也不做一个点了不生效的开关）。 */
     var tabDefs = [['account', '账户'], ['appearance', '外观'], ['language', '语言'], ['practice', '练习'], ['offline', '离线'], ['about', '关于']];
@@ -2500,11 +2505,36 @@
       tabDefs = tabDefs.filter(function (p) { return p[0] !== 'language'; });
     }
     if (activeTab === 'language' && tabDefs.every(function (p) { return p[0] !== 'language'; })) activeTab = 'account';
+    function activateTab(key, focus) {
+      activeTab = key; setError(''); renderBody();
+      if (!focus || !ui) return;
+      var t = ui.tabs.querySelector('[data-tab="' + key + '"]');
+      if (t) t.focus();
+    }
+    function onTabKey(e) {
+      var k = e.key;
+      if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'Home' && k !== 'End') return;
+      e.preventDefault();
+      var list = ui.tabs.querySelectorAll('[data-tab]');
+      if (!list.length) return;
+      var i = 0;
+      for (var j = 0; j < list.length; j++) if (list[j] === e.currentTarget) i = j;
+      var n = k === 'Home' ? 0 : (k === 'End' ? list.length - 1
+        : (i + (k === 'ArrowRight' ? 1 : -1) + list.length) % list.length);
+      var t = list[n];
+      if (t) activateTab(t.getAttribute('data-tab'), true);
+    }
     tabDefs.forEach(function (pair) {
       var t = el('button', 'td-set-tab', pair[1]);
       t.type = 'button';
+      t.id = 'tdSetTab-' + pair[0];
+      t.setAttribute('role', 'tab');
       t.setAttribute('data-tab', pair[0]);
-      t.onclick = function () { activeTab = pair[0]; setError(''); renderBody(); };
+      t.setAttribute('aria-controls', 'tdSetPanel');
+      t.setAttribute('aria-selected', 'false');
+      t.tabIndex = -1;
+      t.onclick = function () { activateTab(pair[0], false); };
+      t.addEventListener('keydown', onTabKey);
       tabs.appendChild(t);
     });
     panel.appendChild(tabs);
@@ -2520,6 +2550,9 @@
        原来一整个面板是 div，控制台一直报 Password field is not contained in a form。
        所有按钮都显式 type=button，Enter 已有按键处理；这里只拦掉原生提交，避免刷新。 */
     var body = el('form');
+    body.id = 'tdSetPanel';
+    body.setAttribute('role', 'tabpanel');
+    body.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
     body.setAttribute('novalidate', '1');
     body.addEventListener('submit', function (e) { e.preventDefault(); });
     panel.appendChild(status); panel.appendChild(err); panel.appendChild(body);
@@ -3994,9 +4027,13 @@
     ui.btn.setAttribute('data-on', user ? '1' : '0');
     var tabs = ui.tabs.querySelectorAll('[data-tab]');
     for (var i = 0; i < tabs.length; i++) {
-      if (tabs[i].getAttribute('data-tab') === activeTab) tabs[i].setAttribute('data-active', '1');
+      var on = tabs[i].getAttribute('data-tab') === activeTab;
+      if (on) tabs[i].setAttribute('data-active', '1');
       else tabs[i].removeAttribute('data-active');
+      tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      tabs[i].tabIndex = on ? 0 : -1;
     }
+    ui.body.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
     if (activeTab === 'account') {
       if (!user) setStatus(expiredNotice
         ? '登录状态已失效（过期或已在别处退出）· 进度仍保留在这台设备'
