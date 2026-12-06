@@ -72,7 +72,7 @@
           '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1">' + T('反馈', 'Feedback') + '</a>' +
         '</nav>' +
         '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +
-          T('独立练习工具，与 College Board 无隶属关系，也不代表其官方命题。',
+          T('独立练习工具，与 College Board 无隶属关系，也不代表 College Board 的命题或评分。',
             'Independent practice tool. Not affiliated with or endorsed by College Board.') +
         '</div>' +
       '</div>';

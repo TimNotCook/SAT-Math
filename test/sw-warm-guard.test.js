@@ -4,13 +4,13 @@
  * 但 SW 是全站的：打开 index/history/jiangyi 任何一个页面都会激活它，
  * 于是每个用户首屏后台都在拉 5.4MB（tesseract 内核 3.9MB + 语言包 1.34MB），
  * 和首屏资源抢带宽；而绝大多数人从不点"图片识别导入"。
- * 实测（服务端请求日志）：改前 index.html 60 秒内 4 个 tesseract 请求，改后 0 个；
- * wrong.html 仍有 4 个（image-import.js 的 autoPrewarmOnLoad 在页面加载时预热）。
+ * 实测（服务端请求日志）：改前 index.html 60 秒内 4 个 tesseract 请求；现在首页和错题页
+ * 打开都不再拉这 5.4MB，只有真正走本地 OCR 时才按需加载。
  *
  * 所以本测试锁两件事：
  *   1. activate 的非注释代码里不许再出现 waitUntil(warmOcr(...))；
- *   2. 错题页必须保留「伸手就预热」：鼠标移到/聚焦入口或打开面板就开下载；
- *      但不许再一进页面就无条件拉 5MB（2026-12-05 实测 wrong.html 首屏 5.2MB 全花在这）。
+ *   2. 图片导入页不许再有任何自动预热：进页、hover、打开面板、自检都不下载 OCR 内核；
+ *      只有云端识别不可用、真正走本地识别时才按需加载。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,8 +36,7 @@ test('SW activate 不再无条件预载识别引擎', () => {
   const start = code.indexOf("addEventListener('activate'");
   assert.ok(start >= 0, '找不到 activate 监听');
   const tail = code.slice(start);
-  /* activate 的边界：下一个 listener（message / fetch / 其它）开始的地方。
-     不能只切到 fetch —— message 里本来就有 warmOcr()（页面主动要求预热那条通道），切错了会误报。 */
+  /* activate 的边界：下一个 listener（message / fetch / 其它）开始的地方。 */
   const cuts = ["addEventListener('message'", "addEventListener('fetch'", "addEventListener('sync'"]
     .map((k) => tail.indexOf(k)).filter((i) => i > 0);
   const end = cuts.length ? Math.min(...cuts) : -1;
@@ -45,11 +44,11 @@ test('SW activate 不再无条件预载识别引擎', () => {
   assert.ok(!/warmOcr\s*\(/.test(activateBody), 'activate 里又出现 warmOcr() —— 全站首屏会多下 5.4MB');
 });
 
-test('错题页改成伸手才预热，不再一进页面就下 5MB', () => {
-  assert.match(img, /intentPrewarm/, '图片导入入口的 hover/focus 预热没了：贴图会退回干等下载');
-  assert.ok(!/autoPrewarmOnLoad/.test(img), '又回到一进错题页就预下载 5MB');
-  assert.match(img, /postMessage\(\s*\{\s*type:\s*'warm-ocr'/, "'warm-ocr' 消息通道不见了，SW 无法被页面要求预热");
-  assert.match(img, /saveData/, 'saveData（省流量模式）跳过预热的判断没了');
+test('图片导入不再自动预下载 OCR 内核', () => {
+  assert.ok(!/function prewarm|intentPrewarm|autoPrewarmOnLoad|autoSelfTest/.test(img),
+    '图片导入又出现自动预热/自检：打开面板就会白下 5.4MB');
+  assert.ok(!/warm-ocr/.test(img), '页面仍会要求 SW 预热 OCR');
+  assert.match(img, /localOcr\s*\(/, '本地 OCR 兜底入口不见了');
 });
 
 
