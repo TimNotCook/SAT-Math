@@ -2825,13 +2825,8 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-next-button{height:40px!important;min-height:40px!important;font-size:13px!important;padding:0 18px!important}
 }
 
-/* 题号条宽度锁死成和题面同宽（之前 width:100% 把灰条撑到 1220，比选项宽出一截） */
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
-  width:1080px!important;max-width:1080px!important;margin:0 auto!important}
-@media(max-width:1100px){
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
-    width:auto!important;max-width:none!important;margin:0!important}
-}
+/* 题号条宽度由 2026-12-04 官考对齐层统一锁成 720（手机 639 以下满宽），
+   这里不再保留旧的 1080/auto 双档，避免构建期 @media 合并后反超。 */
 
 /* =====================================================================
    模考开场卡：纵向单列（2026-12-05）
