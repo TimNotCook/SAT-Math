@@ -150,7 +150,10 @@
     btn.setAttribute('aria-controls', 'fbPanel');
     btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = ICON;
-    if (MOCK) btn.style.display = 'none';
+    /* 样式表是异步的。未样式化时按钮/面板会以普通流插入页面（面板整块可见），
+       等 CSS 到位再变成 fixed，实测把正文推上推下（CLS 0.23）。
+       先用内联 display:none 钉住，确认 CSS 的 fixed 生效后再放出来。 */
+    btn.style.display = 'none';
     document.body.appendChild(btn);
 
     panel = document.createElement('div');
@@ -170,7 +173,24 @@
       '<div class="fb-foot">' +
         '<button class="fb-send" type="button">' + T('发送', 'Send') + '</button></div>' +
       '<div class="fb-status" role="status" aria-live="polite"></div>';
+    panel.style.display = 'none';
     document.body.appendChild(panel);
+
+    var revealed = false, revealTries = 0;
+    function reveal(force) {
+      if (revealed) return;
+      if (!force) {
+        var bp = '', pp = '';
+        try { bp = getComputedStyle(btn).position; pp = getComputedStyle(panel).position; } catch (e) { }
+        /* 最多等 6 秒；CSS 彻底没来时宁可不显示，也不把未样式化面板塞进正文。 */
+        if ((bp !== 'fixed' || pp !== 'fixed') && ++revealTries <= 75) { setTimeout(reveal, 80); return; }
+        if (bp !== 'fixed' || pp !== 'fixed') return;
+      }
+      revealed = true;
+      btn.style.display = MOCK ? 'none' : '';
+      panel.style.display = '';
+    }
+    reveal();
 
     textarea = panel.querySelector('.fb-text');
     statusEl = panel.querySelector('.fb-status');
@@ -204,6 +224,8 @@
 
   function open() {
     if (!panel) ready();
+    /* 面板可能还在等样式放行；从设置/模考法务入口直接点开时不能是 display:none。 */
+    try { if (panel && getComputedStyle(panel).position === 'fixed') { panel.style.display = ''; btn.style.display = MOCK ? 'none' : ''; } } catch (e) { }
     try {
       if (window.TD_UI) {
         if (!open._bound) { TD_UI.onOther('fb', close); open._bound = true; }

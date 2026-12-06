@@ -6622,7 +6622,6 @@ body.scratch-on .mist-layer{background:transparent}
 }
 /* 视觉隐藏但可被读屏读到；只用于给纯图标/无标题页面补可访问标题。 */
 .td-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-
 /* 2026-12-06 英文窄屏品牌位：
    #280 只把英文短标签放回导航，品牌字仍被 ≤640 的旧规则藏成一颗 S；
    英文用户在 320/390 看不到 SAT Math 字样。这里只对英文放回品牌字：
@@ -6645,3 +6644,7 @@ body.scratch-on .mist-layer{background:transparent}
     overflow:visible;
     min-height:4.2em}
 }
+
+/* 2026-12-06：暗色答题页底部单元名沿用浅色 #6b7686，对 #0a0a0c 只有约 4:1，
+   axe 在 1440 宽度判 serious。只重设令牌，不再叠加优先级（预算已满）。 */
+html[data-theme="dark"] body.drill-page{--ex-sub:#a7b4c6}
