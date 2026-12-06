@@ -30,6 +30,9 @@ jobs:
         with:
           # 真浏览器回归直接用全局 WebSocket，Node 20 没有；22 与本地验收一致
           node-version: '22'
+      - name: 安装构建期压缩依赖（PR 浏览器回归要测真实发布件）
+        if: github.event_name == 'pull_request'
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5.36.0 csso@5.0.5
       - name: 构建产物必须与源码一致（06-009）
         run: |
           python3 bump_assets.py
@@ -88,6 +91,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: 安装构建期压缩依赖
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5.36.0 csso@5.0.5
       - name: 写入发布清单（canary 用来核对线上到底是哪一版）
         run: node tools/release-manifest.mjs
       - name: 只打包运行时（06-010：不再把整个仓库推上 CDN）
