@@ -110,3 +110,15 @@ test('SW install 预热失败不能拖住新版本上岗', () => {
   assert.ok(install.includes('inheritPrevious(c)'), 'install 必须先继承上一版完整缓存，弱网更新不能把离线包打成缺页');
   assert.ok(install.includes('skipWaiting'), 'install 必须 skipWaiting，否则新版本要等所有标签页关掉才上岗');
 });
+
+test('SW 安装缓存复用首屏已下载资源，不重复走网络', () => {
+  const sw = read('sw.js');
+  const fn = sw.slice(sw.indexOf('async function cacheOne'), sw.indexOf('function notify('));
+  /* 2026-12-07：首访 Promise 实测 SW 安装把页面刚下过的 32 个 CSS/JS/题库
+     又用 cache:'reload' 拉了一遍（105 次请求 / 73 个唯一地址），弱网下就是
+     首屏已经出来、按钮还在抢带宽。所有缓存地址都带 ?v=ASSET_VERSION，内容
+     一变 URL 就变，所以 force-cache 不会拿到旧版本，只会复用浏览器刚取到的副本。 */
+  assert.ok(fn.includes("cache: 'force-cache'"), 'cacheOne 必须复用 HTTP 缓存，避免首访重复下载');
+  assert.ok(!fn.includes("cache: 'reload'"), 'cacheOne 不得用 reload 强制重下首屏资源');
+  assert.ok(fn.includes("'v=' + ASSET_VERSION"), 'cacheOne 必须按版本号取资源，force-cache 才安全');
+});
