@@ -126,7 +126,7 @@ test('草稿纸关着的时候不留隐形按钮噪音', () => {
   /* 只压 opacity 的话画布和工具条还在版面里，读屏会念「清空 / 完成」，
      innerText 也会在每页页尾捡到这两颗按钮。 */
   assert.match(scratch, /\.mist-layer\{position:fixed;inset:0;z-index:(?:70|var\(--z-modal,70\));pointer-events:none;opacity:0;visibility:hidden;/);
-  assert.match(scratch, /\.mist-layer\.show\{opacity:1;visibility:visible\}/);
+  assert.match(scratch, /\.mist-layer\.show\{opacity:1;visibility:visible;transition:opacity \.14s ease\}/);
 });
 
 test('逐题回顾不再印仓库单元号 U1/U2，改印单元名', () => {
