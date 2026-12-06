@@ -39,10 +39,24 @@
   } catch (eSec) { }
   var unitParam = parseInt((/[?&]unit=(\d+)/.exec(q) || [])[1], 10) || 0;
   var unit = unitParam || secUnit;
+  /* 抽查裸链不写 unit 时 exam.js 固定落到 U1；这里也按 U1 取片，别把四册全拉。 */
+  if (!unit && mode === 'quiz') unit = 1;
   /* 练习页的板块目录只需要统计壳：没有 unit/sec/i/mode 时是纯选板块首屏。 */
   var page = (location.pathname || '').split('/').pop();
   var focused = !!unit || /[?&](sec|section|i|mode)=/.test(q);
   var listOnly = page === 'drill.html' && !focused;
+  /* 模考开场页只画规则和按钮，题目在点「开始模考」后才需要。先把这 1.5MB
+     题库留到真正开考时再下，首屏只拿 6KB 的 meta。带 resume=1 的深链例外：
+     它要直接恢复答题/成绩，必须同步拿全册。 */
+  var examSaved = false;
+  try {
+    for (var sk = 0; sk < localStorage.length; sk++) {
+      var key = localStorage.key(sk) || '';
+      if (key === 'tdsat_exam_suite_live_v1' || /^tdsat_exam_suite_session_v1(?:@|$)/.test(key)) { examSaved = true; break; }
+    }
+  } catch (eSaved) { }
+  var examIntro = page === 'exam.html' && (!mode || mode === 'mock' || mode === 'official')
+    && !examSaved && !/[?&]resume=1(?:&|$)/.test(q);
   /* 模考（mock / official）用全册抽题；没有单元线索的其它页面也要全册。 */
   var all = !unit || mode === 'mock' || mode === 'official';
   var self = document.currentScript;
@@ -92,6 +106,52 @@
     } catch (e) { return { units: [], all: true }; }
     return { units: units, all: all };
   }
+
+  /* 模考开考时才拉全册；重复点击返回同一个 Promise，避免下两遍。
+     单文件 12 秒超时：弱网卡死时给明确失败，而不是让按钮永远转。 */
+  function loadFullBank() {
+    if (window.__TD_FULL_BANK_PROMISE) return window.__TD_FULL_BANK_PROMISE;
+    var files = [], hasBank = window.__TD_BANK_FULL || [], hasText = window.__TD_TEXT_UNITS || [], hasFig = window.__TD_FIG_UNITS || [];
+    for (var n = 1; n <= UNITS_TOTAL; n++) {
+      if (hasBank.indexOf(n) < 0) files.push('data/bank/u' + n + '.js');
+      if (hasText.indexOf(n) < 0) files.push('data/bank/t' + n + '.js');
+      if (hasFig.indexOf(n) < 0) files.push('data/bank/f' + n + '.js');
+    }
+    function one(src) {
+      return new Promise(function (resolve, reject) {
+        var el = document.createElement('script');
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return; done = true;
+          try { el.remove(); } catch (e) {}
+          reject(new Error('题库分片加载超时：' + src));
+        }, 12000);
+        el.src = src + '?v=' + v;
+        el.async = false;
+        el.onload = function () { if (done) return; done = true; clearTimeout(timer); resolve(true); };
+        el.onerror = function () { if (done) return; done = true; clearTimeout(timer); reject(new Error('题库分片加载失败：' + src)); };
+        (document.head || document.documentElement).appendChild(el);
+      });
+    }
+    var p = files.length ? Promise.all(files.map(one)) : Promise.resolve(true);
+    p = p.then(function () {
+      var arr = window.TD_BANK && window.TD_BANK.questions;
+      if (!arr || !arr.length) throw new Error('题库为空');
+      /* 超时重试可能让同一个 id 进来两次；原地去重，保持 exam.js 手里的数组引用。 */
+      var seen = {};
+      for (var k = arr.length - 1; k >= 0; k--) {
+        var id = arr[k] && arr[k].id;
+        if (id && seen[id]) arr.splice(k, 1); else if (id) seen[id] = 1;
+      }
+      return true;
+    });
+    window.__TD_FULL_BANK_PROMISE = p.catch(function (err) {
+      window.__TD_FULL_BANK_PROMISE = null; /* 失败后可重试 */
+      throw err;
+    });
+    return window.__TD_FULL_BANK_PROMISE;
+  }
+  window.TD_LOAD_FULL_BANK = loadFullBank;
 
   /* 错题页没有同步 hint、但主状态还在 localStorage 时，直接从 answers/wrongLog
      的题号推断错题单元。题号无法归到 1–4 单元就返回 null，退回全册，绝不漏卡。 */
@@ -223,6 +283,8 @@
   } else if (listOnly) {
     /* 目录首屏只要能建 CATALOG 的最小字段；答案/题干等进板块再按 unit 拿。 */
     for (i = 1; i <= UNITS_TOTAL; i++) w('data/bank/c' + i + '.js');
+  } else if (examIntro) {
+    /* 开场页只留 meta；u/t/f 由 exam.js 在「开始模考」时调 TD_LOAD_FULL_BANK 拉。 */
   } else if (all || unit < 1 || unit > UNITS_TOTAL) {
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
     for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
