@@ -168,6 +168,21 @@ test('账号面板接入单层广播：开一个必须关另一个', () => {
   assert.match(wp, /td:one-layer/);
 });
 
+test('法务页中英文日期一致，数据地区写的是真实区域', () => {
+  for (const page of ['privacy.html', 'terms.html']) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    const en = /Last updated: ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(html);
+    const zh = /最后更新：(\d{4}) 年 (\d{1,2}) 月 (\d{1,2}) 日/.exec(html);
+    assert.ok(en && zh, `${page} 缺中英文更新日期`);
+    const enDate = Date.parse(en[1] + ' UTC');
+    const zhDate = Date.UTC(+zh[1], +zh[2] - 1, +zh[3]);
+    assert.strictEqual(enDate, zhDate, `${page} 中英文更新日期不一致`);
+  }
+  const privacy = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  assert.match(privacy, /澳大利亚悉尼（ap-southeast-2）/, '隐私页数据地区必须写真实区域');
+  assert.ok(!/新加坡/.test(privacy), 'ap-southeast-2 不是新加坡，别再写错');
+});
+
 test('隐私页如实披露意见箱文字走公开频道', () => {
   const s = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.match(s, /ntfy\.sh[^。]*频道/);
