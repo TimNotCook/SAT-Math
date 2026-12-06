@@ -273,7 +273,10 @@ test('同站绝对链接必须带 /SAT-Math/ 子路径', () => {
 test('cloud-config 的账号状态纠正不能每个 mutation 都跑 querySelector', () => {
   const s = fs.readFileSync(path.join(ROOT, 'cloud-config.js'), 'utf8');
   assert.match(s, /new MutationObserver\(scheduleReconcile\)/);
-  assert.match(s, /requestAnimationFrame\(run\)/);
+  assert.match(s, /var acctLayer = null/, '账号面板引用没有缓存');
+  assert.match(s, /if \(!panelExists\(\)\) return;/, '账号面板不存在时还在排队查询');
+  assert.match(s, /requestIdleCallback\(run, \{ timeout: 500 \}\)/, '没有走空闲时段执行');
+  assert.match(s, /setTimeout\(run, 250\)/, '没有 requestIdleCallback 的浏览器没有降级延时');
   assert.ok(!/new MutationObserver\(reconcile\)/.test(s), '不能把 reconcile 直接当 MutationObserver 回调');
 });
 
