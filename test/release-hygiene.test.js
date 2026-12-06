@@ -331,6 +331,8 @@ test('图片导入在采集点写清 WorkBuddy Cloud 与隐私说明', () => {
   assert.match(js, /WorkBuddy Cloud：未登录/, '图片面板状态没有点名 WorkBuddy Cloud');
   assert.match(js, /privacy\.html/, '隐私说明入口丢了');
   assert.doesNotMatch(js, /云端账号：未登录/, '图片面板又退回含糊的「云端账号」');
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  assert.doesNotMatch(css, /\.imgimp-note\s*\{\s*display\s*:\s*none/, '英文界面把采集点隐私说明藏掉了');
 });
 
 /* 2026-12-06：英文词典已拆成 i18n-en.js，中文首屏本来就不该下载；
