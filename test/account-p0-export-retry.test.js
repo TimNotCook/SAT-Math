@@ -56,6 +56,9 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /var lastGoodCount = null/, '备份没有旧文件作答量基线，空壳会覆盖旧答案');
   assert.match(folder, /function mergeState\(/, '备份没有旧答案合并逻辑');
   assert.match(folder, /curCount < lastGoodCount/, '当前作答更少时没有保护旧备份');
+  assert.match(folder, /var lastGoodKeys = null/, '备份没有缓存旧键，钉子/模考记录会丢');
+  assert.match(folder, /function missingOldKeys\(/, '备份没有检查旧备份里缺失的键');
+  assert.match(folder, /document\.visibilityState === 'hidden'/, '切走前没有强制落盘，最后一题可能丢');
   assert.match(folder, /function pinCount\(keys\)/, '文件夹备份没有把单题钉子当作可用作答');
   assert.match(folder, /var pinN = pinCount\(payload\.keys\)/, '写盘前没有统计单题钉子');
   assert.match(folder, /if \(curCount < lastGoodCount \|\| \(!curCount && !pinN\)\)/, '有钉子时仍被空壳判断拦住');
