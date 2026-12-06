@@ -88,6 +88,12 @@ BOOT = (
     'document.write(\'<scr\'+\'ipt defer src="i18n-en.js?v={v}"><\\/scr\'+\'ipt>\');}'
     'catch(e){}})();</script>\n  '
 )
+BOOT_EXAM = (
+    '<script>(function(){try{if(localStorage.getItem("tdsat_lang")==="en"'
+    '||/mode=mock/.test(location.search))'
+    'document.write(\'<scr\'+\'ipt defer src="i18n-en.js?v={v}"><\\/scr\'+\'ipt>\');}'
+    'catch(e){}})();</script>\n  '
+)
 # 上面 BOOT 里 <\/scr 需要是字面量反斜杠 + 斜杠，写回 HTML 时才是合法关闭标签
 BOOT = BOOT.replace('<\\\\/scr', '<\\/scr')
 
@@ -119,7 +125,8 @@ def split(out_root):
             continue
         fp = os.path.join(out_root, name)
         h = open(fp, encoding='utf-8').read()
-        h2 = TAG.sub(lambda m: BOOT.replace('{v}', m.group(1)) + m.group(0), h)
+        boot = BOOT_EXAM if name == 'exam.html' else BOOT
+        h2 = TAG.sub(lambda m: boot.replace('{v}', m.group(1)).replace('{v}', m.group(1)) + m.group(0), h)
         if h2 != h:
             open(fp, 'w', encoding='utf-8').write(h2)
     return len(en)

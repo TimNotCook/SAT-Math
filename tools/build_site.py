@@ -356,29 +356,6 @@ def _load_js_via_node(path, name):
     return _json.loads(r.stdout or '{}')
 
 
-def inject_preloads(out_root):
-    """模考首屏要等 i18n 词典；构建后在 exam.html 提前预取，别等 exam.js 才发请求。
-
-    源目录没有 i18n-en.js（split_i18n 生成），所以只能写进发布副本，不能写进
-    源 HTML，否则本地静态检查和“资源都存在”测试会假红。
-    """
-    path = os.path.join(out_root, 'exam.html')
-    if not os.path.isfile(path):
-        return
-    with open(path, encoding='utf-8') as f:
-        html = f.read()
-    if 'rel="preload" as="script" href="i18n-en.js' in html:
-        return
-    with open(os.path.join(out_root, 'version.json'), encoding='utf-8') as f:
-        version = json.load(f).get('v')
-    if not version:
-        return
-    tag = '<link rel="preload" as="script" href="i18n-en.js?v=%s">' % version
-    html = html.replace('</head>', tag + '</head>', 1)
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write(html)
-
-
 def harden_csp(out_root):
     """发布件去掉 script-src 的 unsafe-inline，改为逐页 sha256 哈希。
 
@@ -458,7 +435,6 @@ def main():
     check_choice_coverage(OUT)
     split_bank(OUT)
     print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
-    inject_preloads(OUT)
     inject_seo(OUT)
     advanced_minify(OUT)
     harden_csp(OUT)

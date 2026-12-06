@@ -220,7 +220,9 @@ async function main() {
   await c.ready;
 
   const errors = [];
+  const requests = [];
   c.on(m => {
+    if (m.method === 'Network.requestWillBeSent') requests.push(m.params.request.url);
     if (m.method === 'Runtime.exceptionThrown') {
       const d = m.params.exceptionDetails;
       errors.push('未捕获异常 ' + ((d.exception && (d.exception.description || d.exception.value)) || d.text || '').split('\n')[0]);
@@ -239,6 +241,7 @@ async function main() {
     for (const page of PAGES) {
       const where = `${page.label} @${w}`;
       errors.length = 0;
+      requests.length = 0;
       const url = `http://127.0.0.1:${webPort}/${page.file}${page.file.includes('?') ? '&' : '?'}_smoke=${Date.now()}`;
       await c.send('Page.navigate', { url });
       await sleep(9000);
@@ -246,6 +249,10 @@ async function main() {
       const raw = res.result?.result?.value;
       if (!raw) { bad(where, '页面根本没渲染出 body（脚本或 HTML 挂了）'); continue; }
       const r = JSON.parse(raw);
+
+      const gotEn = requests.some(u => /\/i18n-en\.js(?:\?|$)/.test(u));
+      if (page.file.includes('mode=quiz') && gotEn) bad(where, '中文单元抽查页仍在下载 i18n-en.js（应在英文或模考时才加载）');
+      if (page.file.includes('mode=mock') && !gotEn) bad(where, '模考页没有加载 i18n-en.js（英文首屏会闪中文）');
 
       for (const e of [...new Set(errors)]) bad(where, e);
       const buttons = r.hits.map(h => h.item);
