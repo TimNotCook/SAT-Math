@@ -73,6 +73,11 @@
 
     layer = document.createElement('div');
     layer.className = 'mist-layer';
+    /* 全屏草稿层要明确告诉读屏：这是模态对话框，不是普通画布。
+       只做焦点闭环不够，NVDA/VoiceOver 仍会把背后的答题区当成可读上下文。 */
+    layer.setAttribute('role', 'dialog');
+    layer.setAttribute('aria-modal', 'true');
+    layer.setAttribute('aria-label', T('草稿板', 'Scratchpad'));
     layer.innerHTML =
       '<div class="mist-toolbar">' +
         '<div class="mist-row mist-row-draw">' +
@@ -320,7 +325,21 @@
     window.addEventListener('resize', function () { sizeCanvas(); rebuild(); });
     document.addEventListener('keydown', function (e) {
       if (!open) return;
-      if (e.key === 'Escape') { close(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key === 'Tab') {
+        /* 草稿板是全屏 aria-modal 层：Tab 必须在工具条/画布内闭环，
+           否则焦点跑到背后的答题按钮，键盘用户看不见也点不到笔。 */
+        var list = Array.prototype.filter.call(
+          layer.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+          function (n) { return !n.disabled && n.getClientRects().length > 0; }
+        );
+        if (!list.length) return;
+        var first = list[0], last = list[list.length - 1], active = document.activeElement;
+        var inside = !!(active && layer.contains(active));
+        if (e.shiftKey && (!inside || active === first)) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (!inside || active === last)) { e.preventDefault(); first.focus(); }
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z')) {
         e.preventDefault();
         if (e.shiftKey) redo(); else undo();
@@ -916,6 +935,16 @@
          层里的笔和工具根本够不到（WCAG 2.4.3）。默认落「钢笔」，最安全。 */
       var firstBtn = layer.querySelector('[data-tool="pen"]') || layer.querySelector('button:not([disabled])');
       if (firstBtn) { try { firstBtn.focus({ preventScroll: true }); } catch (eF) { } }
+      /* 懒加载路径会在点击后克隆/重建按钮，刚才那次 focus 可能被抢回 body。
+         下一拍若焦点仍不在层内，补一次；不覆盖用户已经主动点到的控件。 */
+      setTimeout(function () {
+        if (!open) return;
+        var a = document.activeElement;
+        if (!a || !layer.contains(a)) {
+          var b = layer.querySelector('[data-tool="pen"]') || layer.querySelector('button:not([disabled])');
+          if (b) { try { b.focus({ preventScroll: true }); } catch (eF2) { } }
+        }
+      }, 0);
       watchQuestion();
       showHint('电子笔直接写；圆点调粗细；手型图标让开画布，可点选项和翻页');
       setTimeout(function () { if (open && !hand) showHint(''); }, 4000);
