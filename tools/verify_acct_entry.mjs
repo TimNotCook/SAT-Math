@@ -131,8 +131,9 @@ const VIEWS = [
   { key: 'drill-question', page: 'drill.html', label: 'drill·做题视图', url: 'drill.html?sec=1.1&i=1' },
   { key: 'drill-result', page: 'drill.html', label: 'drill·结果视图', url: 'drill.html?sec=1.1&result=1' },
   /* 模考作答页按设计不挂站点设置入口（CSS：#stage-answer 可见时 .ctx-settings
-     display:none）。这里断言的是「存在但被按设计收起」，不是宽度大于 0。 */
-  { key: 'exam-mock', page: 'exam.html', label: 'exam·模考作答视图', url: 'exam.html?mode=mock', stage: 'answer', hidden: true, narrowVisible: true }
+     display:none）。桌面和窄屏都断言「存在但被按设计收起」，避免为了测试把
+     入口硬塞回答题工具条，挤掉 Calculator / Reference / More。 */
+  { key: 'exam-mock', page: 'exam.html', label: 'exam·模考作答视图', url: 'exam.html?mode=mock', stage: 'answer', hidden: true }
 ];
 
 const STAGE_SET = st => ev(`(() => { ['intro','answer','review','submit','result'].forEach(s => {
