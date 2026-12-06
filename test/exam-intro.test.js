@@ -118,4 +118,12 @@ test('加载骨架的品牌 h1 在应用接管后必须让位，不能盖住顶�
     'app-ready 后必须隐藏 #tdLoadingHeader，否则固定定位的标题层会压住导航点击热区');
   assert.match(js, /function showStage\(name\) \{[\s\S]*?classList\.add\('app-ready'\)/,
     'showStage 必须标记 app-ready');
+  /* 同一处加载态的两个可见性回归：浅色按钮白底白字、窄屏法务入口只剩一个分隔点。 */
+  assert.match(html, /#btnStart::after\{[^}]*color:var\(--blue-strong/,
+    '准备态伪元素必须用主题强调色，不能写死白色（浅色按钮白底白字等于消失）');
+  assert.doesNotMatch(html, /#btnStart::after\{[^}]*color:#fff/,
+    '准备态伪元素又写回白色了，浅色主题会看不见');
+  assert.match(html, /\.mock-legal-links\{display:inline-flex;flex-wrap:wrap;column-gap:/,
+    '法务链接要用可换行的间距排版，不能靠文字里的「·」');
+  assert.doesNotMatch(html, /Feedback<\/a> · /, '法务链接之间不要再塞文字分隔点');
 });

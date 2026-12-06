@@ -662,7 +662,7 @@ function importedGroupHtml(){
    var mask=document.createElement('div');
    mask.id='mwMask';
    mask.style.cssText='position:fixed;inset:0;z-index:var(--z-modal,70);background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
-   mask.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="mwTitle" style="background:var(--paper,#fff);color:var(--ink,#0f2744);border:1px solid var(--line,#dfe7f2);border-radius:14px;width:100%;max-width:460px;padding:16px 18px;box-shadow:0 18px 48px rgba(15,23,42,.28)">'
+   mask.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="mwTitle" aria-busy="true" tabindex="-1" style="background:var(--paper,#fff);color:var(--ink,#0f2744);border:1px solid var(--line,#dfe7f2);border-radius:14px;width:100%;max-width:460px;padding:16px 18px;box-shadow:0 18px 48px rgba(15,23,42,.28)">'
      +'<h2 id="mwTitle" style="margin:0 0 4px;font-size:16px">'+TT('手工记一道错题','Log a mistake by hand')+'</h2>'
      +'<p style="margin:0 0 12px;font-size:12px;color:var(--sub,#64748b)">'+TT('不用拍照、不用上传：告诉我是哪道题、你当时选了什么，就记进错题本。','No photo, no upload: just tell me which question and what you picked.')+'</p>'
      +'<label for="mwSec" style="display:block;font-size:12px;margin:0 0 3px">'+TT('板块','Section')+'</label>'
@@ -689,6 +689,7 @@ function importedGroupHtml(){
      window.dispatchEvent(new CustomEvent('td:one-layer',{detail:'manual'}));
    }
    var secSel=mask.querySelector('#mwSec'),qSel=mask.querySelector('#mwQ'),ansBox=mask.querySelector('#mwAns');
+  var dialog=mask.querySelector('[role="dialog"]'),cancelBtn=mask.querySelector('[data-mw-close]');
   var saveBtn=mask.querySelector('[data-mw-save]');
   function secsNow(){return (A.SECS||[]).filter(function(s0){return A.CATALOG[s0]&&A.CATALOG[s0].length;});}
   function fillQ(){
@@ -721,11 +722,15 @@ function importedGroupHtml(){
   }
   function mwBusy(busy){
     secSel.disabled=!!busy;qSel.disabled=!!busy;if(saveBtn)saveBtn.disabled=!!busy;
+    if(dialog)dialog.setAttribute('aria-busy',busy?'true':'false');
   }
   function mwFail(){
     mwBusy(false);if(saveBtn)saveBtn.disabled=true;
-    ansBox.innerHTML='<p style="margin:0;color:#b45309">'+TT('题库没下载下来（可能断网）。','The bank did not download (maybe offline).')
+    ansBox.innerHTML='<p style="margin:0;color:var(--bad,#c0392b)">'+TT('题库没下载下来（可能断网）。','The bank did not download (maybe offline).')
       +' <button type="button" class="link-btn" data-mw-retry="1">'+TT('重试','Retry')+'</button></p>';
+    var retry=ansBox.querySelector('[data-mw-retry]');
+    var a=document.activeElement;
+    if(retry&&(!mask.contains(a)||a===dialog||a===cancelBtn)){try{retry.focus();}catch(e){}}
   }
   /* 12 秒无进展就明确说没拉下来，别让两个下拉框一直显示「正在载入」。 */
   function mwBoot(){
@@ -751,7 +756,9 @@ function importedGroupHtml(){
         window.__TD_BANK_HINT_RELOAD=false;
       }catch(eNeed){}
       mwBusy(false);
-      if(!paint())mwFail();
+      if(!paint()){mwFail();return;}
+      var a=document.activeElement;
+      if(!mask.contains(a)||a===dialog||a===cancelBtn){try{secSel.focus();}catch(e){}}
     },function(){
       if(done)return;done=true;clearTimeout(timer);
       if(document.getElementById('mwMask'))mwFail();
@@ -770,7 +777,14 @@ function importedGroupHtml(){
      if(e.shiftKey&&(!inside||a===first)){e.preventDefault();last.focus();}
      else if(!e.shiftKey&&(!inside||a===last)){e.preventDefault();first.focus();}
    });
-   try{secSel.focus();}catch(e){}
+   /* 打开后先把焦点送进弹层：题库还在下载时先落在「取消」，加载完再落到板块选择。
+      原来直接 focus 一个 disabled select 会静默失败，焦点留在背后的触发按钮上。 */
+   var retry0=ansBox.querySelector('[data-mw-retry]');
+   try{
+     if(retry0)retry0.focus();
+     else if(secSel.disabled)(cancelBtn||dialog).focus();
+     else secSel.focus();
+   }catch(e){}
    mask.addEventListener('click',function(e){
      if(e.target===mask||e.target.closest('[data-mw-close]')){closeManualPanel();return;}
      if(e.target.closest('[data-mw-retry]')){e.preventDefault();mwBoot();return;}

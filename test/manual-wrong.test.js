@@ -12,6 +12,14 @@ test('错题本空态里有一条手工补录入口', () => {
   assert.match(wp, /function manualPanel\(\)/);
   assert.match(wp, /手工记一道错题/);
   assert.match(wp, /Log a mistake by hand/);
+  /* 空态首次打开时题库还在下载，select 是 disabled；焦点必须先落在弹层里。 */
+  const panel = wp.slice(wp.indexOf('function manualPanel()'), wp.indexOf('function render(){'));
+  assert.match(panel, /aria-busy="true" tabindex="-1"/, '对话框要可聚焦并能标记 loading');
+  assert.match(panel, /secSel\.disabled[\s\S]{0,120}\(cancelBtn\|\|dialog\)\.focus\(\)/,
+    '题库下载中 select 是 disabled，不能把焦点交给它');
+  assert.match(panel, /mwBusy\(false\);[\s\S]{0,220}secSel\.focus\(\)/,
+    '题库到位后焦点应落到板块选择，键盘用户不用再从头 Tab');
+  assert.match(panel, /color:var\(--bad,#c0392b\)/, '下载失败提示要用主题错误色，暗色不能用低对比棕字');
 });
 
 test('手工补录走做题页同一套判分与账本，不另存一份答案', () => {
