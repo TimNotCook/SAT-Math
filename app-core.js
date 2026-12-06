@@ -958,8 +958,8 @@
     if (h) return h;
     h = document.createElement('div');
     h.id = 'tdNoticeHost';
-    h.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-toast,80);' +
-      'display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 24px);overflow:auto;' +
+    h.style.cssText = 'position:fixed;left:var(--td-notice-left,12px);right:12px;top:var(--td-notice-top,12px);z-index:var(--z-toast,80);' +
+      'display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - var(--td-notice-top,12px) - 12px);overflow:auto;' +
       'pointer-events:none;box-sizing:border-box';
     document.body.appendChild(h);
     return h;
