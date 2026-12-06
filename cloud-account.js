@@ -2320,10 +2320,18 @@
       '.td-set-seg{display:flex;gap:0;border:1px solid var(--line,#d2e0f1);border-radius:6px;overflow:hidden;flex:none}',
       '.td-set-seg button{font:inherit;font-size:12px;font-weight:600;padding:6px 11px;cursor:pointer;',
       'border:0;background:transparent;color:var(--sub,#51648a)}',
-      '.td-set-seg button[data-active="1"]{background:var(--blue,#2563eb);color:var(--paper,#fff)}',
+      /* 选中态原来是整块实心强调色，跟站里其它分段控件（白底 + 强调字）两套语言，
+         一屏里「浅色 / 暗黑」「小 / 标准 / 大」像两颗按钮。改成浅底 + 强调字 + 细边。 */
+      '.td-set-seg button[data-active="1"]{background:var(--blue-soft,#eef2f7);color:var(--blue-strong,#12233f);',
+      'box-shadow:inset 0 0 0 1px var(--blue-line,#c9d6e5)}',
+      'html[data-theme="dark"] .td-set-seg button[data-active="1"]{background:rgba(120,160,255,.14);color:#9dc0ff;',
+      'box-shadow:inset 0 0 0 1px rgba(120,160,255,.34)}',
       '.td-set-switch{position:relative;width:40px;height:22px;border-radius:11px;flex:none;',
       'border:0;background:var(--line-strong,#bcd0e8);cursor:pointer;transition:background .15s}',
-      '.td-set-switch[data-on="1"]{background:var(--blue,#2563eb)}',
+      /* 关闭态沿用亮色那条浅蓝灰，暗色下是块亮白色，看着像「已开启」，反着读。 */
+      'html[data-theme="dark"] .td-set-switch{background:rgba(255,255,255,.17)}',
+      '.td-set-switch[data-on="1"]{background:var(--blue-strong,#12233f)}',
+      'html[data-theme="dark"] .td-set-switch[data-on="1"]{background:#4d8dff}',
       '.td-set-switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;',
       'border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}',
       '.td-set-switch[data-on="1"]::after{transform:translateX(18px)}',
@@ -2381,15 +2389,17 @@
       '.td-acct-btn2:disabled{opacity:.55;cursor:default}',
       '.td-acct-btn--wide{width:100%;margin-bottom:10px}',
       '.td-acct-actions--stack{flex-direction:column;gap:8px}',
-      /* 主按钮跟站内 #btnStart 同一套语言：实心强调蓝、胶囊、按下有反馈。
-         唯一要注意的是暗色主题把 --blue 换成了近白色，所以这里写死强调蓝，
-         不跟着主题变量走，否则暗色下会变成一块白板配白字。 */
-      '.td-acct-primary{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important;',
+      /* 主按钮跟站内 #btnStart 同一套语言：白纸底 + 强调蓝描边 + 蓝字（胶囊）。
+         原来这里是一块实心 #2563eb，站里唯一一处实心蓝，跟「开始抽测」并排放着像两个产品；
+         暗色下实心蓝更跳。改成同一套线框胶囊，暗色走深底浅蓝。 */
+      '.td-acct-primary{background:var(--paper,#fff)!important;border:1px solid #2563eb!important;color:#2563eb!important;',
       'border-radius:999px!important;min-height:44px!important;padding:11px 18px!important;font-weight:650!important;',
-      'box-shadow:0 1px 3px rgba(37,99,235,.16)!important}',
-      '.td-acct-primary:hover{background:#1d4ed8!important;border-color:#1d4ed8!important;box-shadow:0 4px 14px rgba(37,99,235,.24)!important}',
+      'box-shadow:none!important}',
+      '.td-acct-primary:hover{background:rgba(37,99,235,.07)!important;box-shadow:none!important}',
       '.td-acct-primary:active{transform:translateY(1px)}',
-      '.td-acct-primary:disabled{opacity:.55!important;box-shadow:none!important}',
+      '.td-acct-primary:disabled{opacity:.55!important}',
+      'html[data-theme="dark"] .td-acct-primary{background:#15171c!important;border-color:#4d8dff!important;color:#9dc0ff!important}',
+      'html[data-theme="dark"] .td-acct-primary:hover{background:#1b1e24!important;border-color:#4d8dff!important}',
       '.td-acct-linkbtn{display:flex;align-items:center;min-height:44px;margin:4px 0 0;padding:8px 0;border:0;background:transparent;color:#2563eb;font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer}',
       '.td-acct-linkbtn:hover{text-decoration:underline}',
       /* 次要动作（从云端恢复）：不上底色，避免一屏四五个蓝色胶囊堆在一起 */
