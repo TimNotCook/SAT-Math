@@ -50,7 +50,7 @@ jobs:
             echo "目标就是当前 HEAD，无需回滚"; exit 1
           fi
           echo "TARGET=$TARGET" >> "$GITHUB_ENV"
-          echo "回滚目标：$TARGET
+          echo "回滚目标：$TARGET"
       - name: 恢复目标提交的运行时文件（06-008：不再整树覆盖）
         run: |
           set -euo pipefail

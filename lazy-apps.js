@@ -120,6 +120,15 @@
     });
   }, true);
 
+  /* 文件夹备份：只在设置里点开时才需要，但老用户可能已经选过目录、
+     页面打开后会自动备份。先不占首屏，空闲 8 秒后再补载；设置一打开
+     会提前触发，不会等到用户点按钮才下载（目录选择必须保留点击手势）。 */
+  if (hasLazy('folder-backup.js')) {
+    setTimeout(function () {
+      if (!global.tdsatFolderBackup) load('folder-backup.js');
+    }, 8000);
+  }
+
   /* 意见箱：入口在页脚和设置面板（site-chrome 注入的 data-td-feedback-open），
      脚本 8KB(gzip) 只在真点开时才下。加载完把这一下点击补回去。 */
   if (hasLazy('feedback-box.js')) {
