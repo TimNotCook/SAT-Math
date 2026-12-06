@@ -351,19 +351,27 @@ async function main() {
     console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}`);
   }
 
-  /* 第四趟：320 顶栏五项必须全部落在一行内、且每项中心真的能点到自己。
+  /* 第四趟：窄屏顶栏五项必须全部落在一行内、且每项中心真的能点到自己。
      2026-12-06 实测：错题/记录页没吃到练习页的 4px 收边，导航只有 196px，
      第五项「记录」被齿轮压住，elementFromPoint 命中的是背景，手指点上去
-     毫无反应。练习页当时是好的，所以只量练习页会漏掉。 */
-  {
-    const [w, h] = [320, 800];
+     毫无反应。练习页当时是好的，所以只量练习页会漏掉。
+     2026-12-07 又发现 361–413 这一档：品牌位把五项挤到设置齿轮下面，
+     390 的「记录」中心实际命中齿轮；只测 320 同样漏掉。 */
+  for (const w of [320, 375, 390, 414]) {
+    const h = 800;
     const where = `顶部导航 @${w}`;
+    /* 320 是六页共性回归（错题/记录曾经单独掉队）；375/390/414 只抽
+       练习页 + 记录页，证明同一套顶栏在最长中文标签和「记录」上都不重叠。
+       CI 的 240s 预算装不下 6 页 × 4 档全扫。 */
+    const navPages = w === 320 ? PAGES : PAGES.filter(p => p.file === 'drill.html' || p.file === 'history.html');
     await c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
-    for (const page of PAGES) {
+    for (const page of navPages) {
       const tag = `${where} · ${page.label}`;
       errors.length = 0;
       await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/${page.file}${page.file.includes('?') ? '&' : '?'}_smoke=${Date.now()}` });
-      await sleep(4000);
+      /* 顶栏是静态 DOM + CSS，不需要等题库脚本；1.5s 足够样式到位，
+         4s×12 次会撞 CI 的 240s 总预算。 */
+      await sleep(1500);
       const res = await c.send('Runtime.evaluate', {
         returnByValue: true,
         expression: `(function(){
@@ -394,6 +402,43 @@ async function main() {
       }
       console.log(`  ${fail.some(f => f.startsWith(tag)) ? '✗' : '✓'} ${tag}`);
     }
+  }
+
+  /* 第五趟：设置 → 关于 → 意见反馈。
+     feedback-box.js 是按需脚本；设置里的按钮如果只调 window.TDFeedback，
+     首次点击时脚本还没下，结果设置关了、意见箱没开。这里用真实点击链路
+     锁住「懒加载后打开」，并断言任何时刻只有一个可见 dialog。 */
+  {
+    const [w, h] = [390, 844];
+    const where = '设置意见箱 @390';
+    await c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+    await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/drill.html?_smoke=${Date.now()}` });
+    await sleep(4000);
+    await c.send('Runtime.evaluate', { expression: `(function(){var b=document.querySelector('.td-acct-btn');if(b)b.click();})()` });
+    await sleep(700);
+    await c.send('Runtime.evaluate', { expression: `(function(){var ns=document.querySelectorAll('.td-acct-layer button');for(var i=0;i<ns.length;i++){if((ns[i].textContent||'').trim()==='关于'){ns[i].click();return;}}})()` });
+    await sleep(500);
+    await c.send('Runtime.evaluate', { expression: `(function(){var ns=document.querySelectorAll('.td-acct-layer button');for(var i=0;i<ns.length;i++){if((ns[i].textContent||'').trim()==='意见反馈'){ns[i].click();return;}}})()` });
+    await sleep(1800);
+    const res = await c.send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(function(){
+        var panel=document.getElementById('fbPanel');
+        var layer=document.querySelector('.td-acct-layer');
+        var dialogs=[].slice.call(document.querySelectorAll('[role="dialog"]')).filter(function(e){
+          return e.checkVisibility ? e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) : true;
+        });
+        return {fbOpen:!!(panel&&panel.getAttribute('data-open')==='1'), layerOpen:!!(layer&&layer.getAttribute('data-open')==='1'), dialogs:dialogs.length};
+      })()`
+    });
+    const rr = res.result?.result?.value;
+    if (!rr) bad(where, '设置意见箱检查没返回结果');
+    else {
+      if (!rr.fbOpen) bad(where, '点了「意见反馈」但意见箱没有打开（按需脚本未加载？）');
+      if (rr.layerOpen) bad(where, '意见箱打开时设置层仍然开着，出现双层');
+      if (rr.dialogs !== 1) bad(where, `可见 dialog ${rr.dialogs} 个，预期 1 个`);
+    }
+    console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}`);
   }
 
   c.ws.close();
