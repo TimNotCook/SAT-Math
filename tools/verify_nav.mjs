@@ -197,9 +197,11 @@ check('nav/jiangyi·单一返回入口', '无侧栏返回链接残留', `实际 
 /* 选项闸门：全量数据缺选项数必须为 0（四个来源：文字 / 裁图 / 矢量图 / 图题）。
    TD-22-14 曾报「四个空按钮」，现在应渲染 4 个矢量图选项而不是空壳。 */
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-await goto(`${BASE}/drill.html?sec=2.2&i=14`);
+/* 2026-12-06：单题页只拉当前单元后，用 mode=mock 拿全册做缺选项巡检；
+   再单独打开 2.2#14 验证选项图数据随 f2 分片到达。 */
+await goto(`${BASE}/drill.html?mode=mock`);
 await waitApp();
-await waitFor('document.querySelectorAll(".drill-choice").length > 0');
+await waitFor('window.TD_BANK && window.TD_BANK.questions.length > 500');
 const gate = await ev(`(() => {
   const Q = window.TD_BANK.questions, T = window.TD_TEXT || {}, C = window.TD_CHOICE_CROPS || {}, G = window.TD_CHOICE_GRAPHS || {};
   const missing = Q.filter(q => q.type === 'mcq').filter(q => {
@@ -209,14 +211,20 @@ const gate = await ev(`(() => {
     const hasVec = G[q.id] && ['A','B','C','D'].some(L => G[q.id][L]);
     return !hasText && !hasCrop && !hasVec;
   }).map(q => q.id);
-  return { missing, buttons: document.querySelectorAll('.drill-choice').length,
-    svgs: Array.from(document.querySelectorAll('.drill-choice')).filter(b => b.querySelector('svg')).length,
-    prompt: Array.from(document.querySelectorAll('.drill-choice-missing')).map(p => p.textContent.trim()).join('|') };
+  return { missing };
 })()`);
 check('gate/全量缺选项', '缺选项题数 = 0（白名单为空）', gate ? `${gate.missing.length} 道 ${gate.missing.join(',')}` : '读不到数据',
   !!gate && gate.missing.length === 0);
-check('gate/2.2#14 渲染', '4 个按钮都含矢量图、0 个提示挡板', gate ? `buttons=${gate.buttons} svg=${gate.svgs} prompt=${gate.prompt || '无'}` : '读不到页面',
-  !!gate && gate.buttons === 4 && gate.svgs === 4 && gate.prompt === '');
+await goto(`${BASE}/drill.html?sec=2.2&i=14`);
+await waitApp();
+await waitFor('document.querySelectorAll(".drill-choice").length > 0');
+const render = await ev(`(() => ({
+  buttons: document.querySelectorAll('.drill-choice').length,
+  svgs: Array.from(document.querySelectorAll('.drill-choice')).filter(b => b.querySelector('svg')).length,
+  prompt: Array.from(document.querySelectorAll('.drill-choice-missing')).map(p => p.textContent.trim()).join('|')
+}))()`);
+check('gate/2.2#14 渲染', '4 个按钮都含矢量图、0 个提示挡板', render ? `buttons=${render.buttons} svg=${render.svgs} prompt=${render.prompt || '无'}` : '读不到页面',
+  !!render && render.buttons === 4 && render.svgs === 4 && render.prompt === '');
 await shot('gate-2.2-14-1280.png');
 
 /* 真题侧：L4 不再注册，Unit 4 精编九题整体不可见 */

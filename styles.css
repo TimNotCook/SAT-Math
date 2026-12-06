@@ -3442,6 +3442,17 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
   .drill-choice.is-image-option .drill-choice-text{margin-top:24px;width:100%;min-width:0}
   .drill-choice-row:has(.drill-choice.is-image-option) .crossout-toggle{right:6px;top:6px;transform:none;width:22px;height:22px}
 }
+/* 2026-12-06：390/320 的 2×2 格子只剩 138/103px，坐标轴刻度缩成灰点，四张图
+   根本没法比较。≤430 改成单列、按正常 A→B→C→D 排列，图宽回到整行；
+   430–640 仍保留 2×2，兼顾一屏对比。 */
+@media (max-width: 430px){
+  .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))){
+    grid-template-columns:1fr;gap:10px}
+  .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))) > .drill-choice-row{
+    order:0!important}
+  .drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))) .td-choicegraph .td-choicesvg{
+    max-width:100%}
+}
 /* 2026-11-27：四个选项全是「小表格」时同样按原书两列排版——练习册 P14(#22)、P56(#6)、
    P171(#13) 都是 A、C 上排、B、D 下排。判定在 drill.js / exam.js 做完（四格都渲染出
    td-choice-table 就打 is-table-choices），浏览器只要认 :has 就不会误伤普通文字选项。 */
