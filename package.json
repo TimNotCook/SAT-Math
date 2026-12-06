@@ -7,5 +7,9 @@
     "test": "node --test test/*.test.js",
     "smoke": "node tools/ux_smoke.mjs",
     "smoke:quick": "node tools/ux_smoke.mjs --quick"
+  },
+  "devDependencies": {
+    "csso": "5.0.5",
+    "terser": "5.36.0"
   }
 }

@@ -366,6 +366,24 @@ def inject_preloads(out_root):
         f.write(html)
 
 
+def advanced_minify(out_root):
+    """发布件再做一遍语义级压缩（terser/csso）。
+
+    只处理根目录运行时 JS 与 styles.css；data/bank/*.js 是构建期按单元
+    拆出的 JSON 字符串，terser 收益小且会拖慢构建。依赖缺失时安静跳过，
+    基础压缩版本仍然可用。"""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'advanced_minify.mjs')
+    if not os.path.isfile(script):
+        return
+    import subprocess
+    r = subprocess.run(['node', script, out_root], capture_output=True, text=True)
+    if r.returncode != 0:
+        print('WARN 进阶压缩跳过：%s' % (r.stderr.strip()[-300:] or r.stdout.strip()[-300:]))
+        return
+    if r.stdout.strip():
+        print(r.stdout.strip())
+
+
 def main():
     files = collect()
     problems = check(files)
@@ -395,6 +413,7 @@ def main():
     split_bank(OUT)
     print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
     inject_preloads(OUT)
+    advanced_minify(OUT)
     actual_files = sum(1 for dp, _dn, names in os.walk(OUT) for n in names)
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)
