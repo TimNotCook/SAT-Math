@@ -38,7 +38,6 @@
     var c=[1,3,5].map(function(i){var x=parseInt(hex.substr(i,2),16)/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});
     return .2126*c[0]+.7152*c[1]+.0722*c[2];
   }
-  var RAIL_VARS=['--rail-bg','--rail-ink','--rail-strong','--rail-muted','--rail-icon','--rail-line','--rail-hover','--rail-active','--rail-accent'];
   var RAIL_DEFAULT='#ffffff';
   function applyRail(tint){
     var raw=normHex(tint), t=raw||RAIL_DEFAULT, st=root.style;

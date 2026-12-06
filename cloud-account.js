@@ -176,7 +176,6 @@
   var busy = false;
   var saving = false;
   var pendingSave = false;
-  var suppress = false;
   var pushTimer = null;
   var cloudRetryTimer = null;
   var cloudRetryDelay = 0;
@@ -190,7 +189,6 @@
   var confirmTimer = null;
   var recoveryOpened = false;   // 重置链接回来只自动开一次面板
   var codeSent = false;
-  var pwdBusy = false;
   /* 邮件链接、重置、验证码是三条独立通道，冷却也该各算各的：发过登录链接
      不该把“发送重置链接”也锁 60 秒。value 是剩余秒数，timer 每秒一起减。 */
   var otpCooldowns = { link: 0, reset: 0, code: 0 };
@@ -459,7 +457,7 @@
       return true;
     } catch (e) { console.warn('清除草稿失败', e); return false; }
   }
-  /* 应用一份云端/草稿档案：统一加抑制同步，并把成功/失败返回给调用方。
+  /* 应用一份云端/草稿档案：把成功/失败返回给调用方。
      账号分支必须看这个返回值，不能“调用完就当打开了”。 */
   /* ---------- 云端上一版的本机留档 ----------
      推送是整份覆盖：一台旧设备/一次失败的推送把云端换成更旧的快照后，云端
@@ -523,9 +521,7 @@
      opts.repair === false 用于「切到另一个账号」：那份替换是故意的清空，
      不能把上一个账号的答案补进来。 */
   function applyArchive(payload, opts) {
-    var ok = false;
-    suppress = true;
-    try { ok = applyPayload(payload); } finally { suppress = false; }
+    var ok = applyPayload(payload);
     /* 整份替换会把主状态换成云端那份：云端若比本机旧（另一台设备没同步、
        上次推送半途失败），刚填的答案就从磁盘上消失了。本机答案日志已从同步
        集合里摘出来，不受这次替换影响——立刻用它把答案补回主状态，只加不减。 */

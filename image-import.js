@@ -1576,7 +1576,7 @@
     }
     select(t.getAttribute('data-page'), t.getAttribute('data-qid'));
   });
-  var dz = $('imgDropZone'), pn = $('imgImportPanel');
+  var dz = $('imgDropZone');
   if (dz) {
     dz.addEventListener('click', function () { $('fileImgImport').click(); });
     dz.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileImgImport').click(); } });
