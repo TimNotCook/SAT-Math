@@ -1020,7 +1020,7 @@
       });
       /* 单元选择做成一条分段控件（洋葱学园那类学习站的做法），
          不再用四张占满半屏的卡：一行就能扫完，也少一层大盒子 */
-      $('introUnitPick').innerHTML = '<div class="quiz-tabs" role="tablist" aria-label="选择单元">' +
+      $('introUnitPick').innerHTML = '<div class="quiz-tabs" role="tablist" aria-label="' + T('选择单元', 'Choose a unit') + '">' +
         UNITS.map(u => `<button type="button" role="tab" class="quiz-tab${u.id === QUIZ_UNIT ? ' on' : ''}" data-unit="${u.id}" aria-selected="${u.id === QUIZ_UNIT}">` +
           `<span class="qt-dot" aria-hidden="true"></span><span class="qt-name">${esc(u.cn)}</span></button>`).join('') + '</div>';
       $('introUnitPick').querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click', () => {
@@ -1041,8 +1041,8 @@
       if (facts) {
         facts.hidden = false;
         facts.classList.add('ready');
-        facts.innerHTML = '<span class="quiz-fact"><b>' + t.total + '</b>道题</span>' +
-          '<span class="quiz-fact"><b>' + fmt(S.durationSec * 1000) + '</b>限时</span>';
+        facts.innerHTML = '<span class="quiz-fact"><b>' + t.total + '</b>' + T('道题', ' questions') + '</span>' +
+          '<span class="quiz-fact"><b>' + fmt(S.durationSec * 1000) + '</b>' + T('限时', 'time limit') + '</span>';
       }
       const kicker = $('introKicker');
       if (kicker) { kicker.hidden = false; kicker.textContent = (EN_LANG() ? 'Unit ' : '单元 ') + QUIZ_UNIT; }
@@ -1244,12 +1244,12 @@
         return { L, raw, isFig, hit, visual };
       };
       if (!optLetters(q.id).some(L => { const it = opt(L); return it.raw || it.visual; })) {
-        area.innerHTML = '<div class="drill-choices" role="radiogroup" aria-label="答案选项" data-choices="missing">' +
+        area.innerHTML = '<div class="drill-choices" role="radiogroup" aria-label="' + T('答案选项', 'Answer choices') + '" data-choices="missing">' +
           '<p class="drill-choice-missing" style="padding:14px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--sub);margin:0">' +
           '选项缺失：这道题的选项在原书里无法识别，本题暂不可作答。</p></div>';
         return;
       }
-      var choiceHtml = '<div class="drill-choices" role="radiogroup" aria-label="答案选项">' + optLetters(q.id).map(L => {
+      var choiceHtml = '<div class="drill-choices" role="radiogroup" aria-label="' + T('答案选项', 'Answer choices') + '">' + optLetters(q.id).map(L => {
         const it = opt(L), selected = a.v === L;
         let disp, cls;
         if (it.raw && !(it.hit && it.hit.source === 'field')) {
@@ -1266,7 +1266,7 @@
           cls = it.isFig ? ' is-figure is-missing' : '';
         }
         const image = it.visual ? ' is-image-option' : '';
-        const aria = it.visual && !it.raw ? ` aria-label="选项 ${L}"` : '';
+        const aria = it.visual && !it.raw ? ` aria-label="${T('选项', 'Choice')} ${L}"` : '';
         return `<div class="drill-choice-row" data-choice="${L}">` +
           `<button type="button" class="drill-choice${cls}${image}${selected ? ' is-selected' : ''}" data-choice="${L}"${aria} role="radio" aria-checked="${selected}" ${locked ? 'disabled' : ''}>` +
           `<span class="drill-choice-letter">${L}</span><span class="drill-choice-text">${disp}</span>` +

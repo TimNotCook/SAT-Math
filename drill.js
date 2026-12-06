@@ -27,7 +27,13 @@
       var b = document.createElement('div');
       b.setAttribute('style', 'max-width:640px;margin:56px auto 0;padding:18px 22px;border:1px solid #e2e2e4;' +
         'border-radius:12px;font:14px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#1d1d1f;background:#fff');
-      b.innerHTML = '<b style="font-size:15px">题目数据没有加载成功</b><br>' +
+      var enMsg = false;
+      try { enMsg = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
+      b.innerHTML = enMsg
+        ? '<b style="font-size:15px">Question data did not load</b><br>' +
+        'Check your connection, then <a href="drill.html" style="color:#1d4ed8;font-weight:700">reload</a>; ' +
+        'force-refresh (Cmd+Shift+R) if it persists.'
+        : '<b style="font-size:15px">题目数据没有加载成功</b><br>' +
         '通常是网络中断或浏览器缓存了旧资源导致的。请先' +
         '<a href="drill.html" style="color:#1d4ed8;font-weight:700">刷新页面</a>重试；' +
         '若仍失败，请强制刷新（Mac：Cmd+Shift+R）清掉旧缓存后再试。';
@@ -36,6 +42,11 @@
   }
   if (!A || !U) { fatalLoadError(); return; }
   var esc = A.esc;
+  /* 动态生成的 aria-label / 提示文案要走 i18n，否则英文界面下屏幕阅读器仍读中文。
+     i18n.js 可能还没加载完（drill 首屏早于 i18n-en），取不到就退回中文，不阻塞。 */
+  function AT(zh, en) {
+    try { var i18n = window.TDI18n; return (i18n && i18n.t) ? i18n.t(zh, en) : zh; } catch (e) { return zh; }
+  }
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
   var resultSec = params.get('result') === '1' ? params.get('sec') : null;
@@ -392,7 +403,7 @@
       }
     }
     else panelHtml = groupTiles(reg, A.UNITS.map(function (u) { return u.id; }));
-    els.boardPanel.innerHTML = panelHtml || emptyNotice('题库暂未加载板块列表，请刷新页面重试。');
+    els.boardPanel.innerHTML = panelHtml || emptyNotice(AT('题库暂未加载板块列表，请刷新页面重试。', 'The section list did not load. Refresh the page to try again.'));
     els.boardNav.querySelectorAll('[data-board]').forEach(function (b) {
       b.addEventListener('click', function () {
         activeBoard = b.dataset.board;
@@ -433,7 +444,7 @@
         '<span class="resume-detail">' + esc(A.sectionLabel(last)) + '</span></a>'
       : '';
     setExit('drill.html', true);
-    document.title = PAGE_TITLE + ' · 专项训练 · U' + selectedUnit + ' ' + (A.unit(selectedUnit).cn || '');
+    document.title = PAGE_TITLE + ' · ' + AT('专项训练', 'Targeted Practice') + ' · U' + selectedUnit + ' ' + (A.unit(selectedUnit).cn || '');
     showView('special');
     window.scrollTo(0, 0);
   }
@@ -789,15 +800,15 @@
       };
     });
     if (!items.some(function (it) { return it.txt || it.visual; })) {
-      return '<div class="drill-choices" role="group" aria-label="答案选项" data-choices="missing">' +
+      return '<div class="drill-choices" role="group" aria-label="' + AT('答案选项', 'Answer choices') + '" data-choices="missing">' +
         '<p class="drill-choice-missing" style="padding:14px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--sub);margin:0">' +
         '选项缺失：这道题的选项在原书里无法识别，本题暂不可作答。</p></div>';
     }
-    var html = '<div class="drill-choices" role="group" aria-label="答案选项">';
+    var html = '<div class="drill-choices" role="group" aria-label="' + AT('答案选项', 'Answer choices') + '">';
     items.forEach(function (it) {
       var letter = it.letter, selected = current === letter;
       var inner, cls;
-      var aria = it.visual && !it.txt ? ' aria-label="选项 ' + letter + '"' : '';
+      var aria = it.visual && !it.txt ? ' aria-label="' + AT('选项 ' + letter, 'Choice ' + letter) + '"' : '';
       if (it.txt && !(it.hit && it.hit.source === 'field')) {
         inner = window.TD_FIG ? (window.TD_FIG.fmtChoice || window.TD_FIG.fmtMath)(it.txt, q.id) : esc(it.txt);
         cls = '';
@@ -1086,14 +1097,16 @@
         window.TD_ACCOUNT.open('account');
         return;
       }
-      var authGear = document.querySelector('button[aria-label="设置"]');
+      /* 英文界面下设置按钮的 aria-label 是 “Settings”，按中文文案查会落空；
+         优先用类名定位，中文 aria-label 只作兜底。 */
+      var authGear = document.querySelector('.td-acct-btn.ctx-settings') || document.querySelector('button[aria-label="设置"]');
       if (authGear) { authGear.click(); return; }
       drillToast('云端登录已失效，请到设置里重新登录。');
       return;
     }
     if (c.kind === 'pending') {
       /* 没登录/还没备份时，直接开设置里的账户页，比让用户自己找齿轮快。 */
-      var gear = document.querySelector('button[aria-label="设置"]');
+      var gear = document.querySelector('.td-acct-btn.ctx-settings') || document.querySelector('button[aria-label="设置"]');
       if (gear) { gear.click(); return; }
       drillToast('登录后会自动开启云端备份。');
       return;
