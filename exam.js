@@ -3,7 +3,16 @@
    question bank are READ ONLY. Nothing in this file writes tdsat_state_v1. */
 (function () {
   'use strict';
-  const BANK = window.TD_BANK.questions, UNITS = window.TD_BANK.units, C = window.TD_EXAM_CORE, O = C.OFFICIAL;
+  let BANK = window.TD_BANK.questions;
+  const UNITS = window.TD_BANK.units, C = window.TD_EXAM_CORE, O = C.OFFICIAL;
+  /* 源码直开/开发兜底会在 bank-loader 之后整块替换 window.TD_BANK；
+     如果这里死抓着旧数组，按需加载完成后新题永远进不了卷。 */
+  function syncBank() {
+    try {
+      var next = window.TD_BANK && window.TD_BANK.questions;
+      if (Array.isArray(next) && next !== BANK) BANK = next;
+    } catch (e) {}
+  }
   /* 本文件自带的钳制工具：以前这里裸调 clamp()，而全站根本没定义它，
      IIFE 第 52 行就抛 ReferenceError，后面 btnStart 解禁那行永远到不了，
      模考页表现成「按钮灰着点不动、开场卡歪」。工具放本文件内，别再依赖外部。 */
@@ -323,6 +332,7 @@
      Session construction
      ===================================================================== */
   function newSession() {
+    syncBank();
     const st = mergedState(), cfg = st.settings;
     const s = {
       mode: MODE, sub: null, unitId: QUIZ_UNIT, stage: 'intro',
@@ -426,6 +436,7 @@
     window.scrollTo(0, 0);
   }
   function startSession() {
+    syncBank();
     /* 旧卷留档没写成功时，磁盘里的原会话是唯一一份卷面。先挡在 Start 前面：
        清出空间后刷新，recoverInvalid 会再试一次留档；存储可写才放行新卷。 */
     if (preserveSession) {
@@ -456,6 +467,13 @@
         toast(EN_LANG() ? 'The question bank did not load. Check your connection and try again.' : '题库没有加载成功，请检查网络后重试。');
       });
       return;
+    }
+    /* 题库已经整册在手（源码直开、resume 预载或开发兜底）时，S 可能还是
+       只有时长的空壳；直接 showDirections 会让「开始答题」拿到空卷。
+       这里先补一张真卷，再进入说明页。 */
+    if (!S || !Array.isArray(S.paper) || !S.paper.length) {
+      adopt(newSession());
+      renderIntro();
     }
     /* Explicit Start click: this is the ONLY trigger that reveals test content. */
     startClicked = true;
@@ -498,6 +516,28 @@
   /* 「开始答题」：唯一把计时拨到 0 的入口。重复点击直接忽略。 */
   var startingRun = false;
   function beginAnsweringRun() {
+    /* 开场题仍在按需加载时，Directions 的按钮已经在 DOM 里；慢网下它可能先于
+       卷面就绪被点到。没有 paper 就等同一份加载 Promise，别拿空卷进答题态。 */
+    if (!S || !Array.isArray(S.paper) || !S.paper.length) {
+      if (startingRun || !window.__TD_FULL_BANK_PROMISE) return;
+      startingRun = true;
+      var waitBtn = $('btnDirContinue');
+      if (waitBtn) waitBtn.setAttribute('aria-busy', 'true');
+      window.__TD_FULL_BANK_PROMISE.then(function () {
+        startingRun = false;
+        if (waitBtn) waitBtn.removeAttribute('aria-busy');
+        var tries = 0;
+        (function retry() {
+          if (S && Array.isArray(S.paper) && S.paper.length) { beginAnsweringRun(); return; }
+          if (tries++ < 40) setTimeout(retry, 50);
+        })();
+      }).catch(function () {
+        startingRun = false;
+        if (waitBtn) waitBtn.removeAttribute('aria-busy');
+        toast(EN_LANG() ? 'Question bank did not load. Check your connection and try again.' : '题库没有加载成功，请检查网络后重试。');
+      });
+      return;
+    }
     if ((S && S.startedAt) || startingRun) return;
     function run() {
       startingRun = false;
@@ -676,6 +716,7 @@
   });
 
   function restoreOrIntro() {
+    syncBank();
     /* 旧版把两种模式存在一个键里：只有模式对得上才迁移到本模式的新键，
        另一个模式的卷原样留在旧键里等它自己来接手，绝不覆盖。 */
     let saved = load(KEY_SESSION);
@@ -699,6 +740,9 @@
       window.TD_LOAD_FULL_BANK().then(function () {
         if (startBtn) startBtn.disabled = false;
         restoreOrIntro();
+        /* restoreOrIntro 里还可能再发一次按需加载；恢复完成后必须解禁，
+           否则「继续这卷」在弱网/开发兜底下会一直灰着。 */
+        if (startBtn) startBtn.disabled = false;
       }, function () {
         if (startBtn) startBtn.disabled = false;
         sessionExpired = true;
@@ -712,6 +756,7 @@
       /* 补齐后的字段写回磁盘，下一次刷新不用再修一遍 */
       save(KEY_SESSION, s);
       adopt(s);
+      if ($('btnStart')) $('btnStart').disabled = false;
       clearAbandoned(s.startedAt);
       lastQTs = Date.now();
       resumeStage = s.finished && s.result ? 'result'
@@ -753,7 +798,10 @@
     }
     resumeStage = null;
     if (OFFICIAL) {
-      adopt(introOnlySession()); renderIntro(); setStage('intro'); return false;
+      /* 整册已经在内存里（源码直开/开发兜底/预载）时直接建卷；
+         只有真正按需加载的开场页才用空壳，避免「开始答题」拿到空卷。 */
+      adopt(BANK && BANK.length ? newSession() : introOnlySession());
+      renderIntro(); setStage('intro'); return false;
     }
     adopt(newSession()); renderIntro(); setStage('intro'); return false;
   }
@@ -866,6 +914,7 @@
      INTRO — per-unit special-practice opt-in
      ===================================================================== */
   function renderSpecialOptions() {
+    syncBank();
     const host = $('introOptions');
     if (!host) return;
     /* 官方模考 (official) 使用完整官方卷，不设专项练习开关；
@@ -904,6 +953,9 @@
 
   function renderIntro() {
     const official = MODE === 'mock';
+    /* 开场页一旦真正渲染出来，Start 就必须可点；恢复存档的异步回调
+       可能比 bootRestore 的禁用逻辑晚，不能让它把按钮永久留在灰态。 */
+    if (!sessionExpired && $('btnStart')) $('btnStart').disabled = false;
     /* introNotice 只留启动失败那条兜底（见 exam.html 的 load 体检），正常流程不写。 */
     const introMod = official && S && S.module === 2 ? 2 : 1;
     const preflight = $('introPreflight');
@@ -2190,11 +2242,10 @@
     if (restored) return;
     restored = true;
     function run() {
-      var pending = false;
-      try { pending = restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
+      try { restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
+      /* 真正的「全册还没到」分支会自己把按钮禁用并在回调里解；
+         这里不再按 restoreOrIntro 的布尔值补刀，否则恢复成功也被灰掉。 */
       $('btnStart').disabled = false;
-      /* 全册还在路上时保持禁用，等 restoreOrIntro 的回调再解。 */
-      if (pending) $('btnStart').disabled = true;
       /* 记录页的「继续这卷」带 resume=1：恢复的是答题态时直接开答，
          不让用户在同一张卷的开场页再点一次「继续这卷」。 */
       if ((resumeStage === 'answer' || resumeStage === 'review' || resumeStage === 'submit') && /[?&]resume=1(?:&|$)/.test(location.search)) {
