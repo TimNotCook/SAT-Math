@@ -122,7 +122,7 @@
 
   /* 图文：一条 PUT，图当 body、正文进 Message 头。
      ntfy 的 JSON 发布不收文件，只有带 Filename 头的 PUT 才走附件通道；
-     附件按消息存活，约 3 小时后和消息一起过期。 */
+     附件约 3 小时过期；消息文本按 ntfy 缓存约 12 小时。 */
   function deliverShot(item) {
     var g = control();
     var opt = {
@@ -213,7 +213,7 @@
 
   /* 副标题只留必要信息：匿名、会公开、多久删。细则全在隐私页，不在这儿铺。 */
   function subHTML() {
-    return T('匿名免登录；图文公开，约 3 小时后自动删。', 'Anonymous; public, gone in ~3h. ') +
+    return T('匿名免登录；图文公开，文字约 12 小时、附图约 3 小时后自动删。', 'Anonymous; public. Text clears in ~12h, image in ~3h. ') +
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>';
   }
 
