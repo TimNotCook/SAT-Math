@@ -342,6 +342,51 @@ async function main() {
     console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}`);
   }
 
+  /* 第四趟：320 顶栏五项必须全部落在一行内、且每项中心真的能点到自己。
+     2026-12-06 实测：错题/记录页没吃到练习页的 4px 收边，导航只有 196px，
+     第五项「记录」被齿轮压住，elementFromPoint 命中的是背景，手指点上去
+     毫无反应。练习页当时是好的，所以只量练习页会漏掉。 */
+  {
+    const [w, h] = [320, 800];
+    const where = `顶部导航 @${w}`;
+    await c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+    for (const page of PAGES) {
+      const tag = `${where} · ${page.label}`;
+      errors.length = 0;
+      await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/${page.file}${page.file.includes('?') ? '&' : '?'}_smoke=${Date.now()}` });
+      await sleep(4000);
+      const res = await c.send('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `(function(){
+          var nav=document.getElementById('appnav');
+          if(!nav) return {error:'没有 #appnav'};
+          var r=nav.querySelector('.rail-nav');
+          if(!r) return {error:'没有 .rail-nav'};
+          var links=[].slice.call(r.querySelectorAll('a'));
+          var bad=[];
+          links.forEach(function(a){
+            var q=a.getBoundingClientRect();
+            if(!q.width||!q.height) return;
+            var x=Math.min(innerWidth-1,Math.max(0,q.left+q.width/2));
+            var y=Math.min(innerHeight-1,Math.max(0,q.top+q.height/2));
+            var hit=document.elementFromPoint(x,y);
+            if(!(hit===a||a.contains(hit))) bad.push((a.textContent||'').trim()+'→'+(hit&&hit.className||hit&&hit.tagName||'null'));
+          });
+          return {overflow:Math.max(0,r.scrollWidth-r.clientWidth),bad:bad,links:links.length};
+        })()`
+      });
+      const rr = res.result?.result?.value;
+      if (!rr) { bad(tag, '导航检查没返回结果'); continue; }
+      if (rr.error) bad(tag, rr.error);
+      else {
+        if (rr.links !== 5) bad(tag, `导航项 ${rr.links} 个，预期 5 个`);
+        if (rr.overflow > 1) bad(tag, `导航横向溢出 ${rr.overflow}px（最后一项会被齿轮压住）`);
+        if (rr.bad.length) bad(tag, `导航项中心点不到自己：${rr.bad.join(' / ')}`);
+      }
+      console.log(`  ${fail.some(f => f.startsWith(tag)) ? '✗' : '✓'} ${tag}`);
+    }
+  }
+
   c.ws.close();
   chrome.child.kill('SIGKILL');
   server.close();

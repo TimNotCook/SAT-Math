@@ -21,12 +21,12 @@ a{display:inline-block;background:#fff;color:#0f2744;text-decoration:none;font-w
 </style>
 <style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head>
 <body>
-<div class="box">
-<h1>正在清理旧版本缓存…</h1>
+<main class="box" aria-labelledby="resetTitle">
+<h1 id="resetTitle">正在清理旧版本缓存…</h1>
 <p>不会删除你的答案；只清旧页面缓存，保留 OCR 引擎桶。离线时会拒绝清理。</p>
 <a id="go" href="drill.html">手动进入练习页</a>
 <div id="st">请稍候</div>
-</div>
+</main>
 <script>
 (async function () {
   var st = document.getElementById('st');

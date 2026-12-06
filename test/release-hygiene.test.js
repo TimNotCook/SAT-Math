@@ -279,3 +279,17 @@ test('SW 首装不预取英文词典，完整离线清单仍保留', () => {
   const manifest = fs.readFileSync(path.join(ROOT, 'offline-manifest.json'), 'utf8');
   assert.match(manifest, /"i18n-en\.js"/, '完整离线包丢了英文词典');
 });
+
+/* 2026-12-06：ap-southeast-2 是悉尼，不是新加坡。中英文日期也必须一致。 */
+test('法务页日期一致，云端区域写悉尼', () => {
+  for (const page of ['privacy.html', 'terms.html']) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    const en = /Last updated: ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(html);
+    const zh = /最后更新：(\d{4}) 年 (\d{1,2}) 月 (\d{1,2}) 日/.exec(html);
+    assert.ok(en && zh, `${page} 缺中英文更新日期`);
+    assert.strictEqual(Date.parse(en[1] + ' UTC'), Date.UTC(+zh[1], +zh[2] - 1, +zh[3]), `${page} 中英文日期不一致`);
+  }
+  const privacy = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  assert.match(privacy, /澳大利亚悉尼（ap-southeast-2）/, '隐私页云端区域必须写悉尼');
+  assert.ok(!/新加坡/.test(privacy), 'ap-southeast-2 不是新加坡');
+});
