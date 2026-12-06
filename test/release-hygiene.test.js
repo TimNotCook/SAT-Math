@@ -345,6 +345,7 @@ test('按需脚本失败要有可见兜底提示', () => {
   assert.match(js, /tdLazyFail/, '懒加载失败没有可见提示节点');
   assert.match(js, /setAttribute\('role', 'alert'\)/, '兜底提示没有 alert 语义');
   assert.match(js, /意见箱没加载成功/, '意见箱失败没有说明刷新/反馈路径');
+  assert.match(js, /aria-busy/, '懒加载期间入口没有忙碌语义');
 });
 
 test('SW 首装不预取英文词典，完整离线清单仍保留', () => {

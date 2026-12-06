@@ -61,6 +61,17 @@
     return false;
   }
 
+  /* 慢网下 100KB+ 的脚本要下几秒；只写 dataset 用户看不见，
+     按钮看起来还是“点了没反应”。给入口一个 aria-busy + 变淡的按下态。 */
+  function busy(el, on) {
+    if (!el || !el.style) return;
+    try {
+      el.style.opacity = on ? '0.55' : '';
+      el.style.cursor = on ? 'progress' : '';
+      el.setAttribute('aria-busy', on ? 'true' : 'false');
+    } catch (e) { }
+  }
+
   /* 草稿板：加载完直接打开，省得用户再点一次。
      只有页面真的挂了 data-td-lazy 的 scratch-pad 才接管——练习页 (drill.html)
      有自己内联的草稿板，这里不能抢它的按钮。 */
@@ -72,9 +83,11 @@
     e.stopPropagation();
     if (btn.dataset.tdLoading === '1') return;
     btn.dataset.tdLoading = '1';
+    busy(btn, true);
     load('scratch-pad.js').then(function (ok) {
       var b = doc.getElementById('btnScratch');     /* attach 时会克隆按钮，得重新取 */
-      if (b) { delete b.dataset.tdLoading; delete btn.dataset.tdLoading; }
+      if (b) { busy(b, false); delete b.dataset.tdLoading; }
+      delete btn.dataset.tdLoading;
       if (!ok) { fail('scratch', 'scratch-pad.js'); return; }
       /* autoAttach 是 setTimeout(0) 接管的，等一拍再开 */
       setTimeout(function () {
@@ -97,7 +110,9 @@
     e.stopPropagation();
     if (entry.dataset.tdLoading === '1') return;
     entry.dataset.tdLoading = '1';
+    busy(entry, true);
     load('image-import.js').then(function (ok) {
+      busy(entry, false);
       delete entry.dataset.tdLoading;
       if (!ok) { fail('import', 'image-import.js'); return; }
       var btn = doc.getElementById('btnImgImport');
@@ -118,8 +133,10 @@
       e.preventDefault();
       e.stopPropagation();
       if (fbPending) return;                   /* 正在下，重复点击直接吞掉 */
+      busy(entry, true);
       fbPending = load('feedback-box.js').then(function (ok) {
         fbPending = null;
+        busy(entry, false);
         if (!ok) { fail('feedback', 'feedback-box.js'); return; }
         fbReady = true;
         /* site-chrome 可能在下载期间重绘页脚，旧 entry 已脱离文档；
