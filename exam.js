@@ -2153,14 +2153,22 @@
   /* Exit to the previous page. Answers are auto-saved on every edit, so no
      manual save is needed; a live timed session keeps its absolute deadline,
      which we disclose rather than silently pretending it was paused. */
-  const exitBtn = $('btnExamExit') || $('btnAppExit');
-  if (exitBtn) exitBtn.addEventListener('click', e => {
-    if (S && S.startedAt && !S.finished && S.stage !== 'intro') {
+  function confirmLeaveLiveExam(e) {
+    if (S && S.startedAt && !S.finished && S.stage !== 'intro' && S.stage !== 'result') {
       if (!window.confirm(EN_LANG() ? 'The timer will not pause. Your answers and progress are saved. Exit the test?' : '退出后计时不会暂停，但作答与进度已自动保存。确定退出吗？')) {
-        e.preventDefault(); return;
+        e.preventDefault(); return false;
       }
     }
-  });
+    return true;
+  }
+  const exitBtn = $('btnExamExit') || $('btnAppExit');
+  if (exitBtn) exitBtn.addEventListener('click', confirmLeaveLiveExam);
+  /* 顶栏那个「← Exit」是 <a href="drill.html">，桌面上也一直显示；
+     以前它绕过上面的确认，点一下就把人从计时中的模考里直接踢回练习首页，
+     时钟还在后台走。现在同一个确认门控也管住它（取消就留在原题）。 */
+  const mobileExit = $('btnMobileExamExit');
+  if (mobileExit) mobileExit.addEventListener('click', confirmLeaveLiveExam);
+
 
   /* Another tab changed the shared session: adopt the newest value so our
      next write is based on it instead of a stale snapshot. The stage is only
