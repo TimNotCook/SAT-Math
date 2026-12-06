@@ -384,7 +384,11 @@ body.exam-page:not(.is-mock) .exam-card-title.is-mock,
 body.exam-page.is-mock .exam-card-title.is-quiz{display:none}
 
 /* 错题页：page-head 大标题 + 副标题；hero 与筛选条拆成卡片网格。 */
-
+body.shell-wrong .wrong-hero{
+  display:grid!important;grid-template-columns:minmax(220px,.9fr) minmax(0,1.4fr);
+  gap:14px!important;align-items:stretch;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  padding:0!important;margin-bottom:20px!important}
 /* 错题为空时 #wrongHero 没有任何子节点，但 .stat-grid 仍保留最小高度，
    320 会在标题和「图片识别导入」之间留出一大块空白。空态直接收起。 */
 body.shell-wrong #wrongHero:empty{display:none!important}
@@ -426,7 +430,7 @@ body.shell-wrong .wrong-toolbar .unit-filter{display:flex;flex-wrap:wrap;gap:8px
 
 @media(max-width:999px){
       body.shell-drill .drill-unit-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-
+  body.shell-wrong .wrong-hero{grid-template-columns:1fr!important}
   }
 @media(max-width:560px){
   body.shell-drill .drill-unit-row{grid-template-columns:1fr!important}
@@ -1336,7 +1340,7 @@ html body.exam-page .unit-art{top:50%!important;transform:translateY(-50%)!impor
    ===================================================================== */
 
 /* 1) 卡片：从「一张白纸压一条浅边」改成「白纸有极轻的落影」 */
-html body .mock-main-card,html body .mock-stats,html body #introStartCard,html body .quiz-tabs,html body .empty-panel,html body .hist-empty,html body .tile-section{
+html body .mock-main-card,html body .mock-stats,html body #introStartCard,html body .quiz-tabs,html body .empty-panel,html body .hist-empty,html body .wrong-import,html body .tile-section{
   border-color:var(--ex-line,#e5eaf3)!important;
   box-shadow:0 1px 2px rgba(18,35,63,.045),0 14px 30px -22px rgba(18,35,63,.22)!important}
 html body .quiz-tabs,html body .mock-main-card,html body .mock-stats{border-radius:18px!important}
@@ -2884,7 +2888,7 @@ html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
 body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(#questionNav:not([hidden])) #fbBox,body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
-.td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);box-sizing:border-box;min-height:44px;display:flex;align-items:center;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
+.td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
 /* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
    用户主动选了自定义色（data-rail-custom=1）时不再覆盖，让所选颜色贯穿手机。 */
@@ -2895,6 +2899,18 @@ body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(#questionNav:not([hidden
     --rail-active:rgba(255,255,255,.09);--rail-accent:#6ea8ff;--appbar-bg:#151619;
     background:#151619;border-color:rgba(255,255,255,.08)
   }
+}
+
+/* 2026-12-06：手机上自定义了深色侧栏色，顶部导航仍套 55% 白玻璃，
+   浅灰字落在近白底上（对比度约 1.6:1），菜单几乎看不见。
+   只要用户选过色，窄屏顶栏就整条用所选底色，字色随亮度走。 */
+@media (max-width:899px){
+  html[data-rail-custom="1"] body .appbar.side-rail{background:var(--rail-bg)!important;border-color:var(--rail-line)!important;color:var(--rail-ink)}
+  html[data-rail-custom="1"] body .appbar.side-rail .brand,
+  html[data-rail-custom="1"] body .appbar.side-rail .brand b{color:var(--rail-strong)!important}
+  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a{color:var(--rail-ink)}
+  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a:hover{color:var(--rail-strong)}
+  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a.on{color:var(--rail-strong)}
 }
 
 /* 2026-12-05：窄屏做题顶栏「公式参考/退出」只有 25px 高，手指点不准。
@@ -3079,17 +3095,6 @@ html[data-lang="en"] body.exam-page:not(.is-mock):not(.intro-ready) #introStartC
 @media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:745px!important}}
 @media(min-width:901px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:457px!important}}
 @media(min-width:960px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:415px!important}}
-/* 360 以下单元 tab 仍两列，但把 13.5px/8px padding 收到 11.5px/2px，
-   最长的「问题解决与数据分析」刚好一整行；避免从词中间断成两行。
-   选择器带 [lang] 和 .quiz-tabs，比后面同名的两列规则多属性/类权重，不靠重复类插队。 */
-@media(max-width:360px){
-  html[lang] body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-  html[lang] body.exam-page .quiz-tabs .quiz-tab{padding-left:2px!important;padding-right:2px!important}
-  html body.exam-page .quiz-tabs .quiz-tab .qt-name{white-space:nowrap!important;font-size:11.5px!important;letter-spacing:-.02em!important}
-  /* 320 模考徽章收小字号与字距，保持一条，不拆词。 */
-  html body.exam-page.is-mock .exam-card-kicker{font-size:9.8px!important;letter-spacing:.08em!important}
-}
-
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -4555,10 +4560,16 @@ a:hover{color:var(--blue)}
 .wrong-page .page-head{border-bottom:0!important}
 .wrong-toolbar{border-top:0!important;border-bottom:0!important}
 /* 错题页：学习总览 hero —— 对齐单元抽查报告页 score-hero 的玻璃卡 + 大数字 + kv 风格 */
-
+.wrong-hero{
+  display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);
+  gap:28px;align-items:center;
+  background:var(--glass-bg)!important;
+  border:1px solid var(--glass-border)!important;border-radius:var(--radius-lg)!important;
+  box-shadow:var(--shadow-2),var(--glass-hi)!important;
+  padding:28px;margin-bottom:20px}
 
 @media(max-width:760px){
-
+  .wrong-hero{grid-template-columns:1fr;gap:18px;padding:22px}
 }
 
 /* ---------- number typography: Space Grotesk（仅落地页/结果页数字，做题页保持官方字体） ---------- */
@@ -6669,14 +6680,3 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   html[data-theme="dark"] .td-figsvg [fill="#f7f9fc"]{fill:#f7f9fc}
   html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(22,44,70,0.22)}
 }
-
-/* 2026-12-06 r20：320 英文顶栏隐藏品牌字，让 History 全称放得下；
-   浅色主题线稿描边压深。 */
-@media(max-width:360px){
-  html[lang="en"] body .appbar .appbar-inner .brand{flex:0 0 44px;min-width:44px;padding:0}
-  html[lang="en"] body .appbar .appbar-inner .brand b{display:none}
-}
-html[data-theme="light"] body.exam-page .unit-art [stroke="#dbe7f8"]{stroke:#b7c9e2}
-html[data-theme="light"] body.exam-page .unit-art [stroke="#edf4fc"]{stroke:#d9e5f4}
-html[data-theme="light"] body.exam-page .unit-art [stroke="#c4d7f3"]{stroke:#9dbce8}
-html[data-theme="light"] body.exam-page .unit-art [stroke="#8fb3ee"]{stroke:#5d8fd8}
