@@ -873,6 +873,8 @@
   /* Single source of truth for visibility: the `hidden` attribute is a hard
      guarantee, so even if a stylesheet is missing the other stages cannot leak. */
   function showStage(name) {
+    /* 首帧的加载品牌 h1 只负责骨架期；应用一接管就撤，别让它压住顶栏热区。 */
+    document.body.classList.add('app-ready');
     document.querySelectorAll('.stage').forEach(v => {
       const on = v.id === 'stage-' + name;
       v.classList.toggle('active', on);

@@ -22,13 +22,15 @@
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { CHROME, HEADLESS_ARGS, tempProfile } from './lib/chrome.mjs';
 import { join, extname, resolve, normalize } from 'node:path';
 
 
-const ROOT = resolve(import.meta.dirname, '..');
+const REPO = resolve(import.meta.dirname, '..');
+/* 同上：有发布产物就测 _site，别拿缺 data/bank 的源码目录自欺欺人。 */
+const ROOT = existsSync(join(REPO, '_site', 'index.html')) ? join(REPO, '_site') : REPO;
 const QUICK = process.argv.includes('--quick');
 const PAGES = [
   { file: 'drill.html', label: '真题练习' },
