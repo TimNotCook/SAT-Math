@@ -35,6 +35,7 @@
   var writing = false;
   var chip = null;
   var lastOkAt = 0;
+  var lastError = '';
 
   function openDb() {
     if (dbp) return dbp;
@@ -71,6 +72,16 @@
       });
     });
   }
+  function dbDel(key) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(key);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { resolve(false); };
+      });
+    }).catch(function () { return false; });
+  }
 
   function collect() {
     var data = {};
@@ -105,7 +116,12 @@
   var flashTimer = null;
   /* 平时完全不出现在页面上：只有备份真的失败、或已授权的目录失效时才浮一条，
      4 秒自动消失，点一下立刻关掉。成功状态不打扰人。 */
+  function settingsOpen() {
+    try { return !!document.querySelector('.td-acct-layer[data-open="1"]'); } catch (e) { return false; }
+  }
   function flash(text, tone, ms) {
+    /* 设置面板打开时不再叠一条 toast；状态由设置行自己显示，保持单层浮层。 */
+    if (settingsOpen()) return;
     if (!chip || !chip.parentNode) buildChip();
     if (!chip) return;
     chip.textContent = text;
@@ -149,7 +165,8 @@
       var h = await window.showDirectoryPicker({ mode: 'readwrite', id: 'tdsat-backup' });
       if (!h) return;
       var p = await h.requestPermission({ mode: 'readwrite' });
-      if (p !== 'granted') { flash(L('没有拿到写入权限，备份未启用。', 'Write permission was not granted; backup is off.'), 'warn', 7000); return; }
+      if (p !== 'granted') { lastError = L('没有拿到写入权限，备份未启用。', 'Write permission was not granted; backup is off.'); flash(lastError, 'warn', 7000); return; }
+      lastError = '';
       dirHandle = h;
       try { await dbSet(HANDLE_KEY, h); } catch (e) { }
       flash(L('正在写入备份…', 'Writing backup…'), '', 2500);
@@ -158,7 +175,8 @@
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       console.warn('选择备份文件夹失败', e);
-      flash(L('选择文件夹失败：', 'Could not choose a folder: ') + (e && e.message ? e.message : e), 'warn', 9000);
+      lastError = L('选择文件夹失败：', 'Could not choose a folder: ') + (e && e.message ? e.message : e);
+      flash(lastError, 'warn', 9000);
     }
   }
 
@@ -219,16 +237,29 @@
       }
     } catch (e) { }
     setInterval(tick, 6000);
+    /* 任何业务浮层打开时，先把备份错误 chip 收掉，避免 toast 压到设置/意见箱上。 */
+    window.addEventListener('td:one-layer', hideChip);
     window.addEventListener('online', function () { schedule(3000); });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') schedule(1500);
     });
   }
 
+  async function disable() {
+    dirHandle = null;
+    lastSig = '';
+    lastOkAt = 0;
+    lastError = '';
+    await dbDel(HANDLE_KEY);
+    hideChip();
+    flash(L('已关闭文件夹自动备份。', 'Folder auto-backup is off.'), '', 5000);
+  }
+
   window.tdsatFolderBackup = {
     choose: pickDir,
+    disable: disable,
     writeNow: function () { return writeNow(true); },
-    state: function () { return { dir: dirHandle && dirHandle.name, lastOkAt: lastOkAt }; }
+    state: function () { return { dir: dirHandle && dirHandle.name, lastOkAt: lastOkAt, lastError: lastError }; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -26,4 +26,13 @@ test('06-008：rollback 只恢复运行时文件，不再 read-tree 整树覆盖
     'GITHUB_TOKEN 建的 PR 不触发 pull_request，回滚必须手动 dispatch test');
   assert.ok(!rollback.includes('gh run list -w pages-deploy.yml --branch'),
     'gh run list 没有 --branch 参数，必须按 headBranch 过滤');
+  const lines = rollback.split('\n');
+  const broken = [];
+  lines.forEach((line, i) => {
+    if (line.indexOf('echo "') < 0) return;
+    const quotes = (line.match(/(^|[^\\])"/g) || []).length;
+    if (quotes % 2) broken.push((i + 1) + ': ' + line.trim());
+  });
+  assert.deepStrictEqual(broken, [], 'echo 行引号不闭合：' + broken.join(' | '));
+  assert.match(rollback, /echo "回滚目标：\$TARGET"/, '回滚目标日志行仍缺闭合引号');
 });

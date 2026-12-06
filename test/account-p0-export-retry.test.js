@@ -18,6 +18,10 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   const folder = read('folder-backup.js');
   assert.match(folder, /function skipKey\(k\)/, '文件夹自动备份没有统一的凭据过滤');
   assert.match(folder, /tdsat_anon_/, '文件夹自动备份仍会打包匿名凭据');
+  const settings = read('cloud-account.js');
+  assert.match(settings, /tdsatFolderBackup/, '设置里没有文件夹备份入口');
+  assert.match(settings, /folderApi\.disable/, '文件夹备份没有关闭入口');
+  assert.match(folder, /async function disable\(\)/, '文件夹备份没有关闭 API');
   assert.match(rescue, /for\(var i=0;i<localStorage\.length;i\+\+\)/, '找回页没有按 key(i) 枚举，BigStore 门面下会漏掉全部作答');
   assert.doesNotMatch(rescue, /Object\.keys\(localStorage\)/, '找回页又用 Object.keys 枚举门面，只会拿到方法名');
   assert.match(rescue, /if\(!k\|\|!exportableKey\(k\)\) continue;/, '找回页扫描仍把凭据键当备份源');

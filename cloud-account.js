@@ -3731,6 +3731,84 @@
     impBtn.onclick = pickLocalBackup;
     rImp.appendChild(impBtn); advBody.appendChild(rImp);
 
+    /* 文件夹自动备份原本只有脚本、没有入口：新用户永远选不到目录，
+       老用户授权过的目录又无法关闭。这里把它接到「高级」里，并给出关闭权；
+       文件只包含本机作答（folder-backup.js 会过滤登录/匿名/云同步键）。 */
+    var folderApi = null;
+    var folderFinished = false;
+    try { folderApi = window.tdsatFolderBackup || null; } catch (eFolder) { folderApi = null; }
+    var rFolder = row(EN_UI ? 'Auto-backup to a folder' : '自动备份到文件夹', '');
+    var folderDesc = el('div', 'td-set-desc', '');
+    folderDesc.setAttribute('aria-live', 'polite');
+    var folderActions = el('div', 'td-acct-actions');
+    try { folderActions.style.justifyContent = 'flex-start'; } catch (eFolderCss) { }
+    var folderChoose = el('button', 'td-acct-btn2', '');
+    folderChoose.type = 'button';
+    folderChoose.setAttribute('data-neutral', '1');
+    var folderOff = el('button', 'td-acct-btn2', '');
+    folderOff.type = 'button';
+    folderOff.setAttribute('data-neutral', '1');
+
+    function paintFolder() {
+      var st = (folderApi && folderApi.state) ? folderApi.state() : null;
+      var hasDir = !!(st && st.dir);
+      var folderPending = !folderApi && !folderFinished && !!document.querySelector('script[src*="folder-backup.js"]');
+      folderDesc.textContent = !folderApi
+        ? (folderPending
+          ? (EN_UI ? 'Loading backup module…' : '正在加载备份模块…')
+          : (EN_UI ? 'Backup module did not load. Refresh and try again.' : '备份模块没加载成功，刷新后重试。'))
+        : (st && st.lastError)
+          ? st.lastError
+          : hasDir
+            ? (EN_UI ? 'Backing up to: ' + st.dir + ' · credentials are excluded.' : '正在备份到：' + st.dir + ' · 不会写入登录会话或匿名凭据。')
+            : (EN_UI ? 'Optional. On Chrome/Edge, pick a synced folder; answers are written as JSON after changes. Credentials are excluded.' : '可选。Chrome / Edge 选一个同步文件夹，答题后自动写入 JSON；登录会话与匿名凭据不会写入。');
+      folderChoose.textContent = hasDir
+        ? (EN_UI ? 'Change folder' : '更换文件夹')
+        : (EN_UI ? 'Choose folder' : '选择文件夹');
+      folderChoose.disabled = !folderApi;
+      folderOff.textContent = EN_UI ? 'Turn off' : '关闭自动备份';
+      folderOff.disabled = !hasDir;
+      if (!folderDesc.parentNode) rFolder.firstChild.appendChild(folderDesc);
+      if (!folderActions.parentNode) rFolder.appendChild(folderActions);
+      if (!folderChoose.parentNode) folderActions.appendChild(folderChoose);
+      if (!folderOff.parentNode) folderActions.appendChild(folderOff);
+      folderOff.style.display = hasDir ? '' : 'none';
+    }
+
+    folderChoose.onclick = function () {
+      if (!folderApi || !folderApi.choose) { paintFolder(); return; }
+      folderChoose.disabled = true;
+      var p = folderApi.choose();
+      if (p && p.then) p.then(function () { folderChoose.disabled = false; paintFolder(); }, function () { folderChoose.disabled = false; paintFolder(); });
+      else { folderChoose.disabled = false; paintFolder(); }
+    };
+    folderOff.onclick = function () {
+      if (!folderApi || !folderApi.disable) return;
+      folderOff.disabled = true;
+      var p = folderApi.disable();
+      if (p && p.then) p.then(function () { paintFolder(); }, function () { paintFolder(); });
+      else paintFolder();
+    };
+    if (!folderApi) {
+      /* folder-backup 不占首屏：设置一打开先预载，用户滚到这一行时已就绪。
+         目录选择必须在按钮点击手势里发生，不能等用户点了才异步下载再弹选择器。 */
+      if (window.TD_LOAD_APP) {
+        window.TD_LOAD_APP('folder-backup.js').then(function (ok) {
+          folderFinished = true;
+          if (ok) { try { folderApi = window.tdsatFolderBackup || folderApi; } catch (eLoad) { } }
+          paintFolder();
+        }, function () { folderFinished = true; paintFolder(); });
+      }
+      setTimeout(function () {
+        if (folderFinished) return;
+        folderFinished = true;
+        try { folderApi = window.tdsatFolderBackup || folderApi; } catch (eWait) { }
+        paintFolder();
+      }, 10000);
+    }
+    paintFolder();
+    advBody.appendChild(rFolder);
+
     /* 云端备份：答案包单列一条云通道（WorkBuddy Storage），本机那 ~5MB 不再
        决定答案能存多少；每天另留一份快照，保留最近 12 天。与 Supabase 的账号
        进度互不依赖——一边被覆盖，另一边还在。 */
