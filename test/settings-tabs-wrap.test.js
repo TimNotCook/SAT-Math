@@ -15,6 +15,9 @@ test('设置弹层窄屏 tab 单行横向滚动且不强行等分', () => {
   const t = src.match(/@media\(max-width:400px\)\{[^\n]*\.td-set-tab\{([^}]*)\}/);
   assert.ok(t && /flex:0 0 auto/.test(t[1]), 'tab 仍被 flex:1 等分到装不下文字');
   assert.match(src, /html\[lang="en"\] \.td-set-tabs\{flex-wrap:wrap/, '英文长标签需要两行，不能截成半截词');
+  /* 高级区展开后内容比一屏高；标题和关闭键必须吸顶，滚到底也能直接关。 */
+  assert.match(src, /\.td-acct-head\{[^}]*position:sticky;top:0/, '设置标题/关闭键没有吸顶，滚到底只能点背板');
+  assert.match(src, /\.td-acct-head\{[^}]*margin:-22px 0 14px;padding-top:22px/, '吸顶头部的负 margin/正 padding 被改掉，顶部标题会跳位');
 });
 
 test('280 极窄屏 tab 三列两行，六个页签都不被裁切', () => {
