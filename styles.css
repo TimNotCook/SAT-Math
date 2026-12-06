@@ -2612,6 +2612,18 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar{
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{background:var(--ex-soft,#ececec)!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link,
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{font-size:14px!important;color:var(--ex-ink,#1a1a1a)!important}
+/* 暗色：hover 的白玻璃是照浅色底写的，落在深底上就是白底浅字，点一下按钮等于消失
+   （移动端 tap 完还停在 hover 态）。暗色换低透明度白玻璃；已标记态给琥珀。 */
+html[data-theme="dark"] body .drill-mark-button:hover,
+html[data-theme="dark"] body .drill-question-tools button:hover{background:rgba(255,255,255,.10)!important;color:#e8ecf3!important}
+html[data-theme="dark"] body .mainnav a:hover,html[data-theme="dark"] body .exam-page .mainnav a:hover{background:rgba(255,255,255,.10)!important;color:#e8ecf3!important;box-shadow:none!important}
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-mark-button[aria-pressed="true"]{
+  background:rgba(217,119,6,.16)!important;border-color:rgba(240,180,41,.5)!important;color:#f0b429!important}
+/* 划叉：分式是 inline-grid，父级 line-through 穿不进 grid 子项，带分式的选项只划掉 `d =` 那一截。
+   分子分母各补一刀。 */
+.drill-choice.is-crossed .td-frac .td-num,
+.drill-choice.is-crossed .td-frac .td-den{
+  text-decoration:line-through!important;text-decoration-color:#9aa3ae!important;text-decoration-thickness:2px}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice{border-color:#9aa3af!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected{background:var(--ex-card,#fff)!important;border-radius:8px!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected .drill-choice-letter{
@@ -2642,6 +2654,8 @@ html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context-inner
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions{flex-wrap:nowrap!important;min-width:0!important;gap:2px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link,
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{font-size:12.5px!important;padding:0 4px!important;min-height:0!important}
+  /* 「标记 / 已标记」是这条工具条上唯一带字的按钮，4px 内边距会把字顶到圆弧上 */
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-mark-button{padding:0 12px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnReview{font-size:12.5px!important;padding:0 4px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{width:26px!important;height:26px!important;min-width:26px!important;font-size:13px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) #qStem{font-size:18px!important;line-height:1.5!important}
@@ -3593,7 +3607,7 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .bb-calc-tabs button.on{background:var(--blue-soft)!important;color:var(--blue-strong)!important}
 .bb-calc-close{border:1px solid var(--line-strong)!important;color:var(--ink)!important}
 .bb-calc-close:hover{background:var(--wash)!important}
-#toast{position:fixed;left:auto;right:80px;top:auto;bottom:92px;height:auto;width:max-content;max-width:min(420px,calc(100vw - 32px));z-index:90;transform:none;padding:10px 16px;border-radius:10px!important;background:var(--ex-card,#fff)!important;color:var(--ink,var(--ex-ink,#12233f))!important;font-size:12.5px;box-shadow:var(--shadow-3);opacity:0;pointer-events:none;transition:opacity .15s var(--ease);border:1px solid var(--line-strong,var(--ex-line,#bcd0e8))!important}
+#toast{position:fixed;left:auto;right:80px;top:auto;bottom:92px;height:auto;width:max-content;max-width:min(420px,calc(100vw - 32px));z-index:var(--z-toast,80);transform:none;padding:10px 16px;border-radius:10px!important;background:var(--ex-card,#fff)!important;color:var(--ink,var(--ex-ink,#12233f))!important;font-size:12.5px;box-shadow:var(--shadow-3);opacity:0;pointer-events:none;transition:opacity .15s var(--ease);border:1px solid var(--line-strong,var(--ex-line,#bcd0e8))!important}
 .exam-special-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--blue-line);border-radius:var(--radius-pill)!important;cursor:pointer;background:var(--wash);color:var(--ink);font-size:13px;font-weight:600;transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease);border-color:var(--line)!important}
 .exam-special-chip.on{background:var(--blue-soft)!important;border-color:var(--blue)!important;color:var(--blue-strong)!important;font-weight:700}
 body:has(#questionView:not([hidden])), body.exam-page:has(#stage-answer:not([hidden])){background:var(--ex-card,#fff)!important}
@@ -4402,7 +4416,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   body .td-acct-btn.floating-settings>span{display:none!important}
 }
 @media(min-width:761px) and (max-width:900px){
-  body .td-acct-btn.floating-settings{top:10px!important;right:16px!important;bottom:auto!important;left:auto!important;z-index:80!important}
+  body .td-acct-btn.floating-settings{top:10px!important;right:16px!important;bottom:auto!important;left:auto!important;z-index:var(--z-float,60)!important}
 }
 
 
@@ -6350,7 +6364,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(
   html body.exam-page .mock-head-actions #backPractice{order:1}
   html body.exam-page .mock-head-actions .mock-head-settings{order:2}
 }
-/* 浮层打开时轻提示不再压在最上面：toast 的 90 高于设置/题号/公式层的 70，
+/* 浮层打开时轻提示不再压在最上面：toast 的 80 高于设置/题号/公式层的 70，
    保存提示会盖住对话框标题，形成「第二层」。只在这一层显示期间收起。 */
 body:has(.td-acct-layer[data-open="1"]) #toast,
 body.drill-nav-open #toast,
@@ -6361,6 +6375,13 @@ body:has(#questionNav:not([hidden])) #toast,
 body:has(.bb-modal-layer:not([hidden])) #toast,
 body:has(.bb-calc-panel:not([hidden])) #toast,
 body:has(#imgImportPanel:not([hidden])) #toast{display:none}
+/* 齿轮是入口，不是第二层：任何全屏浮层打开时收起，避免按钮压在遮罩上。 */
+body:has(.td-acct-layer[data-open="1"]) .td-acct-btn.floating-settings,
+body:has(#fbPanel[data-open="1"]) .td-acct-btn.floating-settings,
+body:has(#questionNav:not([hidden])) .td-acct-btn.floating-settings,
+body:has(.bb-modal-layer:not([hidden])) .td-acct-btn.floating-settings,
+body:has(#imgImportPanel:not([hidden])) .td-acct-btn.floating-settings,
+body.scratch-on .td-acct-btn.floating-settings{display:none}
 /* 首屏稳定：空 #appnav 先占顶栏高度；开场标题/说明/统计行静态占位。 */
 @media(max-width:640px){body.site-shell #appnav{min-height:53px}}
 @media(min-width:641px) and (max-width:899px){body.site-shell #appnav{min-height:61px}}
@@ -6507,9 +6528,9 @@ body.fb-open{overflow:hidden;overscroll-behavior:none}
    ② canvas 全屏且 pointer-events:auto，把顶栏「设置/公式参考/退出」和底栏「上一题/下一题」
       一起吃掉——按钮看得见点不动，层互斥（开参考自动关草稿）因此永远触发不了。
    处理：遮罩透明；草稿模式下顶栏与底栏浮到画布之上，导航始终可点。 */
-body.scratch-on .drill-context{position:relative;z-index:72}
-body.scratch-on .drill-questionbar{position:relative;z-index:72}
-body.scratch-on .drill-footer{z-index:72}
+body.scratch-on .drill-context{position:relative;z-index:calc(var(--z-modal,70) + 2)}
+body.scratch-on .drill-questionbar{position:relative;z-index:calc(var(--z-modal,70) + 2)}
+body.scratch-on .drill-footer{z-index:calc(var(--z-modal,70) + 2)}
 body.scratch-on .mist-layer{background:transparent}
 
 /* 2026-12-05 草稿纸工具栏曾是第二个样式入口：scratch-pad.js 打开时往 head 里塞一个 <style id="td-scratch-style">，

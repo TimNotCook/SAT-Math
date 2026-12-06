@@ -47,11 +47,13 @@ test('big-store 失败时回退原生 localStorage，不能让页面停在骨架
   assert.match(s, /if \(bootDone\)/);
   assert.match(s, /injectApps\(\)/);
   /* 注入要并行下载、按 async=false 顺序执行，不能串行等每个 onload：
-     串行时 cloud-account.js 排在最后，弱机十几秒才出现，设置入口像消失了。 */
+     串行时尾部脚本要等前面全部跑完，弱机十几秒才出现，设置入口像消失了。 */
   assert.match(s, /s\.async = false/);
   assert.match(s, /tags\.forEach\(function \(tag\)/);
-  /* 设置入口所在的 cloud-account.js 必须排到队首，不能等题库/判分跑完 */
-  assert.match(s, /cloud-account\\.js/);
+  /* cloud-account.js 是 240KB 的设置/账号模块，不能强排到队首挡住
+     drill.js / exam.js；按页面 DOM 顺序加载，核心答题脚本先跑。 */
+  assert.match(s, /cloud-account\.js/);
+  assert.doesNotMatch(s, /tags\.filter\(function \(t\) \{ return \/cloud-account/);
   assert.doesNotMatch(s, /s\.onload = next/);
 });
 

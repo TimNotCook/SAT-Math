@@ -53,6 +53,11 @@ test('做题页自带静态占位，HTML 一到就不是纯白', () => {
   for (const f of ['drill.html', 'exam.html', 'history.html', 'jiangyi.html', 'wrong.html']) {
     const page = read(f);
     assert.ok(page.includes('id="tdBootSkeleton"'), f + ' 缺内联骨架');
+    /* 2026-12-06：门控 CSS 把骨架后代的 display 都 revert 时，必须再用
+       `#tdBootSkeleton [hidden]` 把隐藏块压回 none；否则 .tdbs-slow[hidden]
+       的「网络比平时慢」会在首帧露出来，正常网速也被判成故障。 */
+    assert.ok(page.includes('#tdBootSkeleton *{display:revert'), f + ' 骨架门控缺少基础 revert');
+    assert.ok(page.includes('#tdBootSkeleton [hidden]{display:none'), f + ' 骨架门控必须显式隐藏 [hidden] 子块');
     /* 2026-12-06：CSP 的 script-src-attr 'none' 禁止内联 onerror/onload。
        放行改由 styles-loader.js 的 load/error 监听 + 4 秒兜底接管。 */
     assert.ok(page.includes('data-td-async-style'), f + ' 异步样式缺 data-td-async-style');
