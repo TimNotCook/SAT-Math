@@ -1554,6 +1554,14 @@
   /* 这里不挂任何预热：进页、hover、打开面板都不下载任何识别资源。
      图片只有在用户主动提交后，才随一次云端 VLM 请求上传。 */
   on('imgImportClose', 'click', window.TD_IMG_IMPORT.close);
+  /* 面板不是对话框，但键盘用户仍习惯用 Esc 收起；焦点由 close() 还给入口。 */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    var panel = $('imgImportPanel');
+    if (!panel || panel.hidden) return;
+    e.preventDefault();
+    window.TD_IMG_IMPORT.close();
+  });
   on('fileImgImport', 'change', function (e) { acceptFiles(e.target.files); e.target.value = ''; });
   on('btnImgRetry', 'click', function () { window.TD_IMG_IMPORT.retryFailed(); });
   paintPrivacyNote();
