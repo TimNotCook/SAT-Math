@@ -94,16 +94,47 @@
     return { units: units, all: all };
   }
 
-  var i, need = [], tneed = [], fneed = [];
+  var i, need = [], tneed = [], fneed = [], bankHintReload = false;
   w('data/bank/meta.js');
   if (page === 'wrong.html') {
-    /* 错题页不做「按 hint 只拉错题单元」的优化：hint 和成绩记录都在
-       big-store 的 IndexedDB 门面后面，bank-loader 在解析期执行时还读不到；
-       按空 hint 只拉 meta 会让模考错题本变成「还没有错题记录」。
-       错题可能落在任何单元，直接拉全量 u/t/f，一次把正确性买断。 */
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
+    /* 错题页优先按 tdsat_units_hint_v1 只拉「真的有错题」的单元。
+       这份索引是 big-store 的 SMALL_EXACT 键，永远同步落在原生 localStorage，
+       bank-loader 解析时（defer 的 big-store 还没执行）就能读到。
+       没有 hint 时先只拿 meta 画空态；app-core 启动后若在 IndexedDB 里
+       找到错题，会补写 hint 并重载一次。旧版/导入记录能扫到原生键时直接全量，
+       不拿正确性换体积。 */
+    var hint = null, hasStorage = false, hasNativeRecords = false;
+    try {
+      hasStorage = !!localStorage;
+      hint = JSON.parse(localStorage.getItem('tdsat_units_hint_v1') || 'null');
+      if (hint) { try { sessionStorage.removeItem('tdsat_bank_hint_reload'); } catch (eS) { } }
+      if (!hint) {
+        var recordKey = /^tdsat_(app_v1|progress_save_v1|exam_suite_results_v1|exam_suite_abandoned_v1|imported_wrong_v1|wrong_ignore_v1)$/;
+        for (var j = 0; j < localStorage.length; j++) {
+          if (recordKey.test(localStorage.key(j) || '')) { hasNativeRecords = true; break; }
+        }
+      }
+    } catch (eHint) { }
+    var wrongUnits = hint && Array.isArray(hint.wrong) ? hint.wrong.filter(function (x) {
+      return x >= 1 && x <= UNITS_TOTAL;
+    }) : [];
+    if (hint && Array.isArray(hint.wrong) && !wrongUnits.length) {
+      /* 明确没有错题：meta 已够画空态；catalog/统计壳都不必拉。 */
+    } else if (wrongUnits.length) {
+      wrongUnits.forEach(function (u) {
+        w('data/bank/u' + u + '.js'); need.push(u);
+        w('data/bank/t' + u + '.js'); tneed.push(u);
+        w('data/bank/f' + u + '.js'); fneed.push(u);
+      });
+      /* 非错题单元只要目录极简字段；u 只给真正有错题的单元。 */
+      for (i = 1; i <= UNITS_TOTAL; i++) if (wrongUnits.indexOf(i) < 0) w('data/bank/c' + i + '.js');
+    } else if (!hasStorage || hasNativeRecords) {
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
+    } else {
+      bankHintReload = true;
+    }
   } else if (page === 'history.html') {
     /* 记录页只回放题干和正确答案，u 分片已经够用：t（选项文本）和 f（题图）
        对这张页面没有任何用处，不再跟着下。成绩明细里有 unit 时只拿涉及的
@@ -136,6 +167,7 @@
   window.__TD_BANK_NEED = need;
   window.__TD_TEXT_NEED = tneed;
   window.__TD_FIG_NEED = fneed;
+  window.__TD_BANK_HINT_RELOAD = bankHintReload;
   window.__TD_BANK_V = v;
   w('bank-fallback.js');
 })();
