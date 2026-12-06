@@ -1313,8 +1313,25 @@
     closeNavigator(false);
     applyQuestion(section, parseInt(button.dataset.index, 10), false, true);
   });
+  /* 题号盘是 aria-modal 浮层，Tab 必须留在盘内。之前只在打开时聚焦一次，
+     之后 Tab 会直接跳回页面顶部的“跳到主要内容”，读屏用户找不到题号网格。 */
+  function navFocusables() {
+    return Array.prototype.filter.call(
+      els.nav.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      function (n) { return !n.disabled && n.getClientRects().length > 0; }
+    );
+  }
+  function trapNavTab(event) {
+    var list = navFocusables();
+    if (!list.length) return;
+    var first = list[0], last = list[list.length - 1], active = document.activeElement;
+    var inside = !!(active && els.nav.contains(active));
+    if (event.shiftKey && (!inside || active === first)) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && (!inside || active === last)) { event.preventDefault(); first.focus(); }
+  }
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && !els.nav.hidden) closeNavigator(true);
+    if (event.key === 'Escape' && !els.nav.hidden) { event.preventDefault(); closeNavigator(true); return; }
+    if (event.key === 'Tab' && !els.nav.hidden) { trapNavTab(event); return; }
     if (event.repeat || els.questionView.hidden || !section || !questions.length) return;
     if (isReadonly()) return; /* 交卷锁定：只读模式禁用键盘划掉 */
     var letter = window.TD_CROSSOUT && window.TD_CROSSOUT.keyLetter(event);

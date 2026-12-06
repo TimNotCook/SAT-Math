@@ -84,7 +84,6 @@
     return { units: units, all: all };
   }
 
-  window.__TD_UNITS_TOTAL = UNITS_TOTAL;
   var i, need = [], tneed = [], fneed = [];
   w('data/bank/meta.js');
   if (page === 'wrong.html') {
