@@ -213,8 +213,6 @@ def compact_data_js(out_root):
         saved += len(src.encode('utf-8')) - len(out.encode('utf-8'))
     return saved
 
-SLIM_KEYS = ('id', 'unit', 'no', 'topic', 'section', 'type', 'answer', 'value', 'values',
-             'level', 'paper', 'origin')
 # 练习目录首屏只需要能建 CATALOG/算总数的最小字段；题干、答案都不在这里。
 # 目录首屏也必须看见 retired / mergedInto / origin，否则 retired 题会被当成活题，
 # 在单元目录里多出 2.6 / 2.7 这类空壳板块（2.6 甚至标题只剩编号）。
@@ -250,9 +248,9 @@ def split_bank(out_root):
     total = 0
     for u in sorted({int(q.get('unit') or 0) for q in questions}):
         full = [q for q in questions if int(q.get('unit') or 0) == u]
-        slim = [{k: q[k] for k in SLIM_KEYS if k in q} for q in full]
         catalog = [{k: q[k] for k in CATALOG_KEYS if k in q} for q in full]
-        for prefix, rows in (('u', full), ('s', slim), ('c', catalog)):
+        # 只发完整题 u 与目录壳 c；旧的 s 统计壳没有任何页面再读，发了也是 404 风险。
+        for prefix, rows in (('u', full), ('c', catalog)):
             out = ('(window.TD_BANK=window.TD_BANK||{"units":[],"questions":[]})'
                    '.questions.push.apply(window.TD_BANK.questions,' + dump(rows) + ');')
             if prefix == 'u':
@@ -371,10 +369,11 @@ def main():
     check_choice_coverage(OUT)
     split_bank(OUT)
     print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
+    actual_files = sum(1 for dp, _dn, names in os.walk(OUT) for n in names)
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)
     print('已构建 _site/：%d 个文件，源 %.1f MB → 发布 %.1f MB（压缩+题库去重省 %.0f%%）'
-          % (len(files), total / 1048576.0, shipped / 1048576.0,
+          % (actual_files, total / 1048576.0, shipped / 1048576.0,
              (1 - shipped / total) * 100 if total else 0))
     return 0
 

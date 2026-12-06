@@ -16,9 +16,8 @@
  * 分片由 tools/build_site.py 在构建期从 data/questions.js 生成到 data/bank/：
  *   meta.js    —— units 元信息 + 空 questions
  *   u1..u4.js  —— 各单元完整题（含题干），加载成功会往 __TD_BANK_FULL 记账
- *   s1..s4.js  —— 统计壳（无题干，够算目录/数量/续做状态）
  *
- * 练习页的「选板块」首屏只需要目录：此时四份 c 目录壳就够，不拉 u/s/t。
+ * 练习页的「选板块」首屏只需要目录：此时四份 c 目录壳就够，不拉 u/t。
  * 点进具体板块后 URL 带 unit/sec，才按单元拉完整题；错题页靠 app-core 写的
  * 原生单元索引只拉有错题的单元，记录页按成绩明细只拉涉及的单元，缺的由
  * history-page.js 在运行时补片。
@@ -159,7 +158,8 @@
   } else {
     w('data/bank/u' + unit + '.js');
     need.push(unit);
-    for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/s' + i + '.js');
+    /* 其它单元只负责目录/数量：c 壳就够，不必为目录拉带答案字段的 s 壳。 */
+    for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/c' + i + '.js');
     /* 题干/选项只发当前单元：跨单元展示靠 q.stem 与 TD_TEXT 的兜底，本来就不全。 */
     w('data/bank/t' + unit + '.js');
     tneed.push(unit);
