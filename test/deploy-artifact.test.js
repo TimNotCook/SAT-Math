@@ -50,7 +50,11 @@ test('发布件收尾必须尝试进阶压缩，且 CI 装得上对应依赖', (
   assert.match(adv, /htmlFilesIn/, '进阶压缩漏掉了 HTML 内联样式/脚本');
   assert.match(adv, /minifyInlineHtml/, 'HTML 内联块没有语义级压缩');
   assert.match(adv, /jsFilesIn\(join\(root, 'data'\)\)/, '进阶压缩漏掉了题库/讲义分片');
-  assert.match(deploy, /terser@5\.36\.0 csso@5\.0\.5/, 'CI 没有安装压缩依赖，发布件会静默退回基础压缩');
+  assert.match(deploy, /npm ci --ignore-scripts --no-audit --no-fund/, 'CI 没有按锁文件安装压缩依赖，发布件会静默退回基础压缩');
+  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
+  assert.equal(lock.packages['node_modules/terser'].version, '5.36.0', '锁文件 terser 版本漂移');
+  assert.equal(lock.packages['node_modules/csso'].version, '5.0.5', '锁文件 csso 版本漂移');
+  assert.ok(lock.packages[''].devDependencies.terser && lock.packages[''].devDependencies.csso, '锁文件缺压缩依赖声明');
 });
 
 test('题干去重只删 TD_TEXT 已备份的那一份，且构建后硬校验覆盖', () => {
@@ -86,4 +90,90 @@ test('构建校验 MCQ 选项覆盖，不再允许空壳选项发布', () => {
     return choices.length < 2 && !graphs[q.id] && !(t.figure || []).length;
   });
   assert.equal(missing.length, 0, '源题库里有 MCQ 没有可渲染选项：' + missing.slice(0, 5).map((q) => q.id).join(', '));
+});
+
+/* ===== SEO / 分享元数据回归 =====
+   页面能打开不等于能被正确收录或分享：标题、canonical、OG/Twitter 卡片、
+   sitemap/robots 和结构化数据都需要在发布前钉住。 */
+const SEO_BASE = 'https://timnotcook.github.io/SAT-Math/';
+const SEO_ALL = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort();
+const SEO_INDEXABLE = ['about.html', 'drill.html', 'exam.html', 'jiangyi.html', 'licenses.html', 'privacy.html', 'terms.html'];
+const SEO_NOINDEX = ['404.html', 'history.html', 'offline.html', 'recover.html', 'reset.html', 'wrong.html'];
+const seoRead = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const seoAttr = (html, re) => { const m = html.match(re); return m ? m[1].trim() : ''; };
+const seoMeta = (html, key, value) => seoAttr(html, new RegExp('<meta[^>]+' + key + '=["\']' + value + '["\'][^>]+content=["\']([^"\']*)["\']', 'i'));
+const seoTitle = (html) => seoAttr(html, /<title[^>]*>([\s\S]*?)<\/title>/i).replace(/<[^>]+>/g, '').trim();
+const seoDesc = (html) => seoMeta(html, 'name', 'description');
+const seoCanonical = (html) => seoAttr(html, /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']*)["']/i);
+
+test('SEO：每个页面都有标题、description 和语言声明', () => {
+  assert.ok(SEO_ALL.length >= 14, '页面数量异常：' + SEO_ALL.length);
+  for (const f of SEO_ALL) {
+    const html = seoRead(f);
+    assert.ok(/<html[^>]+lang=/i.test(html), f + ' 缺 html lang');
+    assert.ok(seoTitle(html), f + ' 缺 title');
+    assert.ok(seoDesc(html), f + ' 缺 meta description');
+  }
+});
+
+test('SEO：可索引页标题唯一，canonical 指向自身，index 归一到 drill', () => {
+  const titles = new Map();
+  for (const f of SEO_INDEXABLE) {
+    const html = seoRead(f);
+    assert.strictEqual(seoCanonical(html), SEO_BASE + f, f + ' canonical 不是自身');
+    const t = seoTitle(html);
+    assert.ok(!titles.has(t), f + ' 与 ' + titles.get(t) + ' 标题重复：' + t);
+    titles.set(t, f);
+  }
+  assert.strictEqual(seoCanonical(seoRead('index.html')), SEO_BASE + 'drill.html', 'index 应归一到主练习页');
+  assert.notStrictEqual(seoTitle(seoRead('index.html')), seoTitle(seoRead('drill.html')), 'index 与 drill 标题重复');
+});
+
+test('SEO：工具页 noindex，且仍有 canonical 防重复收录', () => {
+  for (const f of SEO_NOINDEX) {
+    const html = seoRead(f);
+    assert.match(html, /<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i, f + ' 未 noindex');
+    assert.strictEqual(seoCanonical(html), SEO_BASE + f, f + ' canonical 缺失或错误');
+  }
+});
+
+test('SEO：可索引页 Open Graph / Twitter 卡片完整，分享图真实存在且为 1200×630', () => {
+  const png = fs.readFileSync(path.join(ROOT, 'og', 'og-cover.png'));
+  assert.strictEqual(png.readUInt32BE(16), 1200, 'og 图宽度不是 1200');
+  assert.strictEqual(png.readUInt32BE(20), 630, 'og 图高度不是 630');
+  for (const f of SEO_INDEXABLE.concat(['index.html'])) {
+    const html = seoRead(f);
+    for (const [key, value] of [
+      ['property', 'og:type'], ['property', 'og:site_name'], ['property', 'og:title'],
+      ['property', 'og:description'], ['property', 'og:image'], ['property', 'og:image:width'],
+      ['property', 'og:image:height'], ['property', 'og:image:alt'], ['property', 'og:locale'],
+      ['name', 'twitter:card'], ['name', 'twitter:title'], ['name', 'twitter:description'], ['name', 'twitter:image'],
+    ]) {
+      assert.ok(seoMeta(html, key, value), f + ' 缺 ' + value);
+    }
+    assert.ok(seoMeta(html, 'property', 'og:image').startsWith(SEO_BASE + 'og/og-cover.png'), f + ' og:image 地址异常');
+    assert.match(seoMeta(html, 'name', 'twitter:card'), /summary_large_image/);
+  }
+});
+
+test('SEO：sitemap 只列可索引页，robots 引用 sitemap', () => {
+  const xml = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.deepStrictEqual(locs.sort(), SEO_INDEXABLE.map((f) => SEO_BASE + f).sort());
+  const robots = fs.readFileSync(path.join(ROOT, 'robots.txt'), 'utf8');
+  assert.match(robots, /Sitemap:\s*https:\/\/timnotcook\.github\.io\/SAT-Math\/sitemap\.xml/i);
+  for (const f of SEO_NOINDEX) {
+    assert.match(robots, new RegExp('Disallow:\\s*\\/' + f.replace('.', '\\.')), 'robots 未屏蔽 ' + f);
+  }
+});
+
+test('SEO：drill 的结构化数据可解析，且声明了 WebSite / EducationalOrganization', () => {
+  const html = seoRead('drill.html');
+  const m = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(m, '缺 JSON-LD');
+  const data = JSON.parse(m[1]);
+  const types = (data['@graph'] || []).map((x) => x['@type']);
+  assert.ok(types.includes('WebSite'), 'JSON-LD 缺 WebSite');
+  assert.ok(types.includes('EducationalOrganization'), 'JSON-LD 缺 EducationalOrganization');
+  assert.strictEqual(data['@context'], 'https://schema.org');
 });
