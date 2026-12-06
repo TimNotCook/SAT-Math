@@ -94,3 +94,14 @@ test('两个页面都挂上了这个脚本，且模考页在 exam.js 之前注�
   assert.ok(exam.indexOf('recover-boot.js') < exam.indexOf('src="exam.js'), '必须早于 exam.js');
   assert.ok(history.indexOf('recover-boot.js') < history.indexOf('src="history-page.js'), '必须早于 history-page.js');
 });
+
+test('找回页自己就能从导出的备份文件恢复（导出/导入在同一页闭环）', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  assert.ok(/id="btnImport"/.test(s), '找回页缺「从备份文件恢复」入口');
+  assert.ok(/id="backupPick"[^>]*type="file"|type="file"[^>]*id="backupPick"/.test(s), '缺文件选择框');
+  const imp = s.slice(s.indexOf('function importBackupFile'), s.indexOf('function exportAll'));
+  assert.ok(imp.length > 200, '导入解析函数没找到');
+  assert.ok(/addSource\('import:'\+k/.test(imp), '导入记录要带 import: 前缀，否则 restore 会把它当当前进度排除，导入变空操作');
+  /* 导入本身不许落盘：写入交给 restore()，才保住「只增不减 + 恢复前自动备份」。 */
+  assert.ok(!/localStorage\.setItem/.test(imp), '导入不许直接写存储，必须走 restore()');
+});
