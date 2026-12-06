@@ -417,6 +417,19 @@ test('无字体的救援与 404 页不预取 Space Grotesk', () => {
   }
 });
 
+
+/* 2026-12-07：iOS 专用 apple-mobile-web-app-capable 已被 Chrome 标弃用；
+   只写它而不写标准 mobile-web-app-capable，控制台每页一条 warning。
+   两者成对出现，既兼容旧 Safari，也让标准浏览器闭嘴。 */
+test('PWA 兼容 meta 成对出现，不再只写苹果弃用标签', () => {
+  const pages = fs.readdirSync(ROOT).filter(f => f.endsWith('.html'));
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    if (!html.includes('apple-mobile-web-app-capable')) continue;
+    assert.match(html, /name="mobile-web-app-capable"\s+content="yes"/, `${page} 只写了弃用的 apple 标签`);
+  }
+});
+
 test('意见箱按需脚本失败时不吞点击，回退到 Issues', () => {
   const src = fs.readFileSync(path.join(ROOT, 'lazy-apps.js'), 'utf8');
   assert.match(src, /feedback-box\.js/);
