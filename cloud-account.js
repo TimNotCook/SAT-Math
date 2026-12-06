@@ -20,8 +20,8 @@
   'use strict';
 
   var SB = window.TDSUPA || null;   // Supabase 通道：cloud-config 里填了 url + anonKey 才存在
-  /* 入口被提到业务脚本队首后，supa-cloud.js 可能还没跑；等全量脚本 ready 再补一次，
-     点登录时通道已经就位，不能因为抢跑把登录弄丢。 */
+  /* 账号脚本可能被页面调整到 supa-cloud.js 之前；等全量脚本 ready 再补一次，
+     点登录时通道已经就位，不能因为加载顺序把登录弄丢。 */
   var stateBound = false;
   /* 页面加载时还带着上次的会话，最后却没登进来 —— 说明 refresh_token 已失效。
      此刻界面是「未登录」，但用户并没有主动退出，得给一句解释。 */

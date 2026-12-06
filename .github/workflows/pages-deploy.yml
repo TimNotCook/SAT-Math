@@ -49,6 +49,9 @@ jobs:
           node tools/site_guard.mjs
           # 2026-12-05：批斗六项根因的常驻判据（版心/页脚/说明腔/状态色/首屏预算/404/浮层）
           python3 tools/ui_invariants.py
+      - name: 构建发布产物（浏览器回归必须测拆库后的真页面）
+        if: github.event_name == 'pull_request'
+        run: python3 tools/build_site.py
       - name: 真浏览器回归（手机底栏 / 下一题 / 续卷）
         # 只在 PR 上跑：这里是「改动有没有把界面弄坏」的守门，属于代码评审环节。
         # 主线 push 再跑一遍没有增量价值，却把发布链路拖到 6–8 分钟；2026-12-06

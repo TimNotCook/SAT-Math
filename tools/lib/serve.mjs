@@ -37,6 +37,10 @@ const TYPES = {
 };
 
 export async function startStaticServer(root, { mark = '.verify-marker' } = {}) {
+  /* 浏览器验收必须打在发布产物上：仓库根目录没有构建后拆出来的 data/bank/*.js，
+     按源码目录跑会静默 404，测试却仍然「通过」——那是在测空壳。 */
+  const built = join(root, '_site');
+  if (existsSync(join(built, 'index.html'))) root = built;
   const token = randomBytes(6).toString('hex');
   const markPath = join(root, mark);
   writeFileSync(markPath, token);

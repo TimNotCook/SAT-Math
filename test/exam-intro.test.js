@@ -110,3 +110,12 @@ test('刷新重进时开始按钮写「继续这卷」，不冒充开新卷', ()
   const js = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
   assert.match(js, /resumeStage\s*\?\s*T\('继续这卷'/, '重进态的按钮文案没改');
 });
+
+test('加载骨架的品牌 h1 在应用接管后必须让位，不能盖住顶栏', () => {
+  const html = read('exam.html');
+  const js = read('exam.js');
+  assert.match(html, /body\.exam-page\.app-ready #tdLoadingHeader\{display:none!important\}/,
+    'app-ready 后必须隐藏 #tdLoadingHeader，否则固定定位的标题层会压住导航点击热区');
+  assert.match(js, /function showStage\(name\) \{[\s\S]*?classList\.add\('app-ready'\)/,
+    'showStage 必须标记 app-ready');
+});
