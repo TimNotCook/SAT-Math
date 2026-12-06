@@ -24,14 +24,21 @@
   var MIN_SHOW = 350;     // 太快出现会闪一下，反而像故障
   var GIVE_UP = 16000;    // 超过这个时间还没内容，说明不是慢，是坏了
 
-  /* 骨架要跟页面说同一种话：记录页别再写「正在载入题目」。 */
+  /* 骨架要跟页面说同一种话：记录页别再写「正在载入题目」。
+     英文偏好必须在下载题库之前就生效；这里不依赖 i18n.js（它可能还没到）。 */
+  var en = false;
+  try {
+    var lang = localStorage.getItem('tdsat_lang') || document.documentElement.lang || '';
+    en = /^en/i.test(lang);
+  } catch (e) { }
+  function T(zh, txt) { return en ? txt : zh; }
   var path = (location.pathname || '').toLowerCase();
-  var label = path.indexOf('history') >= 0 ? '正在载入模考记录…'
-    : path.indexOf('wrong') >= 0 ? '正在载入错题本…'
-    : path.indexOf('jiangyi') >= 0 ? '正在载入讲义…'
-    : path.indexOf('exam') >= 0 ? '正在载入试卷…'
-    : path.indexOf('drill') >= 0 ? '正在载入题库…'
-    : '正在载入…';
+  var label = path.indexOf('history') >= 0 ? T('正在载入模考记录…', 'Loading test history…')
+    : path.indexOf('wrong') >= 0 ? T('正在载入错题本…', 'Loading missed questions…')
+    : path.indexOf('jiangyi') >= 0 ? T('正在载入讲义…', 'Loading lecture review…')
+    : path.indexOf('exam') >= 0 ? T('正在载入试卷…', 'Loading test…')
+    : path.indexOf('drill') >= 0 ? T('正在载入题库…', 'Loading question bank…')
+    : T('正在载入…', 'Loading…');
   /* 骨架色跟主题走：默认主题是 dark。模考页 #105 之后也是深色卷面，
      不能再按 path 特判成浅色，否则慢网先闪白骨架再进黑页。 */
   var dark = true;
@@ -58,10 +65,10 @@
       '<div class="tdbs-panel"></div>' +
       '<div class="tdbs-hint">' + label + '</div>' +
       '<div class="tdbs-slow" hidden>' +
-        '<p>网络比平时慢，内容还没到。</p>' +
+        T('<p>网络比平时慢，内容还没到。</p>', '<p>This is taking longer than usual.</p>') +
         '<div class="tdbs-acts">' +
-          '<button type="button" class="tdbs-btn primary" id="tdbsReload">重新加载</button>' +
-          '<button type="button" class="tdbs-btn" id="tdbsWait">继续等待</button>' +
+          '<button type="button" class="tdbs-btn primary" id="tdbsReload">' + T('重新加载', 'Reload') + '</button>' +
+          '<button type="button" class="tdbs-btn" id="tdbsWait">' + T('继续等待', 'Keep waiting') + '</button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -154,7 +161,7 @@
     }
     try { sessionStorage.setItem(RETRY_KEY, '1'); } catch (e) { }
     var hint = el.querySelector('.tdbs-hint');
-    if (hint) hint.textContent = '加载超时，正在自动重新载入…';
+    if (hint) hint.textContent = T('加载超时，正在自动重新载入…', 'Loading timed out — reloading…');
     setTimeout(function () { try { location.reload(); } catch (e) { } }, 600);
   }, 9000);
   slowTimer = setTimeout(function () { if (shown) fallback(); }, GIVE_UP);
