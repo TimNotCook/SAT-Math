@@ -52,7 +52,7 @@
 html,body{margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-a{color:var(--blue);text-decoration:none;transition:color .15s var(--ease)}
+a{text-decoration:none;transition:color .15s var(--ease)}
 a:hover{color:var(--blue-strong);text-decoration:underline;text-underline-offset:3px}
 button{font:inherit;cursor:pointer;color:inherit}
 h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
@@ -237,6 +237,12 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 /* 这段前缀是 CSS 里写死的中文，英文界面下会跟正文的「How to improve」叠成两个前缀。 */
 html[data-lang="en"] .cause-box .fix::before{content:"How to improve: "}
 .wrong-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;font-size:12px;color:var(--sub);flex-wrap:wrap}
+.wrong-ignore-note{margin:0 0 18px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--wash);font-size:12px;line-height:1.6;color:var(--sub)}
+.wrong-ignore-note[hidden]{display:none}
+.wrong-ignore-others{color:var(--warn)}
+.wrong-ignore-sep{margin:0 6px}
+.wrong-ignore-restore{border:0;background:none;padding:0;font:inherit;color:var(--link,var(--blue-strong));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.wrong-ignore-restore:hover{color:var(--blue-strong)}
 /* 错题回顾：当时草稿。缩略图默认只占一条，点开放大；AI 结果跟着卡走，不弹窗打断。 */
 .draft-review{margin-top:15px;padding:13px 15px;border:1px solid var(--line);background:var(--wash);border-radius:12px}
 /* 没存到草稿的旧错题：只露一条窄行，别让整页都是空盒子 */
