@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>document.documentElement.classList.add("td-preload")</script><link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=f696a1ac3975"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
-<script defer src="big-store.js?v=f696a1ac3975"></script>
-<script defer src="lazy-apps.js?v=f696a1ac3975"></script>
+  <meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>document.documentElement.classList.add("td-preload")</script><link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=f0d505ea2867"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
+<script defer src="big-store.js?v=f0d505ea2867"></script>
+<link rel="preload" as="script" href="bank-loader.js?v=f0d505ea2867"><link rel="preload" as="script" href="grade-core.js?v=f0d505ea2867"><link rel="preload" as="script" href="exam.js?v=f0d505ea2867">
+<script defer src="lazy-apps.js?v=f0d505ea2867"></script>
 
   <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -27,7 +28,7 @@
 <meta name="twitter:title" content="SAT Math · 抽查与模考">
 <meta name="twitter:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="styles.css?v=f696a1ac3975" media="print" data-td-async-style><script defer src="styles-loader.js?v=f696a1ac3975"></script><noscript><link rel="stylesheet" href="styles.css?v=f696a1ac3975"></noscript>
+  <link rel="stylesheet" href="styles.css?v=f0d505ea2867" media="print" data-td-async-style><script defer src="styles-loader.js?v=f0d505ea2867"></script><noscript><link rel="stylesheet" href="styles.css?v=f0d505ea2867"></noscript>
   
   <style>/* CSS 非阻塞期间只让骨架可见：底下的未样式化页面若继续参与布局，会在遮罩后面把 stage 推上推下，CLS 照记 */
   html.td-preload body>*{visibility:hidden!important}
@@ -82,15 +83,15 @@
   body.exam-page:not(.is-mock) .mock-legal{display:none!important}</style>
 
 
-  <script defer src="theme.js?v=f696a1ac3975"></script><script defer src="i18n.js?v=f696a1ac3975"></script>
+  <script defer src="theme.js?v=f0d505ea2867"></script><script defer src="i18n.js?v=f0d505ea2867"></script>
   <style>#questionNav{z-index:var(--z-drawer,68)!important}body.is-mock .bankpill{display:none}body.is-mock .mock-hide{display:none}</style>
 
 <style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}#tdBootSkeleton{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#0a0a0c;color:#e8e8ea;font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}html[data-theme="light"] #tdBootSkeleton{background:#f7f9fc;color:#1a2d5a}</style></head>
 <body class="exam-page protected site-shell shell-exam has-rail">
 <script>try{if(localStorage.getItem("tdsat_rail_collapsed")==="1")document.body.classList.add("rail-collapsed")}catch(e){}</script>
 <div id="appnav"></div>
-<div id="tdBootSkeleton" aria-live="polite"><span style="font-size:30px;font-weight:700;letter-spacing:-.02em">SAT Math</span></div><script defer src="site-nav.js?v=f696a1ac3975"></script>
-<script defer src="boot-skeleton.js?v=f696a1ac3975"></script>  <script>/* 模考模式：只加 is-mock 让侧栏/页面进入考试态；界面中文，试题原文保持英文。 */
+<div id="tdBootSkeleton" aria-live="polite"><span style="font-size:30px;font-weight:700;letter-spacing:-.02em">SAT Math</span></div><script defer src="site-nav.js?v=f0d505ea2867"></script>
+<script defer src="boot-skeleton.js?v=f0d505ea2867"></script>  <script>/* 模考模式：只加 is-mock 让侧栏/页面进入考试态；界面中文，试题原文保持英文。 */
   (function(){var mock=!/[?&]mode=quiz/.test(location.search);if(!mock)return;document.body.classList.add("is-mock");document.title="SAT Math · 模考";})();</script>
 
 
@@ -134,6 +135,8 @@
           <a class="btn primary" id="backPractice" href="drill.html"><span class="bp-zh">返回真题练习</span><span class="bp-en">Back to Practice</span></a>
         </div>
       </header>
+      <script>/* 抽查模式静态首屏：h1 不要先写「模考」再等 8 秒才改。 */
+      try{if(/[?&]mode=quiz/.test(location.search)){var _t=document.getElementById('introTitle'),_sr=document.querySelector('h1.td-sr-only'),_en=!1;try{_en=(localStorage.getItem('tdsat_lang')||document.documentElement.getAttribute('lang')||'').toLowerCase().indexOf('en')===0}catch(e){}if(_t)_t.textContent=_en?'Unit quiz':'单元抽查';if(_sr)_sr.textContent='SAT Math · '+(_en?'Unit quiz':'单元抽查');}}catch(e){}</script>
       <p id="introNotice" class="exam-intro-note" hidden></p>
       <div id="introUnitPick"></div>
       <div class="mock-grid">
@@ -386,24 +389,24 @@
   go();
 })();
 </script>
-<script src="bank-loader.js?v=f696a1ac3975"></script>
+<script src="bank-loader.js?v=f0d505ea2867"></script>
   
   
-  <script type="text/plain" data-td-app src="app-ui.js?v=f696a1ac3975" defer></script>
-  <script type="text/plain" data-td-app src="figures.js?v=f696a1ac3975" defer></script>
-  <script type="text/plain" data-td-app src="choice-figures.js?v=f696a1ac3975" defer></script>
-  <script type="text/plain" data-td-app src="crossout.js?v=f696a1ac3975" defer></script>
+  <script type="text/plain" data-td-app src="app-ui.js?v=f0d505ea2867" defer></script>
+  <script type="text/plain" data-td-app src="figures.js?v=f0d505ea2867" defer></script>
+  <script type="text/plain" data-td-app src="choice-figures.js?v=f0d505ea2867" defer></script>
+  <script type="text/plain" data-td-app src="crossout.js?v=f0d505ea2867" defer></script>
 
-  <script src="grade-core.js?v=f696a1ac3975" defer></script>
+  <script src="grade-core.js?v=f0d505ea2867" defer></script>
   
-  <script type="text/plain" data-td-app src="storage-guard.js?v=f696a1ac3975" defer></script><script type="text/plain" data-td-app src="exam-core.js?v=f696a1ac3975" defer></script>
-  <script type="text/plain" data-td-app src="analysis.js?v=f696a1ac3975" defer></script>
-  <script type="text/plain" data-td-app src="cloud-config.js?v=f696a1ac3975" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=f696a1ac3975" defer></script>
-  <script type="text/plain" data-td-app data-td-lazy src="scratch-pad.js?v=f696a1ac3975" defer></script>
-  <script type="text/plain" data-td-app src="recover-boot.js?v=f696a1ac3975" defer></script>
-<script type="text/plain" data-td-app src="exam.js?v=f696a1ac3975" defer></script>
-  <script type="text/plain" data-td-app src="supa-cloud.js?v=f696a1ac3975" defer></script>
-  <script type="text/plain" data-td-app src="cloud-account.js?v=f696a1ac3975" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=f696a1ac3975" defer></script>
+  <script type="text/plain" data-td-app src="storage-guard.js?v=f0d505ea2867" defer></script><script type="text/plain" data-td-app src="exam-core.js?v=f0d505ea2867" defer></script>
+  <script type="text/plain" data-td-app src="analysis.js?v=f0d505ea2867" defer></script>
+  <script type="text/plain" data-td-app src="cloud-config.js?v=f0d505ea2867" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=f0d505ea2867" defer></script>
+  <script type="text/plain" data-td-app data-td-lazy src="scratch-pad.js?v=f0d505ea2867" defer></script>
+  <script type="text/plain" data-td-app src="recover-boot.js?v=f0d505ea2867" defer></script>
+<script type="text/plain" data-td-app src="exam.js?v=f0d505ea2867" defer></script>
+  <script type="text/plain" data-td-app src="supa-cloud.js?v=f0d505ea2867" defer></script>
+  <script type="text/plain" data-td-app src="cloud-account.js?v=f0d505ea2867" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=f0d505ea2867" defer></script>
   <script>/* 保险：核心脚本（grade-core / exam-core / exam.js）任一没跑完，页面会变成「Start 点不动」的死页；
      题库（拆片后 data/bank/*.js）在弱网下单独失败时更糟：exam.js 里 TD_BANK 为空直接崩，
      Start 照样能点、点了毫无反应，用户只看到一张「正常」的开场页。
@@ -467,7 +470,7 @@
     try { console.error('[exam] boot check failed', { hasCore: hasCore, hasGrade: hasGrade, hasBank: hasBank }); } catch (e) {}
   }
   </script>
-<script defer src="folder-backup.js?v=f696a1ac3975"></script>
-<script defer src="feedback-box.js?v=f696a1ac3975"></script><script defer src="site-chrome.js?v=f696a1ac3975"></script>
+<script defer src="folder-backup.js?v=f0d505ea2867"></script>
+<script defer src="feedback-box.js?v=f0d505ea2867"></script><script defer src="site-chrome.js?v=f0d505ea2867"></script>
 </body>
 </html>
