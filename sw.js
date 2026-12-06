@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-eebb543482c0';
+var VERSION = 'satmath-686f08d9ff0f';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -184,8 +184,15 @@ self.addEventListener('activate', function (e) {
   })());
 });
 
+/* 页面已经判定自己是旧版本、准备刷新时，先打一声招呼：接下来这一小段时间里的
+   导航请求多等一会儿网络。没有这个标记，reload 又会撞上 250ms 的预算，
+   网络稍慢就还是回旧缓存 —— 于是「刷新了但版本没变」，每分钟重演一次。 */
+var FRESH_NAV_MS = 15000;
+var freshNavUntil = 0;
+
 self.addEventListener('message', function (e) {
   var d = e.data || {};
+  if (d.type === 'fresh-nav') { freshNavUntil = Date.now() + FRESH_NAV_MS; return; }
   if (d.type === 'skip-waiting') { e.waitUntil(self.skipWaiting()); return; }
   if (d.type === 'warm-offline') {
     /* 补全过程中任何异常都要回一条消息，否则 offline.html 的按钮会
@@ -542,9 +549,12 @@ function networkFirst(req) {
      不能因为网络正常但慢了 250ms 就把法务页判成离线页。
      没有缓存时让网络继续跑，最多等到 timedFetch 的 12s 上限，再给离线说明。 */
   var SLOW = {};
+  /* 刚收到「我要新版本」的招呼时，把这份耐心临时拉长到 6s：宁可这一跳慢一点，
+     也要真的把新 HTML 拿回来，而不是又给一份旧缓存把自己刷回旧版。 */
+  var budget = (Date.now() < freshNavUntil) ? 6000 : NAV_TIMEOUT;
   return Promise.race([
     netP,
-    timeout(NAV_TIMEOUT).then(function () {
+    timeout(budget).then(function () {
       return cachedP.then(function (m) { return m || SLOW; });
     })
   ]).then(function (res) {

@@ -64,6 +64,16 @@
               return;
             }
             try { sessionStorage.setItem('td_ver_reload_at', String(Date.now())); } catch (e) {}
+            /* 先告诉 SW「下面这一跳要新版本」，再刷新：否则 reload 又会撞上
+               导航的 250ms 预算，网络慢一点就仍旧拿到旧缓存，看起来像没更新。 */
+            try {
+              var ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+              if (ctl && ctl.postMessage) {
+                ctl.postMessage({ type: 'fresh-nav' });
+                setTimeout(function () { location.reload(); }, 120);
+                return;
+              }
+            } catch (eMsg) { }
             location.reload();
           })
           .catch(function () { busy = false; });
