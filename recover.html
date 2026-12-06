@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><head>
-<meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><meta name="description" content="SAT Math 找回作答：用邮箱链接或设备档案恢复本机进度。">
+<meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>try{var l=localStorage.getItem("tdsat_lang");var zh=(l!=="en");document.documentElement.lang=zh?"zh-CN":"en";document.documentElement.setAttribute("data-lang",zh?"zh":"en")}catch(e){}</script><meta name="description" content="SAT Math 找回作答：用邮箱链接或设备档案恢复本机进度。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=e86523ddad85">
+<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=0e5b026a613b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -38,17 +38,17 @@ html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] pre{background:#0b0f15;color:#cfe1ff}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=e86523ddad85" defer></script><script src="big-store.js?v=e86523ddad85" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=0e5b026a613b" defer></script><script src="big-store.js?v=0e5b026a613b" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <div class="wrap" role="main">
-  <a href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
+  <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
-    <h1>找回我的作答</h1>
-    <p>这个页面只读本机浏览器里的 SAT Math 数据，不会上传、不会删除原有记录。找到后可以合并回练习进度。</p>
-    <p class="muted">注意：必须用你做题时的同一个浏览器、同一个网址打开。iPad 上 Safari 请用 <b id="recoverUrl">https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
+    <h1 id="pageTitle">找回我的作答</h1>
+    <p id="pageIntro">这个页面只读本机浏览器里的 SAT Math 数据，不会上传、不会删除原有记录。找到后可以合并回练习进度。</p>
+    <p id="noteLine" class="muted">注意：必须用你做题时的同一个浏览器、同一个网址打开。iPad 上 Safari 请用 <b id="recoverUrl">https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
     <div id="status" class="muted">正在扫描本机存储…</div>
   </div>
   <div class="card" id="resultCard" hidden>
-    <h2 style="font-size:17px;margin:0 0 4px">本机找到的记录</h2>
+    <h2 id="resultTitle" style="font-size:17px;margin:0 0 4px">本机找到的记录</h2>
     <div id="summary"></div>
     <div id="table"></div>
     <div style="margin-top:14px">
@@ -58,13 +58,29 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     <p class="muted" id="hint"></p>
   </div>
   <div class="card" id="rawCard" hidden>
-    <h2 style="font-size:17px;margin:0 0 8px">原始数据（只读）</h2>
+    <h2 id="rawTitle" style="font-size:17px;margin:0 0 8px">原始数据（只读）</h2>
     <pre id="raw"></pre>
   </div>
 </div>
 <script>
 (function(){
   'use strict';
+  var EN = false;
+  try { EN = document.documentElement.getAttribute('data-lang') === 'en'; } catch (e) { }
+  function L(zh, en) { return EN ? en : zh; }
+  if (EN) {
+    var setT = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+    setT('backLink', '← Back to practice');
+    setT('pageTitle', 'Recover my answers');
+    setT('pageIntro', 'This page only reads SAT Math data in this browser. It uploads nothing and deletes nothing; anything found can be merged back into your practice progress.');
+    setT('noteLine', 'Important: open this in the same browser and at the same address you practised in. On an iPad with Safari use ');
+    setT('status', 'Scanning this device…');
+    setT('resultTitle', 'Records found on this device');
+    setT('btnRestore', 'Merge the found answers into my progress');
+    setT('btnExport', 'Export a full backup');
+    setT('rawTitle', 'Raw data (read-only)');
+    document.title = 'Recover answers · SAT Math';
+  }
   var LIVE='tdsat_app_v1', ARCHIVE='tdsat_progress_save_v1';
   var sources=[], live=null, liveCount=0, restoreable=0, bigRows=[];
   function parse(v){ try { return JSON.parse(v); } catch(e){ return null; } }
@@ -89,7 +105,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     if (!isObj(o)) return 0;
     return Number(o.savedAt||o.ts||o.updatedAt||0)||0;
   }
-  function fmt(ts){ if(!ts) return '—'; var d=new Date(ts); return isNaN(d)?'—':d.toLocaleString('zh-CN',{hour12:false}); }
+  function fmt(ts){ if(!ts) return '—'; var d=new Date(ts); return isNaN(d)?'—':d.toLocaleString(EN?'en-US':'zh-CN',{hour12:false}); }
   function addSource(k,obj,raw,store){
     if(!k || !isObj(obj)) return;
     var c=countSections(obj); var n=c.n;
@@ -155,7 +171,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
         var raw=localStorage.getItem(k); if(!raw) return;
         addSource(k,parse(raw),raw,'local');
       });
-    }catch(e){ document.getElementById('status').innerHTML='<span class="err">读取本机存储失败：'+e+'</span>'; return; }
+    }catch(e){ document.getElementById('status').innerHTML='<span class="err">'+L('读取本机存储失败：','Could not read this device’s storage: ')+e+'</span>'; return; }
     readBigStore().then(function(rows){
       var idb=0; bigRows=rows;
       rows.forEach(function(r){
@@ -175,28 +191,28 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       live=liveSrc?liveSrc.obj:null;
       liveCount=liveSrc?liveSrc.count:0;
       restoreable=sources.filter(function(s){ return s.key!==LIVE && isObj(s.obj.sections); });
-      var idbNote=idb?'（其中 '+idb+' 份来自 IndexedDB 大仓库）':'';
+      var idbNote=L(idb?'（其中 '+idb+' 份来自 IndexedDB 大仓库）':'', idb?' ('+idb+' from the IndexedDB store)':'');
       document.getElementById('status').innerHTML = sources.length
-        ? '扫描完成，找到 '+sources.length+' 份含作答的记录'+idbNote+'。'
-        : '<span class="warn">本机没有找到任何作答记录。先不要清理 Safari 数据；换同一浏览器/同一网址再试，或检查是否用了无痕模式。</span>';
+        ? L('扫描完成，找到 '+sources.length+' 份含作答的记录'+idbNote+'。','Scan complete: '+sources.length+' record'+(sources.length>1?'s':'')+' with answers'+idbNote+'.')
+        : '<span class="warn">'+L('本机没有找到任何作答记录。先不要清理 Safari 数据；换同一浏览器/同一网址再试，或检查是否用了无痕模式。','No answers found on this device. Do not clear Safari data yet — try the same browser and address again, and check you were not in private browsing.')+'</span>';
       if(!sources.length) return;
       document.getElementById('resultCard').hidden=false;
-      document.getElementById('summary').innerHTML='<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+
-        (restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回。':'。')+'</p>';
+      document.getElementById('summary').innerHTML=L('<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+(restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回。':'。')+'</p>',
+        '<p>Current progress: <b>'+liveCount+'</b> answered question'+(liveCount===1?'':'s')+(restoreable.length?'; '+restoreable.length+' older record'+(restoreable.length>1?'s':'')+' can be merged in.':'.')+'</p>');
       var rowsHtml=sources.map(function(s){
-        return '<tr><td><b>'+(s.key===LIVE?'当前进度':s.key===ARCHIVE?'自动答题存档':s.key)+'</b><br><span class="muted">'+s.bytes+' 字节 · '+(s.store==='idb'?'IndexedDB':'本机')+'</span></td>'+
-          '<td>'+s.count+' 题'+(s.wrong?'<br><span class="muted">错题 '+s.wrong+'</span>':'')+'</td><td>'+fmt(s.stamp)+'</td></tr>';
+        return '<tr><td><b>'+(s.key===LIVE?L('当前进度','Current progress'):s.key===ARCHIVE?L('自动答题存档','Auto-saved answers'):s.key)+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+(s.store==='idb'?'IndexedDB':'本机'), s.bytes+' bytes · '+(s.store==='idb'?'IndexedDB':'this device'))+'</span></td>'+
+          '<td>'+(EN?s.count+' answered':s.count+' 题')+(s.wrong?'<br><span class="muted">'+(EN?'wrong '+s.wrong:'错题 '+s.wrong)+'</span>':'')+'</td><td>'+fmt(s.stamp)+'</td></tr>';
       }).join('');
-      document.getElementById('table').innerHTML='<table><thead><tr><th>来源</th><th>作答</th><th>最后更新</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>';
+      document.getElementById('table').innerHTML='<table><thead><tr><th>'+L('来源','Source')+'</th><th>'+L('作答','Answers')+'</th><th>'+L('最后更新','Last updated')+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>';
       var btn=document.getElementById('btnRestore');
       btn.disabled=restoreable.length===0;
       document.getElementById('hint').innerHTML=restoreable.length
-        ? '恢复只合并旧记录里较新的答案，不会删掉当前已有的作答。恢复前会自动备份当前进度。'
-        : '当前进度里已经有这些作答，不需要再恢复。';
+        ? L('恢复只合并旧记录里较新的答案，不会删掉当前已有的作答。恢复前会自动备份当前进度。','Recovery only merges newer answers from older records; nothing currently saved is deleted. Your progress is backed up automatically first.')
+        : L('当前进度里已经有这些作答，不需要再恢复。','Your current progress already contains these answers — nothing to recover.');
       document.getElementById('rawCard').hidden=false;
       document.getElementById('raw').textContent=JSON.stringify(sources.map(function(s){return {key:s.key,count:s.count,stamp:s.stamp,store:s.store,data:s.obj};}),null,2);
     }).catch(function(e){
-      document.getElementById('status').innerHTML='<span class="err">读取 IndexedDB 失败：'+e+'</span>';
+      document.getElementById('status').innerHTML='<span class="err">'+L('读取 IndexedDB 失败：','Could not read IndexedDB: ')+e+'</span>';
     });
   }
   function newer(incoming, existing){
@@ -244,12 +260,15 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       var recovered=countSections(base).n;
       if(opts.silent) return {recovered:recovered,backupKey:backupKey,localOk:localOk,idbOk:idbOk};
       if(!localOk && !idbOk){
-        alert('写入失败：Safari 本机存储和 IndexedDB 都写不进去。先导出备份，再清理空间后重试。');
+        alert(L('写入失败：Safari 本机存储和 IndexedDB 都写不进去。先导出备份，再清理空间后重试。','Write failed: both local storage and IndexedDB rejected the write. Export a backup, free some space, then retry.'));
         return;
       }
-      alert('已合并，当前进度共 '+recovered+' 题作答。备份保存在 '+backupKey+'。'+
+      alert(L('已合并，当前进度共 '+recovered+' 题作答。备份保存在 '+backupKey+'。'+
         (!localOk?' 本机存储已满，已改存 IndexedDB 大仓库。':'')+
-        (!localBackup?' 备份也存进了 IndexedDB。':''));
+        (!localBackup?' 备份也存进了 IndexedDB。':''),
+        'Merged. Progress now holds '+recovered+' answered question'+(recovered===1?'':'s')+'. Backup saved as '+backupKey+'.'+
+        (!localOk?' Local storage was full, so it went to IndexedDB.':'')+
+        (!localBackup?' The backup also went to IndexedDB.':'')));
       location.href='drill.html';
     });
   }
@@ -319,7 +338,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       }catch(e){}
       window.__autoDone=Date.now();
       var el=document.getElementById('status');
-      if(el) el.textContent='自动找回已完成：合并前 '+rep.liveCountBefore+' 题作答，合并后 '+rep.liveCountAfter+' 题。体检报告已下载。';
+      if(el) el.textContent=L('自动找回已完成：合并前 '+rep.liveCountBefore+' 题作答，合并后 '+rep.liveCountAfter+' 题。体检报告已下载。','Auto-recovery finished: '+rep.liveCountBefore+' answers before, '+rep.liveCountAfter+' after. The report has been downloaded.');
     };
     try{
       restore({silent:true}).then(function(res){ finish(res,null); },function(e){ window.__autoErr=String(e); finish(null,e); });
