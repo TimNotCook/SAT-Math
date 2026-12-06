@@ -62,10 +62,13 @@ const dbg = `(function(){var d=window.ScratchPad&&window.ScratchPad._dbg();retur
 try {
   await withPage(9610, async ({ send, ev }) => {
     await send('Page.navigate', { url: `${BASE}/drill.html?unit=1&sec=1.1` });
-    await sleep(1200);
+    /* 题库铺开前 #btnScratch 只是静态按钮，drill.js 还没绑监听；点早了等于没点。
+       等到选项出现（题目已渲染）再点，最多 16 秒。 */
+    for (let i = 0; i < 40; i++) { if (await ev(`document.querySelectorAll('.drill-choice').length>0`)) break; await sleep(400); }
+    for (let i = 0; i < 60; i++) { if (await ev(`!!document.getElementById('btnScratch')`)) break; await sleep(150); }
     if (!(await ev(`!!document.getElementById('btnScratch')`))) { bad('页面上没有草稿按钮'); return; }
     await ev(`document.getElementById('btnScratch').click()`);
-    await sleep(500);
+    for (let i = 0; i < 60; i++) { if (await ev(`window.ScratchPad && window.ScratchPad.isOpen()`)) break; await sleep(150); }
     if (!(await ev(`window.ScratchPad && window.ScratchPad.isOpen()`))) { bad('草稿板未打开'); return; }
 
     const x0 = 300, y0 = 420;
