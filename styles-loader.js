@@ -55,7 +55,7 @@
      不能把一个无样式的黑底页面放出来。还没拿到 sheet 的继续等 load/error。 */
   setTimeout(function () {
     for (var j = 0; j < links.length; j++) {
-      if (sheetReady(links[j])) { show(links[j]); continue; }
+      if (sheetReady(links[j])) { show(links[j]); markReady(); continue; }
       var empty = false;
       try { empty = !!(links[j].sheet && links[j].sheet.cssRules && links[j].sheet.cssRules.length === 0); } catch (e) { empty = true; }
       if (empty) {

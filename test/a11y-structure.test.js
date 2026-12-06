@@ -163,3 +163,12 @@ test('浮层触发器声明并同步 aria-expanded（Directions/Reference/计算
   assert.match(pad, /syncPadExpanded\(true\)/, '草稿打开时没同步展开态');
   assert.match(pad, /syncPadExpanded\(false\)/, '草稿关闭时没同步展开态');
 });
+
+test('设置面板：tabpanel 不能挂在 form 上（aria-allowed-role）', () => {
+  const s = read('cloud-account.js');
+  assert.doesNotMatch(s, /var body = el\('form'\)[\s\S]{0,140}?setAttribute\('role', 'tabpanel'\)/,
+    'form 不能直接挂 tabpanel 角色，读屏的页签关系会失效');
+  assert.match(s, /var tabPanel = el\('div'\)[\s\S]{0,140}?tabPanel\.setAttribute\('role', 'tabpanel'\)/,
+    'tabpanel 角色必须放在独立的 div 包装层');
+  assert.match(s, /tabPanel\.appendChild\(body\)/, 'form 必须在 tabpanel 包装层里面');
+});

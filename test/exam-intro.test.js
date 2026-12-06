@@ -127,3 +127,26 @@ test('加载骨架的品牌 h1 在应用接管后必须让位，不能盖住顶�
     '法务链接要用可换行的间距排版，不能靠文字里的「·」');
   assert.doesNotMatch(html, /Feedback<\/a> · /, '法务链接之间不要再塞文字分隔点');
 });
+
+test('离线首开题库未缓存时：开场页给可见说明，不永久停在“正在准备”', () => {
+  const html = read('exam.html');
+  const css = read('styles.css');
+  const js = read('exam.js');
+  assert.match(html, /id="stage-directions"[^>]*>[\s\S]{0,40}?<div class="exam-directions">/,
+    '说明阶段保留 .exam-directions 内容层');
+  assert.match(html, /<main class="stage" id="stage-directions"/, '说明阶段必须是顶层 main 地标');
+  assert.ok(html.includes('bank-load-failed'), '静态页必须有离线 5 秒兜底');
+  assert.match(html, /navigator\.onLine\s*!==\s*false/, '兜底只在离线时触发，不能误伤慢网');
+  assert.match(css, /body\.exam-page\.bank-load-failed[\s\S]*?离线资源尚未缓存完整/,
+    '兜底态必须把“正在准备…”换成可执行说明');
+  assert.match(js, /document\.body\.classList\.add\('bank-load-failed'\)/,
+    'exam.js 已加载但题库缺失时也要命中同一条兜底');
+  assert.match(js, /TD_BANK\.questions && window\.TD_BANK\.questions\.length/,
+    '兜底要按真实题目数判断，不能把只有目录的题库当成已就绪');
+  assert.match(js, /MODE === 'quiz' &&[\s\S]{0,260}?TD_BANK\.questions/,
+    '空题库必须在 Start 前拦住，不能把用户带进空卷');
+  assert.match(js, /navigator\.onLine === false\) document\.body\.classList\.add\('bank-load-failed'\)/,
+    '离线空题库要落到可见说明，而不是只弹一条会消失的 toast');
+  assert.match(css, /body\.exam-page\.bank-load-failed:not\(\.is-mock\) #introStartCard>\*/,
+    '目录已到但题目没到时也要藏掉开始按钮，只留说明');
+});

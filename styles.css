@@ -18,6 +18,7 @@
   --navy:#12233f;          /* deep blueprint navy for app bar + context band */
   --blue:#2563eb;          /* electric blue accent */
   --blue-strong:#1d4ed8;
+  --link:#1d4ed8;           /* text links; dark theme overrides separately */
   --blue-soft:#e8f0fe;
   --blue-line:#c2d4ea;
   --ok:#157a52; --ok-soft:#e7f6ee; --ok-line:#a9d8c4;
@@ -127,6 +128,7 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .bar.ok > i{background:var(--ok)}
 
 .empty{padding:40px 24px;text-align:center;color:var(--sub);font-size:13.5px}
+.empty a{color:var(--link,var(--blue-strong));text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- cards / tables / rows ---------- */
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);padding:18px;
@@ -3128,6 +3130,22 @@ body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard::before{
   content:"正在准备本单元…";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   padding:24px;font-size:13px;font-weight:600;color:var(--sub,#667085);letter-spacing:.02em;text-align:center}
 html[data-lang="en"] body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard::before{content:"Preparing this unit…"}
+/* 离线首开且题库分片没进缓存：不能永远停在“正在准备”。这里给一句
+   可执行的说明；联网后刷新即可恢复。 */
+body.exam-page.bank-load-failed:not(.is-mock):not(.intro-ready) #introStartCard::before{
+  content:"离线资源尚未缓存完整。联网后刷新，或在「设置 → 离线」补全离线包。";
+  color:var(--sub,#667085);font-weight:500;line-height:1.65;padding:32px}
+html[data-lang="en"] body.exam-page.bank-load-failed:not(.is-mock):not(.intro-ready) #introStartCard::before{
+  content:"Offline files aren't fully cached yet. Go online and reload, or complete the offline pack in Settings → Offline."}
+/* 只缓存了单元目录、没有题目时，intro-ready 也可能已经加上；这时仍要
+   把正文和开始按钮藏掉，只留说明，避免点进空卷。 */
+body.exam-page.bank-load-failed:not(.is-mock) #introStartCard>*{visibility:hidden!important}
+body.exam-page.bank-load-failed:not(.is-mock) #introStartCard::before{
+  content:"离线资源尚未缓存完整。联网后刷新，或在「设置 → 离线」补全离线包。";
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:32px;font-size:13px;font-weight:500;line-height:1.65;color:var(--sub,#667085);text-align:center}
+html[data-lang="en"] body.exam-page.bank-load-failed:not(.is-mock) #introStartCard::before{
+  content:"Offline files aren't fully cached yet. Go online and reload, or complete the offline pack in Settings → Offline."}
 @media(max-width:640px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:756px!important}}
 @media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:745px!important}}
 @media(min-width:901px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:457px!important}}
@@ -4547,7 +4565,7 @@ h1,h2,h3,h4{color:var(--ink)!important}
   letter-spacing:.04em!important;
   line-height:1.32!important;
   color:var(--ink)!important}
-a{color:var(--blue-strong);transition:color .15s var(--ease)}
+a{color:var(--link,var(--blue-strong));transition:color .15s var(--ease)}
 a:hover{color:var(--blue)}
 /* 导航横滑吸附到整项边界：窄面板下滑动不再停在半个字上（"真题练习"被吃成"题练习"） */
 
@@ -4718,7 +4736,7 @@ html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
   --ink:#e8e8ea; --ink-2:#c8c8cc; --sub:#8e8e93; --faint:#6e6e73;
   --line:rgba(255,255,255,.10); --line-soft:rgba(255,255,255,.06); --line-strong:rgba(255,255,255,.16); --card-line:rgba(255,255,255,.12);
   --bg:#0a0a0c; --paper:#1c1c1e; --wash:#131316;
-  --blue:#e8e8ea; --blue-strong:#f5f5f7; --blue-soft:rgba(40,40,45,.60); --blue-line:rgba(255,255,255,.18);
+  --blue:#e8e8ea; --blue-strong:#f5f5f7; --link:#8fb5ff; --blue-soft:rgba(40,40,45,.60); --blue-line:rgba(255,255,255,.18);
   --ok:#7ee2a8; --ok-soft:rgba(126,226,168,.12); --ok-line:rgba(126,226,168,.32);
   --warn:#d4a93f; --warn-soft:rgba(212,169,63,.12); --warn-line:rgba(212,169,63,.30);
   --bad:#ff6b6b; --bad-soft:rgba(255,107,107,.10); --bad-line:rgba(255,107,107,.30);
@@ -6352,6 +6370,14 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:310px){
   .side-rail .side-rail-head{display:none!important}
   body .appbar.side-rail .rail-nav a{min-width:42px}
+  /* 280 公式弹窗只剩 224px 内容宽，120px 标签列会把 A = πr² / C = 2πr 拆成碎行。
+     这一档改成标签在上、表达式在下，宁可竖着读，也不让公式被挤断。 */
+  .bb-formula{grid-template-columns:minmax(0,1fr);gap:2px}
+  .bb-formula-label{font-size:12px}
+  .bb-formula-expr{white-space:normal}
+  /* 两个 108px 特殊三角形并排仍比 280 弹窗的 168px 内容宽；竖排，避免底部横向滚动条。 */
+  .bb-ref-triangles{flex-direction:column;align-items:center;gap:8px}
+  .bb-ref-triangles .bb-fig{width:120px;height:88px}
 }
 
 /* 2026-12-05：英文标签更长，或用户在「外观」里选大字号时，320–640 的顶栏

@@ -228,6 +228,21 @@ check('ref-320', '弹窗不超出 320 视口', ref.opened && ref.modalLeft >= 0 
 check('ref-320', '公式区没有横向裁切', ref.opened && ref.bodyScroll <= ref.bodyClient + 1 && ref.badExpr === 0, `scroll ${ref.bodyScroll||0}/${ref.bodyClient||0}, badExpr ${ref.badExpr||0}/${ref.exprCount||0}`);
 await shot('ref-320');
 
+/* ---------- 4b. 280 极窄公式参考：内容区更窄，公式与特殊三角形都不许横向滚动 ---------- */
+await viewport(280, 700);
+await sleep(500);
+const ref280 = await ev(`(()=>{const m=document.querySelector('.bb-modal'), body=document.querySelector('.bb-modal-body');
+  if(!m||!body)return{opened:false};
+  const mr=m.getBoundingClientRect(), br=body.getBoundingClientRect();
+  const exprs=[...document.querySelectorAll('.bb-formula-expr')];
+  return{opened:true, modalLeft:mr.left, modalRight:mr.right, viewport:innerWidth,
+    bodyClient:body.clientWidth, bodyScroll:body.scrollWidth,
+    badExpr:exprs.filter(e=>e.getBoundingClientRect().right>br.right+1).length, exprCount:exprs.length}})()`);
+check('ref-280', '公式弹窗能打开', ref280.opened, ref280.opened ? 'open' : 'missing');
+check('ref-280', '弹窗不超出 280 视口', ref280.opened && ref280.modalLeft >= 0 && ref280.modalRight <= ref280.viewport + 1, `${Math.round(ref280.modalLeft||0)}..${Math.round(ref280.modalRight||0)} / ${ref280.viewport}`);
+check('ref-280', '公式区没有横向裁切', ref280.opened && ref280.bodyScroll <= ref280.bodyClient + 1 && ref280.badExpr === 0, `scroll ${ref280.bodyScroll||0}/${ref280.bodyClient||0}, badExpr ${ref280.badExpr||0}/${ref280.exprCount||0}`);
+await shot('ref-280');
+
 /* ---------- 5. 280 极窄分屏：品牌让位后五项导航不被齿轮压住 ---------- */
 await viewport(280, 700);
 await goto(`${BASE}/drill.html?w=280`);
@@ -241,6 +256,24 @@ check('nav-280', '280 五项导航全部存在', nav280.count === 5, nav280.coun
 check('nav-280', '最后一项不被设置齿轮覆盖', nav280.lastRight <= nav280.gearLeft + 1, `${Math.round(nav280.lastRight||0)} <= ${Math.round(nav280.gearLeft||0)}`);
 check('nav-280', '最后一项仍在视口内', nav280.lastRight <= nav280.inner + 1, `${Math.round(nav280.lastRight||0)}/${nav280.inner}`);
 await shot('nav-280');
+
+/* ---------- 5b. 280 设置：六个页签必须完整可见，不能把「关于」裁成「关」 ---------- */
+await ev(`(()=>{const b=document.querySelector('button.td-acct-btn');if(b)b.click()})()`);
+await sleep(700);
+const set280 = await ev(`(()=>{const t=document.querySelector('.td-set-tabs'), p=document.querySelector('.td-acct-panel');
+  if(!t||!p)return{open:false};
+  const tr=t.getBoundingClientRect();
+  const bs=[...t.querySelectorAll('.td-set-tab')];
+  return {open:!p.hidden && getComputedStyle(p).display!=='none', count:bs.length,
+    tabScroll:t.scrollWidth, tabClient:t.clientWidth,
+    clipped:bs.filter(b=>{const r=b.getBoundingClientRect();
+      return r.right>tr.right+1 || r.left<tr.left-1 || r.bottom>tr.bottom+1;}).map(b=>b.textContent),
+    labels:bs.map(b=>b.textContent)}})()`);
+check('settings-280', '设置面板能打开', set280.open, set280.open ? 'open' : 'missing');
+check('settings-280', '六个设置页签完整存在', set280.count === 6 && set280.labels.includes('关于'), (set280.labels || []).join('/'));
+check('settings-280', '页签没有被横向裁切', set280.open && set280.clipped.length === 0,
+  'clipped=' + JSON.stringify(set280.clipped) + ' scroll=' + set280.tabScroll + '/' + set280.tabClient);
+await shot('settings-280');
 
 /* ---------- 汇总 ---------- */
 let pass = 0;

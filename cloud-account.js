@@ -2294,6 +2294,9 @@
       '@media(max-width:400px){.td-set-tabs{gap:2px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.td-set-tabs::-webkit-scrollbar{display:none}.td-set-tab{flex:0 0 auto;min-width:0;font-size:12px;letter-spacing:0;padding:7px 5px;min-height:44px}}',
       /* 英文标签比中文长，320 单行会把 Appearance/Practice 截成半截词；英文仍排两行，中文单行。 */
       '@media(max-width:400px){html[lang="en"] .td-set-tabs{flex-wrap:wrap;overflow:visible}html[lang="en"] .td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 2px}}',
+      /* 280 分屏：内容区只剩 194px，中文六标签排一行也会把「关于」裁成「关」。
+         300px 以下改为三列两行，所有页签完整可点，不靠隐藏滚动条。 */
+      '@media(max-width:300px){.td-set-tabs{flex-wrap:wrap;overflow:visible}.td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 2px}}',
       /* 面板最宽 430px，扣掉 padding 后内容只有约 306px；原来到 360px 才堆叠，
          手机（390/414）和窄面板里说明文字被两个按钮挤成三四字一行。改成 560px 前就堆叠：
          说明占满整行，按钮换到下一行按自然宽度排。 */
@@ -2551,14 +2554,18 @@
     err.setAttribute('aria-live', 'assertive');
     /* 密码框必须在 form 里，Chrome 密码管理器和读屏才知道这是登录表单；
        原来一整个面板是 div，控制台一直报 Password field is not contained in a form。
-       所有按钮都显式 type=button，Enter 已有按键处理；这里只拦掉原生提交，避免刷新。 */
+       form 本身不能挂 tabpanel（axe: aria-allowed-role），所以 role 放外层 div，
+       form 只负责表单语义。所有按钮都显式 type=button，Enter 已有按键处理；
+       这里只拦掉原生提交，避免刷新。 */
+    var tabPanel = el('div');
+    tabPanel.id = 'tdSetPanel';
+    tabPanel.setAttribute('role', 'tabpanel');
+    tabPanel.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
     var body = el('form');
-    body.id = 'tdSetPanel';
-    body.setAttribute('role', 'tabpanel');
-    body.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
     body.setAttribute('novalidate', '1');
     body.addEventListener('submit', function (e) { e.preventDefault(); });
-    panel.appendChild(status); panel.appendChild(err); panel.appendChild(body);
+    tabPanel.appendChild(body);
+    panel.appendChild(status); panel.appendChild(err); panel.appendChild(tabPanel);
     layer.appendChild(panel);
     layer.addEventListener('click', function (e) { if (e.target === layer) closePanel(); });
     document.addEventListener('keydown', function (e) {
@@ -2581,7 +2588,7 @@
     setBtnIcon(btn);
     btn.onclick = function () { openPanel(); };
 
-    ui = { root: layer, layer: layer, btn: btn, status: status, error: err, body: body, tabs: tabs };
+    ui = { root: layer, layer: layer, btn: btn, status: status, error: err, body: body, tabPanel: tabPanel, tabs: tabs };
     return btn;
   }
 
@@ -4036,7 +4043,7 @@
       tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
       tabs[i].tabIndex = on ? 0 : -1;
     }
-    ui.body.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
+    ui.tabPanel.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
     if (activeTab === 'account') {
       if (!user) setStatus(expiredNotice
         ? '登录状态已失效（过期或已在别处退出）· 进度仍保留在这台设备'
