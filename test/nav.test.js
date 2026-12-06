@@ -113,5 +113,7 @@ test('云账号模块在全站所有数据页装载（记录页漏装会导致�
     ['cloud-config.js', 'supa-cloud.js', 'cloud-account.js'].forEach(m => {
       assert.ok(s.includes(m), f + ' 未加载 ' + m + '：登录/档案合并不会启动');
     });
+    /* 账号面板约 140KB，不能回到首题关键路径；必须延迟到首题/样式就绪后。 */
+    assert.match(s, /data-td-after="idle"[^>]*src="cloud-account\.js/, f + ' 的账号脚本没有延迟标记');
   });
 });
