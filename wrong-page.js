@@ -496,8 +496,8 @@ function importedGroupHtml(){
    var signin=pending?'<button type="button" class="link-btn" data-draft-signin="1">'+TT('登录 WorkBuddy 后自动上云','Sign in with WorkBuddy to sync')+'</button>':'';
    return '<div class="draft-review'+(pending?' is-pending':'')+'" data-qid="'+esc(q.id)+'" data-draft-ts="'+esc((meta&&meta.ts)||0)+'">'+
      '<div class="draft-review-head"><b>'+TT('你当时的草稿','Your scratch work at the time')+'</b><span>'+esc(stat)+'</span></div>'+
-     '<button type="button" class="draft-shot" data-draft-open="1" aria-label="'+TT('放大查看草稿','View scratch work larger')+'">'+draftShotInner(q,d)+'</button>'+
-     '<div class="draft-tools"><button type="button" class="btn sm" data-draft-open="1">'+TT('放大查看','View larger')+'</button>'+
+     '<button type="button" class="draft-shot" data-draft-open="1" aria-expanded="false" aria-label="'+TT('放大查看草稿','View scratch work larger')+'">'+draftShotInner(q,d)+'</button>'+
+     '<div class="draft-tools"><button type="button" class="btn sm" data-draft-open="1" aria-expanded="false">'+TT('放大查看','View larger')+'</button>'+
      photoTools+signin+'</div></div>';
  }
  function draftShotInner(q,d){
@@ -576,7 +576,10 @@ function importedGroupHtml(){
      if(cur0){
        cur0.outerHTML=draftCard(q,d0||'',vm||{id:q.id,ts:vv.ts,n:vv.strokes.length,source:'vector'},false)+'';
        var card0=findDraftSlot(q.id);
-       if(card0&&expanded){card0.classList.add('expanded');}
+       if(card0&&expanded){
+         card0.classList.add('expanded');
+         card0.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded','true');});
+       }
        paintVecCards(document);
      }
      return;
@@ -943,7 +946,18 @@ function importedGroupHtml(){
    if(imp){e.preventDefault();var ib=document.getElementById('btnImgImport');if(ib)ib.click();return;}
    var open=e.target.closest('[data-draft-open]');
    if(open){var ob=open.closest('.draft-review'),on=false;
-     if(ob){on=ob.classList.toggle('expanded');ob.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded',on?'true':'false');});
+     if(ob){
+       /* 草稿放大也是叠层：同一时间只允许一张卡展开。
+          之前每张卡各自 toggle，先点第一张再点第二张，两张巨图会一起撑开页面。 */
+       on=!ob.classList.contains('expanded');
+       var opened=document.querySelectorAll('.draft-review.expanded');
+       for(var oi=0;oi<opened.length;oi++){
+         if(opened[oi]===ob)continue;
+         opened[oi].classList.remove('expanded');
+         opened[oi].querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded','false');});
+       }
+       ob.classList.toggle('expanded',on);
+       ob.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded',on?'true':'false');});
        /* 已登录且还没诊断过：展开即自动跑一次，不用再点按钮才动 */
        setTimeout(function(){paintVecCards(document);},0);
      }
