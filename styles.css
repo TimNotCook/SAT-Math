@@ -3000,8 +3000,12 @@ html[data-theme="light"] body .appbar .rail-nav a{color:var(--rail-ink);backgrou
 html[data-theme="light"] body .appbar .rail-nav a:hover{color:var(--rail-strong);background:var(--rail-hover)}
 html[data-theme="light"] body .appbar .rail-nav a.on{color:var(--rail-strong);background:var(--rail-active)}
 html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn,
+html[data-theme="dark"] body .appbar.side-rail .appbar-actions .appbar-fb,
 html[data-theme="dark"] body .appbar.side-rail .appbar-exit{color:var(--rail-ink)!important;background:transparent!important;border-color:var(--rail-line)!important}
-html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn:hover{color:var(--rail-strong)!important;background:var(--rail-hover)!important;border-color:var(--rail-line)!important}
+html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn:hover,
+html[data-theme="dark"] body .appbar.side-rail .appbar-actions .appbar-fb:hover{color:var(--rail-strong)!important;background:var(--rail-hover)!important;border-color:var(--rail-line)!important}
+/* 2026-12-07：意见箱入口原先取全局 --paper(#1c1c1e)，在白色侧栏里成了黑方块；改用 --rail-* 令牌。 */
+html body .appbar.side-rail .appbar-actions .appbar-fb{border-radius:999px!important}
 
 /* 2026-12-05：手机顶部设置入口命中区只有约 34×34，手指点不稳。
    视觉图标不变，只把按钮盒撑到 44×44（iOS HIG 最小命中区）。 */
