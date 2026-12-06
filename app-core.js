@@ -315,8 +315,13 @@
   }
   /* 每条作答记归属（谁在这台机器上做的）。见 owner-tag.js：错题本据此只收本人的。 */
   function ownerNow() {
-    try { return (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : ''; }
-    catch (e) { return ''; }
+    /* 游客不落 'guest'：这个值不是身份，写进存档后一旦 profile.owner 换成云端匿名 uid，
+       读写两侧的字符串比较就会把刚做的题判成「别人的」（错题本空态事故）。
+       留空串 = 无归属，按设备归属走。 */
+    try {
+      var o = (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : '';
+      return o === 'guest' ? '' : o;
+    } catch (e) { return ''; }
   }
   function journalOf(st) {
     var out = {};

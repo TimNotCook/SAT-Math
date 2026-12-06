@@ -38,6 +38,20 @@ test('未登录时游客记录算自己，别人带 uid 的记录不算', () => 
   assert.strictEqual(O.mine({ o: 'uid-A' }), false, '带了别的账号的标记就不算自己的');
 });
 
+test('设备首启记成 guest、后来登录账号：游客期间做的题仍算自己', () => {
+  /* 线上事故：设备戳是 'guest'，云端匿名账号把 profile.owner 写成 uid，
+     两者字符串不等，错题本 collect() 把全部作答当「别人的」→ 0 张卡。 */
+  const store = {
+    tdprofile_v1: JSON.stringify({ owner: 'uid-A' }),
+    tdsat_owner_device_v1: 'guest',
+    tdsat_owner_stamped_v1: '1',
+  };
+  const O = bootOwner(store);
+  assert.strictEqual(O.mine({ v: 'A', o: 'guest' }), true, 'guest 标记不能当成别的账号');
+  assert.strictEqual(O.mine({ v: 'A' }), true, '无标记记录按设备归属（guest=无身份）判为自己');
+  assert.strictEqual(O.mine({ v: 'A', o: 'uid-B' }), false, '真别的账号仍然要藏');
+});
+
 test('设备归属确定后，无标记记录跟随设备账号判定', () => {
   const store = { tdprofile_v1: JSON.stringify({ owner: 'uid-A' }) };
   const O = bootOwner(store);

@@ -848,12 +848,25 @@ window.addEventListener('td-draft-cloud',function(e){
   if(q)hydrateDraft(q.q,true);
 });
  /* 慢网兜底：defer 链很长，首屏可能读完题库前就渲染，错题本会先呈现空白。
-    load 之后再自检一次，空了就重算一遍，避免学生以为错题被清空。 */
- window.addEventListener('load',function(){
-   setTimeout(function(){
-     if(!all.length){ all=collect(); if(all.length) render(); }
-   },600);
- });
+    只在「确实该有错题、却一张卡都没有」时重算，最多 8 次，别无限空转。 */
+ function retryRender(n){
+   try{
+     if(!all.length){
+       var fresh=collect();
+       if(fresh.length){ all=fresh; render(); return; }
+     }
+   }catch(e){ }
+   if(n<8) setTimeout(function(){ retryRender(n+1); },400);
+ }
+ /* 数据真正到位的那一刻再自检一次：作答在 IndexedDB 里，big-store 是异步读盘，
+    load 之后 600ms 也可能还没到位——只靠定时器会永远停在空态。 */
+ try{
+   if(window.TD_BIG&&TD_BIG.ready&&typeof TD_BIG.ready.then==='function'){
+     TD_BIG.ready.then(function(){ setTimeout(function(){ retryRender(0); },0); },function(){});
+   }
+ }catch(eReady){ }
+ window.addEventListener('load',function(){ setTimeout(function(){ retryRender(0); },600); });
+ window.addEventListener('pageshow',function(){ setTimeout(function(){ retryRender(0); },120); });
  /* 切语言重画一次：错因说明是渲染时按当时的语言拼好的字符串，
    不重画的话切到英文仍留着上一轮的中文诊断。 */
  window.addEventListener('td-lang-change',function(){ try{ all=collect(); render(); }catch(e){} });

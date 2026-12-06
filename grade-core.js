@@ -43,13 +43,23 @@
     var o = a.o == null ? a.owner : a.o;
     return o == null ? '' : String(o);
   }
+  /* 'guest' 是「还没登录时的本机占位值」，不是账号身份。以前把它当成普通字符串
+     比较：设备首启记下 guest，之后云端匿名账号把 profile.owner 写成 uid，
+     guest !== uid，于是所有未登录期间做的题（以及设备戳是 guest 的全部记录）
+     都被判成「别人的」——错题本直接变 0 张，成绩页也少数据。
+     这里把 guest 统一归一成空串：空的按设备归属判，设备归属也空就算自己的。 */
+  function identity(x) {
+    var s = String(x == null ? '' : x).trim();
+    return (s && s !== 'guest') ? s : '';
+  }
   /* 是否算「我的」：没标的按设备归属判；设备归属也没记录时返回 true，
      宁可多显示也别把用户自己的历史藏掉（藏数据比多显示更难被用户接受）。 */
   function mine(a) {
-    var o = of(a);
-    if (o) return o === current();
-    var d = devOwner();
-    if (d) return d === current();
+    var me = identity(current());
+    var o = identity(of(a));
+    if (o) return o === me;
+    var d = identity(devOwner());
+    if (d) return d === me;
     return true;
   }
   function other(a) { return !mine(a); }
