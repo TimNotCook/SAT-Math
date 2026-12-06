@@ -5904,6 +5904,12 @@ html body.exam-page:not(.is-mock) .unit-art{right:0}
   font:14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
   color:var(--ex-ink,#0f2744)}
 #fbPanel[data-open="1"] { display:block}
+/* 意见箱的遮罩：只挡页面点击，不叠第二块内容。z 65 是面板本身，64 给遮罩；
+   设置层 70 / toast 80 仍在其上，不会出现遮罩压住更高层的情况。 */
+.fb-backdrop{position:fixed;inset:0;z-index:64;display:none;background:rgba(18,35,63,.38)}
+.fb-backdrop:not([hidden]){display:block}
+html[data-theme="dark"] .fb-backdrop{background:rgba(0,0,0,.55)}
+@media (max-width:480px){.fb-backdrop{background:rgba(18,35,63,.52)}}
 
 .fb-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px}
 .fb-title { font-size:16px; font-weight:700; letter-spacing:-.01em}
@@ -6755,25 +6761,4 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   html[data-theme="dark"] .td-figsvg [fill="#c2410c"]{fill:#c2410c}
   html[data-theme="dark"] .td-figsvg [fill="#f7f9fc"]{fill:#f7f9fc}
   html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(22,44,70,0.22)}
-}
-
-/* 2026-12-06 320/375 英文成绩页：品牌字 75px + 五个英文标签 + 齿轮只剩 189px，
-   flex:1 把每个标签压到 38px，Mistakes / History 的字直接压在隔壁上。
-   ≤430 让标签按内容取宽；≤370 品牌只留 S 图标，五个标签完整放下。 */
-@media (max-width:430px){
-  html[lang="en"] body .appbar .appbar-inner .rail-nav{gap:2px}
-  html[lang="en"] body .appbar .appbar-inner .rail-nav a{flex:0 0 auto;min-width:44px;padding-left:4px;padding-right:4px}
-}
-@media (max-width:370px){
-  html[lang="en"] body .appbar .appbar-inner .brand b{display:none}
-}
-
-/* 2026-12-06 280 模考开场：两列统计各 80px，但 "questions / module" 要 89px，
-   nowrap 把两组标签挤到同一行（questions / module minutes / module）。
-   极窄档让标签正常折行，数字列保持对齐；280 分屏没有品牌位，
-   五个 44px 会多出 1px，沿用项目既有的 42px 极限触控。 */
-@media (max-width:310px){
-  html body.exam-page.is-mock .quiz-card-facts .quiz-fact span{white-space:normal;line-height:1.25}
-  html[lang="en"] body .appbar .appbar-inner .rail-nav{gap:1px}
-  html[lang="en"] body .appbar .appbar-inner .rail-nav a{min-width:42px}
 }

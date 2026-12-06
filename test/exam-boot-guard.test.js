@@ -27,4 +27,7 @@ test('exam.html 保留题库加载失败兜底', () => {
   /* 缓冲复查必须强制绕过 __tdBootChecked，否则第一次 12s 已把标记置 1，
      内部 setTimeout(bootCheck,1200) 会立刻 return，重载/Reload 永远不执行。 */
   assert.match(html, /setTimeout\(function \(\) \{ bootCheck\(true\); \}, 1200\)/, '缓冲复查没接上（或被启动标记挡死）');
+  /* 弱网下页面还在 loading 时不能自动 reload 掐断下载；必须先等 load。 */
+  assert.match(html, /document\.readyState !== 'complete'/, '缺少「页面还在加载就不要 reload」的保护');
+  assert.match(html, /bootWait/, '缺少加载宽限计数，弱网会被误判成故障');
 });
