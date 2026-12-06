@@ -79,7 +79,7 @@ function loadSw({ online, cacheSeed }) {
       const url = typeof req === 'string' ? req : req.url;
       calls.push(url);
       if (!online) return Promise.reject(new Error('offline'));
-      const v = new URL(url).searchParams.get('v');
+      const v = new URL(url, ORIGIN).searchParams.get('v');
       // 服务端按版本号给内容：新版本 v2，老版本 v1
       const body = v === 'NEWVERSION' ? 'content-v2' : 'content-v1';
       return Promise.resolve(new FakeResponse(body));
@@ -88,8 +88,8 @@ function loadSw({ online, cacheSeed }) {
   sandbox.self.caches = caches;
   vm.createContext(sandbox);
   vm.runInContext(SRC, sandbox, { filename: 'sw.js' });
-  const ctx = vm.runInContext('({ swr: typeof swr === "function" ? swr : null, cacheKey: typeof cacheKey === "function" ? cacheKey : null })', sandbox);
-  return { caches, calls, swr: ctx.swr, sandbox };
+  const ctx = vm.runInContext('({ swr: typeof swr === "function" ? swr : null, cacheKey: typeof cacheKey === "function" ? cacheKey : null, cacheOne: typeof cacheOne === "function" ? cacheOne : null, CORE_ASSETS: typeof CORE_ASSETS !== "undefined" ? CORE_ASSETS : [] })', sandbox);
+  return { caches, calls, swr: ctx.swr, cacheOne: ctx.cacheOne, coreAssets: ctx.CORE_ASSETS, sandbox };
 }
 
 test('场景A：缓存有旧版时，带新 ?v= 的请求必须拿到新版', async () => {
@@ -106,8 +106,43 @@ test('场景A：缓存有旧版时，带新 ?v= 的请求必须拿到新版', as
   const res = await env.swr({ url: ORIGIN + '/SAT-Math/drill.js?v=NEWVERSION' });
   const body = await res.text();
   assert.strictEqual(body, 'content-v2', '带新版本号却仍返回旧缓存：就是「新 HTML 配旧 JS」');
-  const cachedAfter = await (await env.caches.open(version)).match(ORIGIN + '/SAT-Math/drill.js');
-  assert.strictEqual(await cachedAfter.text(), 'content-v2', '刷新后的内容没写回缓存，下次离线又回退旧版');
+  const cachedAfter = await (await env.caches.open(version)).match(ORIGIN + '/SAT-Math/drill.js?v=NEWVERSION');
+  assert.strictEqual(await cachedAfter.text(), 'content-v2', '新版本内容没写回版本键，旧页面再打开又会重复下载');
+});
+
+test('当前版本核心件直接复用无版本副本，不再为同一份文件发网络请求', async () => {
+  const env = loadSw({ online: true });
+  const version = (SRC.match(/var VERSION = '([^']+)'/) || [])[1];
+  const assetVersion = version.replace(/^satmath-/, '');
+  const c = await env.caches.open(version);
+  await c.put(ORIGIN + '/SAT-Math/drill.js', new FakeResponse('content-current'));
+  const res = await env.swr({ url: ORIGIN + '/SAT-Math/drill.js?v=' + assetVersion });
+  assert.strictEqual(await res.text(), 'content-current', '当前版本核心件应从无版本副本直接命中');
+  assert.strictEqual(env.calls.length, 0, '当前版本核心件重复请求网络，首访每个按钮都会等');
+});
+
+test('当前版本非核心件不能被上一版无版本副本冒充', async () => {
+  const env = loadSw({ online: true });
+  const version = (SRC.match(/var VERSION = '([^']+)'/) || [])[1];
+  const assetVersion = version.replace(/^satmath-/, '');
+  const c = await env.caches.open(version);
+  await c.put(ORIGIN + '/SAT-Math/data/bank/u3.js', new FakeResponse('stale-inherited'));
+  const res = await env.swr({ url: ORIGIN + '/SAT-Math/data/bank/u3.js?v=' + assetVersion });
+  assert.strictEqual(await res.text(), 'content-v1', '非核心件沿用了旧缓存，会新 HTML 配旧题库');
+  assert.strictEqual(env.calls.length, 1, '非核心件未联网取当前版本');
+});
+
+test('cacheOne 只给核心件留一份，非核心件仍留版本键', async () => {
+  const env = loadSw({ online: true });
+  const version = (SRC.match(/var VERSION = '([^']+)'/) || [])[1];
+  const c = await env.caches.open(version);
+  await env.cacheOne(c, 'styles.css');
+  let keys = (await c.keys()).map((x) => x.url).sort();
+  assert.deepStrictEqual(keys, [ORIGIN + '/SAT-Math/styles.css'], '核心件 styles.css 被重复存了两份');
+  await env.cacheOne(c, 'data/bank/u3.js');
+  keys = (await c.keys()).map((x) => x.url).sort();
+  assert.ok(keys.includes(ORIGIN + '/SAT-Math/data/bank/u3.js'), '非核心件缺无版本副本，离线会 503');
+  assert.ok(keys.some((u) => u.includes('/data/bank/u3.js?v=')), '非核心件缺版本键，联网每次都要重下');
 });
 
 test('场景B：断网时同一请求仍回缓存，能开页', async () => {

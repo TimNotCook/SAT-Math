@@ -37,7 +37,11 @@ test('带版本号时离线仍回缓存，不许因此打不开', () => {
 
 test('缓存写入同时保留无 query 键，离线导航才能命中', () => {
   assert.ok(swrFn.includes('var key = cacheKey(req);'), 'swr 不再保留无 query 兜底键，离线会整片 miss');
-  assert.ok(swrFn.includes('c.put(key, copy2)'), '联网刷新没有写无 query 副本');
+  assert.ok(swrFn.includes('c.put(key, copy)'), '联网刷新没有写无 query 副本');
   const cacheOne = sw.slice(sw.indexOf('async function cacheOne'), sw.indexOf('function notify'));
   assert.ok(cacheOne.includes('c.put(url'), 'cacheOne 必须以无 query 的 url 落盘');
+  assert.ok(sw.includes('function coreAssetPath'), '缺少核心件判定');
+  assert.ok(swrFn.includes('current && isCoreAsset(req) ? cachedP'), '同版本核心件没有复用无 query 副本');
+  assert.ok(cacheOne.includes('if (!coreAssetPath(rel))'), 'cacheOne 仍给核心件写版本副本');
 });
+
