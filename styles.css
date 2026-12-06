@@ -4656,7 +4656,7 @@ a:hover{color:var(--blue)}
 .drill-unit-button small{color:var(--ex-muted,#a8a8ad)!important}
 /* ---------- small accents（带前缀覆盖 bluebook 末尾 999px 胶囊） ----------
    bluebook.css 末尾用 .drill-page/.exam-page 前缀的高优先级选择器
-   把 mainnav/appbar-exit/td-acct-btn/bankpill/exam-tabs 写死成 999px 胶囊。
+   把旧横条导航/appbar-exit/td-acct-btn/bankpill/exam-tabs 写死成 999px 胶囊。
    这里必须用同等带前缀的选择器才能压回克制圆角。 */
 
 
@@ -5704,10 +5704,10 @@ html body .appbar .appbar-actions .td-acct-btn{display:inline-flex;align-items:c
 .appbar .appbar-actions .td-acct-btn svg{display:block;width:16px;height:16px;flex:0 0 auto}
 .appbar .brand b{font-weight:800;letter-spacing:-.01em}
 body.shell-drill #btnAppExit{display:none}
-/* 单行导航：窄屏不再把链接折到第二行（旧样式在 ≤640 让 .mainnav 占满一整行，
+/* 单行导航：窄屏不再把链接折到第二行（旧样式在 ≤640 让横条导航占满一整行，
    于是「设置」孤零零在左上、链接另起一行，看着像草稿）。 */
 @media(max-width:640px){
-  /* 旧样式在 ≤640 用  把 .mainnav 钉成 order:10 + 占满一整行，于是
+  /* 旧样式在 ≤640 用  把横条导航钉成 order:10 + 占满一整行，于是
      「设置」孤零零留在第一行、链接另起一行。这里选择器多一层（0,3,1 > 0,3,0），
      只在与旧规则冲突的那几条上继续用 ，别把预算再抬回去。 */
   body .appbar .appbar-inner{

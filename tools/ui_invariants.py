@@ -153,6 +153,21 @@ def t_fab():
     assert 'body.scratch-on #toast' in css, '草稿层打开时 toast 仍会压在最上层'
     assert 'body:has(#mwMask) #toast' in css, '手工错题弹窗打开时 toast 仍会压在最上层'
 
+# ---------- 八、导航单一来源、登录说明不越界 ----------
+def t_nav_single_source():
+    css = read('styles.css')
+    assert '.mainnav' not in css, 'styles.css 又出现已废弃的 .mainnav 死代码'
+    assert '.side-rail .rail-nav' in css, '侧栏导航样式丢了'
+    nav = read('site-nav.js')
+    assert '.rail-nav' in nav, 'site-nav.js 不再生成 .rail-nav'
+    assert '.mainnav' not in nav, 'site-nav.js 又生成已废弃的 .mainnav'
+    assert 'jiangyi:' not in nav, 'site-nav.js 又保留无导航项的讲义图标'
+    acct = read('cloud-account.js')
+    assert '.mainnav' not in acct, 'cloud-account.js 还在给 .mainnav 兜底'
+    assert '登录完全自愿，不登录也能做题、模考和保存本机进度；图片精确识别需登录。' in acct, \
+        '登录说明又越界承诺，或丢了「图片精确识别需登录」的边界'
+    assert 'cloud image recognition needs a sign-in' in acct, '英文登录说明缺少云端识别边界'
+
 
 CHECKS = [
     ('栏宽只有一处 token', t_page_max),
@@ -162,6 +177,7 @@ CHECKS = [
     ('做题页首屏预算 ≤ %.2fMB' % BUDGET_MB, t_budget),
     ('404 是品牌页', t_404),
     ('只留一层浮层（无悬浮球）', t_fab),
+    ('导航单一来源、登录说明不越界', t_nav_single_source),
 ]
 
 if __name__ == '__main__':
