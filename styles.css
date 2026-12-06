@@ -3012,7 +3012,7 @@ html[data-lang="en"] #backPractice .bp-en{display:inline}
 /* 手机模考页头固定两行：标题一行、返回/账号一行，并预留账号齿轮位与返回键最终宽度。 */
 @media(max-width:640px){
   html body.exam-page .mock-entry-head{flex-direction:column!important;align-items:flex-start!important;gap:8px!important}
-  html body.exam-page .mock-head-actions{width:auto!important;justify-content:flex-start!important;align-items:center!important;min-height:44px!important;box-sizing:border-box}
+  html body.exam-page .mock-head-actions{width:100%!important;justify-content:space-between!important;align-items:center!important;min-height:44px!important;box-sizing:border-box}
   html body.exam-page .mock-head-actions #backPractice{min-width:127px!important}
 }
 @media(max-width:360px){
@@ -6339,7 +6339,11 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 /* 320 中文顶栏五项原来只有 36×44，手指点「记录」容易点到隔壁。
    收掉外层 18px 左右内边距和品牌后的空隙，正好腾出 5×44，全部达标且不换行。 */
 @media (max-width:360px){
-  body .appbar.side-rail .appbar-inner{--td-mobile-appbar-pad:4px;--td-mobile-appbar-gap:2px}
+  /* 这两个变量只有练习/模考页的 .appbar-inner 会消费；错题/记录/讲义页
+     一直吃基础规则的 12px 内边距，导航只有 196px，第五项被齿轮盖住、
+     中心点根本点不到（2026-12-06 320 实测）。收成和练习页同样的 4/2，
+     五颗 44px 才真正落在一行内。 */
+  body .appbar.side-rail .appbar-inner{padding:0 4px;gap:2px;--td-mobile-appbar-pad:4px;--td-mobile-appbar-gap:2px}
   body .appbar.side-rail .rail-nav a{padding-left:0;padding-right:0}
 }
 
@@ -6411,7 +6415,17 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(
 @media(max-width:640px){
   .mock-head-actions{min-width:0;gap:6px}
   .mock-head-actions #backPractice{font-size:12px;padding:0 10px;min-height:44px}
+  /* 主操作在左、齿轮靠右：手机上两颗都挤在最左边时，齿轮像掉队的图标。 */
+  html body.exam-page .mock-head-actions #backPractice{order:1}
+  html body.exam-page .mock-head-actions .mock-head-settings{order:2}
 }
+/* 浮层打开时轻提示不再压在最上面：toast 的 90 高于设置/题号/公式层的 70，
+   保存提示会盖住对话框标题，形成「第二层」。只在这一层显示期间收起。 */
+body:has(.td-acct-layer[data-open="1"]) #toast,
+body:has(#fbPanel[data-open="1"]) #toast,
+body:has(#questionNav:not([hidden])) #toast,
+body:has(.bb-modal-layer:not([hidden])) #toast,
+body:has(#imgImportPanel:not([hidden])) #toast{display:none}
 /* 首屏稳定：空 #appnav 先占顶栏高度；开场标题/说明/统计行静态占位。 */
 @media(max-width:640px){body.site-shell #appnav{min-height:53px}}
 @media(min-width:641px) and (max-width:899px){body.site-shell #appnav{min-height:61px}}
