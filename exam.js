@@ -990,7 +990,25 @@
     /* 抽查开场的内容要等题库 747KB 到位才齐；先让静态骨架占满最终高度，
        再把真实卡片一次性显出来，避免 114→756 的长高被记成 CLS。 */
     document.body.classList.add('intro-ready');
-    document.documentElement.classList.remove('td-preload');
+    /* 3G 实测：样式表 media=print 异步加载，若在它生效前撤门控，正文会以
+       无样式形态露面（#appnav 53→123→53px，一次就记 0.28 CLS——本页 CLS 的
+       全部来源）。等 media 真切成 all 再放行，5 秒兜底不再等。 */
+    (function releaseGate() {
+      var t0 = Date.now();
+      (function tick() {
+        var ready = false;
+        try {
+          var l = document.querySelector('link[data-td-async-style]');
+          /* sheet 存在 ≠ 样式已生效：媒体还是 print 时不应用。 */
+          ready = !!(l && l.sheet && l.media !== 'print');
+        } catch (e) { ready = false; }
+        if (ready || Date.now() - t0 > 5000) {
+          try { document.documentElement.classList.remove('td-preload'); } catch (e) { }
+          return;
+        }
+        setTimeout(tick, 120);
+      })();
+    })();
     $('clockText').textContent = fmt((official ? O.secondsPerModule : S.durationSec) * 1000);
     $('clockLabel').textContent = T('剩余时间', 'Time Remaining');
     $('tbTotal').textContent = official ? 'Section 2 of 2 · Math' : (EN_LANG() ? 'Unit ' + QUIZ_UNIT : '单元 ' + QUIZ_UNIT);

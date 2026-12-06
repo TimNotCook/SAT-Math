@@ -8,6 +8,9 @@
   'use strict';
   function show(link) {
     try { link.media = 'all'; } catch (e) {}
+    /* 样式真正生效的时刻要广播：骨架只靠 DOM mutation 判断正文就绪，
+       而媒体切换不产生 mutation，弱网下会漏掉，骨架就一直捂着正文。 */
+    try { document.dispatchEvent(new Event('td:style-ready')); } catch (e) { }
   }
   function fail(link) {
     show(link);
