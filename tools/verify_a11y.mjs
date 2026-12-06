@@ -228,6 +228,21 @@ check('ref-320', '弹窗不超出 320 视口', ref.opened && ref.modalLeft >= 0 
 check('ref-320', '公式区没有横向裁切', ref.opened && ref.bodyScroll <= ref.bodyClient + 1 && ref.badExpr === 0, `scroll ${ref.bodyScroll||0}/${ref.bodyClient||0}, badExpr ${ref.badExpr||0}/${ref.exprCount||0}`);
 await shot('ref-320');
 
+/* ---------- 4b. 280 极窄公式参考：内容区更窄，公式与特殊三角形都不许横向滚动 ---------- */
+await viewport(280, 700);
+await sleep(500);
+const ref280 = await ev(`(()=>{const m=document.querySelector('.bb-modal'), body=document.querySelector('.bb-modal-body');
+  if(!m||!body)return{opened:false};
+  const mr=m.getBoundingClientRect(), br=body.getBoundingClientRect();
+  const exprs=[...document.querySelectorAll('.bb-formula-expr')];
+  return{opened:true, modalLeft:mr.left, modalRight:mr.right, viewport:innerWidth,
+    bodyClient:body.clientWidth, bodyScroll:body.scrollWidth,
+    badExpr:exprs.filter(e=>e.getBoundingClientRect().right>br.right+1).length, exprCount:exprs.length}})()`);
+check('ref-280', '公式弹窗能打开', ref280.opened, ref280.opened ? 'open' : 'missing');
+check('ref-280', '弹窗不超出 280 视口', ref280.opened && ref280.modalLeft >= 0 && ref280.modalRight <= ref280.viewport + 1, `${Math.round(ref280.modalLeft||0)}..${Math.round(ref280.modalRight||0)} / ${ref280.viewport}`);
+check('ref-280', '公式区没有横向裁切', ref280.opened && ref280.bodyScroll <= ref280.bodyClient + 1 && ref280.badExpr === 0, `scroll ${ref280.bodyScroll||0}/${ref280.bodyClient||0}, badExpr ${ref280.badExpr||0}/${ref280.exprCount||0}`);
+await shot('ref-280');
+
 /* ---------- 5. 280 极窄分屏：品牌让位后五项导航不被齿轮压住 ---------- */
 await viewport(280, 700);
 await goto(`${BASE}/drill.html?w=280`);
