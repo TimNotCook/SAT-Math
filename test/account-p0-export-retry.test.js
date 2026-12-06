@@ -20,6 +20,8 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   }
   assert.match(rescue, /tdsat_anon_/, '找回页导出仍会打包匿名凭据');
   assert.match(rescue, /workbuddy-cloud\./, '找回页导出仍会打包 OAuth/PKCE 临时状态');
+  assert.match(rescue, /tdsat_ans_journal_v1/, '找回页导出仍会打包答案日志');
+  assert.match(rescue, /tdsat_cloud_backup_v1/, '找回页导出仍会打包云端上一版');
   const folder = read('folder-backup.js');
   assert.match(folder, /function skipKey\(k\)/, '文件夹自动备份没有统一的凭据过滤');
   assert.match(folder, /tdsat_anon_/, '文件夹自动备份仍会打包匿名凭据');
@@ -36,6 +38,11 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /supported: supported\(\)/, 'state 没有暴露浏览器支持状态');
   assert.match(folder, /function fingerprint\(v\)/, '签名没有内容指纹，同长度改动会漏备份');
   assert.match(folder, /sig\.push\(k \+ ':' \+ fingerprint\(v\)\)/, '签名仍只看长度');
+  assert.doesNotMatch(folder, /v\.length > 2000000/, '文件夹备份仍会静默丢弃 2MB 以上的答案');
+  assert.match(folder, /if \(!payload\.n\)/, '空备份会覆盖已有文件');
+  assert.match(folder, /var retryAt = 0;/, '备份失败没有退避状态，会每 6 秒重试');
+  assert.match(folder, /retryAt = Date\.now\(\) \+ Math\.min\(30000/, '备份失败没有指数退避');
+  assert.match(folder, /if \(Date\.now\(\) < retryAt\) return;/, 'tick 没有跳过退避期');
   assert.match(folder, /keys: payload\.keys/, '文件夹备份不是可导入的 keys 结构');
   assert.doesNotMatch(folder, /data: payload\.data/, '文件夹备份仍在写无法导入的 data 结构');
   for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1', 'tdsat_ans_shadow_v1']) {
@@ -88,6 +95,8 @@ test('04-010 启动拉资料非 401 失败时保留本地会话用户', () => {
 test('04-013 备份有导入入口，且导入跳过凭据键', () => {
   const s = read('cloud-account.js');
   assert.match(s, /function importLocalBackupText/, '没有导入解析函数');
+  assert.match(s, /obj\.localStorage/, '设置导入不认找回页导出的 localStorage 格式');
+  assert.match(s, /take\(obj\.indexedDB\)/, '设置导入漏掉找回页导出的 IndexedDB 段');
   assert.match(s, /pickLocalBackup/, '没有选择文件入口');
   assert.match(s, /tdsat_anon_|tdsat_auth_v1/, '导入没有排除凭据键');
   assert.match(s, /导入本机备份/, '设置面板没有导入入口');

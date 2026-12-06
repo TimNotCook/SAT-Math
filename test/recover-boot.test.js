@@ -112,6 +112,8 @@ test('找回页自己就能从导出的备份文件恢复（导出/导入在同�
   const imp = s.slice(s.indexOf('function importBackupFile'), s.indexOf('function exportAll'));
   assert.ok(imp.length > 200, '导入解析函数没找到');
   assert.ok(/addSource\('import:'\+k/.test(imp), '导入记录要带 import: 前缀，否则 restore 会把它当当前进度排除，导入变空操作');
+  assert.ok(/data\.keys/.test(imp), '找回页不认设置页/文件夹备份的 keys 格式');
+  assert.ok(/s\.store==='file'\?L\('备份文件'/.test(s), '导入来源应显示“备份文件”');
   /* 导入本身不许落盘：写入交给 restore()，才保住「只增不减 + 恢复前自动备份」。 */
   assert.ok(!/localStorage\.setItem/.test(imp), '导入不许直接写存储，必须走 restore()');
 });

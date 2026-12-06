@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=5181699df513">
+<link rel="manifest" href="manifest.webmanifest?v=b2f0550a3a50">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -39,7 +39,7 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=5181699df513" defer></script><script src="big-store.js?v=5181699df513" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=b2f0550a3a50" defer></script><script src="big-store.js?v=b2f0550a3a50" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -69,6 +69,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   var EN = false;
   try { EN = document.documentElement.getAttribute('data-lang') === 'en'; } catch (e) { }
   function L(zh, en) { return EN ? en : zh; }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   if (EN) {
     var setT = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
     setT('backLink', '← Back to practice');
@@ -215,7 +216,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       '<p>Current progress: <b>'+liveCount+'</b> answered question'+(liveCount===1?'':'s')+(restoreable.length?'; '+restoreable.length+' older record'+(restoreable.length>1?'s':'')+' can be merged in.':'.')+'</p>');
     var rowsHtml=sources.map(function(s){
       var srcLabel=s.key===LIVE?L('当前进度','Current progress'):s.key===ARCHIVE?L('自动答题存档','Auto-saved answers'):s.store==='file'?L('备份文件','Backup file'):s.key;
-      return '<tr><td><b>'+srcLabel+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+(s.store==='idb'?'IndexedDB':'本机'), s.bytes+' bytes · '+(s.store==='idb'?'IndexedDB':'this device'))+'</span></td>'+
+      var storeLabel=s.store==='idb'?L('IndexedDB','IndexedDB'):s.store==='file'?L('备份文件','backup file'):L('本机','this device');
+      return '<tr><td><b>'+esc(srcLabel)+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+storeLabel, s.bytes+' bytes · '+storeLabel)+'</span></td>'+
         '<td>'+(EN?s.count+' answered':s.count+' 题')+(s.wrong?'<br><span class="muted">'+(EN?'wrong '+s.wrong:'错题 '+s.wrong)+'</span>':'')+'</td><td>'+fmt(s.stamp)+'</td></tr>';
     }).join('');
     document.getElementById('table').innerHTML='<table><thead><tr><th>'+L('来源','Source')+'</th><th>'+L('作答','Answers')+'</th><th>'+L('最后更新','Last updated')+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>';
@@ -305,6 +307,12 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     if(k==='tdsat_guest_owner_v1' || k==='tdsat_owner_device_v1' || k==='tdsat_owner_stamped_v1') return false;
     if(k==='tdsat_fb_queue_v1') return false;
     if(k==='tdsat_auth_notice_v1') return false;
+    /* 与设置页/文件夹备份共用同一组内部键黑名单：
+       影子快照、答案日志、云端上一版、恢复标记、注册闸门和写盘探针
+       都不是换机需要的作答，导出只会把内部状态和重复大 JSON 带出去。 */
+    if(k==='tdsat_ans_journal_v1' || k==='tdsat_ans_shadow_v1' || k==='tdsat_cloud_backup_v1') return false;
+    if(k==='tdsat_recovery_v1' || k==='tdsat_boot_retry_v1' || k==='tdsat_write_probe__') return false;
+    if(k==='tdsat_signup_guard_v1' || k==='tdsat_signup_human_v1') return false;
     return true;
   }
   /* 从「导出完整备份」得到的 JSON 读回答作。之前只有导出口、没有入口：
@@ -314,12 +322,18 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   function importBackupFile(text){
     var data=null;
     try{ data=JSON.parse(String(text||'')); }catch(e){}
-    if(!isObj(data) || (!isObj(data.localStorage) && !isObj(data.indexedDB))){
-      return {ok:false,msg:L('这个文件不是本站导出的备份（找不到 localStorage / indexedDB 段）。','This file is not a SAT Math backup — no localStorage / indexedDB section found.')};
+    /* 兼容设置页/文件夹备份的 {keys:{...}} 和找回页自己的
+       {localStorage,indexedDB}。用户从任一入口下载，都应在任一入口能恢复。 */
+    var flat=isObj(data)&&isObj(data.keys)?data.keys:null;
+    if(!isObj(data) || (!isObj(data.localStorage) && !isObj(data.indexedDB) && !flat)){
+      return {ok:false,msg:L('这个文件不是本站导出的备份（找不到 keys / localStorage / indexedDB 段）。','This file is not a SAT Math backup — no keys / localStorage / indexedDB section found.')};
     }
     var got=0, skipped=0;
-    ['localStorage','indexedDB'].forEach(function(sec){
-      var bag=data[sec]; if(!isObj(bag)) return;
+    var bags=[];
+    if(flat) bags.push(flat);
+    if(isObj(data.localStorage)) bags.push(data.localStorage);
+    if(isObj(data.indexedDB)) bags.push(data.indexedDB);
+    bags.forEach(function(bag){
       Object.keys(bag).forEach(function(k){
         if(!exportableKey(k)){ skipped++; return; }
         var raw=bag[k]; if(typeof raw!=='string'){ skipped++; return; }
