@@ -306,5 +306,7 @@ test('法务页日期一致，云端区域写悉尼', () => {
   }
   const privacy = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.match(privacy, /澳大利亚悉尼（ap-southeast-2）/, '隐私页云端区域必须写悉尼');
+  assert.match(privacy, /Supabase（ap-southeast-2，悉尼）/, '隐私页中文表格必须写悉尼');
+  assert.match(privacy, /Supabase \(ap-southeast-2, Sydney\)/, '隐私页英文表格必须写悉尼');
   assert.ok(!/新加坡/.test(privacy), 'ap-southeast-2 不是新加坡');
 });
