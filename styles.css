@@ -6790,3 +6790,16 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-mobile-exit::before{
     content:"←";font-size:18px;line-height:1;font-weight:600}
 }
+/* 2026-12-06 英文窄屏成绩页：exam 页的 14px 栏距 + 16px 内边距在 320/375 把
+   五项导航压到 38px，Mistakes 的尾巴被裁，触控区也跌破 44px。
+   430 以下先让出整块品牌位（不是只藏文字），五项各留 44px；
+   340 以下再把栏距/内边距收到 2/4，320 也能一行放下，不靠缩小触控区。 */
+@media(max-width:430px){
+  html[lang="en"] body .appbar.side-rail .side-rail-head{display:none}
+  html[lang="en"] body .appbar.side-rail .brand b{display:none}
+  html[lang="en"] body .appbar.side-rail .rail-nav a{flex:0 0 auto;min-width:44px;padding-left:2px;padding-right:2px;font-size:11px;gap:0}
+  html[lang="en"] body .appbar.side-rail .rail-nav a .nav-short{font-size:11px}
+}
+@media(max-width:340px){
+  html[lang="en"] body.exam-page{--td-mobile-appbar-gap:2px;--td-mobile-appbar-pad:4px}
+}
