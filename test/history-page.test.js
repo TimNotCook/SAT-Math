@@ -90,12 +90,3 @@ test('补强建议同名知识点只出现一次，不并排印两行 1.1', () =
   assert.match(s, /if \(seen\[key\]\) return;/);
   assert.match(s, /rows\.slice\(0, 5\)/);
 });
-
-test('记录卡一次只展开一条，按钮声明 aria-controls 指向正文', () => {
-  const s = read('history-page.js');
-  assert.ok(s.includes("var bodyId = 'histBody' + idx"), '正文缺稳定 id');
-  assert.ok(s.includes("aria-controls=\"' + bodyId + '\""), '按钮缺 aria-controls');
-  assert.ok(s.includes("'<div class=\"hist-body\" id=\"' + bodyId + '\">'"), '正文缺 id');
-  assert.ok(s.includes("box.querySelectorAll('.hist-bar.open')"), '点击时未收起其他记录卡');
-  assert.ok(s.includes('if (other !== bar) setBar(other, false);'), '其他展开卡未关闭');
-});

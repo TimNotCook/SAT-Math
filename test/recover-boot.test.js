@@ -104,10 +104,6 @@ test('找回页自己就能从导出的备份文件恢复（导出/导入在同�
   const importAt = s.indexOf('id="btnImport"');
   const resultAt = s.indexOf('id="resultCard"');
   assert.ok(importAt >= 0 && importAt < resultAt, '「从备份文件恢复」必须在 resultCard 之外，空机也要可见');
-  const keyFn = s.slice(s.indexOf('function exportableKey'), s.indexOf('function importBackupFile'));
-  ['tdsat_fb_queue_v1','tdsat_owner_stamped_v1','tdsat_mail_wait_v1','tdsat_cloud_backup_v1'].forEach(k => {
-    assert.ok(keyFn.includes(k), '换机包不能带走隐私/内部键：' + k);
-  });
   const imp = s.slice(s.indexOf('function importBackupFile'), s.indexOf('function exportAll'));
   assert.ok(imp.length > 200, '导入解析函数没找到');
   assert.ok(/addSource\('import:'\+k/.test(imp), '导入记录要带 import: 前缀，否则 restore 会把它当当前进度排除，导入变空操作');

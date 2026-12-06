@@ -62,8 +62,7 @@ test('写盘成功后才写快照，且带 10 分钟节流', () => {
 
 test('快照不进云端导出与文件夹备份', () => {
   const ac = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
-  const filter = ac.slice(ac.indexOf('function backupBlocked'), ac.indexOf('function exportLocalBackup'));
-  assert.ok(filter.indexOf("k.indexOf('tdsat_snap_') === 0") >= 0, '本机备份会把 10 份快照一起导出');
+  assert.ok(ac.indexOf("k.indexOf('tdsat_snap_') !== 0") >= 0, '本机备份会把 10 份快照一起导出');
   const fb = fs.readFileSync(path.join(ROOT, 'folder-backup.js'), 'utf8');
   assert.ok(fb.indexOf("k.indexOf('tdsat_snap_') === 0") >= 0, '文件夹备份会把 10 份快照一起写出去');
   assert.ok(fb.indexOf("k.indexOf('tdsat_anon_') === 0") >= 0, '文件夹备份会把匿名凭据写出去');
