@@ -29,7 +29,6 @@
 .imgimp-panel[hidden]{display:none}
 .imgimp-head{display:flex;gap:var(--sp3);align-items:flex-start;justify-content:space-between;margin-bottom:var(--sp3)}
 .imgimp-head h2{margin:0 0 6px;font-size:17px;letter-spacing:-.01em;color:var(--ink)}
-.imgimp-head p{margin:0;max-width:76ch;color:var(--sub);font-size:13px;line-height:1.7}
 .imgimp-x{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);background:var(--paper);color:var(--sub);border-radius:var(--radius-sm);cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .imgimp-x:hover{background:var(--wash);color:var(--ink)}
 .imgimp-note{display:block;margin:calc(var(--sp3) * -1 + 2px) 0 var(--sp2);font-size:12px;line-height:1.6;color:var(--sub)}
@@ -109,8 +108,8 @@ html,body{margin:0;padding:0}
     <span class="small muted" id="importFeedback" role="status" aria-live="polite"></span>
   </div>
   <section class="imgimp-panel" id="imgImportPanel" hidden aria-label="图片识别导入">
-    <!-- 面板里只留标题 + 直接能操作的入口：怎么用、几 MB、换成更准模型这些是系统说明书，
-         摆在这里只会把真正的入口挤到第一屏折线以下。 -->
+    <!-- 面板只留标题、采集点披露和直接能操作的入口：怎么用、几 MB、换成更准模型
+         这些是系统说明书，摆在这里只会把真正的入口挤到第一屏折线以下。 -->
     <div class="imgimp-head"><div><h2>图片识别导入</h2></div>
       <button class="imgimp-x" id="imgImportClose" type="button" aria-label="关闭图片识别面板">关闭</button>
     </div>
