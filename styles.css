@@ -1373,8 +1373,8 @@ html body .rev-item{display:grid!important;grid-template-columns:26px minmax(0,1
 html body .rev-flag{width:24px!important;height:24px!important;border-radius:999px!important;display:flex!important;
   align-items:center!important;justify-content:center!important;font-size:12px!important;font-weight:700!important;
   margin-top:2px!important}
-html body .rev-item.ok .rev-flag{background:var(--ex-tint,#e9f8f0)!important;color:#1f9d63!important;border:0!important}
-html body .rev-item.no .rev-flag{background:var(--ex-tint,#fdeef0)!important;color:#d64c5f!important;border:0!important}
+html body .rev-item.ok .rev-flag{background:var(--ex-tint,#e9f8f0)!important;color:#127a4e!important;border:0!important}
+html body .rev-item.no .rev-flag{background:var(--ex-tint,#fdeef0)!important;color:#bf2f45!important;border:0!important}
 html body .rev-line1{display:flex!important;align-items:baseline!important;gap:10px!important;flex-wrap:wrap!important}
 html body .rev-q{font-size:12.5px!important;font-weight:700!important;color:#2563eb!important;
   font-variant-numeric:tabular-nums!important;letter-spacing:.04em!important}
@@ -1399,16 +1399,29 @@ html body .rev-meta{margin-left:auto!important;font-size:12px!important;color:#5
 @media (max-width:430px){
   html body .rev-meta{white-space:normal!important;margin-left:0!important;flex:1 1 100%!important;line-height:1.5!important}
 }
-html body .rev-line2{margin-top:5px!important;font-size:12.5px!important;color:#8b99ad!important}
+html body .rev-line2{margin-top:5px!important;font-size:12.5px!important;color:#5b6b82!important}
 html body .rev-ans{margin-top:12px!important;display:flex!important;gap:10px!important;flex-wrap:wrap!important}
 html body .rev-chip{display:inline-flex!important;align-items:center!important;gap:8px!important;height:30px!important;
   padding:0 12px!important;border-radius:999px!important;font-size:12.5px!important;color:var(--sub)!important}
 html body .rev-chip i{font-style:normal!important;font-weight:700!important;font-size:14px!important}
 html body .rev-chip.no{background:var(--ex-tint,#fdf2f4)!important}
-html body .rev-chip.no i{color:#d64c5f!important}
+html body .rev-chip.no i{color:#bf2f45!important}
 html body .rev-chip.ok{background:var(--ex-tint,#eef8f2)!important}
-html body .rev-chip.ok i{color:var(--ex-ink,#188a55)!important}
-html body .rev-cause{margin-top:10px!important;font-size:12.5px!important;color:#a4687a!important}
+html body .rev-chip.ok i{color:#127a4e!important}
+html body .rev-cause{margin-top:10px!important;font-size:12.5px!important;color:#8f4a5e!important}
+/* 成绩报告在暗色下是「深底 + 原来的亮色系字色」：用时 2.7:1、题型元信息 3.4:1、
+   题号 3.8:1，红叉 3.8:1，全都低于 4.5:1。这里只换字色不改布局。 */
+html[data-theme="dark"] body .rev-line2{color:#9aa6b8!important}
+html[data-theme="dark"] body .rev-meta{color:#8b98ad!important}
+html[data-theme="dark"] body .rev-q{color:#7ea6ff!important}
+html[data-theme="dark"] body .rev-cause{color:#c98da0!important}
+html[data-theme="dark"] body .rev-item.no .rev-flag{color:#ff8a8a!important}
+html[data-theme="dark"] body .rev-item.ok .rev-flag{color:#5fd39a!important}
+html[data-theme="dark"] body .rev-chip.no i{color:#ff8a8a!important}
+html[data-theme="dark"] body .rev-chip.ok i{color:#5fd39a!important}
+/* 成绩页的「全部题目 / 只看错题」：亮色那条把 color 写成 #1d4ed8，暗色下压在 #15171c 上只有 2.68:1，
+   选中态反而比未选中更难读。 */
+html[data-theme="dark"] body.exam-page #stage-result .exam-tabs .tab.on{color:#9dc0ff!important;background:rgba(120,160,255,.14)!important}
 
 /* 薄弱点横条：底轨 6px + 圆头，数字定宽，别再用一片实心粉块 */
 html body .kp-row .bar{height:6px!important;background:var(--ex-tint,#f1f4f9)!important;border-radius:999px!important;overflow:hidden!important}
