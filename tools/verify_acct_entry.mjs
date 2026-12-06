@@ -131,9 +131,9 @@ const VIEWS = [
   { key: 'drill-question', page: 'drill.html', label: 'drill·做题视图', url: 'drill.html?sec=1.1&i=1' },
   { key: 'drill-result', page: 'drill.html', label: 'drill·结果视图', url: 'drill.html?sec=1.1&result=1' },
   /* 模考作答页按设计不挂站点设置入口（CSS：#stage-answer 可见时 .ctx-settings
-     display:none）。桌面和窄屏都断言「存在但被按设计收起」，避免为了测试把
-     入口硬塞回答题工具条，挤掉 Calculator / Reference / More。 */
-  { key: 'exam-mock', page: 'exam.html', label: 'exam·模考作答视图', url: 'exam.html?mode=mock', stage: 'answer', hidden: true }
+     display:none）。作答/复查/交卷的收起由下方 examStages 五阶段断言单独覆盖；
+     本项只验开场页（按设计保留入口），避免手动切 stage 被 bootRestore 拉回 intro。 */
+  { key: 'exam-mock', page: 'exam.html', label: 'exam·模考开场', url: 'exam.html?mode=mock', stage: 'intro', hidden: false }
 ];
 
 const STAGE_SET = st => ev(`(() => { ['intro','answer','review','submit','result'].forEach(s => {
@@ -144,7 +144,17 @@ const STAGE_SET = st => ev(`(() => { ['intro','answer','review','submit','result
 for (const v of VIEWS) {
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await goto(`${BASE}/${v.url}`);
-  if (v.stage) { await STAGE_SET(v.stage); await sleep(1200); }
+  /* 模考开场脚本未就绪时手动切 stage，会被 bootRestore 拉回 intro；
+     先等 enabled + __TD_EXAM__，再切阶段。 */
+  if (v.stage) {
+    for (let i = 0; i < 100; i++) {
+      const ready = await ev(`(function(){var b=document.getElementById('btnStart');
+        return !!(b && !b.disabled && window.__TD_EXAM__);})()`).catch(() => false);
+      if (ready) break;
+      await sleep(250);
+    }
+    await STAGE_SET(v.stage); await sleep(1000);
+  }
   let p = await probeWide();
   if (p.n === 0) { // 首帧偶发未挂载：重载一次再测，避免把启动抖动记成失败
     await goto(`${BASE}/${v.url}`);
@@ -154,9 +164,16 @@ for (const v of VIEWS) {
   check(`acct/${v.key}·存在`, '至少 1 个 .td-acct-btn', p.n > 0 ? `${p.n} 个（${p.cls} @ ${p.host}）` : '0 个', p.n > 0);
   check(`acct/${v.key}·宽度`, v.hidden ? '按设计收起（width = 0）' : 'getBoundingClientRect().width > 0',
     `${p.w}×${p.h} parent=${p.pw} rail=${p.rail} ctx=${p.ctx}`, v.hidden ? p.w === 0 : p.w > 0);
-  const o = await ev(CLICKS_OPEN) || { ok: false };
-  check(`acct/${v.key}·可点开`, '点击后 data-open=1 且面板有尺寸', `open=${o.open} panel=${o.pw}×${o.ph}`, !!o.ok);
-  await ev(`(() => { const l = document.querySelector('.td-acct-layer'); if (l) l.setAttribute('data-open','0'); })()`);
+  /* 该阶段按设计 width=0 时不要再点它：隐藏按钮仍可能触发账号脚本的
+     自愈 reload，把紧随其后的 390 断言打回 intro（线上曾稳定假红）。
+     只对真实露出的入口验点击。 */
+  if (v.hidden && p.w === 0) {
+    check(`acct/${v.key}·可点开`, '按设计收起，无入口可点', 'hidden width=0', true);
+  } else {
+    const o = await ev(CLICKS_OPEN) || { ok: false };
+    check(`acct/${v.key}·可点开`, '点击后 data-open=1 且面板有尺寸', `open=${o.open} panel=${o.pw}×${o.ph}`, !!o.ok);
+    await ev(`(() => { const l = document.querySelector('.td-acct-layer'); if (l) l.setAttribute('data-open','0'); })()`);
+  }
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   const pm = await probeWide();
   const mw = v.narrowVisible || !v.hidden;

@@ -92,6 +92,14 @@ check('exam.html 无 mode 参数时补成模考（不是白页）', noMode?.isMo
 
 /* ---------- 2. 正式开考 ---------- */
 await goto(`${BASE}/exam.html?mode=mock`);
+/* 静态按钮在 exam.js/题库就绪前是 disabled；只等 1.2s 后在弱网会点到禁用按钮，
+   随后整条链停在 intro。先等 enabled + __TD_EXAM__。 */
+for (let i = 0; i < 100; i++) {
+  const ready = await ev(`(function(){var b=document.getElementById('btnStart');
+    return !!(b && b.offsetParent!==null && !b.disabled && window.__TD_EXAM__);})()`).catch(() => false);
+  if (ready) break;
+  await sleep(250);
+}
 const startInfo = await ev(`(function(){
   var b=document.getElementById('btnStart');
   if(!b) return {ok:false, why:'no btnStart'};
@@ -101,9 +109,16 @@ const startInfo = await ev(`(function(){
 check('模考入口 Start 可见可点', startInfo?.ok, JSON.stringify(startInfo));
 
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(900);
-await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
-await sleep(2500);
+/* 说明页点掉后轮询题面，别再拿固定 3.4s 赌弱网。 */
+for (let i = 0; i < 60; i++) {
+  const moved = await ev(`(function(){
+    var b=document.getElementById('btnDirContinue');
+    if (b && b.offsetParent!==null) { b.click(); return 'dir'; }
+    return document.querySelector('#answerArea .drill-choice') ? 'ready' : 'wait';})()`).catch(() => 'wait');
+  if (moved === 'ready') break;
+  await sleep(200);
+}
+await sleep(400);
 const q1 = await ev(`(function(){
   var p=document.getElementById('questionPosition');
   var n=document.querySelectorAll('#answerArea .drill-choice').length;

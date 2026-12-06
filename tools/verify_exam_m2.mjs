@@ -88,10 +88,22 @@ const st = () => ev(`(function(){
 await goto(`${BASE}/exam.html?mode=mock`, 600);
 await ev('localStorage.clear()');
 await goto(`${BASE}/exam.html?mode=mock`, 2600);
+for (let i = 0; i < 100; i++) {
+  const ready = await ev(`(function(){var b=document.getElementById('btnStart');
+    return !!(b && b.offsetParent!==null && !b.disabled && window.__TD_EXAM__);})()`).catch(() => false);
+  if (ready) break;
+  await sleep(250);
+}
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(900);
-await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
-await sleep(2200);
+for (let i = 0; i < 60; i++) {
+  const moved = await ev(`(function(){
+    var b=document.getElementById('btnDirContinue');
+    if (b && b.offsetParent!==null) { b.click(); return 'dir'; }
+    return document.querySelector('#answerArea .drill-choice') ? 'ready' : 'wait';})()`).catch(() => 'wait');
+  if (moved === 'ready') break;
+  await sleep(200);
+}
+await sleep(500);
 
 const first = await st();
 check('M1 从第 1 题开始', /Question 1 of 22/.test(first?.pos || ''), JSON.stringify(first?.pos || ''));

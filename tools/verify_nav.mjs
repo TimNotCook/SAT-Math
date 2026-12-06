@@ -142,6 +142,10 @@ const ENTRIES = ['drill.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam
 
 for (const pg of PAGES) {
   await goto(`${BASE}/${pg.file}`);
+  /* 等 app-core 建好 CATALOG、侧栏真正画出五项导航再数链接；
+     只靠 goto 的 700ms，弱网/冷缓存时会数到骨架屏的 0 个链接（本轮 23/38 假红）。 */
+  await waitApp();
+  await waitFor(`document.querySelectorAll('#appnav a[href]').length >= 5`, 15000);
   const page = await ev('location.pathname');
   const qs = (await ev('location.search')) || '';
   /* 裸开讲义页现在会弹回练习页的讲义 tab（那张选板页与 tab 重复），
@@ -167,7 +171,7 @@ for (const pg of PAGES) {
 
 /* 站点根：空首页已删，根地址必须直接落到 drill */
 await goto(`${BASE}/`);
-await sleep(600);
+await waitFor(`location.pathname.endsWith('/drill.html') && document.querySelectorAll('#appnav a[href]').length >= 5`, 15000);
 const rootPage = await ev('location.pathname');
 check('nav/root·跳转', '根地址跳到 drill.html', `实际 ${rootPage}`, /\/drill\.html$/.test(rootPage || ''));
 const rootEntries = (await ev(VISIBLE_LINKS)) || [];
@@ -178,6 +182,7 @@ ENTRIES.forEach(href => {
 
 /* 抽查页：五项导航必须齐、且侧栏高亮落在「单元抽查」而不是「模考」 */
 await goto(`${BASE}/exam.html?mode=quiz&unit=1`);
+await waitFor(`document.querySelectorAll('#appnav a[href]').length >= 5`, 15000);
 const quizLinks = (await ev(VISIBLE_LINKS)) || [];
 ENTRIES.forEach(href => {
   check(`nav/exam-quiz·${href}`, `可见入口 ${href}`, hasEntry(quizLinks, href) ? '有' : `缺失（共 ${quizLinks.length} 个可见链接）`,
