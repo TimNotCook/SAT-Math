@@ -5490,7 +5490,6 @@ body.site-shell>.td-site-foot{margin-top:auto}
   display:grid;
   gap:10px}
 .tdf-brand { color:var(--ex-ink,#1a2d5a); font-weight:700; letter-spacing:.01em}
-.tdf-brand span { margin:0 6px; color:#9aa7bd; font-weight:400}
 .tdf-links { display:flex; flex-wrap:wrap; gap:6px 18px}
 .tdf-br { display:none}
 .tdf-links a { color:#3d5478; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 4px}
