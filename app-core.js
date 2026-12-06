@@ -540,6 +540,21 @@
       })) wrong[u] = 1;
       if (Object.keys(sec.answers || {}).length) answered[u] = 1;
     });
+    /* 模考/抽查成绩不在 sections 里，但错题页同样要出卡。把成绩明细里答错的
+       单元并进 hint，否则「只模考错过、练习全对」的用户 hint 为空，错题页
+       只拿 meta，永远不补题库。 */
+    try {
+      var rows = JSON.parse(localStorage.getItem('tdsat_exam_suite_results_v1') || '[]');
+      if (Array.isArray(rows)) rows.forEach(function (r) {
+        if (!r || r.void || String(r.mode || '').toLowerCase() === 'jiangyi') return;
+        (Array.isArray(r.detail) ? r.detail : []).forEach(function (d) {
+          if (d && d.correct !== true && d.given) {
+            var du = parseInt(d.unit, 10);
+            if (du >= 1 && du <= UNITS_TOTAL_HINT) wrong[du] = 1;
+          }
+        });
+      });
+    } catch (eResHint) { }
     try {
       var wrongKeys = Object.keys(wrong), answeredKeys = Object.keys(answered);
       localStorage.setItem(UNIT_HINT_KEY, JSON.stringify({
