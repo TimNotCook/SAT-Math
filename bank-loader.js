@@ -38,7 +38,9 @@
     if (sm) secUnit = parseInt(sm[1], 10) || 0;
   } catch (eSec) { }
   var unitParam = parseInt((/[?&]unit=(\d+)/.exec(q) || [])[1], 10) || 0;
-  var unit = unitParam || secUnit;
+  /* sec 比 unit 更具体：?unit=1&sec=3.3 这种旧收藏/手改链接里，按 unit 取片会
+     拉错册子，题面全变「题干文字暂缺」。有 sec 就以它为准，unit 只作兜底。 */
+  var unit = secUnit || unitParam;
   /* 抽查裸链不写 unit 时 exam.js 固定落到 U1；这里也按 U1 取片，别把四册全拉。 */
   if (!unit && mode === 'quiz') unit = 1;
   /* 练习页的板块目录只需要统计壳：没有 unit/sec/i/mode 时是纯选板块首屏。 */
