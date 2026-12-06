@@ -98,6 +98,9 @@ for (const w of WIDTHS) {
 
   await snap(w, '01-intro', 'Intro 开考页');
   await click('btnStart', 3000);
+  /* Bluebook 流程先到 Directions，再点 Continue 才进第 1 题；旧脚本少点一步，
+     每档都停在 stage-directions，被误报成「stage 不对」。 */
+  await click('btnDirContinue', 1800);
   await snap(w, '02-answer', 'Answer 答题页');
   await click('btnReview', 2500);
   await snap(w, '03-review', 'Review 检查答案');

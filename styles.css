@@ -1302,7 +1302,10 @@ html body.exam-page .quiz-card-facts .quiz-fact{flex:0 0 auto!important;width:au
     font-size:10.5px!important;letter-spacing:0!important}
 }
 @media(max-width:360px){
+  /* 320 实测「questions / module」比 100px 的格宽多 3px；9.5px + 收紧字距
+     刚好放得下，不再右缘裁切。 */
   html body.exam-page.is-mock .quiz-card-facts .quiz-fact{font-size:10px!important}
+  html body.exam-page.is-mock .quiz-card-facts .quiz-fact span{font-size:10px!important;letter-spacing:-.01em!important}
   /* 320 卡内只剩 214px，「Math · Practice Test」24px 要 233px，会在 Practice 后断行。
      21px 只需 204px，整句一行，也不再压住下面的副标题。 */
   html body.exam-page.is-mock #mockCardTitle{font-size:21px!important;line-height:1.25!important}
