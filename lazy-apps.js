@@ -146,7 +146,16 @@
       fbPending = load('feedback-box.js').then(function (ok) {
         fbPending = null;
         busy(entry, false);
-        if (!ok) { fail('feedback', 'feedback-box.js'); return; }
+        if (!ok) {
+          fail('feedback', 'feedback-box.js');
+          /* 脚本没下来时不能把点击吞掉：页脚入口本来就是 GitHub Issues 的
+             真链接，直接按原链接跳过去，至少让用户还能反馈。 */
+          var href = entry.getAttribute('href') ||
+            (entry.closest && entry.closest('a') && entry.closest('a').getAttribute('href')) ||
+            'https://github.com/TimNotCook/SAT-Math/issues';
+          try { global.location.assign(href); } catch (err) { }
+          return;
+        }
         fbReady = true;
         /* site-chrome 可能在下载期间重绘页脚，旧 entry 已脱离文档；
            补点击必须重新取当前入口，否则用户点一次没反应。 */

@@ -21,7 +21,7 @@
       }
     } catch (e) { }
     try {
-      ['selectView', 'unitView', 'specialView', 'questionView', 'resultView'].forEach(function (id) {
+      ['selectView', 'specialView', 'questionView', 'resultView'].forEach(function (id) {
         var e = document.getElementById(id); if (e) e.hidden = true;
       });
       var b = document.createElement('div');
@@ -47,7 +47,7 @@
   var PAGE_TITLE = 'SAT Math · 真题练习';
 
   var els = {
-    selectView: $('selectView'), unitView: $('unitView'), specialView: $('specialView'),
+    selectView: $('selectView'), specialView: $('specialView'),
     questionView: $('questionView'), resultView: $('resultView'), checkView: $('checkView'),
     boardNav: $('boardNav'), boardPanel: $('boardPanel'),
     specialUnitPicker: $('specialUnitPicker'),
@@ -58,7 +58,7 @@
     resultBlank: $('resultBlank'), resultTotal: $('resultTotal'),
     resultNotice: $('resultNotice'), resultNoticeText: $('resultNoticeText'),
     resultList: $('resultList'), resultPracticeLink: $('resultPracticeLink'),
-    unitPicker: $('unitPicker'), sectionList: $('sectionList'), resumeSlot: $('resumeSlot'),
+    resumeSlot: $('resumeSlot'),
     currentSection: $('currentSection'), save: $('saveStatus'),
     number: $('qNumber'), mark: $('btnMark'), markLabel: $('markLabel'),
     question: $('question'), stem: $('qStem'), answers: $('answerArea'),
@@ -93,7 +93,6 @@
   }
   function showView(which) {
     els.selectView.hidden = which !== 'select';
-    els.unitView.hidden = which !== 'unit';
     els.specialView.hidden = which !== 'special';
     els.questionView.hidden = which !== 'question';
     els.resultView.hidden = which !== 'result';
@@ -351,8 +350,13 @@
       var head = (headCN ? '单元 ' : 'Unit ') + u + ' · ' + (A.unit(u).cn || '');
       if (topicMode) {
         var gn = A.specialGroupNode ? A.specialGroupNode(u) : null;
-        head = gn && /^Unit\s*\d/.test(gn.cn || '') ? gn.cn
-          : ((headCN ? '单元 ' : 'Unit ') + u + ' · ' + ((gn && gn.cn) || '专项练习'));
+        /* 群组节点自己带着「单元 N · 专项练习」/「Unit N · …」前缀；
+           这里再补一次单元号，英文界面会叠成
+           「Unit 2 · 单元 2 · Targeted Practice」。先剥掉前缀，只留组名。 */
+        var groupName = gn && gn.cn
+          ? String(gn.cn).replace(/^(?:Unit|单元)\s*\d+\s*·\s*/i, '')
+          : '';
+        head = (headCN ? '单元 ' : 'Unit ') + u + ' · ' + (groupName || '专项练习');
       }
       html += '<div class="tile-group"><h2 class="drill-group-h">' + esc(head) + '</h2><div class="tile-grid">' + rowsHtml(members) + '</div></div>';
     });
@@ -405,19 +409,6 @@
     setExit(null, false);
     document.title = 'SAT Math · ' + boardLabel;
     showView('select');
-  }
-  function renderUnitView() {
-    renderPicker(els.unitPicker, A.UNITS.map(function (u) { return u.id; }), selectedUnit,
-      function (u) { selectedUnit = u; renderUnitView(); },
-      function (u) { return groupStats(A.unitSections(u)); });
-    var regularRows = A.unitSections(selectedUnit);
-    els.sectionList.innerHTML = regularRows.length
-      ? rowsHtml(regularRows)
-      : emptyNotice('该单元暂无可选的常规板块，请刷新页面重试。');
-    setExit('drill.html', true);
-    document.title = PAGE_TITLE + ' · 单元练习 · U' + selectedUnit + ' ' + (A.unit(selectedUnit).cn || '');
-    showView('unit');
-    window.scrollTo(0, 0);
   }
   function emptyNotice(msg) {
     return '<div class="empty">' + esc(msg) + '</div>';
@@ -497,9 +488,23 @@
     showView('result');
     window.scrollTo(0, 0);
   }
+  function hasResultRecord(st) {
+    if (!st) return false;
+    var answers = st.answers || {};
+    return Object.keys(answers).some(function (qid) {
+      var a = answers[qid]; return !!(a && String(a.v == null ? '' : a.v).trim());
+    }) ||
+      Object.keys(st.marks || {}).length > 0 ||
+      Object.keys(st.wrongLog || {}).length > 0 ||
+      isTrueFlag(st.submitted) ||
+      Number(st.cursor) > 0;
+  }
   function renderResult(sec) {
     var en0 = document.documentElement.getAttribute('data-lang') === 'en';
-    if (!A.secState(sec, false)) { renderResultNoRecord(sec, en0); return; }
+    /* 有对象不等于有记录：未开始的板块可能被建过空壳 {answers:{},cursor:0}，
+       只查对象会把空壳算成 0% 成绩单；纯空壳走无记录。 */
+    var saved0 = A.secState(sec, false);
+    if (!hasResultRecord(saved0)) { renderResultNoRecord(sec, en0); return; }
     var rows = gradeSection(sec), total = rows.length;
     var right = rows.filter(function (r) { return r.correct; }).length;
     var wrong = rows.filter(function (r) { return r.answered && !r.correct; }).length;
@@ -1194,9 +1199,10 @@
     els.mark.style.display = isReadonly() ? 'none' : '';
     var marked = !!stateFor(section, false).marks[currentQuestion().id];
     els.mark.setAttribute('aria-pressed', String(marked));
-    els.mark.title = marked ? '取消标记' : '标记本题';
-    els.mark.setAttribute('aria-label', marked ? '取消标记' : '标记本题');
-    els.markLabel.textContent = marked ? '已标记' : '标记';
+    var en = EN_LANG();
+    els.mark.title = marked ? (en ? 'Unmark question' : '取消标记') : (en ? 'Mark for Review' : '标记本题');
+    els.mark.setAttribute('aria-label', marked ? (en ? 'Unmark question' : '取消标记') : (en ? 'Mark for Review' : '标记本题'));
+    els.markLabel.textContent = marked ? (en ? 'Marked for Review' : '已标记') : (en ? 'Mark for Review' : '标记');
   }
   /* A section is one self-contained block: navigation stays inside it and the
      last question leads to the result page instead of bleeding into the next

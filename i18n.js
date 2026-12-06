@@ -881,6 +881,10 @@
     '图形暂缺': 'Figure unavailable',
     '圆': 'Circles',
     '图形或公式选项': 'Figure or formula choice',
+    /* 练习页工具栏是静态 HTML，文本节点只有「意见」；aria-label/title 是「意见箱」。
+       词条缺失时英文界面会露中文，读屏也读中文。 */
+    '意见': 'Feedback',
+    '意见箱': 'Feedback',
   };
 
   /* 带数字的句子：模板字符串拼出来的是一个整体文本节点，靠模式匹配 */
@@ -900,6 +904,10 @@
     [/^已找回 (\d+) 条作答，已保存在本机，联网后同步云端。$/, 'Recovered $1 answers; saved on this device and will sync when online.'],
     [/^错题（(\d+)）$/, 'Wrong answers ($1)'],
     [/^第 (\d+) 单元$/, 'Unit $1'],
+    /* 练习页分组标题是「单元 N · 单元名」前缀式，原来的模式只认后缀式，
+       英文界面实测停在「单元 1 · Heart of Algebra」半中半英。 */
+    [/^单元 (\d+) · (.+)$/, 'Unit $1 · $2'],
+    [/^单元 (\d+)$/, 'Unit $1'],
     [/^([^·]+) · 单元 (\d+)$/, '$1 · Unit $2'],
     [/^题目导航：第 (\d+) \/ (\d+) 题$/, 'Question navigator: $1 of $2'],
     [/^第 (\d+) 题$/, 'Question $1'],

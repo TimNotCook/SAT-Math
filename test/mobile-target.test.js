@@ -17,6 +17,9 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   const block = css.slice(css.search(/@media\s*\(max-width:820px\)\s*,\s*\(pointer:coarse\)/));
   assert.match(block, /\.drill-page-button\{height:44px!important\}/, '上一题/下一题高度没抬到 44px');
   assert.match(block, /\.btn\.primary\{min-height:44px!important\}/, '讲义页主按钮（下一题）没抬到 44px');
+  const acct = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
+  assert.match(acct, /\.td-set-switch\{position:relative;width:44px;height:44px;/, '设置开关又缩回 22px 高');
+  assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');
 });
 
 test('触屏把答题页工具/空态按钮抬到 44px 并让翻页键容下中文', () => {

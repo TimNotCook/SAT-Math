@@ -298,8 +298,21 @@ body.exam-page.is-mock:has(#stage-intro.active) #introParams{display:none!import
 
 }
 
+
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
+  /* 2026-12-07：只写 * 不够。下面这些选择器自己把 transition 标了 !important，
+     星号规则特异性低会被压住 —— 打开「减少动态效果」后，板块卡、分页按钮、
+     错题层、toast 仍在动。用 body 前缀提一级特异性覆盖，不依赖书写顺序
+     （源规则散在 glass.css / exam-footer.css 各处，靠顺序算不准）。 */
+  body .drill-choice-letter,body .drill-context select,body .drill-page-button,
+  body .drill-page-button.drill-next-button,body .drill-position-button,
+  body .drill-question-grid button,body .drill-section-row,body .drill-unit-button,
+  body .exam-special-chip,body .filter-btn,body .unit-stat,body .mist-layer,body #toast,
+  body .btn,body .wrong-card{
+    scroll-behavior:auto!important;transition-duration:.01ms!important;
+    transition-delay:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
 
 /* =====================================================================
@@ -324,6 +337,18 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 .appbar-exit:hover{color:var(--navy);background:var(--wash);border-color:var(--blue);text-decoration:none}
 .appbar-exit[hidden]{display:none!important}
 @media(max-width:860px){.appbar-exit{padding:6px 10px;font-size:12px}}
+
+/* 顶栏意见箱：一个 32px 的小入口，不占浮层；手机上放大到 44px 好点。 */
+.appbar-fb{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:0 0 auto;
+  padding:0;border:1px solid var(--line-strong);border-radius:var(--radius-pill);
+  background:var(--paper);color:var(--sub);text-decoration:none;
+  transition:color .15s var(--ease),background-color .15s var(--ease),border-color .15s var(--ease)}
+.appbar-fb:hover{color:var(--navy);background:var(--wash);border-color:var(--blue)}
+.appbar-fb svg{display:block;width:16px;height:16px}
+@media(max-width:860px){.appbar-fb{width:44px;height:44px}}
+@media(max-width:520px){.drill-fb-btn span{display:none}.drill-fb-btn{width:44px!important;min-width:44px!important;padding:0!important;justify-content:center!important}}
+/* 320px 顶栏没有多余空间：入口让给页脚和做题工具条，别把导航挤出屏幕。 */
+@media(max-width:360px){.appbar-fb{display:none}}
 
 /* Fraction bar spans the wider of numerator/denominator (e.g. 1 / ((x+1)(4x-5))). */
 .td-frac{display:inline-grid!important;grid-template-columns:auto!important;align-items:stretch!important;vertical-align:middle}
@@ -2988,8 +3013,12 @@ html[data-theme="light"] body .appbar .rail-nav a{color:var(--rail-ink);backgrou
 html[data-theme="light"] body .appbar .rail-nav a:hover{color:var(--rail-strong);background:var(--rail-hover)}
 html[data-theme="light"] body .appbar .rail-nav a.on{color:var(--rail-strong);background:var(--rail-active)}
 html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn,
+html[data-theme="dark"] body .appbar.side-rail .appbar-actions .appbar-fb,
 html[data-theme="dark"] body .appbar.side-rail .appbar-exit{color:var(--rail-ink)!important;background:transparent!important;border-color:var(--rail-line)!important}
-html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn:hover{color:var(--rail-strong)!important;background:var(--rail-hover)!important;border-color:var(--rail-line)!important}
+html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn:hover,
+html[data-theme="dark"] body .appbar.side-rail .appbar-actions .appbar-fb:hover{color:var(--rail-strong)!important;background:var(--rail-hover)!important;border-color:var(--rail-line)!important}
+/* 2026-12-07：意见箱入口原先取全局 --paper(#1c1c1e)，在白色侧栏里成了黑方块；改用 --rail-* 令牌。 */
+html body .appbar.side-rail .appbar-actions .appbar-fb{border-radius:999px!important}
 
 /* 2026-12-05：手机顶部设置入口命中区只有约 34×34，手指点不稳。
    视觉图标不变，只把按钮盒撑到 44×44（iOS HIG 最小命中区）。 */
@@ -4087,6 +4116,11 @@ body.exam-page:has(#stage-submit.active) #clockLabel{display:none}
   background:var(--blue,#2563eb)!important;border-color:var(--blue,#2563eb)!important;color:#fff!important}
 .drill-gridin input{background:var(--ex-card,#fff)!important;border:1px solid var(--line-strong,#cbd5e1)!important;
   border-radius:12px!important;box-shadow:0 2px 10px rgba(31,45,61,.06)!important}
+html[data-theme="dark"] .drill-gridin input{
+  background:var(--paper,#14161b)!important;color:var(--ink,#e8ecf4)!important;
+  border-color:var(--line-strong,#3a4150)!important;box-shadow:none!important}
+html[data-theme="dark"] .drill-gridin input::placeholder{color:#a9b4c6!important;opacity:1}
+html[data-theme="dark"] .drill-gridin input:focus{border-color:#6f9dff!important;outline-color:rgba(111,157,255,.35)!important}
 .drill-mark-button,.drill-question-tools button,.exam-hide-timer,.drill-nav-close,.mist-toolbar button{
   border-radius:999px!important}
 .drill-mark-button:hover,.drill-question-tools button:hover{background:rgba(255,255,255,.8)!important}
@@ -6655,7 +6689,7 @@ body.scratch-on .mist-layer{background:transparent}
 /* 2026-12-05 草稿纸工具栏曾是第二个样式入口：scratch-pad.js 打开时往 head 里塞一个 <style id="td-scratch-style">，
    和 styles.css 抢同一批 .mist-toolbar 规则（site_guard 的「单一样式入口」也管不到它）。
    现整段搬到这里，顺序与原来一致（原来注入在 head 末尾＝最后生效），行为不变，少一次 DOM 注入与 4.5KB 内联字符串。 */
-.mist-layer{position:fixed;inset:0;z-index:var(--z-modal,70);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease,visibility .14s;background:transparent;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.mist-layer.show{opacity:1;visibility:visible}.mist-layer:not(.show) .mist-canvas,.mist-layer:not(.show) .mist-toolbar,.mist-layer:not(.show) .mist-hint{pointer-events:none!important}.mist-canvas{position:fixed;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}.mist-canvas.hand{cursor:grab;pointer-events:none}.mist-toolbar{position:fixed;top:auto;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:auto;  display:flex;gap:4px;align-items:center;padding:6px;border-radius:14px;background:#fff;  box-shadow:0 8px 28px rgba(15,23,42,.12),0 1px 3px rgba(15,23,42,.06);border:1px solid #e7eaf1}.mist-toolbar button{width:36px;height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;  border:1px solid transparent;border-radius:10px;background:transparent;color:#5a6475;cursor:pointer;transition:background .12s ease,color .12s ease}.mist-toolbar button svg{width:19px;height:19px;display:block}.mist-toolbar button:hover{background:#f2f5fa;color:#12233f}.mist-toolbar button.on{background:#e9f0ff;color:#1d4ed8}.mist-toolbar button:disabled{opacity:.3;cursor:default}.mist-toolbar .mist-sw{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d6dbe5}.mist-toolbar .mist-sw.on{box-shadow:0 0 0 2px #1d4ed8}.mist-toolbar .mist-size{width:26px;min-width:26px}.mist-toolbar .mist-size.on{background:#fff;box-shadow:inset 0 0 0 1.5px #c7d8f5;color:#1d4ed8}.mist-toolbar .mist-size::after{content:"";display:block;background:currentColor;border-radius:50%;width:var(--d,6px);height:var(--d,6px)}.mist-toolbar .mist-sep{width:1px;height:22px;background:#e7eaf1;margin:0 4px}.mist-toolbar .mist-text{width:auto;padding:0 12px;font:600 13px/1 -apple-system,system-ui,"PingFang SC",sans-serif}.mist-toolbar .mist-row{display:contents}@media (max-width:520px){.mist-toolbar{top:auto;bottom:calc(104px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;width:calc(100vw - 16px);row-gap:2px;padding:4px;max-height:calc(100vh - 24px);overflow-y:auto}.mist-toolbar .mist-row{display:flex;align-items:center;width:100%;gap:3px}.mist-toolbar .mist-row-draw{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:2px!important}.mist-toolbar .mist-row-draw button{width:100%!important;min-width:0!important;flex:none!important}.mist-toolbar .mist-row-draw .mist-sw{width:24px!important;min-width:24px!important;height:24px!important;justify-self:center}.mist-toolbar .mist-row-draw .mist-size{width:28px!important;min-width:28px!important;justify-self:center}.mist-toolbar .mist-sep{display:none!important}.mist-toolbar .mist-row button{flex:1 1 0;width:auto;min-width:0;height:34px}.mist-toolbar .mist-row .mist-sw{flex:0 0 26px;min-width:26px}.mist-toolbar .mist-row .mist-size{flex:0 0 34px;min-width:34px}.mist-toolbar .mist-row-act .mist-text{flex:1.4 1 0;padding:0 6px}.mist-hint{display:none}}@media (max-height:420px) and (min-width:521px){.mist-toolbar{top:6px!important;bottom:auto!important;left:4px!important;right:4px!important;transform:none!important;width:auto!important;max-width:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;row-gap:0!important;max-height:none!important;scrollbar-width:none}.mist-hint{display:none}}@media (any-pointer: coarse){.mist-toolbar .mist-sw,.mist-toolbar .mist-size{position:relative}  .mist-toolbar .mist-sw::before{content:"";position:absolute;inset:-5px;border-radius:999px}  .mist-toolbar .mist-size::before{content:"";position:absolute;inset:-3px;border-radius:999px}}.mist-toolbar .mist-done{background:#2563eb;color:#fff}.mist-toolbar .mist-done:hover{background:#1d4ed8;color:#fff}.mist-hint{display:none;position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:none;  font:12px/1.5 -apple-system,system-ui,"PingFang SC",sans-serif;color:#5b6472;background:rgba(255,255,255,.95);  border:1px solid #e7eaf1;border-radius:9px;padding:5px 12px;opacity:0;transition:opacity .14s ease}.mist-hint.show{opacity:1}
+.mist-layer{position:fixed;inset:0;z-index:var(--z-modal,70);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease,visibility 0s .14s;background:transparent;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.mist-layer.show{opacity:1;visibility:visible;transition:opacity .14s ease}.mist-layer:not(.show) .mist-canvas,.mist-layer:not(.show) .mist-toolbar,.mist-layer:not(.show) .mist-hint{pointer-events:none!important}.mist-canvas{position:fixed;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}.mist-canvas.hand{cursor:grab;pointer-events:none}.mist-toolbar{position:fixed;top:auto;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:auto;  display:flex;gap:4px;align-items:center;padding:6px;border-radius:14px;background:#fff;  box-shadow:0 8px 28px rgba(15,23,42,.12),0 1px 3px rgba(15,23,42,.06);border:1px solid #e7eaf1}.mist-toolbar button{width:36px;height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;  border:1px solid transparent;border-radius:10px;background:transparent;color:#5a6475;cursor:pointer;transition:background .12s ease,color .12s ease}.mist-toolbar button svg{width:19px;height:19px;display:block}.mist-toolbar button:hover{background:#f2f5fa;color:#12233f}.mist-toolbar button.on{background:#e9f0ff;color:#1d4ed8}.mist-toolbar button:disabled{opacity:.3;cursor:default}.mist-toolbar .mist-sw{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d6dbe5}.mist-toolbar .mist-sw.on{box-shadow:0 0 0 2px #1d4ed8}.mist-toolbar .mist-size{width:26px;min-width:26px}.mist-toolbar .mist-size.on{background:#fff;box-shadow:inset 0 0 0 1.5px #c7d8f5;color:#1d4ed8}.mist-toolbar .mist-size::after{content:"";display:block;background:currentColor;border-radius:50%;width:var(--d,6px);height:var(--d,6px)}.mist-toolbar .mist-sep{width:1px;height:22px;background:#e7eaf1;margin:0 4px}.mist-toolbar .mist-text{width:auto;padding:0 12px;font:600 13px/1 -apple-system,system-ui,"PingFang SC",sans-serif}.mist-toolbar .mist-row{display:contents}@media (max-width:520px){.mist-toolbar{top:auto;bottom:calc(104px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;width:calc(100vw - 16px);row-gap:2px;padding:4px;max-height:calc(100vh - 24px);overflow-y:auto}.mist-toolbar .mist-row{display:flex;align-items:center;width:100%;gap:3px}.mist-toolbar .mist-row-draw{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:2px!important}.mist-toolbar .mist-row-draw button{width:100%!important;min-width:0!important;flex:none!important}.mist-toolbar .mist-row-draw .mist-sw{width:24px!important;min-width:24px!important;height:24px!important;justify-self:center}.mist-toolbar .mist-row-draw .mist-size{width:28px!important;min-width:28px!important;justify-self:center}.mist-toolbar .mist-sep{display:none!important}.mist-toolbar .mist-row button{flex:1 1 0;width:auto;min-width:0;height:34px}.mist-toolbar .mist-row .mist-sw{flex:0 0 26px;min-width:26px}.mist-toolbar .mist-row .mist-size{flex:0 0 34px;min-width:34px}.mist-toolbar .mist-row-act .mist-text{flex:1.4 1 0;padding:0 6px}.mist-hint{display:none}}@media (max-height:420px) and (min-width:521px){.mist-toolbar{top:6px!important;bottom:auto!important;left:4px!important;right:4px!important;transform:none!important;width:auto!important;max-width:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;row-gap:0!important;max-height:none!important;scrollbar-width:none}.mist-hint{display:none}}@media (any-pointer: coarse){.mist-toolbar .mist-sw,.mist-toolbar .mist-size{position:relative}  .mist-toolbar .mist-sw::before{content:"";position:absolute;inset:-5px;border-radius:999px}  .mist-toolbar .mist-size::before{content:"";position:absolute;inset:-3px;border-radius:999px}}.mist-toolbar .mist-done{background:#2563eb;color:#fff}.mist-toolbar .mist-done:hover{background:#1d4ed8;color:#fff}.mist-hint{display:none;position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:none;  font:12px/1.5 -apple-system,system-ui,"PingFang SC",sans-serif;color:#5b6472;background:rgba(255,255,255,.95);  border:1px solid #e7eaf1;border-radius:9px;padding:5px 12px;opacity:0;transition:opacity .14s ease}.mist-hint.show{opacity:1}
 /* 模考/抽查开场不挂站点页脚，但隐私、条款、许可和意见反馈仍要能到。
    只在开场加一行低调入口，答题、复查、交卷阶段不出现，不打扰考场。 */
 
@@ -6796,4 +6830,12 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
 }
 @media(max-width:340px){
   html[lang="en"] body.exam-page{--td-mobile-appbar-gap:2px;--td-mobile-appbar-pad:4px}
+}
+/* 2026-12-07 375/390 实测：题号条左侧的「Mark for Review」被挤成竖排
+   （label 宽 43、高 64，四行），占掉半条工具栏。520 以下只留书签图标，
+   aria-label/title 仍在，触控区保持 44px；430/375/320 都不再换行。
+   521 以上实测总宽仍放得下完整文字，不提前砍标签。 */
+@media(max-width:520px){
+  body:has(#questionView:not([hidden])) .drill-questionbar .drill-mark-button>span{display:none}
+  body:has(#questionView:not([hidden])) .drill-questionbar .drill-mark-button{min-width:44px;padding:0 8px;gap:0;justify-content:center}
 }

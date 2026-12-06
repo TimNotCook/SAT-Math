@@ -80,6 +80,12 @@
       }).join('') +
       '</nav>' +
       '<div class="appbar-actions" id="appbarActions">' +
+      /* 顶栏保留一个常驻的小意见箱入口：不是浮层，不压题目；没有加载
+         feedback-box.js 的静态页会退化成 GitHub Issues 链接。 */
+      '<a class="appbar-fb" href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1" aria-label="' + T('意见箱', 'Feedback') + '" title="' + T('意见箱', 'Feedback') + '">' +
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>' +
+        '</svg><span class="td-sr-only">' + T('意见箱', 'Feedback') + '</span></a>' +
       '<a class="appbar-exit" id="btnAppExit" href="drill.html" hidden title="' + T('退出本模块，返回上一个页面', 'Leave this module') + '">' + T('退出', 'Exit') + '</a>' +
       '</div></div>';
 

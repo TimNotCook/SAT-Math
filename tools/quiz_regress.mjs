@@ -61,7 +61,17 @@ const rows = [];
 for (const u of [1, 2, 3, 4]) {
   c.logs.length = 0;
   await c.send('Page.navigate', { url: `${BASE}/exam.html?mode=quiz&unit=${u}` });
-  await sleep(3500);
+  /* 线上冷缓存（GitHub Pages + 首次 SW 安装）3.5s 常停在骨架，
+     这不是页面失败，是测试把“慢”误判成“坏”。等 app-ready，最多 15s；
+     真卡死时仍会走下面的断言并报错。 */
+  for (let i = 0; i < 60; i++) {
+    await sleep(250);
+    const st = await c.send('Runtime.evaluate', {
+      expression: "document.body.classList.contains('app-ready')",
+      returnByValue: true,
+    });
+    if (st.result && st.result.value) break;
+  }
   const r = await c.send('Runtime.evaluate', { expression: PROBE, returnByValue: true });
   let d = {}; try { d = JSON.parse(r.result.value || '{}'); } catch (e) {}
   const shot = await c.send('Page.captureScreenshot', { format: 'png' });

@@ -131,7 +131,7 @@ test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）',
   }
   /* 跳转页的预算：只许注册 SW + 跳转。样式/业务脚本一律不许挂回来。 */
   const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  for (const forbidden of ['styles.css', 'feedback-box.js', 'site-chrome.js', 'folder-backup.js', 'boot-skeleton.js']) {
+  for (const forbidden of ['styles.css', 'feedback-box.js', 'site-chrome.js', 'folder-backup.js', 'boot-skeleton.js', 'fonts/']) {
     assert.ok(!idx.includes(forbidden), `index.html 又挂回了 ${forbidden}（跳转前白加载）`);
   }
   assert.match(idx, /location\.replace\('drill\.html'/, 'index.html 不再直接跳做题页');
@@ -335,6 +335,19 @@ test('图片导入在采集点写清 WorkBuddy Cloud 与隐私说明', () => {
   assert.doesNotMatch(css, /\.imgimp-note\s*\{\s*display\s*:\s*none/, '英文界面把采集点隐私说明藏掉了');
 });
 
+/* 2026-12-07：图片面板从空状态入口打开时没有 aria-expanded，关闭后焦点还会
+   掉回 body；键盘用户既不知道面板开了，也不知道关完该回哪。 */
+test('图片导入面板同步展开状态，关闭后焦点回入口', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'image-import.js'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'wrong.html'), 'utf8');
+  const wp = fs.readFileSync(path.join(ROOT, 'wrong-page.js'), 'utf8');
+  assert.match(js, /lastImportTrigger/, '关闭后没有记住打开入口，焦点会丢');
+  assert.match(js, /setImportExpanded\(/, '展开状态没有同步到所有入口');
+  assert.match(js, /close\(false\)/, '被别的浮层顶掉时仍会抢焦点');
+  assert.match(html, /aria-controls="imgImportPanel"/, '工具栏入口没有关联面板');
+  assert.match(wp, /data-open-import="1" aria-expanded="false" aria-controls="imgImportPanel"/, '空状态入口没有展开语义');
+});
+
 /* 2026-12-06：英文词典已拆成 i18n-en.js，中文首屏本来就不该下载；
    但 SW 首装曾把它塞进 CORE_ASSETS，等于每个中文用户后台又下 26KB。
    完整离线包仍从 offline-manifest 补它，英文模式按需加载后由 SWR 缓存。 */
@@ -353,8 +366,15 @@ test('SW 首装不预取英文词典，完整离线清单仍保留', () => {
   const core = sw.match(/var CORE_ASSETS = \[([\s\S]*?)\];/);
   assert.ok(core, '找不到 CORE_ASSETS');
   assert.ok(!/i18n-en\.js/.test(core[1]), '中文首装又被塞了 i18n-en.js');
+  /* 按需脚本不进首装核心包：它们只在用户点按钮时才需要，完整离线包仍保留。 */
+  for (const lazy of ['image-import.js', 'scratch-pad.js', 'feedback-box.js']) {
+    assert.ok(!core[1].includes(lazy), '首装核心包又塞了按需脚本 ' + lazy);
+  }
   const manifest = fs.readFileSync(path.join(ROOT, 'offline-manifest.json'), 'utf8');
   assert.match(manifest, /"i18n-en\.js"/, '完整离线包丢了英文词典');
+  for (const lazy of ['image-import.js', 'scratch-pad.js', 'feedback-box.js']) {
+    assert.match(manifest, new RegExp('"' + lazy + '"'), '完整离线包丢了 ' + lazy);
+  }
 });
 
 /* 2026-12-06：ap-southeast-2 是悉尼，不是新加坡。中英文日期也必须一致。 */
@@ -380,4 +400,11 @@ test('无字体的救援与 404 页不预取 Space Grotesk', () => {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     assert.doesNotMatch(html, /SpaceGrotesk-VF\.woff2/, `${page} 又白预取字体了`);
   }
+});
+
+test('意见箱按需脚本失败时不吞点击，回退到 Issues', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'lazy-apps.js'), 'utf8');
+  assert.match(src, /feedback-box\.js/);
+  assert.match(src, /location\.assign/, '脚本失败必须把用户送到 GitHub Issues，而不是点了没反应');
+  assert.match(src, /github\.com\/TimNotCook\/SAT-Math\/issues/);
 });

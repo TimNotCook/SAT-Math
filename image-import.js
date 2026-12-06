@@ -1455,9 +1455,17 @@
     recognizeAll(files); return true;
   }
 
+  var lastImportTrigger = null;
+  function setImportExpanded(on) {
+    var list = document.querySelectorAll('#btnImgImport,[data-open-import]');
+    for (var i = 0; i < list.length; i++) {
+      list[i].setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (!list[i].getAttribute('aria-controls')) list[i].setAttribute('aria-controls', 'imgImportPanel');
+    }
+  }
   var closeImportLayer = function () {
     var ip = $('imgImportPanel');
-    if (ip && !ip.hidden) { try { window.TD_IMG_IMPORT.close(); } catch (err) { } }
+    if (ip && !ip.hidden) { try { window.TD_IMG_IMPORT.close(false); } catch (err) { } }
   };
   var importLayerBound = false, importUiBound = false;
   function bindImportLayer() {
@@ -1479,17 +1487,27 @@
   window.TD_IMG_IMPORT = {
     open: function () {
       bindImportLayer();
+      var active = document.activeElement;
+      lastImportTrigger = active && active.closest && active.closest('#btnImgImport,[data-open-import]') || null;
       try {
         if (window.TD_UI && TD_UI.announce) TD_UI.announce('imgimport');
         else window.dispatchEvent(new CustomEvent('td:one-layer', { detail: { id: 'imgimport' } }));
       } catch (e) { }
-      $('imgImportPanel').hidden = false; $('btnImgImport').setAttribute('aria-expanded', 'true');
+      $('imgImportPanel').hidden = false; setImportExpanded(true);
       diag();
       renderRows();   /* 打开就把"待整理"摆出来，上次没配上的题不会看不见 */
       ensureCloudSession(function () { });
     },
-    close: function () { $('imgImportPanel').hidden = true; $('btnImgImport').setAttribute('aria-expanded', 'false'); },
-    _closeForLayer: function () { try { window.TD_IMG_IMPORT.close(); } catch (e) { } },
+    /* 用户主动关闭时把焦点还给入口；被别的浮层顶掉时不要抢焦点
+       （TD_UI 广播调用 close(false)）。 */
+    close: function (restoreFocus) {
+      $('imgImportPanel').hidden = true; setImportExpanded(false);
+      var back = lastImportTrigger; lastImportTrigger = null;
+      if (restoreFocus !== false && back && document.contains(back) && back.focus) {
+        try { back.focus({ preventScroll: true }); } catch (e) { }
+      }
+    },
+    _closeForLayer: function () { try { window.TD_IMG_IMPORT.close(false); } catch (e) { } },
     acceptFiles: acceptFiles, recognizeAll: recognizeAll,
     _nums: function(t){return numbers(norm(String(t||'')));}, _passes: function () { return LAST_PASSES.slice(); }, matchStem: matchStem, _gate: autoGate,
     select: select, check: check, importChecked: importChecked,

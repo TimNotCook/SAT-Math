@@ -133,6 +133,11 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (n) {
         if (!n || !n.active) return;
+        /* 模考是整屏考场：公告条会把它顶下去，破坏原版考试的真实版面；
+           出考场后刷新/回列表仍会看到公告。URL 也看一眼，避免 exam.js
+           还没打上 is-mock 时抢跑。 */
+        if ((document.body && document.body.classList.contains('is-mock')) ||
+            /(?:^|[?&])mode=mock(?:&|$)/.test(location.search)) return;
         var EN = isEn();
         var text = EN ? (n.en || n.zh) : n.zh;
         if (!text) return;
@@ -144,11 +149,20 @@
         span.textContent = text;
         bar.appendChild(span);
         if (n.href) {
-          var a = document.createElement('a');
-          a.href = n.href;
-          a.textContent = EN ? 'Details' : '查看详情';
-          if (/^https?:/.test(n.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
-          bar.appendChild(a);
+          /* notice.json 是运维可改内容，不能把 javascript:/data: 直接塞进 href；
+             http(s) 与站内相对链接才允许渲染。 */
+          var safeHref = '';
+          try {
+            var parsed = new URL(String(n.href), location.href);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') safeHref = String(n.href);
+          } catch (e) { }
+          if (safeHref) {
+            var a = document.createElement('a');
+            a.href = safeHref;
+            a.textContent = EN ? 'Details' : '查看详情';
+            if (/^https?:/.test(safeHref)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+            bar.appendChild(a);
+          }
         }
         /* 05-008：已关闭的公告按内容指纹持久化，刷新后同一条不再复弹；
            内容或链接变了视为新公告，仍然展示。 */

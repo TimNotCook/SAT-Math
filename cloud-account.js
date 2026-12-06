@@ -2332,13 +2332,16 @@
       'box-shadow:inset 0 0 0 1px var(--blue-line,#c9d6e5)}',
       'html[data-theme="dark"] .td-set-seg button[data-active="1"]{background:rgba(120,160,255,.14);color:#9dc0ff;',
       'box-shadow:inset 0 0 0 1px rgba(120,160,255,.34)}',
-      '.td-set-switch{position:relative;width:40px;height:22px;border-radius:11px;flex:none;',
-      'border:0;background:var(--line-strong,#bcd0e8);cursor:pointer;transition:background .15s}',
+      /* 触控热区 44×44，视觉轨道仍是 40×22；别让 22px 的按钮逼用户用指甲点。 */
+      '.td-set-switch{position:relative;width:44px;height:44px;flex:none;padding:0;',
+      'border:0;background:transparent;cursor:pointer}',
+      '.td-set-switch::before{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;',
+      'border-radius:11px;background:var(--line-strong,#bcd0e8);transition:background .15s}',
       /* 关闭态沿用亮色那条浅蓝灰，暗色下是块亮白色，看着像「已开启」，反着读。 */
-      'html[data-theme="dark"] .td-set-switch{background:rgba(255,255,255,.17)}',
-      '.td-set-switch[data-on="1"]{background:var(--blue-strong,#12233f)}',
-      'html[data-theme="dark"] .td-set-switch[data-on="1"]{background:#4d8dff}',
-      '.td-set-switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;',
+      'html[data-theme="dark"] .td-set-switch::before{background:rgba(255,255,255,.17)}',
+      '.td-set-switch[data-on="1"]::before{background:var(--blue-strong,#12233f)}',
+      'html[data-theme="dark"] .td-set-switch[data-on="1"]::before{background:#4d8dff}',
+      '.td-set-switch::after{content:"";position:absolute;top:13px;left:4px;width:18px;height:18px;',
       'border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}',
       '.td-set-switch[data-on="1"]::after{transform:translateX(18px)}',
       '[data-theme="dark"] .td-set-switch[data-on="1"]::after{background:#1c1c1e}',
@@ -3723,7 +3726,15 @@
     };
     rRec.appendChild(recBtn); advBody.appendChild(rRec);
 
-    /* 04-013：导出的 JSON 必须有导回入口；换机/清缓存后不靠客服。 */
+    /* 04-013：导出的 JSON 必须有导出与导回入口；换机/清缓存后不靠客服。
+       之前只画了「导入」，exportLocalBackup 成了只能从控制台摸到的死代码。 */
+    var rExp = row(EN_UI ? 'Export local backup' : '导出本机备份', EN_UI ? 'Download this browser\'s answers as a SAT-Math JSON. Sign-in sessions and anonymous credentials are never included.' : '把这台浏览器里的作答下载成 SAT-Math JSON。登录会话与匿名凭据不会写进文件。');
+    var expBtn = el('button', 'td-acct-btn2', EN_UI ? 'Download backup' : '下载备份');
+    expBtn.type = 'button';
+    expBtn.setAttribute('data-neutral', '1');
+    expBtn.onclick = exportLocalBackup;
+    rExp.appendChild(expBtn); advBody.appendChild(rExp);
+
     var rImp = row(EN_UI ? 'Import a local backup' : '导入本机备份', EN_UI ? 'Choose a SAT-Math JSON exported earlier. Sign-in sessions and anonymous credentials are skipped; refresh after import.' : '选择之前导出的 SAT-Math JSON；会跳过登录会话与匿名凭据，导入后刷新页面生效。');
     var impBtn = el('button', 'td-acct-btn2', EN_UI ? 'Choose backup file' : '选择备份文件');
     impBtn.type = 'button';
@@ -4289,12 +4300,14 @@
     if (!place()) {
       if (attach()) { /* 侧栏还没渲染出来时先挂后补 */ }
     }
-    // 列表 ⇄ 做题 切换时侧栏会整块隐藏，每 400ms 重新找一个「当前真的可见」的宿主。
-    // 900ms 的旧间隔会让设置齿轮在进入题目的第一秒停在右下角，正好压住底栏。
+    // 列表 ⇄ 做题 切换时侧栏会整块隐藏。视图切换已经由下面的 MutationObserver
+    // 即时触发 place()，这里只留一个很慢的兜底：旧版每 400ms 强制查一次布局，
+    // 在手机上会反复触发布局计算，页面越复杂越容易发涩。5000ms 足够兜住
+    // 未覆盖的极端宿主变化，又把常驻开销再压到 1/2.5。
     setInterval(function () {
       if (document.visibilityState === 'hidden') return;
       place();
-    }, 400);
+    }, 5000);
     /* 视图切换是 hidden 属性变化，不是子节点变化；只靠定时器会晚一拍。
        监听视图自身，进入题目/交卷/成绩时立即把按钮收回可见工具条。 */
     var viewObs = new MutationObserver(function () { try { place(); } catch (e) {} });
@@ -4383,8 +4396,10 @@
       acctFailure: acctFailure };
   } catch (e) { console.warn('合并诊断钩子注册失败', e); }
 
-  /* 顶栏保存状态只能给一个入口；登录失效时直接开账户页，别让用户自己找齿轮。 */
-  window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); } };
+  /* 顶栏保存状态只能给一个入口；登录失效时直接开账户页，别让用户自己找齿轮。
+     诊断函数也挂在这里：支持/控制台可以用 TD_ACCOUNT.diag(box) 跑一次网络探测，
+     不再是一个只存在于源码里的死函数。 */
+  window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); }, diag: runCloudDiag };
 
   function boot() {
     refreshSB();

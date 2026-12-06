@@ -45,7 +45,7 @@ test('样式加载器真的会在 link load 后广播就绪', () => {
 test('首屏骨架必须等样式就绪，且只认真正激活的练习视图', () => {
   const js = read('boot-skeleton.js');
   assert.match(js, /__TD_STYLES_READY\s*===\s*false\)\s*return false/);
-  assert.match(js, /\['questionView',\s*'resultView',\s*'checkView',\s*'selectView',\s*'unitView',\s*'specialView'\]/);
+  assert.match(js, /\['questionView',\s*'resultView',\s*'checkView',\s*'selectView',\s*'specialView'\]/);
   assert.match(js, /textContent \|\| ''\)\.trim\(\)\.length > 30/,
     '门控期间 innerText 为空，必须用 textContent');
 });

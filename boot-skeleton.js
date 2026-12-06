@@ -256,7 +256,7 @@
       if (!document.querySelector('#wrongList .wrong-empty,#wrongList .wrong-card,#wrongList .wrong-unit')) return false;
     }
     if (path.indexOf('drill') >= 0) {
-      var ids = ['questionView', 'resultView', 'checkView', 'selectView', 'unitView', 'specialView'];
+      var ids = ['questionView', 'resultView', 'checkView', 'selectView', 'specialView'];
       var active = null;
       for (var vi = 0; vi < ids.length; vi++) {
         var v = document.getElementById(ids[vi]);

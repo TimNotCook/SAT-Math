@@ -1,5 +1,14 @@
 User-agent: *
 Allow: /
+# GitHub Pages 是项目站点，真实路径带 /SAT-Math/ 前缀；
+# 只写 /wrong.html 这类根路径不会命中，私页会被搜索引擎抓取。
+Disallow: /SAT-Math/wrong.html
+Disallow: /SAT-Math/history.html
+Disallow: /SAT-Math/offline.html
+Disallow: /SAT-Math/recover.html
+Disallow: /SAT-Math/reset.html
+Disallow: /SAT-Math/404.html
+# 兼容 Firebase / 自定义域等根路径部署。
 Disallow: /wrong.html
 Disallow: /history.html
 Disallow: /offline.html
