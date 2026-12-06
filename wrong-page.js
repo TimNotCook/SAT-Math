@@ -726,7 +726,7 @@ function importedGroupHtml(){
   }
   function mwFail(){
     mwBusy(false);if(saveBtn)saveBtn.disabled=true;
-    ansBox.innerHTML='<p style="margin:0;color:#b45309">'+TT('题库没下载下来（可能断网）。','The bank did not download (maybe offline).')
+    ansBox.innerHTML='<p style="margin:0;color:var(--bad,#c0392b)">'+TT('题库没下载下来（可能断网）。','The bank did not download (maybe offline).')
       +' <button type="button" class="link-btn" data-mw-retry="1">'+TT('重试','Retry')+'</button></p>';
     var retry=ansBox.querySelector('[data-mw-retry]');
     var a=document.activeElement;

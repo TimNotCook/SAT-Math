@@ -19,6 +19,7 @@ test('错题本空态里有一条手工补录入口', () => {
     '题库下载中 select 是 disabled，不能把焦点交给它');
   assert.match(panel, /mwBusy\(false\);[\s\S]{0,220}secSel\.focus\(\)/,
     '题库到位后焦点应落到板块选择，键盘用户不用再从头 Tab');
+  assert.match(panel, /color:var\(--bad,#c0392b\)/, '下载失败提示要用主题错误色，暗色不能用低对比棕字');
 });
 
 test('手工补录走做题页同一套判分与账本，不另存一份答案', () => {
