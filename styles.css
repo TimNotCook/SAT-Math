@@ -383,9 +383,9 @@ body.shell-exam .exam-start-main{max-width:860px}
 body.exam-page:not(.is-mock) .exam-card-title.is-mock,
 body.exam-page.is-mock .exam-card-title.is-quiz{display:none}
 
-/* 错题为空时 #wrongHero 没有任何子节点，但 .stat-grid 仍保留最小高度，
-   320 会在标题和「图片识别导入」之间留出一大块空白。空态直接收起。 */
-body.shell-wrong #wrongHero:empty{display:none!important}
+/* 错题数据没落位前不画空工具条/薄弱点卡，避免首帧空白白条。 */
+body.shell-wrong:not(.wrong-ready) .wrong-toolbar,
+body.shell-wrong:not(.wrong-ready) #weakPanel{display:none!important}
 body.shell-wrong .wrong-toolbar{padding:16px 18px!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;background:var(--paper)!important;box-shadow:var(--shadow-1);margin-bottom:14px!important}
 body.shell-wrong .wrong-toolbar .unit-filter{display:flex;flex-wrap:wrap;gap:8px}
 
@@ -1994,10 +1994,6 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#5b6b82!im
 html body #introParams:empty{display:flex!important;align-items:center!important;justify-content:center!important;
   min-height:132px!important;color:#94a3b8!important;font-size:13px!important}
 html body #introParams:empty::before{content:"正在准备考试参数…"}
-/* 错题页顶部的学习总览在统计出来之前也是空的 */
-html body #wrongHero:empty{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
-html body #wrongHero:empty::before{content:"正在读取错题统计…";display:flex;align-items:center;justify-content:center;
-  min-height:96px;border:1px solid var(--card-line);border-radius:12px;background:var(--ex-card,#fff);color:#94a3b8;font-size:13px}
 /* 手机窄屏：续练卡两行时不要留一个孤零零的箭头 */
 @media(max-width:640px){
   html body .drill-resume::after{display:none!important}
