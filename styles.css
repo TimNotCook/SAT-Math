@@ -1584,6 +1584,14 @@ html[data-theme="dark"] body #stage-result #btnResExit:hover{background:rgba(255
 @media (hover:none),(pointer:coarse){
   html body.exam-page #stage-result .exam-tabs .tab{min-height:44px!important}
 }
+/* 顶部通知栈不能压在导航上：宿主原来是 fixed;top:12;left:12，
+   手机上整条盖住 53px 顶栏（设置齿轮点不到），桌面上又压住左侧栏。
+   桌面让开侧栏宽度（收起/深链时 --rail-w 自动变 72/0），
+   窄屏落到顶栏下方；CSS 晚到时用行内 12px 兜底。 */
+#tdNoticeHost{--td-notice-left:12px;--td-notice-top:12px}
+@media(min-width:900px){#tdNoticeHost{--td-notice-left:calc(var(--rail-w,0px) + 12px)}}
+@media(max-width:899px){#tdNoticeHost{--td-notice-left:12px;--td-notice-top:calc(env(safe-area-inset-top,0px) + 69px)}}
+
 /* ---- 轻提示改到顶部：原来固定在底部 88px，1280×900 会正好压住选项 C ---- */
 #toast{text-align:center;line-height:1.55;font-size:13px;border-radius:12px}
 

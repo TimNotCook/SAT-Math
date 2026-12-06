@@ -94,3 +94,17 @@ test('重复提示只复用一个宿主，不会越叠越多', () => {
   assert.equal(hosts.length, 1, '提示宿主被重复创建');
   assert.equal(hosts[0].children.length, 1, '同一时间只该保留一条缺文件提示');
 });
+
+test('提示栈避开顶栏与侧栏，不再盖住设置入口', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  assert.match(css, /#tdNoticeHost\{--td-notice-left:12px;--td-notice-top:12px\}/,
+    '提示栈缺少默认偏移变量');
+  assert.match(css, /@media\(min-width:900px\)\{#tdNoticeHost\{--td-notice-left:calc\(var\(--rail-w,0px\) \+ 12px\)\}\}/,
+    '桌面提示栈没让开左侧栏宽度');
+  assert.match(css, /@media\(max-width:899px\)\{#tdNoticeHost\{[^}]*top:calc\(env\(safe-area-inset-top,0px\) \+ 69px\)/,
+    '窄屏提示栈仍压住 53–61px 顶栏');
+  const core = fs.readFileSync(path.join(ROOT, 'app-core.js'), 'utf8');
+  assert.match(core, /top:var\(--td-notice-top,12px\)/, '宿主没用可覆盖的顶部偏移变量');
+  assert.match(core, /max-height:calc\(100vh - var\(--td-notice-top,12px\) - 12px\)/,
+    '提示栈最大高度没跟着顶部偏移收，窄屏会伸出视口');
+});
