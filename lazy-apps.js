@@ -74,4 +74,26 @@
       if (btn) { try { btn.click(); } catch (err) { } }
     });
   }, true);
+
+  /* 意见箱：入口在页脚和设置面板（site-chrome 注入的 data-td-feedback-open），
+     脚本 8KB(gzip) 只在真点开时才下。加载完把这一下点击补回去。 */
+  if (hasLazy('feedback-box.js')) {
+    var fbReady = false, fbPending = null;
+    doc.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var entry = t.closest('[data-td-feedback-open]');
+      if (!entry) return;
+      if (fbReady) return;                     /* 已就绪，交给它自己的 document 监听 */
+      e.preventDefault();
+      e.stopPropagation();
+      if (fbPending) return;                   /* 正在下，重复点击直接吞掉 */
+      fbPending = load('feedback-box.js').then(function (ok) {
+        fbPending = null;
+        if (!ok) { fail('feedback', 'feedback-box.js'); return; }
+        fbReady = true;
+        try { entry.click(); } catch (err) { }
+      });
+    }, true);
+  }
 })(window);

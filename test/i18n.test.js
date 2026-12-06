@@ -24,7 +24,7 @@ test('核心界面词都有英文：导航、按钮、设置、模考', () => {
     '用文字导入': 'Import from text',
     '在题库里找': 'Find in the bank',
     '重试失败项': 'Retry failed items',
-    '登录云端账号': 'Sign in',
+    '登录 WorkBuddy': 'Sign in with WorkBuddy',
     '原始分': 'Raw score',
     '自适应路径': 'Adaptive path',
     '暂无补强建议。': 'No focused review suggestions yet.',

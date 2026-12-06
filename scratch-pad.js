@@ -82,22 +82,22 @@
     layer.innerHTML =
       '<div class="mist-toolbar">' +
         '<div class="mist-row mist-row-draw">' +
-        '<button type="button" data-tool="pen" class="on" title="' + T('钢笔', 'Pen') + '">' + ICONS.pen + '</button>' +
-        '<button type="button" data-tool="marker" title="' + T('荧光笔', 'Highlighter') + '">' + ICONS.marker + '</button>' +
-        '<button type="button" data-tool="eraser" title="' + T('橡皮（擦除笔迹）', 'Eraser') + '">' + ICONS.eraser + '</button>' +
+        '<button type="button" data-tool="pen" class="on" aria-pressed="true" aria-label="' + T('钢笔', 'Pen') + '" title="' + T('钢笔', 'Pen') + '">' + ICONS.pen + '</button>' +
+        '<button type="button" data-tool="marker" aria-pressed="false" aria-label="' + T('荧光笔', 'Highlighter') + '" title="' + T('荧光笔', 'Highlighter') + '">' + ICONS.marker + '</button>' +
+        '<button type="button" data-tool="eraser" aria-pressed="false" aria-label="' + T('橡皮（擦除笔迹）', 'Eraser') + '" title="' + T('橡皮（擦除笔迹）', 'Eraser') + '">' + ICONS.eraser + '</button>' +
         '<span class="mist-sep"></span>' +
-        '<button type="button" class="mist-sw" data-color="0" title="颜色 1"></button>' +
-        '<button type="button" class="mist-sw" data-color="1" title="颜色 2"></button>' +
-        '<button type="button" class="mist-sw" data-color="2" title="颜色 3"></button>' +
+        '<button type="button" class="mist-sw" data-color="0" aria-pressed="false" aria-label="' + T('颜色 1', 'Color 1') + '" title="' + T('颜色 1', 'Color 1') + '"></button>' +
+        '<button type="button" class="mist-sw" data-color="1" aria-pressed="false" aria-label="' + T('颜色 2', 'Color 2') + '" title="' + T('颜色 2', 'Color 2') + '"></button>' +
+        '<button type="button" class="mist-sw" data-color="2" aria-pressed="false" aria-label="' + T('颜色 3', 'Color 3') + '" title="' + T('颜色 3', 'Color 3') + '"></button>' +
         '<span class="mist-sep"></span>' +
-        '<button type="button" class="mist-size" data-size="0" title="细"></button>' +
-        '<button type="button" class="mist-size" data-size="1" title="中"></button>' +
-        '<button type="button" class="mist-size" data-size="2" title="粗"></button>' +
+        '<button type="button" class="mist-size" data-size="0" aria-pressed="false" aria-label="' + T('细', 'Thin') + '" title="' + T('细', 'Thin') + '"></button>' +
+        '<button type="button" class="mist-size" data-size="1" aria-pressed="false" aria-label="' + T('中', 'Medium') + '" title="' + T('中', 'Medium') + '"></button>' +
+        '<button type="button" class="mist-size" data-size="2" aria-pressed="false" aria-label="' + T('粗', 'Thick') + '" title="' + T('粗', 'Thick') + '"></button>' +
         '</div>' +
         '<div class="mist-row mist-row-act">' +
         '<button type="button" data-undo="1" title="' + T('撤销', 'Undo') + '">' + ICONS.undo + '</button>' +
         '<button type="button" data-redo="1" title="' + T('重做', 'Redo') + '">' + ICONS.redo + '</button>' +
-        '<button type="button" data-hand="1" title="' + T('移动：让开画布，可点选项与翻页', 'Move: get the canvas out of the way') + '">' + ICONS.hand + '</button>' +
+        '<button type="button" data-hand="1" aria-pressed="false" aria-label="' + T('移动：让开画布，可点选项与翻页', 'Move: get the canvas out of the way') + '" title="' + T('移动：让开画布，可点选项与翻页', 'Move: get the canvas out of the way') + '">' + ICONS.hand + '</button>' +
         '<span class="mist-sep"></span>' +
         '<button type="button" data-clear="1" class="mist-text" title="' + T('清空本题', 'Clear this question') + '">' + TOOL('清空', 'Clear') + '</button>' +
         '<button type="button" data-done="1" class="mist-text mist-done">' + TOOL('完成', 'Done') + '</button>' +
@@ -616,21 +616,28 @@
     function syncUI() {
       if (!toolbar) return;
       Array.prototype.forEach.call(toolbar.querySelectorAll('[data-tool]'), function (x) {
-        x.classList.toggle('on', !hand && x.dataset.tool === tool);
+        var on = !hand && x.dataset.tool === tool;
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       Array.prototype.forEach.call(toolbar.querySelectorAll('[data-hand]'), function (x) {
         x.classList.toggle('on', hand);
+        x.setAttribute('aria-pressed', hand ? 'true' : 'false');
       });
       var palette = tool === 'marker' ? MARKERS : PENS;
       Array.prototype.forEach.call(toolbar.querySelectorAll('[data-color]'), function (x) {
         var i = +x.dataset.color;
+        var on = !hand && i === palette.indexOf(tool === 'marker' ? ink.marker : ink.pen);
         x.style.background = palette[i];
-        x.classList.toggle('on', !hand && i === palette.indexOf(tool === 'marker' ? ink.marker : ink.pen));
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       Array.prototype.forEach.call(toolbar.querySelectorAll('[data-size]'), function (x) {
         var i = +x.dataset.size;
+        var on = !hand && i === widthIdx[idxOf(tool)];
         x.style.setProperty('--d', SIZE_DOTS[i] + 'px');
-        x.classList.toggle('on', !hand && i === widthIdx[idxOf(tool)]);
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       Array.prototype.forEach.call(toolbar.querySelectorAll('[data-undo]'), function (x) { x.disabled = !undoStack.length; });
       Array.prototype.forEach.call(toolbar.querySelectorAll('[data-redo]'), function (x) { x.disabled = !redoStack.length; });

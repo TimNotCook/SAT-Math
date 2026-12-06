@@ -319,13 +319,13 @@
           document.documentElement.getAttribute('data-lang') === 'en';
       } catch (e) { }
       el.textContent = hasSession
-        ? (en ? 'Cloud account: signed in' : '云端账号：已登录')
-        : (en ? 'Cloud account: signed out (image import needs sign-in)' : '云端账号：未登录（图片识别需登录）');
+        ? (en ? 'WorkBuddy Cloud: signed in' : 'WorkBuddy Cloud：已登录')
+        : (en ? 'WorkBuddy Cloud: signed out (image import needs sign-in)' : 'WorkBuddy Cloud：未登录（图片识别需登录）');
       el.classList.toggle('is-ok', !!hasSession);
     }
   }
   function sessionRequired() {
-    var e = new Error('需要先登录云端账号才能使用图片识别');
+    var e = new Error('需要先登录 WorkBuddy Cloud 账号才能使用图片识别');
     e.error = { code: 'cloud_login_required' };
     return e;
   }
@@ -354,11 +354,11 @@
             if (r2 && r2.data) {
               cleanOAuthParams();
               applyCloudSessionUI(true);
-              status(EN_UI() ? 'Cloud account connected — image import ready.' : '云端账号已登录，图片识别已就绪。');
+              status(EN_UI() ? 'WorkBuddy Cloud connected — image import ready.' : 'WorkBuddy Cloud 已登录，图片识别已就绪。');
               resolve(true);
             } else {
               applyCloudSessionUI(false);
-              status(EN_UI() ? 'Cloud sign-in didn\'t finish — tap “Sign in” and try again.' : '云端登录未完成，点击「登录云端账号」重试。');
+              status(EN_UI() ? 'WorkBuddy Cloud sign-in didn\'t finish — tap “Sign in” and try again.' : 'WorkBuddy Cloud 登录未完成，点击「登录 WorkBuddy」重试。');
               resolve(false);
             }
           }).catch(function () { applyCloudSessionUI(false); resolve(false); });
@@ -389,7 +389,7 @@
       Promise.resolve(auth.signInWithOAuth({ provider: 'workbuddy', redirectTo: redirectTo })).then(function (r) {
         var url = r && r.data && r.data.url;
         if (!url) { status('登录发起失败：' + ((r && r.error && r.error.message) || '请稍后重试')); return; }
-        status('正在跳转云端账号授权…');
+        status('正在跳转 WorkBuddy Cloud 授权…');
         location.assign(url);
       }).catch(function (e) { status('登录发起失败：' + ((e && e.message) || '请稍后重试')); });
     });
@@ -731,7 +731,7 @@
     var code = errCode(e);
     var retries = e && e.retryAfterMs;
     var tried = e && e._tried ? '（已自动尝试 ' + e._tried + ' 个视觉模型）' : '';
-    if (code === 'cloud_login_required') return '云端识别需要先登录账号，请点击「登录云端账号」后重试';
+    if (code === 'cloud_login_required') return '云端识别需要先登录 WorkBuddy Cloud，请点击「登录 WorkBuddy」后重试';
     if (String(code).indexOf('auth_') === 0) return '云服务校验失败：请从应用线上域名访问后重试。';
     if (code === 'quota_exhausted' || code === 'quota_insufficient') return '云端模型额度不足，请在应用管理后台补充额度后再试' + tried + '。';
     if (code === 'quota_rate_limited') return '视觉模型服务暂时繁忙' + (retries ? '（建议 ' + Math.ceil(retries / 1000) + ' 秒后重试）' : '') + tried + '，请稍后再试。';
@@ -742,7 +742,7 @@
     }
     if (String(code).indexOf('gateway_') === 0 || String(code).indexOf('model_') === 0) return '模型服务暂时不可用' + tried + '，请重试。';
     if (code === 'ocr_timeout') return '识别超时，请换一张更清晰的图片重试。';
-    if (code === 'ocr_offline') return '当前离线，图片识别需要联网并登录云端账号；可以先用「用文字导入」。';
+    if (code === 'ocr_offline') return '当前离线，图片识别需要联网并登录 WorkBuddy Cloud；可以先用「用文字导入」。';
     return (e && e.message) || '识别失败，请重试。';
   }
   // 单次调用：把一个模型的流式返回解析成 JSON，失败则抛错交给上层 fallback。
@@ -798,7 +798,7 @@
   function ocrImage(dataUrl, model) {
     return new Promise(function (res, rej) {
       if (navigator.onLine === false) {
-        var off = new Error('当前离线，图片识别需要联网并登录云端账号；可以先用「用文字导入」。');
+        var off = new Error('当前离线，图片识别需要联网并登录 WorkBuddy Cloud；可以先用「用文字导入」。');
         off.error = { code: 'ocr_offline' };
         rej(off); return;
       }
@@ -905,6 +905,14 @@
   function EN_UI() {
     return !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en') ||
       document.documentElement.getAttribute('data-lang') === 'en';
+  }
+  /* 采集点披露：图片发给哪个账号体系、用途与保留边界，不能只藏在隐私页。 */
+  function paintPrivacyNote() {
+    var n = $('imgimpPrivacyNote'); if (!n) return;
+    var en = EN_UI();
+    n.innerHTML = en
+      ? 'Images go to WorkBuddy Cloud for this recognition only; they are not saved to the question bank or your profile. <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a>.'
+      : '图片只会上传到 WorkBuddy Cloud 用于本次识别，不写入题库或账号档案；<a href="privacy.html" target="_blank" rel="noopener noreferrer">隐私说明</a>。';
   }
   function rowHtml(p) {
     var en = EN_UI();
@@ -1530,6 +1538,8 @@
   on('imgImportClose', 'click', window.TD_IMG_IMPORT.close);
   on('fileImgImport', 'change', function (e) { acceptFiles(e.target.files); e.target.value = ''; });
   on('btnImgRetry', 'click', function () { window.TD_IMG_IMPORT.retryFailed(); });
+  paintPrivacyNote();
+  window.addEventListener('td-lang-change', paintPrivacyNote);
   on('imgimpCloudSignIn', 'click', cloudSignIn);
   on('imgimpSearchGo', 'click', finderSearch);
   on('imgimpTextGo', 'click', function () {
