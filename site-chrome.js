@@ -30,9 +30,16 @@
   function syncDocLang() {
     try {
       var pref = localStorage.getItem('tdsat_lang');
-      if (pref !== 'en' && pref !== 'zh') return;
-      document.documentElement.setAttribute('lang', pref === 'en' ? 'en' : 'zh-CN');
-      document.documentElement.setAttribute('data-lang', pref);
+      /* 模考从第一帧就是英文，i18n.get() 会强制返回 en；不能再按本机语言偏好
+         把 <html lang> 改回 zh-CN，否则读屏器会用中文声调念整页英文。 */
+      var active = null;
+      try {
+        if (window.TDI18n && typeof window.TDI18n.get === 'function') active = window.TDI18n.get();
+      } catch (e) {}
+      var lang = (active === 'en' || active === 'zh') ? active : pref;
+      if (lang !== 'en' && lang !== 'zh') return;
+      document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'zh-CN');
+      document.documentElement.setAttribute('data-lang', lang);
     } catch (e) {}
   }
   window.addEventListener('td-lang-change', function () {
