@@ -89,4 +89,8 @@ test('补强建议同名知识点只出现一次，不并排印两行 1.1', () =
   assert.match(s, /var seen = \{\}, rows = \[\];/);
   assert.match(s, /if \(seen\[key\]\) return;/);
   assert.match(s, /rows\.slice\(0, 5\)/);
+  assert.ok(s.includes("var bodyId = 'histBody' + idx"), '记录卡正文缺稳定 id');
+  assert.ok(s.includes("aria-controls=\"' + bodyId + '\""), '记录卡按钮缺 aria-controls');
+  assert.ok(s.includes("box.querySelectorAll('.hist-bar.open')"), '点击时未收起其他展开记录');
+  assert.ok(s.includes('if (other !== bar) setBar(other, false);'), '其他展开记录未关闭');
 });
