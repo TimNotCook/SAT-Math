@@ -225,7 +225,9 @@ def split_bank(out_root):
     """把发布版题库按单元拆成分片，供 bank-loader.js 按需加载。
 
     源仓库的 data/questions.js 保持完整单文件（唯一答案源、测试与 review 都读它）；
-    这里只改 _site 里的发布副本，拆完把整册删掉，避免同一份数据发两遍。
+    这里只改 _site 里的发布副本，按单元拆成分片；源整册 questions/text/figures
+    继续保留在发布版里作为 404/弱网兜底，但正常页面只加载 bank-loader 选中的
+    分片，不会多下一份。
 
     sN.js 是"统计壳"：去掉题干/提示/来源，只留判分与组卷需要的字段。
     开场页要显示每个单元的专项练习数量、结果页要按 id 回查答案，都用得到，
@@ -262,7 +264,6 @@ def split_bank(out_root):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(out)
             total += os.path.getsize(path)
-    os.remove(q_path)
 
     # 题干/选项同样只发需要的单元：exam?unit=3 用不到另外三个单元的选项文本。
     # TD_TEXT 的键就是题 id，按题库里的 unit 归属分组，和 uN/sN 一一对应。
@@ -280,25 +281,34 @@ def split_bank(out_root):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(out)
             total += os.path.getsize(path)
-        os.remove(t_path)
 
     # 题图规格（data/figures.js，133KB 源 / 28KB gzip）也按单元：exam?unit=N 一页只画一个单元的图。
     fig_path = os.path.join(out_root, 'data', 'figures.js')
     if os.path.isfile(fig_path):
         specs = _load_js_via_node(fig_path, 'TD_FIG_SPECS')
+        choice_graphs = _load_js_via_node(fig_path, 'TD_CHOICE_GRAPHS')
         fgroups = {}
+        cgroups = {}
         for qid, spec in specs.items():
             u = unit_of.get(str(qid))
             if u is None:
                 continue
             fgroups.setdefault(u, {})[qid] = spec
-        for u, rows in sorted(fgroups.items()):
+        for qid, spec in choice_graphs.items():
+            u = unit_of.get(str(qid))
+            if u is None:
+                continue
+            cgroups.setdefault(u, {})[qid] = spec
+        for u in sorted(set(fgroups) | set(cgroups)):
+            rows = fgroups.get(u, {})
+            crows = cgroups.get(u, {})
             out = ('(window.TD_FIG_SPECS=window.TD_FIG_SPECS||{});Object.assign(window.TD_FIG_SPECS,' + dump(rows) + ');'
                    '(window.__TD_FIG_UNITS=window.__TD_FIG_UNITS||[]).push(%d);' % u)
+            if crows:
+                out += ('(window.TD_CHOICE_GRAPHS=window.TD_CHOICE_GRAPHS||{});Object.assign(window.TD_CHOICE_GRAPHS,' + dump(crows) + ');')
             fp = os.path.join(bdir, 'f%d.js' % u)
             open(fp, 'w', encoding='utf-8').write(out)
             total += os.path.getsize(fp)
-        os.remove(fig_path)
 
     return total
 
@@ -359,9 +369,13 @@ def main():
     print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)
-    print('已构建 _site/：%d 个文件，源 %.1f MB → 发布 %.1f MB（压缩+题库去重省 %.0f%%）'
-          % (len(files), total / 1048576.0, shipped / 1048576.0,
-             (1 - shipped / total) * 100 if total else 0))
+    delta = (1 - shipped / total) * 100 if total else 0
+    if delta >= 0:
+        tail = '压缩+题库去重省 %.0f%%' % delta
+    else:
+        tail = '含未加载的整册兜底，体积为源的 %.0f%%' % (100 - delta)
+    print('已构建 _site/：%d 个文件，源 %.1f MB → 发布 %.1f MB（%s）'
+          % (len(files), total / 1048576.0, shipped / 1048576.0, tail))
     return 0
 
 
