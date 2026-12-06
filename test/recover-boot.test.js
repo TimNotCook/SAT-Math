@@ -180,3 +180,15 @@ test('找回页导入单题钉子：导入只收集，恢复时才按时间戳�
   assert.match(rest, /localStorage\.setItem\(k,raw\)/, '恢复时没有把单题钉子写回');
   assert.match(rest, /inc\.ts>=oldPin\.ts/, '恢复时没有按时间戳保护本机更新的钉子');
 });
+
+test('恢复备份只留最近 5 份，别让内部副本无限吃存储', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  assert.ok(/var BACKUP_KEEP=5/.test(s), '要有明确保留上限');
+  const fn = s.slice(s.indexOf('function pruneBackups'), s.indexOf('function listBackups'));
+  assert.ok(/function deleteBigStore\(k\)/.test(s), '要有直删 IndexedDB 的能力（门面没接管时 removeItem 只删原生层）');
+  assert.ok(/deleteBigStore\(x\.k\)/.test(fn), '超出上限的副本要真的删掉');
+  assert.ok(/indexOf\(LIVE\+'_recover_backup_'\)/.test(fn) && /indexOf\(LIVE\+'_pre_rollback_'\)/.test(fn),
+    '只清这两种内部副本，不许误伤作答记录');
+  assert.ok(/function start\(\)\{ scan\(\); renderUndo\(\); pruneBackups\(\);/.test(s), '每次打开找回页顺手收敛一次');
+  assert.ok(!/min-height:40px/.test(s), '回滚按钮不该比其它按钮矮');
+});
