@@ -2517,6 +2517,13 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock-group{
   display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;width:auto!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{
   background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;display:block!important;min-height:0!important}
+/* 最后 5 分钟 `.exam-clock.warn` 本来只加了个琥珀底，但上面这条 transparent!important
+   把它整条吃掉：倒计时剩 38 秒时画面和剩 38 分钟一模一样，没有任何提示。改成数字转红
+   + 一层极淡红胶囊，暗色用更亮的红保证对比。 */
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock.warn{
+  background:rgba(211,59,59,.10)!important;border-radius:999px!important;padding:1px 12px!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock.warn #clockText{color:#c0392b!important}
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .exam-clock.warn #clockText{color:#ff7b72!important}
 /* 「隐藏」按钮原先是 column 组的第三个孩子，28px 计时 + 30px 按钮 = 58px 刚好把顶栏
    60px 撑破，按钮底边压在同一条 1px 分隔线上（1280 截图里像贴纸）。挪到计时器右侧，
    垂直居中，不再参与纵向堆叠。 */
