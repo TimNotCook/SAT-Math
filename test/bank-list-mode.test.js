@@ -87,8 +87,39 @@ test('错题页同时有数学错题和讲义作答时两套题库都只拉用�
 test('错题页没有 hint 但能扫到旧记录时退回全册', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
     'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
-    'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'data/jiangyi.js', 'bank-fallback.js'];
+    'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
   assert.deepStrictEqual(written('/wrong.html', '', fakeStorage({ tdsat_app_v1: '{"sections":{}}' })), full);
+});
+
+test('只有导入错题时只拉导入匹配到的单元，不拖 4 册和讲义题库', () => {
+  const out = written('/wrong.html', '', fakeStorage({
+    tdsat_imported_wrong_v1: JSON.stringify({ items: [
+      { matchId: 'U1-01' }, { matchId: 'TD-41-01' }, { matchId: 'SP3-1' }
+    ] })
+  }));
+  assert.deepStrictEqual(out, [
+    'data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js',
+    'data/bank/u3.js', 'data/bank/t3.js', 'data/bank/f3.js',
+    'data/bank/u4.js', 'data/bank/t4.js', 'data/bank/f4.js', 'bank-fallback.js'
+  ]);
+});
+
+test('导入错题没匹配到单元时只拿 meta，靠导入文本画卡', () => {
+  const out = written('/wrong.html', '', fakeStorage({
+    tdsat_imported_wrong_v1: JSON.stringify({ items: [{ stem: 'no match' }] })
+  }));
+  assert.deepStrictEqual(out, ['data/bank/meta.js', 'bank-fallback.js']);
+});
+
+test('导入错题同时有讲义作答时才额外拉讲义题库', () => {
+  const out = written('/wrong.html', '', fakeStorage({
+    tdsat_imported_wrong_v1: JSON.stringify({ items: [{ matchId: 'U1-01' }] }),
+    tdsat_jiangyi_v1: JSON.stringify({ answers: { 'JY1-001': { v: 'B', correct: false } } })
+  }));
+  assert.deepStrictEqual(out, [
+    'data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js',
+    'data/jiangyi.js', 'bank-fallback.js'
+  ]);
 });
 
 test('错题页没有 hint 也没有旧记录时先只拉 meta，等 app-core 补 hint 后重载', () => {
@@ -102,8 +133,7 @@ test('localStorage 不可用时错题页/记录页/模考仍拉全册', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
     'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
     'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
-  const wrongFull = full.slice(0, -1).concat('data/jiangyi.js', 'bank-fallback.js');
-  assert.deepStrictEqual(written('/wrong.html', '', null), wrongFull, '/wrong.html 必须拿全册和讲义题库');
+  assert.deepStrictEqual(written('/wrong.html', '', null), full, '/wrong.html 无存储时拿全册即可，页面没有作答可画');
   assert.deepStrictEqual(written('/exam.html', '?mode=mock'), full, '/exam.html 不需要讲义题库');
   assert.deepStrictEqual(written('/history.html', '', null), HIST_FULL, '记录页无存储时也要有题干');
 });
