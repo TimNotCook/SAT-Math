@@ -61,7 +61,8 @@ test('隐私页保留云端识图与年龄口径', () => {
   assert.match(s, /WorkBuddy Cloud/);
   assert.match(s, /云端不可用或离线时/);
   assert.doesNotMatch(s, /未登录或离线时改用本机 Tesseract/);
-  assert.match(s, /未满 14 周岁/);
+  assert.match(s, /COPPA/);
+  assert.match(s, /GDPR/);
   assert.match(s, /不接收截图/);
 });
 

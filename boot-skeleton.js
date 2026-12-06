@@ -65,6 +65,23 @@
         '</div>' +
       '</div>' +
     '</div>';
+  /* 骨架在 CSS 到位前也要占最终尺寸：未样式化时只有一行品牌字，
+     样式一到卡片从 182×126 变成整卡，自己就贡献 0.11 CLS。 */
+  (function sizeSkeletonCard() {
+    var card = el.querySelector('.tdbs-card');
+    if (!card) return;
+    var mob = (window.innerWidth || 390) <= 640;
+    /* 只钉尺寸，不写底色/描边：暗色主题的卡片底色由 CSS 覆盖，
+       写在行内会把 #1c1c1e 顶成白卡，白字直接看不见。 */
+    card.style.cssText = 'box-sizing:border-box;width:min(430px,88vw);padding:34px 30px;border-radius:18px;';
+    var title = card.querySelector('.tdbs-title');
+    if (title) title.style.cssText = 'width:' + (mob ? 110 : 142) + 'px;height:' + (mob ? 22 : 26) + 'px;margin:0 0 ' + (mob ? 12 : 18) + 'px';
+    Array.prototype.forEach.call(card.querySelectorAll('.tdbs-line'), function (line) {
+      line.style.cssText = 'height:' + (mob ? 10 : 12) + 'px;margin:' + (mob ? 8 : 10) + 'px 0';
+    });
+    var panel = card.querySelector('.tdbs-panel');
+    if (panel) panel.style.cssText = 'height:' + (mob ? 92 : 118) + 'px;margin:' + (mob ? 12 : 16) + 'px 0 4px';
+  })();
 
   /* 反馈：打开题会莫名其妙卡在「正在载入…」，退出重进又好了。
      卡住的多半是旧缓存/半截加载，不是用户能诊断的东西——别让他自己重进，
@@ -151,6 +168,9 @@
      慢网下会出现「骨架没了、正文还被 td-preload 藏着」的纯黑屏。 */
   function contentReady() {
     if (!shown) return false;
+    /* 样式没生效前绝不放行：否则整页先按无样式排版（零 margin、单列），
+       CSS 一到再重排，慢网实测 CLS 高达 0.85。styles-loader 会广播就绪。 */
+    if (window.__TD_STYLES_READY === false) return false;
     var gated = document.documentElement.classList.contains('td-preload');
     /* 模考页的门控由 renderIntro 撤，骨架必须等它；练习/错题/记录/讲义
        没有自己的撤除点，正文一有字就由这里连门控一起撤，避免页脚先露出来
@@ -167,13 +187,33 @@
         }
       } catch (e) { }
     }
-    /* 只看“正文视图”里有没有东西：导航栏、页脚这些静态骨架很早就有了，
-       拿整页文字长度判断会在 300ms 就把骨架撤掉，等于没做。 */
-    var main = document.querySelector('main:not([hidden])');
-    if (!(main && (main.textContent || '').trim().length > 30)) return false;
+    /* 练习页有多个并列主视图，未激活的兄弟视图里还嵌着 <main>；
+       只看 main:not([hidden]) 会命中隐藏父级里的子 main，骨架提前撤掉，
+       然后从板块列表整体跳到答题页（实测 CLS 0.62）。这里只认真正激活的视图。 */
+    if (path.indexOf('drill') >= 0) {
+      var ids = ['questionView', 'resultView', 'checkView', 'selectView', 'unitView', 'specialView'];
+      var active = null;
+      for (var vi = 0; vi < ids.length; vi++) {
+        var v = document.getElementById(ids[vi]);
+        /* 门控期间 body * 是 visibility:hidden，innerText 会返回空；必须用 textContent，
+           否则练习页会永远等不到放行，骨架卡死。 */
+        if (v && !v.hidden && (v.textContent || '').trim().length > 30) { active = v; break; }
+      }
+      if (!active) return false;
+    } else {
+      /* 其他页面：导航栏、页脚这些静态骨架很早就有了，拿整页文字判断会误判；
+         只认祖先链上没有 hidden 的 main。 */
+      var mains = document.querySelectorAll('main');
+      var hasVisibleMain = false;
+      for (var mi = 0; mi < mains.length; mi++) {
+        var n = mains[mi], hiddenUp = false;
+        for (var a = n; a; a = a.parentElement) { if (a.hidden) { hiddenUp = true; break; } }
+        if (!hiddenUp && (n.textContent || '').trim().length > 30) { hasVisibleMain = true; break; }
+      }
+      if (!hasVisibleMain) return false;
+    }
     /* 3G 实测：styles.css 走 media=print 异步加载，样式未生效就撤门控，正文
-       会以「无样式块」露一下（#appnav 53→123→53、drill 一次 0.22 CLS）。
-       styles-loader 4 秒兜底会切到 all，所以这里最多多等几秒。 */
+       会以「无样式块」露一下（#appnav 53→123→53、drill 一次 0.22 CLS）。 */
     if (gated) {
       var styleOk = true;
       try {
@@ -185,6 +225,8 @@
     if (gated) document.documentElement.classList.remove('td-preload');
     return true;
   }
+  /* 样式就绪本身不一定改 DOM；单独监听，避免正文早到却被门控永远锁住。 */
+  try { window.addEventListener('td:styles-ready', function () { if (contentReady()) hide(); }); } catch (e) { }
   var mo = new MutationObserver(function () { if (contentReady()) hide(); });
   try { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) { }
   /* td-preload 是 class 变化，不属于 childList；单独盯 html 的 class，
