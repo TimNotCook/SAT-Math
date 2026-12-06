@@ -4372,11 +4372,13 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
     left:16px!important;right:auto!important;bottom:18px!important;
     width:184px!important;height:44px!important;min-height:44px!important;
     padding:0 14px!important;justify-content:flex-start!important;gap:8px!important;
-    border-radius:8px!important;color:#334155!important;background:#fff!important;
-    border:1px solid #e5e9f1!important;box-shadow:none!important;
+    border-radius:8px!important;color:var(--set-pill-color,#334155)!important;
+    background:var(--set-pill-bg,#fff)!important;
+    border:1px solid var(--set-pill-border,#e5e9f1)!important;box-shadow:none!important;
   }
   body.has-rail:not(.rail-collapsed) .td-acct-btn.floating-settings:hover{
-    background:#f6f8fc!important;border-color:#cbd5e1!important;
+    background:var(--set-pill-hover-bg,#f6f8fc)!important;
+    border-color:var(--set-pill-hover-border,#cbd5e1)!important;
   }
 }
 @media(max-width:900px){
@@ -6571,6 +6573,17 @@ body.scratch-on .mist-layer{background:transparent}
 /* 2026-12-06：暗色答题页底部单元名沿用浅色 #6b7686，对 #0a0a0c 只有约 4:1，
    axe 在 1440 宽度判 serious。只重设令牌，不再叠加优先级（预算已满）。 */
 html[data-theme="dark"] body.drill-page{--ex-sub:#a7b4c6}
+
+/* 桌面端「设置」浮钮在模考/抽查作答页会离开白色侧栏浮在暗色卷面上，
+   但白底规则仍按 body.has-rail 生效（侧栏此时 display:none），
+   结果是一块 184×44 的纯白贴纸。只换令牌，不再新增 !important。 */
+html[data-theme="dark"] body.exam-page:not(.is-mock){
+  --set-pill-bg:#1c1c1e;
+  --set-pill-color:#e8e8ea;
+  --set-pill-border:rgba(255,255,255,.14);
+  --set-pill-hover-bg:#2c2c2e;
+  --set-pill-hover-border:rgba(255,255,255,.22);
+}
 
 /* 320 窄屏收口：法务行与条款页的行内链接只有 14–17px 高，手指点不中；
    给它们 32px 的点击区，视觉位置靠负 margin 保持不变。 */
