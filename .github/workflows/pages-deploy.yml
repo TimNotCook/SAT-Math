@@ -33,14 +33,13 @@ jobs:
       - name: 安装构建期压缩依赖（PR 浏览器回归要测真实发布件）
         if: github.event_name == 'pull_request'
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5.36.0 csso@5.0.5
-      - name: 构建产物必须与源码一致（06-009）
+      - name: 构建期同步资源版本（不再提交生成行）
+        # 版本号是内容哈希，合并到移动中的 main 时每页 ?v= 都会和主线打架。
+        # 改成 CI 在测试/构建前生成：测试里的 bump_assets --check 仍会验证一致，
+        # 发布件拿到的也是当次源码对应的版本，不再需要人工提交生成行。
         run: |
           python3 bump_assets.py
-          if ! git diff --quiet; then
-            echo "::error::资源版本/哈希没有随源码提交，请本地跑 python3 bump_assets.py 后提交"
-            git diff --stat
-            exit 1
-          fi
+          git diff --stat
       - name: 全量测试与发布前检查
         run: |
           set -euo pipefail

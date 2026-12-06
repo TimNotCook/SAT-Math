@@ -23,7 +23,7 @@ a{display:inline-block;background:#fff;color:#0f2744;text-decoration:none;font-w
 <body>
 <main class="box">
 <h1 id="rt">正在清理旧版本缓存…</h1>
-<p id="rp">不会删除你的答案；只清旧页面缓存，保留 OCR 引擎桶。离线时会拒绝清理。</p>
+<p id="rp">不会删除你的答案；会清掉旧页面缓存和已废弃的本地 OCR 引擎缓存。离线时会拒绝清理。</p>
 <a id="go" href="drill.html">手动进入练习页</a>
 <div id="st" role="status" aria-live="polite">请稍候</div>
 </main>
@@ -32,7 +32,7 @@ a{display:inline-block;background:#fff;color:#0f2744;text-decoration:none;font-w
   if(document.documentElement.getAttribute('data-lang')!=='en') return;
   document.title='Reset this device · SAT Math';
   document.getElementById('rt').textContent='Clearing the old cache…';
-  document.getElementById('rp').textContent='Your answers are not deleted; only old page caches go, the OCR engine cache stays. Cleanup is refused while offline.';
+  document.getElementById('rp').textContent='Your answers are not deleted; old page caches and the retired local OCR engine cache are cleared. Cleanup is refused while offline.';
   document.getElementById('go').textContent='Open practice manually';
   document.getElementById('st').textContent='Please wait';
 })();
@@ -56,8 +56,7 @@ a{display:inline-block;background:#fff;color:#0f2744;text-decoration:none;font-w
     if (window.caches) {
       var keys = await caches.keys();
       for (var j = 0; j < keys.length; j++) {
-        /* 只清本站页面缓存；OCR 引擎桶可再生但很大，断网重下代价最高，保留。 */
-        if (keys[j].indexOf('satmath-engine') === 0) continue;
+        /* 只清本站缓存；本地 OCR 已彻底移除，历史 satmath-engine-* 也在这里回收。 */
         if (keys[j].indexOf('satmath') === 0) await caches.delete(keys[j]);
       }
     }

@@ -379,9 +379,8 @@ def inject_preloads(out_root):
 def advanced_minify(out_root):
     """发布件再做一遍语义级压缩（terser/csso）。
 
-    只处理根目录运行时 JS 与 styles.css；data/bank/*.js 是构建期按单元
-    拆出的 JSON 字符串，terser 收益小且会拖慢构建。依赖缺失时安静跳过，
-    基础压缩版本仍然可用。"""
+    处理根目录运行时 JS、data 下的题库/讲义分片与 styles.css；
+    依赖缺失时安静跳过，基础压缩版本仍然可用。"""
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'advanced_minify.mjs')
     if not os.path.isfile(script):
         return

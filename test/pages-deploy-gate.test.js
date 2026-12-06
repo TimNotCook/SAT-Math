@@ -13,10 +13,11 @@ test('pages-deploy 跑 preflight', () => {
   assert.match(s, /node tools\/preflight\.mjs/, '部署前没有跑 preflight');
 });
 
-test('06-009 部署前重算资源哈希并拒绝未提交的版本漂移', () => {
+test('06-009 部署前在 CI 内重算资源哈希，不再要求提交生成行', () => {
   const s = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'pages-deploy.yml'), 'utf8');
-  assert.match(s, /python3 bump_assets.py/, '部署前没有重算资源版本');
-  assert.match(s, /git diff --quiet/, '没有检查版本文件是否已提交');
+  assert.match(s, /python3 bump_assets\.py/, '部署前没有重算资源版本');
+  assert.doesNotMatch(s, /git diff --quiet/, '仍在拒绝 CI 自动生成的版本行，会和移动中的 main 反复冲突');
+  assert.match(s, /git diff --stat/, '没有留下版本同步的可审计输出');
 });
 
 test('06-007 回滚可自动选上一份成功发布，不强制人工 SHA', () => {

@@ -47,6 +47,7 @@ test('发布件收尾必须尝试进阶压缩，且 CI 装得上对应依赖', (
   const adv = fs.readFileSync(path.join(ROOT, 'tools/advanced_minify.mjs'), 'utf8');
   assert.match(adv, /terser/, '进阶压缩没有用 terser 处理 JS');
   assert.match(adv, /csso/, '进阶压缩没有用 csso 处理 CSS');
+  assert.match(adv, /jsFilesIn\(join\(root, 'data'\)\)/, '进阶压缩漏掉了题库/讲义分片');
   assert.match(deploy, /terser@5\.36\.0 csso@5\.0\.5/, 'CI 没有安装压缩依赖，发布件会静默退回基础压缩');
 });
 
