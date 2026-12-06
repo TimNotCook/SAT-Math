@@ -1536,6 +1536,20 @@
     /* 极端情况下（旧档案/别的键吃满）先丢最老的几条模考，换这一次成绩落盘；
        丢的是可舍弃的旧历史，正在交卷的这一份绝不能丢。 */
     while (!resultSaved && all.length > 6) { all.shift(); resultSaved = save(KEY_RESULTS, all); }
+    /* 错题本解析期靠 tdsat_units_hint_v1 决定拉哪些单元的题库。
+       模考成绩不在 sections 里，只按练习状态算 hint 会把模考错题整片漏掉：
+       错题页加载了 meta 就画空态（2026-12-06 线上复现）。交卷时把 detail
+       里判错的单元并进去，hint 才是全的。只并集、不覆盖，练习侧记录不丢。 */
+    try {
+      var HK = 'tdsat_units_hint_v1';
+      var hprev = JSON.parse(localStorage.getItem(HK) || 'null') || {};
+      var wset = {};
+      asArr(hprev.wrong).forEach(function (u) { if (u >= 1 && u <= 4) wset[u] = 1; });
+      detail.forEach(function (d) {
+        if (!isRightFlag(d.correct) && String(d.given == null ? '' : d.given).trim() && d.unit >= 1 && d.unit <= 4) wset[d.unit] = 1;
+      });
+      localStorage.setItem(HK, JSON.stringify({ v: 1, wrong: Object.keys(wset).map(Number).sort(), answered: asArr(hprev.answered), ts: Date.now() }));
+    } catch (eHintX) { }
     persist();
     renderResult(); setStage('result'); window.scrollTo(0, 0);
     if (!resultSaved) toast('成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失');
