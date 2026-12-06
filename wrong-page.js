@@ -825,14 +825,14 @@ function importedGroupHtml(){
    document.getElementById('resultCount').textContent=TT('显示 '+rows.length+' 道 · 含历史错题与已订正记录','Showing '+rows.length+' · past and corrected records included');
    /* 隐去提示：悄悄藏数据比不藏更糟，随时给回退入口。 */
    (function(){
-     var cntEl=document.getElementById('resultCount');if(!cntEl||!cntEl.parentNode)return;
-     var noteEl=document.getElementById('ignoredNote');
-     if(!noteEl){noteEl=document.createElement('span');noteEl.id='ignoredNote';noteEl.style.cssText='margin-left:10px;font-size:12px;color:#6b7280';cntEl.parentNode.appendChild(noteEl);}
+     var noteEl=document.getElementById('ignoredNote');if(!noteEl)return;
      var n=Object.keys(readIgnore()).length;
      var parts=[];
-     if(lastOthers)parts.push('<span style="color:#b45309">'+TT('另有 '+lastOthers+' 条来自其他登录账号 · 不显示',''+lastOthers+' from another account · hidden')+'</span>');
-     if(n)parts.push('<a href="#" data-ignore-restore="1" style="color:#2563eb">'+TT('已隐去 '+n+' 条 · 全部恢复', n+' hidden · restore all')+'</a>');
-     noteEl.innerHTML=parts.join('<span style="margin:0 6px">·</span>');
+     if(lastOthers)parts.push('<span class="wrong-ignore-others">'+TT('另有 '+lastOthers+' 条来自其他登录账号 · 不显示',''+lastOthers+' from another account · hidden')+'</span>');
+     if(n)parts.push('<button type="button" class="wrong-ignore-restore" data-ignore-restore="1">'+TT('已隐去 '+n+' 条 · 全部恢复', n+' hidden · restore all')+'</button>');
+     /* 恢复入口必须挂在工具栏外：全部隐去时工具栏和空状态会隐藏，
+        挂在 resultCount 里会让用户再也点不到「全部恢复」。 */
+     if(parts.length){noteEl.innerHTML=parts.join('<span class="wrong-ignore-sep" aria-hidden="true">·</span>');noteEl.hidden=false;}else{noteEl.hidden=true;noteEl.innerHTML='';}
    })();
    document.getElementById('weakPanel').innerHTML=weak.length?'<div><h2>'+TT('优先补强','Focus here')+'</h2><p>'+weak.slice(0,3).map(function(w){return'<span class="weak-topic">'+esc(topicEn({topic:w.k}))+' · <em>'+w.n+TT(' 道错题',' missed')+'</em></span>';}).join('')+'</p><small>'+esc(reviewTip(activeUnit||weak.length&&rows.find(function(x){return topic(x.q)===weak[0].k;}).q.unit))+'</small></div>':'<div><h2>'+TT('薄弱点','Weak spots')+'</h2><p class="muted">'+TT('当前范围没有待订正错题。','Nothing to fix in this range.')+'</p></div>';
    var importedHtml=importedGroupHtml();
