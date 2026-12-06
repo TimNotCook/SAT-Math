@@ -245,6 +245,27 @@ def split_bank(out_root):
     def dump(obj):
         return json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
 
+    def dedupe_rows(rows):
+        """同一单元内完全相同的翻译/图形只序列化一次，其余键在运行时指向同一个只读对象。"""
+        unique, aliases, seen = {}, {}, {}
+        for key, value in rows.items():
+            sig = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+            if sig in seen:
+                aliases[key] = seen[sig]
+            else:
+                seen[sig] = key
+                unique[key] = value
+        return unique, aliases
+
+    def alias_js(expr, aliases):
+        if not aliases:
+            return ''
+        pairs = ''.join(
+            '%s[%s]=%s[%s];' % (expr, dump(key), expr, dump(canon))
+            for key, canon in aliases.items()
+        )
+        return '(function(o){' + pairs + '})(' + expr + ');'
+
     bdir = os.path.join(out_root, 'data', 'bank')
     os.makedirs(bdir, exist_ok=True)
     with open(os.path.join(bdir, 'meta.js'), 'w', encoding='utf-8') as f:
@@ -277,8 +298,10 @@ def split_bank(out_root):
         for qid, row in texts.items():
             groups.setdefault(unit_of.get(qid, 0), {})[qid] = row
         for u, rows in sorted(groups.items()):
-            out = ('(window.TD_TEXT=window.TD_TEXT||{});Object.assign(window.TD_TEXT,' + dump(rows) + ');'
+            unique, aliases = dedupe_rows(rows)
+            out = ('(window.TD_TEXT=window.TD_TEXT||{});Object.assign(window.TD_TEXT,' + dump(unique) + ');'
                    '(window.__TD_TEXT_UNITS=window.__TD_TEXT_UNITS||[]).push(%d);' % u)
+            out += alias_js('window.TD_TEXT', aliases)
             path = os.path.join(bdir, 't%d.js' % u)
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(out)
@@ -308,10 +331,14 @@ def split_bank(out_root):
         for u in sorted(set(fgroups) | set(cgroups)):
             rows = fgroups.get(u, {})
             crows = cgroups.get(u, {})
-            out = ('(window.TD_FIG_SPECS=window.TD_FIG_SPECS||{});Object.assign(window.TD_FIG_SPECS,' + dump(rows) + ');'
+            unique, aliases = dedupe_rows(rows)
+            out = ('(window.TD_FIG_SPECS=window.TD_FIG_SPECS||{});Object.assign(window.TD_FIG_SPECS,' + dump(unique) + ');'
                    '(window.__TD_FIG_UNITS=window.__TD_FIG_UNITS||[]).push(%d);' % u)
+            out += alias_js('window.TD_FIG_SPECS', aliases)
             if crows:
-                out += ('(window.TD_CHOICE_GRAPHS=window.TD_CHOICE_GRAPHS||{});Object.assign(window.TD_CHOICE_GRAPHS,' + dump(crows) + ');')
+                cunique, caliases = dedupe_rows(crows)
+                out += ('(window.TD_CHOICE_GRAPHS=window.TD_CHOICE_GRAPHS||{});Object.assign(window.TD_CHOICE_GRAPHS,' + dump(cunique) + ');')
+                out += alias_js('window.TD_CHOICE_GRAPHS', caliases)
             fp = os.path.join(bdir, 'f%d.js' % u)
             open(fp, 'w', encoding='utf-8').write(out)
             total += os.path.getsize(fp)
