@@ -256,7 +256,7 @@
         T('哪里别扭、哪里卡住、哪里丑，写在这儿。', 'Anything off — layout, wording, a bug.') +
       '"></textarea>' +
       '<div class="fb-shot-wrap" hidden>' +
-        '<img class="fb-shot" alt="' + T('待发送的附图', 'Attached image') + '">' +
+        '<img class="fb-shot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="' + T('待发送的附图', 'Attached image') + '">' +
         '<button class="fb-shot-x" type="button" aria-label="' + T('去掉这张图', 'Remove image') + '">✕</button>' +
       '</div>' +
       '<input class="fb-file" type="file" accept="image/*" hidden>' +
