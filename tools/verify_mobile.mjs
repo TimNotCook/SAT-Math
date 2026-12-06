@@ -129,6 +129,13 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
   check(tag, '选项热区 ≥44px（手指点得中）', tap && tap.choiceMin >= 44, `最小 ${tap.choiceMin}px，共 ${tap.choiceN} 行`);
   check(tag, 'Next 热区 ≥44px', tap && tap.next >= 44, `${tap.next}px`);
   /* 设置入口曾经浮在右下角，320 下正好压住选项/底栏；必须停在答题顶栏工具簇里。 */
+  /* 账号/设置脚本按 #393 的设计延后到首题与样式就绪后再拉；这段等待只量布局，
+     不能拿首题瞬间的 DOM 判死刑。最多等 6 秒，脚本真失败时仍然会红。 */
+  for (let i = 0; i < 40; i++) {
+    const has = await ev(`!!document.querySelector('.drill-page .td-acct-btn')`);
+    if (has) break;
+    await sleep(150);
+  }
   const gear = await ev(`(()=>{const b=document.querySelector('.drill-page .td-acct-btn'); if(!b) return null;
     const r=b.getBoundingClientRect();
     return {floating:b.classList.contains('floating-settings'), inCtx:!!b.closest('.drill-context-right'),
