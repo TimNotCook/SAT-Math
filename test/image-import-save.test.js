@@ -21,9 +21,10 @@ test('撤销导入和手动单题导入也会提示写盘失败', () => {
 });
 
 
-test('引擎预取把四个真实文件都算进 6.8MB 进度，错误响应不冒充下载字节', () => {
-  assert.match(JS, /'vendor\/tesseract\/tesseract\.min\.js'[\s\S]*'vendor\/tesseract\/worker\.min\.js'[\s\S]*tesseract-core-simd-lstm\.wasm\.js[\s\S]*eng\.traineddata\.gz/, '预取清单漏了 tesseract.min.js / worker.min.js，进度永远停在 6.6/6.8MB');
-  assert.match(JS, /if \(!r\.ok\) return 0;/, '404/500 仍把错误页字节算成下载进度');
+test('图片识别不再打包 Tesseract：发布包不出现本地 OCR 资源或预取清单', () => {
+  assert.doesNotMatch(JS, /vendor\/tesseract|tesseract|localOcr|TESS_MIRRORS/, '本地 OCR 代码或资源引用又回来了');
+  assert.match(JS, /function ocrImage[\s\S]*?ensureCloudSession[\s\S]*?callModelOnce/, '云端识别主链路不完整');
+  assert.match(JS, /用「用文字导入」/, '未登录/离线时没有文字导入兜底');
 });
 
 test('多题拆分与常规导入共用同一个撤销批次，不会一道各开一批', () => {
@@ -38,15 +39,8 @@ test('一张图拆多题的写盘失败会一路传到最终提示，不再只�
   assert.match(JS, /salvageSaveFailed[\s\S]*?本机进度写入失败/, '最终提示没有把拆题写盘失败带上');
 });
 
-test('OCR 镜像按顺序只建一个 worker，不再三 worker 抢内存', () => {
-  assert.doesNotMatch(JS, /Promise\.all\(tries/, '又回到三镜像并发等待全部 settle');
-  assert.match(JS, /function probeOrder\(\)/, '缺少镜像排序');
-  assert.match(JS, /function next\(\)[\s\S]*?next\(\);/, '没有按顺序逐个回落到可用镜像');
-});
-
-test('镜像排序不能再 fetch CDN：CSP connect-src 会全拦并刷控制台错误', () => {
-  assert.doesNotMatch(JS, /fetch\(m\.script/, 'probeOrder 又在 fetch CDN，CSP 会拦掉并报错');
-  assert.match(JS, /TESS_FAST >= 0[\s\S]*?Promise\.resolve/, '没有复用上次成功镜像的排序逻辑');
-  assert.match(JS, /TESS_MIRRORS\.map/, 'probeOrder 又写死镜像下标，镜像表缩短后会越界');
-  assert.doesNotMatch(JS, /cdn\.jsdelivr|SDK_CDN/, '又引回被 CSP 拦掉的 jsDelivr 死回退');
+test('视觉模型只走云端，不再保留本地 OCR 镜像/worker 分支', () => {
+  assert.doesNotMatch(JS, /TESS_FAST|TESS_MIRRORS|probeOrder|OCR_W2|warmOcr2/, '本地 OCR 镜像/双 worker 分支又长回来了');
+  assert.doesNotMatch(JS, /cdn\.jsdelivr/, '又引回被 CSP 拦掉的 jsDelivr');
+  assert.match(JS, /MODEL_CHAIN/, '云端视觉模型回落链不见了');
 });

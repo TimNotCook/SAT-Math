@@ -20,41 +20,23 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-  var ENGINE_LAST_ERR = '';
-  function ocrEnv() {
-    var wasm = false;
-    try { wasm = typeof WebAssembly !== 'undefined' && typeof WebAssembly.instantiate === 'function'; } catch (e) {}
-    return { wasm: wasm };
-  }
+  var LAST_TIMING = '';
   // 面板底部那行小字：出问题时不用描述症状，看这一行就能定位
   function diag() {
     var el = $('imgimpDiag'); if (!el) return;
-    var e = ocrEnv();
-    /* 英文模式别让这行小字整段中文：英文界面下状态栏中文最扎眼。 */
     var en = (window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en') ||
       document.documentElement.getAttribute('data-lang') === 'en';
-    if (en) {
-      el.textContent = 'Engine ' + (e.wasm ? 'wasm✓' : 'wasm✗ not supported here') +
-        ' · local OCR downloads about 5 MB on first use' +
-        ' · ' + (OCR_READY ? 'ready' : 'not ready') +
-        (LAST_TIMING ? ' · last run: ' + LAST_TIMING : '') +
-        (ENGINE_LAST_ERR ? ' · last error: ' + ENGINE_LAST_ERR : '');
-      return;
-    }
-    el.textContent = '内核 ' + (e.wasm ? 'wasm✓' : 'wasm✗ 这台浏览器不支持本地识别') +
-      ' · 本地识别首次使用再下载约5MB' +
-      ' · 引擎 ' + (OCR_READY ? '就绪' : '未就绪') +
-      (LAST_TIMING ? ' · 上次耗时：' + LAST_TIMING : '') +
-      (ENGINE_LAST_ERR ? ' · 上次错误：' + ENGINE_LAST_ERR : '');
+    el.textContent = en
+      ? 'Cloud OCR · sign in required · image is used for this recognition only' + (LAST_TIMING ? ' · last run: ' + LAST_TIMING : '')
+      : '云端识别 · 需登录云端账号 · 图片仅用于本次识别' + (LAST_TIMING ? ' · 上次耗时：' + LAST_TIMING : '');
   }
-  var LAST_TIMING = '';
   var RESULT_AT = 0;   // 上一次"有结论"的时间（导入成功/没找到/跳过这种），用来给进度消息让位
   var IS_RESULT = function (m) { return /导入|最像|已在|没找到|认不出|待整理|跳过|没把握/.test(m); };
   function status(msg) {
     var m = String(msg || '');
-    /* 引擎预热/下载这类进度消息，在刚出过结论的十几秒里不许盖掉结论：
-       否则会出现"明明已经导入成功，状态栏却在刷正在初始化识别内核"，看着像失败了。 */
-    if (RESULT_AT && Date.now() - RESULT_AT < 15000 && /正在初始化识别内核|正在下载|首次准备识别引擎|正在启动本地识别/.test(m)) return;
+    /* 云端重试/模型切换这类进度消息，在刚出过结论的十几秒里不许盖掉结论：
+       否则会出现"明明已经导入成功，状态栏却在刷正在重试"，看着像失败了。 */
+    if (RESULT_AT && Date.now() - RESULT_AT < 15000 && /正在识别|正在交叉核对|正在比对|正在准备|正在重新|正在切换/.test(m)) return;
     if (IS_RESULT(m)) RESULT_AT = Date.now();
     var el = $('imgimpStatus'); if (el) el.textContent = m; diag();
   }
@@ -287,11 +269,8 @@
       } catch (e) { finish(false); }
     }
     if (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud) { make(); return; }
-    // SDK 随站点本地化，毫秒级加载；不再依赖 CDN（之前 CDN 超时导致 sdkTried 永久锁死，
-    // OCR 走本地兜底后判别阶段再也拿不到 SDK，全部保守跳过）。
-    // 本地失败才尝 CDN，且 CDN 兜底钉死版本 @0.1.4（不用 @dev dist-tag，避免追最新开发版）+ SRI 校验。
     /* 只从同源 vendor 加载：站点 CSP 没放行 jsdelivr，CDN 兜底必被拦；
-       本地缺失时明确失败，不再走永远走不通的假备用。 */
+       本地 SDK 缺失时明确失败，不再走永远走不通的假备用。 */
     var local = document.createElement('script');
     local.src = 'vendor/cloud/workbuddy-cloud-sdk.js';
     local.async = true;
@@ -341,7 +320,7 @@
       } catch (e) { }
       el.textContent = hasSession
         ? (en ? 'Cloud account: signed in' : '云端账号：已登录')
-        : (en ? 'Cloud account: signed out (offline OCR)' : '云端账号：未登录（用离线识别）');
+        : (en ? 'Cloud account: signed out (image import needs sign-in)' : '云端账号：未登录（图片识别需登录）');
       el.classList.toggle('is-ok', !!hasSession);
     }
   }
@@ -353,7 +332,7 @@
   function doEnsureSession() {
     return new Promise(function (resolve) {
       /* 断网时不要为了“检查云端会话”去加载 SDK / 调 getSession：
-         这条会在页面加载时就跑，白白等 15 秒；面板状态直接显示“未登录（用离线识别）”。 */
+         这条会在页面加载时就跑，白白等 15 秒；面板状态直接显示“未登录（图片识别需登录）”。 */
       if (navigator.onLine === false) { applyCloudSessionUI(false); resolve(false); return; }
       loadSdk(function (ok) {
         if (!ok) { applyCloudSessionUI(false); resolve(false); return; }
@@ -366,7 +345,7 @@
           if (!oauthCallbackPresent()) {
             applyCloudSessionUI(false);
             /* 不弹「未登录…登录后更准」：这是系统说明，而且每次开面板都跳一句话。
-               状态行已经写着「未登录（用离线识别）」，用户看图说话就够。 */
+               状态行已经写着「未登录（图片识别需登录）」，用户看图说话就够。 */
             resolve(false);
             return;
           }
@@ -399,7 +378,7 @@
   }
   function ensureCloudSession(cb) { ensureSession().then(cb, function () { cb(false); }); }
   function cloudSignIn() {
-    if (navigator.onLine === false) { status('当前离线，登录需要联网；先用本地识别，联网后再登录。'); return; }
+    if (navigator.onLine === false) { status('当前离线，登录需要联网；可以先用「用文字导入」。'); return; }
     loadSdk(function (ok) {
       if (!ok) { status('云服务暂不可用，请稍后重试'); return; }
       var auth = cloud && cloud.auth;
@@ -444,10 +423,9 @@
     return new Promise(function (res, rej) {
       /* 没有召回候选就没必要问模型；离线更不该因此空跑 10 个模型。 */
       if (!candidates || !candidates.length) { res(null); return; }
-      /* 本地 OCR 在断网时已经出结果了；这里再去 loadSdk / 试 10 个视觉模型
-         只会把“图片识别”卡在比对阶段。直接返回 null，让下游走保守的文本匹配。 */
+      /* 断网时不再尝试云端判别；直接返回 null，让上游报可操作的联网/文字导入提示。 */
       if (navigator.onLine === false) {
-        status('离线模式，用本地文字匹配题库…');
+        status('离线模式，先联网再识别图片；也可以直接用「用文字导入」。');
         res(null);
         return;
       }
@@ -456,7 +434,7 @@
         // 会话层：无云端会话时不做模型判别，返回 null 让下游保守跳过（绝不硬导、不推给用户点选）
         ensureCloudSession(function (signedIn) {
           if (!signedIn) {
-            status('云端未登录，跳过精确匹配；本地识别结果仅供核对，不会自动导入。');
+            status('云端未登录，跳过精确匹配；不会自动导入，请先登录或用文字导入。');
             res(null);
             return;
           }
@@ -764,12 +742,7 @@
     }
     if (String(code).indexOf('gateway_') === 0 || String(code).indexOf('model_') === 0) return '模型服务暂时不可用' + tried + '，请重试。';
     if (code === 'ocr_timeout') return '识别超时，请换一张更清晰的图片重试。';
-    if (code === 'local_ocr_timeout') return navigator.onLine === false
-      ? '本地识别超时：离线时请确认已下载图片识别完整包，或联网后重试。'
-      : '本地识别超时（网络过慢），请换个网络或稍后点「重试失败项」。';
-    if (code === 'local_stage_timeout') return navigator.onLine === false
-      ? '本地识别组件缺失：联网后在「设置 → 离线」点“完整包”下载图片识别，再重试。'
-      : '本地识别组件加载超时，请换个网络或稍后点「重试失败项」。';
+    if (code === 'ocr_offline') return '当前离线，图片识别需要联网并登录云端账号；可以先用「用文字导入」。';
     return (e && e.message) || '识别失败，请重试。';
   }
   // 单次调用：把一个模型的流式返回解析成 JSON，失败则抛错交给上层 fallback。
@@ -818,684 +791,21 @@
     };
     return out;
   }
-  /* ---------------- 本地 OCR 兜底（Tesseract.js WASM，无需登录/密钥/域名授权） ----------------
-     云端 VLM 不可用（未授权域名、限流、断网等）时自动启用：组件/内核/语言包**全部同源本地打包**，
-     离线可完整识别（vendor/tesseract 已含 5.1.1 全套）；CSP 不放行 jsdelivr，不再保留无效 CDN 镜像。
-     识别全程在浏览器内完成，图片不上传任何服务器。适合 Bluebook 截图这类清晰印刷体。 */
-  // 只保留同源 vendor 四件套：CSP 的 script/worker-src 不放行 jsdelivr，
-  // 远端镜像必然被拦；旧链路还会在本地失败时访问不存在的 TESS_MIRRORS[2]。
-  var TESS_MIRRORS = [
-    { script: 'vendor/tesseract/tesseract.min.js', worker: 'vendor/tesseract/worker.min.js', core: 'vendor/tesseract', lang: 'vendor/tesseract' }
-  ];
-  function loadTesseract() {
-    if (window.Tesseract) return Promise.resolve(window.Tesseract);
-    function attempt(mi) {
-      return new Promise(function (resolve, reject) {
-        var s = document.createElement('script');
-        s.src = TESS_MIRRORS[mi].script;
-        s.async = true;
-        s.onload = function () { window.Tesseract ? resolve(window.Tesseract) : reject(new Error('组件加载失败')); };
-        s.onerror = function () { reject(new Error('组件加载失败（网络）')); };
-        document.head.appendChild(s);
-      });
-    }
-    // 不缓存 rejected 状态：失败后允许重试，避免一次网络抖动永久锁死。
-    return attempt(0);
-  }
-  /* 本地引擎常驻：worker 建一次一直用。
-     原来每次识别都 createWorker + terminate，等于每贴一张图就重走一遍内核初始化
-     （语言包 2.9MB 解压 + wasm 编译），再快也要 2~4 秒，还得反复吃网络。
-     现在页面打开后在空闲时就把引擎建好、语言包读进内存，贴图只跑 recognize。 */
-  var OCR_W = null, OCR_WARM = null, OCR_READY = false, TESS_FAST = 0;
-
-  function createWorkerAt(T, mi, onProgress) {
-    var m = TESS_MIRRORS[mi];
-    var opts = function (useBlob) { return {
-      workerPath: m.worker,
-      corePath: m.core,
-      langPath: m.lang,
-      gzip: true,
-      workerBlobURL: useBlob,
-      logger: function (msg) {
-        if (!onProgress || !msg) return;
-        if (msg.status === 'loading language traineddata' && msg.progress < 1) {
-          onProgress('正在下载识别语言包 ' + Math.round(msg.progress * 100) + '%');
-        } else if (msg.status === 'initializing api') {
-          onProgress('正在初始化识别内核…');
-        }
-      }
-    }; };
-    /* 默认 tesseract.js 会用 blob: URL 现场造一个 Worker。豆包内置浏览器这类 WebView
-       里 blob Worker 常被直接拦掉，表现就是"卡在启动本地识别、一直不出字"。
-       我们的 worker.min.js 就在同源 vendor/ 下，直接按 URL 加载就不依赖 blob；
-       万一某个环境反过来只认 blob，再退回去试一次。 */
-    /* 哪个先试取决于镜像是否同源：跨域镜像（jsdelivr/unpkg）用脚本 URL 造 Worker
-       必然被浏览器拦（"cannot be accessed from origin"），那条尝试纯属白等还把
-       错误写进诊断行，让人以为坏了。所以跨域直接走 blob，同源才先走脚本 URL。 */
-    var sameOrigin = false;
-    try { sameOrigin = (new URL(m.worker, location.href)).origin === location.origin; } catch (e) { }
-    return T.createWorker('eng', 1, opts(sameOrigin ? false : true)).catch(function (e) {
-      ENGINE_LAST_ERR = (e && e.message) || String(e);
-      return T.createWorker('eng', 1, opts(sameOrigin ? true : false));
-    });
-  }
-
-  /* 不再 fetch CDN 探测顺序：站点 CSP 的 connect-src 只放行同源/Supabase，
-     jsdelivr/unpkg/cdnjs 会被浏览器直接拒绝，控制台每页刷 4 条错误，耗时还全 1e9。
-     优先复用上次成功的镜像；没有记录就按内置顺序逐个回落到可用镜像。
-     真正性能来自单 worker 常驻 + 预取，不靠探测。 */
-  function probeOrder() {
-    /* 不要写死 [0]：镜像表一旦增加/缩短，下标就会和实际表脱节。 */
-    var all = TESS_MIRRORS.map(function (_, i) { return i; });
-    var first = (TESS_FAST >= 0 && all.indexOf(TESS_FAST) >= 0) ? TESS_FAST : 0;
-    return Promise.resolve([first].concat(all.filter(function (i) { return i !== first; })));
-  }
-
-  /* 首次使用要下 6.8MB 引擎（国内实测 GitHub Pages 约 440KB/s ≈ 15 秒），
-     以前这段只显示"正在初始化识别内核"，人只能干等、还以为卡死。
-     这里自己先把内核 + 语言包并行拉一遍：内核和语言包原本在 worker 里是串行的，
-     并行能省掉一次完整往返；顺便报出真实 MB 和预计剩余时间。
-     只在 SW 已接管时做（否则预取的文件 worker 不认，等于白下 6.8MB）。 */
-  var ENGINE_FILES = [
-    ['vendor/tesseract/tesseract.min.js', 66695],
-    ['vendor/tesseract/worker.min.js', 123724],
-    ['vendor/tesseract/tesseract-core-simd-lstm.wasm.js', 3938657],
-    ['vendor/tesseract/eng.traineddata.gz', 1337561]
-  ];
-  var ENGINE_TOTAL = 66695 + 123724 + 3938657 + 1337561;
-
-  function prefetchEngine(onProgress) {
-    var ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;
-    if (!ctrl) return Promise.resolve();
-    var got = 0, t0 = Date.now(), done = false;
-    function report() {
-      if (!onProgress || done) return;
-      var mb = (got / 1048576).toFixed(1), tot = (ENGINE_TOTAL / 1048576).toFixed(1);
-      var sec = got > 262144 ? Math.max(1, Math.round((ENGINE_TOTAL - got) / (got / ((Date.now() - t0) / 1000)))) : null;
-      onProgress('首次准备识别引擎 ' + mb + '/' + tot + 'MB' + (sec ? '（约剩 ' + sec + ' 秒，之后永久缓存不用再下）' : '…'));
-    }
-    report();
-    var jobs = ENGINE_FILES.map(function (f) {
-      return fetch(f[0], { cache: 'force-cache' }).then(function (r) {
-        /* 404/500 也会 resolve，不能拿错误页的字节数冒充“下载进度”；不 ok 就不计数。 */
-        if (!r.ok) return 0;
-        var rd = r.body && r.body.getReader ? r.body.getReader() : null;
-        if (!rd) { got += f[1]; report(); return 1; }
-        function pump() {
-          return rd.read().then(function (x) {
-            if (x.done) return 1;
-            got += x.value.length; report(); return pump();
-          });
-        }
-        return pump();
-      }).catch(function () { return 1; });
-    });
-    return Promise.all(jobs).then(function () { done = true; return 1; });
-  }
-
-  function warmOcr(onProgress) {
-    if (OCR_W) return Promise.resolve(OCR_W);
-    if (OCR_WARM) return OCR_WARM;
-    OCR_WARM = prefetchEngine(onProgress).then(function () { return loadTesseract(); }).then(function (T) {
-      function bounded(mi) {
-        var t;
-        return Promise.race([
-          createWorkerAt(T, mi, onProgress),
-          new Promise(function (_, reject) {
-            t = setTimeout(function () {
-              var e = new Error('镜像 ' + (mi + 1) + ' 加载超时');
-              e.error = { code: 'local_stage_timeout' };
-              reject(e);
-            }, 15000);
-          })
-        ]).then(function (w) { clearTimeout(t); return w; }, function (e) { clearTimeout(t); throw e; });
-      }
-      /* 镜像顺序不能写死：中国网络下 GitHub Pages / jsdelivr / unpkg 谁快谁慢看运气。
-         但也不能同时起三个 Worker —— 实测三个 wasm 内核抢内存/线程会把唯一本该成功的
-         本地内核饿死，冷启动 60 秒还不就绪。所以先花几百毫秒探一下谁响应快，
-         再只建一个 Worker，按探测顺序回落。 */
-      return probeOrder().then(function (order) {
-        /* 保留「先探测、再按序回落」的原策略（三个 Worker 同时起会互相饿死内核，
-           实测冷启动 60 秒都不就绪），但换成显式 settled 标记：超时兜底与
-           onload/onerror 竞态时只认第一个成功，不会重复 resolve 或半途改写结果。 */
-        return new Promise(function (resolve, reject) {
-          var settled = false, k = 0;
-          function next() {
-            if (settled) return;
-            if (k >= order.length) { reject(new Error('三个镜像都没起来')); return; }
-            var mi = order[k++];
-            bounded(mi).then(function (w) {
-              if (settled) { try { w.terminate && w.terminate(); } catch (e) {} return; }
-              settled = true;
-              resolve(w);
-            }, function () { if (!settled) next(); });
-          }
-          next();
-        });
-      });
-    }).then(function (w) {
-      OCR_W = w; OCR_READY = true;
-      /* 起来了就把中间那些失败尝试从诊断行抹掉：同源/跨域某个镜像试失败很常见，
-         留着"上次错误"只会让人以为引擎坏了。 */
-      ENGINE_LAST_ERR = '';
-      // 单题截图是"一整块文字"，按单块版面分析比默认的全页分析准
-      try { w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); } catch (e) { console.warn('设置识别参数失败', e); }
-      /* 第一次 recognize 比后面每次多花 ~200–400ms（内核首次跑一遍模型/JIT），
-         实测整页三块的首块 413ms、第二三块只有 170/201ms。这里趁预热顺手认一行
-         废图，把这笔"开机费"提前付掉——结果直接丢掉，不写任何地方。
-         直接调 w.recognize（不经过 acquireWorker），所以不会把用户贴图挤到第二个内核去。 */
-      try {
-        var wc = document.createElement('canvas'); wc.width = 400; wc.height = 96;
-        var wx = wc.getContext('2d'); wx.fillStyle = '#fff'; wx.fillRect(0, 0, 400, 96);
-        wx.fillStyle = '#111'; wx.font = '30px serif'; wx.fillText('12 + 34 = 46', 12, 58);
-        w.recognize(wc.toDataURL('image/png')).then(function () {}, function () {});
-      } catch (e2) { console.warn('预热首帧识别失败', e2); }
-      return w;
-    }).catch(function (e) {
-      OCR_WARM = null; OCR_READY = false;
-      ENGINE_LAST_ERR = (e && e.message) || String(e);
-      diag();
-      /* 引擎彻底起不来时别让人干等：直接告诉他有条不依赖引擎的路。 */
-      try {
-        if (!document.getElementById('imgImportPanel').hidden) {
-          status('本地识别引擎这次没起来（' + ENGINE_LAST_ERR + '）。不用等它，把题干文字贴到上面的框里点「用文字导入」，一样能配题写库。');
-        }
-      } catch (e2) {}
-      throw e;
-    });
-    return OCR_WARM;
-  }
-
-  /* 第二个常驻内核：只在一页里切出多块、或一次贴多张时才建。
-     原来 5 块题一页要一块一块排队认（每块 0.4–0.9 秒），整页 3~5 秒；
-     两块并行后直接砍半。单张图永远不会走到这里，不多占内存。 */
-  var OCR_W2 = null, OCR_W2_WARM = null;
-  var OCR_BUSY = [false, false], OCR_Q = [];
-  function warmOcr2(onProgress) {
-    if (OCR_W2) return Promise.resolve(OCR_W2);
-    if (OCR_W2_WARM) return OCR_W2_WARM;
-    OCR_W2_WARM = loadTesseract().then(function (T) {
-      function bounded(mi) {
-        var t;
-        return Promise.race([
-          createWorkerAt(T, mi, onProgress),
-          new Promise(function (_, reject) {
-            t = setTimeout(function () {
-              var e = new Error('镜像 ' + (mi + 1) + ' 加载超时');
-              e.error = { code: 'local_stage_timeout' };
-              reject(e);
-            }, 15000);
-          })
-        ]).then(function (w) { clearTimeout(t); return w; }, function (e) { clearTimeout(t); throw e; });
-      }
-      return probeOrder().then(function (order) {
-        return new Promise(function (resolve, reject) {
-          var settled = false, k = 0;
-          function next() {
-            if (settled) return;
-            if (k >= order.length) { reject(new Error('第二个内核没起来')); return; }
-            bounded(order[k++]).then(function (w) {
-              if (settled) { try { w.terminate && w.terminate(); } catch (e) {} return; }
-              settled = true; resolve(w);
-            }, function () { if (!settled) next(); });
-          }
-          next();
-        });
-      });
-    }).then(function (w) {
-      OCR_W2 = w;
-      try { w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); } catch (e) { }
-      return w;
-    }).catch(function (e) { OCR_W2_WARM = null; throw e; });
-    return OCR_W2_WARM;
-  }
-  /* 领一个空闲内核；两个都忙就把请求排队，前一块认完立刻接上。 */
-  function acquireWorker(onProgress) {
-    if (!OCR_BUSY[0]) {
-      OCR_BUSY[0] = true;
-      return warmOcr(onProgress).then(function (w) { return { w: w, s: 0 }; },
-        function (e) { OCR_BUSY[0] = false; throw e; });
-    }
-    if (!OCR_BUSY[1]) {
-      OCR_BUSY[1] = true;
-      return warmOcr2(onProgress).then(function (w) { return { w: w, s: 1 }; },
-        function (e) { OCR_BUSY[1] = false; throw e; });
-    }
-    return new Promise(function (res) { OCR_Q.push(res); });
-  }
-  function releaseWorker(s) {
-    var next = OCR_Q.shift();
-    if (next) { next({ w: s === 0 ? OCR_W : OCR_W2, s: s }); return; }
-    OCR_BUSY[s] = false;
-  }
-
-  /* 选项行解析：真实卷面上题干下面一定跟着 A) B) C) D) 四个选项。
-     以前本地识别只把整块文字塞进 stem，选项信息全丢了——匹配时少了"选项指纹"
-     这一路证据，题干被截断/糊掉一半的题就更容易被相似题抢走。
-     这里按 A→B→C→D 顺序认标记（至少 3 个才算数），切出 stem 和 choices。 */
-  function splitChoicesText(t) {
-    var s = String(t || '');
-    /* 手机拍的卷面上四个选项是紧挨着的（"A)y<1+4xB)y<1~4xC)y>1+4xD)y>1-4x"），
-       标记前面常常没有空格。以前要求前面必须是空白/句点/右括号，B、C、D 全被漏掉，
-       导致四个选项一个字都切不出来。现在只要大写 A–D 后紧跟 ) . : 就算标记。 */
-    var re = /([A-D])\s*[\)\.:]\s*/g, m, marks = [];
-    while ((m = re.exec(s))) marks.push({ k: m[1], i: m.index, e: re.lastIndex });
-    var want = 'ABCD', seq = [];
-    for (var i = 0; i < marks.length; i++) {
-      if (marks[i].k === want.charAt(seq.length)) seq.push(marks[i]);
-    }
-    if (seq.length < 3) return { stem: s, choices: {} };
-    var ch = {}, ok = true;
-    for (var j = 0; j < seq.length; j++) {
-      var end = j + 1 < seq.length ? seq[j + 1].i : s.length;
-      var v = s.slice(seq[j].e, end).replace(/\s+/g, ' ').replace(/^[\)\.:]\s*/, '').trim();
-      if (v.length < 1 || v.length > 80) { ok = false; break; }
-      ch[seq[j].k] = v;
-    }
-    if (!ok) return { stem: s, choices: {} };
-    return { stem: s.slice(0, seq[0].i).trim(), choices: ch };
-  }
-  function localOcr(dataUrl) {
-    var timer;
-    var work = acquireWorker(function (msg) { status(msg); }).then(function (slot) {
-      var w = slot.w;
-      status('正在识别文字…');
-      return w.recognize(dataUrl).then(function (out) {
-        releaseWorker(slot.s);
-        var raw = String((out && out.data && out.data.text) || '').replace(/\s+/g, ' ').trim();
-        var conf = out && out.data && isFinite(out.data.confidence) ? out.data.confidence / 100 : 0.6;
-        if (raw.length < 8) throw new Error('本地识别未读到有效文字');
-        var sp = splitChoicesText(raw);
-        return { stem: sp.stem, type: 'mcq', choices: sp.choices, confidence: Math.max(0.5, Math.min(0.95, conf)), _model: 'tesseract-local' };
-      }, function (e) {
-        // 引擎状态可能已坏（内存/线程异常），丢掉重来，下次自动重建
-        try { w.terminate(); } catch (e2) { console.warn('重置识别引擎失败', e2); }
-        if (slot.s === 0) { OCR_W = null; OCR_WARM = null; OCR_READY = false; }
-        else { OCR_W2 = null; OCR_W2_WARM = null; }
-        releaseWorker(slot.s);
-        throw e;
-      });
-    });
-    var timeout = new Promise(function (_, reject) {
-      timer = setTimeout(function () {
-        var e = new Error('本地识别超时（引擎没在 26 秒内出结果）');
-        e.error = { code: 'local_ocr_timeout' };
-        reject(e);
-      }, 26000);
-    });
-    return Promise.race([work, timeout]).then(function (out) { clearTimeout(timer); return out; },
-      function (e) { clearTimeout(timer); throw e; });
-  }
-
-  /* 同一块图多试几种预处理，谁跟题库对得上用谁。
-     现实里"认不出来"多半不是引擎坏了，是这张图的字太小/太淡/带底纹：
-     放大 1.6 倍、或转灰度拉对比，往往就能认出来。评分用题库匹配分，
-     而不是 OCR 自己的置信度——认错字但认得很自信的情况太常见。 */
-  /* 反色：深色背景的截图（暗色模式 PDF、拍照的黑板/屏幕）Tesseract 直接认不出，
-     把像素取反变成白底黑字它就能读。只在前几遍分数都不够时用，不占常规耗时。 */
-  /* 亮度采样：判断这张截图是不是深色底（暗色模式/拍照屏幕）。
-     浅底截图去取反纯属浪费一遍 OCR（实测多花 0.5–0.7 秒），没意义。 */
-  function imageLuma(dataUrl) {
-    return new Promise(function (res) {
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var cv = document.createElement('canvas'); cv.width = 24; cv.height = 24;
-          var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, 24, 24);
-          var d = cx.getImageData(0, 0, 24, 24).data, sum = 0;
-          for (var i = 0; i < d.length; i += 4) sum += (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114);
-          res(sum / (d.length / 4));
-        } catch (e) { res(-1); }
-      };
-      img.onerror = function () { res(-1); };
-      img.src = dataUrl;
-    });
-  }
-
-  /* 拍照场景专用：灰度 → 2%–98% 直方图拉伸（把阴影、偏灰、逆光压平）→ 估计倾斜角并扶正。
-     截图走不到这里；手机拍屏幕/拍卷子糊成一片时才用。 */
-  function estimateSkew(cv) {
-    /* 360px 太窄：19px 字缩到 6px，笔画被抗锯齿抹成浅灰（阈值 128 直接判成背景），
-       整张图只剩百来个黑点，行投影方差全凭噪声，实测 3° 的图会被判成 0°。
-       改到 760px（字高 ~13px）+ 阈值 150 把灰边也算进来，投影才对得上笔画。 */
-    var W = 760, H = Math.max(1, Math.round(cv.height * (W / cv.width)));
-    var t = document.createElement('canvas'); t.width = W; t.height = H;
-    var tx = t.getContext('2d'); tx.imageSmoothingEnabled = true; tx.imageSmoothingQuality = 'high';
-    tx.fillStyle = '#fff'; tx.fillRect(0, 0, W, H);
-    tx.drawImage(cv, 0, 0, W, H);
-    var d = tx.getImageData(0, 0, W, H).data, bin = new Uint8Array(W * H);
-    for (var i = 0, j = 0; i < d.length; i += 4) bin[j++] = d[i] < 150 ? 1 : 0;
-    function variance(angle) {
-      var rad = angle * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
-      var rows = new Float64Array(H), cx = W / 2, cy = H / 2;
-      for (var y = 0; y < H; y++) for (var x = 0; x < W; x += 2) {
-        if (!bin[y * W + x]) continue;
-        var yy = Math.round(-(x - cx) * sin + (y - cy) * cos + cy);
-        if (yy >= 0 && yy < H) rows[yy]++;
-      }
-      var mean = 0, n = 0; for (var k = 0; k < H; k++) { mean += rows[k]; n++; }
-      mean /= n; var v = 0; for (var k2 = 0; k2 < H; k2++) v += (rows[k2] - mean) * (rows[k2] - mean);
-      return v;
-    }
-    /* 粗扫 1° 找到主峰，再在峰附近 0.25° 细扫：手机拍歪常常是 2.7°、3.4° 这种零碎角度，
-       只按整数度扶正会留下半度残差，Tesseract 对 0.5° 以上的倾斜就明显掉字。 */
-    var best = 0, bestV = -1;
-    [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].forEach(function (a) {
-      var v = variance(a); if (v > bestV) { bestV = v; best = a; }
-    });
-    var fine = best;
-    for (var f = best - 0.75; f <= best + 0.75001; f += 0.25) {
-      if (Math.abs(f) < 0.1) continue;
-      var vf = variance(f); if (vf > bestV) { bestV = vf; fine = f; }
-    }
-    return fine;
-  }
-
-  function enhancePhoto(dataUrl, opt) {
-    opt = opt || {};
-    var targetW = opt.width || 1500;
-    var sharp = opt.sharp == null ? 5 : opt.sharp;   /* 3×3 锐化中心权重：5 温和，9 强 */
-    return new Promise(function (res) {
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var sc = Math.min(2.6, Math.max(1, targetW / Math.max(1, img.width)));
-          var W = Math.round(img.width * sc), H = Math.round(img.height * sc);
-          var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-          var cx = cv.getContext('2d');
-          cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
-          cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
-          cx.drawImage(img, 0, 0, W, H);
-          var d = cx.getImageData(0, 0, W, H), px = d.data, hist = new Array(256), i, g;
-          for (i = 0; i < 256; i++) hist[i] = 0;
-          for (i = 0; i < px.length; i += 4) {
-            g = Math.round(px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114);
-            px[i] = px[i + 1] = px[i + 2] = g; hist[g]++;
-          }
-          var n = W * H, acc = 0, lo = 0, hi = 255, target = n * 0.02;
-          for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= target) { lo = i; break; } }
-          acc = 0; target = n * 0.98;
-          for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= target) { hi = i; break; } }
-          if (hi - lo < 40) { lo = Math.max(0, lo - 12); hi = Math.min(255, hi + 12); }
-          var k = 255 / Math.max(1, hi - lo);
-          for (i = 0; i < px.length; i += 4) {
-            g = Math.round((px[i] - lo) * k); g = g < 0 ? 0 : (g > 255 ? 255 : g);
-            px[i] = px[i + 1] = px[i + 2] = g;
-          }
-          /* 钝化掩模锐化（3×3，中心 5 邻域 -1）：手机拍糊/JPEG 压缩把笔画边缘抹平，
-             拉伸对比只是让灰更黑、白更白，边缘还是糊的；这一遍专门把笔画边缘"找回来"，
-             OCR 对边缘梯度最敏感。对干净截图几乎无影响（残差小于阈值不放大）。 */
-          var src = new Uint8ClampedArray(W * H);
-          for (i = 0; i < px.length; i += 4) src[i >> 2] = px[i];
-          for (var yy = 1; yy < H - 1; yy++) {
-            for (var xx = 1; xx < W - 1; xx++) {
-              var idx = yy * W + xx;
-              var v = sharp * src[idx] - (sharp - 1) * 0.25 * (src[idx - 1] + src[idx + 1] + src[idx - W] + src[idx + W]);
-              v = v < 0 ? 0 : (v > 255 ? 255 : v);
-              var o = idx * 4;
-              px[o] = px[o + 1] = px[o + 2] = v;
-            }
-          }
-          /* Otsu 二值化：拍糊/重压缩的纸面照片，灰阶拉伸后笔画仍是"毛边灰带"，
-             Tesseract 的 LSTM 在细笔画上容易断字。整幅按类间方差最大切成纯黑白，
-             毛边被压成实心笔画，识别率明显回升；干净截图用不到这一遍。 */
-          if (opt.bin) {
-            var tot = W * H, sum = 0, h2 = new Array(256);
-            for (i = 0; i < 256; i++) h2[i] = 0;
-            for (i = 0; i < px.length; i += 4) { h2[px[i]]++; sum += px[i]; }
-            var sumB = 0, wB = 0, maxV = -1, thr = 128;
-            for (i = 0; i < 256; i++) {
-              wB += h2[i]; if (!wB) continue;
-              var wF = tot - wB; if (!wF) break;
-              sumB += i * h2[i];
-              var mB = sumB / wB, mF = (sum - sumB) / wF, vv = wB * wF * (mB - mF) * (mB - mF);
-              if (vv > maxV) { maxV = vv; thr = i; }
-            }
-            var t2 = Math.max(60, Math.min(200, thr));
-            for (i = 0; i < px.length; i += 4) {
-              g = px[i] <= t2 ? 0 : 255;
-              px[i] = px[i + 1] = px[i + 2] = g;
-            }
-          }
-          cx.putImageData(d, 0, 0);
-          var angle = 0;
-          try { angle = estimateSkew(cv); } catch (e) { angle = 0; }
-          var out = cv;
-          if (Math.abs(angle) >= 1) {
-            var R = document.createElement('canvas'); R.width = W; R.height = H;
-            var rx = R.getContext('2d');
-            rx.fillStyle = '#fff'; rx.fillRect(0, 0, W, H);
-            rx.translate(W / 2, H / 2); rx.rotate(-angle * Math.PI / 180); rx.drawImage(cv, -W / 2, -H / 2);
-            out = R;
-          }
-          res(out.toDataURL('image/jpeg', 0.92));
-        } catch (e) { res(null); }
-      };
-      img.onerror = function () { res(null); };
-      img.src = dataUrl;
-    });
-  }
-
-  function invertImage(dataUrl) {
-    return new Promise(function (res) {
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
-          var cx = cv.getContext('2d');
-          cx.drawImage(img, 0, 0);
-          var d = cx.getImageData(0, 0, cv.width, cv.height), px = d.data;
-          for (var i = 0; i < px.length; i += 4) {
-            px[i] = 255 - px[i]; px[i + 1] = 255 - px[i + 1]; px[i + 2] = 255 - px[i + 2];
-          }
-          cx.putImageData(d, 0, 0);
-          res(cv.toDataURL('image/png'));
-        } catch (e) { res(null); }
-      };
-      img.onerror = function () { res(null); };
-      img.src = dataUrl;
-    });
-  }
-
-  /* 拍糊/虚焦专用：**先把图放大、再锐化**（顺序反了就救不回来）。
-     糊掉的笔画在 1x 下梯度已经没了，直接锐化只会放大噪声；先插值放到 2x，
-     笔画边界重新有"斜坡"，再用中心 5 的 3×3 卷积把斜坡掰回台阶，Tesseract 才切得开。
-     保留彩色、不做直方图拉伸——实测灰阶+拉伸反而把细笔画的弱边缘抹掉。 */
-  function deblurImage(dataUrl, targetW) {
-    return new Promise(function (res) {
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var tw = targetW || 2200;
-          var sc = Math.max(1, Math.min(2.4, tw / Math.max(1, img.width)));
-          var W = Math.round(img.width * sc), H = Math.round(img.height * sc);
-          var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-          var cx = cv.getContext('2d');
-          cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
-          cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
-          cx.drawImage(img, 0, 0, W, H);
-          if (sc > 1.05) {
-            var d = cx.getImageData(0, 0, W, H), px = d.data;
-            var src = new Uint8ClampedArray(px);
-            for (var y = 1; y < H - 1; y++) {
-              for (var x = 1; x < W - 1; x++) {
-                var i4 = (y * W + x) * 4;
-                for (var c = 0; c < 3; c++) {
-                  var v = 5 * src[i4 + c] - src[i4 - 4 + c] - src[i4 + 4 + c] - src[i4 - W * 4 + c] - src[i4 + W * 4 + c];
-                  px[i4 + c] = v < 0 ? 0 : (v > 255 ? 255 : v);
-                }
-              }
-            }
-            cx.putImageData(d, 0, 0);
-          }
-          res(cv.toDataURL('image/jpeg', 0.92));
-        } catch (e) { res(null); }
-      };
-      img.onerror = function () { res(null); };
-      img.src = dataUrl;
-    });
-  }
-
-  function scaleImage(dataUrl, scale, gray) {
-    return new Promise(function (res) {
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var W = Math.round(img.width * scale), H = Math.round(img.height * scale);
-          var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-          var cx = cv.getContext('2d');
-          cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
-          cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
-          cx.drawImage(img, 0, 0, W, H);
-          if (gray) {
-            var d = cx.getImageData(0, 0, W, H), px = d.data;
-            for (var i = 0; i < px.length; i += 4) {
-              var g = (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11);
-              g = g > 150 ? 255 : (g < 105 ? 0 : Math.round((g - 105) / 45 * 255));
-              px[i] = px[i + 1] = px[i + 2] = g;
-            }
-            cx.putImageData(d, 0, 0);
-          }
-          res(cv.toDataURL('image/jpeg', 0.9));
-        } catch (e) { res(null); }
-      };
-      img.onerror = function () { res(null); };
-      img.src = dataUrl;
-    });
-  }
-
-  var LAST_PASSES = [];
-  function ocrBest(dataUrl, model, quick) {
-    var best = null;
-    function scoreOf(text) {
-      var r = matchQuestion(String(text || ''), '', 5);
-      return r.length ? r[0].score : 0;
-    }
-    function run(url, tag) {
-      status(tag === 'deblur' ? '字糊了，先放大再锐化…' : tag === 'base' ? '正在识别文字…' : (tag === 'zoom' ? '字有点小，放大后再认一次…'
-        : (tag === 'invert' ? '像是深色背景，取反后再认一次…' : '照片偏灰/拍歪了，先压平打正再认…')));
-      return ocrImage(url, model).then(function (ocr) {
-        /* 计分用"题干 + 选项"整段文字：只拿题干算会把本来够高的分压下去，
-           白白多跑放大/压平几遍，单题多耗好几秒。 */
-        var sc = scoreOf(ocr.stem + ' ' + Object.keys(ocr.choices || {}).map(function (k) { return ocr.choices[k]; }).join(' '));
-        LAST_PASSES.push({ tag: tag, score: sc, stem: String(ocr.stem || '') });
-        if (LAST_PASSES.length > 8) LAST_PASSES.shift();
-        if (!best || sc > best.score) best = { ocr: ocr, url: url, score: sc };
-        return sc;
-      }, function () { return -1; });
-    }
-    /* 先跑"放大再锐化"这一遍：它比后面那些灰阶/二值化便宜，而且拍糊的图只有它能救。
-       第一遍就已经很像题库的不用跑。 */
-    function deblurPass() {
-      return deblurImage(dataUrl).then(function (v) {
-        if (!v) return best;
-        return run(v, 'deblur').then(function (s) { return s >= 0.62 ? best : null; });
-      });
-    }
-    return run(dataUrl, 'base').then(function (sc) {
-      if (sc >= 0.62 || quick) return best;
-      return deblurPass().then(function (done) {
-      if (done) return best;   // 多块/已经慢了：只认一遍，别为一道题耗十几秒
-      return scaleImage(dataUrl, 1.6).then(function (v) {
-        if (!v) return best;
-        return run(v, 'zoom').then(function (sc2) {
-          if (sc2 >= 0.62 || (best && best.score >= 0.5)) return best;
-          /* 原图和放大后都不像题库（<0.25）：说明不是"预处理没调好"，而是题库里
-             多半没这道题。再磨灰度和取反只是让人多等一秒多，直接收手、把候选摆出来。
-             例外：深色底截图本来就该取反，先量一下亮度再说。 */
-          /* 压平打正（去灰、拉对比、扶正倾斜）：手机拍照糊/灰/歪的最后一遍。
-             浅底且文本很弱也值得一试——拍照退化恰恰就发生在白纸上。 */
-          function photo2() {
-            /* 拍糊/压缩重的图，19px 字迹在 1500 宽下只剩 26px 字高，糊成一团。
-               再抬到 2400 宽（字高 ~40px）并加重锐化，Tesseract 明显更能分开笔画；
-               只在前两遍都不行时跑，正常图不付这份时间。 */
-            return enhancePhoto(dataUrl, { width: 2400, sharp: 9 }).then(function (v2) {
-              if (!v2) return best;
-              return run(v2, 'photo2').then(function () { return best; });
-            });
-          }
-          /* 二值化一遍：灰阶拉伸 + 锐化之后笔画还是"毛边灰带"，整幅按 Otsu 切成纯黑白，
-             拍糊的纸面照片往往就到这一步才读得出来。比 2400 宽那遍便宜（不额外放大图片），
-             先跑它、只有它也没起色才抬分辨率。 */
-          function binPass() {
-            return enhancePhoto(dataUrl, { width: 1800, sharp: 7, bin: true }).then(function (v2) {
-              if (!v2) return best;
-              return run(v2, 'bin').then(function (sc) {
-                if (sc >= 0.5 || (best && best.score >= 0.42)) return best;
-                return photo2().then(function () { return best; });
-              });
-            });
-          }
-          function photoPass() {
-            return enhancePhoto(dataUrl).then(function (v2) {
-              if (!v2) return best;
-              return run(v2, 'photo').then(function (sc3) {
-                if (sc3 >= 0.5 || (best && best.score >= 0.42)) return best;
-                return binPass().then(function () {
-                  /* 深色背景最后补一刀：先测亮度，浅底就不浪费这一遍 */
-                  return imageLuma(dataUrl).then(function (luma) {
-                    if (luma < 0 || luma > 120) return best;
-                    return invertImage(dataUrl).then(function (v3) {
-                      if (!v3) return best;
-                      return run(v3, 'invert').then(function () { return best; });
-                    });
-                  });
-                });
-              });
-            });
-          }
-          var weak = !best || best.score < 0.25;
-          if (weak) {
-            return imageLuma(dataUrl).then(function (luma) {
-              if (luma < 0 || luma > 120) return photoPass();   /* 浅底：直接压平打正 */
-              return invertImage(dataUrl).then(function (v3) {
-                if (!v3) return photoPass();
-                return run(v3, 'invert').then(function (sc4) {
-                  if (sc4 >= 0.42 || (best && best.score >= 0.42)) return best;
-                  return photoPass();
-                });
-              });
-            });
-          }
-          return photoPass();
-        });
-      });
-      });   // deblurPass
-    }).then(function (r) {
-      if (!r || !r.ocr) throw new Error('本地识别未读到有效文字');
-      return r;
-    });
-  }
-
+  /* ---------------- 云端识别 ----------------
+     图片只随单次 VLM 请求上传，不在本机跑 OCR，也不缓存原图。
+     未登录/离线时不再偷偷下载 5MB 本地引擎：直接报可操作错误，
+     面板上始终保留「用文字导入」这条兜底路径。 */
   function ocrImage(dataUrl, model) {
     return new Promise(function (res, rej) {
-      // 云端走不通时的统一兜底：本地 WASM OCR
-      function fallbackLocal(why) {
-        status('云端识别不可用，正在切换本地识别…');
-        // 本地兜底也失败时，优先展示本地原因（更贴近可操作信息），云端原因只在本地无有效错误时兜底
-        localOcr(dataUrl).then(res, function (localErr) {
-          rej((localErr && localErr.message) ? localErr : (why || localErr || new Error('云端与本地识别均失败')));
-        });
-      }
-      /* 明确断网时不要去等 Cloud SDK：loadSdk 最长会空等 15 秒，签过云的账号
-         还会把 10 个视觉模型逐个试到 30 秒超时，用户看到的就是“一直正在识别”。
-         离线直接走本地 Tesseract；组件缺失时由 localOcr 报可操作错误。 */
       if (navigator.onLine === false) {
-        status('离线模式，正在本地识别…');
-        localOcr(dataUrl).then(res, function (localErr) {
-          rej((localErr && localErr.message) ? localErr : new Error('离线本地识别失败'));
-        });
-        return;
+        var off = new Error('当前离线，图片识别需要联网并登录云端账号；可以先用「用文字导入」。');
+        off.error = { code: 'ocr_offline' };
+        rej(off); return;
       }
       loadSdk(function (ok) {
-        if (!ok) { fallbackLocal(new Error('云服务不可用，已切换本地识别')); return; }
-        // 会话层：无云端会话时走本地 OCR 兜底（保留离线可用），并提示登录后精度更高
+        if (!ok) { rej(new Error('云服务暂不可用；可以先用「用文字导入」')); return; }
         ensureCloudSession(function (signedIn) {
-          if (!signedIn) {
-            status('云端未登录，本次用本地识别（精度较低）；点「登录云端账号」可启用精确识别。');
-            fallbackLocal(sessionRequired());
-            return;
-          }
+          if (!signedIn) { rej(sessionRequired()); return; }
           var messages = [
             { role: 'system', content: SYS_PROMPT },
             { role: 'user', content: [
@@ -1503,39 +813,33 @@
               { type: 'image_url', image_url: { url: dataUrl } }
             ] }
           ];
-          // 自动模式：先用主模型识别，再用另一模型复核，两个数指纹一致的答案才最可信。
-          // 手动指定模型：只调一次，保持原有行为。
           var auto = !model || model === 'auto';
           var chain = auto ? MODEL_CHAIN.slice() : [model];
           var i = 0, lastErr = null;
           function next() {
             if (i >= chain.length) {
-              lastErr = lastErr || new Error('所有视觉模型均不可用');
+              lastErr = lastErr || new Error('所有视觉模型均不可用，请稍后重试或先用「用文字导入」');
               lastErr._tried = i;
-              fallbackLocal(lastErr);
+              rej(lastErr);
               return;
             }
             var m = chain[i++];
             status('正在识别（视觉模型 ' + i + '/' + chain.length + '）…');
             callModelOnce(messages, m).then(function (obj) {
               if (!auto) { res(obj); return; }
-              // 主模型成功后，找链里下一个不同模型做交叉验证
               var verifyM = chain[i];
               if (!verifyM) { res(obj); return; }
               status('正在交叉核对（第二模型）…');
               callModelOnce(messages, verifyM).then(function (obj2) {
-                i++; // 消耗掉复核模型
+                i++;
                 res(pickBestOcr(obj, obj2));
               }).catch(function () {
-                // 复核模型失败：用主结果，但标记未交叉验证
-                obj._cross = false;
                 res(obj);
               });
-            }).catch(function (e) {
-              lastErr = e;
-              var code = errCode(e);
-              // auth 错误换模型无效，直接转本地兜底；其余（未授权/限流/额度/网关/超时/无题干）自动换下一个
-              if (String(code).indexOf('auth_') === 0) { e._tried = i; fallbackLocal(e); return; }
+            }).catch(function (err) {
+              lastErr = err;
+              /* auth/域名授权错误换模型也没用，直接报可操作错误，别把 10 个模型都撞一遍。 */
+              if (String(errCode(err)).indexOf('auth_') === 0) { rej(err); return; }
               setTimeout(next, 180);
             });
           }
@@ -1933,7 +1237,6 @@
     });
     renderRows(); progress(0, 1);
     var prep = Promise.resolve();
-    var t0 = Date.now();
     images.forEach(function (f, i) {
       prep = prep.then(function () {
         status('正在准备第 ' + (i + 1) + ' / ' + images.length + ' 张…');
@@ -1957,33 +1260,12 @@
     // 切块是异步的，必须等 pages 填好再排队识别（否则循环跑在空数组上，全部记成"识别失败"）
     var chain = prep.then(function () {
     progress(0, pages.length);
-    /* 整页有 3 块以上时才谈得上"排队"：第二块要等第一块认完，白白空着一个内核。
-       第二个内核（OCR_W2）第一次建要下 2.9MB + 编译约 2 秒，所以不能一上来就建
-       （单题贴图会被这 2 秒拖死）。策略：
-       - 这一页 ≥3 块 → 现在就在后台把第二内核建起来（主线程不卡，第一块照常认）；
-       - 下次再贴多块页时，OCR_W2 已就绪 → 奇偶块分两条 lane 并行认，匹配仍串行。 */
-    var wantLane2 = pages.length >= 3;
-    if (wantLane2 && !OCR_W2 && !OCR_W2_WARM) {
-      try { warmOcr2(function () {}).catch(function () {}); } catch (e) { console.warn('第二内核预热失败', e); }
-    }
-    if (wantLane2 && OCR_W2) {
-      pages.forEach(function (p, idx) { if (idx % 2 === 1) p._ocrPre = ocrBest(p.dataUrl, state.model, false); });
-    }
     var c2 = Promise.resolve();
     pages.forEach(function (p, idx) {
       c2 = c2.then(function () {
-        if (!ocrEnv().wasm) {
-          p.error = '这台浏览器的内核禁用了 WebAssembly，本地识别起不来';
-          return;
-        }
         status('正在识别第 ' + p.i + ' / ' + pages.length + ' 块…');
-        // 多种预处理各认一遍，取"跟题库最对得上"的那一版，不迷信 OCR 自己的置信度
         var tOcr = Date.now();
-        var bestP = p._ocrPre || ocrBest(p.dataUrl, state.model, Date.now() - t0 > 8000);
-        p._ocrPre = null;
-        return bestP.then(function (bestRes) {
-            var ocr = bestRes.ocr;
-            if (bestRes.url) p.dataUrl = bestRes.url;
+        return ocrImage(p.dataUrl, state.model).then(function (ocr) {
             p.ocr = ocr;
             p.msOcr = Date.now() - tOcr;
             var stemTxt = String(ocr.stem || '').trim();
@@ -2155,8 +1437,8 @@
       return { total: pages.length, ok: ok, fail: fail, added: added, skipped: skipped };
     });
   }
-  /* 本地 OCR 只在云端识别不可用/离线时按需启动；打开面板、hover 入口都不再预下载
-     5.4MB 内核。云端视觉模型是主路径，绝大多数用户不需要为它付这份流量。 */
+  /* 打开面板、hover 入口都不下载任何识别资源；只有用户真正提交图片后，
+     才随一次云端 VLM 请求上传。 */
   function acceptFiles(fileList) {
     var files = [].slice.call(fileList || []).filter(function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(f.name || ''); });
     if (!files.length) { status('请选择图片文件（PNG / JPG / WebP 等）'); return false; }
@@ -2197,13 +1479,11 @@
       diag();
       renderRows();   /* 打开就把"待整理"摆出来，上次没配上的题不会看不见 */
       ensureCloudSession(function () { });
-      if (!ocrEnv().wasm) status('这台浏览器不支持本地识别内核；把题干里几个词敲进下面的搜框，照样能查题导入。');
     },
     close: function () { $('imgImportPanel').hidden = true; $('btnImgImport').setAttribute('aria-expanded', 'false'); },
     _closeForLayer: function () { try { window.TD_IMG_IMPORT.close(); } catch (e) { } },
     acceptFiles: acceptFiles, recognizeAll: recognizeAll,
-    _skew: estimateSkew, _skewOf: function (dataUrl) { return new Promise(function (res) { var im = new Image(); im.onload = function () { try { var c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); res(estimateSkew(c)); } catch (e) { res(0); } }; im.onerror = function () { res(0); }; im.src = dataUrl; }); },
-    _nums: function(t){return numbers(norm(String(t||'')));}, _passes: function () { return LAST_PASSES.slice(); }, matchStem: matchStem, _gate: autoGate, _enhance: enhancePhoto, _luma: imageLuma,
+    _nums: function(t){return numbers(norm(String(t||'')));}, _passes: function () { return LAST_PASSES.slice(); }, matchStem: matchStem, _gate: autoGate,
     select: select, check: check, importChecked: importChecked,
     selfTest: selfTest, importByText: importByText, inbox: inboxList,
     search: finderSearch, importSingle: importSingle, undoLast: undoLast, _splitBands: splitBands, _recognizeAll: recognizeAll,
@@ -2221,10 +1501,8 @@
       return recognizeAll(files);
     }
   };
-  /* 一键自检：不看用户环境也能知道这台机器到底哪一环不行。
-     自己造一张"x+3=10 what is x"的图，跑完整识别链路，报耗时与结果。 */
-  /* 手动自检：只有用户点「自检」才跑完整链路，不再在每次打开面板时偷偷跑，
-     更不会为了自检预下载本地 OCR 内核。 */
+  /* 手动自检：只有用户点「自检」才造一张“x+3=10 what is x”的图跑云端链路，
+     不在打开面板时偷跑，也不下载任何本地识别资源。 */
   function selfTest() {
     var btn = $('imgimpSelfTest'); if (btn) btn.disabled = true;
     var t0 = Date.now();
@@ -2235,12 +1513,10 @@
     cx.fillText('If x + 3 = 10, what is the value of x ?', 30, 70);
     cx.fillText('A) 3    B) 7    C) 10    D) 13', 30, 120);
     var url = cv.toDataURL('image/png');
-    var e0 = ocrEnv();
-    status('自检中：内核 ' + (e0.wasm ? 'wasm✓' : 'wasm✗') + '，正在识别测试图…');
-    ocrBest(url, state.model).then(function (r) {
+    status('自检中：正在通过云端识别测试图…');
+    ocrImage(url, state.model).then(function (r) {
       var sec = ((Date.now() - t0) / 1000).toFixed(1);
-      status('自检通过：' + sec + ' 秒，认到「' + String(r.ocr.stem).slice(0, 60) + '」，匹配分 '
-        + (r.score ? (r.score * 100).toFixed(0) : '0') + '%（这一条只是演示图，不会写进错题本）');
+      status('自检通过：' + sec + ' 秒，认到「' + String(r.stem || '').slice(0, 60) + '」（这一条只是演示图，不会写进错题本）');
     }, function (e) {
       var sec = ((Date.now() - t0) / 1000).toFixed(1);
       status('自检失败：' + sec + ' 秒 · ' + ((e && e.message) || e) + '（这不是你的错，把这句话发我就行）');
@@ -2249,8 +1525,8 @@
 
   function on(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
   on('btnImgImport', 'click', function () { window.TD_IMG_IMPORT.open(); });
-  /* 这里不挂任何预热：进页、hover、打开面板都不下载 OCR 内核；
-     只有云端识别失败或离线走本地识别时，localOcr() 才按需加载。 */
+  /* 这里不挂任何预热：进页、hover、打开面板都不下载任何识别资源。
+     图片只有在用户主动提交后，才随一次云端 VLM 请求上传。 */
   on('imgImportClose', 'click', window.TD_IMG_IMPORT.close);
   on('fileImgImport', 'change', function (e) { acceptFiles(e.target.files); e.target.value = ''; });
   on('btnImgRetry', 'click', function () { window.TD_IMG_IMPORT.retryFailed(); });

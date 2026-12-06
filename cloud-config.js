@@ -6,9 +6,9 @@
       见 supa-cloud.js 的 relayBase / sendEmailCode，不依赖 Supabase 邮件模板）。
       填了 Project URL 与 anon public key 即启用。
    2) 图片识别导入（image-import.js）走应用已开通的云端视觉模型（WorkBuddy Cloud SDK，
-      publishableKey 无权限，服务端按 Origin 授权，仅 timnotcook.github.io 可用，
-      无需用户登录、不落地密钥）。endpoint / oauthRelayBaseUrl / publishableKey
-      这三个字段只服务图片识别，与账号登录互不影响。 */
+      publishableKey 无权限，服务端按 Origin 授权，仅 timnotcook.github.io 可用）。
+      图片识别需要用户单独完成 WorkBuddy Cloud 登录；这与本站 Supabase 账号是两套体系。
+      endpoint / oauthRelayBaseUrl / publishableKey 三个字段只服务图片识别，不落地密钥。 */
 window.TD_CLOUD_CONFIG = {
   supabase: {
     url: 'https://ofsnrzfmjqyrmkvdwnbo.supabase.co',
