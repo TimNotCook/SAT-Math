@@ -72,6 +72,7 @@
      tdsat_app_v1；旧实现会把这个空壳写进备份，把上次的满分答案覆盖掉。
      这里先读一次文件里的作答量，当前作答量更少就绝不覆盖。 */
   var lastGoodCount = null;
+  var lastGoodKeys = null;
   function answeredValue(v) {
     if (v == null) return false;
     if (typeof v === 'string') return v.trim() !== '';
@@ -134,12 +135,16 @@
       return keys && typeof keys === 'object' && !Array.isArray(keys) ? keys : null;
     } catch (e) { return null; }
   }
-  async function readBackupCount(handle) {
-    return answerScore(await readBackupKeys(handle));
-  }
   async function ensureGoodCount() {
     if (lastGoodCount !== null) return;
-    lastGoodCount = await readBackupCount(dirHandle);
+    lastGoodKeys = await readBackupKeys(dirHandle);
+    lastGoodCount = answerScore(lastGoodKeys || {});
+  }
+  function missingOldKeys(oldKeys, curKeys) {
+    if (!oldKeys || !curKeys) return false;
+    return Object.keys(oldKeys).some(function (k) {
+      return !skipKey(k) && typeof oldKeys[k] === 'string' && !Object.prototype.hasOwnProperty.call(curKeys, k);
+    });
   }
   /* 当前状态比旧备份少时（新设备、或清空后只答了几题），不能直接覆盖：
      把旧备份里当前没有的答案补进来，当前答过的题以当前值为准。
@@ -321,6 +326,7 @@
       lastError = '';
       dirHandle = h;
       lastGoodCount = null;
+      lastGoodKeys = null;
       flash(L('正在写入备份…', 'Writing backup…'), '', 2500);
       var wrote = await writeNow(true);
       if (!wrote) {
@@ -370,8 +376,8 @@
       var pinN = pinCount(payload.keys);
       /* 空壳 app（有 sections 但 0 题）同样不算作答；已经写过的备份里有更多
          作答时先合并旧答案，而不是用空壳覆盖。 */
-      if (curCount < lastGoodCount) {
-        var oldKeys = await readBackupKeys(dirHandle);
+      if (curCount < lastGoodCount || missingOldKeys(lastGoodKeys, payload.keys)) {
+        var oldKeys = lastGoodKeys || await readBackupKeys(dirHandle);
         if (oldKeys) {
           /* 旧备份里的模考记录/旧格式存档等键，当前没加载到也不能丢。 */
           Object.keys(oldKeys).forEach(function (k) {
@@ -405,6 +411,7 @@
       lastOkAt = Date.now();
       lastError = '';
       if (typeof curCount === 'number' && curCount > lastGoodCount) lastGoodCount = curCount;
+      lastGoodKeys = payload.keys;
       retryAt = 0;
       failStreak = 0;
       hideChip();
@@ -442,6 +449,7 @@
       if (h) {
         dirHandle = h;
         lastGoodCount = null;
+        lastGoodKeys = null;
         if (await verify(h)) { await ensureGoodCount(); writeNow(true); }
         else {
           lastError = L('备份目录需要重新授权：', 'Backup folder needs permission again: ') + h.name;
@@ -472,6 +480,7 @@
     dirHandle = null;
     lastSig = '';
     lastGoodCount = null;
+    lastGoodKeys = null;
     lastOkAt = 0;
     lastError = '';
     retryAt = 0;
