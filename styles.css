@@ -613,14 +613,11 @@ body.shell-drill .hero-tiles h1{font-size:32px!important;font-weight:800!importa
 .entry-tile:hover{border-color:var(--blue-line);transform:translateY(-2px)}
 .entry-tile.on{border-color:var(--blue-line)}
 
-/* ---- 小节 dense 磁贴网格：≥1200 四列 / 655–1199 两列 / ≤480 一列 ---- */
-.tile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;grid-auto-flow:dense}
-@media(max-width:1199px){
-  .tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:480px){
-  .tile-grid{grid-template-columns:1fr}
-}
+/* ---- 小节 dense 磁贴网格：≥1200 三列 / 481–1199 与 360–480 两列 / ≤359 单列 ---- */
+/* 列数统一由下方 html body .tile-grid 规则给：3 列 / 481–1199 两列 /
+   ≤359 单列 / 360–480 显式两列。这里不再保留被 !important 全量覆盖的
+   4/2/1 列副本。 */
+.tile-grid{display:grid;gap:14px}
 .tile-grid .drill-group-h{grid-column:1/-1;margin:12px 0 0;font-size:12.5px;font-weight:800;color:var(--sub);letter-spacing:.06em}
 .tile-grid .drill-group-h:first-child{margin-top:0}
 
@@ -1138,7 +1135,11 @@ html body .tile-grid .tile-section.tile-md .tile-name{font-size:15.5px!important
 html body .tile-grid .tile-section.tile-lg,
 html body .tile-grid .tile-section.tile-md{grid-column:auto!important;min-height:0!important;height:112px!important}
 
-@media(max-width:1199px){
+/* 2026-12-07 320/340 实测：这条 1199 两列规则排在 480 单列之后，
+   把 ≤359 的「单列」又覆盖成两列，英文单元名被 line-clamp 截成
+   “Interpreting Linear Functio…”。限定 481–1199，360–480 仍由
+   下方显式两列规则接管：≤359 单列，360–480 继续两列。 */
+@media(min-width:481px) and (max-width:1199px){
   html body .tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 @media(max-width:480px){
@@ -6922,4 +6923,14 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   body:has(#questionView:not([hidden])) #btnQuestionNav #questionPosition{font-size:0;letter-spacing:0}
   body:has(#questionView:not([hidden])) #btnQuestionNav #questionPosition::before{
     content:attr(data-short);font-size:12px;line-height:1;white-space:nowrap}
+}
+
+/* 2026-12-07 361–374 实测：品牌位在 361–420 已让出，但设置区仍占 96px，
+   五项 44px + 2px gap = 228px 塞进 219px 导航，最后一项右边被裁 9–12px
+   （中文「记录」、英文 History）。只在 375 以下把 gap 收到 0、触控宽度
+   收到 43px；英文再把 11px 标签的内边距归零，五项完整落在导航内。 */
+@media(min-width:361px) and (max-width:375px){
+  body .appbar.side-rail .rail-nav{gap:0}
+  body .appbar.side-rail .rail-nav a{min-width:43px}
+  html[lang="en"] body .appbar.side-rail .rail-nav a{min-width:42px;padding-left:0;padding-right:0;font-size:11px}
 }
