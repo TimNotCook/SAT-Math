@@ -283,7 +283,7 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
    if(window.TD_JY&&window.TD_JY.state){
      var jy=window.TD_JY.state.answers||{};
      Object.keys(jy).forEach(function(id){var a=jy[id],q=questionById(id); if(a&&!ownMine(a)){others++;return;} /* 用 questionById 走别名归一，JY4-047 这类教材题会并到 TD-41-01，不重复记账 */
-       if(q&&a&&isWrong(a.correct)&&String(a.v==null?'':a.v).trim())add(map,q,a.v,'讲义复习',a.ts||0);});
+       if(q&&a&&isWrong(a.correct)&&stillWrong(q,a.v)&&String(a.v==null?'':a.v).trim())add(map,q,a.v,'讲义复习',a.ts||0);});
    }
    /* A later correct practice answer marks the historical mistake as corrected. */
    Object.keys(map).forEach(function(id){var x=map[id];A.SECS.some(function(s){var st=A.secState(s,false),a=st&&st.answers[id];
@@ -454,9 +454,9 @@ function importedGroupHtml(){
    var vec=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(q.id):null;
    if(vec&&vec.strokes&&vec.strokes.length&&vec.strokes.reduce(function(n,x){return n+((x.p&&x.p.length)||0);},0)>1){
      return '<canvas class="draft-vec" data-draft-vec="'+esc(q.id)+'"></canvas>'+
-       (d?'<img class="draft-vec-fallback" src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'" hidden>':'');
+       (d?'<img class="draft-vec-fallback" src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'" loading="lazy" decoding="async" hidden>':'');
    }
-   return '<img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'">';
+   return '<img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'" loading="lazy" decoding="async">';
  }
  /* 矢量草稿按容器宽度重画；放大/缩小窗口后跟着重画，不会把一张小图硬拉大。
     稳定性：单个 canvas 画失败只把这一张退回 JPEG 兜底图，绝不连累整页渲染。 */
@@ -723,7 +723,7 @@ function importedGroupHtml(){
    })();
    document.getElementById('weakPanel').innerHTML=weak.length?'<div><h2>'+TT('优先补强','Focus here')+'</h2><p>'+weak.slice(0,3).map(function(w){return'<span class="weak-topic">'+esc(w.k)+' · <em>'+w.n+TT(' 道错题',' missed')+'</em></span>';}).join('')+'</p><small>'+esc(REVIEW[activeUnit||weak.length&&rows.find(function(x){return topic(x.q)===weak[0].k;}).q.unit]||REVIEW[1])+'</small></div>':'<div><h2>'+TT('薄弱点','Weak spots')+'</h2><p class="muted">'+TT('当前范围没有待订正错题。','Nothing to fix in this range.')+'</p></div>';
    var importedHtml=importedGroupHtml();
-   if(!rows.length){document.getElementById('wrongList').innerHTML='<div class="empty-panel wrong-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><rect x="30" y="10" width="52" height="66" rx="11" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M42 30h28M42 41h28M42 52h17" stroke="#dde9f9" stroke-width="1.6"/></svg><div class="empty-copy"><h2>'+(all.length?TT('该单元暂无错题记录','No mistakes in this unit yet'):(importedHtml?'题库里还没有错题':'还没有错题记录'))+'</h2><p>'+(importedHtml?'下面是你导入的错题；做真题或抽查答错的题也会记到这里。':'完成真题练习、单元抽查或模考后，错题会自动汇总到这里。')+'</p></div>'+'<div class="empty-actions"><a class="btn primary" href="drill.html">开始真题练习</a><button type="button" class="btn wrong-import-link" data-open-import="1">'+TT('图片识别导入','Import a screenshot')+'</button><button type="button" class="btn" data-manual-wrong="1">'+TT('手工记一道错题','Log a mistake by hand')+'</button></div></div>'+importedHtml;return;}
+   if(!rows.length){document.getElementById('wrongList').innerHTML='<div class="empty-panel wrong-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><rect x="30" y="10" width="52" height="66" rx="11" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M42 30h28M42 41h28M42 52h17" stroke="#dde9f9" stroke-width="1.6"/></svg><div class="empty-copy"><h2>'+(all.length?TT('该单元暂无错题记录','No mistakes in this unit yet'):(importedHtml?TT('还没有真题错题','No practice mistakes yet'):'还没有错题记录'))+'</h2><p>'+(importedHtml?'下面是你导入的错题；做真题或抽查答错的题也会记到这里。':'完成真题练习、单元抽查或模考后，错题会自动汇总到这里。')+'</p></div>'+'<div class="empty-actions"><a class="btn primary" href="drill.html">开始真题练习</a><button type="button" class="btn wrong-import-link" data-open-import="1">'+TT('图片识别导入','Import a screenshot')+'</button><button type="button" class="btn" data-manual-wrong="1">'+TT('手工记一道错题','Log a mistake by hand')+'</button></div></div>'+importedHtml;return;}
    var html='';A.UNITS.forEach(function(u){var list=rows.filter(function(x){return x.q.unit===u.id;});if(!list.length)return;
      html+='<section class="wrong-unit"><h2>'+TT('单元 ','Unit ')+u.id+' · '+esc(u.cn)+'<span>'+list.length+TT(' 道',' missed')+'</span></h2>'+list.map(function(x){var q=x.q,a=analysis(x),sec=q.section||'L'+q.unit;
        return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+

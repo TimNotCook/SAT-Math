@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 抽查页回归：unit 1..4 各进一次，确认「模考纯英文」没有波及抽查页。
- * 检查：仍是 stage-intro、导航/题库胶囊/退出按钮为中文、body 无 is-mock、无 JS 报错。
+ * 检查：仍是 stage-intro、侧栏导航/退出按钮为中文、body 无 is-mock、无 JS 报错。
  * 用法：node tools/quiz_regress.mjs [baseUrl] [outDir]
  * 退出码：0 全通过；1 有不通过项。
  */
@@ -39,16 +39,13 @@ async function cdp() {
 
 const PROBE = `(() => {
   const vis = el => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && !el.hidden; };
-  const nav = Array.from(document.querySelectorAll('.mainnav a')).filter(vis).map(a => a.textContent.trim());
-  const pill = document.getElementById('bankPill');
-  const exit = document.getElementById('btnExamExit');
+  const nav = Array.from(document.querySelectorAll('.rail-nav a')).filter(vis).map(a => a.textContent.trim());
+  const exit = document.getElementById('btnMobileExamExit') || document.getElementById('btnExamExit');
   const body = document.body.innerText || '';
   return JSON.stringify({
     stage: (document.querySelector('.stage:not([hidden])') || {}).id || '',
     isMock: document.body.classList.contains('is-mock'),
     nav, navCount: nav.length,
-    pill: pill && vis(pill) ? pill.textContent.trim() : '',
-    pillVisible: !!(pill && vis(pill)),
     exit: exit ? exit.textContent.trim() : '',
     startBtn: (document.getElementById('btnStart') || {}).textContent || '',
     title: document.title,
@@ -74,15 +71,14 @@ for (const u of [1, 2, 3, 4]) {
     stage: d.stage === 'stage-intro',
     notMock: d.isMock === false,
     nav: d.navCount >= 4,
-    pillZh: /本单元\s+\d+\s+题/.test(d.pill || ''),
-    exitZh: d.exit === '退出',
+    exitZh: (d.exit || '').includes('退出'),
     startZh: (d.startBtn || '').includes('开始抽测'),
     title: (d.title || '').startsWith('SAT Math'),
     noErrors: c.logs.length === 0,
   };
   const pass = Object.values(checks).every(Boolean);
   rows.push({ unit: u, file, pass, checks, detail: d, errors: [...c.logs].slice(0, 3) });
-  console.log(`[unit=${u}] ${pass ? 'PASS' : 'FAIL'} ${JSON.stringify(checks)}  nav=${JSON.stringify(d.nav)} pill=${d.pill}`);
+  console.log(`[unit=${u}] ${pass ? 'PASS' : 'FAIL'} ${JSON.stringify(checks)}  nav=${JSON.stringify(d.nav)}`);
 }
 
 const bad = rows.filter(r => !r.pass).length;

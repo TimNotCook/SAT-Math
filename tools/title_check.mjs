@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-/* 四页标题品牌核对：<title> 必须统一以 SAT Math 开头，并各存一张截图。
+/* 四页标题品牌核对：<title> 必须统一以站点品牌 SAT Math 开头，并各存一张截图。
+ * 旧版要求 "SAT Math Prep"，但站点 2026 起品牌已统一为 "SAT Math"，
+ * 四页始终 FAIL；这里对齐实际品牌，仍不允许标题跑到别的名字上。
  * 用法：node tools/title_check.mjs [baseUrl] [outDir]
  * 退出码：0 通过；1 有不符。
  */
@@ -51,7 +53,7 @@ for (const [name, url] of PAGES) {
   const shot = await c.send('Page.captureScreenshot', { format: 'png' });
   const file = `title-${name}.png`;
   if (shot && shot.data) fs.writeFileSync(path.join(OUT, file), Buffer.from(shot.data, 'base64'));
-  const ok = title.startsWith('SAT Math');
+  const ok = title === 'SAT Math' || title.startsWith('SAT Math ·');
   rows.push({ page: name, url, title, file, ok });
   console.log(`[${name}] ${ok ? 'PASS' : 'FAIL'} ${title}`);
 }

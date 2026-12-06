@@ -720,3 +720,10 @@ test('大写 mode 的坏存档也要被留档清理，不能当成“别的模�
   assert.match(exam, /const sameSavedMode = v =>[\s\S]*?if \(saved && sameSavedMode\(saved\.mode\)\)/, 'recoverInvalid 仍按大小写严格比较 mode');
   assert.match(exam, /savedModeNorm === 'quiz'[\s\S]*?Number\(session\.unitId\)/, '大写 QUIZ 留档没有沿用原 unitId');
 });
+
+test('讲义错题也用当前题库复核，不把 A/A 的旧记录继续当错题', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'wrong-page.js'), 'utf8');
+  assert.match(src, /isWrong\(a\.correct\)&&stillWrong\(q,a\.v\)&&String\(a\.v/,
+    '讲义错题只信存档里的 correct=false，答案已订正/题库已修正时会画出 A/A 矛盾卡');
+});
