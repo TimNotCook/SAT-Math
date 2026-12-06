@@ -72,27 +72,56 @@ async function toResult(ctx, w, h, dark) {
   if (dark) await ctx.ev(`try{localStorage.setItem('tdsat_theme','dark')}catch(e){};document.documentElement.setAttribute('data-theme','dark');1`);
   await ctx.ev(`localStorage.removeItem('${SK}')`);
   await goto(ctx, `${BASE}/exam.html?mode=mock`);
-  for (let i = 0; i < 60; i++) { if (await ctx.ev(`!!document.getElementById('btnStart')&&!!window.__TD_EXAM__`)) break; await sleep(150); }
-  await ctx.ev(`document.getElementById('btnStart')&&document.getElementById('btnStart').click()`);
-  await sleep(350);
-  await ctx.ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`);
-  await sleep(900);
-  await ctx.ev(`(()=>{const k='${SK}';const s=JSON.parse(localStorage.getItem(k)||'null');if(!s)return false;
-    s.startedAt=Date.now()-3600000;s.endsAt=Date.now()-1000;s.moduleEndsAt=Date.now()-1000;s.stage='answer';
-    localStorage.setItem(k,JSON.stringify(s));return true})()`);
-  await goto(ctx, `${BASE}/exam.html?mode=mock`);
-  /* 续考页有时还没挂好事件就点，按钮点了没反应；先等 __TD_EXAM__ 就绪，
-     点完再轮询，仍不到就重进一次（只在验收器里兜底，不改产品）。 */
-  const waitArrived = async () => {
-    for (let i = 0; i < 80; i++) {
-      if (await ctx.ev(`!!(document.getElementById('stage-result')&&!document.getElementById('stage-result').hidden)`)) return true;
+  /* 静态按钮在脚本就绪前是 disabled；弱网下只等「存在」会点到禁用按钮，
+     随后停在 Directions 永远到不了成绩页（线上 320 稳定红）。这里按真实用户
+     节奏：等 enabled → 点开始 → 轮询说明页并点「开始答题」→ 等题面出现。 */
+  const advanceToAnswer = async () => {
+    for (let i = 0; i < 100; i++) {
+      const r = await ctx.ev(`(function(){var b=document.getElementById('btnStart');
+        return {ready:!!(b&&b.offsetParent!==null&&!b.disabled&&window.__TD_EXAM__),
+          reload:!!(b&&b.textContent==='Reload'),
+          choice:!!document.querySelector('.drill-choice')};})()`);
+      if (r && r.choice) return true;
+      if (r && r.ready) { await ctx.ev(`document.getElementById('btnStart').click()`); break; }
+      if (r && r.reload) { await ctx.ev(`document.getElementById('btnStart').click()`); await sleep(800); continue; }
+      await sleep(250);
+    }
+    for (let i = 0; i < 60; i++) {
+      const st = await ctx.ev(`(function(){
+        if(document.querySelector('.drill-choice')) return 'ready';
+        var d=document.getElementById('btnDirContinue');
+        if(d && d.offsetParent!==null){d.click();return 'dir';}
+        return 'wait';})()`);
+      if (st === 'ready') return true;
       await sleep(200);
     }
     return false;
   };
+  if (!await advanceToAnswer()) return false;
+  await sleep(500);
+  await ctx.ev(`(()=>{const k='${SK}';const s=JSON.parse(localStorage.getItem(k)||'null');if(!s)return false;
+    s.startedAt=Date.now()-3600000;s.endsAt=Date.now()-1000;s.moduleEndsAt=Date.now()-1000;s.stage='answer';
+    localStorage.setItem(k,JSON.stringify(s));return true})()`);
+  await goto(ctx, `${BASE}/exam.html?mode=mock`);
+  /* 过期会话在启动时可能直接自动交卷到成绩页；也可能先出「继续」再落成绩。
+     每一步都轮询，仍在说明页就点掉，不靠固定 sleep。 */
+  const waitArrived = async () => {
+    for (let i = 0; i < 100; i++) {
+      const st = await ctx.ev(`(function(){
+        var r=document.getElementById('stage-result');
+        if(r && !r.hidden) return 'result';
+        var d=document.getElementById('btnDirContinue');
+        if(d && d.offsetParent!==null){d.click();return 'dir';}
+        var b=document.getElementById('btnStart');
+        if(b && b.textContent==='Reload'){b.click();return 'reload';}
+        if(b && b.offsetParent!==null && !b.disabled && /继续|Continue|Resume/i.test(b.textContent||'')){b.click();return 'cont';}
+        return 'wait';})()`);
+      if (st === 'result') return true;
+      await sleep(250);
+    }
+    return false;
+  };
   for (let round = 0; round < 2; round++) {
-    for (let i = 0; i < 40; i++) { if (await ctx.ev(`!!window.__TD_EXAM__ && !!document.getElementById('btnStart')`)) break; await sleep(150); }
-    await ctx.ev(`document.getElementById('btnStart')&&document.getElementById('btnStart').click()`);
     if (await waitArrived()) { await sleep(600); return true; }
     if (round === 0) await goto(ctx, `${BASE}/exam.html?mode=mock`);
   }
