@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>try{var l=localStorage.getItem("tdsat_lang");var zh=(l!=="en");document.documentElement.lang=zh?"zh-CN":"en";document.documentElement.setAttribute("data-lang",zh?"zh":"en")}catch(e){}</script><meta name="description" content="SAT Math 找回作答：用邮箱链接或设备档案恢复本机进度。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>try{var l=localStorage.getItem("tdsat_lang");var zh=(l!=="en");document.documentElement.lang=zh?"zh-CN":"en";document.documentElement.setAttribute("data-lang",zh?"zh":"en")}catch(e){}</script><meta name="description" content="SAT Math 找回作答：用邮箱链接或设备档案恢复本机进度。"><meta name="td-desc-en" content="SAT Math recover answers: restore this device’s progress with an email link or device profile.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=b2f0550a3a50">
+<link rel="manifest" href="manifest.webmanifest?v=67af92b90db5">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SAT Math">
-<title>找回作答 · SAT Math</title><meta name="robots" content="noindex">
+<title>找回作答 · SAT Math</title><meta name="td-title-en" content="Recover answers · SAT Math"><meta name="robots" content="noindex">
 <style>
 *{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;background:#f5f7fb;color:#16243a;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 .wrap{max-width:760px;margin:0 auto}.card{background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 8px 30px rgba(15,39,68,.06)}
@@ -39,7 +39,7 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=b2f0550a3a50" defer></script><script src="big-store.js?v=b2f0550a3a50" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=67af92b90db5" defer></script><script src="big-store.js?v=67af92b90db5" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -75,7 +75,18 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     setT('backLink', '← Back to practice');
     setT('pageTitle', 'Recover my answers');
     setT('pageIntro', 'This page only reads SAT Math data in this browser. It uploads nothing and deletes nothing; anything found can be merged back into your practice progress.');
-    setT('noteLine', 'Note: this page reads records stored on this device. If you switched devices or cleared your browser data, use "Restore from a backup file" below to load a backup you exported earlier. On an iPad with Safari use ');
+    /* noteLine 里要保留 <b id="recoverUrl">（末尾脚本会把当前地址写进去）；
+       用 setT 的 textContent 会把这个元素整个删掉，英文句子就断在 "use "。 */
+    (function () {
+      var nl = document.getElementById('noteLine');
+      if (!nl) return;
+      nl.textContent = 'Note: this page reads records stored on this device. If you switched devices or cleared your browser data, use "Restore from a backup file" below to load a backup you exported earlier. On an iPad with Safari use ';
+      var bb = document.createElement('b');
+      bb.id = 'recoverUrl';
+      bb.textContent = 'https://timnotcook.github.io/SAT-Math/recover.html';
+      nl.appendChild(bb);
+      nl.appendChild(document.createTextNode('.'));
+    })();
     setT('status', 'Scanning this device…');
     setT('resultTitle', 'Records found on this device');
     setT('btnRestore', 'Merge the found answers into my progress');
@@ -307,12 +318,10 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     if(k==='tdsat_guest_owner_v1' || k==='tdsat_owner_device_v1' || k==='tdsat_owner_stamped_v1') return false;
     if(k==='tdsat_fb_queue_v1') return false;
     if(k==='tdsat_auth_notice_v1') return false;
-    /* 与设置页/文件夹备份共用同一组内部键黑名单：
-       影子快照、答案日志、云端上一版、恢复标记、注册闸门和写盘探针
-       都不是换机需要的作答，导出只会把内部状态和重复大 JSON 带出去。 */
-    if(k==='tdsat_ans_journal_v1' || k==='tdsat_ans_shadow_v1' || k==='tdsat_cloud_backup_v1') return false;
-    if(k==='tdsat_recovery_v1' || k==='tdsat_boot_retry_v1' || k==='tdsat_write_probe__') return false;
-    if(k==='tdsat_signup_guard_v1' || k==='tdsat_signup_human_v1') return false;
+    /* 云同步/恢复/注册内部状态不是作答，也不该跟着换机包走。 */
+    if(k==='tdsat_ans_journal_v1' || k==='tdsat_ans_shadow_v1' || k==='tdsat_cloud_backup_v1' ||
+       k==='tdsat_recovery_v1' || k==='tdsat_boot_retry_v1' || k==='tdsat_write_probe__' ||
+       k==='tdsat_signup_guard_v1' || k==='tdsat_signup_human_v1') return false;
     return true;
   }
   /* 从「导出完整备份」得到的 JSON 读回答作。之前只有导出口、没有入口：

@@ -1097,18 +1097,6 @@
       'Notes review: work through the lecture questions in book order; cards show the lecture page and question number and stay separate from practice sections.',
     'Digital SAT 数学练习、计时模考、错题追踪与讲义复习。':
       'Digital SAT math practice, timed mock tests, mistake tracking and notes review.',
-    'SAT Math 是什么、由谁维护、数据放在哪里、如何联系我们。':
-      'What SAT Math is, who maintains it, where data is stored, and how to contact us.',
-    'SAT Math 收集哪些数据、为什么收集、存在哪里、保留多久、怎么删除。':
-      'What SAT Math collects, why, where it is stored, how long it is kept, and how to delete it.',
-    'SAT Math 的使用范围、内容版权、免责与账号规则。':
-      'SAT Math scope of use, content rights, disclaimers and account rules.',
-    'SAT Math 使用的第三方字体、图标与开源组件许可。':
-      'Licenses for the third-party fonts, icons and open-source components used by SAT Math.',
-    'SAT Math 离线可用性：检查缓存、补齐离线资源，断网也能继续练。':
-      'SAT Math offline availability: check the cache and fill in offline resources so practice continues without a network.',
-    'SAT Math 找回作答：用邮箱链接或设备档案恢复本机进度。':
-      'SAT Math recover answers: restore this device’s progress with an email link or device profile.'
   };
   var META_SELECTOR = 'meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]';
   function applyMeta() {

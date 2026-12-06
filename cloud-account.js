@@ -140,7 +140,10 @@
     /* 设备级状态一律不上云：匿名账号凭据只属于这台机器，传上去等于把密码写进
        云端；时间点快照是本机兜底（全量 ×10），传上去只会把 payload 撑大。 */
     'tdsat_ans_cloud_state_v1': 1, 'tdsat_ans_cloud_count_v1': 1,
-    'tdsat_ans_cloud_remote_count_v1': 1, 'tdsat_ans_cloud_last_v1': 1
+    'tdsat_ans_cloud_remote_count_v1': 1, 'tdsat_ans_cloud_last_v1': 1,
+    /* 反馈待发队列是用户写给站长的原文，可能含个人信息；邮箱确权等待里有真实邮箱。
+       两者都只属于这台设备，不能跟着档案上云，也不能被云端整份替换误删。 */
+    'tdsat_fb_queue_v1': 1, 'tdsat_mail_wait_v1': 1
   };
   /* 带后缀/前缀的键按规则排除，避免每加一个键就漏一个。 */
   var NO_SYNC_PREFIX = ['tdsat_snap_', 'tdsat_anon_', 'tdsat_ans_cloud_'];
@@ -1069,6 +1072,20 @@
     if (status) return '服务端返回 ' + status + (err && err.code ? '（' + err.code + '）' : '');
     return (err && err.code) ? String(err.code) : '网络未连通';
   }
+  /* 换机包只带走作答本身：登录会话、待确认邮箱、设备归属标记、意见箱
+     待发内容和内部缓存都不该复制到用户会分享/同步的 JSON 里。 */
+  var BACKUP_SKIP = {
+    tdsat_auth_v1:1, tdsat_mail_wait_v1:1, tdsat_ans_journal_v1:1,
+    tdsat_ans_shadow_v1:1, tdsat_cloud_backup_v1:1, tdsat_guest_owner_v1:1,
+    tdsat_owner_device_v1:1, tdsat_owner_stamped_v1:1, tdsat_recovery_v1:1,
+    tdsat_boot_retry_v1:1, tdsat_write_probe__:1, tdsat_signup_guard_v1:1,
+    tdsat_signup_human_v1:1, tdsat_auth_notice_v1:1, tdsat_fb_queue_v1:1
+  };
+  function backupBlocked(k){
+    if (!k || k.indexOf('tdsat_') !== 0) return true;
+    if (BACKUP_SKIP[k]) return true;
+    return k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0;
+  }
   /* 一键导出本机全部作答，不进云端也能落盘。用于本机 5MB 配额紧张或云端被
      代理拦截时先保住数据；导出的 JSON 可以原样导回，不依赖登录。 */
   function exportLocalBackup() {
@@ -1079,8 +1096,7 @@
         /* 04-005：导出是给用户换机/排障用的进度备份，不能把可登录凭据一起打包。
            会话、匿名账号钥匙、云答案缓存一律不带出门；需要迁移钥匙时单独提示用户
            在本机查看，不写进普通备份文件。 */
-        if (k && k.indexOf('tdsat_') === 0 && k !== 'tdsat_auth_v1' && k !== 'tdsat_mail_wait_v1' &&
-            k.indexOf('tdsat_snap_') !== 0 && k.indexOf('tdsat_anon_') !== 0 && k.indexOf('tdsat_ans_cloud_') !== 0) out.keys[k] = localStorage.getItem(k);
+        if (!backupBlocked(k)) out.keys[k] = localStorage.getItem(k);
       }
       var blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
       var a = document.createElement('a');
@@ -1116,10 +1132,7 @@
     }
     var okN = 0, failed = 0, skipped = 0;
     Object.keys(bag).forEach(function (k) {
-      if (!k || k.indexOf('tdsat_') !== 0) { skipped++; return; }
-      if (k === 'tdsat_auth_v1' || k === 'tdsat_mail_wait_v1' || k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0) {
-        skipped++; return;
-      }
+      if (backupBlocked(k)) { skipped++; return; }
       var v = bag[k];
       if (typeof v !== 'string') { skipped++; return; }
       try { localStorage.setItem(k, v); okN++; } catch (e) { failed++; }

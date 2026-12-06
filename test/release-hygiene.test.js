@@ -73,8 +73,9 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      2026-12-07 答题面 aria 双语收口：en-copy-coverage 追加 1 条（选项组 / 单元 tab /
      设置齿轮定位），同步到 76 文件 / 583 用例。
      2026-12-07 找回页补「从备份文件恢复」闭环（1 条守门：导入前缀 + 不直接写盘），
-     同步到 76 文件 / 584 用例。 */
-  const baseline = { files: 76, cases: 584 };
+     同步到 76 文件 / 584 用例。
+     2026-12-07 英文找回页保留 #recoverUrl 守门（1 条），同步到 76 文件 / 585 用例。 */
+  const baseline = { files: 76, cases: 585 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
@@ -414,6 +415,19 @@ test('无字体的救援与 404 页不预取 Space Grotesk', () => {
   for (const page of ['404.html', 'offline.html', 'recover.html', 'reset.html']) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     assert.doesNotMatch(html, /SpaceGrotesk-VF\.woff2/, `${page} 又白预取字体了`);
+  }
+});
+
+
+/* 2026-12-07：iOS 专用 apple-mobile-web-app-capable 已被 Chrome 标弃用；
+   只写它而不写标准 mobile-web-app-capable，控制台每页一条 warning。
+   两者成对出现，既兼容旧 Safari，也让标准浏览器闭嘴。 */
+test('PWA 兼容 meta 成对出现，不再只写苹果弃用标签', () => {
+  const pages = fs.readdirSync(ROOT).filter(f => f.endsWith('.html'));
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    if (!html.includes('apple-mobile-web-app-capable')) continue;
+    assert.match(html, /name="mobile-web-app-capable"\s+content="yes"/, `${page} 只写了弃用的 apple 标签`);
   }
 });
 

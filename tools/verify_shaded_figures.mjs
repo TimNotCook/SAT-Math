@@ -83,8 +83,12 @@ for (let i = 0; i < 80; i++) { await sleep(120); if ((await ev('document.readySt
    此时 TD_BANK.questions 为空 → 6 条反查全 null（假失败，2026-11-26 复现）。
    所以必须同时等到题库数组有内容。 */
 for (let i = 0; i < 100 && !(await ev('!!(window.TD_APP && window.TD_APP.CATALOG) && Array.isArray((window.TD_BANK || {}).questions) && window.TD_BANK.questions.length > 0')); i++) await sleep(150);
+/* 一次性反查全部题位。直接做题深链（?sec=）按设计只加载当前单元的 c/u 分片，
+   循环里再反查会把别的单元的 case 误判成「id 不在 CATALOG」。
+   2026-12-07：R04-104 就是这样在 5/6 卡住的，不是图坏了。 */
+const COORDS = {};
 for (const c of CASES) {
-  const coord = await ev(`(function(id){
+  COORDS[c.id] = await ev(`(function(id){
     var C = (window.TD_APP||{}).CATALOG || {}, Q = (window.TD_BANK||{}).questions || [];
     var q = null; for (var k = 0; k < Q.length; k++) if (Q[k].id === id) { q = Q[k]; break; }
     if (!q) return null;
@@ -94,6 +98,9 @@ for (const c of CASES) {
     var idx = -1; for (var j = 0; j < arr.length; j++) if (arr[j].id === id) { idx = j; break; }
     return idx >= 0 ? { sec: sec, pos: idx + 1, n: arr.length } : null;
   })(${JSON.stringify(c.id)})`);
+}
+for (const c of CASES) {
+  const coord = COORDS[c.id];
   if (!coord) {
     const why = `${c.id} 题位反查失败：id 不在 CATALOG（已 retired/merged、Unit4 迁移，或 id 拼错）`;
     fails.push(why); console.log('FAIL ' + why); continue;

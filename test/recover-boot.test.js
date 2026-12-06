@@ -117,3 +117,13 @@ test('找回页自己就能从导出的备份文件恢复（导出/导入在同�
   /* 导入本身不许落盘：写入交给 restore()，才保住「只增不减 + 恢复前自动备份」。 */
   assert.ok(!/localStorage\.setItem/.test(imp), '导入不许直接写存储，必须走 restore()');
 });
+
+test('英文界面的 noteLine 不能吞掉 #recoverUrl（地址提示要完整保留）', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  /* noteLine 里有 <b id="recoverUrl">，末尾脚本再把当前地址写进去。
+     若英文分支用 setT('noteLine', ...) 走 textContent，整个 <b> 会被删掉，
+     句子就断在 "On an iPad with Safari use "，英文用户看不到网址。 */
+  assert.ok(!/setT\('noteLine'/.test(s), '英文 noteLine 不能用 setT 覆盖，会删掉 #recoverUrl');
+  assert.ok(/bb\.id\s*=\s*'recoverUrl'/.test(s), '英文分支要重新插入 #recoverUrl');
+  assert.ok(/getElementById\('recoverUrl'\)\.textContent\s*=\s*location\.origin/.test(s), '末尾脚本要把当前地址写进 #recoverUrl');
+});
