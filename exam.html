@@ -80,8 +80,7 @@
   html[data-theme="light"]:not([data-i18n-ready="1"]) body.exam-page.is-mock.intro-ready #stage-intro::before{background:#f5f7fb;color:#475467}
   /* 模考页按设计不挂站点页脚；法务声明和 Privacy/Terms 入口不能因此消失。 */
   .mock-legal{margin:18px 0 0;font-size:12px;line-height:1.6;color:var(--sub,#667085)}
-  .mock-legal a,.mock-legal button{color:inherit;text-decoration:underline;text-underline-offset:2px}
-  .mock-legal button{border:0;background:none;padding:0;font:inherit;cursor:pointer}
+  .mock-legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
   .mock-legal-links{display:inline}
   body.exam-page:not(.is-mock) .mock-legal{display:none!important}
   /* 抽查态没有模考说明；别等 exam.js 到位才藏，慢网会先闪一段中文说明。 */
@@ -170,7 +169,7 @@
         </section>
         <section class="exam-start-meta mock-stats" id="introParams" aria-label="考试概览"></section>
       </div>
-      <p class="mock-legal">Independent practice test. Not affiliated with or endorsed by College Board. <span class="mock-legal-links"><button type="button" class="mock-legal-link" data-td-feedback-open="1">Feedback</button> · <a href="about.html" target="_blank" rel="noopener noreferrer">About</a> · <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="licenses.html" target="_blank" rel="noopener noreferrer">Licenses</a></span></p>
+      <p class="mock-legal">Independent practice test. Not affiliated with or endorsed by College Board. <span class="mock-legal-links"><a class="mock-legal-link" href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1" aria-haspopup="dialog" aria-controls="fbPanel">Feedback</a> · <a href="about.html" target="_blank" rel="noopener noreferrer">About</a> · <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="licenses.html" target="_blank" rel="noopener noreferrer">Licenses</a></span></p>
       <details class="mock-directions" id="introDirections">
         <summary>考试说明</summary>
         <div class="mock-directions-body">
