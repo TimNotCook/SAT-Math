@@ -94,16 +94,63 @@
     return { units: units, all: all };
   }
 
+  /* 错题页的单元计划：hint ∪ 成绩明细。返回 all=true 表示「读不到，按全量」。
+     空 units 且 all=false = 确实没有错题，只拉 meta，空态最快到。 */
+  function wrongPlan() {
+    var set = {}, sawHint = false, bad = false;
+    function add(u) { u = parseInt(u, 10); if (u >= 1 && u <= UNITS_TOTAL) set[u] = 1; }
+    try {
+      var raw = localStorage.getItem('tdsat_units_hint_v1');
+      if (!raw) bad = true;
+      else {
+        var h = JSON.parse(raw);
+        if (h && (Array.isArray(h.wrong) || Array.isArray(h.answered))) {
+          sawHint = true;
+          (h.wrong || []).forEach(add);
+          (h.answered || []).forEach(add);
+        } else bad = true;
+      }
+    } catch (e) { bad = true; }
+    try {
+      var rr = JSON.parse(localStorage.getItem('tdsat_exam_suite_results_v1') || '[]');
+      if (Array.isArray(rr)) {
+        sawHint = true;
+        rr.forEach(function (rec) {
+          (rec && Array.isArray(rec.detail) ? rec.detail : []).forEach(function (d) {
+            if (d && d.unit != null) add(d.unit);
+          });
+        });
+      }
+    } catch (e2) { }
+    if (bad || !sawHint) return { units: [], all: true };
+    var units = Object.keys(set).map(Number);
+    /* 空索引不足以证明「没有错题」：hint 可能被云端合并/换账号覆盖成空，
+       真按空集会渲染出「还没有错题记录」。只有确实点出单元时才裁。 */
+    if (!units.length) return { units: [], all: true };
+    return { units: units, all: false };
+  }
+
   var i, need = [], tneed = [], fneed = [];
   w('data/bank/meta.js');
   if (page === 'wrong.html') {
-    /* 错题页不做「按 hint 只拉错题单元」的优化：hint 和成绩记录都在
-       big-store 的 IndexedDB 门面后面，bank-loader 在解析期执行时还读不到；
-       按空 hint 只拉 meta 会让模考错题本变成「还没有错题记录」。
-       错题可能落在任何单元，直接拉全量 u/t/f，一次把正确性买断。 */
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
-    for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
+    /* 错题页按「错题单元索引」只拉涉及的单元。索引有两路同步可读的来源：
+       app-core 每次判分后写进 localStorage 的 tdsat_units_hint_v1（几十字节），
+       以及成绩记录的 detail[].unit。两条都拿不到（新设备 / 云端还没合并）才退回
+       全量——宁可多下一份，也不能让错题本变成「还没有错题记录」。
+       索引之外还有漏网的单元（云端晚到、旧记录缺 unit），由 wrong-page.js 在
+       状态就绪后补片重画，不靠整页重载。 */
+    var wp = wrongPlan();
+    if (wp.all) {
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
+    } else {
+      wp.units.forEach(function (u) {
+        w('data/bank/u' + u + '.js'); need.push(u);
+        w('data/bank/t' + u + '.js'); tneed.push(u);
+        w('data/bank/f' + u + '.js'); fneed.push(u);
+      });
+    }
   } else if (page === 'history.html') {
     /* 记录页只回放题干和正确答案，u 分片已经够用：t（选项文本）和 f（题图）
        对这张页面没有任何用处，不再跟着下。成绩明细里有 unit 时只拿涉及的

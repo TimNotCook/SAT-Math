@@ -49,20 +49,31 @@ function fakeStorage(map) {
   };
 }
 
-test('错题页一律拉全册：hint 在解析期读不到，不能拿它裁题库', () => {
+test('错题页按单元索引只拉涉及单元；索引缺失/为空才拉全册', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
     'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
     'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
-  /* hint/成绩都在 big-store 的 IndexedDB 门面后面；bank-loader 解析期执行时
-     原生 localStorage 可能完全空白。任何 hint 形态都不能成为「只拉 meta」的依据。 */
+  /* 有明确错题单元时只拉那一片（题面 + 选项 + 题图），这是错题页 1.8MB 变几百 KB 的来源；
+     漏网的单元由 wrong-page.js 在状态就绪后补片，不整页重载。 */
+  assert.deepStrictEqual(
+    written('/wrong.html', '', fakeStorage({ tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [1], answered: [1] }) })),
+    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
+  );
+  assert.deepStrictEqual(
+    written('/wrong.html', '', fakeStorage({
+      tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [2, 4], answered: [] })
+    })),
+    ['data/bank/meta.js', 'data/bank/u2.js', 'data/bank/t2.js', 'data/bank/f2.js',
+      'data/bank/u4.js', 'data/bank/t4.js', 'data/bank/f4.js', 'bank-fallback.js']
+  );
+  /* 空索引 / 无索引 / 别的存储形态都不能成为「只拉 meta」的依据：那样会渲染出假的空错题本。 */
   for (const map of [
-    { tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [1], answered: [1] }) },
     { tdsat_units_hint_v1: JSON.stringify({ v: 1, wrong: [], answered: [] }) },
     {},
     { tdsat_app_v1: '{"sections":{}}' }
   ]) {
     assert.deepStrictEqual(written('/wrong.html', '', fakeStorage(map)), full,
-      '错题页必须拿全册：' + JSON.stringify(map));
+      '索引缺失时必须拿全册：' + JSON.stringify(map));
   }
 });
 

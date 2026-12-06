@@ -350,6 +350,48 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
     var sec = q.section || ('L' + q.unit);
     return A.secUrl(sec, q.no || 1) + '&fix=1';
   }
+ /* 首屏只按错题索引拉了部分单元。状态就绪后自检：还有哪个单元的题没到，
+    就把 u/t/f 三片补进来再重画——不整页 reload，也不让错题本少卡。
+    索引和实际状态对不上（云端合并晚到、旧记录缺 unit）都走这条路。 */
+ var __unitFilling = false;
+ function ensureBankUnits(done){
+   if(__unitFilling){ done(); return; }
+   var have = Array.isArray(window.__TD_BANK_NEED) ? window.__TD_BANK_NEED.map(Number) : [];
+   if(!have.length){ done(); return; }   /* 全量模式，没什么可补 */
+   var want = {}, missing = [];
+   function mark(u){ u=parseInt(u,10); if(u>=1&&u<=4) want[u]=1; }
+   try{
+     A.SECS.forEach(function(sec){
+       var st=A.secState(sec,false); if(!st) return;
+       var ans=st.answers||{}, wl=st.wrongLog||{};
+       (A.CATALOG[sec]||[]).forEach(function(q){
+         if(ans[q.id]||wl[q.id]) mark(q.unit);
+       });
+     });
+   }catch(e){ }
+   try{
+     loadArr('tdsat_exam_suite_results_v1').forEach(function(r){
+       asArr(r&&r.detail).forEach(function(d){ if(d&&d.unit!=null) mark(d.unit); });
+     });
+   }catch(e2){ }
+   Object.keys(want).forEach(function(u){ if(have.indexOf(+u)<0) missing.push(u); });
+   if(!missing.length){ done(); return; }
+   __unitFilling = true;
+   var v = window.__TD_BANK_V ? ('?v='+window.__TD_BANK_V) : '';
+   var left = missing.length * 3, failed = false;
+   function step(){ if(--left>0) return; __unitFilling=false; done(); }
+   missing.forEach(function(u){
+     ['u','t','f'].forEach(function(k){
+       try{
+         var sc=document.createElement('script');
+         sc.src='data/bank/'+k+u+'.js'+v;
+         sc.onload=step;
+         sc.onerror=function(){ failed=true; step(); };
+         document.head.appendChild(sc);
+       }catch(e){ failed=true; step(); }
+     });
+   });
+ }
  var all=collect();
  document.getElementById('backPractice').href='drill.html';
  /* Unmatched imported items have no bank identity, so they can only live here
@@ -840,6 +882,7 @@ function importedGroupHtml(){
  document.addEventListener('click',function(e){var b=e.target.closest('[data-unit]');if(!b)return;
    activeUnit=+b.dataset.unit;var p=activeUnit?'?unit='+activeUnit:'';history.replaceState(null,'','wrong.html'+p);render();});
  render();
+ ensureBankUnits(function(){ try{ all=collect(); render(); }catch(e){} });
 /* 后台上传完成：把这道题从「待上传」换成「云端已保存」，用户不用刷新 */
 window.addEventListener('td-draft-cloud',function(e){
   var qid=e&&e.detail&&e.detail.qid;
