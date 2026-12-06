@@ -5479,15 +5479,11 @@ body.site-shell>.td-site-foot{margin-top:auto}
   .td-site-foot { background:#0e1626; border-top-color:#222d44; color:#9aa7bd}
   .tdf-brand { color:#dfe6f3}
   .tdf-links a { color:#b7c4da}
-  .tdf-links button { color:#b7c4da}
-  .tdf-links button:hover { color:#dfe6f3}
   .tdf-legal { color:var(--sub)}
 }
 html[data-theme="dark"] .td-site-foot { background:#0e1626; border-top-color:#222d44; color:#9aa7bd}
 html[data-theme="dark"] .tdf-brand { color:#dfe6f3}
 html[data-theme="dark"] .tdf-links a { color:#b7c4da}
-html[data-theme="dark"] .tdf-links button { color:#b7c4da}
-html[data-theme="dark"] .tdf-links button:hover { color:#dfe6f3}
 
 /* 首屏骨架：一块安静的白卡，三条微光条，不喊“加载中”也不转圈 */
 #tdBootSkeleton {
