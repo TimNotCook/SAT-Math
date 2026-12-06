@@ -58,7 +58,7 @@
     'background:' + PAL.bg + ';color:' + PAL.fg + ';font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:24px;';
   el.innerHTML =
     '<div class="tdbs-card">' +
-      '<div class="tdbs-brand">SAT Math</div>' +
+      '<h1 class="tdbs-brand">SAT Math</h1>' +
       '<div class="tdbs-title"></div>' +
       '<div class="tdbs-line w1"></div>' +
       '<div class="tdbs-line w2"></div>' +
