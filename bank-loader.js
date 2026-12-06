@@ -102,15 +102,45 @@
        没有 hint 时先只拿 meta 画空态；app-core 启动后若在 IndexedDB 里
        找到错题，会补写 hint 并重载一次。旧版/导入记录能扫到原生键时直接全量，
        不拿正确性换体积。 */
-    var hint = null, hasStorage = false, hasNativeRecords = false;
+    var hint = null, hasStorage = false, hasNativeRecords = false, importedOnly = false;
+    var importedUnits = [], importedJy = false, nativeJy = false;
     try {
       hasStorage = !!localStorage;
       hint = JSON.parse(localStorage.getItem('tdsat_units_hint_v1') || 'null');
       if (hint) { try { sessionStorage.removeItem('tdsat_bank_hint_reload'); } catch (eS) { } }
+      nativeJy = !!localStorage.getItem('tdsat_jiangyi_v1');
       if (!hint) {
         var recordKey = /^tdsat_(app_v1|progress_save_v1|exam_suite_results_v1|exam_suite_abandoned_v1|imported_wrong_v1|wrong_ignore_v1)$/;
+        var hasOtherRecords = false, hasImported = false;
         for (var j = 0; j < localStorage.length; j++) {
-          if (recordKey.test(localStorage.key(j) || '')) { hasNativeRecords = true; break; }
+          var rk = localStorage.key(j) || '';
+          if (!recordKey.test(rk)) continue;
+          hasNativeRecords = true;
+          if (rk === 'tdsat_imported_wrong_v1') hasImported = true;
+          else hasOtherRecords = true;
+        }
+        /* 只导入了错题、还没有任何练习/模考记录时，不该为了 1 道导入题
+           把 4 个单元和 110KB 讲义题库全拖下来。先按导入记录里能认出的
+           单元取片；认不出的导入题只靠 meta + 导入文本也能画卡。 */
+        if (hasImported && !hasOtherRecords) {
+          importedOnly = true;
+          try {
+            var impRaw = JSON.parse(localStorage.getItem('tdsat_imported_wrong_v1') || 'null');
+            var impItems = impRaw && (Array.isArray(impRaw) ? impRaw : impRaw.items);
+            (Array.isArray(impItems) ? impItems : []).forEach(function (it) {
+              if (!it || typeof it !== 'object' || Array.isArray(it)) return;
+              var mid = String(it.matchId || it.id || '');
+              if (/^JY/i.test(mid)) importedJy = true;
+              var um = /^U([1-4])-/i.exec(mid) || /^TD-([1-4])\d?-/i.exec(mid) || /^SP([1-4])-/i.exec(mid);
+              var u = um ? Number(um[1]) : 0;
+              if (!u && it.matchSec) {
+                var sm = /(?:L|Unit|单元)\s*([1-4])/i.exec(String(it.matchSec));
+                if (sm) u = Number(sm[1]);
+              }
+              if (u >= 1 && u <= UNITS_TOTAL && importedUnits.indexOf(u) < 0) importedUnits.push(u);
+            });
+          } catch (eImp) { }
+          importedUnits.sort(function (a, b) { return a - b; });
         }
       }
     } catch (eHint) { }
@@ -129,8 +159,16 @@
       });
       /* 非错题单元只要目录极简字段；u 只给真正有错题的单元。 */
       for (i = 1; i <= UNITS_TOTAL; i++) if (wrongUnits.indexOf(i) < 0) w('data/bank/c' + i + '.js');
+    } else if (importedOnly) {
+      jyNeed = importedJy || nativeJy;
+      importedUnits.forEach(function (u) {
+        w('data/bank/u' + u + '.js'); need.push(u);
+        w('data/bank/t' + u + '.js'); tneed.push(u);
+        w('data/bank/f' + u + '.js'); fneed.push(u);
+      });
+      /* 导入卡只需要它匹配到的单元；无关单元的 c 目录壳也不拉。 */
     } else if (!hasStorage || hasNativeRecords) {
-      jyNeed = true;
+      jyNeed = nativeJy;
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/f' + i + '.js'); fneed.push(i); }
