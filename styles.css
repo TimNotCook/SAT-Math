@@ -978,7 +978,7 @@ html body.exam-page .exam-special-chips{display:flex!important;flex-wrap:wrap!im
 html[data-theme="light"] body.exam-page.shell-exam,html:not([data-theme="dark"]) body.exam-page.shell-exam{background:#f5f7fb!important}
 html body.exam-page .mock-main-card{grid-template-areas:"copy scope" "opts opts"!important;
   column-gap:44px!important;align-items:start!important}
-html body.exam-page .exam-card-kicker{width:fit-content!important;display:inline-flex!important;align-items:center!important}
+html body.exam-page .exam-card-kicker{width:fit-content!important;display:inline-flex!important;align-items:center!important;max-width:100%!important}
 html body.exam-page #btnStart{grid-area:copy!important;justify-self:start!important;margin-top:20px!important}
 html body.exam-page .quiz-unit-desc{max-width:none!important;font-size:12.5px!important;color:var(--sub)!important}
 html body.exam-page .quiz-scope{justify-self:stretch!important;border-left:1px solid var(--ex-line,#eef2f7)!important;padding-left:40px!important;align-self:stretch!important}
@@ -1363,7 +1363,7 @@ html body .quiz-card-facts .quiz-fact b{font-size:30px!important;font-weight:800
   font-variant-numeric:tabular-nums!important}
 
 /* 4) 小标签：统一胶囊，去掉 6px 的直角小块 */
-html body .exam-card-kicker{height:26px!important;padding:0 12px!important;border-radius:999px!important;
+html body .exam-card-kicker{min-height:26px!important;height:auto!important;padding:3px 12px!important;border-radius:999px!important;
   display:inline-flex!important;align-items:center!important;background:var(--ex-tint,#edf4ff)!important;color:#2563eb!important;
   font-weight:650!important;letter-spacing:.06em!important}
 
@@ -2264,11 +2264,11 @@ html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
     padding:9px 0!important;border:0!important;border-top:1px solid var(--ex-line,#edf1f7)!important;
     border-radius:0!important;background:transparent!important}
   .exam-preflight-item:first-child{border-top:0!important;padding-top:2px!important}
-  .exam-preflight-item b{grid-area:n!important;margin:0!important;font-size:10px!important;line-height:1.6!important}
+  .exam-preflight-item b{grid-area:n!important;margin:0!important;font-size:10.5px!important;line-height:1.6!important}
   .exam-preflight-item h3{grid-area:t!important;margin:0!important;font-size:13px!important}
-  .exam-preflight-item p{grid-area:d!important;margin:1px 0 0!important;font-size:11.5px!important;line-height:1.5!important}
+  .exam-preflight-item p{grid-area:d!important;margin:2px 0 0!important;font-size:12.5px!important;line-height:1.55!important}
   .exam-preflight-head{margin-bottom:4px!important}
-  .exam-preflight-head p{font-size:11px!important}
+  .exam-preflight-head p{font-size:12px!important}
 }
 
 /* 4. 真题目录：手机 360px 以上改两列，24 个全宽卡缩成 12 行；360 以下仍单列。 */
@@ -6624,3 +6624,10 @@ body.scratch-on .mist-layer{background:transparent}
 /* 2026-12-06：暗色答题页底部单元名沿用浅色 #6b7686，对 #0a0a0c 只有约 4:1，
    axe 在 1440 宽度判 serious。只重设令牌，不再叠加优先级（预算已满）。 */
 html[data-theme="dark"] body.drill-page{--ex-sub:#a7b4c6}
+
+/* 320 窄屏收口：法务行与条款页的行内链接只有 14–17px 高，手指点不中；
+   给它们 32px 的点击区，视觉位置靠负 margin 保持不变。 */
+@media (max-width:480px){
+  .mock-legal{font-size:12.5px}
+  .mock-legal a,.doc-page a{display:inline-block;padding:7px 4px;margin:-7px -4px}
+}
