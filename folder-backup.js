@@ -116,12 +116,20 @@
   var flashTimer = null;
   /* 平时完全不出现在页面上：只有备份真的失败、或已授权的目录失效时才浮一条，
      4 秒自动消失，点一下立刻关掉。成功状态不打扰人。 */
-  function settingsOpen() {
-    try { return !!document.querySelector('.td-acct-layer[data-open="1"]'); } catch (e) { return false; }
+  /* 业务浮层打开时不要再造一条 toast：设置行里会显示错误，其它浮层
+     也应该保持只有一层。这里按真实可见状态判断，不能只靠一次广播，
+     因为写入失败可能发生在浮层已经打开之后。 */
+  function layerOpen() {
+    try {
+      return !!document.querySelector(
+        '.td-acct-layer[data-open="1"], #fbPanel[data-open="1"],' +
+        '#imgImportPanel:not([hidden]), #bbModalLayer:not([hidden]),' +
+        '#bbCalcPanel:not([hidden]), #tdScratchLayer.show, #mwMask'
+      );
+    } catch (e) { return false; }
   }
   function flash(text, tone, ms) {
-    /* 设置面板打开时不再叠一条 toast；状态由设置行自己显示，保持单层浮层。 */
-    if (settingsOpen()) return;
+    if (layerOpen()) return;
     if (!chip || !chip.parentNode) buildChip();
     if (!chip) return;
     chip.textContent = text;
@@ -158,7 +166,8 @@
   }
   async function pickDir() {
     if (!supported()) {
-      flash(L('当前浏览器不支持文件夹自动备份。请用 Chrome / Edge 打开本站；Safari 可先用“导出本机备份”。', 'This browser does not support automatic folder backup. Open the site in Chrome or Edge; on Safari, use “Export local backup” first.'), 'warn', 9000);
+      lastError = L('当前浏览器不支持文件夹自动备份。请用 Chrome / Edge 打开本站；Safari 可先用“导出本机备份”。', 'This browser does not support automatic folder backup. Open the site in Chrome or Edge; on Safari, use “Export local backup” first.');
+      flash(lastError, 'warn', 9000);
       return;
     }
     try {
@@ -168,9 +177,17 @@
       if (p !== 'granted') { lastError = L('没有拿到写入权限，备份未启用。', 'Write permission was not granted; backup is off.'); flash(lastError, 'warn', 7000); return; }
       lastError = '';
       dirHandle = h;
-      try { await dbSet(HANDLE_KEY, h); } catch (e) { }
       flash(L('正在写入备份…', 'Writing backup…'), '', 2500);
-      await writeNow(true);
+      var wrote = await writeNow(true);
+      if (!wrote) {
+        /* 没写成功就不算启用：别把坏目录留在 IndexedDB 里，
+           否则下次打开页面又会自动重试同一个失败目录。 */
+        dirHandle = null;
+        await dbDel(HANDLE_KEY);
+        flash(lastError || L('备份没有写成功，请重试。', 'Backup could not be written; please try again.'), 'warn', 9000);
+        return;
+      }
+      try { await dbSet(HANDLE_KEY, h); } catch (e) { }
       flash(L('已启用自动备份。之后每次答案变化都会写入：', 'Automatic backup is on. Every answer change will be written to: ') + FILE_NAME, 'ok', 7000);
     } catch (e) {
       if (e && e.name === 'AbortError') return;
@@ -187,7 +204,8 @@
     writing = true;
     try {
       if (!(await verify(dirHandle))) {
-        flash(L('备份目录需要重新授权', 'Backup folder needs permission again'), 'warn', 6000);
+        lastError = L('备份目录需要重新授权：', 'Backup folder needs permission again: ') + (dirHandle.name || '');
+        flash(lastError, 'warn', 6000);
         return false;
       }
       var payload = collect();
@@ -204,12 +222,14 @@
       await w.close();
       lastSig = sig;
       lastOkAt = Date.now();
+      lastError = '';
       hideChip();
       window.__tdFolderLastBackup = lastOkAt;
       return true;
     } catch (e) {
       console.warn('写备份文件失败', e);
-      flash(L('备份失败：', 'Backup failed: ') + (e && e.name ? e.name : L('未知错误', 'unknown error')), 'warn');
+      lastError = L('备份失败：', 'Backup failed: ') + (e && e.name ? e.name : L('未知错误', 'unknown error'));
+      flash(lastError, 'warn');
       return false;
     } finally {
       writing = false;
@@ -233,7 +253,10 @@
       if (h) {
         dirHandle = h;
         if (await verify(h)) writeNow(true);
-        else flash(L('备份目录需要重新授权：', 'Backup folder needs permission again: ') + h.name, 'warn', 6000);
+        else {
+          lastError = L('备份目录需要重新授权：', 'Backup folder needs permission again: ') + h.name;
+          flash(lastError, 'warn', 6000);
+        }
       }
     } catch (e) { }
     setInterval(tick, 6000);
@@ -259,7 +282,7 @@
     choose: pickDir,
     disable: disable,
     writeNow: function () { return writeNow(true); },
-    state: function () { return { dir: dirHandle && dirHandle.name, lastOkAt: lastOkAt, lastError: lastError }; }
+    state: function () { return { dir: dirHandle && dirHandle.name, lastOkAt: lastOkAt, lastError: lastError, supported: supported() }; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

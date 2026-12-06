@@ -22,6 +22,16 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(settings, /tdsatFolderBackup/, '设置里没有文件夹备份入口');
   assert.match(settings, /folderApi\.disable/, '文件夹备份没有关闭入口');
   assert.match(folder, /async function disable\(\)/, '文件夹备份没有关闭 API');
+  assert.match(folder, /function layerOpen\(\)/, '文件夹备份没有统一的浮层判断');
+  assert.match(folder, /#fbPanel\[data-open="1"\]/, '备份错误 chip 会压到意见箱上');
+  assert.match(folder, /lastError = L\('备份失败：'/, '写盘失败没有记录 lastError');
+  assert.match(folder, /var wrote = await writeNow\(true\)/, '启用后没有检查首次写盘结果');
+  assert.match(folder, /if \(!wrote\)/, '首次写盘失败仍会显示“已启用”');
+  assert.match(folder, /supported: supported\(\)/, 'state 没有暴露浏览器支持状态');
+  assert.match(settings, /var unsupported = !!\(st && st\.supported === false\)/, '设置页没有识别浏览器不支持');
+  assert.match(settings, /folderChoose\.disabled = !folderApi \|\| unsupported/, '不支持的浏览器仍能点选择文件夹');
+  assert.match(settings, /btn\.setAttribute\('aria-controls', 'td-acct-layer'\)/, '设置入口没有 aria-controls');
+  assert.match(settings, /layer\.id = 'td-acct-layer'/, '设置层没有稳定 id');
   assert.match(rescue, /for\(var i=0;i<localStorage\.length;i\+\+\)/, '找回页没有按 key(i) 枚举，BigStore 门面下会漏掉全部作答');
   assert.doesNotMatch(rescue, /Object\.keys\(localStorage\)/, '找回页又用 Object.keys 枚举门面，只会拿到方法名');
   assert.match(rescue, /if\(!k\|\|!exportableKey\(k\)\) continue;/, '找回页扫描仍把凭据键当备份源');
