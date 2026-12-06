@@ -381,3 +381,10 @@ test('无字体的救援与 404 页不预取 Space Grotesk', () => {
     assert.doesNotMatch(html, /SpaceGrotesk-VF\.woff2/, `${page} 又白预取字体了`);
   }
 });
+
+test('意见箱按需脚本失败时不吞点击，回退到 Issues', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'lazy-apps.js'), 'utf8');
+  assert.match(src, /feedback-box\.js/);
+  assert.match(src, /location\.assign/, '脚本失败必须把用户送到 GitHub Issues，而不是点了没反应');
+  assert.match(src, /github\.com\/TimNotCook\/SAT-Math\/issues/);
+});

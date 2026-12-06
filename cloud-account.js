@@ -3723,7 +3723,15 @@
     };
     rRec.appendChild(recBtn); advBody.appendChild(rRec);
 
-    /* 04-013：导出的 JSON 必须有导回入口；换机/清缓存后不靠客服。 */
+    /* 04-013：导出的 JSON 必须有导出与导回入口；换机/清缓存后不靠客服。
+       之前只画了「导入」，exportLocalBackup 成了只能从控制台摸到的死代码。 */
+    var rExp = row(EN_UI ? 'Export local backup' : '导出本机备份', EN_UI ? 'Download this browser\'s answers as a SAT-Math JSON. Sign-in sessions and anonymous credentials are never included.' : '把这台浏览器里的作答下载成 SAT-Math JSON。登录会话与匿名凭据不会写进文件。');
+    var expBtn = el('button', 'td-acct-btn2', EN_UI ? 'Download backup' : '下载备份');
+    expBtn.type = 'button';
+    expBtn.setAttribute('data-neutral', '1');
+    expBtn.onclick = exportLocalBackup;
+    rExp.appendChild(expBtn); advBody.appendChild(rExp);
+
     var rImp = row(EN_UI ? 'Import a local backup' : '导入本机备份', EN_UI ? 'Choose a SAT-Math JSON exported earlier. Sign-in sessions and anonymous credentials are skipped; refresh after import.' : '选择之前导出的 SAT-Math JSON；会跳过登录会话与匿名凭据，导入后刷新页面生效。');
     var impBtn = el('button', 'td-acct-btn2', EN_UI ? 'Choose backup file' : '选择备份文件');
     impBtn.type = 'button';

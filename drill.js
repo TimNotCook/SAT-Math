@@ -21,7 +21,7 @@
       }
     } catch (e) { }
     try {
-      ['selectView', 'unitView', 'specialView', 'questionView', 'resultView'].forEach(function (id) {
+      ['selectView', 'specialView', 'questionView', 'resultView'].forEach(function (id) {
         var e = document.getElementById(id); if (e) e.hidden = true;
       });
       var b = document.createElement('div');
@@ -47,7 +47,7 @@
   var PAGE_TITLE = 'SAT Math · 真题练习';
 
   var els = {
-    selectView: $('selectView'), unitView: $('unitView'), specialView: $('specialView'),
+    selectView: $('selectView'), specialView: $('specialView'),
     questionView: $('questionView'), resultView: $('resultView'), checkView: $('checkView'),
     boardNav: $('boardNav'), boardPanel: $('boardPanel'),
     specialUnitPicker: $('specialUnitPicker'),
@@ -58,7 +58,7 @@
     resultBlank: $('resultBlank'), resultTotal: $('resultTotal'),
     resultNotice: $('resultNotice'), resultNoticeText: $('resultNoticeText'),
     resultList: $('resultList'), resultPracticeLink: $('resultPracticeLink'),
-    unitPicker: $('unitPicker'), sectionList: $('sectionList'), resumeSlot: $('resumeSlot'),
+    resumeSlot: $('resumeSlot'),
     currentSection: $('currentSection'), save: $('saveStatus'),
     number: $('qNumber'), mark: $('btnMark'), markLabel: $('markLabel'),
     question: $('question'), stem: $('qStem'), answers: $('answerArea'),
@@ -93,7 +93,6 @@
   }
   function showView(which) {
     els.selectView.hidden = which !== 'select';
-    els.unitView.hidden = which !== 'unit';
     els.specialView.hidden = which !== 'special';
     els.questionView.hidden = which !== 'question';
     els.resultView.hidden = which !== 'result';
@@ -405,19 +404,6 @@
     setExit(null, false);
     document.title = 'SAT Math · ' + boardLabel;
     showView('select');
-  }
-  function renderUnitView() {
-    renderPicker(els.unitPicker, A.UNITS.map(function (u) { return u.id; }), selectedUnit,
-      function (u) { selectedUnit = u; renderUnitView(); },
-      function (u) { return groupStats(A.unitSections(u)); });
-    var regularRows = A.unitSections(selectedUnit);
-    els.sectionList.innerHTML = regularRows.length
-      ? rowsHtml(regularRows)
-      : emptyNotice('该单元暂无可选的常规板块，请刷新页面重试。');
-    setExit('drill.html', true);
-    document.title = PAGE_TITLE + ' · 单元练习 · U' + selectedUnit + ' ' + (A.unit(selectedUnit).cn || '');
-    showView('unit');
-    window.scrollTo(0, 0);
   }
   function emptyNotice(msg) {
     return '<div class="empty">' + esc(msg) + '</div>';

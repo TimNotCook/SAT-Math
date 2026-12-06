@@ -23,6 +23,7 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(rescue, /if\(!k\|\|!exportableKey\(k\)\) continue;/, '找回页扫描仍把凭据键当备份源');
   assert.match(rescue, /!exportableKey\(r\.k\)/, '找回页 IndexedDB 扫描仍把凭据键当备份源');
   assert.match(rescue, /k\.indexOf\('tdsat'\)!==0\|\|!exportableKey\(k\)/, '体检报告仍列出凭据键名');
+  assert.match(s, /expBtn\.onclick = exportLocalBackup/, '导出函数没有接到设置面板，用户只能从控制台摸');
 });
 
 test('04-008 草稿上传失败后有后台重试，队列挤出有事件', () => {
