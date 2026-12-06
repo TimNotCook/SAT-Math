@@ -19,7 +19,9 @@ function written(pathname, search, storage) {
   if (storage) ctx.localStorage = storage;
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
-  return out.map((s) => (/"([^"]+)"/.exec(s) || [])[1]).filter(Boolean).map((s) => s.replace(/\?v=.*$/, ''));
+  /* bank-loader 会把一组分片合并成一次 document.write（让浏览器并行预取），
+     所以一个写入串里可能有多条 script src，按出现顺序全部取出。 */
+  return out.flatMap((s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1])).filter(Boolean).map((s) => s.replace(/\?v=.*$/, ''));
 }
 
 test('练习目录首屏只拉目录壳，不拉整册题库', () => {
@@ -178,8 +180,7 @@ test('错题页没有 hint 也没有旧记录时先只拉 meta，等 app-core �
   assert.deepStrictEqual(out, ['data/bank/meta.js', 'bank-fallback.js']);
 });
 
-const HIST_FULL = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
-  'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js', 'bank-fallback.js'];
+const HIST_FULL = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js', 'bank-fallback.js'];
 
 test('localStorage 不可用时错题页/记录页/模考仍拉全册', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
@@ -208,7 +209,7 @@ test('记录页按成绩明细的 unit 只拉涉及单元，不再整册', () =>
       { mode: 'quiz', detail: [{ id: 'U1-01', unit: 1 }] }
     ])
   }));
-  assert.deepStrictEqual(out, ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'bank-fallback.js']);
+  assert.deepStrictEqual(out, ['data/bank/meta.js', 'data/bank/u1.js', 'bank-fallback.js']);
 });
 
 test('记录页跨单元成绩按明细拉多个单元', () => {
@@ -217,7 +218,7 @@ test('记录页跨单元成绩按明细拉多个单元', () => {
       { mode: 'mock', detail: [{ id: 'U1-01', unit: 1 }, { id: 'TD-21-01', unit: 2 }, { id: 'SR-001', unit: 3 }] }
     ])
   }));
-  assert.deepStrictEqual(out, ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/u2.js', 'data/bank/t2.js', 'data/bank/u3.js', 'data/bank/t3.js', 'bank-fallback.js']);
+  assert.deepStrictEqual(out, ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'bank-fallback.js']);
 });
 
 test('记录页旧成绩没有 unit 时回退全册，避免半截题干', () => {
