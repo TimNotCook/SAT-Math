@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
@@ -13,9 +14,22 @@ test('五页版本清单必须含 index.html，不能只守四页', async () => 
 });
 
 test('bump_assets.py --check：各页 ?v= 同值且对齐内容哈希', () => {
-  const out = execFileSync('python3', ['bump_assets.py', '--check'], { cwd: ROOT, encoding: 'utf8' });
-  assert.match(out, /asset version: [0-9a-f]{12}/);
-  assert.match(out, /PASS 各页资源版本一致：/);
+  // 生成行不进仓库（部署前由 CI 跑 bump），干净检出的页面版本本来就应过期。
+  // 在临时副本里跑一遍 bump，再检查幂等与跨页一致，避免测试依赖“已生成”状态。
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'satmath-version-'));
+  try {
+    fs.cpSync(ROOT, tmp, {
+      recursive: true,
+      filter: (src) => !/(^|[\\/])(\.git|node_modules|_site|docs|shots-live[^\\/]*)([\\/]|$)/.test(src),
+    });
+    const out = execFileSync('python3', ['bump_assets.py', tmp], { cwd: tmp, encoding: 'utf8' });
+    assert.match(out, /asset version: [0-9a-f]{12}/);
+    const check = execFileSync('python3', ['bump_assets.py', '--check', tmp], { cwd: tmp, encoding: 'utf8' });
+    assert.match(check, /asset version: [0-9a-f]{12}/);
+    assert.match(check, /PASS 各页资源版本一致：/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('版本守卫能抓住五页不同值', async () => {
