@@ -264,7 +264,7 @@
     }
     if (sendEl) sendEl.textContent = T('发送', 'Send');
     var attachBtn = panel.querySelector('.fb-attach');
-    if (attachBtn) attachBtn.setAttribute('aria-label', T('附一张图', 'Attach an image'));
+    if (attachBtn) attachBtn.setAttribute('aria-label', T('附图', 'Image'));
     var attachTxt = panel.querySelector('.fb-attach span');
     if (attachTxt) attachTxt.textContent = T('附图', 'Image');
     var shotImg = panel.querySelector('.fb-shot');
@@ -294,7 +294,7 @@
       '</div>' +
       '<input class="fb-file" type="file" accept="image/*" hidden>' +
       '<div class="fb-foot">' +
-        '<button class="fb-attach" type="button" aria-label="' + T('附一张图', 'Attach an image') + '">' +
+        '<button class="fb-attach" type="button" aria-label="' + T('附图', 'Image') + '">' +
           CLIP + '<span>' + T('附图', 'Image') + '</span></button>' +
         '<button class="fb-send" type="button">' + T('发送', 'Send') + '</button></div>' +
       '<div class="fb-status" role="status" aria-live="polite"></div>';

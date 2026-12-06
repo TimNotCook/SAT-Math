@@ -134,6 +134,13 @@ test('意见箱入口在首屏就声明 dialog 语义，不等第一次打开', 
   assert.match(s, /childList: true/, '没有监听后续注入的入口节点');
 });
 
+test('附图、拖拽区与隐私链接的可访问名/样式通过 axe label-content 检查', () => {
+  const fb = read('feedback-box.js');
+  assert.match(fb, /aria-label="' \+ T\('附图', 'Image'\)/, '附图按钮可访问名又没包含可见文案「附图」');
+  assert.match(read('wrong.html'), /id="imgDropZone"[^>]*aria-label="拖入截图，或粘贴（Ctrl\/Cmd\+V）"/, '拖拽区可访问名又和可见文案不一致');
+  assert.match(read('styles.css'), /#imgimpPrivacyNote a\{[^}]*text-decoration:underline/, '图片导入隐私链接只靠颜色区分，正文中不可辨');
+});
+
 test('设置页签组的可访问名在英文模式有翻译', () => {
   assert.match(read('i18n.js'), /'设置分类': 'Settings sections'/, '英文模式下 aria-label 仍会读成中文');
 });

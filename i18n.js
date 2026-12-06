@@ -175,7 +175,6 @@
     '存档异常 · 自动备份已接管': 'Save error · backup took over',
     '刷新重试': 'Refresh and retry',
     '确定': 'Submit',
-    '拖入截图，或粘贴图片': 'Drop a screenshot, or paste an image',
     '粘贴题干文字': 'Paste the question text',
     /* 图片识别导入的运行态文案（错题页 status 行，运行时拼接） */
     '云服务暂不可用，请稍后重试': 'Cloud service is unavailable. Try again shortly.',
@@ -826,7 +825,6 @@
     '选择单元': 'Choose a unit',
     '错题学习总览': 'Wrong-answer overview',
     '关闭图片识别面板': 'Close image import',
-    '拖入图片或点击选择，也可直接粘贴': 'Drop or click to pick a screenshot, or paste it here',
     '粘贴题干文字导入': 'Paste the question text to import',
     '按题干关键词查题': 'Find a question by keyword',
     '图认不出？把题干文字复制/打进来（英文原文最准），点右边按钮同样能配题导入。':
