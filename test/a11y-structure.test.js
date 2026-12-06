@@ -136,6 +136,34 @@ test('设置页签组的可访问名在英文模式有翻译', () => {
   assert.match(read('i18n.js'), /'设置分类': 'Settings sections'/, '英文模式下 aria-label 仍会读成中文');
 });
 
+test('浮层触发器声明并同步 aria-expanded（Directions/Reference/计算器/题号盘/草稿板）', () => {
+  const ui = read('app-ui.js');
+  assert.match(ui, /function syncExpanded\(panelId, open\)/, '缺统一的展开态同步函数');
+  assert.match(ui, /syncExpanded\('bbModalLayer', true\)/, '公式/说明弹层打开时没同步');
+  assert.match(ui, /syncExpanded\('bbModalLayer', false\)/, '公式/说明弹层关闭时没同步');
+  assert.match(ui, /syncExpanded\('bbCalcPanel', true\)/, '计算器打开时没同步');
+  assert.match(ui, /syncExpanded\('bbCalcPanel', false\)/, '计算器关闭时没同步');
+  assert.match(read('exam.js'), /TD_UI\.syncExpanded\('questionNav', true\)/, '题号盘打开时没同步');
+  assert.match(read('exam.js'), /TD_UI\.syncExpanded\('questionNav', false\)/, '题号盘关闭时没同步');
+  const exam = read('exam.html');
+  for (const id of ['btnDirections', 'btnReference', 'btnCalculator', 'btnMore', 'btnQuestionNav', 'btnScratch']) {
+    const tag = exam.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>'));
+    assert.ok(tag, `找不到 ${id}`);
+    assert.match(tag[0], /aria-expanded="false"/, `${id} 首屏缺 aria-expanded=false`);
+  }
+  const drill = read('drill.html');
+  for (const id of ['btnReference', 'btnCalculator', 'btnScratch']) {
+    const tag = drill.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>'));
+    assert.ok(tag, `找不到 ${id}`);
+    assert.match(tag[0], /aria-haspopup="dialog"/, `${id} 没声明弹层`);
+    assert.match(tag[0], /aria-expanded="false"/, `${id} 首屏缺 aria-expanded=false`);
+  }
+  const pad = read('scratch-pad.js');
+  assert.match(pad, /layer\.id = 'tdScratchLayer'/, '草稿层缺少可被 aria-controls 指向的 id');
+  assert.match(pad, /syncPadExpanded\(true\)/, '草稿打开时没同步展开态');
+  assert.match(pad, /syncPadExpanded\(false\)/, '草稿关闭时没同步展开态');
+});
+
 test('设置面板：tabpanel 不能挂在 form 上（aria-allowed-role）', () => {
   const s = read('cloud-account.js');
   assert.doesNotMatch(s, /var body = el\('form'\)[\s\S]{0,140}?setAttribute\('role', 'tabpanel'\)/,
