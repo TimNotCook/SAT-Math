@@ -9,6 +9,7 @@
     "smoke:quick": "node tools/ux_smoke.mjs --quick"
   },
   "devDependencies": {
+    "css-tree": "2.2.1",
     "csso": "5.0.5",
     "terser": "5.36.0"
   }

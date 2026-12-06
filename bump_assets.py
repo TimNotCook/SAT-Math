@@ -41,7 +41,7 @@ HASH_FILES = [
     'offline-manifest.json', 'manifest.webmanifest', 'build_offline_manifest.py',
     # 构建器也会改变发布字节（如内联 CSS 压缩）；构建逻辑变了，资产令牌必须跟着变，
     # 否则 Service Worker 会继续拿旧 HTML/旧内联样式。
-    'tools/build_site.py',
+    'tools/build_site.py', 'tools/advanced_minify.mjs', 'tools/css_dead_decl.mjs',
 ]
 # 需要加版本号的脚本（CSS 也一起，避免样式缓存）
 BUMP = [

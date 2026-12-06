@@ -10,6 +10,7 @@
  */
 import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pruneDeadCss } from './css_dead_decl.mjs';
 
 let terser;
 let csso;
@@ -145,7 +146,8 @@ if (statSync(cssFile).isFile()) {
   try {
     const out = csso.minify(src, { restructure: true, forceMediaMerge: true });
     if (out.css && out.css.length < old) {
-      writeFileSync(cssFile, out.css);
+      const pruned = pruneDeadCss(out.css);
+      writeFileSync(cssFile, pruned.length < out.css.length ? pruned : out.css);
       before += old;
       after += bytes(cssFile);
     }
