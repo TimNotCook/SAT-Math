@@ -164,9 +164,10 @@ def t_nav_single_source():
     assert 'jiangyi:' not in nav, 'site-nav.js 又保留无导航项的讲义图标'
     acct = read('cloud-account.js')
     assert '.mainnav' not in acct, 'cloud-account.js 还在给 .mainnav 兜底'
-    assert '登录完全自愿，不登录也能做题、模考和保存本机进度；图片精确识别需登录。' in acct, \
-        '登录说明又越界承诺，或丢了「图片精确识别需登录」的边界'
-    assert 'cloud image recognition needs a sign-in' in acct, '英文登录说明缺少云端识别边界'
+    assert '登录完全自愿，不登录也能做题、模考和保存本机进度；图片识别需单独登录 WorkBuddy Cloud。' in acct, \
+        '登录说明又越界承诺，或丢了「图片识别需单独登录 WorkBuddy Cloud」的边界'
+    assert 'image recognition needs a separate WorkBuddy Cloud sign-in' in acct, \
+        '英文登录说明缺少 WorkBuddy Cloud 边界'
 
 
 CHECKS = [

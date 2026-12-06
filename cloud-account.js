@@ -2297,6 +2297,10 @@
       /* 280 分屏：内容区只剩 194px，中文六标签排一行也会把「关于」裁成「关」。
          300px 以下改为三列两行，所有页签完整可点，不靠隐藏滚动条。 */
       '@media(max-width:300px){.td-set-tabs{flex-wrap:wrap;overflow:visible}.td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 2px}}',
+      /* 280/320 英文：三列只剩约 65–76px，Appearance 与 Language 会贴成一串。
+         不拆成三行（会把底部按钮切掉）：把面板两侧留白从 20/22 收到 10/16，
+         每列多出约 12px，三列两行仍能读出每个词。 */
+      '@media(max-width:340px){.td-acct-layer{padding:10px}.td-acct-panel{padding:16px;max-height:calc(100dvh - 20px)}html[lang="en"] .td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 3px}}',
       /* 面板最宽 430px，扣掉 padding 后内容只有约 306px；原来到 360px 才堆叠，
          手机（390/414）和窄面板里说明文字被两个按钮挤成三四字一行。改成 560px 前就堆叠：
          说明占满整行，按钮换到下一行按自然宽度排。 */
@@ -4017,8 +4021,8 @@
       ? 'Each signed-in user gets a separate study profile; progress saves and follows automatically.'
       : '登录后每位用户都有独立的学习档案，进度自动保存、自动跟随。'));
     b.appendChild(el('p', 'td-acct-note', en
-      ? 'Signing in is optional — practice, mock tests and on-device progress work without an account; cloud image recognition needs a sign-in.'
-      : '登录完全自愿，不登录也能做题、模考和保存本机进度；图片精确识别需登录。'));
+      ? 'Signing in here is optional — practice, mock tests and on-device progress work without an account; image recognition needs a separate WorkBuddy Cloud sign-in.'
+      : '登录完全自愿，不登录也能做题、模考和保存本机进度；图片识别需单独登录 WorkBuddy Cloud。'));
     /* 答题页的浮动意见箱在手机上会压住选项，已隐藏；这里是稳定替代入口。 */
     var fbBtn = el('button', 'td-acct-linkbtn', en ? 'Send feedback' : '意见反馈');
     fbBtn.type = 'button';
