@@ -955,18 +955,22 @@
       syncPadExpanded(true);
       /* 键盘 / 读屏：焦点必须跟着进层。留在背景上的话，Tab 会在身后的按钮里转，
          层里的笔和工具根本够不到（WCAG 2.4.3）。默认落「钢笔」，最安全。 */
-      var firstBtn = layer.querySelector('[data-tool="pen"]') || layer.querySelector('button:not([disabled])');
-      if (firstBtn) { try { firstBtn.focus({ preventScroll: true }); } catch (eF) { } }
-      /* 懒加载路径会在点击后克隆/重建按钮，刚才那次 focus 可能被抢回 body。
-         下一拍若焦点仍不在层内，补一次；不覆盖用户已经主动点到的控件。 */
-      setTimeout(function () {
-        if (!open) return;
-        var a = document.activeElement;
-        if (!a || !layer.contains(a)) {
-          var b = layer.querySelector('[data-tool="pen"]') || layer.querySelector('button:not([disabled])');
-          if (b) { try { b.focus({ preventScroll: true }); } catch (eF2) { } }
-        }
-      }, 0);
+      function focusFirstTool() {
+        var b = layer.querySelector('[data-tool="pen"]') || layer.querySelector('button:not([disabled])');
+        if (!b) return false;
+        try { b.focus({ preventScroll: true }); } catch (eF) { }
+        return layer.contains(document.activeElement);
+      }
+      /* 层刚加 .show 时 visibility 还在过渡，focus() 会静默失败（焦点留在 body）。
+         等它真正可见再落焦点，最多追 30 帧；用户已经主动点进层内就停手。 */
+      if (!focusFirstTool()) {
+        var focusTries = 0;
+        (function retryFocus() {
+          if (!open || focusTries++ > 30 || layer.contains(document.activeElement)) return;
+          if (focusFirstTool()) return;
+          requestAnimationFrame(retryFocus);
+        })();
+      }
       watchQuestion();
       showHint('电子笔直接写；圆点调粗细；手型图标让开画布，可点选项和翻页');
       setTimeout(function () { if (open && !hand) showHint(''); }, 4000);

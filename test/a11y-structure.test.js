@@ -183,6 +183,18 @@ test('草稿工具栏按钮声明并同步 aria-pressed，英文模式有可访�
   assert.match(pad, /T\('细', 'Thin'\)/, '细没有英文可访问名');
 });
 
+test('草稿层展示后焦点真的进层，不被 visibility 过渡吞掉', () => {
+  const pad = read('scratch-pad.js');
+  const css = read('styles.css');
+  assert.match(pad, /function focusFirstTool\(\)/, '草稿层缺少统一的首次焦点函数');
+  assert.match(pad, /requestAnimationFrame\(retryFocus\)/, 'visibility 还没生效时焦点失败，没有等可见后重试');
+  assert.match(pad, /layer\.contains\(document\.activeElement\)/, '重试时没检查焦点是否已经在层内');
+  assert.match(css, /\.mist-layer\{[^}]*transition:opacity \.14s ease,visibility 0s \.14s/,
+    '隐藏态把 visibility 延迟了，打开时 focus() 会落在隐藏按钮上');
+  assert.match(css, /\.mist-layer\.show\{[^}]*visibility:visible;transition:opacity \.14s ease/,
+    '.show 没把 visibility 立即置为可见');
+});
+
 test('设置面板：tabpanel 不能挂在 form 上（aria-allowed-role）', () => {
   const s = read('cloud-account.js');
   assert.doesNotMatch(s, /var body = el\('form'\)[\s\S]{0,140}?setAttribute\('role', 'tabpanel'\)/,
