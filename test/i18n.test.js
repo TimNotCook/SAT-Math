@@ -40,6 +40,8 @@ test('核心界面词都有英文：导航、按钮、设置、模考', () => {
     '外观': 'Appearance',
     '错题数': 'Wrong answers',
     '正确率': 'Accuracy',
+    '意见': 'Feedback',
+    '意见箱': 'Feedback',
   };
   for (const zh of Object.keys(must)) assert.strictEqual(i18n.t(zh), must[zh], zh);
 });
@@ -48,6 +50,9 @@ test('核心界面词都有英文：导航、按钮、设置、模考', () => {
 test('小节名 / 单元名 / 状态词在整句里也能翻（词块替换）', () => {
   assert.strictEqual(i18n.t('1.1 线性方程与函数图像'), '1.1 Linear Equations and Graphs');
   assert.strictEqual(i18n.t('Unit 1 · 代数核心'), 'Unit 1 · Heart of Algebra');
+  assert.strictEqual(i18n.t('单元 1 · 代数核心'), 'Unit 1 · Heart of Algebra');
+  assert.strictEqual(i18n.t('单元 4 · 几何与三角'), 'Unit 4 · Geometry & Trigonometry');
+  assert.strictEqual(i18n.t('Unit 2 · 专项练习'), 'Unit 2 · Targeted Practice');
   assert.strictEqual(i18n.t('Topic 20 · 模型与散点图'), 'Topic 20 · Models and Scatterplots');
   assert.strictEqual(i18n.t('未开始'), 'Not started');
   assert.strictEqual(i18n.t('进行中'), 'In progress');

@@ -350,8 +350,13 @@
       var head = (headCN ? '单元 ' : 'Unit ') + u + ' · ' + (A.unit(u).cn || '');
       if (topicMode) {
         var gn = A.specialGroupNode ? A.specialGroupNode(u) : null;
-        head = gn && /^Unit\s*\d/.test(gn.cn || '') ? gn.cn
-          : ((headCN ? '单元 ' : 'Unit ') + u + ' · ' + ((gn && gn.cn) || '专项练习'));
+        /* 群组节点自己带着「单元 N · 专项练习」/「Unit N · …」前缀；
+           这里再补一次单元号，英文界面会叠成
+           「Unit 2 · 单元 2 · Targeted Practice」。先剥掉前缀，只留组名。 */
+        var groupName = gn && gn.cn
+          ? String(gn.cn).replace(/^(?:Unit|单元)\s*\d+\s*·\s*/i, '')
+          : '';
+        head = (headCN ? '单元 ' : 'Unit ') + u + ' · ' + (groupName || '专项练习');
       }
       html += '<div class="tile-group"><h2 class="drill-group-h">' + esc(head) + '</h2><div class="tile-grid">' + rowsHtml(members) + '</div></div>';
     });
