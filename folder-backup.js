@@ -63,6 +63,87 @@
      重新打开时仍会强制试一次。 */
   var retryAt = 0;
   var failStreak = 0;
+  /* 已写入文件的“作答量”基线。页面重新打开、BigStore 还没把答案从 IndexedDB
+     读回时，localStorage 里只剩主题/偏好，app 也会自动建一个空壳
+     tdsat_app_v1；旧实现会把这个空壳写进备份，把上次的满分答案覆盖掉。
+     这里先读一次文件里的作答量，当前作答量更少就绝不覆盖。 */
+  var lastGoodCount = null;
+  function answeredValue(v) {
+    if (v == null) return false;
+    if (typeof v === 'string') return v.trim() !== '';
+    if (typeof v === 'object') return String(v.v == null ? '' : v.v).trim() !== '';
+    return true;
+  }
+  function countState(raw) {
+    try {
+      var o = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (o && typeof o === 'object' && !o.sections && String(o.v == null ? '' : o.v).trim() !== '') return 1;
+      var secs = o && o.sections;
+      if (!secs || typeof secs !== 'object') return 0;
+      var n = 0;
+      Object.keys(secs).forEach(function (sid) {
+        var s = secs[sid];
+        if (!s || !s.answers || typeof s.answers !== 'object') return;
+        Object.keys(s.answers).forEach(function (qid) {
+          if (answeredValue(s.answers[qid])) n++;
+        });
+      });
+      return n;
+    } catch (e) { return 0; }
+  }
+  function examScore(raw) {
+    try {
+      if (!raw) return 0;
+      var o = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (Array.isArray(o)) return o.length;
+      if (o && typeof o === 'object') return Object.keys(o).length ? 1 : 0;
+    } catch (e) { }
+    return 0;
+  }
+  /* 只看作答量，不看主题/偏好/草稿；模考结果单独算一份。 */
+  function answerScore(keys) {
+    if (!keys || typeof keys !== 'object') return 0;
+    var n = Math.max(countState(keys.tdsat_app_v1), countState(keys.tdsat_progress_save_v1), countState(keys.tdsat_state_v1));
+    if (!n) n = examScore(keys.tdsat_exam_suite_results_v1);
+    return n;
+  }
+  async function readBackupKeys(handle) {
+    try {
+      var fh = await handle.getFileHandle(FILE_NAME);
+      var file = await fh.getFile();
+      if (!file || !file.size) return null;
+      var obj = JSON.parse(await file.text());
+      var keys = obj && (obj.keys || obj.data);
+      return keys && typeof keys === 'object' && !Array.isArray(keys) ? keys : null;
+    } catch (e) { return null; }
+  }
+  async function readBackupCount(handle) {
+    return answerScore(await readBackupKeys(handle));
+  }
+  async function ensureGoodCount() {
+    if (lastGoodCount !== null) return;
+    lastGoodCount = await readBackupCount(dirHandle);
+  }
+  /* 当前状态比旧备份少时（新设备、或清空后只答了几题），不能直接覆盖：
+     把旧备份里当前没有的答案补进来，当前答过的题以当前值为准。
+     这样既不丢旧备份，也能把新设备的新作答写进去。 */
+  function mergeState(curRaw, oldRaw) {
+    try {
+      var cur = typeof curRaw === 'string' ? JSON.parse(curRaw) : curRaw;
+      var old = typeof oldRaw === 'string' ? JSON.parse(oldRaw) : oldRaw;
+      if (!cur || !cur.sections || !old || !old.sections) return curRaw;
+      Object.keys(old.sections).forEach(function (sid) {
+        var os = old.sections[sid], cs = cur.sections[sid];
+        if (!os || !os.answers || typeof os.answers !== 'object') return;
+        if (!cs || typeof cs !== 'object') { cur.sections[sid] = os; return; }
+        if (!cs.answers || typeof cs.answers !== 'object') cs.answers = {};
+        Object.keys(os.answers).forEach(function (qid) {
+          if (!answeredValue(cs.answers[qid])) cs.answers[qid] = os.answers[qid];
+        });
+      });
+      return JSON.stringify(cur);
+    } catch (e) { return curRaw; }
+  }
 
   function openDb() {
     if (dbp) return dbp;
@@ -221,6 +302,7 @@
       if (p !== 'granted') { lastError = L('没有拿到写入权限，备份未启用。', 'Write permission was not granted; backup is off.'); flash(lastError, 'warn', 7000); return; }
       lastError = '';
       dirHandle = h;
+      lastGoodCount = null;
       flash(L('正在写入备份…', 'Writing backup…'), '', 2500);
       var wrote = await writeNow(true);
       if (!wrote) {
@@ -265,6 +347,24 @@
         hideChip();
         return true;
       }
+      await ensureGoodCount();
+      var curCount = answerScore(payload.keys);
+      /* 空壳 app（有 sections 但 0 题）同样不算作答；已经写过的备份里有更多
+         作答时先合并旧答案，而不是用空壳覆盖。 */
+      if (curCount < lastGoodCount) {
+        var oldKeys = await readBackupKeys(dirHandle);
+        if (oldKeys) {
+          if (oldKeys.tdsat_app_v1) payload.keys.tdsat_app_v1 = mergeState(payload.keys.tdsat_app_v1, oldKeys.tdsat_app_v1);
+          if (oldKeys.tdsat_progress_save_v1) payload.keys.tdsat_progress_save_v1 = mergeState(payload.keys.tdsat_progress_save_v1, oldKeys.tdsat_progress_save_v1);
+          curCount = answerScore(payload.keys);
+        }
+      }
+      if (!curCount || curCount < lastGoodCount) {
+        lastSig = sig;
+        lastError = '';
+        hideChip();
+        return true;
+      }
       var body = {
         app: 'SAT-Math',
         exportedAt: new Date().toISOString(),
@@ -278,6 +378,7 @@
       lastSig = sig;
       lastOkAt = Date.now();
       lastError = '';
+      if (typeof curCount === 'number' && curCount > lastGoodCount) lastGoodCount = curCount;
       retryAt = 0;
       failStreak = 0;
       hideChip();
@@ -314,7 +415,8 @@
       var h = await dbGet(HANDLE_KEY);
       if (h) {
         dirHandle = h;
-        if (await verify(h)) writeNow(true);
+        lastGoodCount = null;
+        if (await verify(h)) { await ensureGoodCount(); writeNow(true); }
         else {
           lastError = L('备份目录需要重新授权：', 'Backup folder needs permission again: ') + h.name;
           flash(lastError, 'warn', 6000);
@@ -339,6 +441,7 @@
   async function disable() {
     dirHandle = null;
     lastSig = '';
+    lastGoodCount = null;
     lastOkAt = 0;
     lastError = '';
     retryAt = 0;
