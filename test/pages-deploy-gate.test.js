@@ -26,3 +26,11 @@ test('06-007 回滚可自动选上一份成功发布，不强制人工 SHA', () 
   assert.match(s, /gh run list -w pages-deploy\.yml -s success/, '没有自动解析上一份成功发布');
   assert.match(s, /TARGET=\$TARGET/, '解析结果没有写回环境');
 });
+
+test('06-009 发布 build job 在 release-manifest 前重算资源版本', () => {
+  const build = s.slice(s.indexOf('\n  build:'));
+  assert.match(build, /python3 bump_assets\.py/, 'build job 没重算资源哈希，线上会发布上一版 ?v=');
+  const bump = build.indexOf('python3 bump_assets.py');
+  const manifest = build.indexOf('node tools/release-manifest.mjs');
+  assert.ok(bump >= 0 && manifest > bump, 'release.json 必须在 bump 之后生成，否则清单版本也是旧的');
+});

@@ -94,6 +94,12 @@ jobs:
           node-version: '20'
       - name: 安装构建期压缩依赖
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5.36.0 csso@5.0.5
+      - name: 构建期同步资源版本（发布 job 也必须重算）
+        # test job 里的 bump 只影响该 job 的工作区；build 是独立 runner，
+        # 不重算就会把仓库里上一版的 ?v= / version.json 原样发布，浏览器继续吃旧缓存。
+        run: |
+          python3 bump_assets.py
+          git diff --stat
       - name: 写入发布清单（canary 用来核对线上到底是哪一版）
         run: node tools/release-manifest.mjs
       - name: 只打包运行时（06-010：不再把整个仓库推上 CDN）
