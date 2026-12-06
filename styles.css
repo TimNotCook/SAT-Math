@@ -6620,13 +6620,5 @@ body.scratch-on .mist-layer{background:transparent}
   html body #btnQuestionNav{height:44px}
   html body.exam-page #btnIntroDirections{height:44px}
 }
-/* 2026-12-06 320 英文顶栏：五个 44px 短标签 + 44px 齿轮在 296px 内容宽里
-   必然重叠，实测「Log」压到齿轮下面，点不到。375 及以下让出品牌位（Drill 仍是
-   第一个导航，品牌入口不丢），五个标签和齿轮恢复各自 44px 触控区。 */
-@media(max-width:375px){
-  html[lang="en"] body .appbar .appbar-inner .brand{display:none}
-}
-
-
 /* 视觉隐藏但可被读屏读到；只用于给纯图标/无标题页面补可访问标题。 */
 .td-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
