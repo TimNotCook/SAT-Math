@@ -242,6 +242,24 @@ check('nav-280', '最后一项不被设置齿轮覆盖', nav280.lastRight <= nav
 check('nav-280', '最后一项仍在视口内', nav280.lastRight <= nav280.inner + 1, `${Math.round(nav280.lastRight||0)}/${nav280.inner}`);
 await shot('nav-280');
 
+/* ---------- 5b. 280 设置：六个页签必须完整可见，不能把「关于」裁成「关」 ---------- */
+await ev(`(()=>{const b=document.querySelector('button.td-acct-btn');if(b)b.click()})()`);
+await sleep(700);
+const set280 = await ev(`(()=>{const t=document.querySelector('.td-set-tabs'), p=document.querySelector('.td-acct-panel');
+  if(!t||!p)return{open:false};
+  const tr=t.getBoundingClientRect();
+  const bs=[...t.querySelectorAll('.td-set-tab')];
+  return {open:!p.hidden && getComputedStyle(p).display!=='none', count:bs.length,
+    tabScroll:t.scrollWidth, tabClient:t.clientWidth,
+    clipped:bs.filter(b=>{const r=b.getBoundingClientRect();
+      return r.right>tr.right+1 || r.left<tr.left-1 || r.bottom>tr.bottom+1;}).map(b=>b.textContent),
+    labels:bs.map(b=>b.textContent)}})()`);
+check('settings-280', '设置面板能打开', set280.open, set280.open ? 'open' : 'missing');
+check('settings-280', '六个设置页签完整存在', set280.count === 6 && set280.labels.includes('关于'), (set280.labels || []).join('/'));
+check('settings-280', '页签没有被横向裁切', set280.open && set280.clipped.length === 0,
+  'clipped=' + JSON.stringify(set280.clipped) + ' scroll=' + set280.tabScroll + '/' + set280.tabClient);
+await shot('settings-280');
+
 /* ---------- 汇总 ---------- */
 let pass = 0;
 for (const r of results) {
