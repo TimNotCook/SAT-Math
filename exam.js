@@ -1204,7 +1204,10 @@
         if (fig) {
           const w = document.createElement('div');
           w.innerHTML = fig;
-          qEl.insertBefore(w.firstChild, document.getElementById('answerArea'));
+          /* 题干写 “shown above / in the table above” 的题，表或图本来在文字上方。
+             原来一律插在选项前，表格就跑到题干下面，和 above 自相矛盾（U2-15 实测）。 */
+          const figAbove = /shown\s+(?:above|in\s+the\s+(?:table|graph|figure|chart|scatterplot|bar\s+(?:graph|chart))\s+above)/i.test(rawStem);
+          qEl.insertBefore(w.firstChild, figAbove ? $('qStem') : document.getElementById('answerArea'));
         }
       }
     })();
