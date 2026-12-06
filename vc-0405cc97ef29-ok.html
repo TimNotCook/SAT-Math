@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>document.documentElement.classList.add("td-preload")</script><link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=0dc5c60b4d22"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
+<script defer src="big-store.js?v=0dc5c60b4d22"></script>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="SAT Math 模考记录：历次模考与抽查成绩、未做完存档、错题与补强报告。"><meta name="theme-color" content="#0a0a0c"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://ofsnrzfmjqyrmkvdwnbo.supabase.co https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self' blob:; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><title>SAT Math · 模考记录</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SAT Math">
+<meta property="og:title" content="SAT Math · 模考记录">
+<meta property="og:description" content="Digital SAT 数学真题练习、全真模考、错题追踪与讲义复习。">
+<meta property="og:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SAT Math · 模考记录">
+<meta name="twitter:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="styles.css?v=0dc5c60b4d22" media="print" data-td-async-style><script defer src="styles-loader.js?v=0dc5c60b4d22"></script><noscript><link rel="stylesheet" href="styles.css?v=0dc5c60b4d22"></noscript>
+
+<script defer src="theme.js?v=0dc5c60b4d22"></script><script defer src="i18n.js?v=0dc5c60b4d22"></script>
+
+<style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}#tdBootSkeleton{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#0a0a0c;color:#e8e8ea;font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}html[data-theme="light"] #tdBootSkeleton{background:#f7f9fc;color:#1a2d5a}</style><style>html.td-preload body>*{visibility:hidden!important}
+html.td-preload #tdBootSkeleton,
+  html.td-preload #tdBootSkeleton *{display:revert!important}
+  html.td-preload #tdBootSkeleton{visibility:visible!important;display:flex!important}
+html:not(.td-preload) #tdBootSkeleton{display:none!important}
+html,body{margin:0;padding:0}
+@media(min-width:900px){body.has-rail{--rail-w:216px;padding-left:var(--rail-w)}body.has-rail.rail-collapsed{--rail-w:72px}}
+@media(max-width:640px){#appnav{min-height:53px}}
+@media(min-width:641px) and (max-width:899px){#appnav{min-height:61px}}
+</style></head>
+<script>try{localStorage.setItem("tdsat_exam_suite_results_v1","[{\"date\":1740000000000,\"mode\":\"mock\",\"finished\":true,\"correct\":26,\"total\":44,\"elapsed\":5000,\"estimate\":{\"scaled\":640,\"raw\":26,\"rawMax\":44,\"path\":\"base\"},\"detail\":[],\"report\":{\"priority\":[]}}]");localStorage.setItem("tdprofile_v1","{\"owner\":\"local-guest\",\"lastSynced\":\"x\"}");}catch(e){}</script><body class="site-shell shell-history has-rail">
+<script>try{if(localStorage.getItem("tdsat_rail_collapsed")==="1")document.body.classList.add("rail-collapsed")}catch(e){}</script>
+<div id="appnav"></div>
+<div id="tdBootSkeleton" aria-live="polite"><span style="font-size:30px;font-weight:700;letter-spacing:-.02em">SAT Math</span></div><script defer src="site-nav.js?v=0dc5c60b4d22"></script>
+<script defer src="boot-skeleton.js?v=0dc5c60b4d22"></script>
+<main class="drill-select">
+  <div class="drill-select-inner">
+    <div class="drill-select-hero">
+      <h1>模考记录</h1>
+    </div>
+    <div class="hist-list" id="histList"><div class="hist-empty">正在读取记录…</div></div>
+  </div>
+</main>
+
+<script src="bank-loader.js?v=0dc5c60b4d22"></script>
+<!-- 云账号模块：登录后把 tdsat_* 档案合并进本机 localStorage，否则新设备打开记录页是空的 -->
+
+<script type="text/plain" data-td-app src="storage-guard.js?v=0dc5c60b4d22" defer></script><script type="text/plain" data-td-app src="cloud-config.js?v=0dc5c60b4d22" defer></script>
+<script type="text/plain" data-td-app src="supa-cloud.js?v=0dc5c60b4d22" defer></script>
+<script type="text/plain" data-td-app src="vc-0405cc97ef29-stub.js" defer></script>
+<script type="text/plain" data-td-app src="cloud-account.js?v=0dc5c60b4d22" defer></script>
+<script type="text/plain" data-td-app src="recover-boot.js?v=0dc5c60b4d22" defer></script>
+<script type="text/plain" data-td-app src="history-page.js?v=0dc5c60b4d22" defer></script>
+<script>
+/* historyBootGuard —— history-page.js 没跑起来（网络中断 / 缓存了旧脚本 / 请求被拦）时，
+   #histList 会永远停在「正在读取记录…」，用户只看到一直转圈，根本不知道是坏了。
+   12 秒后占位文本还在，就换成明确提示 + 刷新入口。 */
+(function () {
+  function bootFailNotice() {
+    try {
+      var l = document.getElementById('histList');
+      if (!l) return;
+      /* 只认两件事：列表里已经有记录条，或者占位文本已经被页面换掉。
+         不去探 history-page.js 有没有挂全局变量——它挂了也不代表渲染完，
+         没挂也不代表一定失败（defer 脚本可能还在路上）。 */
+      if (l.querySelector('.hist-bar')) return;
+      if ((l.textContent || '').replace(/\s+/g, '').indexOf('正在读取记录') < 0) return;  /* 占位已被替换 */
+      l.innerHTML = '<div class="hist-empty" role="alert" style="line-height:1.9">' +
+        '<b>模考记录没有读出来</b><br>' +
+        '通常是网络中断，或浏览器缓存了旧版脚本。请先' +
+        '<a href="history.html" class="hist-retry">刷新页面</a>重试；' +
+        '若仍失败，请强制刷新（Mac：Cmd+Shift+R）清掉旧缓存后再试。' +
+        '</div>';
+    } catch (e) {}
+  }
+  setTimeout(bootFailNotice, 12000);
+})();
+</script>
+<script defer src="folder-backup.js?v=0dc5c60b4d22"></script>
+<script defer src="feedback-box.js?v=0dc5c60b4d22"></script><script defer src="site-chrome.js?v=0dc5c60b4d22"></script>
+</body>
+</html>

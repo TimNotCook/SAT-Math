@@ -77,7 +77,7 @@ for (const u of [1, 2, 3, 4]) {
     pillZh: /本单元\s+\d+\s+题/.test(d.pill || ''),
     exitZh: d.exit === '退出',
     startZh: (d.startBtn || '').includes('开始抽测'),
-    title: (d.title || '').startsWith('SAT Math Prep'),
+    title: (d.title || '').startsWith('SAT Math'),
     noErrors: c.logs.length === 0,
   };
   const pass = Object.values(checks).every(Boolean);
