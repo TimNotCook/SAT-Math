@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=b878b0271cfe">
+<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=312a4241ffef">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -24,7 +24,6 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td,th{p
 html[data-theme="dark"] .ok{color:#6ee7b7}
 html[data-theme="dark"] .warn{color:#f5c06a}
 html[data-theme="dark"] .err{color:#fca5a5}
-pre{white-space:pre-wrap;word-break:break-all;background:#0f2744;color:#dbeafe;padding:12px;border-radius:10px;max-height:240px;overflow:auto;font-size:12px}
 
 html[data-theme="dark"] body{background:#0f1217;color:#e9eff8}
 html[data-theme="dark"] .card{background:#141a24;border:1px solid #30394a;box-shadow:none}
@@ -36,9 +35,8 @@ html[data-theme="dark"] .state.ok{color:#7ee2b0}
 html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
-html[data-theme="dark"] pre{background:#0b0f15;color:#cfe1ff}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=b878b0271cfe" defer></script><script src="big-store.js?v=b878b0271cfe" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=312a4241ffef" defer></script><script src="big-store.js?v=312a4241ffef" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <div class="wrap" role="main">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -57,10 +55,6 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     </div>
     <p class="muted" id="hint"></p>
   </div>
-  <div class="card" id="rawCard" hidden>
-    <h2 id="rawTitle" style="font-size:17px;margin:0 0 8px">原始数据（只读）</h2>
-    <pre id="raw"></pre>
-  </div>
 </div>
 <script>
 (function(){
@@ -78,7 +72,6 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     setT('resultTitle', 'Records found on this device');
     setT('btnRestore', 'Merge the found answers into my progress');
     setT('btnExport', 'Export a full backup');
-    setT('rawTitle', 'Raw data (read-only)');
     document.title = 'Recover answers · SAT Math';
   }
   var LIVE='tdsat_app_v1', ARCHIVE='tdsat_progress_save_v1';
@@ -213,8 +206,6 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       document.getElementById('hint').innerHTML=restoreable.length
         ? L('恢复只合并旧记录里较新的答案，不会删掉当前已有的作答。恢复前会自动备份当前进度。','Recovery only merges newer answers from older records; nothing currently saved is deleted. Your progress is backed up automatically first.')
         : L('当前进度里已经有这些作答，不需要再恢复。','Your current progress already contains these answers — nothing to recover.');
-      document.getElementById('rawCard').hidden=false;
-      document.getElementById('raw').textContent=JSON.stringify(sources.map(function(s){return {key:s.key,count:s.count,stamp:s.stamp,store:s.store,data:s.obj};}),null,2);
     }).catch(function(e){
       document.getElementById('status').innerHTML='<span class="err">'+L('读取 IndexedDB 失败：','Could not read IndexedDB: ')+e+'</span>';
     });
