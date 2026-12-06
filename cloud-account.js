@@ -1103,7 +1103,11 @@
     var okN = 0, failed = 0, skipped = 0;
     Object.keys(obj.keys).forEach(function (k) {
       if (!k || k.indexOf('tdsat_') !== 0) { skipped++; return; }
-      if (k === 'tdsat_auth_v1' || k === 'tdsat_mail_wait_v1' || k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0) {
+      /* 旧备份可能带设备归属标记或未发出的反馈；导入时不能再写回，
+         否则换机后会继承上一台设备的身份/待发队列。 */
+      if (k === 'tdsat_auth_v1' || k === 'tdsat_mail_wait_v1' || k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0 ||
+        k === 'tdsat_owner_device_v1' || k === 'tdsat_owner_stamped_v1' || k === 'tdsat_guest_owner_v1' ||
+        k === 'tdsat_fb_queue_v1' || k === 'tdsat_auth_notice_v1') {
         skipped++; return;
       }
       var v = obj.keys[k];

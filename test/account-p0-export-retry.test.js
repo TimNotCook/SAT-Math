@@ -90,6 +90,10 @@ test('04-013 备份有导入入口，且导入跳过凭据键', () => {
   assert.match(s, /function importLocalBackupText/, '没有导入解析函数');
   assert.match(s, /pickLocalBackup/, '没有选择文件入口');
   assert.match(s, /tdsat_anon_|tdsat_auth_v1/, '导入没有排除凭据键');
+  const imp = s.slice(s.indexOf('function importLocalBackupText'), s.indexOf('function pickLocalBackup'));
+  for (const key of ['tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_guest_owner_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1']) {
+    assert.ok(imp.includes("k === '" + key + "'"), '导入仍会写回身份/待发键 ' + key);
+  }
   assert.match(s, /导入本机备份/, '设置面板没有导入入口');
 });
 
