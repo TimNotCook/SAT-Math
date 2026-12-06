@@ -341,7 +341,10 @@
       var members = secs.filter(function (s) {
         return A.UNIT_OF(s) === u && !A.isLegacy(s);
       });
-      if (!members.length) return;
+      if (!members.length) {
+        if (!topicMode) html += missingUnitGroupHtml(u);
+        return;
+      }
       /* 中文界面原来跟着写「Unit 1 · 代数核心」，一半英文一半中文；
          英文界面仍旧写 Unit（单元名由词块表换成英文）。 */
       var headCN = document.documentElement.getAttribute('data-lang') !== 'en';
@@ -356,6 +359,19 @@
     var legacy = secs.filter(function (s) { return A.isLegacy(s); });
     if (legacy.length) html += '<div class="tile-group"><h2 class="drill-group-h">精编原题组</h2><div class="tile-grid">' + rowsHtml(legacy) + '</div></div>';
     return html;
+  }
+  function missingUnitGroupHtml(u) {
+    /* 离线深链只带当前单元的分片，失败时目录壳里会缺这一整个单元。
+       在原单元顺序里留占位分组，别让用户以为 Unit 1 被删了。 */
+    if (navigator.onLine !== false) return '';
+    var en = document.documentElement.getAttribute('data-lang') === 'en';
+    var id = typeof u === 'object' ? u.id : u;
+    var head = (en ? 'Unit ' : '单元 ') + id + ' · ' + (A.unit(id).cn || '');
+    var msg = en
+      ? 'This unit is not saved on this device. Reconnect and open it once.'
+      : '该单元题库还没下载到本机，联网后打开一次即可。';
+    return '<div class="tile-group"><h2 class="drill-group-h">' + esc(head) + '</h2>' +
+      '<div class="empty" role="status">' + msg + '</div></div>';
   }
   function renderLanding(active) {
     activeBoard = active || 'unit';
