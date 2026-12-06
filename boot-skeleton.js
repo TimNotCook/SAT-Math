@@ -116,12 +116,21 @@
     if (el.parentNode) el.parentNode.removeChild(el);
   }
   function fallback() {
-    if (document.getElementById('tdbsReload')) return;
+    /* 重载按钮一直存在于骨架 DOM 里，只是 [hidden]。以前这里拿
+       “按钮是否存在”当“是否已经显示过”，结果 16 秒兜底永远不执行，
+       慢网用户只看到一行“正在载入”卡死；必须按 .tdbs-slow 的 hidden 判断。 */
     var slow = el.querySelector('.tdbs-slow');
-    if (slow) slow.hidden = false;
+    if (!slow || !slow.hidden) return;
+    slow.hidden = false;
     var b = document.getElementById('tdbsReload'), w = document.getElementById('tdbsWait');
-    if (b) b.addEventListener('click', function () { location.reload(); });
-    if (w) w.addEventListener('click', function () { slow.hidden = true; });
+    if (b && !b.dataset.tdbsBound) {
+      b.dataset.tdbsBound = '1';
+      b.addEventListener('click', function () { location.reload(); });
+    }
+    if (w && !w.dataset.tdbsBound) {
+      w.dataset.tdbsBound = '1';
+      w.addEventListener('click', function () { slow.hidden = true; });
+    }
   }
 
   /* 还在下载的脚本/样式有几个。用来区分两种「一直转」：
