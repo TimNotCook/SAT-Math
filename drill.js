@@ -1135,12 +1135,34 @@
       saveBase = '存档异常';
       saveBaseTitle = '本机存档格式异常；答案仍会写入本机备份，建议先导出本机备份。';
       paintSaveState(saveBase, saveBaseTitle, true);
+      /* 只挂一条红字、等用户自己导出，等于永久报警：坏档在开机时会被
+         progress-save 就地修好（只修外壳，作答一条不丢），修好之后这里要
+         跟着变回「本机自动保存」，并把「自动存档已恢复」说清楚。 */
+      var rep = null;
+      try { rep = window.TD_SAVE.repair(); } catch (eRep) { rep = null; }
+      if (rep && rep.ok && rep.repaired) {
+        saveBase = '本机自动保存';
+        saveBaseTitle = '本机存档已修复，自动保存已恢复。';
+        paintSaveState(saveBase, saveBaseTitle, false);
+        if (typeof drillToast === 'function') {
+          drillToast('本机存档已修复' + (rep.answered ? '，' + rep.answered + ' 题作答还在' : '') + '；自动保存已恢复');
+        }
+      }
+      saveBaseTitle = '本机存档格式异常；答案仍会写入本机备份，建议先导出本机备份。';
+      paintSaveState(saveBase, saveBaseTitle, true);
     } else {
       saveBase = '本机自动保存';
       saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
       paintSaveState(saveBase, saveBaseTitle, false);
     }
   }
+  /* progress-save 在开机时就把坏档修好了（那时候顶栏还没画）：修完要重画一次，
+     否则页面会一直停在 HTML 里的「自动保存」，用户以为没修。 */
+  window.addEventListener('td:archive-repaired', function (ev) {
+    var d = ev && ev.detail;
+    if (!d || !d.repaired) return;
+    try { refreshSaveStatus(); } catch (e) { }
+  });
   function updateMark() {
     /* hidden 属性会被工具条 display:flex 覆盖（按钮照样显示），必须用 style.display */
     els.mark.style.display = isReadonly() ? 'none' : '';

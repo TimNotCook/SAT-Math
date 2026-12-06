@@ -328,9 +328,156 @@
     catch (e) { return false; }
   }
 
+  /* ---------- repair: 把坏存档就地修好，而不是永久挂「存档异常」 ------ */
+  /* 为什么需要：存档只要有一条包装字段坏掉（position 指到不存在的板块、
+     云端合并把 version 写成字符串或布尔、sections 变成数组），inspect() 就判
+     corrupt，canWrite() 从此 false —— 自动存档再也不写，用户顶栏永久挂一条
+     「存档异常 · 自动备份已接管」，而且这一刻起本机就少了第二份备份。
+     坏的是外壳，里头 answers/marks/wrongLog 往往完好，所以这里只修外壳：
+     板块 id 走 resolveSec、类型归一、位置重算，作答一条不丢；修不了（不是
+     自己的存档 / 不是 JSON）就不动它，宁可不修也不覆盖。 */
+  var BAD_PREFIX = 'tdsat_progress_save_v1_bad_';
+  var REPAIR_LIMIT = 300 * 1024;   /* 坏档留底只留小份，别把配额挤爆 */
+  function pruneBadCopies(keep) {
+    try {
+      var ks = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(BAD_PREFIX) === 0) ks.push(k);
+      }
+      ks.sort();
+      while (ks.length > keep) localStorage.removeItem(ks.shift());
+    } catch (e) { }
+  }
+  function normalizeSection(st) {
+    if (!st || typeof st !== 'object' || Array.isArray(st)) st = {};
+    var out = {};
+    out.answers = st.answers && typeof st.answers === 'object' && !Array.isArray(st.answers) ? st.answers : {};
+    out.marks = st.marks && typeof st.marks === 'object' && !Array.isArray(st.marks) ? st.marks : {};
+    out.wrongLog = st.wrongLog && typeof st.wrongLog === 'object' && !Array.isArray(st.wrongLog) ? st.wrongLog : {};
+    out.cursor = cursorNum(st.cursor);
+    out.completed = isRightFlag(st.completed);
+    out.submitted = isRightFlag(st.submitted);
+    if (st.submittedAt && isFinite(Number(st.submittedAt))) out.submittedAt = Number(st.submittedAt);
+    return out;
+  }
+  function countAnswersIn(secs) {
+    var n = 0;
+    Object.keys(secs || {}).forEach(function (sid) {
+      var a = (secs[sid] || {}).answers || {};
+      Object.keys(a).forEach(function (q) { if (hasAnswer(a[q])) n++; });
+    });
+    return n;
+  }
+  function repair() {
+    var st = inspect();
+    if (st.status === 'absent' || st.status === 'ok') return { ok: true, status: st.status, repaired: false };
+    var raw = readRaw();
+    if (raw == null) return { ok: true, status: 'absent', repaired: false };
+    var d = null;
+    try { d = JSON.parse(raw); } catch (e) { d = null; }
+    /* 别的应用的存档：不是我们的东西，一个字都不碰。 */
+    if (d && d.producer && d.producer !== PRODUCER) return { ok: false, status: 'foreign', repaired: false };
+    /* 比本版本还新的存档：可能是新版本写的，降级会丢字段，不修。 */
+    if (d && typeof d.version !== 'boolean' && isFinite(Number(d.version)) && Number(d.version) > VERSION) {
+      return { ok: false, status: 'newer-version', repaired: false };
+    }
+    /* 坏档留底：修之前先存一份，配额紧张的机器只留最近两份小档。 */
+    try {
+      if (raw.length <= REPAIR_LIMIT) {
+        localStorage.setItem(BAD_PREFIX + Date.now(), raw);
+        pruneBadCopies(2);
+      }
+    } catch (eBad) { }
+    var live = readLive();
+    var liveSecs = live.sections && typeof live.sections === 'object' && !Array.isArray(live.sections) ? live.sections : {};
+    var oldSecs = d && d.sections && typeof d.sections === 'object' && !Array.isArray(d.sections) ? d.sections : null;
+    var fixed = {}, dropped = [];
+    if (oldSecs) {
+      Object.keys(oldSecs).forEach(function (sid) {
+        var sidN = A.resolveSec ? A.resolveSec(sid) : sid;
+        if (!A.CATALOG || !A.CATALOG[sidN]) { dropped.push(sid); return; }
+        var mine = normalizeSection(oldSecs[sid]);
+        var cur = fixed[sidN];
+        if (!cur) { fixed[sidN] = mine; return; }
+        /* 新旧 id 撞到同一板块：合并不是覆盖。 */
+        Object.keys(mine.answers).forEach(function (q) {
+          if (!(q in cur.answers) || (Number(mine.answers[q] && mine.answers[q].ts) || 0) >= (Number(cur.answers[q] && cur.answers[q].ts) || 0))
+            cur.answers[q] = mine.answers[q];
+        });
+        Object.keys(mine.marks).forEach(function (q) { if (!(q in cur.marks)) cur.marks[q] = mine.marks[q]; });
+        Object.keys(mine.wrongLog).forEach(function (q) { if (!(q in cur.wrongLog)) cur.wrongLog[q] = mine.wrongLog[q]; });
+        cur.cursor = Math.max(cur.cursor, mine.cursor);
+      });
+    }
+    /* 存档里一条作答都拾不回来（不是 JSON / sections 是数组）：用本机主状态
+       重建外壳——作答本来就在主状态里，存档只是第二份副本。 */
+    var fromLive = false;
+    if (!countAnswersIn(fixed) && countAnswersIn(liveSecs) > 0) {
+      Object.keys(liveSecs).forEach(function (sid) {
+        var sidN = A.resolveSec ? A.resolveSec(sid) : sid;
+        if (!A.CATALOG || !A.CATALOG[sidN]) return;
+        fixed[sidN] = normalizeSection(liveSecs[sid]);
+      });
+      fromLive = true;
+    }
+    if (!Object.keys(fixed).length) return { ok: false, status: 'corrupt', repaired: false, reason: '没有可修复的板块' };
+    var pos = d && d.position && typeof d.position === 'object' && !Array.isArray(d.position) ? d.position : null;
+    var psec = pos && pos.sec && A.resolveSec ? A.resolveSec(pos.sec) : (pos && pos.sec);
+    if (!psec || !A.CATALOG || !A.CATALOG[psec]) {
+      psec = null;
+      Object.keys(fixed).forEach(function (sid) {
+        if (psec) return;
+        if (Object.keys(fixed[sid].answers || {}).length) psec = sid;
+      });
+      if (!psec) psec = Object.keys(fixed)[0];
+    }
+    var len = (A.CATALOG && A.CATALOG[psec] ? A.CATALOG[psec].length : 0) || 1;
+    var pn = pos ? Number(pos.n) : 1;
+    if (!isFinite(pn) || Math.floor(pn) !== pn || pn < 1 || pn > len) pn = Math.min(len, (fixed[psec].cursor || 0) + 1);
+    var savedAt = d && Number(d.savedAt) > 0 && isFinite(Number(d.savedAt)) ? Number(d.savedAt) : Date.now();
+    var answered = 0, correct = 0, total = 0;
+    if (A.SECS) A.SECS.forEach(function (s) {
+      var list = A.CATALOG[s] || [], ans = (fixed[s] || {}).answers || {};
+      total += list.length;
+      list.forEach(function (q) {
+        var a = ans[q.id];
+        if (hasAnswer(a)) { answered++; if (isRightFlag(a.correct)) correct++; }
+      });
+    });
+    var out = {
+      producer: PRODUCER, version: VERSION, savedAt: savedAt,
+      repairedAt: Date.now(), repairedFrom: st.status,
+      position: { sec: psec, n: pn }, sections: fixed,
+      summary: { total: total, answered: answered, unanswered: total - answered, correct: correct,
+        percent: total ? Math.round(answered / total * 100) : 0 }
+    };
+    try { localStorage.setItem(KEY, JSON.stringify(out)); }
+    catch (e) { return { ok: false, status: 'write-failed', repaired: false }; }
+    if (window.TDSync) try { window.TDSync.notify(KEY); } catch (e) { }
+    var now = inspect();
+    if (now.status !== 'ok') return { ok: false, status: now.status, repaired: false };
+    return { ok: true, status: 'ok', repaired: true, fromLive: fromLive, answered: answered, dropped: dropped };
+  }
+  /* 开机自修一次：坏档不会自己好，留着只会让自动存档永久停摆。 */
+  function bootRepair() {
+    var st;
+    try { st = inspect(); } catch (e) { return null; }
+    if (st.status !== 'corrupt' && st.status !== 'version-mismatch') return null;
+    var r;
+    try { r = repair(); } catch (e) { return null; }
+    try {
+      if (window.dispatchEvent && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('td:archive-repaired', { detail: r }));
+      }
+    } catch (e) { }
+    return r;
+  }
+  if (typeof setTimeout === 'function') setTimeout(bootRepair, 0);
+
   window.TD_SAVE = {
     inspect: inspect, snapshot: snapshot, autosave: autosave, manualSave: manualSave,
-    restore: restore, discard: discard,
+    restore: restore, discard: discard, repair: repair,
     VERSION: VERSION, KEY: KEY
   };
 })();
