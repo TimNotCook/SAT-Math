@@ -794,6 +794,15 @@
     /* 计算器只在答题阶段出现；抽查与模考均可用，其它阶段收起。 */
     const calcBtn = $('btnCalculator');
     if (calcBtn) calcBtn.hidden = name !== 'answer';
+    /* 开考前（开场页 / Directions）不放出「公式参考」「More」：
+       More 会打开题目导航，里面直接能「Review & Submit → Submit」，
+       等于没点 Start the test 就能把空的 Module 1 交掉（0/22 计入成绩）。
+       工具属于考试，开考后才出现；JS 里另有二次门控。 */
+    const preStart = name === 'intro' || name === 'directions';
+    const refBtn = $('btnReference');
+    if (refBtn) refBtn.hidden = preStart;
+    const moreBtn = $('btnMore');
+    if (moreBtn) moreBtn.hidden = preStart;
     $('tbStage').textContent = STAGE_LABEL[name] || name.toUpperCase();
     /* 模考页头本来就写着「Section 2, Module N: Math」，标题再放一个 Math
        就成了「Math Section 2, Module 1: Math」。标题只留 SAT。 */
@@ -1954,10 +1963,15 @@
     window.TD_CROSSOUT.toggleRow(row, q.id, letter);
   });
     $('btnMark').addEventListener('click', () => { const a = curA(); if (!isLocked(cur().uid)) { a.marked = !a.marked; persist(); renderQuestion(); renderNavigator(); } });
-  $('btnReview').addEventListener('click', () => { accumulateTime(); closeNavigator(); renderReview(); setStage('review'); window.scrollTo(0, 0); });
+  function examStarted() { return !!(S && S.startedAt); }
+  function needStartFirst() { toast(EN_LANG() ? 'Press “Start the test” first.' : '先点「Start the test」开始计时。'); }
+  $('btnReview').addEventListener('click', () => {
+    if (!examStarted()) { needStartFirst(); return; }
+    accumulateTime(); closeNavigator(); renderReview(); setStage('review'); window.scrollTo(0, 0);
+  });
   $('btnBackAnswer').addEventListener('click', () => { setStage('answer'); renderAll(); window.scrollTo(0, 0); });
-  $('btnSubmit').addEventListener('click', () => { accumulateTime(); renderSubmit(); setStage('submit'); });
-  $('btnGoSubmit').addEventListener('click', () => { renderSubmit(); setStage('submit'); });
+  $('btnSubmit').addEventListener('click', () => { if (!examStarted()) { needStartFirst(); return; } accumulateTime(); renderSubmit(); setStage('submit'); });
+  $('btnGoSubmit').addEventListener('click', () => { if (!examStarted()) { needStartFirst(); return; } renderSubmit(); setStage('submit'); });
   /* 官方模考里这个按钮是 Keep Reviewing（回检查页）；练习/抽查里它写的是
      「返回继续答题」，那就要真的回到题目，不能把人丢到检查页。 */
   $('btnSubBack').addEventListener('click', () => {
