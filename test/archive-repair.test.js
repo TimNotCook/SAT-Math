@@ -172,3 +172,91 @@ test('盘上主状态不是合法 JSON 时，整包写入前先留底一份', ()
   assert.equal(store[bad[0]], '/broken-raw-blob', '留底内容不是修复前的那份');
   assert.doesNotThrow(() => JSON.parse(store[LIVE_KEY]), '留底之后主状态仍不是合法 JSON');
 });
+
+/* ---- 线上事故复盘：题库是懒加载的，开机那一瞬 CATALOG 还是空的 ----
+   这时 inspect() 会把「板块不存在」当成真，把一份外壳坏但作答完好的存档判成
+   修不了：顶栏永久挂「存档异常」，自动存档永久停摆，而且留底/丢弃判断全错。
+   真机复现：https 线上种坏档后 13 秒仍是「存档异常」，手动点 repair 才绿。 */
+function bootLazy(archive) {
+  const store = { [SAVE_KEY]: JSON.stringify(archive) };
+  const sandbox = {
+    console,
+    localStorage: {
+      getItem: k => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: k => { delete store[k]; },
+      get length() { return Object.keys(store).length; },
+      key: i => Object.keys(store)[i] || null,
+    },
+    location: { search: '', hash: '', pathname: '/drill.html', href: '' },
+    document: {
+      getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+      addEventListener() {},
+      body: { classList: { add() {}, remove() {} }, appendChild() {} },
+      createElement: () => ({ style: {}, classList: { add() {}, remove() {} }, appendChild() {}, querySelector: () => null, setAttribute() {} }),
+    },
+    /* 题库还没到：CATALOG/SECS 都是空的，但 TD_APP 已经挂上去了。 */
+    TD_APP: null,
+    window: {}, URLSearchParams, navigator: { language: 'zh' }, setTimeout, clearTimeout, addEventListener() {},
+  };
+  sandbox.window = sandbox;
+  sandbox.events = [];
+  sandbox.CustomEvent = class CustomEvent { constructor(type, opt) { this.type = type; this.detail = opt && opt.detail; } };
+  sandbox.dispatchEvent = e => { sandbox.events.push(e); return true; };
+  sandbox.TD_APP = { CATALOG: {}, SECS: [], resolveSec: x => x, secState: () => ({}) };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'progress-save.js'), 'utf8'), sandbox);
+  return { A: sandbox.TD_APP, SAVE: sandbox.window.TD_SAVE, store, events: sandbox.events };
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+test('题库没就绪时：inspect 报 loading，不判 corrupt', () => {
+  const { SAVE } = bootLazy(mkArchive(T.sec, { position: { sec: '9.9.T99', n: 1 } }));
+  assert.equal(SAVE.inspect().status, 'loading', '题库没到时把存档判死了：' + JSON.stringify(SAVE.inspect()));
+});
+
+test('题库没就绪时：repair 拒绝动手，坏档不被留底也不被改写', () => {
+  const { SAVE, store } = bootLazy(mkArchive(T.sec, { position: { sec: '9.9.T99', n: 1 } }));
+  const before = store[SAVE_KEY];
+  const r = SAVE.repair();
+  assert.equal(r.ok, false);
+  assert.equal(r.status, 'not-ready', '没告诉调用方「等就绪」：' + JSON.stringify(r));
+  assert.equal(store[SAVE_KEY], before, '题库没到就把存档改了');
+  const bad = Object.keys(store).filter(k => k.indexOf('tdsat_progress_save_v1_bad_') === 0);
+  assert.equal(bad.length, 0, '题库没到就留底，会反复刷同一份坏档：' + bad.join(','));
+});
+
+test('开机自修会等题库就绪：题库到了自动修好并广播 td:archive-repaired', async () => {
+  const { A, SAVE, store, events } = bootLazy(mkArchive(T.sec, { position: { sec: '9.9.T99', n: 1 } }));
+  const fired = () => (events || []).filter(e => e.type === 'td:archive-repaired');
+  assert.equal(SAVE.inspect().status, 'loading');
+  await sleep(300);
+  assert.equal(SAVE.inspect().status, 'loading', '题库没到就被修了');
+  /* 题库到了 */
+  A.CATALOG[T.sec] = [{ id: T.qid }];
+  A.SECS.push(T.sec);
+  await sleep(600);
+  assert.equal(SAVE.inspect().status, 'ok', '题库到了仍然不修：' + JSON.stringify(SAVE.inspect()));
+  const arc = JSON.parse(store[SAVE_KEY]);
+  assert.equal(arc.sections[T.sec].answers[T.qid].v, T.answer, '等就绪后修复把作答弄丢了');
+  assert.ok(arc.repairedAt > 0, '没有记录修复时间');
+  const ev = fired();
+  assert.equal(ev.length, 1, '修好之后没有广播 td:archive-repaired，顶栏不会重画');
+  assert.ok(ev[0].detail && ev[0].detail.repaired, '广播里没告诉页面修复结果');
+});
+
+test('顶栏：修好就 return，不把刚恢复的绿字再盖回红字；not-ready 不报红', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
+  const block = s.slice(s.indexOf("st.status === 'corrupt' || st.status === 'version-mismatch'"));
+  const seg = block.slice(0, block.indexOf('window.addEventListener'));
+  assert.ok(/rep\.ok && rep\.repaired[\s\S]{0,400}?return;/.test(seg), 'repair 成功后没有 return，红字会把绿字盖回去');
+  assert.ok(/rep\.status === 'not-ready'/.test(seg), '题库没就绪时仍会闪一下红字');
+});
+
+test('开机自修带重试：源码里必须是轮询而不是一次性 setTimeout 0', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'progress-save.js'), 'utf8');
+  assert.ok(/function bootRepair\(\)[\s\S]{0,400}?BOOT_TRIES/.test(s), '开机自修没有重试计数');
+  assert.ok(/setTimeout\(bootRepair, 250\)/.test(s), '开机自修没有排队重试');
+  assert.ok(/function appReady\(\)/.test(s), '缺少题库就绪判定');
+});

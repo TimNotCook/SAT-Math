@@ -56,8 +56,16 @@
   }
 
   /* ---------- inspect: classify the archive into one of four states ------- */
+  /* 题库是懒加载的：开机那一瞬 CATALOG 还是空的，这时任何「板块不存在」的判断
+     都是假警报——坏档会被误判成救不回来，顶栏永久挂红字、自动存档永久停摆。
+     所以只要题库还没就绪，就先报 loading，等题库到了再判。 */
+  function appReady() {
+    try { return !!(A && A.CATALOG && Object.keys(A.CATALOG).length && A.SECS && A.SECS.length); }
+    catch (e) { return false; }
+  }
   function inspect() {
     var raw = readRaw();
+    if (raw != null && !appReady()) return { status: 'loading' };
     if (raw == null) return { status: 'absent' };
     var d;
     try { d = JSON.parse(raw); }
@@ -372,6 +380,9 @@
   function repair() {
     var st = inspect();
     if (st.status === 'absent' || st.status === 'ok') return { ok: true, status: st.status, repaired: false };
+    /* 题库没就绪就动手，会把「暂时不认识的板块 id」当垃圾丢掉，还可能把
+       同一份坏档反复留底好几遍。等就绪再修，一条作答都不丢。 */
+    if (!appReady()) return { ok: false, status: 'not-ready', repaired: false };
     var raw = readRaw();
     if (raw == null) return { ok: true, status: 'absent', repaired: false };
     var d = null;
@@ -460,9 +471,16 @@
     return { ok: true, status: 'ok', repaired: true, fromLive: fromLive, answered: answered, dropped: dropped };
   }
   /* 开机自修一次：坏档不会自己好，留着只会让自动存档永久停摆。 */
+  var BOOT_TRIES = 0;
   function bootRepair() {
     var st;
     try { st = inspect(); } catch (e) { return null; }
+    /* 题库没到就排队等，最多等 60 秒；等到了再修，修完再广播。 */
+    if (st.status === 'loading' && BOOT_TRIES < 240) {
+      BOOT_TRIES++;
+      if (typeof setTimeout === 'function') setTimeout(bootRepair, 250);
+      return null;
+    }
     if (st.status !== 'corrupt' && st.status !== 'version-mismatch') return null;
     var r;
     try { r = repair(); } catch (e) { return null; }
