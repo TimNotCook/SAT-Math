@@ -41,8 +41,10 @@ test('侧栏品牌与导航被 banner 地标包住', () => {
 });
 
 test('离线/找回页有 main 地标', () => {
-  assert.match(read('offline.html'), /<div class="wrap" role="main">/);
-  assert.match(read('recover.html'), /<div class="wrap" role="main">/);
+  assert.match(read('offline.html'), /<main class="wrap">/);
+  assert.match(read('recover.html'), /<main class="wrap">/);
+  assert.doesNotMatch(read('offline.html'), /<div class="wrap" role="main">/);
+  assert.doesNotMatch(read('recover.html'), /<div class="wrap" role="main">/);
 });
 
 test('404 顶栏是 banner 地标', () => {
