@@ -166,6 +166,22 @@ test('浮层触发器声明并同步 aria-expanded（Directions/Reference/计算
   assert.match(pad, /syncPadExpanded\(false\)/, '草稿关闭时没同步展开态');
 });
 
+test('草稿工具栏按钮声明并同步 aria-pressed，英文模式有可访问名', () => {
+  const pad = read('scratch-pad.js');
+  for (const key of ['data-tool="pen"', 'data-tool="marker"', 'data-tool="eraser"', 'data-color="0"', 'data-size="0"', 'data-hand="1"']) {
+    const tag = pad.match(new RegExp('<button[^>]*' + key + '[^>]*>'));
+    assert.ok(tag, `找不到草稿工具按钮 ${key}`);
+    assert.match(tag[0], /aria-pressed=/, `${key} 的选中态只靠颜色，读屏读不出`);
+    assert.match(tag[0], /aria-label=/, `${key} 缺少可访问名`);
+  }
+  assert.match(pad, /x\.setAttribute\('aria-pressed', on \? 'true' : 'false'\)/, '画笔/颜色/粗细切换时没同步 aria-pressed');
+  assert.match(pad, /x\.setAttribute\('aria-pressed', hand \? 'true' : 'false'\)/, '手型模式切换时没同步 aria-pressed');
+  assert.doesNotMatch(pad, /title="颜色 1"/, '英文模式会把颜色读成中文');
+  assert.doesNotMatch(pad, /title="细"/, '英文模式会把粗细读成中文');
+  assert.match(pad, /T\('颜色 1', 'Color 1'\)/, '颜色 1 没有英文可访问名');
+  assert.match(pad, /T\('细', 'Thin'\)/, '细没有英文可访问名');
+});
+
 test('设置面板：tabpanel 不能挂在 form 上（aria-allowed-role）', () => {
   const s = read('cloud-account.js');
   assert.doesNotMatch(s, /var body = el\('form'\)[\s\S]{0,140}?setAttribute\('role', 'tabpanel'\)/,
