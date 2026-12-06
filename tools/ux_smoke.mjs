@@ -197,6 +197,15 @@ const ANSWER_STAGE = `(function(){
       var r = m.getBoundingClientRect();
       var hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return hit && (hit === m || m.contains(hit)) ? 'ok' : (hit ? hit.tagName + '.' + String(hit.className).slice(0, 40) : 'none');
+    })(),
+    exitDisplay: (function(){
+      var e = document.getElementById('btnMobileExamExit');
+      if (!e) return 'missing';
+      if (getComputedStyle(e).display === 'none') return 'none';
+      var r = e.getBoundingClientRect();
+      if (r.width < 40 || r.height < 40) return 'small';
+      var hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return hit && (hit === e || e.contains(hit)) ? 'ok' : (hit ? hit.tagName + '.' + String(hit.className).slice(0, 40) : 'none');
     })()
   });
 })()`;
@@ -285,6 +294,8 @@ async function main() {
     if (r.labelDisplay === 'none') bad(where, '翻页按钮的文字被隐藏了，只剩两个看不懂的圆点');
     if (r.prevW < 56) bad(where, `上一题按钮只有 ${r.prevW}px 宽，字挤不下`);
     if (r.prevClip > 1 || r.nextClip > 1) bad(where, `翻页按钮文字被裁：prev ${r.prevClip}px / next ${r.nextClip}px`);
+    /* 2026-12-06：答题态撤掉侧栏后，桌面也要留左上出口；只测手机等于放过后退键。 */
+    if (r.exitDisplay !== 'ok') bad(where, `答题态「退出」不可用：${r.exitDisplay}`);
     /* 2026-12-05：桌面「草稿」fixed 条曾压住「更多」26px 命中区，More 菜单点不开。 */
     if (r.moreHit !== 'ok') bad(where, `顶栏「更多」被遮挡：${r.moreHit}`);
     /* 2026-12-05：手机底栏「下一题」的 :active 还带着桌面的 translateY(-50%)，
@@ -326,6 +337,7 @@ async function main() {
       for (const e of [...new Set(errors)]) bad(where, e);
       if (r.missing) bad(where, '抽查答题态缺少题面结构');
       if (r.moreHit !== 'ok') bad(where, `顶栏「更多」被遮挡：${r.moreHit}`);
+      if (r.exitDisplay !== 'ok') bad(where, `答题态「退出」不可用：${r.exitDisplay}`);
     }
     console.log(`  ${fail.some(f => f.startsWith(where)) ? '✗' : '✓'} ${where}`);
   }
