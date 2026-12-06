@@ -3351,7 +3351,7 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
 .bb-examples th, .bb-examples td{padding:9px 11px;border:1px solid var(--line);text-align:left;vertical-align:top}
 .bb-examples th{background:var(--wash);font-weight:700}
 .bb-ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
-.bb-formula{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bb-line-soft);font-size:14px}
+.bb-formula{display:grid;grid-template-columns:168px minmax(0,1fr);align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--bb-line-soft);font-size:14px}
 .bb-formula-label{color:var(--bb-sub);font-size:12.5px}
 .bb-formula-expr{white-space:nowrap}
 .bb-ref-title{margin:22px 0 10px;font-size:13px;font-weight:800;letter-spacing:.04em;text-align:center;color:var(--ink)}
@@ -3514,6 +3514,13 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .exam-section-title{margin:32px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:15px;font-weight:700}
 .bb-modal{position:relative;width:min(720px,100%);max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden;border:1px solid var(--line)}
 .bb-modal-backdrop{position:absolute;inset:0;background:var(--bb-veil)}
+/* 暗色下弹窗底 #14161b 与页面底只差一档，遮罩又是深藏青 42%（压不暗深色），整张参考表像
+   直接印在页面上，"一层纸"的边界没了。压暗遮罩、把纸提到 #1b1f27、补一圈极淡白描边。 */
+html[data-theme="dark"] body .bb-modal-backdrop,
+html[data-theme="dark"] body .drill-nav-backdrop{background:rgba(0,0,0,.62)!important}
+html[data-theme="dark"] body .bb-modal,
+html[data-theme="dark"] body .drill-nav-panel{background:#1b1f27!important;border-color:rgba(255,255,255,.10)!important;
+  box-shadow:0 28px 70px rgba(0,0,0,.66),0 0 0 1px rgba(255,255,255,.05)!important}
 .drill-nav-panel{position:relative;width:min(580px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px 26px;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
 .drill-nav-backdrop{position:absolute;inset:0;background:var(--bb-veil)}
 .bb-calc-panel{position:fixed;right:28px;top:188px;z-index:var(--z-panel,65);width:min(430px,92vw);height:min(520px,calc(100vh - 260px));height:min(520px,calc(100dvh - 260px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden}
