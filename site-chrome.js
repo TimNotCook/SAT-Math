@@ -55,7 +55,7 @@
     var f = document.getElementById('tdSiteFoot');
     if (f) { f.remove(); footer(); }
     var s = document.getElementById('tdSkip');
-    if (s) { s.remove(); skip(); }
+    if (s) { s.remove(); ensureSkip(); }
   });
 
   var YEAR = new Date().getFullYear();
@@ -157,17 +157,53 @@
       .catch(function () { /* 公告读不到就什么都不做，不能让页面报错 */ });
   }
 
-  function skip() {
-    if (document.getElementById('tdSkip')) return;
-    var main = document.querySelector('main:not([hidden])');
-    if (!main) return;
-    if (!main.id) main.id = 'main-content';
-    var a = document.createElement('a');
-    a.id = 'tdSkip';
-    a.className = 'td-skip';
+  /* 跳过链接必须指向“此刻真正可见”的 main。
+     之前用 querySelector('main:not([hidden])') 会选中藏在 hidden 模板里的
+     嵌套 main（高度 0），drill/jiangyi 的跳过链接实际跳到一个看不见的节点；
+     页面切换视图后目标也不会更新。这里按可见尺寸挑，并跟随 hidden 变化重算。 */
+  var skipSeq = 0, skipRaf = 0;
+  function visibleMain() {
+    var mains = document.querySelectorAll('main');
+    for (var i = 0; i < mains.length; i++) {
+      var m = mains[i];
+      if (m.hidden || m.closest('[hidden]')) continue;
+      var r = m.getBoundingClientRect();
+      if (r.width > 40 && r.height > 40) return m;
+    }
+    return null;
+  }
+  function ensureSkip() {
+    var a = document.getElementById('tdSkip');
+    if (!a) {
+      a = document.createElement('a');
+      a.id = 'tdSkip';
+      a.className = 'td-skip';
+      a.addEventListener('click', function (ev) {
+        var main = visibleMain();
+        if (!main) return;
+        ev.preventDefault();
+        if (!main.id) main.id = 'td-skip-target-' + (++skipSeq);
+        main.setAttribute('tabindex', '-1');
+        try { main.focus({ preventScroll: true }); } catch (e) { main.focus(); }
+        main.scrollIntoView({ block: 'start' });
+        if (history.replaceState) history.replaceState(null, '', '#' + main.id);
+        else location.hash = main.id;
+      });
+      document.body.insertBefore(a, document.body.firstChild);
+    }
+    var main = visibleMain();
+    if (!main) { a.hidden = true; return; }
+    a.hidden = false;
+    if (!main.id) main.id = 'td-skip-target-' + (++skipSeq);
     a.href = '#' + main.id;
     a.textContent = T('跳到主要内容', 'Skip to content');
-    document.body.insertBefore(a, document.body.firstChild);
+  }
+  function skipWatch() {
+    if (skipRaf) return;
+    skipRaf = (window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); })(function () {
+      skipRaf = 0;
+      ensureSkip();
+    });
   }
 
   /* 页脚等正文就绪再挂：业务脚本还在加载时，视图是 hidden 的，
@@ -179,11 +215,17 @@
     if (document.body && !document.body.classList.contains('is-mock')) {
       document.body.classList.add('site-shell');
     }
-    skip();
-    setTimeout(skip, 2500);
+    ensureSkip();
+    if (window.MutationObserver) {
+      try {
+        new MutationObserver(skipWatch).observe(document.body, {
+          subtree: true, attributes: true, attributeFilter: ['hidden']
+        });
+      } catch (e) { }
+    }
     legalRow();
     var done = false;
-    function once() { if (done) return; done = true; footer(); }
+    function once() { if (done) return; done = true; footer(); ensureSkip(); }
     /* 法务/404 这类静态页没有 data-td-app，等不到 td:apps-ready；
        要是还硬等 2.5 秒，页脚会先消失再突然出现。没有应用脚本就立刻挂。 */
     if (!document.querySelector('script[data-td-app]')) once();
