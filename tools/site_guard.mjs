@@ -26,8 +26,9 @@ const manifest = new Set(
   )
 );
 
-/* 数字字体（Space Grotesk）的预加载：所有页面都要有，且 href 必须与 @font-face 的 src 逐字一致。
-   少了它，首屏计时器/题号先以回退字体出现再闪换；URL 不一致则预加载白下一份（缓存键含查询串）。 */
+/* 数字字体（Space Grotesk）的预加载：承载业务/自定义样式的页面必须有，且 href 必须与 @font-face 的 src 逐字一致。
+   少了它，首屏计时器/题号先以回退字体出现再闪换；URL 不一致则预加载白下一份（缓存键含查询串）。
+   纯文案法务页不引用该字体，不能为了通过门禁白下 14KB；一旦页面自己用了字体，仍按下面的 href 校验。 */
 const FONT_SRC = (() => {
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   const m = css.match(/@font-face\{[^}]*SpaceGrotesk-VF\.woff2\?v=[0-9a-zA-Z]+"\)[^}]*\}/);
@@ -52,8 +53,11 @@ for (const page of pages) {
   if (!/name=["']viewport["']/.test(html)) errors.push(`${page}: 缺 viewport meta`);
 
   const fontPre = html.match(/<link rel="preload" as="font"[^>]*SpaceGrotesk-VF\.woff2[^>]*>/);
-  if (!fontPre) errors.push(`${page}: 没预加载数字字体`);
-  else {
+  if (!fontPre) {
+    /* 法务页只在正文里提到字体名，不算使用；真的写了 font-family 才要求预加载。 */
+    const usesFont = /font-family:[^;{}]*Space\s*Grotesk/i.test(html);
+    if (!PLAIN.has(page) || usesFont) errors.push(`${page}: 没预加载数字字体`);
+  } else {
     if (!/type="font\/woff2"/.test(fontPre[0])) errors.push(`${page}: 字体 preload 缺 type`);
     if (!/crossorigin/.test(fontPre[0])) errors.push(`${page}: 字体 preload 缺 crossorigin（会重复下载）`);
     const href = (fontPre[0].match(/href="([^"]+)"/) || [])[1];
