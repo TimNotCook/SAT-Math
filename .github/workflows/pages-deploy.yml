@@ -50,17 +50,20 @@ jobs:
           # 2026-12-05：批斗六项根因的常驻判据（版心/页脚/说明腔/状态色/首屏预算/404/浮层）
           python3 tools/ui_invariants.py
       - name: 真浏览器回归（手机底栏 / 下一题 / 续卷）
-        # 每一步单独限时：CDP 脚本偶发卡在等一个永远不来的 load/事件上，
-        # 没有上限就会一直占着 runner，整条发布队列跟着堵（2026-12-06 实测
-        # 单步跑了 20 分钟不结束）。超时按失败处理，重跑一次即可。
+        # 只在 PR 上跑：这里是「改动有没有把界面弄坏」的守门，属于代码评审环节。
+        # 主线 push 再跑一遍没有增量价值，却把发布链路拖到 6–8 分钟；2026-12-06
+        # 实测这一步单跑 20 分钟不结束，主线每 30 秒一次合并时旧轮次永远占着
+        # runner，线上被冻在 03:13 的构建上。发布后由 canary 对线上真机复核。
+        # timeout -k 5：先 TERM 再 KILL，否则残留的 Chrome/node 子进程会让这一步永不收口。
+        if: github.event_name == 'pull_request'
         run: |
           set -euo pipefail
-          timeout 240 node tools/ux_smoke.mjs --quick
-          timeout 180 node tools/verify_a11y.mjs
-          timeout 180 node tools/verify_calc_small.mjs
-          timeout 180 node tools/verify_exam_resume.mjs
-          timeout 120 node tools/verify_duration_nan.mjs
-          timeout 180 node tools/verify_dark_contrast.mjs
+          timeout -k 5 240 node tools/ux_smoke.mjs --quick
+          timeout -k 5 180 node tools/verify_a11y.mjs
+          timeout -k 5 180 node tools/verify_calc_small.mjs
+          timeout -k 5 180 node tools/verify_exam_resume.mjs
+          timeout -k 5 120 node tools/verify_duration_nan.mjs
+          timeout -k 5 180 node tools/verify_dark_contrast.mjs
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:
