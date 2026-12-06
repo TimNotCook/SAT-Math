@@ -3,7 +3,7 @@
 <script>
 /* 静态托管会在任意深层路径返回 404.html；相对链接会从 /SAT-Math/a/b/ 解析，
    于是 drill.html 变成不存在的 /SAT-Math/a/b/drill.html。先把站点根固定下来。
-   GitHub Pages 项目站要从 /SAT-Math/ 起算；Firebase/Vercel 等根域站必须回到 /，
+   GitHub 项目站要从 /SAT-Math/ 起算；Firebase/Vercel 等根域站必须回到 /，
    旧写法用 './' 会把 /a/b/ 当成根，镜像站上的 404 链接将继续 404。 */
 (function () {
   try {
