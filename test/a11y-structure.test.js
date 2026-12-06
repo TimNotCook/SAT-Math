@@ -61,8 +61,8 @@ test('找回页暗色状态文字有独立高对比色', () => {
 test('隐私页保留云端识图与年龄口径', () => {
   const s = read('privacy.html');
   assert.match(s, /WorkBuddy Cloud/);
-  assert.match(s, /云端不可用或离线时/);
-  assert.doesNotMatch(s, /未登录或离线时改用本机 Tesseract/);
+  assert.match(s, /图片识别需要单独登录 WorkBuddy Cloud 并保持联网，不登录或离线时仍可用文字导入/);
+  assert.doesNotMatch(s, /Tesseract|离线识别/, '已移除本地 OCR，隐私页不能再承诺本机识别');
   assert.match(s, /COPPA/);
   assert.match(s, /GDPR/);
   /* 2026-12-06：意见箱恢复附图；文字缓存约 12 小时，附件约 3 小时，文案必须分开写。 */

@@ -6,10 +6,7 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-/* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
-   activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-0f6ba9de2bcc';
-var ENGINE_CACHE = 'satmath-engine-v2';
+var VERSION = 'satmath-133b3ed66129';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -84,7 +81,7 @@ async function openRead() {
   var best = null, bestT = 0;
   for (var i = 0; i < keys.length; i++) {
     var k = keys[i];
-    if (k === VERSION || k === ENGINE_CACHE || !/^satmath(?:-|$)/.test(k)) continue;
+    if (k === VERSION || /^satmath-engine-/.test(k) || !/^satmath(?:-|$)/.test(k)) continue;
     var t = await markTime(k);
     if (t > bestT) { bestT = t; best = k; }
   }
@@ -158,9 +155,10 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil((async function () {
     var keys = await caches.keys();
-    /* 03-014：旧版本 OCR 引擎桶直接删，避免跨版本 wasm/worker 复用。 */
+    /* 本地 OCR 已彻底移除；历史用户的 satmath-engine-*（约 5.5MB wasm/语言包）
+       必须全部回收，包括旧的 v2 当前桶，否则升级后永久占着空间。 */
     for (var e0 = 0; e0 < keys.length; e0++) {
-      if (keys[e0] !== ENGINE_CACHE && /^satmath-engine-/.test(keys[e0])) {
+      if (/^satmath-engine-/.test(keys[e0])) {
         try { await caches.delete(keys[e0]); } catch (eE) { }
       }
     }
@@ -168,7 +166,7 @@ self.addEventListener('activate', function (e) {
        当前桶是半成品时，旧桶是用户唯一能打开的完整离线包，删了就是白屏。 */
     var curGood = (await markTime(VERSION)) > 0;
     var targets = keys.filter(function (k) {
-      return k !== VERSION && k !== ENGINE_CACHE && /^satmath(?:-|$)/.test(k);
+      return k !== VERSION && !/^satmath-engine-/.test(k) && /^satmath(?:-|$)/.test(k);
     });
     if (!curGood) {
       /* 半成品上岗：最多留一个旧的可用桶当回滚位，其余照删，避免缓存无限膨胀。 */
@@ -197,7 +195,7 @@ self.addEventListener('message', function (e) {
   if (d.type === 'warm-offline') {
     /* 补全过程中任何异常都要回一条消息，否则 offline.html 的按钮会
        永远停在“正在补全”，用户以为卡死。 */
-    e.waitUntil(warmOffline(!!d.full, e.source).catch(function (err) {
+    e.waitUntil(warmOffline(e.source).catch(function (err) {
       notify(e.source, { type: 'offline-ready', done: 0, total: 0, failed: 1, error: String(err && err.message || err) });
     }));
     return;
@@ -249,7 +247,7 @@ async function inheritPrevious(c) {
   var keys = [];
   try { keys = await caches.keys(); } catch (e) { return; }
   var olds = keys.filter(function (k) {
-    return k !== VERSION && k !== ENGINE_CACHE && /^satmath(?:-|$)/.test(k);
+    return k !== VERSION && !/^satmath-engine-/.test(k) && /^satmath(?:-|$)/.test(k);
   });
   for (var i = 0; i < olds.length; i++) {
     var oc = null;
@@ -323,9 +321,8 @@ function notify(source, msg) {
   });
 }
 
-/* 用户在 offline.html 点“补全离线包”时，按清单逐个缓存并回报进度。
-   full=true 时再把 Tesseract 的四个大文件也写进引擎缓存。 */
-async function warmOffline(full, source) {
+/* 用户在 offline.html 点“补全离线包”时，按清单逐个缓存并回报进度。 */
+async function warmOffline(source) {
   var list = [];
   /* 先开当前版本缓存：下面拿到清单要写进去，不能等文件循环前才 open。 */
   var c = await caches.open(VERSION);
@@ -384,37 +381,7 @@ async function warmOffline(full, source) {
   if (!failed) {
     try { await markGood(c, 'warm'); } catch (e) {}
   }
-  var ocr = null;
-  if (full) {
-    notify(source, { type: 'offline-ocr' });
-    ocr = await warmOcr();
-    /* OCR 失败单独算：缓存文件已经 79/79 时，不能把“图片识别缺组件”说成整包没下完。 */
-  }
-  notify(source, { type: 'offline-ready', done: done, total: list.length, failed: failed,
-    ocrFailed: ocr ? ocr.failed : 0, ocrTotal: ocr ? ocr.total : 0, full: !!full });
-}
-
-function warmOcr() {
-  var files = [
-    BASE + 'vendor/tesseract/tesseract.min.js',
-    BASE + 'vendor/tesseract/worker.min.js',
-    BASE + 'vendor/tesseract/tesseract-core-simd-lstm.wasm.js',
-    BASE + 'vendor/tesseract/eng.traineddata.gz'
-  ];
-  return Promise.all(files.map(function (u) {
-    return caches.open(ENGINE_CACHE).then(function (c) { return c.match(u, { ignoreSearch: true }); }).then(function (m) {
-      if (m) return true;
-      /* 弱网下 fetch 可能一直挂着，完整包按钮会永远停在“正在缓存图片识别引擎”。
-         给单个文件 15 秒硬上限，失败就如实回报，别让整包等到天亮。 */
-      return timedFetch(u, 15000).then(function (res) {
-        if (!res || !res.ok) return false;
-        return caches.open(ENGINE_CACHE).then(function (c) { return c.put(u, res.clone()); }).then(function () { return true; });
-      }).catch(function () { return false; });
-    });
-  })).then(function (r) {
-    var failed = r.filter(function (v) { return !v; }).length;
-    return { ok: failed === 0, failed: failed, total: r.length };
-  });
+  notify(source, { type: 'offline-ready', done: done, total: list.length, failed: failed });
 }
 
 self.addEventListener('fetch', function (e) {
@@ -439,11 +406,6 @@ self.addEventListener('fetch', function (e) {
   /* answer-cloud.js 以前一直走网络，离线时脚本直接挂掉；现在也进缓存。 */
   if (/\/answer-cloud\.js$/.test(url.pathname)) {
     e.respondWith(swr(req, e));
-    return;
-  }
-
-  if (/\/vendor\/tesseract\//.test(url.pathname)) {
-    e.respondWith(cacheFirstIn(ENGINE_CACHE, req));
     return;
   }
 
@@ -687,18 +649,6 @@ function missingAsset(req) {
     { status: 503, statusText: 'Asset unavailable offline', headers: h('text/plain; charset=utf-8') });
 }
 
-function cacheFirstIn(name, req) {
-  return caches.open(name).then(function (c) {
-    return c.match(req, { ignoreSearch: true }).then(function (m) {
-      if (m) return m;
-      if (isOffline()) return missingAsset(req);
-      return timedFetch(req, ASSET_TIMEOUT).then(function (res) {
-        if (res && res.ok) c.put(req, res.clone());
-        return res;
-      });
-    });
-  });
-}
 
 function offlineNotice() {
   var links = [

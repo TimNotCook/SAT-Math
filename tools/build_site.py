@@ -9,7 +9,7 @@
 这里只发布浏览器真正会读的文件：
   1. offline-manifest.json 里列的 80 个运行时文件（页面/脚本/题库/字体/图标）；
   2. sw.js、offline-manifest.json、version.json、manifest.webmanifest、.nojekyll；
-  3. vendor/（OCR、PDF 按需加载）、og/（分享封面）。
+  3. vendor/（WorkBuddy Cloud SDK）、og/（分享封面）。
 
 用法：
   python3 tools/build_site.py            # 输出到 _site/

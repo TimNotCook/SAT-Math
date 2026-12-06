@@ -45,10 +45,11 @@ test('03-007 自动找回等 BigStore 的 IDB 键就绪后再扫', () => {
   assert.match(s, /function start\(\)/, '没有统一的启动入口');
 });
 
-test('03-014 OCR 引擎桶带版本，并在 activate 清旧桶', () => {
+test('本地 OCR 移除后，activate 回收所有历史引擎桶', () => {
   const s = read('sw.js');
-  assert.match(s, /var ENGINE_CACHE = 'satmath-engine-v2'/, '引擎桶仍是无版本固定名');
-  assert.ok(s.includes("keys[e0] !== ENGINE_CACHE && /^satmath-engine-/"), 'activate 没有清旧引擎桶');
+  assert.doesNotMatch(s, /ENGINE_CACHE/, '不再维护新的引擎桶常量');
+  assert.match(s, /if \(\/\^satmath-engine-\/\.test\(keys\[e0\]\)\)/, 'activate 没按前缀回收历史引擎桶');
+  assert.match(s, /caches\.delete\(keys\[e0\]\)/, '历史引擎桶没有被删除');
 });
 
 test('03-008 recover 页加载 BigStore，等就绪后扫描，写主档不再绕过队列', () => {

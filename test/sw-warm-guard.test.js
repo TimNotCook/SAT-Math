@@ -1,16 +1,11 @@
-/* test/sw-warm-guard.test.js — 拦「Service Worker 又给全站预载识别引擎」
+/* test/sw-warm-guard.test.js — 锁「本地 OCR 不再复活、SW 不再预载 5.4MB 引擎」
  *
- * 背景：activate 里曾经无条件 warmOcr()，注释理由是「错题页首次贴图不用等」。
- * 但 SW 是全站的：打开 index/history/jiangyi 任何一个页面都会激活它，
- * 于是每个用户首屏后台都在拉 5.4MB（tesseract 内核 3.9MB + 语言包 1.34MB），
- * 和首屏资源抢带宽；而绝大多数人从不点"图片识别导入"。
- * 实测（服务端请求日志）：改前 index.html 60 秒内 4 个 tesseract 请求；现在首页和错题页
- * 打开都不再拉这 5.4MB，只有真正走本地 OCR 时才按需加载。
- *
- * 所以本测试锁两件事：
- *   1. activate 的非注释代码里不许再出现 waitUntil(warmOcr(...))；
- *   2. 图片导入页不许再有任何自动预热：进页、hover、打开面板、自检都不下载 OCR 内核；
- *      只有云端识别不可用、真正走本地识别时才按需加载。
+ * 2026-12-06 产品裁决：图片识别改为云端 VLM，匿名/离线不再回退本机 Tesseract。
+ * 这样发布包从 8.3MB 降到约 2.8MB，也去掉了 650 行双引擎预处理逻辑。
+ * 本测试锁死三件事：
+ *   1. SW 不再出现 warmOcr / vendor/tesseract；
+ *   2. 图片导入不再包含 localOcr / TESS_MIRRORS / 自动预热；
+ *   3. 离线页只保留一个“补全离线包”入口，不再有“完整包（含 OCR）”。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,11 +39,13 @@ test('SW activate 不再无条件预载识别引擎', () => {
   assert.ok(!/warmOcr\s*\(/.test(activateBody), 'activate 里又出现 warmOcr() —— 全站首屏会多下 5.4MB');
 });
 
-test('图片导入不再自动预下载 OCR 内核', () => {
-  assert.ok(!/function prewarm|intentPrewarm|autoPrewarmOnLoad|autoSelfTest/.test(img),
-    '图片导入又出现自动预热/自检：打开面板就会白下 5.4MB');
-  assert.ok(!/warm-ocr/.test(img), '页面仍会要求 SW 预热 OCR');
-  assert.match(img, /localOcr\s*\(/, '本地 OCR 兜底入口不见了');
+test('本地 OCR 已移除，图片识别只走云端 VLM', () => {
+  assert.doesNotMatch(img, /localOcr|TESS_MIRRORS|warmOcr|OCR_W2|probeOrder/, '本地 OCR 代码又长回来了');
+  assert.doesNotMatch(sw, /vendor\/tesseract|warmOcr/, 'SW 又预载/缓存本地 OCR');
+  assert.match(img, /ensureCloudSession[\s\S]*?callModelOnce/, '云端识别主链路不见了');
+  assert.match(img, /用「用文字导入」/, '未登录/离线时必须给出文字导入兜底');
+  assert.doesNotMatch(readFileSync(resolve(ROOT, 'offline.html'), 'utf8'), /完整包（含图片识别）/,
+    '离线页又出现已删除的 OCR 完整包入口');
 });
 
 

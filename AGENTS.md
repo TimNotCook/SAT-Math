@@ -106,7 +106,7 @@ git 网络通道常报 `502` / `Empty reply`，但 push 可能其实已成功。
 | `progress-save.js` | 进度本机保存（700ms 防抖 + 损坏/版本不兼容保护） |
 | `cloud-account.js` | 云账号面板 + 云同步（`deepMerge` 按时间戳最后写入者赢，数组取并集） |
 | `supa-cloud.js` | Supabase 登录、会话、档案同步（现役账号后端） |
-| `image-import.js` | 图片导入 + OCR（云端 VLM 优先，tesseract 本地兜底在 `vendor/tesseract/`） |
+| `image-import.js` | 图片导入（云端 VLM；不再打包本地 OCR） |
 | `figures.js` | **公式与图表渲染核心**。`fmtMath()` 负责分数竖排、上下标、根号；`showFigure()` / `choiceGraph()` 负责题干图与选项图（SVG） |
 | `scratch-pad.js` | 草稿板（压感笔锋 / 荧光笔 / 撤销重做；**纯内存，暂未落盘**） |
 | `theme.js` | 明暗主题切换 |
@@ -136,7 +136,7 @@ git 网络通道常报 `502` / `Empty reply`，但 push 可能其实已成功。
 | 目录 / 文件 | 作用 |
 |---|---|
 | `images/` | 图片资源（约 14M：`fig/` 题干图 + `choice/` 选项图） |
-| `vendor/` | 本地化依赖（约 8.7M：pdf.js、tesseract、firebase SDK、云 SDK） |
+| `vendor/` | 本地化依赖（约 72K：WorkBuddy Cloud SDK） |
 | `fonts/` | 本地字体 Inter / Roboto（woff2，`font-display:swap`）。数字字体 Space Grotesk 走 Google Fonts CDN |
 | `test/grading.test.js` | 判分回归测试（node:vm 加载 grade-core 真实源码，26 用例） |
 | `bump_assets.py` | 版本号刷新脚本（见上） |
@@ -180,7 +180,7 @@ git 网络通道常报 `502` / `Empty reply`，但 push 可能其实已成功。
 - **补丁栈清除**：`stem-patch.js` / `grid-fix.js` 已删；错题已写回 `questions.js` / `text.js` 源文件（源文件是唯一事实）。
 - **727 图片死链清零**：图片统一走 `images/fig/` + `TD_FIG_CROPS` 映射，`image` 字段不再指向不存在路径。
 - **令牌存储**：GitHub 令牌改会话级存储，关闭标签页即失效。
-- **依赖本地化**：Supabase / WorkBuddy 云 SDK / tesseract 均本地化到 `vendor/`，不依赖 gstatic / jsDelivr 主链。
+- **依赖本地化**：WorkBuddy 云 SDK 本地化到 `vendor/`；Supabase 走 REST/Auth 接口，不依赖 gstatic / jsDelivr 主链。
 - **云同步冲突**：`deepMerge` 改按时间戳「最后写入者赢」，数组取并集去重；`merged` 判定由引用比较改为内容指纹，消除恒真误判。
 - **组卷去重**：`m2` 难/易分支互斥不撞题；题目不再在 meta 中重复存两份。
 

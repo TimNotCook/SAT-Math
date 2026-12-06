@@ -5,9 +5,8 @@
 清单只收运行时会用到的本地静态文件（HTML、根目录 JS/CSS、题库、字体、vendor、图片、
 PWA manifest 与图标），不把 docs / test / shots / tools 这些开发目录塞进手机缓存。
 
-初始清单故意保持轻量（约 4MB）：题库 JSON、旧 questions.js、Tesseract OCR 与 PDF 引擎
-不进首装。它们只在用户真正打开图片/PDF 导入时按需缓存，避免 iPad 上 13MB 预缓存
-拖到 Service Worker 安装超时，结果一个页面都没缓存下来。
+初始清单故意保持轻量：题库 JSON 与旧 questions.js 不进首装，避免 iPad 上
+大体积预缓存拖到 Service Worker 安装超时，结果一个页面都没缓存下来。
 """
 import json
 import os
@@ -27,8 +26,6 @@ ROOT_SKIP = {
 # 发布版题库被 tools/build_site.py 拆成 data/bank/*.js 按需加载；
 # 源仓库里的整册 data/questions.js 不会出现在 _site，预缓存它会让 SW 安装 404。
 SRC_SKIP = ('data/questions.js', 'data/text.js', 'data/figures.js')
-# 首装不带的大件：OCR 与 PDF 引擎在对应功能真正打开时再按需缓存。
-DIR_SKIP = ('vendor/tesseract/', 'vendor/pdf')
 # 页面不 fetch JSON（题库以 data/*.js 全局脚本加载）；JSON 只给工具/导入脚本用。
 SKIP_JSON = True
 
@@ -62,7 +59,7 @@ def collect(root=ROOT):
                 if SKIP_JSON and fn.endswith('.json'):
                     continue
                 rel = os.path.relpath(os.path.join(dirpath, fn), root).replace(os.sep, '/')
-                if rel.startswith(DIR_SKIP) or rel in SRC_SKIP:
+                if rel in SRC_SKIP:
                     continue
                 out.add(rel)
     for name in EXTRA:
