@@ -295,7 +295,9 @@ function mapLimit(list, limit, fn) {
 async function cacheOne(c, path) {
   var url = BASE + String(path || '').replace(/^\.?\//, '');
   /* 带 ?v= 抓，绕开 GitHub Pages CDN 上同 URL 的旧副本；缓存键仍用无 query 的 url，
-     导航回退时才能命中。 */
+     导航回退时才能命中。所有地址都带当前版本号，内容变了 URL 一定变，
+     所以这里可以放心 force-cache：首访时 SW 安装能直接复用页面刚下过的
+     CSS/JS/题库，而不是用 reload 把同一批文件再下一遍。 */
   var fetchUrl = url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + ASSET_VERSION;
   /* 弱网 / 刚部署时单个资源可能 502 或超时一次；重试一次，别让一页缺失
      把整包判成“已就绪但断网打不开”。 */
@@ -303,7 +305,7 @@ async function cacheOne(c, path) {
     var ctrl = new AbortController();
     var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 15000);
     try {
-      var res = await fetch(fetchUrl, { cache: 'reload', signal: ctrl.signal });
+      var res = await fetch(fetchUrl, { cache: 'force-cache', signal: ctrl.signal });
       clearTimeout(timer);
       if (res && res.ok) {
         /* 同时写无版本副本（离线页/旧页面回退）和当前 ?v= 副本。
