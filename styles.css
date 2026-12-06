@@ -3130,6 +3130,22 @@ body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard::before{
   content:"正在准备本单元…";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   padding:24px;font-size:13px;font-weight:600;color:var(--sub,#667085);letter-spacing:.02em;text-align:center}
 html[data-lang="en"] body.exam-page:not(.is-mock):not(.intro-ready) #introStartCard::before{content:"Preparing this unit…"}
+/* 离线首开且题库分片没进缓存：不能永远停在“正在准备”。这里给一句
+   可执行的说明；联网后刷新即可恢复。 */
+body.exam-page.bank-load-failed:not(.is-mock):not(.intro-ready) #introStartCard::before{
+  content:"离线资源尚未缓存完整。联网后刷新，或在「设置 → 离线」补全离线包。";
+  color:var(--sub,#667085);font-weight:500;line-height:1.65;padding:32px}
+html[data-lang="en"] body.exam-page.bank-load-failed:not(.is-mock):not(.intro-ready) #introStartCard::before{
+  content:"Offline files aren't fully cached yet. Go online and reload, or complete the offline pack in Settings → Offline."}
+/* 只缓存了单元目录、没有题目时，intro-ready 也可能已经加上；这时仍要
+   把正文和开始按钮藏掉，只留说明，避免点进空卷。 */
+body.exam-page.bank-load-failed:not(.is-mock) #introStartCard>*{visibility:hidden!important}
+body.exam-page.bank-load-failed:not(.is-mock) #introStartCard::before{
+  content:"离线资源尚未缓存完整。联网后刷新，或在「设置 → 离线」补全离线包。";
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:32px;font-size:13px;font-weight:500;line-height:1.65;color:var(--sub,#667085);text-align:center}
+html[data-lang="en"] body.exam-page.bank-load-failed:not(.is-mock) #introStartCard::before{
+  content:"Offline files aren't fully cached yet. Go online and reload, or complete the offline pack in Settings → Offline."}
 @media(max-width:640px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:756px!important}}
 @media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:745px!important}}
 @media(min-width:901px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:457px!important}}

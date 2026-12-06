@@ -436,6 +436,16 @@
     window.scrollTo(0, 0);
   }
   function startSession() {
+    /* 只缓存了单元目录、没有题目时（离线首开，或在线时 u1 分片没到），
+       Start 不能把用户带进空卷。已保存的卷（S.paper 有题）不受影响。 */
+    if (MODE === 'quiz' &&
+        (!S || !Array.isArray(S.paper) || !S.paper.length) &&
+        (!window.TD_BANK || !window.TD_BANK.questions || !window.TD_BANK.questions.length)) {
+      if (navigator.onLine === false) document.body.classList.add('bank-load-failed');
+      else toast(EN_LANG() ? 'The question bank did not load. Check your connection and reload.'
+        : '题库没有加载成功，请检查网络后刷新。');
+      return;
+    }
     syncBank();
     /* 旧卷留档没写成功时，磁盘里的原会话是唯一一份卷面。先挡在 Start 前面：
        清出空间后刷新，recoverInvalid 会再试一次留档；存储可写才放行新卷。 */
@@ -2287,6 +2297,18 @@
     setTimeout(bootRestore, 1500);
   } else {
     bootRestore();
+  }
+  /* 离线首开时题库分片可能根本没进缓存：bank-loader 只是静默失败，
+     页面会永远停在“正在准备本单元”。5 秒后给一句可执行说明，
+     联网刷新后正常渲染会覆盖这个兜底。 */
+  if (MODE === 'quiz') {
+    setTimeout(function () {
+      try {
+        if (navigator.onLine !== false) return;
+        if (window.TD_BANK && window.TD_BANK.questions && window.TD_BANK.questions.length) return;
+        document.body.classList.add('bank-load-failed');
+      } catch (e) { }
+    }, 5000);
   }
   // expose a tiny read-only probe for automated verification
 

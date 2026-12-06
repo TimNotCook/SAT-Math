@@ -135,3 +135,12 @@ test('意见箱入口在首屏就声明 dialog 语义，不等第一次打开', 
 test('设置页签组的可访问名在英文模式有翻译', () => {
   assert.match(read('i18n.js'), /'设置分类': 'Settings sections'/, '英文模式下 aria-label 仍会读成中文');
 });
+
+test('设置面板：tabpanel 不能挂在 form 上（aria-allowed-role）', () => {
+  const s = read('cloud-account.js');
+  assert.doesNotMatch(s, /var body = el\('form'\)[\s\S]{0,140}?setAttribute\('role', 'tabpanel'\)/,
+    'form 不能直接挂 tabpanel 角色，读屏的页签关系会失效');
+  assert.match(s, /var tabPanel = el\('div'\)[\s\S]{0,140}?tabPanel\.setAttribute\('role', 'tabpanel'\)/,
+    'tabpanel 角色必须放在独立的 div 包装层');
+  assert.match(s, /tabPanel\.appendChild\(body\)/, 'form 必须在 tabpanel 包装层里面');
+});

@@ -2554,14 +2554,18 @@
     err.setAttribute('aria-live', 'assertive');
     /* 密码框必须在 form 里，Chrome 密码管理器和读屏才知道这是登录表单；
        原来一整个面板是 div，控制台一直报 Password field is not contained in a form。
-       所有按钮都显式 type=button，Enter 已有按键处理；这里只拦掉原生提交，避免刷新。 */
+       form 本身不能挂 tabpanel（axe: aria-allowed-role），所以 role 放外层 div，
+       form 只负责表单语义。所有按钮都显式 type=button，Enter 已有按键处理；
+       这里只拦掉原生提交，避免刷新。 */
+    var tabPanel = el('div');
+    tabPanel.id = 'tdSetPanel';
+    tabPanel.setAttribute('role', 'tabpanel');
+    tabPanel.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
     var body = el('form');
-    body.id = 'tdSetPanel';
-    body.setAttribute('role', 'tabpanel');
-    body.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
     body.setAttribute('novalidate', '1');
     body.addEventListener('submit', function (e) { e.preventDefault(); });
-    panel.appendChild(status); panel.appendChild(err); panel.appendChild(body);
+    tabPanel.appendChild(body);
+    panel.appendChild(status); panel.appendChild(err); panel.appendChild(tabPanel);
     layer.appendChild(panel);
     layer.addEventListener('click', function (e) { if (e.target === layer) closePanel(); });
     document.addEventListener('keydown', function (e) {
@@ -2584,7 +2588,7 @@
     setBtnIcon(btn);
     btn.onclick = function () { openPanel(); };
 
-    ui = { root: layer, layer: layer, btn: btn, status: status, error: err, body: body, tabs: tabs };
+    ui = { root: layer, layer: layer, btn: btn, status: status, error: err, body: body, tabPanel: tabPanel, tabs: tabs };
     return btn;
   }
 
@@ -4039,7 +4043,7 @@
       tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
       tabs[i].tabIndex = on ? 0 : -1;
     }
-    ui.body.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
+    ui.tabPanel.setAttribute('aria-labelledby', 'tdSetTab-' + activeTab);
     if (activeTab === 'account') {
       if (!user) setStatus(expiredNotice
         ? '登录状态已失效（过期或已在别处退出）· 进度仍保留在这台设备'
