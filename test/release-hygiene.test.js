@@ -181,6 +181,9 @@ test('法务页中英文日期一致，数据地区写的是真实区域', () =>
   const privacy = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.match(privacy, /澳大利亚悉尼（ap-southeast-2）/, '隐私页数据地区必须写真实区域');
   assert.ok(!/新加坡/.test(privacy), 'ap-southeast-2 不是新加坡，别再写错');
+  /* 登录支持邮箱或手机号，隐私表格不能只写邮箱。 */
+  assert.match(privacy, /邮箱或手机号/, '隐私表格漏了手机号登录');
+  assert.match(privacy, /Email address or phone number/, '英文隐私表格漏了手机号登录');
 });
 
 test('隐私页如实披露意见箱文字走公开频道', () => {

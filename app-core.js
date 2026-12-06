@@ -540,6 +540,33 @@
       })) wrong[u] = 1;
       if (Object.keys(sec.answers || {}).length) answered[u] = 1;
     });
+    /* 导入错题是独立仓库，不在 sections 里：只写进「导入错题」而没有主作答时，
+       旧索引会给出 wrong:[]，错题页就只拉 meta，匹配到题库的导入卡会少题干/答案。
+       这里把已有导入记录匹配到的单元一并记进 wrong，错题页仍只拉用到的那几片。 */
+    try {
+      var imported = JSON.parse(localStorage.getItem('tdsat_imported_wrong_v1') || 'null');
+      var importedItems = imported && (Array.isArray(imported) ? imported : imported.items);
+      (Array.isArray(importedItems) ? importedItems : []).forEach(function (it) {
+        if (!it || typeof it !== 'object') return;
+        var mid = String(it.matchId || it.id || '');
+        var m = /^U([1-4])-/i.exec(mid) || /^TD-([1-4])\d?-/i.exec(mid) || /^SP([1-4])-/i.exec(mid);
+        var u = m ? Number(m[1]) : (it.matchSec ? UNIT_OF(String(it.matchSec)) : 0);
+        if (u >= 1 && u <= UNITS_TOTAL_HINT) wrong[u] = 1;
+      });
+    } catch (eImport) { }
+    /* 讲义错题存在独立 key，错题页曾经无条件下载 110KB 的 data/jiangyi.js。
+       只把「有没有待复习的讲义错题」这一位写进同步索引；全对/没作答就跳过整个讲义题库。 */
+    var jy = false;
+    try {
+      var jyState = JSON.parse(localStorage.getItem('tdsat_jiangyi_v1') || 'null');
+      var jyAnswers = jyState && jyState.answers;
+      if (jyAnswers && typeof jyAnswers === 'object' && !Array.isArray(jyAnswers)) {
+        jy = Object.keys(jyAnswers).some(function (qid) {
+          var a = jyAnswers[qid];
+          return a && (typeof a.v === 'string' || typeof a.v === 'number') && String(a.v).trim() && !isRightFlag(a.correct);
+        });
+      }
+    } catch (eJy) { }
     try {
       /* 并集而非覆盖：模考交卷时写进来的错题单元不在 st.sections 里，
          覆盖式重算会把它抹掉，错题页下次只剩空态（2026-12-06 复现）。
@@ -549,17 +576,19 @@
       ((prevHint && prevHint.wrong) || []).forEach(function (u) { if (u >= 1 && u <= UNITS_TOTAL_HINT) wrong[u] = 1; });
       var wrongKeys = Object.keys(wrong), answeredKeys = Object.keys(answered);
       localStorage.setItem(UNIT_HINT_KEY, JSON.stringify({
-        v: 1, wrong: wrongKeys.map(Number), answered: answeredKeys.map(Number), ts: Date.now()
+        v: 1, wrong: wrongKeys.map(Number), answered: answeredKeys.map(Number), jy: jy ? 1 : 0, ts: Date.now()
       }));
       /* 错题页在同步层没有 hint 时只拿了 meta；启动后确认真的有错题，
          重载一次让 bank-loader 按 hint 拉完整题。没有错题不重载。
          还有一种更隐蔽的情况：hint 过期（只记了旧错题单元），但当前状态
          又出现了别的单元错题；不补这一拍，页面会少卡。 */
       var loaded = Array.isArray(window.__TD_BANK_NEED) ? window.__TD_BANK_NEED : null;
-      var missing = loaded && /(^|\/)wrong\.html$/.test(location.pathname) && wrongKeys.some(function (u) {
+      var onWrong = /(^|\/)wrong\.html$/.test(location.pathname);
+      var missing = loaded && onWrong && wrongKeys.some(function (u) {
         return loaded.indexOf(Number(u)) < 0;
       });
-      if ((window.__TD_BANK_HINT_RELOAD || missing) && wrongKeys.length) {
+      var jyMissing = onWrong && jy && !window.__TD_JY_NEED;
+      if ((window.__TD_BANK_HINT_RELOAD || missing || jyMissing) && (wrongKeys.length || jy)) {
         var RELOAD_KEY = 'tdsat_bank_hint_reload';
         if (sessionStorage.getItem(RELOAD_KEY) !== '1') {
           sessionStorage.setItem(RELOAD_KEY, '1');

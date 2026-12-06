@@ -33,3 +33,12 @@ test('meta 丢失时补 meta；源码直开再用整册兜底', () => {
   });
   assert.deepStrictEqual(got, ['data/bank/meta.js', 'data/questions.js', 'data/text.js', 'data/figures.js']);
 });
+
+test('讲义题库缺片时只重试 data/jiangyi.js', () => {
+  const got = run({
+    __TD_BANK_V: 'abc', __TD_JY_NEED: 1,
+    TD_BANK: { units: [{}] }, __TD_BANK_NEED: [], __TD_BANK_FULL: [],
+    __TD_TEXT_NEED: [], __TD_FIG_NEED: [],
+  });
+  assert.deepStrictEqual(got, ['data/jiangyi.js']);
+});
