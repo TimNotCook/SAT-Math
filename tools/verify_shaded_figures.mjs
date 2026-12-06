@@ -120,12 +120,34 @@ for (const c of CASES) {
     return { q: q ? q.textContent.trim() : '', hasFig: !!f, hasSvg: !!svg, missing: !!miss, img: !!img, prims: path,
              rect: f ? (function(r){return Math.round(r.width)+'x'+Math.round(r.height);})(f.getBoundingClientRect()) : '0x0' };
   })()`);
-  const ok = info && info.hasSvg && !info.missing && !info.img;
-  const line = `${c.id} (${sec}#${pos}/${total}) 题号=${info?.q} 图=${info?.hasFig} svg=${info?.hasSvg} 图元=${info?.prims} 缺失=${info?.missing} 位图=${info?.img} 尺寸=${info?.rect}`;
+  /* 暗色下同一张图必须还能看见：chart 的墨色变量若退回写死 #162c46，
+     或 rawSvg 的写死墨色没被 CSS 重映射，最亮描边亮度会掉到 30 以下。 */
+  const dark = await ev(`(function(){
+    document.documentElement.setAttribute('data-theme','dark');
+    var svg = document.querySelector('.td-figure svg');
+    if (!svg) return null;
+    var maxL = 0;
+    svg.querySelectorAll('path,polygon,line,rect,circle,ellipse').forEach(function(e){
+      var cs = getComputedStyle(e);
+      ['stroke','fill'].forEach(function(k){
+        var v = cs[k]; if (!v || v === 'none') return;
+        var m = v.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+        if (!m) return;
+        var l = 0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3];
+        if (l > maxL) maxL = l;
+      });
+    });
+    return { maxL: Math.round(maxL) };
+  })()`);
+  const darkOk = !!(dark && dark.maxL >= 70);
+  const ok = info && info.hasSvg && !info.missing && !info.img && darkOk;
+  const line = `${c.id} (${sec}#${pos}/${total}) 题号=${info?.q} 图=${info?.hasFig} svg=${info?.hasSvg} 图元=${info?.prims} 缺失=${info?.missing} 位图=${info?.img} 尺寸=${info?.rect} 暗色最亮=${dark?.maxL ?? 'n/a'}`;
   if (ok) pass++; else fails.push(line);
   console.log((ok ? 'PASS ' : 'FAIL ') + line);
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   if (shot?.data) writeFileSync(join(OUT, `shaded-${c.id}.png`), Buffer.from(shot.data, 'base64'));
+  const shotDark = await send('Page.captureScreenshot', { format: 'png' });
+  if (shotDark?.data) writeFileSync(join(OUT, `shaded-${c.id}-dark.png`), Buffer.from(shotDark.data, 'base64'));
 }
 console.log(`\n${pass}/${CASES.length} 通过，截图在 ${OUT}`);
 cleanup();
