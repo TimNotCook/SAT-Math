@@ -455,6 +455,29 @@
 
   function ready() {
     build();
+    /* 入口在首屏就是“点开一个对话框”，但语义只在 open/close 里补，
+       读到页脚时读屏只听到一个普通 GitHub 链接，不知道会弹面板。初始化即声明；
+       页脚由 site-chrome 稍后注入，所以新增节点里出现入口时再补一次。 */
+    syncTriggers('false');
+    try {
+      if (typeof MutationObserver === 'function' && document.body) {
+        new MutationObserver(function (muts) {
+          for (var i = 0; i < muts.length; i++) {
+            var add = muts[i].addedNodes || [];
+            for (var j = 0; j < add.length; j++) {
+              var n = add[j];
+              if (n.nodeType !== 1) continue;
+              if ((n.matches && n.matches('[data-td-feedback-open]')) ||
+                  (n.querySelector && n.querySelector('[data-td-feedback-open]'))) {
+                var p = document.getElementById('fbPanel');
+                syncTriggers(p && p.getAttribute('data-open') === '1' ? 'true' : 'false');
+                i = muts.length; break;
+              }
+            }
+          }
+        }).observe(document.body, { childList: true, subtree: true });
+      }
+    } catch (e) { }
     if (document.querySelector('.drill-footer')) document.body.classList.add('has-drill-foot');
   }
 

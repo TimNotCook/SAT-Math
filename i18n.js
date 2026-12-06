@@ -82,6 +82,7 @@
     '退出': 'Exit',
     '← 退出': '← Exit',
     '设置': 'Settings',
+    '设置分类': 'Settings sections',
     '关闭': 'Close',
     '返回': 'Back',
     '返回继续答题': 'Back to test',
