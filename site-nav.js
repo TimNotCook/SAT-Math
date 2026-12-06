@@ -118,7 +118,11 @@
   function render(forced) {
     var host = document.getElementById('appnav');
     if (!host) return false;
-    paint(host, forced || current());
+    /* 幂等：exam 页有 3 处会调 render，每次整条重建既白烧又让导航高度抖一下。 */
+    var want = forced || current();
+    if (!forced && host.dataset.navFor === want && host.childElementCount) return true;
+    paint(host, want);
+    host.dataset.navFor = want;
     return true;
   }
 
@@ -128,6 +132,6 @@
      变成「Practice / 抽查」这种半中半英。重画整条导航，让 T() 按新语言
      重新生成 full/short 和可访问名。 */
   try {
-    window.addEventListener('td-lang-change', function () { render(); });
+    window.addEventListener('td-lang-change', function () { render(true); });
   } catch (e) { }
 })();
