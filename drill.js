@@ -1236,6 +1236,7 @@
     els.footerSection.textContent = A.sectionLabel(section);
     els.currentSection.textContent = A.sectionLabel(section);
     els.position.textContent = '第 ' + (index + 1) + ' / ' + questions.length + ' 题';
+    els.position.setAttribute('data-short', (index + 1) + ' / ' + questions.length);
     els.positionButton.setAttribute('aria-label', '题目导航：第 ' + (index + 1) + ' / ' + questions.length + ' 题');
     els.number.textContent = String(index + 1);
     /* 板块内标题带板块名（页签/分享卡能看出在哪一板块）；题号不进标题，

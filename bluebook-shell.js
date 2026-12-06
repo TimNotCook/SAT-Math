@@ -152,7 +152,10 @@
     var pos = $('questionPosition');
     if (pos && /^\s*第\s/.test(pos.textContent)) {
       var m = pos.textContent.match(/(\d+)\s*\/\s*(\d+)/);
-      if (m) pos.textContent = 'Question ' + m[1] + ' of ' + m[2];
+      if (m) {
+        pos.textContent = 'Question ' + m[1] + ' of ' + m[2];
+        pos.setAttribute('data-short', m[1] + ' / ' + m[2]);
+      }
     }
     Array.prototype.forEach.call(document.querySelectorAll('.drill-page-button .drill-nav-label'), function (n) {
       if (n.textContent === '上一题') n.textContent = 'Back';
