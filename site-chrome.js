@@ -27,37 +27,16 @@
     } catch (e) {}
   }
 
-  /* 模考页没有站点页脚，开场页补一行法律/反馈入口。 */
-  function legalRow() {
-    /* 只有模考页没有站点页脚（site-chrome 主动跳过），才需要这行补救入口；
-       单元抽查页有完整页脚，别重复摆一份。用 query 判断，不依赖业务脚本
-       延迟添加的 is-mock 类，避免 site-chrome 先跑时误判。 */
-    if (new URLSearchParams(location.search).get('mode') !== 'mock') return;
-    var intro = document.querySelector('#stage-intro .exam-start-main');
-    if (!intro || intro.querySelector('.exam-legal-row')) return;
-    var row = document.createElement('p');
-    row.className = 'exam-legal-row';
-    row.innerHTML =
-      '<a class="exam-legal-link" id="btnExamFeedback" href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1" aria-haspopup="dialog" aria-controls="fbPanel" aria-expanded="false">' + T('意见反馈', 'Feedback') + '</a>' +
-      '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>' +
-      '<a href="terms.html" target="_blank" rel="noopener noreferrer">' + T('使用条款', 'Terms') + '</a>' +
-      '<a href="licenses.html" target="_blank" rel="noopener noreferrer">' + T('开源许可', 'Licenses') + '</a>';
-    intro.appendChild(row);
-    var fb = row.querySelector('#btnExamFeedback');
-    if (fb) {
-      fb.addEventListener('click', function (e) {
-        if (window.TDFeedback && typeof window.TDFeedback.open === 'function') {
-          e.preventDefault();
-          window.TDFeedback.open();
-        }
-        /* 没有反馈脚本时保留 <a> 的默认跳转，Issues 是有效兜底。 */
-      });
-    }
+  function syncDocLang() {
+    try {
+      var pref = localStorage.getItem('tdsat_lang');
+      if (pref !== 'en' && pref !== 'zh') return;
+      document.documentElement.setAttribute('lang', pref === 'en' ? 'en' : 'zh-CN');
+      document.documentElement.setAttribute('data-lang', pref);
+    } catch (e) {}
   }
   window.addEventListener('td-lang-change', function () {
-    var old = document.querySelector('.exam-legal-row');
-    if (old) old.remove();
-    legalRow();
+    syncDocLang();
     /* 页脚/跳过链接是后注入的，i18n 就地换文本时不会碰到它们；
        不重建会一半英文一半中文。 */
     var f = document.getElementById('tdSiteFoot');
@@ -90,7 +69,7 @@
           '<a href="https://github.com/TimNotCook/SAT-Math" target="_blank" rel="noopener noreferrer">GitHub</a>' +
           /* 用真链接而不是按钮：法务/静态页不加载 feedback-box.js，按钮会变成死控件；
              装了反馈脚本的页面由 feedback-box.js 拦截点击改成站内面板，没装则正常去 Issues。 */
-          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1" aria-haspopup="dialog" aria-controls="fbPanel" aria-expanded="false">' + T('反馈', 'Feedback') + '</a>' +
+          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1">' + T('反馈', 'Feedback') + '</a>' +
         '</nav>' +
         '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +
           T('独立练习工具，与 College Board 无隶属关系，也不代表其官方命题。',
@@ -221,6 +200,7 @@
   /* 页脚等正文就绪再挂：业务脚本还在加载时，视图是 hidden 的，
      页脚会被顶到页面中段，看起来像“排版坏了”。 */
   function boot() {
+    syncDocLang();
     /* 页脚吸底的前提是 body 是 flex 列（styles.css 里 body.site-shell 那组规则）。
        以前只有 drill/wrong 的 HTML 手写了这个类，about/terms/404 没有，
        于是同样一条页脚在这几页会悬在屏幕中段。类由注入方自己加，页面不用记。 */
@@ -235,7 +215,6 @@
         });
       } catch (e) { }
     }
-    legalRow();
     var done = false;
     function once() { if (done) return; done = true; footer(); ensureSkip(); }
     /* 法务/404 这类静态页没有 data-td-app，等不到 td:apps-ready；

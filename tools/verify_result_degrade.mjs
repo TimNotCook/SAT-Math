@@ -59,6 +59,8 @@ await send('Page.enable');
 await nav('/exam.html?mode=mock');
 await ev('localStorage.clear()');
 await nav('/exam.html?mode=mock');
+/* 开场页现在按需加载题库；种子数据需要真实题号，先显式把全册拉下来。 */
+await ev('window.TD_LOAD_FULL_BANK ? TD_LOAD_FULL_BANK() : Promise.resolve(true)');
 for (let i = 0; i < 30; i++) {
   const n = await ev(`(window.TD_BANK && (TD_BANK.all || TD_BANK.questions) || []).length`);
   if (n >= 22) break;

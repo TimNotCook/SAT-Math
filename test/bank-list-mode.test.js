@@ -166,8 +166,11 @@ test('localStorage 不可用时错题页/记录页/模考仍拉全册', () => {
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
     'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
     'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
-  assert.deepStrictEqual(written('/wrong.html', '', null), full, '/wrong.html 无存储时拿全册即可，页面没有作答可画');
-  assert.deepStrictEqual(written('/exam.html', '?mode=mock'), full, '/exam.html 不需要讲义题库');
+  assert.deepStrictEqual(written('/wrong.html', '', null), full, '/wrong.html 无存储时没有作答可画，只拿全册数学题');
+  assert.deepStrictEqual(written('/exam.html', '?mode=mock'), ['data/bank/meta.js', 'bank-fallback.js'],
+    '模考开场页只拉 meta，全册由 exam.js 在点 Start 时按需拉');
+  assert.deepStrictEqual(written('/exam.html', '?mode=mock&resume=1'), full,
+    'resume=1 要直接恢复卷面，必须同步拿全册');
   assert.deepStrictEqual(written('/history.html', '', null), HIST_FULL, '记录页无存储时也要有题干');
 });
 
