@@ -51,6 +51,8 @@ test('404 顶栏是 banner 地标', () => {
 
 test('找回页暗色状态文字有独立高对比色', () => {
   const s = read('recover.html');
+  assert.doesNotMatch(s, /alert\(/, '找回页又用原生 alert 打断用户');
+  assert.match(s, /id="status"[^>]*role="status"[^>]*aria-live="polite"/, '找回状态没有读屏播报');
   assert.match(s, /html\[data-theme="dark"\] \.warn\{color:#f5c06a\}/);
   assert.match(s, /html\[data-theme="dark"\] \.ok\{color:#6ee7b7\}/);
   assert.match(s, /html\[data-theme="dark"\] \.err\{color:#fca5a5\}/);
