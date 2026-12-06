@@ -105,7 +105,10 @@
   }
 
   function collect() {
-    var data = {};
+    /* 和“导出本机备份”保持同一种 keys 结构：值是原始 localStorage 字符串。
+       以前这里写的是 { keys: 数字, data: {解析后的 JSON} }，站内“导入本机备份”
+       只认 { keys: {键: 字符串} }，于是自动备份出来的文件根本导不回去。 */
+    var keys = {};
     var n = 0;
     try {
       for (var i = 0; i < localStorage.length; i++) {
@@ -114,11 +117,11 @@
         var v = localStorage.getItem(k);
         if (v == null) continue;
         if (v.length > 2000000) continue;
-        try { data[k] = JSON.parse(v); } catch (e) { data[k] = v; }
+        keys[k] = v;
         n++;
       }
     } catch (e) { }
-    return { n: n, data: data };
+    return { n: n, keys: keys };
   }
   function signature() {
     var sig = [];
@@ -246,9 +249,8 @@
       var body = {
         app: 'SAT-Math',
         exportedAt: new Date().toISOString(),
-        note: '由 SAT-Math 自动备份；答案在本机生成，不经过云端账号。',
-        keys: payload.n,
-        data: payload.data
+        note: '由 SAT-Math 自动备份；可在设置 → 练习 → 高级里用“导入本机备份”恢复。答案在本机生成，不经过云端账号。',
+        keys: payload.keys
       };
       var fh = await dirHandle.getFileHandle(FILE_NAME, { create: true });
       var w = await fh.createWritable();
