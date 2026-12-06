@@ -25,3 +25,9 @@ test('280 极窄屏 tab 三列两行，六个页签都不被裁切', () => {
   const t = src.match(/@media\(max-width:300px\)\{[^\n]*\.td-set-tab\{([^}]*)\}/);
   assert.ok(t && /33\.333%/.test(t[1]), '极窄屏页签应按三列等分');
 });
+
+test('≤340px 英文页签靠收窄面板留白保持三列，不贴字也不切底部按钮', () => {
+  assert.match(src, /@media\(max-width:340px\)\{\.td-acct-layer\{padding:10px\}/, '极窄屏没有收面板外留白');
+  assert.match(src, /\.td-acct-panel\{padding:16px;max-height:calc\(100dvh - 20px\)\}/, '面板没有利用窄屏的可用高度');
+  assert.match(src, /html\[lang="en"\] \.td-set-tab\{flex:0 0 calc\(33\.333% - 2px\);padding:7px 3px\}/, '英文页签仍会被压成半截词');
+});
