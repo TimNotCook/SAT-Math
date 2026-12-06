@@ -238,6 +238,8 @@ test('14 页都有 favicon、manifest 与 theme-color，PWA 元信息不缺席',
     assert.match(html, /rel="manifest"[^>]*manifest\.webmanifest/, `${page} 缺 manifest`);
     assert.match(html, /name="theme-color"/, `${page} 缺 theme-color`);
   }
+  const offline = fs.readFileSync(path.join(ROOT, 'offline.html'), 'utf8');
+  assert.match(offline, /name="theme-color" content="#0a0a0c"/, '离线页默认主题色和暗色底不一致');
 });
 
 test('意见箱附图走 ntfy 附件通道，法务口径与界面一致', () => {
