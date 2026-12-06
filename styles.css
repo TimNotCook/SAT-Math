@@ -3082,6 +3082,18 @@ html[data-lang="en"] body.exam-page:not(.is-mock):not(.intro-ready) #introStartC
 @media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:745px!important}}
 @media(min-width:901px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:457px!important}}
 @media(min-width:960px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:415px!important}}
+/* 360 以下单元 tab 仍两列，但把 13.5px/8px padding 收到 11.5px/2px，
+   最长的「问题解决与数据分析」刚好一整行；避免从词中间断成两行。
+   选择器带 [lang] 和 .quiz-tabs，比后面同名的两列规则多属性/类权重，不靠重复类插队。 */
+@media(max-width:360px){
+  html[lang] body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html[lang] body.exam-page .quiz-tabs .quiz-tab{padding-left:2px!important;padding-right:2px!important}
+  html body.exam-page .quiz-tabs .quiz-tab .qt-name{white-space:nowrap!important;font-size:11.5px!important;letter-spacing:-.02em!important}
+  /* 320 模考徽章「FULL-LENGTH STRUCTURE · ADAPTIVE」只差 4px 就换行，
+     收小字号与字距，保持一条，不拆词。 */
+  html body.exam-page.is-mock .exam-card-kicker{font-size:9.8px!important;letter-spacing:.08em!important}
+}
+
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
@@ -6636,3 +6648,19 @@ html[data-theme="dark"] body.drill-page{--ex-sub:#a7b4c6}
   .mock-legal{font-size:12.5px}
   .mock-legal a,.doc-page a{display:inline-block;padding:7px 4px;margin:-7px -4px}
 }
+
+/* 2026-12-06 r20：窄屏导航与抽查卡的最后三处小毛病。
+   1) 320 英文顶栏仍显示「SAT Math」时，五项导航只剩 233px，
+      History 被缩成 Log；320 隐藏品牌字，让全称 History 放得下。
+   2) 320 四个单元 tab 两列排，最长一项会在词中间断成两行；
+      360 以下收到 11.5px/2px 内边距，仍两列，但标签完整。
+   3) 浅色主题的单元线稿用固定浅蓝描边，几乎看不见；
+      只把线稿的几档描边压深，不动正文和卡片。 */
+@media(max-width:360px){
+  html[lang="en"] body .appbar .appbar-inner .brand{flex:0 0 44px;min-width:44px;padding:0}
+  html[lang="en"] body .appbar .appbar-inner .brand b{display:none}
+}
+html[data-theme="light"] body.exam-page .unit-art [stroke="#dbe7f8"]{stroke:#b7c9e2}
+html[data-theme="light"] body.exam-page .unit-art [stroke="#edf4fc"]{stroke:#d9e5f4}
+html[data-theme="light"] body.exam-page .unit-art [stroke="#c4d7f3"]{stroke:#9dbce8}
+html[data-theme="light"] body.exam-page .unit-art [stroke="#8fb3ee"]{stroke:#5d8fd8}
