@@ -4164,12 +4164,31 @@
     b.appendChild(el('p', 'td-acct-note', en
       ? 'Signing in here is optional — practice, mock tests and on-device progress work without an account; image recognition needs a separate WorkBuddy Cloud sign-in.'
       : '登录完全自愿，不登录也能做题、模考和保存本机进度；图片识别需单独登录 WorkBuddy Cloud。'));
-    /* 答题页的浮动意见箱在手机上会压住选项，已隐藏；这里是稳定替代入口。 */
+    /* 答题页的浮动意见箱在手机上会压住选项，已隐藏；这里是稳定替代入口。
+       feedback-box.js 是 lazy 脚本，不能只在点击时调 window.TDFeedback：
+       第一次点「意见反馈」时它还没下载，直接调会静默失败（设置关了、意见箱没开）。 */
     var fbBtn = el('button', 'td-acct-linkbtn', en ? 'Send feedback' : '意见反馈');
     fbBtn.type = 'button';
-    fbBtn.onclick = function () {
+    function openFeedback() {
       closePanel();
       setTimeout(function () { if (window.TDFeedback) window.TDFeedback.open(); }, 80);
+    }
+    fbBtn.onclick = function () {
+      if (window.TDFeedback) { openFeedback(); return; }
+      var load = window.TD_LOAD_APP;
+      if (typeof load !== 'function') {
+        setStatus('err', en ? 'Feedback could not load. Refresh and try again.' : '意见箱没加载成功，刷新后再试。');
+        return;
+      }
+      fbBtn.disabled = true;
+      load('feedback-box.js').then(function (ok) {
+        fbBtn.disabled = false;
+        if (ok && window.TDFeedback) openFeedback();
+        else setStatus('err', en ? 'Feedback could not load. Refresh and try again.' : '意见箱没加载成功，刷新后再试。');
+      }, function () {
+        fbBtn.disabled = false;
+        setStatus('err', en ? 'Feedback could not load. Refresh and try again.' : '意见箱没加载成功，刷新后再试。');
+      });
     };
     b.appendChild(fbBtn);
     /* 做题页是整屏布局，站点页脚不出现；如果「关于」里再没有法务链接，

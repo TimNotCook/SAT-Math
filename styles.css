@@ -6412,6 +6412,13 @@ html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b324
   .side-rail .rail-nav .nav-short{display:none}
   .side-rail .appbar-actions{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:0;border:0}
 }
+/* 361–420：品牌位 44px 把五个 44px 导航挤成溢出，第五项「记录」的中心
+   正好落在右侧设置齿轮下面（375/390 实测 elementFromPoint 命中齿轮）。
+   这一档让出品牌位，导航从 16px 起排，五项和设置/意见箱都完整可点。
+   320–360 已有 4px 收边方案，421 起品牌与五项重新并存。 */
+@media (min-width:361px) and (max-width:420px){
+  body .appbar.side-rail .side-rail-head{display:none}
+}
 html[data-theme="dark"] .appbar.side-rail{--appbar-bg:var(--rail-bg,#151619)}
 html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:520px){
