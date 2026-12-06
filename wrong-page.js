@@ -158,7 +158,7 @@ function importData(data){
   if(!Array.isArray(items)||!items.length)throw new Error('JSON 中没有 items 数组');
   var store=readImport();if(!Array.isArray(store.items))store.items=[];
   var idx=bankIndex(),seen={},now=Date.now(),added=0,written=0,readOnly=0,created=0;
-  var pending=[],retried=0,localPendingCleared=0;
+  var pending=[],retried=0;
   /* 旧存档/云端合并可能把 items 写成 [null, ...]：先剔掉非对象条目，
      否则下一次导入在 x.key 处直接 TypeError，整次导入失败。 */
   store.items=store.items.filter(function(x){return x&&typeof x==='object';});
@@ -171,7 +171,7 @@ function importData(data){
       if(x.matchId&&x.matchSec&&!pc){pending.push({sec:x.matchSec,q:x.matchId,v:x.given,rec:x});retried++;}
       /* 本机其实已经有这条作答（多来自答案日志的启动补救）：把标记摘掉并落盘，
          否则每次重导同一份 JSON 都会再报一遍「上次没写进去」。 */
-      else if(x.localPending){x.localPending=false;localPendingCleared++;}
+      else if(x.localPending){x.localPending=false;}
     }});
   items.forEach(function(raw){
     var it=normalizeItem(raw),m=matchItem(it,idx);
@@ -367,12 +367,11 @@ function add(map,q,given,source,date){
    if(window.TD_ANALYSIS){
      var a=window.TD_ANALYSIS.analyze(q,g,(window.TD_TEXT||{})[q.id]);
      /* 英文模式下 TD_ANALYSIS 已把 cause/fix 换成英文，只剩连接词要跟着换。 */
-     var en=false;try{en=localStorage.getItem('tdsat_lang')==='en'}catch(e){}
      return{title:a.title,detail:a.cause+' '+a.fix.replace(/^[\s:：]*/, '')};
    }
    if(!g)return{title:'未作答 / 时间分配',detail:'本次没有留下答案。先识别题型与已知条件，再检查是否因耗时过长而跳过。'};
    if(q.type==='grid'){
-     var a=num(g),b=num(q.value),c=correct;
+     var a=num(g),b=num(q.value);
      if(a===null||b===null)return{title:'作答格式或数值转换',detail:'你的填写是「'+g+'」。填空题应输入数值或分数，例如 12、3/4；检查是否混入文字或多余符号。'};
      if(Math.abs(a+b)<=Math.max(.0001,Math.abs(b)*.0001)&&Math.abs(a-b)>Math.max(.001,Math.abs(b)*.001))return{title:'符号判断错误',detail:'数值绝对值接近，但正负号相反。逐行检查移项、去括号和斜率方向。'};
      if(a&&b&&Math.abs(a-1/b)<=Math.max(.001,Math.abs(1/b)*.001))return{title:'倒数或比例关系混淆',detail:'你的数值接近正确答案的倒数。检查比例式交叉相乘、斜率公式或单位换算方向。'};
@@ -915,7 +914,7 @@ function importedGroupHtml(){
    var igRestore=e.target.closest('[data-ignore-restore]');
    if(igRestore){writeIgnore({});all=collect();render();e.preventDefault();return;}
    var si=e.target.closest('[data-draft-signin]');
-   if(si){var sb=si.closest('[data-qid]');
+   if(si){
      if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.cloudSignIn)TD_IMG_IMPORT.cloudSignIn();
      else if(window.TD_DRAFT_CLOUD&&TD_DRAFT_CLOUD.signIn)TD_DRAFT_CLOUD.signIn();
      else if(window.TD_IMG_IMPORT&&TD_IMG_IMPORT.open)TD_IMG_IMPORT.open();return;}

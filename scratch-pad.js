@@ -1288,8 +1288,9 @@
       }
       button.dataset.scratchBound = '1';
       button.addEventListener('click', function () { PAD.toggle(); });
-      button.setAttribute('aria-pressed', 'false');
-      PAD.onChange = function (isOpen) { button.setAttribute('aria-pressed', isOpen ? 'true' : 'false'); };
+      /* 草稿入口是 aria-haspopup="dialog" 的弹层触发器，开合语义由
+         aria-expanded 表达；再叠一个 aria-pressed 会被读屏播成
+         「开关按钮、已按下」，和「已展开」同时出现，语义打架。 */
       return PAD;
     },
     get instance() { return PAD; },

@@ -212,7 +212,6 @@
     var st = inspect();
     return st.status === 'absent' || st.status === 'ok';
   }
-  function lastError() { return lastErr; }
   var lastErr = '';
   var timer = null;
   function autosave() {

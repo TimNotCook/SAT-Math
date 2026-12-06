@@ -585,21 +585,6 @@
      能按官方 22/22 结构确定性重建就恢复，不能就作废并留档。
      绝不再「猜一个区间」——区间错了，题号和判分就是两套口径。
      --------------------------------------------------------------------- */
-  const REASON_CN = {
-    'missing': '没有可读的存档', 'mode': '存档属于另一种模式', 'paper-empty': '卷面为空',
-    'paper-shape': '卷面格式损坏', 'paper-uid': '卷面题号缺失', 'bank': '题目已不在题库',
-    'clock': '计时字段损坏', 'shape': '卷形不是 22/44 题', 'm1': '模块切分异常',
-    'm2-options': '缺少模块二备用卷', 'runtime': '运行中会话结构异常'
-  };
-  const REASON_EN = {
-    'missing': 'no readable saved test', 'mode': 'saved under another mode', 'paper-empty': 'empty paper',
-    'paper-shape': 'malformed paper', 'paper-uid': 'missing question ids', 'bank': 'questions no longer in the bank',
-    'clock': 'broken timing fields', 'shape': 'paper is not 22/44 questions', 'm1': 'module split is inconsistent',
-    'm2-options': 'Module 2 backup paper missing', 'runtime': 'in-memory session is inconsistent'
-  };
-  /* 模考层纯英文（docs/UI-COPY.md）；练习/抽查层中文。 */
-  const reasonText = r => { const key = safeText(r); return EN_LANG() ? (REASON_EN[key] || ('unknown reason ' + key)) : (REASON_CN[key] || ('未知原因 ' + key)); };
-
   function repairSaved(saved) {
     return C.parseSession(saved, {
       mode: MODE, unitId: MODE === 'quiz' ? QUIZ_UNIT : null,
@@ -976,7 +961,6 @@
        可能比 bootRestore 的禁用逻辑晚，不能让它把按钮永久留在灰态。 */
     if (!sessionExpired && $('btnStart')) $('btnStart').disabled = false;
     /* introNotice 只留启动失败那条兜底（见 exam.html 的 load 体检），正常流程不写。 */
-    const introMod = official && S && S.module === 2 ? 2 : 1;
     const preflight = $('introPreflight');
     if (preflight) preflight.hidden = !official;
     $('introTitle').textContent = official ? 'Mock Test' : modeName(MODE);
@@ -1904,7 +1888,7 @@
       const did = safeText(d.id) || '—';
       const crossed = window.TD_CROSSOUT ? window.TD_CROSSOUT.list(did) : [];
       const dUnit = safeText(d.unit) || '—', dType = safeText(d.type), dPoints = safeNum(d.points), dSeconds = safeNum(d.seconds) || 0;
-      const dTopic = safeText(d.topic), dSource = safeText(d.source), dGiven = safeText(d.given), dHint = safeText(d.hint), dPos = safeText(d.pos) || '?';
+      const dTopic = safeText(d.topic), dGiven = safeText(d.given), dHint = safeText(d.hint), dPos = safeText(d.pos) || '?';
       const bankQ = BANK.find(x => x.id === did) || {};
       /* 旧存档的 detail 可能是 answer:null（37 道填空只有 value，scoreSession 修复前直接透传）：
          逐题回顾的「正确答案」会印成「—」。按 answer → value → 题库 answer/value/values 兜底，

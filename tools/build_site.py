@@ -16,6 +16,7 @@
   python3 tools/build_site.py --check    # 只校验清单完整、不写文件
 """
 from split_i18n import split as split_i18n
+from seo_meta import inject as inject_seo, check as check_seo
 import base64
 import hashlib
 import json
@@ -458,8 +459,11 @@ def main():
     split_bank(OUT)
     print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
     inject_preloads(OUT)
+    inject_seo(OUT)
     advanced_minify(OUT)
     harden_csp(OUT)
+    if check_seo(OUT):
+        return 1
     actual_files = sum(1 for dp, _dn, names in os.walk(OUT) for n in names)
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)

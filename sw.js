@@ -6,7 +6,7 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-var VERSION = 'satmath-9e5a3c00554f';
+var VERSION = 'satmath-02866a37630f';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -134,8 +134,6 @@ self.addEventListener('install', function (e) {
       if (res && res.ok) {
         /* 清单自己入缓存；同时按清单补全整包。只缓存核心页会让第一次离线打开
            停在“正在载入题库”，所以题库和页面脚本必须在安装时就位。 */
-        var manifest = null;
-        try { manifest = await res.clone().json(); } catch (e) {}
         await c.put(BASE + MANIFEST, res.clone());
         manifestOk = true;
         /* 只认清单是否拿得到，不在 install 里把 79 个文件全下一遍：
