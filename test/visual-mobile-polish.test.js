@@ -30,7 +30,13 @@ test('讲义四列收紧内边距/字号，长板块名不再省略', () => {
 });
 
 test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按钮', () => {
-  assert.match(app, /body\.exam-page #offlineChip\{display:none!important\}/);
+  assert.match(app, /body\.exam-page :is\(#offlineChip,#tdFolderChip\)\{display:none!important\}/);
+  assert.match(app, /body:has\(#tdFolderChip\.is-on\) #offlineChip\{display:none!important\}/);
+  assert.match(app, /body:has\(\.td-acct-layer\[data-open="1"\]\) :is\(#offlineChip,#tdFolderChip\)\{display:none!important\}/);
+});
+
+test('桌面做题页离线胶囊抬到底栏上方，不压下一题', () => {
+  assert.match(app, /body:has\(\.drill-footer\) #offlineChip\{bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)\}/);
 });
 
 test('手机顶部导航：≤640 换两字短标签，单行不折、当前页顺序不动', () => {

@@ -179,12 +179,13 @@
     chip.textContent = text;
     chip.style.background = tone === 'ok' ? 'rgba(22,101,52,.92)' : tone === 'warn' ? 'rgba(120,53,15,.92)' : 'rgba(30,41,59,.92)';
     chip.style.display = 'block';
+    chip.classList.add('is-on');
     if (flashTimer) clearTimeout(flashTimer);
     flashTimer = setTimeout(hideChip, ms || 4000);
   }
   function hideChip() {
     if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
-    if (chip) chip.style.display = 'none';
+    if (chip) { chip.style.display = 'none'; chip.classList.remove('is-on'); }
   }
   function buildChip() {
     if (chip && chip.parentNode) return true;

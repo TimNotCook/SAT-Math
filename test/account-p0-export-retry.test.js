@@ -38,6 +38,8 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(settings, /folderApi\.disable/, '文件夹备份没有关闭入口');
   assert.match(folder, /async function disable\(\)/, '文件夹备份没有关闭 API');
   assert.match(folder, /function layerOpen\(\)/, '文件夹备份没有统一的浮层判断');
+  assert.match(folder, /classList\.add\('is-on'\)/, '备份提示没有可被 CSS 识别的可见态');
+  assert.match(folder, /classList\.remove\('is-on'\)/, '备份提示隐藏后没有撤掉可见态');
   assert.match(folder, /#fbPanel\[data-open="1"\]/, '备份错误 chip 会压到意见箱上');
   assert.match(folder, /lastError = L\('备份失败：'/, '写盘失败没有记录 lastError');
   assert.match(folder, /var wrote = await writeNow\(true\)/, '启用后没有检查首次写盘结果');
