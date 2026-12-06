@@ -2,11 +2,14 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <script>
 /* 静态托管会在任意深层路径返回 404.html；相对链接会从 /SAT-Math/a/b/ 解析，
-   于是 drill.html 变成不存在的 /SAT-Math/a/b/drill.html。先把站点根固定下来。 */
+   于是 drill.html 变成不存在的 /SAT-Math/a/b/drill.html。先把站点根固定下来。
+   GitHub 项目站要从 /SAT-Math/ 起算；Firebase/Vercel 等根域站必须回到 /，
+   旧写法用 './' 会把 /a/b/ 当成根，镜像站上的 404 链接将继续 404。 */
 (function () {
   try {
     var base = document.createElement('base');
-    base.href = location.pathname.indexOf('/SAT-Math/') === 0 ? '/SAT-Math/' : './';
+    var m = location.pathname.match(/^(.*\/SAT-Math\/)/);
+    base.href = m ? m[1] : (location.protocol === 'file:' ? './' : '/');
     document.head.appendChild(base);
   } catch (e) {}
 })();
@@ -19,8 +22,8 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0a0c">
 <link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest">
-<title>页面不存在 · SAT Math</title>
-<meta name="description" content="这个地址没有对应的页面。回到 SAT Math 的真题练习、模考或错题回顾。">
+<title data-i18n-title="Page not found · SAT Math">页面不存在 · SAT Math</title>
+<meta name="description" data-i18n-meta="This address has no page. Return to SAT Math practice, mock tests, or wrong-answer review." content="这个地址没有对应的页面。回到 SAT Math 的真题练习、模考或错题回顾。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <script>
@@ -74,43 +77,40 @@
   html[data-theme="dark"] footer { background: #131316; border-top-color: rgba(255,255,255,.08); color: #8e8e93; }
   html[data-theme="dark"] footer a { color: #a9b4c6; }
 
-/* 法务页正文外唯一出口与页脚链接：手机上给到可点高度 */
-html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44px}
-.tdf-links a,footer a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+/* 页脚链接：手机上给到可点高度 */
+footer a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
 </style>
-<style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style><script>try{var l=localStorage.getItem("tdsat_lang");var zh=(l!=="en");document.documentElement.lang=zh?"zh-CN":"en";document.documentElement.setAttribute("data-lang",zh?"zh":"en")}catch(e){}</script></head>
+<style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head>
 <body>
 <div class="nf-bar" role="banner"><div><span class="nf-logo">SM</span><span class="nf-name">SAT Math</span></div></div>
 <main>
   <div class="nf-code">404</div>
-  <h1>这个地址没有页面</h1>
-  <p>可能是链接打错、旧地址失效，或者这套练习已经换到新的网址。你的答题进度存在这台设备上，换地址不会丢；用下面的入口继续。</p>
+  <h1 data-i18n="This page doesn’t exist">这个地址没有页面</h1>
+  <p data-i18n="The link may be mistyped or out of date, or the practice has moved. Your answers are stored on this device, so changing addresses won’t lose them. Use one of the links below.">可能是链接打错、旧地址失效，或者这套练习已经换到新的网址。你的答题进度存在这台设备上，换地址不会丢；用下面的入口继续。</p>
   <div class="nf-actions">
-    <a class="btn primary" href="drill.html">继续真题练习</a>
-    <a class="btn ghost" href="exam.html">去模考</a>
-    <a class="btn ghost" href="wrong.html">看错题回顾</a>
+    <a class="btn primary" href="drill.html" data-i18n="Continue practice">继续真题练习</a>
+    <a class="btn ghost" href="exam.html" data-i18n="Take a mock test">去模考</a>
+    <a class="btn ghost" href="wrong.html" data-i18n="Review wrong answers">看错题回顾</a>
   </div>
 </main>
 <footer><div>
-  <a href="about.html">关于本站</a><a href="privacy.html">隐私说明</a><a href="terms.html">使用条款</a><a href="licenses.html">开源许可</a>
+  <a href="about.html" data-i18n="About">关于本站</a><a href="privacy.html" data-i18n="Privacy">隐私说明</a><a href="terms.html" data-i18n="Terms">使用条款</a><a href="licenses.html" data-i18n="Licenses">开源许可</a>
   <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>
-  <span>© <span id="nfYear">2026</span> SAT Math. 与 College Board 无隶属关系。</span>
+  <span>© <span id="nfYear">2026</span> SAT Math. <span data-i18n="Independent practice tool. Not affiliated with or endorsed by College Board.">与 College Board 无隶属关系。</span></span>
 </div></footer>
 <script>
-try{document.getElementById("nfYear").textContent=new Date().getFullYear()}catch(e){}
-(function(){
-  if(document.documentElement.getAttribute('data-lang')!=='en') return;
-  document.title='Page not found · SAT Math';
-  var map={'h1':'This page does not exist','p':'The link may be mistyped or outdated, or the practice app has moved to a new address. Your progress lives on this device and is not lost by changing addresses — continue with an entry below.'};
-  var h=document.querySelector('main h1'); if(h) h.textContent=map['h1'];
-  var t=document.querySelector('main p'); if(t) t.textContent=map['p'];
-  var acts=document.querySelectorAll('.nf-actions a');
-  if(acts[0]) acts[0].textContent='Continue practice';
-  if(acts[1]) acts[1].textContent='Take a mock test';
-  if(acts[2]) acts[2].textContent='Review wrong answers';
-  var f=document.querySelectorAll('footer a');
-  ['About','Privacy','Terms','Licenses'].forEach(function(txt,i){ if(f[i]) f[i].textContent=txt; });
-  var cr=document.querySelector('footer span'); if(cr) cr.innerHTML='© <span id="nfYear">'+new Date().getFullYear()+'</span> SAT Math. Not affiliated with College Board.';
+(function () {
+  var en = false;
+  try { en = localStorage.getItem('tdsat_lang') === 'en'; } catch (e) {}
+  if (!en) return;
+  document.documentElement.lang = 'en';
+  var title = document.querySelector('title');
+  var meta = document.querySelector('meta[name="description"]');
+  if (title) title.textContent = title.getAttribute('data-i18n-title') || title.textContent;
+  if (meta) meta.setAttribute('content', meta.getAttribute('data-i18n-meta') || meta.getAttribute('content'));
+  var nodes = document.querySelectorAll('[data-i18n]');
+  for (var i = 0; i < nodes.length; i++) nodes[i].textContent = nodes[i].getAttribute('data-i18n');
 })();
 </script>
+<script>try{document.getElementById("nfYear").textContent=new Date().getFullYear()}catch(e){}</script>
 </body></html>
