@@ -2909,6 +2909,10 @@ html[data-theme="dark"] body .appbar.side-rail .brand b{color:var(--rail-strong)
 html[data-theme="dark"] body .appbar.side-rail .rail-nav a{color:var(--rail-ink);background:transparent}
 html[data-theme="dark"] body .appbar.side-rail .rail-nav a:hover{color:var(--rail-strong);background:var(--rail-hover)}
 html[data-theme="dark"] body .appbar.side-rail .rail-nav a.on{color:var(--rail-strong);background:var(--rail-active)}
+/* 亮色主题下侧栏/顶栏导航沿用墨色，别退化成全局链接的蓝字 */
+html[data-theme="light"] body .appbar .rail-nav a{color:var(--rail-ink);background:transparent}
+html[data-theme="light"] body .appbar .rail-nav a:hover{color:var(--rail-strong);background:var(--rail-hover)}
+html[data-theme="light"] body .appbar .rail-nav a.on{color:var(--rail-strong);background:var(--rail-active)}
 html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn,
 html[data-theme="dark"] body .appbar.side-rail .appbar-exit{color:var(--rail-ink)!important;background:transparent!important;border-color:var(--rail-line)!important}
 html[data-theme="dark"] body .appbar.side-rail .appbar-actions .td-acct-btn:hover{color:var(--rail-strong)!important;background:var(--rail-hover)!important;border-color:var(--rail-line)!important}

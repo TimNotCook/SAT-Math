@@ -67,7 +67,15 @@
       for (i = 0; i < n; i++) {
         try { var k = localStorage.key(i); if (k) out.push(k); } catch (e) { }
       }
-      if (!out.length) { try { out = Object.keys(localStorage); } catch (e) { out = []; } }
+      if (!out.length) {
+        /* 原生 Storage 上 Object.keys() 枚举的是 getItem/setItem 等方法，
+           不是数据键；BigStore 的 Proxy 才可能枚举数据键。过滤掉方法名，
+           避免把 getItem 当成一条作答去读。 */
+        try {
+          var methods = { getItem: 1, setItem: 1, removeItem: 1, clear: 1, key: 1 };
+          out = Object.keys(localStorage).filter(function (k) { return !!k && !methods[k]; });
+        } catch (e) { out = []; }
+      }
       return out;
     }
     try {
