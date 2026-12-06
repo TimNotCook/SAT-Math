@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""给发布件补齐 SEO / 社交分享元数据。
+
+源码页面只保留最基本的 title/description；canonical、Open Graph、Twitter
+卡片和 JSON-LD 在构建期统一注入 _site。这样页面改版时不会漏掉某一页，
+也不会让同一组标签在 14 个文件里各写一遍、慢慢漂移。
+
+用法：
+  python3 tools/seo_meta.py _site           # 注入并自检
+  python3 tools/seo_meta.py _site --check   # 只自检
+"""
+import json
+import os
+import re
+import sys
+
+BASE = 'https://timnotcook.github.io/SAT-Math/'
+IMAGE = BASE + 'og/og-cover.png?v=20261206'
+TOOL_PAGES = {'404.html', 'offline.html', 'recover.html', 'reset.html'}
+PAGE_TITLES = {'index.html': 'SAT Math · 练习入口'}
+PAGE_ALTS = {
+    '404.html': 'SAT Math 页面不存在提示',
+    'offline.html': 'SAT Math 离线可用性说明',
+    'recover.html': 'SAT Math 找回作答说明',
+    'reset.html': 'SAT Math 重置本机说明',
+}
+DEFAULT_ALT = 'SAT Math 真题练习界面预览'
+REQUIRED = [
+    ('property', 'og:type'), ('property', 'og:site_name'), ('property', 'og:locale'),
+    ('property', 'og:title'), ('property', 'og:description'), ('property', 'og:url'),
+    ('property', 'og:image'), ('property', 'og:image:type'), ('property', 'og:image:width'),
+    ('property', 'og:image:height'), ('property', 'og:image:alt'),
+    ('name', 'twitter:card'), ('name', 'twitter:title'),
+    ('name', 'twitter:description'), ('name', 'twitter:image'),
+]
+
+
+def _head(html):
+    i = html.lower().find('</head>')
+    return (html[:i], html[i:]) if i >= 0 else (html, '')
+
+
+def _title(head):
+    m = re.search(r'<title[^>]*>([\s\S]*?)</title>', head, re.I)
+    return re.sub(r'<[^>]+>', '', m.group(1)).strip() if m else ''
+
+
+def _description(head):
+    m = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']*)', head, re.I)
+    return m.group(1).strip() if m else ''
+
+
+def _has(head, key):
+    return re.search(r'<meta[^>]+(?:property|name)=["\']' + re.escape(key) + r'["\']', head, re.I) is not None
+
+
+def _canonical(head):
+    m = re.search(r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']*)', head, re.I)
+    return m.group(1) if m else ''
+
+
+def _inject_page(name, html):
+    head, tail = _head(html)
+    title = PAGE_TITLES.get(name) or _title(head)
+    desc = _description(head)
+    if not title or not desc:
+        raise SystemExit('SEO 注入失败：%s 缺 title/description' % name)
+
+    # index 与 drill 共用标题会让搜索结果出现两条同名结果；只改发布件。
+    if name in PAGE_TITLES:
+        head = re.sub(r'(<title[^>]*>)[\s\S]*?(</title>)', r'\1' + title + r'\2', head, count=1, flags=re.I)
+        head = re.sub(r'(<meta[^>]+(?:property|name)=["\'](?:og:title|twitter:title)["\'][^>]+content=["\'])[^"\']*(["\'])',
+                      r'\g<1>' + title + r'\2', head, flags=re.I)
+
+    canonical = BASE + ('drill.html' if name == 'index.html' else name)
+    if not _canonical(head):
+        tag = '<link rel="canonical" href="%s">' % canonical
+        head = head.replace('</title>', '</title>' + tag, 1) if '</title>' in head else head + tag
+
+    alt = PAGE_ALTS.get(name, DEFAULT_ALT)
+    missing = []
+    def add(key, value, attr='property'):
+        if not _has(head, key):
+            missing.append('<meta %s="%s" content="%s">' % (attr, key, value))
+
+    add('og:type', 'website')
+    add('og:site_name', 'SAT Math')
+    add('og:locale', 'zh_CN')
+    add('og:title', title)
+    add('og:description', desc)
+    add('og:url', canonical)
+    add('og:image', IMAGE)
+    add('og:image:type', 'image/png')
+    add('og:image:width', '1200')
+    add('og:image:height', '630')
+    add('og:image:alt', alt)
+    add('twitter:card', 'summary_large_image', 'name')
+    add('twitter:title', title, 'name')
+    add('twitter:description', desc, 'name')
+    add('twitter:image', IMAGE, 'name')
+    if missing:
+        head = head.rstrip() + ''.join(missing)
+
+    if name == 'drill.html' and 'application/ld+json' not in head:
+        data = {
+            '@context': 'https://schema.org',
+            '@graph': [
+                {
+                    '@type': 'WebSite', '@id': BASE + '#website', 'url': BASE + 'drill.html',
+                    'name': 'SAT Math', 'alternateName': 'SAT Math 真题练习',
+                    'description': 'Digital SAT 数学练习、计时模考、错题追踪与讲义复习。',
+                    'inLanguage': ['zh-CN', 'en'],
+                    'publisher': {'@id': BASE + '#organization'},
+                },
+                {
+                    '@type': 'EducationalOrganization', '@id': BASE + '#organization',
+                    'name': 'SAT Math', 'url': BASE + 'about.html',
+                    'description': '独立维护的 SAT 数学练习工具，与 College Board 无隶属关系。',
+                    'sameAs': ['https://github.com/TimNotCook/SAT-Math'],
+                },
+            ],
+        }
+        head += '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '</script>'
+    return head + tail
+
+
+def inject(root):
+    changed = 0
+    for name in sorted(os.listdir(root)):
+        if not name.endswith('.html'):
+            continue
+        path = os.path.join(root, name)
+        html = open(path, encoding='utf-8').read()
+        out = _inject_page(name, html)
+        if out != html:
+            open(path, 'w', encoding='utf-8').write(out)
+            changed += 1
+    print('SEO 注入：%d 个页面' % changed)
+    return changed
+
+
+def check(root):
+    problems = []
+    pages = 0
+    for name in sorted(os.listdir(root)):
+        if not name.endswith('.html'):
+            continue
+        pages += 1
+        html = open(os.path.join(root, name), encoding='utf-8').read()
+        head = _head(html)[0]
+        if not _title(head):
+            problems.append(name + ' 缺 title')
+        if not _description(head):
+            problems.append(name + ' 缺 description')
+        if not _canonical(head):
+            problems.append(name + ' 缺 canonical')
+        for attr, key in REQUIRED:
+            if not _has(head, key):
+                problems.append('%s 缺 %s' % (name, key))
+        if name == 'drill.html':
+            m = re.search(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>([\s\S]*?)</script>', html, re.I)
+            if not m:
+                problems.append('drill.html 缺 JSON-LD')
+            else:
+                try:
+                    data = json.loads(m.group(1))
+                    types = [x.get('@type') for x in data.get('@graph', [])]
+                    if 'WebSite' not in types or 'EducationalOrganization' not in types:
+                        problems.append('drill.html JSON-LD 类型不全')
+                except Exception as exc:
+                    problems.append('drill.html JSON-LD 无法解析：%s' % exc)
+    if problems:
+        for p in problems:
+            print('FAIL ' + p)
+        return 1
+    print('SEO 自检：%d 个页面 PASS' % pages)
+    return 0
+
+
+def main():
+    root = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '_site'
+    if '--check' not in sys.argv:
+        inject(root)
+    return check(root)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

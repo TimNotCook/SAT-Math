@@ -50,7 +50,13 @@ test('发布件收尾必须尝试进阶压缩，且 CI 装得上对应依赖', (
   assert.match(adv, /htmlFilesIn/, '进阶压缩漏掉了 HTML 内联样式/脚本');
   assert.match(adv, /minifyInlineHtml/, 'HTML 内联块没有语义级压缩');
   assert.match(adv, /jsFilesIn\(join\(root, 'data'\)\)/, '进阶压缩漏掉了题库/讲义分片');
-  assert.match(deploy, /terser@5\.36\.0 csso@5\.0\.5/, 'CI 没有安装压缩依赖，发布件会静默退回基础压缩');
+  assert.match(deploy, /npm ci --ignore-scripts --no-audit --no-fund/, 'CI 没有按锁文件安装压缩依赖，发布件会静默退回基础压缩');
+  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
+  assert.equal(lock.packages['node_modules/terser'].version, '5.36.0', '锁文件 terser 版本漂移');
+  assert.equal(lock.packages['node_modules/csso'].version, '5.0.5', '锁文件 csso 版本漂移');
+  assert.ok(lock.packages[''].devDependencies.terser && lock.packages[''].devDependencies.csso, '锁文件缺压缩依赖声明');
+  assert.match(build, /inject_seo\(OUT\)/, '构建没有注入 SEO / 分享元数据');
+  assert.match(build, /check_seo\(OUT\)/, '构建没有自检 SEO / 分享元数据');
 });
 
 test('题干去重只删 TD_TEXT 已备份的那一份，且构建后硬校验覆盖', () => {
@@ -86,4 +92,28 @@ test('构建校验 MCQ 选项覆盖，不再允许空壳选项发布', () => {
     return choices.length < 2 && !graphs[q.id] && !(t.figure || []).length;
   });
   assert.equal(missing.length, 0, '源题库里有 MCQ 没有可渲染选项：' + missing.slice(0, 5).map((q) => q.id).join(', '));
+});
+
+test('SEO 注入器给发布件补齐 canonical、分享卡片和 JSON-LD', () => {
+  const os = require('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sat-seo-'));
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+  assert.ok(pages.length >= 14, '页面数量异常：' + pages.length);
+  for (const f of pages) fs.copyFileSync(path.join(ROOT, f), path.join(tmp, f));
+  execFileSync('python3', ['tools/seo_meta.py', tmp], { cwd: ROOT, encoding: 'utf8' });
+  for (const f of pages) {
+    const html = fs.readFileSync(path.join(tmp, f), 'utf8');
+    assert.match(html, /<link[^>]+rel=["']canonical["']/i, f + ' 缺 canonical');
+    assert.match(html, /og:image:alt/i, f + ' 缺 og:image:alt');
+    assert.match(html, /name=["']twitter:card["']/i, f + ' 缺 twitter:card');
+  }
+  const index = fs.readFileSync(path.join(tmp, 'index.html'), 'utf8');
+  assert.match(index, /<title>SAT Math · 练习入口<\/title>/, 'index 标题没有唯一化');
+  assert.match(index, /og:url["'][^>]+content=["']https:\/\/timnotcook\.github\.io\/SAT-Math\/drill\.html/i, 'index og:url 没有归一到 drill');
+  const drill = fs.readFileSync(path.join(tmp, 'drill.html'), 'utf8');
+  const m = drill.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
+  assert.ok(m, 'drill 缺 JSON-LD');
+  const data = JSON.parse(m[1]);
+  const types = (data['@graph'] || []).map((x) => x['@type']);
+  assert.ok(types.includes('WebSite') && types.includes('EducationalOrganization'), 'JSON-LD 类型不全');
 });
