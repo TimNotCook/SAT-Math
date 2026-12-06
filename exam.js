@@ -1442,12 +1442,14 @@
     navOpener = document.activeElement;
     renderNavigator();
     $('questionNav').hidden = false;
+    if (window.TD_UI && TD_UI.syncExpanded) TD_UI.syncExpanded('questionNav', true);
     document.body.classList.add('drill-nav-open');
     const current = $('questionGrid').querySelector('.is-current') || $('questionGrid').querySelector('button');
     if (current) current.focus();
   }
   function closeNavigator(restoreFocus) {
     $('questionNav').hidden = true;
+    if (window.TD_UI && TD_UI.syncExpanded) TD_UI.syncExpanded('questionNav', false);
     document.body.classList.remove('drill-nav-open');
     if (restoreFocus && navOpener) navOpener.focus();
   }
