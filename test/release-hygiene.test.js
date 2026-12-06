@@ -349,6 +349,7 @@ test('图片导入面板同步展开状态，关闭后焦点回入口', () => {
   assert.match(js, /close\(false\)/, '被别的浮层顶掉时仍会抢焦点');
   assert.match(html, /aria-controls="imgImportPanel"/, '工具栏入口没有关联面板');
   assert.match(wp, /data-open-import="1" aria-expanded="false" aria-controls="imgImportPanel"/, '空状态入口没有展开语义');
+  assert.match(js, /e\.key !== 'Escape'/, '图片面板不能用 Esc 收起');
 });
 
 /* 2026-12-06：英文词典已拆成 i18n-en.js，中文首屏本来就不该下载；
