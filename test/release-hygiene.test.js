@@ -131,7 +131,7 @@ test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）',
   }
   /* 跳转页的预算：只许注册 SW + 跳转。样式/业务脚本一律不许挂回来。 */
   const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  for (const forbidden of ['styles.css', 'feedback-box.js', 'site-chrome.js', 'folder-backup.js', 'boot-skeleton.js']) {
+  for (const forbidden of ['styles.css', 'feedback-box.js', 'site-chrome.js', 'folder-backup.js', 'boot-skeleton.js', 'fonts/']) {
     assert.ok(!idx.includes(forbidden), `index.html 又挂回了 ${forbidden}（跳转前白加载）`);
   }
   assert.match(idx, /location\.replace\('drill\.html'/, 'index.html 不再直接跳做题页');
@@ -353,8 +353,15 @@ test('SW 首装不预取英文词典，完整离线清单仍保留', () => {
   const core = sw.match(/var CORE_ASSETS = \[([\s\S]*?)\];/);
   assert.ok(core, '找不到 CORE_ASSETS');
   assert.ok(!/i18n-en\.js/.test(core[1]), '中文首装又被塞了 i18n-en.js');
+  /* 按需脚本不进首装核心包：它们只在用户点按钮时才需要，完整离线包仍保留。 */
+  for (const lazy of ['image-import.js', 'scratch-pad.js', 'feedback-box.js']) {
+    assert.ok(!core[1].includes(lazy), '首装核心包又塞了按需脚本 ' + lazy);
+  }
   const manifest = fs.readFileSync(path.join(ROOT, 'offline-manifest.json'), 'utf8');
   assert.match(manifest, /"i18n-en\.js"/, '完整离线包丢了英文词典');
+  for (const lazy of ['image-import.js', 'scratch-pad.js', 'feedback-box.js']) {
+    assert.match(manifest, new RegExp('"' + lazy + '"'), '完整离线包丢了 ' + lazy);
+  }
 });
 
 /* 2026-12-06：ap-southeast-2 是悉尼，不是新加坡。中英文日期也必须一致。 */
