@@ -228,7 +228,7 @@ test('意见箱附图走 ntfy 附件通道，法务口径与界面一致', () =>
   const priv = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.ok(!/截图：Supabase 私密存储/.test(priv), '隐私页又在承诺不存在的截图桶');
   assert.match(priv, /意见箱不需要登录，<b>可以发文字，也可以附一张图<\/b>/);
-  assert.match(priv, /消息与附件约 3 小时过期/);
+  assert.match(priv, /文字约 12 小时过期，附图约 3 小时过期/);
   assert.ok(!/不接收截图/.test(priv), '隐私页还写着不收图，和界面按钮对不上');
   assert.match(priv, /待发队列（localStorage）/, '隐私页没披露意见箱发送失败的本机待发队列');
   assert.match(fb, /var saved = text \? enqueue/, '意见箱写本机失败时仍会谎称已保存');

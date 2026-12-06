@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 
 <meta name="theme-color" content="#0a0a0c">
-<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=5689ec2b91a1">
+<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=f3d4028841e7">
 <title>隐私说明 · Privacy Notice · SAT Math</title><meta name="td-title-en" content="Privacy Notice · SAT Math">
 <meta name="description" content="SAT Math 收集哪些数据、为什么收集、存在哪里、保留多久、怎么删除。">
 <meta property="og:type" content="website">
@@ -26,7 +26,7 @@
 
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<script src="theme.js?v=5689ec2b91a1"></script>
+<script src="theme.js?v=f3d4028841e7"></script>
 <style>
 
   *{box-sizing:border-box}
@@ -143,12 +143,12 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <tr><td>Answers, drafts, mistakes, mock scores</td><td>While you practice</td><td>Resume where you left off, restore on another device, cross-device sync</td><td>On this device, plus an anonymous device profile backed up automatically to Supabase; merged into your account after sign-in</td></tr>
 <tr><td>Anonymous account ID</td><td>Created automatically when you answer without signing in</td><td>Keeps a cloud copy while signed out, so clearing the browser does not lose your answers</td><td>Supabase; the email is a system-generated placeholder and is never used to send mail</td></tr>
 <tr><td>Question images</td><td>When you import an image</td><td>Recognize the stem and choices so you do not have to type them</td><td>Uploaded first to the WorkBuddy Cloud vision model; if the cloud is unavailable or you are offline, Tesseract runs on your device and nothing is uploaded; never written into the question bank or your account profile</td></tr>
-<tr><td>Feedback text and attached image</td><td>When you submit the feedback box</td><td>Locate the interface problem you reported and reproduce the bug</td><td>A public ntfy.sh channel (message and attachment expire in about 3 hours); our server keeps no copy. If sending fails, the text waits in a local outbox (localStorage) and retries next time; it is deleted once delivered or when you clear browser data. The current page path (without query string) is attached only to locate the screen</td></tr>
+<tr><td>Feedback text and attached image</td><td>When you submit the feedback box</td><td>Locate the interface problem you reported and reproduce the bug</td><td>A public ntfy.sh channel (text expires in about 12 hours; an attached image in about 3 hours); our server keeps no copy. If sending fails, the text waits in a local outbox (localStorage) and retries next time; it is deleted once delivered or when you clear browser data. The current page path (without query string) is attached only to locate the screen</td></tr>
 <tr><td>GitHub Issues feedback and screenshots (optional)</td><td>When you post in GitHub Issues</td><td>Locate the interface problem and reproduce the bug</td><td>GitHub (publicly visible); redact personal information first; content is retained under GitHub rules and can be deleted on request in the issue</td></tr>
 <tr><td>Technical logs</td><td>During visits and sync</td><td>Diagnose failures</td><td>Standard logs of the hosting and database providers, retained per their policies</td></tr>
 </table>
 <h2>The feedback box</h2>
-<p>The feedback box needs no sign-in; you can send <b>text and one image</b>. Both go to a public channel on ntfy.sh that is not end-to-end encrypted; anyone who knows the channel name can in principle read them, so never include your email, phone number, real name, school, or other personal information. Messages and attachments expire in about 3 hours and our server keeps no copy. If sending fails, the text waits in a local outbox (localStorage) and retries next time; it is deleted once delivered or when you clear browser data. The current page path (without query string) is attached only to locate the screen.</p>
+<p>The feedback box needs no sign-in; you can send <b>text and one image</b>. Both go to a public channel on ntfy.sh that is not end-to-end encrypted; anyone who knows the channel name can in principle read them, so never include your email, phone number, real name, school, or other personal information. Text expires in about 12 hours, an attached image in about 3 hours, and our server keeps no copy. If sending fails, the text waits in a local outbox (localStorage) and retries next time; it is deleted once delivered or when you clear browser data. The current page path (without query string) is attached only to locate the screen.</p>
 <p>An attached image is re-encoded in your browser before sending, so EXIF data (including location) is stripped. If you do not want an image public, do not attach it. For longer discussions, use <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> (publicly visible); if you do not want them public, do not post. Screenshots are retained under GitHub rules and can be deleted on request in the issue; we keep no copy. Both feedback text and GitHub screenshots are used only to locate and fix problems.</p>
 <h2>Basis and retention</h2>
 <p>We process data on the basis of your use of the service and your consent: on-device data is used to complete practice, and cloud data is used for cross-device sync and recovery. Account profiles are kept while your account exists; if you ask us to delete them, we delete the cloud profile and deactivate the account within 7 business days.</p>
@@ -191,13 +191,13 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
     <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>断点续做、换设备找回、跨设备同步</td><td>本机 + 匿名设备档案自动备份到 Supabase；登录后并入账号档案</td></tr>
     <tr><td>匿名账号标识</td><td>未登录但有作答时自动创建</td><td>未登录状态下也能云端留底，避免清空浏览器丢答案</td><td>Supabase；邮箱为系统生成的占位地址，不对外发信</td></tr>
     <tr><td>题目图片</td><td>你主动导入图片时</td><td>识别题干与选项，省去手打</td><td>优先上传 WorkBuddy Cloud 视觉模型做识别；云端不可用或离线时在本机用 Tesseract，不上传；本站不写入题库或账号档案</td></tr>
-    <tr><td>意见箱文字与附图</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（消息与附件约 3 小时过期）；本站服务器不另存副本。发送失败时，文字会暂存在你本机的待发队列（localStorage），下次打开自动重试，成功送达或你清理浏览器数据后删除。提交时附带当前页面路径（不含查询参数），用于定位界面</td></tr>
+    <tr><td>意见箱文字与附图</td><td>你主动点「意见箱」提交时</td><td>定位你反馈的界面问题、复现 bug</td><td>ntfy.sh 公共频道（文字约 12 小时过期，附图约 3 小时过期）；本站服务器不另存副本。发送失败时，文字会暂存在你本机的待发队列（localStorage），下次打开自动重试，成功送达或你清理浏览器数据后删除。提交时附带当前页面路径（不含查询参数），用于定位界面</td></tr>
     <tr><td>GitHub Issues 反馈与截图（可选）</td><td>你主动在 GitHub Issues 发帖时</td><td>定位界面问题、复现 bug</td><td>GitHub（公开可见）；请先给个人信息打码；内容按 GitHub 规则保留，可在 issue 中要求删除</td></tr>
     <tr><td>技术日志</td><td>访问与同步时</td><td>排查故障</td><td>托管方与数据库服务商的标准日志，保留期由对方策略决定</td></tr>
   </table>
 
   <h2>意见箱</h2>
-  <p>意见箱不需要登录，<b>可以发文字，也可以附一张图</b>。两者都会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名、学校等个人信息，附图也请先打码；消息与附件约 3 小时过期，本站服务器不另存副本。发送失败时，文字会暂存在你本机的待发队列（localStorage），下次打开自动重试，成功送达或你清理浏览器数据后删除。提交时还会附带当前页面路径（不含查询参数），只用于定位界面。</p>
+  <p>意见箱不需要登录，<b>可以发文字，也可以附一张图</b>。两者都会发到 ntfy.sh 上的一个公共频道，该频道没有端到端加密，知道频道名的人理论上可以读到，所以请不要写邮箱、电话、真实姓名、学校等个人信息，附图也请先打码；文字约 12 小时过期，附图约 3 小时过期，本站服务器不另存副本。发送失败时，文字会暂存在你本机的待发队列（localStorage），下次打开自动重试，成功送达或你清理浏览器数据后删除。提交时还会附带当前页面路径（不含查询参数），只用于定位界面。</p>
   <p>附图上送前会先在你本机重编码，EXIF（含拍摄地点）不会跟着走。不愿公开的图不要附。需要长文讨论或贴代码时，仍可用 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>（公开可见）；不愿公开就不要发。截图按 GitHub 的规则保留，可在 issue 中要求删除；本站不另存副本。上述意见箱文字与 GitHub 截图都只用于定位和修复问题。</p>
 
   <h2>依据与保留</h2>
@@ -226,6 +226,6 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <a class="back" href="drill.html">← 返回练习</a>
 </div>
 </main>
-<script src="site-chrome.js?v=5689ec2b91a1"></script>
+<script src="site-chrome.js?v=f3d4028841e7"></script>
 </body>
 </html>
