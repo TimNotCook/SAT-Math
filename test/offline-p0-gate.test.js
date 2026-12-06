@@ -1,14 +1,14 @@
-/* 03-009/015/016/017/018：reset 保留引擎桶、清单缺失不激活、晚到响应校验、离线提示动态入口。 */
+/* 03-009/015/016/017/018：reset 回收已废弃 OCR 引擎桶、清单缺失不激活、晚到响应校验、离线提示动态入口。 */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
-test('03-009 reset 断网不清理，且保留 OCR 引擎桶', () => {
+test('03-009 reset 断网不清理，并回收已废弃的 OCR 引擎桶', () => {
   const s = read('reset.html');
   assert.match(s, /navigator\.onLine === false/, '断网仍会执行清理');
-  assert.match(s, /indexOf\('satmath-engine'\) === 0\) continue/, '引擎桶仍被删除');
+  assert.doesNotMatch(s, /indexOf\('satmath-engine'\) === 0\) continue/, '引擎桶仍被跳过');
   assert.match(s, /indexOf\('satmath'\) === 0/, '清理范围没有限制在本站缓存');
 });
 
