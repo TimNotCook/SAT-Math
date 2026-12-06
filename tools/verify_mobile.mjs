@@ -72,14 +72,16 @@ const strip = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const results = [];
 function check(tag, label, ok, got) { results.push({ tag, label, ok: !!ok, got: strip(got) }); }
 
-/* 导航：先等地址栏落到目标前缀，再等 readyState（线上首屏慢时旧文档会让 localStorage 抛 SecurityError） */
+/* 导航：先等地址栏落到目标页面（不是同目录前缀），再等 readyState。
+   线上首屏慢时旧文档会让 localStorage 抛 SecurityError；只比目录前缀会在
+   Page.navigate 还没换页时就把 index.html 当成 drill.html，375 冷启动会整段测错页。 */
 async function goto(url) {
-  const wantBase = url.replace(/[^/]*$/, '');
+  const targetPath = new URL(url).pathname;
   await send('Page.navigate', { url });
   for (let i = 0; i < 120; i++) {
     await sleep(100);
-    const href = await ev('location.href');
-    if (typeof href === 'string' && href.startsWith(wantBase) && (await ev('document.readyState')) === 'complete') break;
+    const st = await ev('({path:location.pathname,ready:document.readyState})');
+    if (st && st.path === targetPath && st.ready === 'complete') break;
   }
 }
 const overflow = () => ev(`(()=>{const d=document.documentElement;
@@ -409,6 +411,25 @@ check('mock-280', '模考统计标签完整存在', Array.isArray(facts280) && f
 check('mock-280', '模考统计标签不被挤到相邻列', Array.isArray(facts280) && facts280.every(f => f.sw <= f.cw + 1),
   (facts280 || []).map(f => `${f.text}:${f.sw}/${f.cw}`).join(' '));
 await shot('mock-280');
+
+/* ---------- 280 英文单元页签：长单元名必须完整三行，不许被 2 行夹掉 ---------- */
+await ev(`localStorage.setItem('tdsat_lang','en')`);
+await goto(`${BASE}/exam.html?mode=quiz&unit=2`);
+for (let i = 0; i < 60; i++) {
+  if (await ev(`document.querySelectorAll('.quiz-tab .qt-name').length >= 4`)) break;
+  await sleep(150);
+}
+const unit280 = await ev(`(()=>[...document.querySelectorAll('.quiz-tab')].map(b=>{
+  const n=b.querySelector('.qt-name'), r=b.getBoundingClientRect();
+  return {text:(n&&n.innerText||'').replace(/\s+/g,' ').trim(),
+    tabH:Math.round(r.height), nameH:n?n.clientHeight:0, nameSW:n?n.scrollHeight:0};
+}))()`);
+check('quiz-280', '280 英文单元页签完整存在', Array.isArray(unit280) && unit280.length === 4,
+  unit280 ? unit280.length : 'missing');
+check('quiz-280', '280 英文长单元名不被行夹截断',
+  Array.isArray(unit280) && unit280.every(x => x.nameSW <= x.nameH + 1),
+  (unit280 || []).map(x => `${x.text}:${x.nameSW}/${x.nameH}`).join(' '));
+await shot('quiz-280-en');
 
 const pass = results.filter(r => r.ok).length;
 for (const r of results) if (!r.ok) console.log(`FAIL [${r.tag}] ${r.label}  → ${r.got}`);
