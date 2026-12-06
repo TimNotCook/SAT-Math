@@ -209,6 +209,8 @@
     p.id = 'bbCalcPanel';
     p.dataset.mode = 'graphing';
     p.hidden = true;
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-modal', 'true');
     var calcEn = false;
     try { calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
     p.setAttribute('aria-label', calcEn ? 'Calculator' : '计算器');
