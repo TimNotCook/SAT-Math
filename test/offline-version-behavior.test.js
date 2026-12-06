@@ -196,3 +196,27 @@ test('新桶核心页齐全才打 LKG 标记，缺页则记为不完整', async 
   assert.ok(miss.length > 0, '只缓存了一页却被判定为齐全');
   assert.ok(miss.includes('drill.html'), '缺页清单必须点名具体页面');
 });
+
+/* 2026-12-06：首装离线包只缓存 CORE_ASSETS。线上实测正常访问一次后断网刷新，
+   drill/exam 等页的 data-td-app 业务脚本没进缓存，页面卡在「正在载入题库…」。
+   把五个核心页的非懒加载脚本钉在 CORE_ASSETS 里，少一个就失败。 */
+test('五个核心页的非懒加载脚本都在首装离线缓存里', () => {
+  const box = loadSwRaw();
+  const core = new Set(vm.runInContext('CORE_ASSETS', box));
+  for (const page of ['drill.html', 'exam.html', 'wrong.html', 'history.html', 'jiangyi.html']) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    const refs = [];
+    for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)(?:\?[^" ]*)?"[^>]*>/g)) {
+      if (m[0].includes('data-td-lazy')) continue;
+      if (/^https?:/i.test(m[1])) continue;
+      refs.push(m[1]);
+    }
+    assert.ok(refs.length > 0, `${page} 没解析到脚本`);
+    for (const ref of refs) {
+      assert.ok(core.has(ref), `${page} 的 ${ref} 没进 CORE_ASSETS，离线首开会 503`);
+    }
+  }
+  for (const ref of ['data/bank/meta.js', 'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js']) {
+    assert.ok(core.has(ref), `首装离线缓存缺 ${ref}`);
+  }
+});
