@@ -143,11 +143,11 @@ def t_404():
 
 # ---------- 七、窄屏浮层安全区 ----------
 def t_fab():
+    # 整站只留导航一层浮层：右下角那颗常驻意见箱球已撤，入口收敛到页脚/设置/模考法务行
     css = read('styles.css')
-    assert re.search(r'#fbBox\s*\{\s*right:\s*12px;\s*bottom:\s*12px;\s*width:\s*44px;\s*height:\s*44px', css), \
-        '窄屏意见箱悬浮球没有给到 44px 命中区'
-    assert re.search(r'body\.site-shell>main:not\(\[hidden\]\)\s*\{\s*padding-bottom:\s*64px', css), \
-        '正文没有给悬浮球留 64px 安全区'
+    assert '#fbBox' not in css, '浮动意见箱球回来了：整站只允许导航一层浮层'
+    chrome = read('site-chrome.js')
+    assert 'data-td-feedback-open' in chrome, '页脚没有意见反馈入口'
 
 
 CHECKS = [
@@ -157,7 +157,7 @@ CHECKS = [
     ('状态色对比度 ≥ 4.0', t_state_contrast),
     ('做题页首屏预算 ≤ %.2fMB' % BUDGET_MB, t_budget),
     ('404 是品牌页', t_404),
-    ('窄屏浮层安全区', t_fab),
+    ('只留一层浮层（无悬浮球）', t_fab),
 ]
 
 if __name__ == '__main__':

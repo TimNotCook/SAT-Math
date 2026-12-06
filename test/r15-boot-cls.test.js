@@ -60,12 +60,12 @@ test('模考撤门控统一走 releaseGate，不直接删 td-preload', () => {
   assert.match(js, /releaseGate\(\)/);
 });
 
-test('意见箱在 CSS 生效前不参与布局', () => {
+test('意见箱面板在 CSS 生效前不参与布局，且不留常驻浮动球', () => {
   const js = read('feedback-box.js');
-  assert.match(js, /btn\.style\.display = 'none'/);
   assert.match(js, /panel\.style\.display = 'none'/);
-  assert.match(js, /getComputedStyle\(btn\)\.position/);
   assert.match(js, /getComputedStyle\(panel\)\.position/);
+  assert.doesNotMatch(js, /fbBox/);
+  assert.match(js, /data-td-feedback-open/);
 });
 
 test('抽查开场考点清单不再用嵌套 aside 地标', () => {
