@@ -16,6 +16,8 @@
   python3 tools/build_site.py --check    # 只校验清单完整、不写文件
 """
 from split_i18n import split as split_i18n
+import base64
+import hashlib
 import json
 import os
 import re
@@ -376,6 +378,40 @@ def inject_preloads(out_root):
         f.write(html)
 
 
+def harden_csp(out_root):
+    """发布件去掉 script-src 的 unsafe-inline，改为逐页 sha256 哈希。
+
+    页面里的内联 script 都是构建期固定的启动/兜底代码，没有动态拼字符串；
+    给每页实际的内联脚本算 sha256，浏览器只执行哈希匹配的那几段。源文件保留
+    unsafe-inline（本地 file:// 直接打开仍可用），只收紧线上发布件。
+    """
+    changed = 0
+    for dp, _dn, names in os.walk(out_root):
+        for name in names:
+            if not name.endswith('.html'):
+                continue
+            path = os.path.join(dp, name)
+            html = open(path, encoding='utf-8').read()
+            scripts = re.findall(r'<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>', html, flags=re.I)
+            hashes = []
+            for body in scripts:
+                if not body.strip():
+                    continue
+                digest = hashlib.sha256(body.encode('utf-8')).digest()
+                h = base64.b64encode(digest).decode('ascii')
+                if h not in hashes:
+                    hashes.append(h)
+            expr = "script-src 'self'" + (''.join(" 'sha256-%s'" % h for h in hashes) if hashes else '')
+            new, n = re.subn(r"script-src 'self' 'unsafe-inline'", expr, html, count=1)
+            if n:
+                open(path, 'w', encoding='utf-8').write(new)
+                changed += 1
+            if re.search(r"script-src[^;]*'unsafe-inline'", new):
+                raise SystemExit('CSP 收紧失败：%s 的 script-src 仍允许 unsafe-inline' % path)
+    print('CSP 收紧：%d 个页面的内联脚本改为 sha256 白名单' % changed)
+    return changed
+
+
 def advanced_minify(out_root):
     """发布件再做一遍语义级压缩（terser/csso）。
 
@@ -423,6 +459,7 @@ def main():
     print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
     inject_preloads(OUT)
     advanced_minify(OUT)
+    harden_csp(OUT)
     actual_files = sum(1 for dp, _dn, names in os.walk(OUT) for n in names)
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)
