@@ -1117,9 +1117,10 @@
     return { ok: failed === 0, imported: okN, failed: failed, skipped: skipped };
   }
   function pickLocalBackup() {
+    var en = langEn();
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = '.json,application/json';
-    inp.setAttribute('aria-label', '选择 JSON 备份文件');
+    inp.setAttribute('aria-label', en ? 'Choose a JSON backup file' : '选择 JSON 备份文件');
     inp.style.display = 'none';
     inp.addEventListener('change', function () {
       var f = inp.files && inp.files[0];
@@ -1127,7 +1128,7 @@
       var fr = new FileReader();
       fr.onload = function () {
         var r = importLocalBackupText(fr.result);
-        if (!r.ok) { setStatus(r.msg || ('导入失败：' + r.failed + ' 个键写不进去'), 'warn'); return; }
+        if (!r.ok) { setStatus(r.msg || (en ? 'Import failed: ' + r.failed + ' keys could not be written' : '导入失败：' + r.failed + ' 个键写不进去'), 'warn'); return; }
         setStatus(trTpl('已导入 {n} 个键（跳过 {skipped} 个凭据/损坏项），正在刷新…', { n: r.imported, skipped: r.skipped }), 'ok');
         setTimeout(function () { try { location.reload(); } catch (e) { } }, 1000);
       };
@@ -2401,7 +2402,7 @@
       '.td-acct-note+.td-nick-row{margin-top:14px}',
       '.td-acct-note{font-size:12px;color:var(--sub,#51648a);line-height:1.6;margin:14px 0 0}',
       '.td-acct-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}',
-      '.td-acct-mini{font-size:12px;line-height:1;color:#6b7280;background:none;border:0;padding:4px 2px;cursor:pointer}',
+      '.td-acct-mini{font-size:12px;line-height:1;color:#6b7280;background:none;border:0;min-height:32px;min-width:44px;padding:6px 8px;border-radius:8px;cursor:pointer}',
       '.td-acct-mini:hover{color:#111}',
       '.td-acct-who{font-size:13px;font-weight:600;margin-bottom:4px;word-break:break-all}',
       /* 个人档案头部 + 昵称编辑 */
@@ -3583,24 +3584,24 @@
     updateUsage();
     r1.appendChild(usageBar);
     r1.appendChild(usageLine);
-    var clean = el('button', 'td-acct-btn2 td-acct-clean', langEn() ? 'Clear cached files' : '清理缓存（保留答题）');
+    var clean = el('button', 'td-acct-btn2 td-acct-clean', EN_UI ? 'Clear cached files' : '清理缓存（保留答题）');
     clean.type = 'button';
     /* 清缓存不是主操作：做成描边次要按钮，避免和「草稿搬去云端」抢同一个视觉权重。 */
     clean.setAttribute('data-neutral', '1');
     clean.onclick = function () {
       clean.disabled = true;
-      clean.textContent = '正在清理…';
+      clean.textContent = EN_UI ? 'Clearing…' : '正在清理…';
       var p = (window.TD_STORAGE && typeof TD_STORAGE.freeAll === 'function')
         ? TD_STORAGE.freeAll() : Promise.resolve(null);
       p.then(function (r) {
         clean.disabled = false;
-        if (!r) { clean.textContent = '清理模块未就绪，刷新页面后再试'; return; }
+        if (!r) { clean.textContent = EN_UI ? 'Storage module not ready — reload and try again' : '清理模块未就绪，刷新页面后再试'; return; }
         var parts = [];
-        if (r.freed > 0) parts.push('已清理约 ' + fmtBytes(r.freed) + ' 缓存');
-        else parts.push('没有可清理的缓存');
-        if (r.swEntries) parts.push('含离线缓存 ' + r.swEntries + ' 项');
-        if (r.cloud) parts.push('草稿已先备份到云端');
-        clean.textContent = parts.join('，');
+        if (r.freed > 0) parts.push(EN_UI ? 'Freed about ' + fmtBytes(r.freed) + ' of cache' : '已清理约 ' + fmtBytes(r.freed) + ' 缓存');
+        else parts.push(EN_UI ? 'No cache to clear' : '没有可清理的缓存');
+        if (r.swEntries) parts.push(EN_UI ? 'including ' + r.swEntries + ' offline items' : '含离线缓存 ' + r.swEntries + ' 项');
+        if (r.cloud) parts.push(EN_UI ? 'Drafts were backed up first' : '草稿已先备份到云端');
+        clean.textContent = parts.join(EN_UI ? ', ' : '，');
         updateUsage();
         /* 离线包刚被清掉：联网时让 SW 在后台把整包悄悄补回来。 */
         try {
@@ -3610,51 +3611,51 @@
         } catch (e) { }
       }, function () {
         clean.disabled = false;
-        clean.textContent = '清理失败，稍后再试';
+        clean.textContent = EN_UI ? 'Cleanup failed — try later' : '清理失败，稍后再试';
       });
     };
     r1.appendChild(clean);
     /* 草稿本体其实早就在 Supabase Storage 里了，本机还留 JPEG/矢量/笔迹好几份。
        这个按钮把「云端已存」的题的本地副本清掉，等于把草稿整柜搬去云端。 */
-    var move = el('button', 'td-acct-btn2', '草稿搬去云端');
+    var move = el('button', 'td-acct-btn2', EN_UI ? 'Move scratch work to cloud' : '草稿搬去云端');
     move.type = 'button';
     move.onclick = function () {
       if (!window.TD_DRAFT_CLOUD || !TD_DRAFT_CLOUD.dropLocalCopies) {
-        move.textContent = '云端搬家暂时不可用';
+        move.textContent = EN_UI ? 'Cloud move is unavailable right now' : '云端搬家暂时不可用';
         return;
       }
       move.disabled = true;
-      move.textContent = '正在搬…';
+      move.textContent = EN_UI ? 'Moving…' : '正在搬…';
       TD_DRAFT_CLOUD.dropLocalCopies().then(function (r) {
         move.disabled = false;
-        if (!r || r.needLogin) { move.textContent = '请先登录再搬'; return; }
-        move.textContent = r.cleared ? '已搬上云端' : '本机已无副本';
-      }, function () { move.disabled = false; move.textContent = '搬家失败，稍后再试'; });
+        if (!r || r.needLogin) { move.textContent = EN_UI ? 'Sign in first' : '请先登录再搬'; return; }
+        move.textContent = r.cleared ? (EN_UI ? 'Moved to cloud' : '已搬上云端') : (EN_UI ? 'No local copy left' : '本机已无副本');
+      }, function () { move.disabled = false; move.textContent = EN_UI ? 'Move failed — try later' : '搬家失败，稍后再试'; });
     };
     r1.appendChild(move); r1.appendChild(clean); advBody.appendChild(r1);
 
     /* 答案找回：云端旧档覆盖 / 浏览器清理数据 / 配额写盘失败之后，
        把本机日志、存档槽、云端上一版备份里的作答「只补不减」地合回主状态。 */
-    var rRec = row('找回我的答案', '进度被旧档案覆盖或浏览器清理时，从本机备份把缺的作答补回来；只补空缺，不改动已有的答案。');
-    var recBtn = el('button', 'td-acct-btn2', '开始找回');
+    var rRec = row(EN_UI ? 'Restore my answers' : '找回我的答案', EN_UI ? 'If an older profile or browser cleanup removed progress, fill missing answers back from local backups. Only gaps are filled; existing answers are unchanged.' : '进度被旧档案覆盖或浏览器清理时，从本机备份把缺的作答补回来；只补空缺，不改动已有的答案。');
+    var recBtn = el('button', 'td-acct-btn2', EN_UI ? 'Restore now' : '开始找回');
     recBtn.type = 'button';
     recBtn.onclick = function () {
       var res = null;
       try { res = (window.TD_APP && TD_APP.recoverAll) ? TD_APP.recoverAll() : null; } catch (e) { res = null; }
-      if (!res) { setStatus('找回模块未加载，刷新页面后再试', 'warn'); return; }
+      if (!res) { setStatus(EN_UI ? 'Recovery module not ready — reload and try again' : '找回模块未加载，刷新页面后再试', 'warn'); return; }
       if (res.total) {
         try { if (window.TD_APP && window.TD_APP.save) window.TD_APP.save(); } catch (e) { }
-        try { console.info('找回作答：日志 ' + res.journal + ' · 存档 ' + res.archive + ' · 云端备份 ' + res.cloud); } catch (e) { }
-        setStatus('已从本机备份找回作答，刷新页面即可看到', 'ok');
+        try { console.info('Recovered answers: journal ' + res.journal + ' · archive ' + res.archive + ' · cloud backup ' + res.cloud); } catch (e) { }
+        setStatus(EN_UI ? 'Answers restored from local backups — refresh to see them' : '已从本机备份找回作答，刷新页面即可看到', 'ok');
       } else {
-        setStatus('没有可找回的作答，这台设备上的进度已经是最全的一份', 'plain');
+        setStatus(EN_UI ? 'Nothing to restore — this device already has the fullest copy' : '没有可找回的作答，这台设备上的进度已经是最全的一份', 'plain');
       }
     };
     rRec.appendChild(recBtn); advBody.appendChild(rRec);
 
     /* 04-013：导出的 JSON 必须有导回入口；换机/清缓存后不靠客服。 */
-    var rImp = row('导入本机备份', '选择之前导出的 SAT-Math JSON；会跳过登录会话与匿名凭据，导入后刷新页面生效。');
-    var impBtn = el('button', 'td-acct-btn2', '选择备份文件');
+    var rImp = row(EN_UI ? 'Import a local backup' : '导入本机备份', EN_UI ? 'Choose a SAT-Math JSON exported earlier. Sign-in sessions and anonymous credentials are skipped; refresh after import.' : '选择之前导出的 SAT-Math JSON；会跳过登录会话与匿名凭据，导入后刷新页面生效。');
+    var impBtn = el('button', 'td-acct-btn2', EN_UI ? 'Choose backup file' : '选择备份文件');
     impBtn.type = 'button';
     impBtn.setAttribute('data-neutral', '1');
     impBtn.onclick = pickLocalBackup;
@@ -3705,7 +3706,7 @@
     var cB = el('button', 'td-acct-btn2', '立即备份');
     cB.type = 'button';
     cB.onclick = function () {
-      if (!window.TD_ANSWER_CLOUD) { cB.textContent = '云端模块未加载'; return; }
+      if (!window.TD_ANSWER_CLOUD) { cB.textContent = en ? 'Cloud module not loaded' : '云端模块未加载'; return; }
       /* 匿名/邮箱账号是真正在同步的那条通道；WorkBuddy 那条要豆包登录，
          点它只会得到「请先登录」。这里按实际通道走。 */
       var anonNow = null;
@@ -3736,7 +3737,7 @@
     var cR = el('button', 'td-acct-link', '从云端恢复');
     cR.type = 'button';
     cR.onclick = function () {
-      if (!window.TD_ANSWER_CLOUD) { cR.textContent = '云端模块未加载'; return; }
+      if (!window.TD_ANSWER_CLOUD) { cR.textContent = en ? 'Cloud module not loaded' : '云端模块未加载'; return; }
       var anonR = null;
       try { anonR = TD_ANSWER_CLOUD.anonState ? TD_ANSWER_CLOUD.anonState() : null; } catch (eAR) { anonR = null; }
       var sessR = false;
@@ -3806,7 +3807,7 @@
     var cFile = document.createElement('input');
     cFile.type = 'file';
     cFile.accept = '.json,application/json';
-    cFile.setAttribute('aria-label', '选择 JSON 备份文件');
+    cFile.setAttribute('aria-label', en ? 'Choose a JSON backup file' : '选择 JSON 备份文件');
     cFile.style.display = 'none';
     cFile.onchange = function () {
       var f = cFile.files && cFile.files[0];
