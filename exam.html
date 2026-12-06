@@ -115,7 +115,12 @@ html.td-preload #tdBootSkeleton [hidden]{display:none!important}
 /* 样式表尚未到位/加载失败时，抽查单元名不能是黑字压黑底（生产 axe 报 #quizUnitName 1.06:1）。 */
 #quizUnitName{color:#12233f}html[data-theme="dark"] #quizUnitName{color:#e8ecf3}
 html.td-style-failed #quizUnitName{color:#12233f}
-#tdBootSkeleton{position:fixed;inset:0;z-index:var(--z-boot,100);display:flex;align-items:center;justify-content:center;background:#0a0a0c;color:#e8e8ea;font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}html[data-theme="light"] #tdBootSkeleton{background:#f7f9fc;color:#1a2d5a}</style></head>
+#tdBootSkeleton{position:fixed;inset:0;z-index:var(--z-boot,100);display:flex;align-items:center;justify-content:center;background:#0a0a0c;color:#e8e8ea;font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}html[data-theme="light"] #tdBootSkeleton{background:#f7f9fc;color:#1a2d5a}</style>
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="SAT Math 真题练习界面预览">
+<meta name="twitter:description" content="SAT Math 单元抽查与计时模考：按单元抽测、计时模拟，含参考公式表、答题导航与成绩报告。">
+</head>
 <body class="exam-page protected site-shell shell-exam has-rail">
 <script>try{if(localStorage.getItem("tdsat_rail_collapsed")==="1")document.body.classList.add("rail-collapsed")}catch(e){}</script>
 <div id="tdLoadingHeader" class="td-loading-header" role="region" aria-label="Loading"><h1 id="tdLoadingBrand" class="td-loading-brand">SAT Math</h1></div>
