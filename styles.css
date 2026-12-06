@@ -40,7 +40,7 @@
 
   /* --- geometry --- */
   --radius:8px; --radius-sm:6px; --radius-lg:14px; --radius-pill:999px;
-  --sp1:8px; --sp2:12px; --sp3:16px; --sp4:24px; --sp5:32px; 
+  --sp3:16px; --sp4:24px; --sp5:32px; 
   --ease:cubic-bezier(.2,.7,.3,1);
   /* legacy aliases kept so existing rules keep working */
 }
@@ -2990,10 +2990,8 @@ html[data-theme="dark"] .drill-question-grid button{background:#2c2c2e!important
 html[data-theme="dark"] .drill-question-grid button:hover{background:#3a3a3c!important;border-color:#5b8cff!important}
 html[data-theme="dark"] .drill-question-grid button.is-answered{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
 html[data-theme="dark"] .drill-question-grid button.is-current{outline-color:#f5f5f7!important}
-/* 题号面板是 fixed 全屏层，却完全没有底色：底层题干原样透出来，字压字。
-   同一层加一块 scrim，不新增元素/层级；浅色用蓝黑 38%，深色用黑 52%。 */
-.drill-nav-layer{background:rgba(8,10,14,.52)}
-html[data-theme="light"] .drill-nav-layer{background:rgba(18,35,63,.38)}
+/* 题号面板的 scrim 只保留 .drill-nav-backdrop 这一层：layer 本身不再叠第二块底色，
+   否则同一屏会有两层遮罩，深色下题干被压成近黑。 */
 
 /* 公式参考里的几何图是内联 SVG，写死 stroke/fill #1f2937；暗色实底上线条和标注
    基本看不见。只改这两个演示属性，不动图形结构。 */
@@ -4702,6 +4700,9 @@ html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
    苹果暗黑风：近黑底 + 浅银强调 + 深色玻璃卡 + 冷光色块。 */
 [data-theme="dark"]{
   color-scheme:dark;
+  /* Chromium 的 color-scheme 在部分桌面/无头环境不会给根滚动条上色，
+     这里显式给一条深色滚动条，避免暗色页面右侧挂一条白轨。 */
+  scrollbar-color:#4a4a4f #111113;
   --ink:#e8e8ea; --ink-2:#c8c8cc; --sub:#8e8e93; --faint:#6e6e73;
   --line:rgba(255,255,255,.10); --line-soft:rgba(255,255,255,.06); --line-strong:rgba(255,255,255,.16); --card-line:rgba(255,255,255,.12);
   --bg:#0a0a0c; --paper:#1c1c1e; --wash:#131316;
@@ -4749,6 +4750,23 @@ html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
    局部声明为 light，保证输入框、下拉在白纸上仍是浅色控件。 */
 html[data-theme="dark"] body.exam-page{color-scheme:dark}
 html[data-theme="dark"] body.exam-page .exam-main{color-scheme:light}
+html[data-theme="dark"]::-webkit-scrollbar{width:12px;height:12px}
+html[data-theme="dark"]::-webkit-scrollbar-track{background:#111113}
+html[data-theme="dark"]::-webkit-scrollbar-thumb{background:#4a4a4f;border:3px solid #111113;border-radius:999px}
+html[data-theme="dark"]::-webkit-scrollbar-thumb:hover{background:#5e5e64}
+/* 弹层自己的滚动区也走深色轨道，别在暗色面板右侧留一条白轨。 */
+html[data-theme="dark"] .td-acct-panel,
+html[data-theme="dark"] .drill-nav-panel,
+html[data-theme="dark"] #fbPanel{scrollbar-color:#4a4a4f #1c1c1e}
+html[data-theme="dark"] .td-acct-panel::-webkit-scrollbar,
+html[data-theme="dark"] .drill-nav-panel::-webkit-scrollbar,
+html[data-theme="dark"] #fbPanel::-webkit-scrollbar{width:10px;height:10px}
+html[data-theme="dark"] .td-acct-panel::-webkit-scrollbar-track,
+html[data-theme="dark"] .drill-nav-panel::-webkit-scrollbar-track,
+html[data-theme="dark"] #fbPanel::-webkit-scrollbar-track{background:#1c1c1e}
+html[data-theme="dark"] .td-acct-panel::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .drill-nav-panel::-webkit-scrollbar-thumb,
+html[data-theme="dark"] #fbPanel::-webkit-scrollbar-thumb{background:#4a4a4f;border:2px solid #1c1c1e;border-radius:999px}
 
 [data-theme="dark"] .drill-result-score strong{color:#1d1d1f!important}
 [data-theme="dark"] .drill-result-score-label,
