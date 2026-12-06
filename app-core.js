@@ -541,6 +541,12 @@
       if (Object.keys(sec.answers || {}).length) answered[u] = 1;
     });
     try {
+      /* 并集而非覆盖：模考交卷时写进来的错题单元不在 st.sections 里，
+         覆盖式重算会把它抹掉，错题页下次只剩空态（2026-12-06 复现）。
+         单元上限只有 4 个，合并的代价封顶就是一次全量。 */
+      var prevHint = null;
+      try { prevHint = JSON.parse(localStorage.getItem(UNIT_HINT_KEY) || 'null'); } catch (ePrev) { }
+      ((prevHint && prevHint.wrong) || []).forEach(function (u) { if (u >= 1 && u <= UNITS_TOTAL_HINT) wrong[u] = 1; });
       var wrongKeys = Object.keys(wrong), answeredKeys = Object.keys(answered);
       localStorage.setItem(UNIT_HINT_KEY, JSON.stringify({
         v: 1, wrong: wrongKeys.map(Number), answered: answeredKeys.map(Number), ts: Date.now()
