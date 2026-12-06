@@ -293,7 +293,8 @@ function mapLimit(list, limit, fn) {
 }
 
 async function cacheOne(c, path) {
-  var url = BASE + String(path || '').replace(/^\.?\//, '');
+  var rel = String(path || '').replace(/^\.?\//, '').split('?')[0];
+  var url = BASE + rel;
   /* 带 ?v= 抓，绕开 GitHub Pages CDN 上同 URL 的旧副本；缓存键仍用无 query 的 url，
      导航回退时才能命中。所有地址都带当前版本号，内容变了 URL 一定变，
      所以这里可以放心 force-cache：首访时 SW 安装能直接复用页面刚下过的
@@ -308,11 +309,13 @@ async function cacheOne(c, path) {
       var res = await fetch(fetchUrl, { cache: 'force-cache', signal: ctrl.signal });
       clearTimeout(timer);
       if (res && res.ok) {
-        /* 同时写无版本副本（离线页/旧页面回退）和当前 ?v= 副本。
-           否则第一次点导航时，版本化请求全部 miss，又要把每个 JS/CSS
-           等满 4 秒网络超时——iPad 上就是“每个按钮都慢”。 */
+        /* 核心件只留无版本副本：?v= 请求在 swr() 里会把它当同版本命中。
+           非核心件（按需加载的题库/懒脚本）仍留两份，保证 ?v= 精确命中。
+           这样不再给 styles.css、cloud-account.js 这类大文件各存两遍。 */
         await c.put(url, res.clone());
-        try { await c.put(url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + ASSET_VERSION, res.clone()); } catch (e) {}
+        if (!coreAssetPath(rel)) {
+          try { await c.put(url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + ASSET_VERSION, res.clone()); } catch (e) {}
+        }
         return true;
       }
     } catch (e) {
@@ -426,6 +429,19 @@ self.addEventListener('fetch', function (e) {
 /* 同源缓存键：去掉 ?v= / ?t= / ?unit= 等查询串。
    页面 HTML 与脚本内容本身不依赖查询串；查询是给前端 JS 读的。
    这样换版本号、换 unit 都不会造成缓存 miss。 */
+function coreAssetPath(path) {
+  var rel = String(path || '').replace(/^\.?\//, '').split('?')[0];
+  return CORE_ASSETS.indexOf(rel) >= 0;
+}
+
+function isCoreAsset(req) {
+  try {
+    var path = new URL(req.url).pathname;
+    if (path.indexOf(BASE) !== 0) return false;
+    return coreAssetPath(path.slice(BASE.length));
+  } catch (e) { return false; }
+}
+
 function cacheKey(req, keepVersion) {
   try {
     var url = new URL(req.url);
@@ -591,23 +607,41 @@ function swr(req, event) {
   if (hasVersionParam(req)) {
     var vkey = cacheKey(req, true);
     var exactP = cacheP.then(function (c) { return matchExact(c, vkey); });
+    var current = false;
+    try { current = new URL(req.url).searchParams.get('v') === ASSET_VERSION; } catch (e) { }
     if (isOffline()) {
       return cachedP.then(function (m) { return m || missingAsset(req); });
     }
     return exactP.then(function (m) {
       if (m) return m;
-      return timedFetch(req, ASSET_TIMEOUT).then(function (res) {
-        if (res && res.ok) {
-          var copy = res.clone();
-          var copy2 = res.clone();
-          var put = cacheP.then(function (c) {
-            return Promise.all([c.put(vkey, copy), c.put(key, copy2)]).catch(function () {});
-          });
-          if (event && event.waitUntil) event.waitUntil(put); else put.catch(function () {});
-        }
-        return res;
-      }).catch(function () { return slowRetry(req); }).then(function (res) {
-        return res || cachedP.then(function (m2) { return m2 || missingAsset(req); });
+      /* 核心件由 cacheOne() 只写无版本副本，但内容就是当前 ASSET_VERSION。
+         同版本请求直接复用这份，既避免首访每个按钮等网络，也不给大文件存两份。
+         非核心件不能这样回退：inheritPrevious() 抄来的无版本副本可能是上一版。 */
+      var reuseP = current && isCoreAsset(req) ? cachedP : Promise.resolve(null);
+      return reuseP.then(function (cm) {
+        if (cm) return cm;
+        return timedFetch(req, ASSET_TIMEOUT).then(function (res) {
+          if (res && res.ok) {
+            var copy = res.clone();
+            var copy2 = res.clone();
+            var put = cacheP.then(function (c) {
+              var jobs = [];
+              if (current) {
+                jobs.push(c.put(key, copy));
+                /* 核心件只留无版本副本；非核心件仍写版本键，供下次精确命中。 */
+                if (!isCoreAsset(req)) jobs.push(c.put(vkey, copy2));
+              } else {
+                /* 旧页面发来的 ?v=：只写版本键，不能拿旧版本覆盖当前无版本副本。 */
+                jobs.push(c.put(vkey, copy));
+              }
+              return Promise.all(jobs).catch(function () {});
+            });
+            if (event && event.waitUntil) event.waitUntil(put); else put.catch(function () {});
+          }
+          return res;
+        }).catch(function () { return slowRetry(req); }).then(function (res) {
+          return res || cachedP.then(function (m2) { return m2 || missingAsset(req); });
+        });
       });
     }).catch(function () {
       return cachedP.then(function (m) { return m || missingAsset(req); });
