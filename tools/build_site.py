@@ -341,6 +341,28 @@ def _load_js_via_node(path, name):
     return _json.loads(r.stdout or '{}')
 
 
+def inject_preloads(out_root):
+    """模考首屏要等 i18n 词典；构建后在 exam.html 提前预取，别等 exam.js 才发请求。
+
+    源目录没有 i18n-en.js（split_i18n 生成），所以只能写进发布副本，不能写进
+    源 HTML，否则本地静态检查和“资源都存在”测试会假红。
+    """
+    path = os.path.join(out_root, 'exam.html')
+    if not os.path.isfile(path):
+        return
+    with open(path, encoding='utf-8') as f:
+        html = f.read()
+    if 'i18n-en.js' in html:
+        return
+    m = re.search(r'\?v=([0-9a-z]+)', html)
+    if not m:
+        return
+    tag = '<link rel="preload" as="script" href="i18n-en.js?v=%s">' % m.group(1)
+    html = html.replace('</head>', tag + '</head>', 1)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(html)
+
+
 def main():
     files = collect()
     problems = check(files)
@@ -369,6 +391,7 @@ def main():
     check_choice_coverage(OUT)
     split_bank(OUT)
     print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
+    inject_preloads(OUT)
     actual_files = sum(1 for dp, _dn, names in os.walk(OUT) for n in names)
     shipped = sum(os.path.getsize(os.path.join(dp, n))
                   for dp, _dn, names in os.walk(OUT) for n in names)

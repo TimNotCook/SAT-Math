@@ -1061,6 +1061,8 @@
     if (getLang() === 'en' && !dictReady()) return;
     walk(document.body);
     document.body.setAttribute('data-i18n-en', '1');
+    /* 页面级遮罩只认这个：词典到了、DOM 真翻完，才允许揭幕。 */
+    document.documentElement.setAttribute('data-i18n-ready', '1');
     /* 浏览器标签标题也一起翻（首屏只翻一次，切回中文用原文还原） */
     if (ORIG_TITLE == null) ORIG_TITLE = document.title;
     document.title = getLang() === 'en' ? t(ORIG_TITLE) : ORIG_TITLE;
@@ -1084,13 +1086,20 @@
     if (sc) { var m = /[?&]v=([^&]+)/.exec(sc.getAttribute('src') || ''); if (m) v = '?v=' + m[1]; }
     var el = document.createElement('script');
     el.src = 'i18n-en.js' + v;
-    el.onload = el.onerror = function () {
-      EN = global.__TD_I18N_EN || EN;
-      PATS = global.__TD_I18N_PATS || PATS;
+    function done(failed) {
+      if (!failed) {
+        EN = global.__TD_I18N_EN || EN;
+        PATS = global.__TD_I18N_PATS || PATS;
+      } else {
+        /* 词典 404/断网：宁可露出中文，也不能把模考首屏永远锁在「Preparing」。 */
+        try { document.documentElement.setAttribute('data-i18n-ready', '1'); } catch (e) {}
+      }
       DICT_PENDING = false;
       var q = DICT_WAIT; DICT_WAIT = [];
       for (var i = 0; i < q.length; i++) { try { q[i](); } catch (e) {} }
-    };
+    }
+    el.onload = function () { done(false); };
+    el.onerror = function () { done(true); };
     (document.head || document.documentElement).appendChild(el);
   }
 
