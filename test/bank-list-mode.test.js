@@ -123,8 +123,15 @@ test('记录页只有讲义成绩时只拉 meta，由记录页按需补讲义题
   assert.deepStrictEqual(out, ['data/bank/meta.js', 'bank-fallback.js']);
 });
 
-test('旧深链没有 unit 但有 sec 时也拉全册，避免半截题库', () => {
-  const out = written('/drill.html', '?sec=1.1');
-  assert.ok(out.includes('data/bank/u1.js'), '旧深链必须有当前题');
-  assert.ok(out.includes('data/bank/t1.js'), '旧深链必须有当前题干');
+test('旧深链没有 unit 但有 sec 时只拉当前单元', () => {
+  assert.deepStrictEqual(
+    written('/drill.html', '?sec=1.1'),
+    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/s2.js', 'data/bank/s3.js', 'data/bank/s4.js',
+      'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
+  );
+});
+
+test('旧编号 sec=L1 无法判断单元时仍回全册，避免半截题库', () => {
+  const out = written('/drill.html', '?sec=L1');
+  assert.ok(out.includes('data/bank/u1.js') && out.includes('data/bank/f4.js'), '无法判断单元必须全量兜底');
 });

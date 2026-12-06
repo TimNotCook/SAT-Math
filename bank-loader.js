@@ -29,12 +29,22 @@
   var UNITS_TOTAL = 4;
   var q = location.search || '';
   var mode = (/[?&]mode=([^&]*)/.exec(q) || [])[1] || '';
-  var unit = parseInt((/[?&]unit=(\d+)/.exec(q) || [])[1], 10) || 0;
+  /* 2026-12-06：旧深链只带 sec=1.1、不带 unit（早期从收藏夹/分享链接进来），
+     以前会把 u1..u4/t1..t4/f1..f4 全拉一遍；单题页实际只用当前单元。
+     sec 的首段就是单元号（1.1 / 4.5.T24 都成立）；L1 等旧编号解析失败则仍回全册。 */
+  var secRaw = (/[?&](?:sec|section)=([^&]*)/.exec(q) || [])[1] || '';
+  var secUnit = 0;
+  try {
+    var sm = /^(\d+)(?:\.|$)/.exec(decodeURIComponent(secRaw.replace(/\+/g, ' ')));
+    if (sm) secUnit = parseInt(sm[1], 10) || 0;
+  } catch (eSec) { }
+  var unitParam = parseInt((/[?&]unit=(\d+)/.exec(q) || [])[1], 10) || 0;
+  var unit = unitParam || secUnit;
   /* 练习页的板块目录只需要统计壳：没有 unit/sec/i/mode 时是纯选板块首屏。 */
   var page = (location.pathname || '').split('/').pop();
   var focused = !!unit || /[?&](sec|section|i|mode)=/.test(q);
   var listOnly = page === 'drill.html' && !focused;
-  /* 模考（mock / official）用全册抽题；没带 unit 的其它页面也要全册。 */
+  /* 模考（mock / official）用全册抽题；没有单元线索的其它页面也要全册。 */
   var all = !unit || mode === 'mock' || mode === 'official';
   var self = document.currentScript;
   var v = (/[?&]v=([0-9a-zA-Z_]+)/.exec((self && self.src) || '') || [])[1] || '';
