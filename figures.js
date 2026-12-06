@@ -594,7 +594,7 @@
     var x = o.x || { min: 0, max: 80, step: 10 }, y = o.y || { min: 0, max: 80, step: 10 };
     var W = o.w || 440, H = o.h || 360;
     var padL = o.padL != null ? o.padL : 60, padR = o.padR != null ? o.padR : 18;
-    var padT = o.padT != null ? o.padT : 18, padB = o.padB != null ? o.padB : 48;
+    var padT = o.padT != null ? o.padT : 26, padB = o.padB != null ? o.padB : 48;
     var pw = W - padL - padR, ph = H - padT - padB;
     function PX(v) { return padL + (v - x.min) / (x.max - x.min) * pw; }
     function PY(v) { return padT + (y.max - v) / (y.max - y.min) * ph; }
@@ -684,11 +684,22 @@
       if (x.label) out.push(txt(PX(x.max) + 12, PY(axYv) + 2, x.label, { anchor: 'start', size: 12, fill: INK }));
       if (o.yAxis !== false && y.label) out.push(txt(PX(axXv) + 9, PY(y.max) - 6, y.label, { anchor: 'start', size: 12, fill: INK }));
     } else {
-      if (x.label) out.push(txt(padL + pw / 2, H - 8, x.label, { size: 12, fill: INK }));
+      /* 短轴名（"x" / "y"）印在箭头旁：旧写法把 x 放在框底正中 (padL+pw/2, H-8)，
+         框一高就飘到网格外面，看着像 "x" 掉在图上；y 放在左边缘正中，又正好
+         压在中段刻度上（"y20"）。长轴名（"Number of oak trees"）放不下，
+         仍按原样：x 居中贴框底、y 左侧竖排。 */
+      var __short = function (t) { return typeof t === 'string' && t.length <= 2; };
+      if (x.label) {
+        if (__short(x.label)) out.push(txt(PX(x.max) + 6, PY(axYv) - 7, x.label, { anchor: 'start', size: 12, fill: INK }));
+        else out.push(txt(padL + pw / 2, H - 8, x.label, { size: 12, fill: INK }));
+      }
       if (o.yAxis !== false && y.label) {
-        var ytx = (o.yTitleX != null ? o.yTitleX : 16);
-        out.push('<text x="' + ytx + '" y="' + (padT + ph / 2) + '" font-family="' + FONT +
-          '" font-size="12" fill="' + INK + '" text-anchor="middle" transform="rotate(-90 ' + ytx + ' ' + (padT + ph / 2) + ')">' + esc(y.label) + '</text>');
+        if (__short(y.label)) out.push(txt(PX(axXv), PY(y.max) - 8, y.label, { anchor: 'middle', size: 12, fill: INK }));
+        else {
+          var ytx = (o.yTitleX != null ? o.yTitleX : 16);
+          out.push('<text x="' + ytx + '" y="' + (padT + ph / 2) + '" font-family="' + FONT +
+            '" font-size="12" fill="' + INK + '" text-anchor="middle" transform="rotate(-90 ' + ytx + ' ' + (padT + ph / 2) + ')">' + esc(y.label) + '</text>');
+        }
       }
     }
     // clip series/marks to the plot rectangle (real graphs cut curves at the frame)
