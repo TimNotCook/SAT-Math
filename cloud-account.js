@@ -1082,7 +1082,11 @@
     tdsat_signup_human_v1:1, tdsat_auth_notice_v1:1, tdsat_fb_queue_v1:1
   };
   function backupBlocked(k){
-    if (!k || k.indexOf('tdsat_') !== 0) return true;
+    if (!k) return true;
+    /* 单题钉子是作答本身，不是内部状态：主状态写盘失败时只剩它，
+       备份若把它按“非 tdsat_ 前缀”一起丢掉，换机就正好丢最后一笔。 */
+    if (k.indexOf('tdpin_@@') === 0) return false;
+    if (k.indexOf('tdsat_') !== 0) return true;
     if (BACKUP_SKIP[k]) return true;
     return k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0;
   }
