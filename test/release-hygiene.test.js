@@ -216,17 +216,23 @@ test('14 页都有 favicon、manifest 与 theme-color，PWA 元信息不缺席',
   }
 });
 
-test('意见箱不再绘制无法落地的截图上传，截图改走 GitHub Issues', () => {
+test('意见箱附图走 ntfy 附件通道，法务口径与界面一致', () => {
   const fb = fs.readFileSync(path.join(ROOT, 'feedback-box.js'), 'utf8');
-  assert.ok(!/fb-pick|uploadDurable|MAX_SHOTS|dataURLToBlob/.test(fb), '截图上传代码复活了');
-  assert.match(fb, /github\.com\/TimNotCook\/SAT-Math\/issues/);
+  /* 图要真发得出去：只有 PUT + Filename 头才走 ntfy 附件通道，JSON 发布不收文件。 */
+  assert.match(fb, /'Filename': item\.imageName/, '附件上传不再是 PUT + Filename');
+  assert.match(fb, /'Message': rfc2047\(payloadOf\(item\)\)/, '正文没做 RFC2047 编码，中文头会让 fetch 抛 TypeError');
+  assert.match(fb, /cx\.drawImage\(img/, '没有本机重编码');
+  assert.match(fb, /image\/jpeg/, '重编码目标不是 JPEG');
+  assert.ok(!/fb-pick|uploadDurable|MAX_SHOTS|dataURLToBlob/.test(fb), '旧的死代码（截图 pick）复活了');
   assert.ok(!/mailto:support@satmath\.app/.test(fb), '假邮箱入口又回来了');
   const priv = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.ok(!/截图：Supabase 私密存储/.test(priv), '隐私页又在承诺不存在的截图桶');
-  assert.match(priv, /意见箱不需要登录，<b>只接收文字，不接收截图<\/b>/);
+  assert.match(priv, /意见箱不需要登录，<b>可以发文字，也可以附一张图<\/b>/);
+  assert.match(priv, /文字约 12 小时过期，附图约 3 小时过期/);
+  assert.ok(!/不接收截图/.test(priv), '隐私页还写着不收图，和界面按钮对不上');
   assert.match(priv, /待发队列（localStorage）/, '隐私页没披露意见箱发送失败的本机待发队列');
-  assert.match(fb, /var saved = enqueue/, '意见箱写本机失败时仍会谎称已保存');
-  assert.match(fb, /本机存储也写不进/, '本机存储失败没有给用户可执行的替代路径');
+  assert.match(fb, /var saved = text \? enqueue/, '意见箱写本机失败时仍会谎称已保存');
+  assert.match(fb, /本机也写不进/, '本机存储失败没有给用户可执行的替代路径');
   const terms = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
   assert.ok(!/截图只进私密存储/.test(terms));
   assert.match(terms, /localStorage 暂存待发队列/, '条款没披露意见箱本机待发队列');

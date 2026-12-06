@@ -3,7 +3,16 @@
    question bank are READ ONLY. Nothing in this file writes tdsat_state_v1. */
 (function () {
   'use strict';
-  const BANK = window.TD_BANK.questions, UNITS = window.TD_BANK.units, C = window.TD_EXAM_CORE, O = C.OFFICIAL;
+  let BANK = window.TD_BANK.questions;
+  const UNITS = window.TD_BANK.units, C = window.TD_EXAM_CORE, O = C.OFFICIAL;
+  /* 源码直开/开发兜底会在 bank-loader 之后整块替换 window.TD_BANK；
+     如果这里死抓着旧数组，按需加载完成后新题永远进不了卷。 */
+  function syncBank() {
+    try {
+      var next = window.TD_BANK && window.TD_BANK.questions;
+      if (Array.isArray(next) && next !== BANK) BANK = next;
+    } catch (e) {}
+  }
   /* 本文件自带的钳制工具：以前这里裸调 clamp()，而全站根本没定义它，
      IIFE 第 52 行就抛 ReferenceError，后面 btnStart 解禁那行永远到不了，
      模考页表现成「按钮灰着点不动、开场卡歪」。工具放本文件内，别再依赖外部。 */
@@ -323,6 +332,7 @@
      Session construction
      ===================================================================== */
   function newSession() {
+    syncBank();
     const st = mergedState(), cfg = st.settings;
     const s = {
       mode: MODE, sub: null, unitId: QUIZ_UNIT, stage: 'intro',
@@ -426,6 +436,7 @@
     window.scrollTo(0, 0);
   }
   function startSession() {
+    syncBank();
     /* 旧卷留档没写成功时，磁盘里的原会话是唯一一份卷面。先挡在 Start 前面：
        清出空间后刷新，recoverInvalid 会再试一次留档；存储可写才放行新卷。 */
     if (preserveSession) {
@@ -437,13 +448,6 @@
         return;
       }
       preserveSession = false;   // 原会话已被用户手动清掉，允许开新卷
-    }
-    /* 开场空壳只用于画画。源码直跑/弱网兜底可能在开场阶段就把全册塞回来了；
-       这时 BANK 非空，但 S.paper 仍是空壳，直接进 Directions 会拿空卷开考。
-       只要有题库、卷面却是空的，先按当前题库重建一张卷，再走正常 Start 流程。 */
-    if (OFFICIAL && BANK && BANK.length && S && !S.paper.length && !S.startedAt) {
-      adopt(newSession());
-      renderIntro();
     }
     /* 模考开场只下了 meta；点 Start 才拉全册，拉齐后再建卷。 */
     if (OFFICIAL && (!BANK || !BANK.length) && window.TD_LOAD_FULL_BANK) {
@@ -463,6 +467,13 @@
         toast(EN_LANG() ? 'The question bank did not load. Check your connection and try again.' : '题库没有加载成功，请检查网络后重试。');
       });
       return;
+    }
+    /* 题库已经整册在手（源码直开、resume 预载或开发兜底）时，S 可能还是
+       只有时长的空壳；直接 showDirections 会让「开始答题」拿到空卷。
+       这里先补一张真卷，再进入说明页。 */
+    if (!S || !Array.isArray(S.paper) || !S.paper.length) {
+      adopt(newSession());
+      renderIntro();
     }
     /* Explicit Start click: this is the ONLY trigger that reveals test content. */
     startClicked = true;
@@ -496,7 +507,6 @@
       else if (target === 'submit') { renderSubmit(); startTicker(); }
       else { renderAll(); startTicker(); }
       lastQTs = Date.now();
-      if (!OFFICIAL && !S.finished) toast('计时继续，不可暂停或重置');
       return;
     }
     enterFullscreen();
@@ -505,6 +515,28 @@
   /* 「开始答题」：唯一把计时拨到 0 的入口。重复点击直接忽略。 */
   var startingRun = false;
   function beginAnsweringRun() {
+    /* 开场题仍在按需加载时，Directions 的按钮已经在 DOM 里；慢网下它可能先于
+       卷面就绪被点到。没有 paper 就等同一份加载 Promise，别拿空卷进答题态。 */
+    if (!S || !Array.isArray(S.paper) || !S.paper.length) {
+      if (startingRun || !window.__TD_FULL_BANK_PROMISE) return;
+      startingRun = true;
+      var waitBtn = $('btnDirContinue');
+      if (waitBtn) waitBtn.setAttribute('aria-busy', 'true');
+      window.__TD_FULL_BANK_PROMISE.then(function () {
+        startingRun = false;
+        if (waitBtn) waitBtn.removeAttribute('aria-busy');
+        var tries = 0;
+        (function retry() {
+          if (S && Array.isArray(S.paper) && S.paper.length) { beginAnsweringRun(); return; }
+          if (tries++ < 40) setTimeout(retry, 50);
+        })();
+      }).catch(function () {
+        startingRun = false;
+        if (waitBtn) waitBtn.removeAttribute('aria-busy');
+        toast(EN_LANG() ? 'Question bank did not load. Check your connection and try again.' : '题库没有加载成功，请检查网络后重试。');
+      });
+      return;
+    }
     if ((S && S.startedAt) || startingRun) return;
     function run() {
       startingRun = false;
@@ -518,7 +550,6 @@
       rememberPaper(S.paper);
       lastQTs = Date.now();
       setStage('answer'); renderAll(); startTicker();
-      if (!OFFICIAL) toast('计时开始，不可暂停或重置');
     }
     /* 题干按需加载时，必须等 text.js 真正可用再开始计时；否则空白卷面先跑 35 分钟。 */
     if (window.TD_LOAD_TEXT && !window.TD_TEXT) {
@@ -683,6 +714,7 @@
   });
 
   function restoreOrIntro() {
+    syncBank();
     /* 旧版把两种模式存在一个键里：只有模式对得上才迁移到本模式的新键，
        另一个模式的卷原样留在旧键里等它自己来接手，绝不覆盖。 */
     let saved = load(KEY_SESSION);
@@ -706,6 +738,9 @@
       window.TD_LOAD_FULL_BANK().then(function () {
         if (startBtn) startBtn.disabled = false;
         restoreOrIntro();
+        /* restoreOrIntro 里还可能再发一次按需加载；恢复完成后必须解禁，
+           否则「继续这卷」在弱网/开发兜底下会一直灰着。 */
+        if (startBtn) startBtn.disabled = false;
       }, function () {
         if (startBtn) startBtn.disabled = false;
         sessionExpired = true;
@@ -719,6 +754,7 @@
       /* 补齐后的字段写回磁盘，下一次刷新不用再修一遍 */
       save(KEY_SESSION, s);
       adopt(s);
+      if ($('btnStart')) $('btnStart').disabled = false;
       clearAbandoned(s.startedAt);
       lastQTs = Date.now();
       resumeStage = s.finished && s.result ? 'result'
@@ -731,7 +767,7 @@
            任何一次 Start（含回退/自动化点击）都会把锁定态答题区翻出来。 */
         resumeStage = 'result';
         finalize(true, 'time');
-        return false;
+        return true;
       }
       if (timeout === 'module1') {
         enterModule2();
@@ -742,7 +778,7 @@
       renderIntro();
       /* Do not write the stored remaining time while on the start page:
          the countdown is revealed only by the Start click. */
-      return false;
+      return true;
     }
     /* 存档存在但无法按官方结构重建：静默作废，直接给新卷。
        开场页预生成、还没开考的存档（没有 startedAt / 还停在 intro）不入留档。 */
@@ -760,7 +796,10 @@
     }
     resumeStage = null;
     if (OFFICIAL) {
-      adopt(introOnlySession()); renderIntro(); setStage('intro'); return false;
+      /* 整册已经在内存里（源码直开/开发兜底/预载）时直接建卷；
+         只有真正按需加载的开场页才用空壳，避免「开始答题」拿到空卷。 */
+      adopt(BANK && BANK.length ? newSession() : introOnlySession());
+      renderIntro(); setStage('intro'); return false;
     }
     adopt(newSession()); renderIntro(); setStage('intro'); return false;
   }
@@ -851,6 +890,15 @@
     /* 计算器只在答题阶段出现；抽查与模考均可用，其它阶段收起。 */
     const calcBtn = $('btnCalculator');
     if (calcBtn) calcBtn.hidden = name !== 'answer';
+    /* 开考前（开场页 / Directions）不放出「公式参考」「More」：
+       More 会打开题目导航，里面直接能「Review & Submit → Submit」，
+       等于没点 Start the test 就能把空的 Module 1 交掉（0/22 计入成绩）。
+       工具属于考试，开考后才出现；JS 里另有二次门控。 */
+    const preStart = name === 'intro' || name === 'directions';
+    const refBtn = $('btnReference');
+    if (refBtn) refBtn.hidden = preStart;
+    const moreBtn = $('btnMore');
+    if (moreBtn) moreBtn.hidden = preStart;
     $('tbStage').textContent = STAGE_LABEL[name] || name.toUpperCase();
     /* 模考页头本来就写着「Section 2, Module N: Math」，标题再放一个 Math
        就成了「Math Section 2, Module 1: Math」。标题只留 SAT。 */
@@ -873,6 +921,7 @@
      INTRO — per-unit special-practice opt-in
      ===================================================================== */
   function renderSpecialOptions() {
+    syncBank();
     const host = $('introOptions');
     if (!host) return;
     /* 官方模考 (official) 使用完整官方卷，不设专项练习开关；
@@ -911,6 +960,9 @@
 
   function renderIntro() {
     const official = MODE === 'mock';
+    /* 开场页一旦真正渲染出来，Start 就必须可点；恢复存档的异步回调
+       可能比 bootRestore 的禁用逻辑晚，不能让它把按钮永久留在灰态。 */
+    if (!sessionExpired && $('btnStart')) $('btnStart').disabled = false;
     /* introNotice 只留启动失败那条兜底（见 exam.html 的 load 体检），正常流程不写。 */
     const introMod = official && S && S.module === 2 ? 2 : 1;
     const preflight = $('introPreflight');
@@ -1948,8 +2000,6 @@
      翻译（它是后插入的纯文本），所以在这里补一张精确匹配表。只影响中文原文，
      已经是英文的提示原样通过；调用点保持中文，测试和历史文案都不用改。 */
   const TOAST_EN = {
-    '计时继续，不可暂停或重置': 'Timer continues; it cannot be paused or reset.',
-    '计时开始，不可暂停或重置': 'Timer started; it cannot be paused or reset.',
     '旧卷留档写入失败：本地存储不可写，原会话已保留；清出空间后刷新可重试': 'Couldn’t archive the old paper — local storage is not writable. The session is kept; free up space and refresh to retry.',
     '答题进度保存失败：本地存储不可写，刷新后可能丢失': 'Couldn’t save progress — local storage is not writable. Refreshing may lose it.',
     '成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失': 'Couldn’t save the score — local storage is not writable. Refreshing may lose this result.',
@@ -2014,10 +2064,15 @@
     window.TD_CROSSOUT.toggleRow(row, q.id, letter);
   });
     $('btnMark').addEventListener('click', () => { const a = curA(); if (!isLocked(cur().uid)) { a.marked = !a.marked; persist(); renderQuestion(); renderNavigator(); } });
-  $('btnReview').addEventListener('click', () => { accumulateTime(); closeNavigator(); renderReview(); setStage('review'); window.scrollTo(0, 0); });
+  function examStarted() { return !!(S && S.startedAt); }
+  function needStartFirst() { toast(EN_LANG() ? 'Press “Start the test” first.' : '先点「Start the test」开始计时。'); }
+  $('btnReview').addEventListener('click', () => {
+    if (!examStarted()) { needStartFirst(); return; }
+    accumulateTime(); closeNavigator(); renderReview(); setStage('review'); window.scrollTo(0, 0);
+  });
   $('btnBackAnswer').addEventListener('click', () => { setStage('answer'); renderAll(); window.scrollTo(0, 0); });
-  $('btnSubmit').addEventListener('click', () => { accumulateTime(); renderSubmit(); setStage('submit'); });
-  $('btnGoSubmit').addEventListener('click', () => { renderSubmit(); setStage('submit'); });
+  $('btnSubmit').addEventListener('click', () => { if (!examStarted()) { needStartFirst(); return; } accumulateTime(); renderSubmit(); setStage('submit'); });
+  $('btnGoSubmit').addEventListener('click', () => { if (!examStarted()) { needStartFirst(); return; } renderSubmit(); setStage('submit'); });
   /* 官方模考里这个按钮是 Keep Reviewing（回检查页）；练习/抽查里它写的是
      「返回继续答题」，那就要真的回到题目，不能把人丢到检查页。 */
   $('btnSubBack').addEventListener('click', () => {
@@ -2197,11 +2252,10 @@
     if (restored) return;
     restored = true;
     function run() {
-      var pending = false;
-      try { pending = restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
+      try { restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
+      /* 真正的「全册还没到」分支会自己把按钮禁用并在回调里解；
+         这里不再按 restoreOrIntro 的布尔值补刀，否则恢复成功也被灰掉。 */
       $('btnStart').disabled = false;
-      /* 全册还在路上时保持禁用，等 restoreOrIntro 的回调再解。 */
-      if (pending) $('btnStart').disabled = true;
       /* 记录页的「继续这卷」带 resume=1：恢复的是答题态时直接开答，
          不让用户在同一张卷的开场页再点一次「继续这卷」。 */
       if ((resumeStage === 'answer' || resumeStage === 'review' || resumeStage === 'submit') && /[?&]resume=1(?:&|$)/.test(location.search)) {

@@ -1,11 +1,12 @@
 /* TD SAT Math · 意见箱
  *
- * 右下角一颗盒子按钮，点开写两句，直接发走。
+ * 页脚/设置/模考法务行点开，写两句、能附一张图，直接发走。
  * 文字走 ntfy.sh 的匿名 topic（不用登录、不用账号），站长定时去读。
- * 意见箱只收文字：截图请先打码，再发到 GitHub Issues（公开可见）。
+ * 附图走同一条消息的附件通道：正文在 Message 头，图是 body。
  *
- * 为什么文字不走 Supabase：站点只有 anon publishable key，建表和建桶都要
- * service key；文字用匿名可写的公共 topic，不需要用户登录。
+ * 为什么不上 Supabase Storage：站点只有 anon publishable key，建桶要 service key。
+ * 图在本地 canvas 重画一遍再发：顺便削掉 EXIF（含拍摄地点），也压到 2.6MB 以内。
+ * 附件在公共频道上，谁都能取，服务端约 3 小时自动删；界面里如实写出来了。
  *
  * 发不出去不丢：先进 localStorage 队列，下次打开任意页面自动重试。
  */
@@ -17,6 +18,8 @@
   var QKEY = 'tdsat_fb_queue_v1';
   var QBUDGET = 256 * 1024; /* 文字队列上限，超了先丢最老的几条 */
   var QMAX = 20;
+  var MAX_EDGE = 1600;      /* 长边像素：够看清界面问题，又不至于把流量吃光 */
+  var MAX_BYTES = 2600 * 1024;
 
   function T(zh, en) {
     var lang = '';
@@ -27,6 +30,11 @@
   /* 整站只留导航一层浮层：没有常驻浮动按钮，面板由页脚 / 设置 / 模考法务行的
      [data-td-feedback-open] 触发。 */
   if (document.getElementById('fbPanel')) return;
+
+  var CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>' +
+    '</svg>';
 
   /* ── 队列 ─────────────────────────────────────────── */
   function readQueue() {
@@ -62,35 +70,78 @@
   }
 
   /* ── 投递 ─────────────────────────────────────────── */
-  function deliver(item) {
-    var payload = JSON.stringify({
+  function payloadOf(item) {
+    return JSON.stringify({
       kind: 'satmath-feedback',
-      v: 2,
+      v: 3,
       at: item.at,
       page: item.page,
-      text: item.text
+      text: item.text,
+      image: !!item.image
     });
+  }
+  function control() {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : 0;
-    var opt = {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        topic: TOPIC,
-        message: payload,
-        title: 'SAT Math 反馈',
-        tags: ['inbox_tray'],
-        priority: 3
-      })
-    };
-    if (ctl) opt.signal = ctl.signal;
-    return fetch(ENDPOINT, opt).then(function (r) {
+    return { ctl: ctl, timer: ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0 };
+  }
+  function guard(promise, ctl, timer) {
+    return promise.then(function (r) {
       if (timer) clearTimeout(timer);
       if (!r.ok) throw new Error('post ' + r.status);
     }, function (e) {
       if (timer) clearTimeout(timer);
       throw e;
     });
+  }
+
+  /* 头只能是 ASCII：中文直接塞进去，fetch 会当场抛 TypeError，表现就是「发不出去」。
+     ntfy 认 RFC 2047，服务端替我们解回 UTF-8。 */
+  function rfc2047(str) {
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return '=?UTF-8?B?' + btoa(bin) + '?=';
+  }
+
+  /* 文字：一条 JSON 消息 */
+  function deliverText(item) {
+    var g = control();
+    var opt = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: TOPIC,
+        message: payloadOf(item),
+        title: 'SAT Math 反馈',
+        tags: ['inbox_tray'],
+        priority: 3
+      })
+    };
+    if (g.ctl) opt.signal = g.ctl.signal;
+    return guard(fetch(ENDPOINT, opt), g.ctl, g.timer);
+  }
+
+  /* 图文：一条 PUT，图当 body、正文进 Message 头。
+     ntfy 的 JSON 发布不收文件，只有带 Filename 头的 PUT 才走附件通道；
+     附件约 3 小时过期；消息文本按 ntfy 缓存约 12 小时。 */
+  function deliverShot(item) {
+    var g = control();
+    var opt = {
+      method: 'PUT',
+      headers: {
+        'Filename': item.imageName || 'shot.jpg',
+        'Title': rfc2047('SAT Math 反馈'),
+        'Message': rfc2047(payloadOf(item)),
+        'Tags': 'inbox_tray',
+        'Priority': '3'
+      },
+      body: item.image
+    };
+    if (g.ctl) opt.signal = g.ctl.signal;
+    return guard(fetch(ENDPOINT + TOPIC, opt), g.ctl, g.timer);
+  }
+
+  function deliver(item) {
+    return item.image ? deliverShot(item) : deliverText(item);
   }
 
   function flush() {
@@ -105,13 +156,64 @@
     return p;
   }
 
+  /* ── 图片：本地重编码再走 ─────────────────────────── */
+  /* 原图两个坑：手机截图动辄 3–6MB，附件额度和流量都吃不消；原图还带 EXIF
+     （拍摄地点、设备）。canvas 重画一遍同时解决这两件事。 */
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      if (!/^image\//.test(file.type || '')) { reject(new Error('type')); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+        if (!w || !h) { URL.revokeObjectURL(url); reject(new Error('decode')); return; }
+        var scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var cx = cv.getContext('2d');
+        /* PNG 的透明区转 JPEG 会变黑块，先铺白底。 */
+        cx.fillStyle = '#fff';
+        cx.fillRect(0, 0, cw, ch);
+        cx.drawImage(img, 0, 0, cw, ch);
+        URL.revokeObjectURL(url);
+        var tries = [0.82, 0.68, 0.55];
+        (function step(i) {
+          if (i >= tries.length) { reject(new Error('too-big')); return; }
+          cv.toBlob(function (b) {
+            if (!b) { reject(new Error('encode')); return; }
+            if (b.size > MAX_BYTES && i < tries.length - 1) { step(i + 1); return; }
+            if (b.size > MAX_BYTES) { reject(new Error('too-big')); return; }
+            resolve(b);
+          }, 'image/jpeg', tries[i]);
+        })(0);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.src = url;
+    });
+  }
+  function clearShot() {
+    if (shot && shot.url) { try { URL.revokeObjectURL(shot.url); } catch (e) { } }
+    shot = null;
+  }
+  function resetBox() {
+    if (textarea) textarea.value = '';
+    clearShot();
+    var wrap = panel && panel.querySelector('.fb-shot-wrap');
+    var attachEl = panel && panel.querySelector('.fb-attach');
+    if (wrap) wrap.hidden = true;
+    if (attachEl) attachEl.hidden = false;
+    setStatus('', '');
+  }
+
   /* ── UI ───────────────────────────────────────────── */
   var busy = false;
   var panel, textarea, statusEl, sendEl, lastFocus = null;
+  var shot = null;   /* { blob, url, name } */
 
+  /* 副标题只留必要信息：匿名、会公开、多久删。细则全在隐私页，不在这儿铺。 */
   function subHTML() {
-    return T('匿名，不用登录。文字走公开频道，别人也能读到，别写个人信息；截图请先打码，发到 ', 'Anonymous. Text goes to a public channel others can read — no personal details. For screenshots, mask personal info and post at ') +
-      '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>' + T('（公开可见）。', ' (public). ') +
+    return T('匿名免登录；图文公开，文字约 12 小时、附图约 3 小时后自动删。', 'Anonymous; public. Text clears in ~12h, image in ~3h. ') +
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>';
   }
 
@@ -128,6 +230,14 @@
       textarea.setAttribute('placeholder', T('哪里别扭、哪里卡住、哪里丑，写在这儿。', 'Anything off — layout, wording, a bug.'));
     }
     if (sendEl) sendEl.textContent = T('发送', 'Send');
+    var attachBtn = panel.querySelector('.fb-attach');
+    if (attachBtn) attachBtn.setAttribute('aria-label', T('附一张图', 'Attach an image'));
+    var attachTxt = panel.querySelector('.fb-attach span');
+    if (attachTxt) attachTxt.textContent = T('附图', 'Image');
+    var shotImg = panel.querySelector('.fb-shot');
+    if (shotImg) shotImg.alt = T('待发送的附图', 'Attached image');
+    var shotX = panel.querySelector('.fb-shot-x');
+    if (shotX) shotX.setAttribute('aria-label', T('去掉这张图', 'Remove image'));
   }
 
   function build() {
@@ -145,7 +255,14 @@
       '<textarea class="fb-text" maxlength="1200" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +
         T('哪里别扭、哪里卡住、哪里丑，写在这儿。', 'Anything off — layout, wording, a bug.') +
       '"></textarea>' +
+      '<div class="fb-shot-wrap" hidden>' +
+        '<img class="fb-shot" alt="' + T('待发送的附图', 'Attached image') + '">' +
+        '<button class="fb-shot-x" type="button" aria-label="' + T('去掉这张图', 'Remove image') + '">✕</button>' +
+      '</div>' +
+      '<input class="fb-file" type="file" accept="image/*" hidden>' +
       '<div class="fb-foot">' +
+        '<button class="fb-attach" type="button" aria-label="' + T('附一张图', 'Attach an image') + '">' +
+          CLIP + '<span>' + T('附图', 'Image') + '</span></button>' +
         '<button class="fb-send" type="button">' + T('发送', 'Send') + '</button></div>' +
       '<div class="fb-status" role="status" aria-live="polite"></div>';
     panel.style.display = 'none';
@@ -186,6 +303,35 @@
     });
     panel.querySelector('.fb-x').addEventListener('click', close);
     sendEl.addEventListener('click', submit);
+    var fileEl = panel.querySelector('.fb-file');
+    var attachEl = panel.querySelector('.fb-attach');
+    var wrap = panel.querySelector('.fb-shot-wrap');
+    var shotEl = panel.querySelector('.fb-shot');
+    attachEl.addEventListener('click', function () { fileEl.click(); });
+    fileEl.addEventListener('change', function () {
+      var f = fileEl.files && fileEl.files[0];
+      fileEl.value = '';   /* 允许再选同一张 */
+      if (!f) return;
+      setStatus('busy', T('正在压图…', 'Compressing…'));
+      shrink(f).then(function (blob) {
+        clearShot();
+        shot = { blob: blob, url: URL.createObjectURL(blob), name: 'shot-' + Date.now() + '.jpg' };
+        shotEl.src = shot.url;
+        wrap.hidden = false;
+        attachEl.hidden = true;
+        setStatus('', '');
+      }).catch(function (err) {
+        setStatus('err', (err && err.message === 'too-big')
+          ? T('压完还超 2.6MB，换张图或先裁一下。', 'Still over 2.6MB after compression — try another.')
+          : T('这张图读不出来，换一张。', 'Image could not be read — try another.'));
+      });
+    });
+    panel.querySelector('.fb-shot-x').addEventListener('click', function () {
+      clearShot();
+      wrap.hidden = true;
+      attachEl.hidden = false;
+      setStatus('', '');
+    });
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('keydown', function (e) {
       if (panel.getAttribute('data-open') !== '1') return;
@@ -212,7 +358,13 @@
   function syncTriggers(v) {
     try {
       var ns = document.querySelectorAll('[data-td-feedback-open]');
-      for (var i = 0; i < ns.length; i++) ns[i].setAttribute('aria-expanded', v);
+      for (var i = 0; i < ns.length; i++) {
+        /* 面板确实存在时才声明 dialog 语义：法务/静态页不加载本脚本，
+           入口是普通 GitHub 链接，不能挂一个永不出现的 aria-controls。 */
+        ns[i].setAttribute('aria-haspopup', 'dialog');
+        ns[i].setAttribute('aria-controls', 'fbPanel');
+        ns[i].setAttribute('aria-expanded', v);
+      }
     } catch (e) { }
   }
   function open() {
@@ -230,6 +382,7 @@
     try { lastFocus = document.activeElement; } catch (e) { lastFocus = null; }
     panel.setAttribute('data-open', '1');
     syncTriggers('true');
+    if (!busy) setStatus('', '');
     document.body.classList.add('fb-open');
     setTimeout(function () { textarea.focus(); }, 60);
   }
@@ -253,8 +406,8 @@
   function submit() {
     if (busy) return;
     var text = (textarea.value || '').trim();
-    if (!text) {
-      setStatus('err', T('写点什么再发。', 'Write something first.'));
+    if (!text && !shot) {
+      setStatus('err', T('写点什么，或者附一张图。', 'Write something, or attach an image.'));
       textarea.focus();
       return;
     }
@@ -266,24 +419,37 @@
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       at: new Date().toISOString(),
       page: location.pathname.split('/').pop() || 'index.html',
-      text: text
+      text: text,
+      image: shot ? shot.blob : null,
+      imageName: shot ? shot.name : ''
     };
+    var hadShot = !!shot;
 
     deliver(item).then(function () {
       busy = false;
       sendEl.disabled = false;
+      resetBox();
+      /* resetBox 会顺手清状态，成功提示必须写在它后面，否则 1.2 秒里是一片空白。 */
       setStatus('ok', T('收到了，谢谢。', 'Got it — thank you.'));
-      textarea.value = '';
-      setTimeout(close, 1200);
+      setTimeout(close, 1400);
     }).catch(function () {
-      var saved = enqueue(item);
+      /* 带图的条目进不了队列（Blob 存不下）：只留文字下次重投，并说清图不会跟着走。 */
+      var saved = text ? enqueue({
+        id: item.id, at: item.at, page: item.page, text: item.text
+      }) : false;
       busy = false;
       sendEl.disabled = false;
       /* 本机存储也可能满/被禁；写不进去时绝不能还说“已存在本机”。 */
-      setStatus('err', saved
-        ? T('没发出去，已存在本机，下次打开会自动再试。', 'Could not send. Saved locally and will retry automatically.')
-        : T('没发出去，本机存储也写不进；请复制这段文字发到 GitHub Issues。', 'Could not send, and local storage is unavailable. Copy the text to GitHub Issues instead.'));
-      if (saved) textarea.value = '';
+      if (saved) {
+        resetBox();
+        setStatus('err', hadShot
+          ? T('没发出去：文字已存本机等重试，图不重发。', 'Failed. Text saved for retry; image not resent.')
+          : T('没发出去，已存本机，下次自动重试。', 'Failed. Saved locally; will retry.'));
+      } else {
+        setStatus('err', hadShot && !text
+          ? T('没发出去；图存不进本机，重选一张或补两句文字。', 'Failed. Image cannot be queued — retry or add text.')
+          : T('没发出去，本机也写不进；请复制文字发到 GitHub Issues。', 'Failed, and local storage is unavailable. Copy the text to GitHub Issues.'));
+      }
     });
   }
 

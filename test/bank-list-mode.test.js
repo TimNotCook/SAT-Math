@@ -84,11 +84,44 @@ test('错题页同时有数学错题和讲义作答时两套题库都只拉用�
   ]);
 });
 
-test('错题页没有 hint 但能扫到旧记录时退回全册', () => {
+test('错题页没有 hint 但主状态为空时只拉 meta，不再为 0 条错题拖全册', () => {
+  assert.deepStrictEqual(written('/wrong.html', '', fakeStorage({ tdsat_app_v1: '{"sections":{}}' })),
+    ['data/bank/meta.js', 'bank-fallback.js']);
+});
+
+test('错题页没有 hint 时按主状态题号只拉真有错题的单元', () => {
+  const state = JSON.stringify({ sections: { L1: {
+    answers: { 'U1-01': { v: 'A', correct: false } },
+    wrongLog: { 'U1-01': 1 }
+  } } });
+  assert.deepStrictEqual(written('/wrong.html', '', fakeStorage({ tdsat_app_v1: state })), [
+    'data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js',
+    'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js', 'bank-fallback.js'
+  ]);
+});
+
+test('错题页没有 hint 时按主状态里的多个单元分别取片', () => {
+  const state = JSON.stringify({ sections: { L1: {
+    answers: { 'U1-01': { v: 'A', correct: false } },
+    wrongLog: { 'U1-01': 1 }
+  }, '4.5.TD': {
+    answers: { 'TD-41-01': { v: 'B', correct: false } }
+  } } });
+  assert.deepStrictEqual(written('/wrong.html', '', fakeStorage({ tdsat_app_v1: state })), [
+    'data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js',
+    'data/bank/u4.js', 'data/bank/t4.js', 'data/bank/f4.js',
+    'data/bank/c2.js', 'data/bank/c3.js', 'bank-fallback.js'
+  ]);
+});
+
+test('错题页没有 hint 且题号无法归类时仍退回全册，避免漏卡', () => {
+  const state = JSON.stringify({ sections: { '1.1': {
+    answers: { 'ZZZ-01': { v: 'B', correct: false } }
+  } } });
   const full = ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/u2.js', 'data/bank/u3.js', 'data/bank/u4.js',
     'data/bank/t1.js', 'data/bank/t2.js', 'data/bank/t3.js', 'data/bank/t4.js',
     'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
-  assert.deepStrictEqual(written('/wrong.html', '', fakeStorage({ tdsat_app_v1: '{"sections":{}}' })), full);
+  assert.deepStrictEqual(written('/wrong.html', '', fakeStorage({ tdsat_app_v1: state })), full);
 });
 
 test('只有导入错题时只拉导入匹配到的单元，不拖 4 册和讲义题库', () => {

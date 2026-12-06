@@ -324,8 +324,6 @@
     '你的答案': 'Your answer',
     '跳转': 'Go',
     '剩余时间': 'Time left',
-    '计时开始，不可暂停或重置': 'Timer started; it cannot be paused or reset',
-    '计时继续，不可暂停或重置': 'Timer continues; it cannot be paused or reset',
     '交卷并锁定答案': 'Submit and lock answers',
     '确认交卷？': 'Submit the test?',
     '确认交卷并锁定答案': 'Submit and lock answers',
@@ -979,6 +977,10 @@
   var FORCED_LANG = null;
   function getLang() {
     if (FORCED_LANG) return FORCED_LANG;
+    /* 模考从第一帧就是英文：骨架、skip link、导航都要在 exam.js 之前说英文。 */
+    try {
+      if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mode') === 'mock') return 'en';
+    } catch (e) {}
     try {
       var v = localStorage.getItem(KEY);
       if (v === 'en' || v === 'zh') return v;

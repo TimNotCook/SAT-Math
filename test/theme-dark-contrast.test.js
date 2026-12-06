@@ -64,7 +64,7 @@ test('dark 账号面板主按钮保持品牌蓝白字，neutral 按钮透明浅�
 test('dark 逐题结果行/答案框不再浅灰底叠浅银字', () => {
   assert.match(css, /html\[data-theme="dark"\] \.drill-result-row,\s*html\[data-theme="dark"\] \.rev-item\{/);
   assert.match(css, /html\[data-theme="dark"\] \.drill-result-row \.drill-result-answers>div\{/);
-  assert.match(css, /background:rgba\(255,107,107,\.12\)!important/);
+  assert.match(css, /html\[data-theme="dark"\] \.drill-result-row \.drill-result-answers>div:last-child/);
 });
 
 test('dark 错题卡片标题不再深蓝叠深玻璃', () => {

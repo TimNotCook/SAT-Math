@@ -4,6 +4,14 @@
    不依赖 Supabase、不占 localStorage 5MB 配额，断网也能落盘。 */
 (function () {
   'use strict';
+
+  function L(zh, en) {
+    try {
+      if (window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en') return en;
+      if (document.documentElement && document.documentElement.getAttribute('data-lang') === 'en') return en;
+    } catch (e) { }
+    return zh;
+  }
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (window.__tdFolderBackupLoaded) return;
   window.__tdFolderBackupLoaded = true;
@@ -116,7 +124,7 @@
     chip = document.createElement('button');
     chip.id = 'tdFolderChip';
     chip.type = 'button';
-    chip.title = '点一下关掉';
+    chip.title = L('点一下关掉', 'Dismiss');
     chip.setAttribute('aria-live', 'polite');
     chip.style.cssText = 'position:fixed;right:10px;bottom:16px;z-index:var(--z-toast,80);border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(120,53,15,.92);color:#fff;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;padding:7px 12px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
     chip.addEventListener('click', hideChip);
@@ -134,23 +142,23 @@
   }
   async function pickDir() {
     if (!supported()) {
-      flash('当前浏览器不支持文件夹自动备份。请用 Chrome / Edge 打开本站；Safari 可先用“导出本机备份”。', 'warn', 9000);
+      flash(L('当前浏览器不支持文件夹自动备份。请用 Chrome / Edge 打开本站；Safari 可先用“导出本机备份”。', 'This browser does not support automatic folder backup. Open the site in Chrome or Edge; on Safari, use “Export local backup” first.'), 'warn', 9000);
       return;
     }
     try {
       var h = await window.showDirectoryPicker({ mode: 'readwrite', id: 'tdsat-backup' });
       if (!h) return;
       var p = await h.requestPermission({ mode: 'readwrite' });
-      if (p !== 'granted') { flash('没有拿到写入权限，备份未启用。', 'warn', 7000); return; }
+      if (p !== 'granted') { flash(L('没有拿到写入权限，备份未启用。', 'Write permission was not granted; backup is off.'), 'warn', 7000); return; }
       dirHandle = h;
       try { await dbSet(HANDLE_KEY, h); } catch (e) { }
-      flash('正在写入备份…', '', 2500);
+      flash(L('正在写入备份…', 'Writing backup…'), '', 2500);
       await writeNow(true);
-      flash('已启用自动备份。之后每次答案变化都会写入：' + FILE_NAME, 'ok', 7000);
+      flash(L('已启用自动备份。之后每次答案变化都会写入：', 'Automatic backup is on. Every answer change will be written to: ') + FILE_NAME, 'ok', 7000);
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       console.warn('选择备份文件夹失败', e);
-      flash('选择文件夹失败：' + (e && e.message ? e.message : e), 'warn', 9000);
+      flash(L('选择文件夹失败：', 'Could not choose a folder: ') + (e && e.message ? e.message : e), 'warn', 9000);
     }
   }
 
@@ -161,7 +169,7 @@
     writing = true;
     try {
       if (!(await verify(dirHandle))) {
-        flash('备份目录需要重新授权', 'warn', 6000);
+        flash(L('备份目录需要重新授权', 'Backup folder needs permission again'), 'warn', 6000);
         return false;
       }
       var payload = collect();
@@ -183,7 +191,7 @@
       return true;
     } catch (e) {
       console.warn('写备份文件失败', e);
-      flash('备份失败：' + (e && e.name ? e.name : '未知错误'), 'warn');
+      flash(L('备份失败：', 'Backup failed: ') + (e && e.name ? e.name : L('未知错误', 'unknown error')), 'warn');
       return false;
     } finally {
       writing = false;
@@ -207,7 +215,7 @@
       if (h) {
         dirHandle = h;
         if (await verify(h)) writeNow(true);
-        else flash('备份目录需要重新授权：' + h.name, 'warn', 6000);
+        else flash(L('备份目录需要重新授权：', 'Backup folder needs permission again: ') + h.name, 'warn', 6000);
       }
     } catch (e) { }
     setInterval(tick, 6000);

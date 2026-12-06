@@ -153,6 +153,35 @@
   }
   window.TD_LOAD_FULL_BANK = loadFullBank;
 
+  /* 错题页没有同步 hint、但主状态还在 localStorage 时，直接从 answers/wrongLog
+     的题号推断错题单元。题号无法归到 1–4 单元就返回 null，退回全册，绝不漏卡。 */
+  function hintFromAppState() {
+    var raw, st, sec;
+    try { raw = localStorage.getItem('tdsat_app_v1'); st = raw && JSON.parse(raw); } catch (e) { return null; }
+    sec = st && st.sections;
+    if (!sec || typeof sec !== 'object' || Array.isArray(sec)) return null;
+    var out = {}, unknown = false;
+    function unitOf(qid) {
+      var m = /^U([1-4])-/i.exec(qid) || /^TD-([1-4])\d?-/i.exec(qid)
+        || /^SP([1-4])-/i.exec(qid) || /^L([1-4])-/i.exec(qid);
+      return m ? Number(m[1]) : 0;
+    }
+    function bad(v) { return v === false || v === 0 || String(v).toLowerCase() === 'false'; }
+    Object.keys(sec).forEach(function (k) {
+      var x = sec[k] || {}, a = x.answers || {}, w = x.wrongLog || {};
+      Object.keys(w).forEach(function (qid) {
+        var u = unitOf(qid); if (u) out[u] = 1; else unknown = true;
+      });
+      Object.keys(a).forEach(function (qid) {
+        if (!bad(a[qid] && a[qid].correct)) return;
+        var u = unitOf(qid); if (u) out[u] = 1; else unknown = true;
+      });
+    });
+    if (unknown) return null;
+    var units = Object.keys(out).map(Number);
+    return { v: 1, wrong: units, answered: units, jy: 0 };
+  }
+
   var i, need = [], tneed = [], fneed = [], bankHintReload = false, jyNeed = false;
   w('data/bank/meta.js');
   if (page === 'wrong.html') {
@@ -202,6 +231,11 @@
           } catch (eImp) { }
           importedUnits.sort(function (a, b) { return a - b; });
         }
+      }
+      /* 没有 hint、也没有导入/讲义这种独立仓库时，主状态能推断就按推断的单元拉。 */
+      if (!hint && !nativeJy && !localStorage.getItem('tdsat_imported_wrong_v1')) {
+        var dh = hintFromAppState();
+        if (dh) hint = dh;
       }
     } catch (eHint) { }
     var wrongUnits = hint && Array.isArray(hint.wrong) ? hint.wrong.filter(function (x) {

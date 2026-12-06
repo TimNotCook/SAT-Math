@@ -444,14 +444,6 @@ function importedGroupHtml(){
       '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topicEn(q))+'</span><span class="small muted">'+TT(ro?('该题已有作答记录（'+esc(impMatch)+'），按只增不改原则未写入'):'未在题库中找到对应题目，无法进入抽查抽题', ro?('This question already has an attempt ('+esc(impMatch)+'); nothing was overwritten.'):'Not found in the bank, so it cannot be used in quizzes.')+'</span></div></article>';
   }).join('')+'</section>';
 }
- /* 统计卡（待订正 / 已订正 / 涉及单元 / 今日新增）按 Tim 的要求整块下线：
-   错题本只保留清单本身，不要用四张数字卡凑版面。 */
- function renderHero(){
-   /* 统计卡（待订正 / 已订正 / 涉及单元 / 今日新增）按 Tim 的要求整块下线：
-      错题本只保留清单本身，不要用四张数字卡凑版面。 */
-   var el=document.getElementById('wrongHero');
-   if(el){ if(el.style) el.style.display='none'; el.innerHTML=''; }
- }
  /* 旧版草稿只存了笔迹坐标、没有快照。错题回顾不能只服务“更新之后”的题：
     按旧键 drill_<section>#<no> / exam_单元<unit>#<no> 找回笔迹，现画一张白底图。
     匹配不上就不画，宁可没有，也不把别的题的草稿挂到这道题上。 */
@@ -744,7 +736,7 @@ function importedGroupHtml(){
    });
  }
  function render(){
-   renderHero();
+   document.body.classList.add('wrong-ready');
    /* 全库 0 条错题：整页只留一句空状态，别拿四张 0 卡 + 筛选条 + 薄弱点凑版面 */
    var totallyEmpty=!all.length;
    ['overview','unitFilter','weakPanel','resultCount'].forEach(function(id){var e=document.getElementById(id);if(!e)return;
@@ -752,7 +744,6 @@ function importedGroupHtml(){
      if(id==='unitFilter'){if(e.parentElement)e.parentElement.style.display=totallyEmpty?'none':'';}
      else if(e.style)e.style.display=totallyEmpty?'none':'';
    });
-   var heroGrid=document.getElementById('wrongHero'); if(heroGrid&&heroGrid.style&&totallyEmpty)heroGrid.style.display='none';
    /* 全库 0 条错题时，主 CTA 是空态卡里的「开始真题练习」；
      「图片识别导入」这时只是备选，降成线框按钮，工具栏也放平，同屏别两颗实心蓝抢注意力。 */
    var impBar=document.getElementById('importBar');

@@ -27,24 +27,6 @@
     } catch (e) {}
   }
 
-  /* 模考开场页的静态法务行由 HTML 直接给出，脚本只负责把「意见反馈」
-     按钮接到意见箱；不再动态插第二行，避免同一屏两份法律入口。 */
-  function bindFeedbackTriggers() {
-    if (window.__tdFeedbackTriggers) return;
-    window.__tdFeedbackTriggers = 1;
-    document.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target.closest('[data-td-feedback-open]') : null;
-      if (!t) return;
-      if (window.TDFeedback && typeof window.TDFeedback.open === 'function') {
-        window.TDFeedback.open();
-        return;
-      }
-      window.open('https://github.com/TimNotCook/SAT-Math/issues', '_blank', 'noopener,noreferrer');
-    });
-  }
-  /* 法务/404 页不加载 i18n.js，只靠硬编码的 lang=zh-CN；用户在设置里切到
-     English 后进来会看到「中文正文 + 英文页脚」。先把偏好落到 <html lang>，
-     让 CSS 的 .doc-en/.doc-zh 与页脚用同一种语言。 */
   function syncDocLang() {
     try {
       var pref = localStorage.getItem('tdsat_lang');
@@ -55,7 +37,6 @@
   }
   window.addEventListener('td-lang-change', function () {
     syncDocLang();
-    bindFeedbackTriggers();
     /* 页脚/跳过链接是后注入的，i18n 就地换文本时不会碰到它们；
        不重建会一半英文一半中文。 */
     var f = document.getElementById('tdSiteFoot');
@@ -86,7 +67,9 @@
           '<a href="licenses.html">' + T('开源许可', 'Licenses') + '</a>' +
           '<span class="tdf-br" aria-hidden="true"></span>' +
           '<a href="https://github.com/TimNotCook/SAT-Math" target="_blank" rel="noopener noreferrer">GitHub</a>' +
-          '<button type="button" data-td-feedback-open="1">' + T('反馈', 'Feedback') + '</button>' +
+          /* 用真链接而不是按钮：法务/静态页不加载 feedback-box.js，按钮会变成死控件；
+             装了反馈脚本的页面由 feedback-box.js 拦截点击改成站内面板，没装则正常去 Issues。 */
+          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1">' + T('反馈', 'Feedback') + '</a>' +
         '</nav>' +
         '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +
           T('独立练习工具，与 College Board 无隶属关系，也不代表其官方命题。',
@@ -232,7 +215,6 @@
         });
       } catch (e) { }
     }
-    bindFeedbackTriggers();
     var done = false;
     function once() { if (done) return; done = true; footer(); ensureSkip(); }
     /* 法务/404 这类静态页没有 data-td-app，等不到 td:apps-ready；

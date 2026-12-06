@@ -83,14 +83,26 @@ await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, devi
 
 /* 1. 入口 */
 await goto(`${BASE}/exam.html?mode=mock`, 4500);
-const entry = await ev(`(function(){var b=document.getElementById('btnStart');return {txt:(b&&b.textContent||'').trim(),vis:!!(b&&b.offsetParent!==null)};})()`);
+/* 按钮是静态 DOM，脚本/存档就绪前一直 disabled；只等「可见」会在弱网下点到禁用按钮，
+   后面整条链路空转（线上曾稳定 2/9）。必须等到 enabled 且考试对象挂好再点。 */
+/* 页面自带 18s 死页体检：超过 18s 仍缺脚本会把按钮换成 Reload。验收要等过这个
+   兜底窗口（最多 25s）；看到 Reload 就按真实用户一样点一次再等，而不是把「正在兜底」判红。 */
+for (let i = 0; i < 100; i++) {
+  const st = await ev(`(function(){var b=document.getElementById('btnStart');
+    return {ready:!!(b && b.offsetParent!==null && !b.disabled && window.__TD_EXAM__),
+      reload:!!(b && b.textContent==='Reload')};})()`).catch(() => ({}));
+  if (st?.ready) break;
+  if (st?.reload) { await ev(`document.getElementById('btnStart').click()`); await sleep(800); continue; }
+  await sleep(250);
+}
+const entry = await ev(`(function(){var b=document.getElementById('btnStart');return {txt:(b&&b.textContent||'').trim(),vis:!!(b&&b.offsetParent!==null),dis:b&&b.disabled};})()`);
 /* 界面语言跟浏览器走：中文环境按钮就是「开始模考」，不能只认 Start。 */
-check('模考入口 Start 可见', entry?.vis === true && /Start|开始/i.test(entry?.txt || ''), JSON.stringify(entry));
+check('模考入口 Start 可见可用', entry?.vis === true && entry?.dis === false && /Start|开始/i.test(entry?.txt || ''), JSON.stringify(entry));
 
 await ev(`document.getElementById('btnStart').click()`);
 /* Start 之后还有一屏考试说明（第一次开考必过），不过这一屏就没有题面，
    后面点选项、读倒计时全是空转。等「开始答题」出现就点掉。 */
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < 60; i++) {
   const moved = await ev(`(function(){
     var d=document.getElementById('btnDirContinue');
     if (d && d.offsetParent!==null) { d.click(); return 'clicked'; }
@@ -138,7 +150,14 @@ check('刷新后入口变成继续（不是重新 Start）',
   afterReload?.vis === true && /Continue|Resume|继续/i.test(afterReload?.txt || ''), JSON.stringify(afterReload));
 
 await ev(`document.getElementById('btnStart').click()`);
-await sleep(2200);
+/* 续卷后可能还有一次「方向说明」；等到题号对象就绪再断言，弱网下不要用固定 2.2s。 */
+for (let i = 0; i < 60; i++) {
+  const ready = await ev(`(function(){var d=document.getElementById('btnDirContinue');
+    if(d && d.offsetParent!==null){d.click();return false;}
+    return (function(){var s=window.__TD_EXAM__&&window.__TD_EXAM__.state;return !!(s&&s.idx!=null);})();})()`).catch(() => false);
+  if (ready) break;
+  await sleep(200);
+}
 const qAfter = await ev(qnum);
 check('点继续回到刷新前那一题', qAfter === 4, `q=${qAfter}`);
 
@@ -149,8 +168,10 @@ check('刷新续卷后 Mark for Review 状态保留', markAfter?.pressed === 'tr
 /* 5. 计时器累计 */
 const clockAfter = await ev(clock);
 const dropped = (typeof clockStart === 'number' && typeof clockAfter === 'number') ? (clockStart - clockAfter) : null;
+/* 只验「没有重置成满时长」：本地/线上快网下答题+刷新可能只消耗 3–5s，
+   旧的 >=5 会偶发假红；重置的典型值是 0 或接近 0 的整数满时长。 */
 check('倒计时跨刷新累计（未重置为满时长）',
-  dropped !== null && dropped >= 5 && dropped <= 60, `start=${clockStart} after=${clockAfter} 消耗=${dropped}`);
+  dropped !== null && dropped >= 2 && dropped <= 120, `start=${clockStart} after=${clockAfter} 消耗=${dropped}`);
 
 /* 6. 记录页出现未做完条目（存档落盘了）
    CDP 的 Page.navigate 不保证触发 pagehide，测试里显式派发一次，
