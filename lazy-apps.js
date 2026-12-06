@@ -133,6 +133,24 @@
      脚本 8KB(gzip) 只在真点开时才下。加载完把这一下点击补回去。 */
   if (hasLazy('feedback-box.js')) {
     var fbReady = false, fbPending = null;
+    /* 待发队列需要“下次打开自动重试”，但意见箱脚本本身是懒加载的：
+       只靠点击会永远不重试。空闲时先看本机队列，只有真有没发出去的文字
+       才加载 8KB 脚本；没有队列的页面仍然一个字节都不多下。 */
+    function preloadQueued() {
+      var hasQueued = false;
+      try {
+        var raw = localStorage.getItem('tdsat_fb_queue_v1');
+        var arr = raw ? JSON.parse(raw) : [];
+        hasQueued = Array.isArray(arr) && arr.length > 0;
+      } catch (e) { hasQueued = false; }
+      if (!hasQueued || fbReady || fbPending) return;
+      fbPending = load('feedback-box.js').then(function (ok) {
+        fbPending = null;
+        if (ok) fbReady = true;
+        return ok;
+      }, function () { fbPending = null; return false; });
+    }
+    setTimeout(preloadQueued, 8000);
     doc.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || !t.closest) return;

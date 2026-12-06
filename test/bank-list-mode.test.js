@@ -19,7 +19,9 @@ function written(pathname, search, storage) {
   if (storage) ctx.localStorage = storage;
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
-  return out.map((s) => (/"([^"]+)"/.exec(s) || [])[1]).filter(Boolean).map((s) => s.replace(/\?v=.*$/, ''));
+  /* bank-loader 会把一组分片合并成一次 document.write（让浏览器并行预取），
+     所以一个写入串里可能有多条 script src，按出现顺序全部取出。 */
+  return out.flatMap((s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1])).filter(Boolean).map((s) => s.replace(/\?v=.*$/, ''));
 }
 
 test('练习目录首屏只拉目录壳，不拉整册题库', () => {

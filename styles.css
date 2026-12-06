@@ -6920,15 +6920,11 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
     content:attr(data-short);font-size:12px;line-height:1;white-space:nowrap}
 }
 
-/* 2026-12-07 361–375 实测：品牌位在 361–420 已让出，但设置区仍占 96px，
-   五项 44px + 2px gap = 228px 塞不进 219–233px 导航，最后一项右边被裁
-   9–12px（中文「记录」、英文 History）。361–375 先把 gap 收到 0，保住
-   44px 触控宽度；361–370 还差 5px，才把中文收到 43px、英文收到 42px
-   并把 11px 标签的内边距归零。371 起五项 44px 已能完整放下。 */
+/* 2026-12-07 361–375：品牌位已让出，五项 44px 实测在 361/375/390 都不与
+   右侧动作区相交；只把 gap 收到 0，不再把导航压到 42/43px。
+   触控区是手指目标，不能为了 5px 的账面宽度把它做残。 */
 @media(min-width:361px) and (max-width:375px){
   body .appbar.side-rail .rail-nav{gap:0}
-}
-@media(min-width:361px) and (max-width:370px){
-  body .appbar.side-rail .rail-nav a{min-width:43px}
-  html[lang="en"] body .appbar.side-rail .rail-nav a{min-width:42px;padding-left:0;padding-right:0;font-size:11px}
+  body .appbar.side-rail .rail-nav a{min-width:44px}
+  html[lang="en"] body .appbar.side-rail .rail-nav a{padding-left:0;padding-right:0;font-size:11px}
 }

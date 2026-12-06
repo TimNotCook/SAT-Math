@@ -23,6 +23,12 @@ test('记录页的云模块必须先于 history-page.js 加载', () => {
 test('记录页渲染有多路兜底，且不会因容器缺失抛错', () => {
   const s = read('history-page.js');
   assert.match(s, /if \(!box\) return/, 'render 必须容忍 histList 还不存在');
+  /* 错题卡不能只读 q.stem：2.5 的数据集只在 TD_TEXT 里。 */
+  assert.ok(s.includes('window.TD_TEXT && window.TD_TEXT[did]'), '错题卡未优先读 TD_TEXT 完整题干');
+  /* t 分片与 u 独立：云端晚到的记录只触发 ensureUnit 时，也必须补 t。 */
+  assert.ok(s.includes('TEXT_LOADING'), '缺 t 分片加载状态');
+  assert.ok(s.includes("loadScript('data/bank/t' + u + '.js'"), 'ensureUnit 未补载 t 分片');
+  assert.ok(s.includes('if (q.unit && !textLoaded(q.unit)) ensureUnit(q.unit);'), '已找到 q 时未检查完整题干');
   assert.ok(s.includes("document.addEventListener('DOMContentLoaded', render)"), '缺 DOMContentLoaded 启动');
   assert.ok(s.includes("window.addEventListener('load', render)"), '缺 load 兜底启动');
 });
