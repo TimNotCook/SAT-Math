@@ -2294,6 +2294,9 @@
       '@media(max-width:400px){.td-set-tabs{gap:2px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.td-set-tabs::-webkit-scrollbar{display:none}.td-set-tab{flex:0 0 auto;min-width:0;font-size:12px;letter-spacing:0;padding:7px 5px;min-height:44px}}',
       /* 英文标签比中文长，320 单行会把 Appearance/Practice 截成半截词；英文仍排两行，中文单行。 */
       '@media(max-width:400px){html[lang="en"] .td-set-tabs{flex-wrap:wrap;overflow:visible}html[lang="en"] .td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 2px}}',
+      /* 280 分屏：内容区只剩 194px，中文六标签排一行也会把「关于」裁成「关」。
+         300px 以下改为三列两行，所有页签完整可点，不靠隐藏滚动条。 */
+      '@media(max-width:300px){.td-set-tabs{flex-wrap:wrap;overflow:visible}.td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 2px}}',
       /* 面板最宽 430px，扣掉 padding 后内容只有约 306px；原来到 360px 才堆叠，
          手机（390/414）和窄面板里说明文字被两个按钮挤成三四字一行。改成 560px 前就堆叠：
          说明占满整行，按钮换到下一行按自然宽度排。 */
