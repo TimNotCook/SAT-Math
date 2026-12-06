@@ -873,6 +873,9 @@
   /* Single source of truth for visibility: the `hidden` attribute is a hard
      guarantee, so even if a stylesheet is missing the other stages cannot leak. */
   function showStage(name) {
+    /* 应用已接管：撤掉固定定位的加载品牌头，避免它继续压住导航/正文。
+       首屏 h1 由开场卡或结果区负责，不需要再留一层浮字。 */
+    document.body.classList.add('app-ready');
     document.querySelectorAll('.stage').forEach(v => {
       const on = v.id === 'stage-' + name;
       v.classList.toggle('active', on);

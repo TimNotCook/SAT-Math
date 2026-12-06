@@ -2506,7 +2506,12 @@
     var err = el('div', 'td-acct-err'); err.hidden = true;
     err.setAttribute('role', 'alert');
     err.setAttribute('aria-live', 'assertive');
-    var body = el('div');
+    /* 密码框必须在 form 里：Chrome 密码管理器和读屏才知道这是登录表单。
+       原来整块面板是 div，控制台一直报 Password field is not contained in a form。
+       所有按钮已显式 type=button；这里只拦原生提交，避免按 Enter 刷新页面。 */
+    var body = el('form');
+    body.setAttribute('novalidate', '1');
+    body.addEventListener('submit', function (e) { e.preventDefault(); });
     panel.appendChild(status); panel.appendChild(err); panel.appendChild(body);
     layer.appendChild(panel);
     layer.addEventListener('click', function (e) { if (e.target === layer) closePanel(); });

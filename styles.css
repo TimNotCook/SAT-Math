@@ -2210,6 +2210,8 @@ html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-action-button{
     height:44px!important;min-height:44px!important;padding:0 8px!important;
     font-size:12.5px!important;line-height:1!important;white-space:nowrap!important}
+  /* 「标记 / 已标记」是工具条上唯一带字的按钮，8px 内边距会把字顶到圆弧上 */
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-mark-button{padding:0 12px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .exam-toolbar-actions{
     display:flex!important;flex-wrap:nowrap!important;justify-content:flex-end!important;
     gap:2px!important;flex:1 1 auto!important;min-width:0!important}
@@ -3967,6 +3969,12 @@ body.exam-page:has(#stage-submit.active) #clockLabel{display:none}
 .drill-mark-button,.drill-question-tools button,.exam-hide-timer,.drill-nav-close,.mist-toolbar button{
   border-radius:999px!important}
 .drill-mark-button:hover,.drill-question-tools button:hover{background:rgba(255,255,255,.8)!important}
+/* 暗色：hover 的白玻璃是照浅色底写的，落在深底上就是白底浅字，点一下按钮等于消失
+   （移动端 tap 完还停在 hover 态）。暗色换低透明度白玻璃；已标记态给琥珀。 */
+html[data-theme="dark"] body .drill-mark-button:hover,
+html[data-theme="dark"] body .drill-question-tools button:hover{background:rgba(255,255,255,.10)!important;color:#e8ecf3!important}
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar .drill-mark-button[aria-pressed="true"]{
+  background:rgba(217,119,6,.16)!important;border-color:rgba(240,180,41,.5)!important;color:#f0b429!important}
 .mist-toolbar{background:var(--glass-bg,rgba(255,255,255,.6))!important;border:1px solid var(--glass-border)!important;border-radius:14px!important;
   box-shadow:0 8px 24px rgba(31,45,61,.12)!important}
 .mist-toolbar button.on{background:rgba(37,99,235,.12)!important;border-color:rgba(37,99,235,.35)!important}
@@ -4271,6 +4279,10 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   color:var(--ex-sub,#7c8590)!important;text-decoration:line-through!important;
   text-decoration-color:#9aa3ae!important;text-decoration-thickness:2px}
 .drill-choice.is-crossed .drill-choice-letter{opacity:.62}
+/* 划叉：分式是 inline-grid，父级 line-through 穿不进 grid 子项，带分式的选项只划掉 `d =` 那一截。
+   分子分母各补一刀。 */
+.drill-choice.is-crossed .td-frac .td-num,
+.drill-choice.is-crossed .td-frac .td-den{text-decoration:line-through!important;text-decoration-color:#9aa3ae!important;text-decoration-thickness:2px}
 .drill-choice.is-image-option.is-crossed{position:relative;overflow:hidden}
 .drill-choice.is-image-option.is-crossed .drill-choice-text{text-decoration:none!important;color:inherit!important}
 .drill-choice.is-image-option.is-crossed::after{

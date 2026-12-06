@@ -154,6 +154,22 @@ def t_fab():
     assert 'body:has(#mwMask) #toast' in css, '手工错题弹窗打开时 toast 仍会压在最上层'
 
 
+# ---------- 八、加载阶段只留一层，不整屏盖“Preparing” ----------
+def t_loading_single_layer():
+    html = read('exam.html')
+    assert 'body.exam-page.app-ready #tdLoadingHeader' in html,         '应用接管后没有撤掉固定加载品牌头'
+    assert 'html:not([data-i18n-ready="1"]) body.exam-page.is-mock.intro-ready #stage-intro::before' not in html,         '模考英文未就绪时又整屏盖 Preparing，会和 boot skeleton 叠成两层'
+    js = read('exam.js')
+    assert "classList.add('app-ready')" in js, 'showStage 没有标记 app-ready'
+
+
+# ---------- 九、登录密码框必须在 form 内 ----------
+def t_account_form():
+    js = read('cloud-account.js')
+    assert "var body = el('form')" in js, '账号面板密码框又回到裸 div，Chrome 会报密码字段不在表单内'
+    assert "body.addEventListener('submit'" in js and 'preventDefault()' in js,         '登录 form 没有拦原生提交，按 Enter 会刷新页面'
+
+
 CHECKS = [
     ('栏宽只有一处 token', t_page_max),
     ('页脚吸底', t_footer_sticky),
@@ -162,6 +178,8 @@ CHECKS = [
     ('做题页首屏预算 ≤ %.2fMB' % BUDGET_MB, t_budget),
     ('404 是品牌页', t_404),
     ('只留一层浮层（无悬浮球）', t_fab),
+    ('加载阶段只留一层', t_loading_single_layer),
+    ('登录密码框在 form 内', t_account_form),
 ]
 
 if __name__ == '__main__':
