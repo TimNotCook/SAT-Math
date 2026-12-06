@@ -77,7 +77,9 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
   for (const f of files) {
     const s = fs.readFileSync(path.join(ROOT, 'test', f), 'utf8');
     const reads = /readFileSync/.test(s);
-    const executes = /new Function|vm\.|eval\(/.test(s);
+    /* execFileSync / spawnSync 会真的跑构建脚本、拿它的输出来断言，属于行为测试，
+       不是“读源码字符串猜行为”。2026-12-06 的导航预取测试就是这一类。 */
+    const executes = /new Function|vm\.|eval\(|execFileSync|spawnSync/.test(s);
     if (reads && !executes) {
       nFiles += 1;
       nCases += (s.match(/\b(?:test|it)\s*\(/g) || []).length;
