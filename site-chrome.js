@@ -53,6 +53,23 @@
   });
 
   applyTitle();
+  /* 法务页没有加载 theme.js：这里补两件它在业务页做的事，
+     但仍用同一个 data-theme 和同一个 SW 注册入口。 */
+  function syncThemeColor() {
+    try {
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (!meta) return;
+      meta.setAttribute('content', document.documentElement.getAttribute('data-theme') === 'light' ? '#f5f7fa' : '#0a0a0c');
+    } catch (e) {}
+  }
+  syncThemeColor();
+  if (!window.TDGetTheme && 'serviceWorker' in navigator &&
+      (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    try {
+      navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(function () {});
+    } catch (e) {}
+  }
+
   window.addEventListener('td-lang-change', applyTitle);
   var YEAR = new Date().getFullYear();
 
