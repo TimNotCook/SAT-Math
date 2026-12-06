@@ -208,7 +208,7 @@
 
   /* ── UI ───────────────────────────────────────────── */
   var busy = false;
-  var panel, textarea, statusEl, sendEl, lastFocus = null;
+  var panel, backdrop, textarea, statusEl, sendEl, lastFocus = null;
   var shot = null;   /* { blob, url, name } */
 
   /* 副标题只留必要信息：匿名、会公开、多久删。细则全在隐私页，不在这儿铺。 */
@@ -267,6 +267,16 @@
       '<div class="fb-status" role="status" aria-live="polite"></div>';
     panel.style.display = 'none';
     document.body.appendChild(panel);
+
+    /* 意见箱声明自己是 aria-modal 对话框并锁背景滚动，却没有遮罩：
+       浮板外的页面链接仍可点，点一下还会顺带跳走。补一层只负责挡点击的
+       遮罩（不是第二个面板），点遮罩关闭；视觉上仍只有意见箱这一层内容。 */
+    backdrop = document.createElement('div');
+    backdrop.className = 'fb-backdrop';
+    backdrop.hidden = true;
+    backdrop.setAttribute('aria-hidden', 'true');
+    document.body.insertBefore(backdrop, panel);
+    backdrop.addEventListener('click', close);
 
     var revealed = false, revealTries = 0;
     function reveal(force) {
@@ -381,6 +391,7 @@
     } catch (e) { }
     try { lastFocus = document.activeElement; } catch (e) { lastFocus = null; }
     panel.setAttribute('data-open', '1');
+    if (backdrop) backdrop.hidden = false;
     syncTriggers('true');
     if (!busy) setStatus('', '');
     document.body.classList.add('fb-open');
@@ -389,6 +400,7 @@
   function close() {
     if (!panel || panel.getAttribute('data-open') !== '1') return;
     panel.removeAttribute('data-open');
+    if (backdrop) backdrop.hidden = true;
     syncTriggers('false');
     document.body.classList.remove('fb-open');
     try { if (lastFocus && lastFocus.focus) lastFocus.focus(); } catch (e) { }
@@ -454,6 +466,9 @@
   }
 
   function ready() {
+    /* DOMContentLoaded 与入口点击可能抢跑；重复 build 会多出一个面板/遮罩，
+       正好违反整站单层约定。 */
+    if (panel) return;
     build();
     /* 入口在首屏就是“点开一个对话框”，但语义只在 open/close 里补，
        读到页脚时读屏只听到一个普通 GitHub 链接，不知道会弹面板。初始化即声明；
