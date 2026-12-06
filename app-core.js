@@ -4,6 +4,14 @@
 (function () {
   'use strict';
 
+  function L(zh, en) {
+    try {
+      if (window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en') return en;
+      if (document.documentElement && document.documentElement.getAttribute('data-lang') === 'en') return en;
+    } catch (e) { }
+    return zh;
+  }
+
   /* 图形加载失败回退：CSP 的 script-src-attr 'none' 禁止 onerror 内联属性。
      这里用捕获阶段监听 error（error 不冒泡），把破图换成人能读的占位。
      vm 单元测试没有 document，先判环境，别让装配冒烟被浏览器 API 拖死。 */
@@ -14,7 +22,7 @@
       var kind = img.getAttribute('data-fig-fallback');
       var box = document.createElement(kind === 'choice' ? 'span' : 'div');
       box.className = kind === 'choice' ? 'drill-choice-placeholder' : 'td-figure td-figure--missing';
-      box.textContent = '图形暂缺';
+      box.textContent = L('图形暂缺', 'Figure unavailable');
       if (img.parentNode) img.parentNode.replaceChild(box, img);
     }, true);
   }
@@ -918,15 +926,17 @@
         'border:1px solid #dbe6f3;max-width:calc(100vw - 24px);box-sizing:border-box;padding:11px 12px 11px 14px;border-radius:12px;' +
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 10px 28px rgba(15,39,68,.16);' +
         'display:flex;align-items:center;gap:10px';
-      d.innerHTML = '<span style="flex:1 1 auto">这台设备上还留着一份更完整的备份，比现在多 ' + n + ' 条作答。</span>' +
-        '<button type="button" class="td-salv-go" style="flex:0 0 auto;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:6px 16px;font:inherit;cursor:pointer;white-space:nowrap">找回</button>' +
-        '<button type="button" class="td-salv-x" style="flex:0 0 auto;background:none;border:0;color:#5b7396;font:inherit;cursor:pointer;padding:0 2px" aria-label="关闭提示">×</button>';
+      d.innerHTML = '<span style="flex:1 1 auto">' +
+        (L('这台设备上还留着一份更完整的备份，比现在多 ', 'This device has a fuller backup — ')) + n +
+        L(' 条作答。', ' more answers.') + '</span>' +
+        '<button type="button" class="td-salv-go" style="flex:0 0 auto;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:6px 16px;font:inherit;cursor:pointer;white-space:nowrap">' + L('找回', 'Restore') + '</button>' +
+        '<button type="button" class="td-salv-x" style="flex:0 0 auto;background:none;border:0;color:#5b7396;font:inherit;cursor:pointer;padding:0 2px" aria-label="' + L('关闭提示', 'Dismiss') + '">×</button>';
       d.querySelector('.td-salv-x').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       d.querySelector('.td-salv-go').addEventListener('click', function () {
         var r = recoverAll();
         if (r && r.total) { d.parentNode && d.parentNode.removeChild(d); showRecovered(r.total); }
         else {
-          d.querySelector('span').textContent = '没有可补回的作答，现在的进度已经是最全的一份。';
+          d.querySelector('span').textContent = L('没有可补回的作答，现在的进度已经是最全的一份。', 'Nothing to restore — current progress is already the fullest copy.');
           d.querySelector('.td-salv-go').style.display = 'none';
           setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 6000);
         }
@@ -950,9 +960,9 @@
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
       var offline = false;
       try { offline = navigator.onLine === false; } catch (e) {}
-      var tail = offline ? '已保存在本机，联网后同步云端。' : '正在同步云端。';
-      d.innerHTML = '<span>已找回 ' + n + ' 条作答，' + tail + '</span>' +
-        '<button type="button" aria-label="关闭提示">×</button>';
+      var tail = offline ? L('已保存在本机，联网后同步云端。', 'Saved on this device; it will sync when online.') : L('正在同步云端。', 'Syncing to the cloud.');
+      d.innerHTML = '<span>' + L('已找回 ', 'Restored ') + n + L(' 条作答，', ' answers. ') + tail + '</span>' +
+        '<button type="button" aria-label="' + L('关闭提示', 'Dismiss') + '">×</button>';
       d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       document.body.appendChild(d);
       setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 12000);
@@ -977,16 +987,16 @@
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'background:#fdecea;color:#8a1c12;border:1px solid #e7b4ad;border-radius:8px;' +
         'padding:10px 34px 10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12)';
-      var why = (detail && detail.error) ? '（' + detail.error + '）' : '';
+      var why = (detail && detail.error) ? (L('（', ' (') + detail.error + L('）', ')')) : '';
       var msg = document.createElement('span');
       var msgB = document.createElement('b');
-      msgB.textContent = '这次改动没能存到本机';
+      msgB.textContent = L('这次改动没能存到本机', 'This change could not be saved on this device');
       msg.appendChild(msgB);
       msg.appendChild(document.createTextNode(why +
-        '：本机存储空间不足或被浏览器限制，现在刷新/关掉页面就会丢失。' +
-        '请先清理空间或用「导出备份」保存，再继续作答。'));
+        L('：本机存储空间不足或被浏览器限制，现在刷新/关掉页面就会丢失。请先清理空间或用「导出备份」保存，再继续作答。',
+          ': storage is full or restricted by the browser. Refreshing or closing the page will lose it. Clear some space or use “Export backup” before continuing.')));
       var x = document.createElement('button');
-      x.type = 'button'; x.setAttribute('aria-label', '关闭提示'); x.textContent = '×';
+      x.type = 'button'; x.setAttribute('aria-label', L('关闭提示', 'Dismiss')); x.textContent = '×';
       x.addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       d.appendChild(msg); d.appendChild(x);
       document.body.appendChild(d);
@@ -1022,13 +1032,14 @@
       var msg = document.createElement('span');
       msg.style.flex = '1';
       var msgB = document.createElement('b');
-      msgB.textContent = name + ' 没能加载';
+      msgB.textContent = name + L(' 没能加载', ' failed to load');
       msg.appendChild(msgB);
-      msg.appendChild(document.createTextNode('：当前离线且本机没有这一份副本，相关功能暂时不可用。联网后刷新一次即可恢复。'));
+      msg.appendChild(document.createTextNode(L('：当前离线且本机没有这一份副本，相关功能暂时不可用。联网后刷新一次即可恢复。',
+        ': you are offline and this file is not cached, so the related feature is unavailable. Refresh once you are back online.')));
       var retry = document.createElement('button');
       retry.type = 'button';
       retry.style.cssText = 'flex:none;padding:6px 10px;border-radius:6px;border:1px solid #d9a441;background:#fff;color:#7a4b00;font:inherit';
-      retry.textContent = '重新加载';
+      retry.textContent = L('重新加载', 'Reload');
       retry.addEventListener('click', function () { try { location.reload(); } catch (e) { } });
       d.appendChild(msg); d.appendChild(retry);
       document.body.appendChild(d);
