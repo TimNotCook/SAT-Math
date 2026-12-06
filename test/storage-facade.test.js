@@ -13,6 +13,7 @@ const ROOT = path.join(__dirname, '..');
 
 function boot() {
   const store = { tdsat_theme: 'dark' };
+  boot.lastStore = store;
   const localStorage = {
     getItem: (k) => (k in store ? store[k] : null),
     setItem: (k, v) => { store[k] = String(v); },
@@ -74,4 +75,15 @@ test('备份导出不会带上 getItem 这类函数键', async () => {
   for (const junk of ['getItem', 'setItem', 'removeItem', 'clear', 'key']) {
     assert.ok(!(junk in dump), '备份里混进了 ' + junk);
   }
+});
+
+test('侧栏颜色/折叠态留在原生层，刷新首帧就能读到', async () => {
+  const sb = boot();
+  await sb.TD_BIG.ready;
+  sb.localStorage.setItem('tdsat_rail_tint', '#ffcc00');
+  sb.localStorage.setItem('tdsat_rail_collapsed', '1');
+  await sb.TD_BIG.flush();
+  const raw = boot.lastStore;
+  assert.strictEqual(raw.tdsat_rail_tint, '#ffcc00', '侧栏色被搬进 IndexedDB：theme.js 解析阶段读不到，刷新后变回白色');
+  assert.strictEqual(raw.tdsat_rail_collapsed, '1', '折叠态同理，刷新会先展开再收起');
 });

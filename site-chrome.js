@@ -18,6 +18,14 @@
     } catch (e) { return false; }
   }
   function T(zh, en) { return isEn() ? en : zh; }
+  /* 法务/文档页不走 i18n.js（页面本身是 doc-zh / doc-en 双语），
+     标题却会固定成中英并排。用页面上的 meta 给英文模式一个干净标题。 */
+  function applyTitle() {
+    try {
+      var m = document.querySelector('meta[name="td-title-en"]');
+      if (m && isEn() && m.content) document.title = m.content;
+    } catch (e) {}
+  }
 
   /* 模考开场页的静态法务行由 HTML 直接给出，脚本只负责把「意见反馈」
      按钮接到意见箱；不再动态插第二行，避免同一屏两份法律入口。 */
@@ -56,6 +64,8 @@
     if (s) { s.remove(); ensureSkip(); }
   });
 
+  applyTitle();
+  window.addEventListener('td-lang-change', applyTitle);
   var YEAR = new Date().getFullYear();
 
   function footer() {
@@ -76,7 +86,7 @@
           '<a href="licenses.html">' + T('开源许可', 'Licenses') + '</a>' +
           '<span class="tdf-br" aria-hidden="true"></span>' +
           '<a href="https://github.com/TimNotCook/SAT-Math" target="_blank" rel="noopener noreferrer">GitHub</a>' +
-          '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">' + T('反馈', 'Feedback') + '</a>' +
+          '<button type="button" data-td-feedback-open="1">' + T('反馈', 'Feedback') + '</button>' +
         '</nav>' +
         '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +
           T('独立练习工具，与 College Board 无隶属关系，也不代表其官方命题。',
@@ -237,7 +247,7 @@
   /* 打印兜底：页面里给 body/选项铺深底的规则带 :has(#id) 且是 !important，
      CSS 同层压不稳（实测选项会变成深底深字，比不改更糟）。内联 !important
      是无敌层，所以整页白纸化、隐藏导航与工具条全部在这里做，打完原样还原。 */
-  var PRINT_HIDE = '.appbar,.drill-context,.drill-questionbar,.drill-footer,#fbBox,#fb-x,#crossoutHint,#offlineChip,.td-acct-btn,.appbar-exit,.crossout-toggle';
+  var PRINT_HIDE = '.appbar,.drill-context,.drill-questionbar,.drill-footer,#fbPanel,#crossoutHint,#offlineChip,.td-acct-btn,.appbar-exit,.crossout-toggle';
   var PRINT_PAPER = '.drill-question,.drill-choice,.drill-choice-row,.wrong-card,.drill-card,article.drill-question,.empty-panel,.drill-section-row';
   var touched = [];
   function mark(el) {
