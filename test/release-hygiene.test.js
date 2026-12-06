@@ -335,6 +335,19 @@ test('图片导入在采集点写清 WorkBuddy Cloud 与隐私说明', () => {
   assert.doesNotMatch(css, /\.imgimp-note\s*\{\s*display\s*:\s*none/, '英文界面把采集点隐私说明藏掉了');
 });
 
+/* 2026-12-07：图片面板从空状态入口打开时没有 aria-expanded，关闭后焦点还会
+   掉回 body；键盘用户既不知道面板开了，也不知道关完该回哪。 */
+test('图片导入面板同步展开状态，关闭后焦点回入口', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'image-import.js'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'wrong.html'), 'utf8');
+  const wp = fs.readFileSync(path.join(ROOT, 'wrong-page.js'), 'utf8');
+  assert.match(js, /lastImportTrigger/, '关闭后没有记住打开入口，焦点会丢');
+  assert.match(js, /setImportExpanded\(/, '展开状态没有同步到所有入口');
+  assert.match(js, /close\(false\)/, '被别的浮层顶掉时仍会抢焦点');
+  assert.match(html, /aria-controls="imgImportPanel"/, '工具栏入口没有关联面板');
+  assert.match(wp, /data-open-import="1" aria-expanded="false" aria-controls="imgImportPanel"/, '空状态入口没有展开语义');
+});
+
 /* 2026-12-06：英文词典已拆成 i18n-en.js，中文首屏本来就不该下载；
    但 SW 首装曾把它塞进 CORE_ASSETS，等于每个中文用户后台又下 26KB。
    完整离线包仍从 offline-manifest 补它，英文模式按需加载后由 SWR 缓存。 */
