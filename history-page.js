@@ -512,12 +512,19 @@
   }
 
   function resultBody(rec) {
+    var est = asObj(rec && rec.estimate);
+    var pathKey = txt(est.path).trim().toLowerCase();
+    /* 旧记录/云端合并可能只有 scaled/raw、没有 path。原逻辑只要 estimate
+       有任意键就印「自适应路径 harder」，把「没记录」硬说成走了更难路径。
+       只有明确 easy/hard 才显示，未知就少这一格。 */
+    var pathTxt = /^(easy|easier)$/.test(pathKey) ? 'easier'
+      : /^(hard|harder)$/.test(pathKey) ? 'harder' : '';
     var html = '<div class="hist-kv">' +
       '<span>答对 <b>' + numTxt(scoreParts(rec).correct) + ' / ' + numTxt(scoreParts(rec).total) + '</b></span>' +
       /* 讲义复习没有计时（elapsed 恒为 0），印「用时 0 秒」像没跑起来。 */
       (modeOf(rec) === 'jiangyi' ? '' : '<span>用时 <b>' + fmtDur(rec.elapsed) + '</b></span>') +
-      (modeOf(rec) === 'mock' && Object.keys(asObj(rec.estimate)).length ? (function(){var rp=rawParts(rec);return '<span>原始分 <b>' + esc(numTxt(rp.raw)) + ' / ' + rp.max + '</b></span>';})() +
-        '<span>自适应路径 <b>' + (txt(asObj(rec.estimate).path) === 'easy' ? 'easier' : 'harder') + '</b></span>' : '') +
+      (modeOf(rec) === 'mock' && Object.keys(est).length ? (function(){var rp=rawParts(rec);return '<span>原始分 <b>' + esc(numTxt(rp.raw)) + ' / ' + rp.max + '</b></span>';})() +
+        (pathTxt ? '<span>自适应路径 <b>' + pathTxt + '</b></span>' : '') : '') +
       '</div>';
     html += '<div class="hist-sec">错题（' + (asArr(rec.detail).filter(function (d) { return isDetail(d) && !isRight(d.correct); })).length + '）</div>' + wrongRows(rec.detail);
     html += '<div class="hist-sec">应该补哪块</div>' + prioRows(rec.report);
