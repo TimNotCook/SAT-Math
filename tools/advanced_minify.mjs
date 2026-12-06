@@ -43,6 +43,68 @@ function jsFilesIn(dir) {
   return out;
 }
 
+function htmlFilesIn(dir) {
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.html'))
+    .map((name) => join(dir, name))
+    .filter((p) => statSync(p).isFile());
+}
+
+/* 页面里的内联 style/script 是首屏兜底，体积不大但每页都带一份。
+   build_site 的 rcssmin/rjsmin 只做基础压缩；这里再用 csso/terser 收一遍。
+   内联脚本不 mangle：它们和页面里的全局函数/变量互相引用，改名风险大于收益。
+   只处理没有 src 的脚本，跳过 JSON-LD、text/plain 模板和 module。 */
+async function minifyInlineHtml(file) {
+  const src = readFileSync(file, 'utf8');
+  const old = bytes(file);
+  let out = src;
+  out = out.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (all, open, body, close) => {
+    try {
+      const css = csso.minify(body, { restructure: true }).css;
+      return css && css.length < body.length ? open + css + close : all;
+    } catch (e) { return all; }
+  });
+
+  const scripts = [];
+  out.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (all) => {
+    scripts.push(all);
+    return all;
+  });
+  const parts = [];
+  let pos = 0;
+  for (const all of scripts) {
+    const at = out.indexOf(all, pos);
+    if (at < 0) continue;
+    parts.push(out.slice(pos, at));
+    const m = all.match(/^<script\b([^>]*)>([\s\S]*?)<\/script>$/i);
+    if (!m) { parts.push(all); pos = at + all.length; continue; }
+    const open = '<script' + m[1] + '>';
+    const close = '</script>';
+    const body = m[2];
+    let next = all;
+    if (!/\bsrc\s*=/i.test(open)) {
+      const type = (open.match(/\btype\s*=\s*["']([^"']+)/i) || [])[1] || '';
+      const skip = type && !/^(?:text|application)\/(?:javascript|ecmascript)$|^module$/i.test(type);
+      if (!skip && body.trim()) {
+        try {
+          const res = await terser.minify(body, {
+            compress: { passes: 1, drop_debugger: true },
+            mangle: false,
+            format: { comments: false, ascii_only: false },
+          });
+          if (res.code && res.code.length < body.length) next = open + res.code + close;
+        } catch (e) { /* 单段失败就保留原文 */ }
+      }
+    }
+    parts.push(next);
+    pos = at + all.length;
+  }
+  parts.push(out.slice(pos));
+  out = parts.join('');
+  if (out.length < old) writeFileSync(file, out);
+  return old - bytes(file);
+}
+
 const jsFiles = [
   ...readdirSync(root)
     .filter((name) => name.endsWith('.js'))
@@ -86,9 +148,27 @@ if (statSync(cssFile).isFile()) {
   }
 }
 
+const htmlFiles = htmlFilesIn(root);
+let htmlSaved = 0;
+for (const file of htmlFiles) {
+  const old = bytes(file);
+  try {
+    const saved = await minifyInlineHtml(file);
+    if (saved > 0) {
+      before += old;
+      after += old - saved;
+      htmlSaved += saved;
+    }
+  } catch (e) {
+    failed++;
+    console.warn('WARN 跳过 HTML 内联压缩 ' + file + '：' + e.message);
+  }
+}
+
 const saved = before - after;
 console.log(
-  `进阶压缩：${jsFiles.length} 个 JS + styles.css，${(before / 1024).toFixed(1)} KB → ` +
-  `${(after / 1024).toFixed(1)} KB（省 ${(saved / 1024).toFixed(1)} KB）` +
+  `进阶压缩：${jsFiles.length} 个 JS + styles.css + ${htmlFiles.length} 个 HTML 内联块，` +
+  `${(before / 1024).toFixed(1)} KB → ${(after / 1024).toFixed(1)} KB（省 ${(saved / 1024).toFixed(1)} KB；` +
+  `其中 HTML 内联 ${(htmlSaved / 1024).toFixed(1)} KB）` +
   (failed ? `，失败 ${failed} 个` : '')
 );
