@@ -702,7 +702,6 @@
     '请输入邮件里的 6 位数字验证码。': 'Enter the 6-digit code from the email.',
     '正在退出登录…': 'Signing out…',
     '本机存储': 'On-device storage',
-    '草稿、笔迹和离线缓存共用这台设备的存储空间，写满时系统会自动清理最旧的草稿。下面的按钮会先备份草稿到云端，再一键清空全部缓存并显示释放了多少；答题记录不会被清。': 'Scratch work, strokes and offline cache share this device\'s storage. When it fills up the oldest scratch work is cleared automatically. The button below backs drafts up to the cloud first, then clears all caches in one go and shows how much was freed. Answer records are never cleared.',
     '一键清理全部缓存': 'Clear all caches',
     '正在清理…': 'Clearing…',
     '清理模块未就绪，刷新页面后再试': 'Cleanup isn\'t ready — refresh the page and try again.',

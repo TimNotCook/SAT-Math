@@ -645,10 +645,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{margin-block:0!importan
 
 /* 同屏只保留一个「返回真题练习」：exam/wrong 页头已有一颗 hero 按钮，
    rail 上那条重复入口在这两页统一隐藏（导航栏里的「真题练习」仍在） */
-@media(min-width:641px){
-  /* 宽屏只留 rail 上那颗；hero 蓝按钮在 ≥641 隐藏（见上条），exam 页不要同时藏掉 rail-back，
-     否则桌面端模考开场也无返回入口 */
-  }
+
 
 /* 磁贴同时带 drill-section-row 兼容类（冻结的 verify_flows 仍按旧类名查询），
    bluebook.css 里旧的整行样式会给它套 flex 横排 + 居中，这里压回去 */
@@ -1217,7 +1214,8 @@ html body .btn.primary:focus-visible,html body.exam-page #btnStart:focus-visible
 /* 单元切换：撤掉四个彩色圆点（蓝/紫/橙/绿没有语义，只会显廉价） */
 html body.exam-page .quiz-tab .qt-dot{display:none!important}
 html body.exam-page .quiz-tab{justify-content:center!important;gap:0!important}
-html body.exam-page .quiz-tab .qt-name{font-size:13.5px!important;font-weight:600!important;color:var(--ex-ink,#3c4a5e)!important}
+html body.exam-page .quiz-tab .qt-name{font-size:clamp(12px,3.5vw,13.5px)!important;font-weight:600!important;color:var(--ex-ink,#3c4a5e)!important}
+@media(max-width:360px){html body.exam-page .quiz-tab{padding:0 6px}}
 html body.exam-page .quiz-tab.on .qt-name{font-weight:700!important;color:#1d4ed8!important}
 
 /* 空态插画：一张纸 / 一页题的线稿，只用浅蓝描边，不做图标牌 */
@@ -1570,9 +1568,7 @@ html[data-theme="dark"] body .tile-grid .tile-state.is-done{color:#4ade80!import
 @media (max-width:900px){
   html body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
-@media (max-width:640px){
-  /* 4 行竖排像菜单，占 200+px；2×2 名字不截断，高度砍半 */
-}
+
 
 /* 英文单元名（"Problem Solving & Data Analysis" 要 211px）在 1440 以下的 4 列里
    放不下尾巴，被 ellipsis 截成 "Problem Solving & Data…"。tab 高度固定 44px，
@@ -2183,9 +2179,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
 }
 
 /* 模考开场把「为什么一进来是英文」说在 Start 旁边，别等用户点完才在页面底下看到。 */
-@media(max-width:560px){
-  /* 窄屏主卡改成了 column：flex-basis:100% 会变成 100% 高度，必须改回自然高度 */
-  }
+
 
 /* ===== 手机导航（≤640px）：唯一规则块 =====
    历史上这里叠过四套互相否定的补丁（50px 横滑 → 两行 → 50px 横滑 → 两行），
@@ -2193,18 +2187,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
    行为：粘性顶栏、两行完整铺开全部入口（不横滑）、品牌独占第一行左侧、
    rail-break 强制换行、各项 34px 高 / 12.5px / padding 0 8px。
    要改手机导航只改这里；641–999 走文件前部的 max-width:999px 基础规则。 */
-@media(max-width:640px){
-  
-  
-  
-  
-  
-  
-  /* 当前页顺序固定（order:0），不抢到最左，换页时菜单不横跳。 */
-  
-  
-  
-}
+
 
 /* ===== 审美收尾 8：答题时不露站点页脚、题干只在空格处折行 ===== */
 /* 页脚是全站身份层，答题/模考进行中不该出现在题目下方，还会顶到手机底栏 */
@@ -2882,7 +2865,7 @@ html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
 body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(#questionNav:not([hidden])) #fbBox,body:has(.bb-modal-layer:not([hidden])) #fbBox{opacity:0;pointer-events:none}
-.td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
+.td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);box-sizing:border-box;min-height:44px;display:flex;align-items:center;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
 /* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
    用户主动选了自定义色（data-rail-custom=1）时不再覆盖，让所选颜色贯穿手机。 */
@@ -2893,6 +2876,18 @@ body:has(.td-acct-layer[data-open="1"]) #fbBox,body:has(#questionNav:not([hidden
     --rail-active:rgba(255,255,255,.09);--rail-accent:#6ea8ff;--appbar-bg:#151619;
     background:#151619;border-color:rgba(255,255,255,.08)
   }
+}
+
+/* 2026-12-06：手机上自定义了深色侧栏色，顶部导航仍套 55% 白玻璃，
+   浅灰字落在近白底上（对比度约 1.6:1），菜单几乎看不见。
+   只要用户选过色，窄屏顶栏就整条用所选底色，字色随亮度走。 */
+@media (max-width:899px){
+  html[data-rail-custom="1"] body .appbar.side-rail{background:var(--rail-bg)!important;border-color:var(--rail-line)!important;color:var(--rail-ink)}
+  html[data-rail-custom="1"] body .appbar.side-rail .brand,
+  html[data-rail-custom="1"] body .appbar.side-rail .brand b{color:var(--rail-strong)!important}
+  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a{color:var(--rail-ink)}
+  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a:hover{color:var(--rail-strong)}
+  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a.on{color:var(--rail-strong)}
 }
 
 /* 2026-12-05：窄屏做题顶栏「公式参考/退出」只有 25px 高，手指点不准。
@@ -3342,7 +3337,7 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
 .bb-directions p{margin:0 0 12px}
 .bb-directions ul{margin:0 0 14px;padding-left:22px}
 .bb-directions li{margin:0 0 5px}
-.bb-directions h4{margin:20px 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.bb-directions h3{margin:20px 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .bb-examples{width:100%;border-collapse:collapse;font-size:12.5px}
 .bb-examples th, .bb-examples td{padding:9px 11px;border:1px solid var(--line);text-align:left;vertical-align:top}
 .bb-examples th{background:var(--wash);font-weight:700}

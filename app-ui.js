@@ -45,7 +45,7 @@
       '<p>' + esc(DIRECTIONS[7]) + '</p>' +
       '<p>' + esc(DIRECTIONS[8]) + '</p>' +
       '<ul>' + bullets.slice(4).map(function (i) { return '<li>' + esc(DIRECTIONS[i]) + '</li>'; }).join('') + '</ul>' +
-      '<h4>EXAMPLES</h4>' +
+      '<h3 class="bb-dir-examples">EXAMPLES</h3>' +
       '<table class="bb-examples"><thead><tr><th>Answer</th><th>Acceptable ways to enter answer</th>' +
       '<th>Unacceptable: will NOT receive credit</th></tr></thead><tbody>' +
       '<tr><td>3.5</td><td>3.5&nbsp;&nbsp;3.50&nbsp;&nbsp;7/2</td><td>31/2&nbsp;&nbsp;3 1/2</td></tr>' +
@@ -106,7 +106,7 @@
       formula(L.cone, 'V = <sup>1</sup>⁄<sub>3</sub>πr<sup>2</sup>h') +
       formula(L.pyramid, 'V = <sup>1</sup>⁄<sub>3</sub>ℓwh') +
       '</div>' +
-      '<h4 class="bb-ref-title">' + L.special + '</h4>' +
+      '<h3 class="bb-ref-title">' + L.special + '</h3>' +
       '<div class="bb-ref-triangles"><div>' + TRI30 + '</div><div>' + TRI45 + '</div></div>' +
       '<div class="bb-ref-facts">' +
       '<p>' + L.f1 + '</p>' +
@@ -209,6 +209,8 @@
     p.id = 'bbCalcPanel';
     p.dataset.mode = 'graphing';
     p.hidden = true;
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-modal', 'true');
     var calcEn = false;
     try { calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
     p.setAttribute('aria-label', calcEn ? 'Calculator' : '计算器');
