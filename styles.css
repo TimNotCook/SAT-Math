@@ -2779,7 +2779,9 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])){
   
   
   /* 题内表格 tint：:root 已把 var(--wash) 展开成浅色值，必须在这里直接重设为深色 */
-  --bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14)}
+  --bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14);
+  /* 填空输入框底/边：深色卷面别留浏览器默认白块（白底浅字=答案看不见） */
+  --bb-field:#1c1c1e; --bb-field-line:rgba(255,255,255,.16)}
 /* 上下文条 / 工具条 / 主区 / 底栏：官方块写死白色，逐一压回深色 */
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-context{
   background:#131316!important;
@@ -2871,28 +2873,22 @@ html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#8fb3e8}
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
 .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);box-sizing:border-box;min-height:44px;display:flex;align-items:center;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
-/* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
-   用户主动选了自定义色（data-rail-custom=1）时不再覆盖，让所选颜色贯穿手机。 */
-@media (max-width:899px){
-  html[data-theme="dark"][data-rail-custom="0"] .appbar.side-rail{
-    --rail-bg:#151619;--rail-ink:#a9b4c6;--rail-strong:#f5f5f7;--rail-muted:#7286a1;
-    --rail-icon:#8b93a1;--rail-line:rgba(255,255,255,.08);--rail-hover:rgba(255,255,255,.07);
-    --rail-active:rgba(255,255,255,.09);--rail-accent:#6ea8ff;--appbar-bg:#151619;
-    background:#151619;border-color:rgba(255,255,255,.08)
-  }
+/* 深色主题：侧栏跟着一起变深（2026-12-06 反馈：桌面开着深色，左边还是一条白栏）。
+   用户主动选过色（data-rail-custom=1）时不覆盖，所选颜色全宽生效。
+   这条以前只写在 ≤899px 里，于是手机上变深、桌面上仍白——同一个主题两种观感。 */
+html[data-theme="dark"]:not([data-rail-custom="1"]) .appbar.side-rail{
+  --rail-bg:#151619;--rail-ink:#a9b4c6;--rail-strong:#f5f5f7;--rail-muted:#7286a1;
+  --rail-icon:#8b93a1;--rail-line:rgba(255,255,255,.08);--rail-hover:rgba(255,255,255,.07);
+  --rail-active:rgba(255,255,255,.09);--rail-accent:#6ea8ff;--appbar-bg:#151619;
+  background:#151619;border-color:rgba(255,255,255,.08)
 }
-
-/* 2026-12-06：手机上自定义了深色侧栏色，顶部导航仍套 55% 白玻璃，
-   浅灰字落在近白底上（对比度约 1.6:1），菜单几乎看不见。
-   只要用户选过色，窄屏顶栏就整条用所选底色，字色随亮度走。 */
-@media (max-width:899px){
-  html[data-rail-custom="1"] body .appbar.side-rail{background:var(--rail-bg)!important;border-color:var(--rail-line)!important;color:var(--rail-ink)}
-  html[data-rail-custom="1"] body .appbar.side-rail .brand,
-  html[data-rail-custom="1"] body .appbar.side-rail .brand b{color:var(--rail-strong)!important}
-  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a{color:var(--rail-ink)}
-  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a:hover{color:var(--rail-strong)}
-  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a.on{color:var(--rail-strong)}
-}
+/* 自定义了底色就整条用所选色（含桌面）；字色随底色亮度由 theme.js 给令牌。 */
+html[data-rail-custom="1"] body .appbar.side-rail{background:var(--rail-bg)!important;border-color:var(--rail-line)!important;color:var(--rail-ink)}
+html[data-rail-custom="1"] body .appbar.side-rail .brand,
+html[data-rail-custom="1"] body .appbar.side-rail .brand b{color:var(--rail-strong)!important}
+html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a{color:var(--rail-ink)}
+html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a:hover{color:var(--rail-strong)}
+html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a.on{color:var(--rail-strong)}
 
 /* 2026-12-05：窄屏做题顶栏「公式参考/退出」只有 25px 高，手指点不准。
    只抬高度与内边距，不动字号和排列；设置/保存状态本来就是 35/44。 */
@@ -3960,7 +3956,7 @@ body.exam-page:has(#stage-submit.active) #clockLabel{display:none}
 .drill-choice[aria-pressed="true"] .drill-choice-letter,.drill-choice[aria-checked="true"] .drill-choice-letter,
 .drill-choice.is-selected .drill-choice-letter,.choice.on .cl{
   background:var(--blue,#2563eb)!important;border-color:var(--blue,#2563eb)!important;color:#fff!important}
-.drill-gridin input{background:var(--ex-card,#fff)!important;border:1px solid var(--line-strong,#cbd5e1)!important;
+.drill-gridin input{background:var(--bb-field,var(--ex-card,#fff))!important;border:1px solid var(--bb-field-line,var(--line-strong,#cbd5e1))!important;
   border-radius:12px!important;box-shadow:0 2px 10px rgba(31,45,61,.06)!important}
 .drill-mark-button,.drill-question-tools button,.exam-hide-timer,.drill-nav-close,.mist-toolbar button{
   border-radius:999px!important}
@@ -6130,9 +6126,9 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
   --rail-active:#eef2f7;--rail-accent:#2f6fed}
 html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#0a0a0c;--fig-region:rgba(122,167,240,.20);--fig-accent-soft:rgba(255,143,90,.24);--fig-box-soft:rgba(255,143,90,.16);
-  /* 侧栏默认白底（2026-12-05 Tim 定稿），不再跟暗黑主题一起变黑；
-     自定义深色由 theme.js 在根节点写 --rail-* 覆盖。 */
-  --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
+  /* 深色主题下侧栏也走深底（2026-12-06 起跟随主题）；
+     用户选过色则由 theme.js 在根节点写 --rail-* 覆盖。 */
+  --rail-bg:#151619;--rail-ink:#a9b4c6;--rail-strong:#f5f5f7;--rail-muted:#7286a1;
   --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
   --rail-active:#eef2f7;--rail-accent:#2f6fed}
 @media (min-width:900px){

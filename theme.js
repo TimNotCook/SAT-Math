@@ -42,9 +42,16 @@
   var RAIL_DEFAULT='#ffffff';
   function applyRail(tint){
     var raw=normHex(tint), t=raw||RAIL_DEFAULT, st=root.style;
-    /* 默认白底：不再跟随暗黑主题把侧栏刷成黑条；用户选过色才覆盖。
-       data-rail-custom 给窄屏 CSS 用：默认白底时顶部导航仍走暗色，避免暗黑页顶一条白杠。 */
-    root.setAttribute('data-rail-custom',raw?'1':'0');
+    if(!raw){
+      /* 没选过色：一行内变量都别写。写死 #fff 会把主题令牌整条压死，
+         深色主题下侧栏永远是白条（2026-12-06 反馈）。清空后交给 CSS：
+         浅色白底、深色深底，跟着主题走。 */
+      RAIL_VARS.forEach(function(v){ try{ st.removeProperty(v); }catch(e){} });
+      try{ root.removeAttribute('data-rail-custom'); }catch(e){}
+      return;
+    }
+    /* 选过色才覆盖：所选颜色贯穿桌面与手机。 */
+    root.setAttribute('data-rail-custom','1');
     /* 文字色按底色亮度分三档：深底白字、中灰底黑字、浅底深灰字。
        中灰是极端区：白字和深灰字都可能不到 4.5:1，只有纯黑稳过，
        所以单独一档，选中态用白色叠加把底提亮，不去压暗。 */

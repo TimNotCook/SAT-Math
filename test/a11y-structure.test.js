@@ -11,29 +11,42 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('theme.js 实际写入可读的侧栏分组色', () => {
-  const props = {};
-  const document = {
-    documentElement: {
-      setAttribute() {},
-      style: { setProperty: (k, v) => { props[k] = v; } }
-    },
-    body: null,
-    querySelector: () => null,
-    addEventListener() {}
+test('theme.js 没选色时不写死侧栏色，选色后文字仍过 4.5:1', () => {
+  const boot = (stored) => {
+    const props = {};
+    const document = {
+      documentElement: {
+        setAttribute() {},
+        removeAttribute() {},
+        style: {
+          setProperty: (k, v) => { props[k] = v; },
+          removeProperty: (k) => { delete props[k]; }
+        }
+      },
+      body: null,
+      querySelector: () => null,
+      addEventListener() {}
+    };
+    const sandbox = {
+      document,
+      window: { addEventListener() {} },
+      localStorage: { getItem: () => stored, setItem() {}, removeItem() {} },
+      navigator: { onLine: true },
+      location: { protocol: 'http:', hostname: 'localhost', pathname: '/' },
+      setTimeout() {},
+      console
+    };
+    vm.runInNewContext(read('theme.js'), sandbox);
+    return props;
   };
-  const sandbox = {
-    document,
-    window: { addEventListener() {} },
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    navigator: { onLine: true },
-    location: { protocol: 'http:', hostname: 'localhost', pathname: '/' },
-    setTimeout() {},
-    console
-  };
-  vm.runInNewContext(read('theme.js'), sandbox);
-  assert.strictEqual(props['--rail-bg'], '#ffffff');
-  assert.strictEqual(props['--rail-muted'], '#667085', '白色侧栏上的 11px 分组字必须过 4.5:1');
+  /* 没选过色：一行内变量都不写。写死 #fff 会把深色主题的侧栏令牌压死，
+     桌面开着深色却留一条白栏（2026-12-06 反馈）。 */
+  const plain = boot(null);
+  assert.strictEqual(plain['--rail-bg'], undefined, '没选色就该交给 CSS 按主题走，不能写行内白底');
+  /* 用户主动选白：白底上的 11px 分组字必须过 4.5:1。 */
+  const white = boot('#ffffff');
+  assert.strictEqual(white['--rail-bg'], '#ffffff');
+  assert.strictEqual(white['--rail-muted'], '#667085', '白色侧栏上的 11px 分组字必须过 4.5:1');
 });
 
 test('侧栏品牌与导航被 banner 地标包住', () => {
