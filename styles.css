@@ -2889,6 +2889,9 @@ html[data-theme="dark"] .drill-page-button{background:#26262a!important;color:#e
 html[data-theme="dark"] .drill-page-button:hover{background:#303036!important;border-color:rgba(255,255,255,.30)!important}
 /* 禁用态仍要读得清：--sub 压在 #26262a 上只有 4.27，补到 5.4+。 */
 html[data-theme="dark"] .drill-page-button:disabled{color:#a1a1a8!important}
+/* 模考答题页有一条 :has() 高优先级规则把颜色钉回 #6b7280；这里用同等特异度 + 主题限定盖住。 */
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:disabled,
+html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:disabled .drill-nav-label{color:#a1a1a8!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) #btnScratch{background:#232327!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{background:#1c1c1e!important;color:#a8a8ad!important;border-color:rgba(255,255,255,.10)!important}
 
