@@ -650,10 +650,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{margin-block:0!importan
 
 /* 同屏只保留一个「返回真题练习」：exam/wrong 页头已有一颗 hero 按钮，
    rail 上那条重复入口在这两页统一隐藏（导航栏里的「真题练习」仍在） */
-@media(min-width:641px){
-  /* 宽屏只留 rail 上那颗；hero 蓝按钮在 ≥641 隐藏（见上条），exam 页不要同时藏掉 rail-back，
-     否则桌面端模考开场也无返回入口 */
-  }
+
 
 /* 磁贴同时带 drill-section-row 兼容类（冻结的 verify_flows 仍按旧类名查询），
    bluebook.css 里旧的整行样式会给它套 flex 横排 + 居中，这里压回去 */
@@ -1576,9 +1573,7 @@ html[data-theme="dark"] body .tile-grid .tile-state.is-done{color:#4ade80!import
 @media (max-width:900px){
   html body.exam-page .quiz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
-@media (max-width:640px){
-  /* 4 行竖排像菜单，占 200+px；2×2 名字不截断，高度砍半 */
-}
+
 
 /* 英文单元名（"Problem Solving & Data Analysis" 要 211px）在 1440 以下的 4 列里
    放不下尾巴，被 ellipsis 截成 "Problem Solving & Data…"。tab 高度固定 44px，
@@ -2189,9 +2184,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
 }
 
 /* 模考开场把「为什么一进来是英文」说在 Start 旁边，别等用户点完才在页面底下看到。 */
-@media(max-width:560px){
-  /* 窄屏主卡改成了 column：flex-basis:100% 会变成 100% 高度，必须改回自然高度 */
-  }
+
 
 /* ===== 手机导航（≤640px）：唯一规则块 =====
    历史上这里叠过四套互相否定的补丁（50px 横滑 → 两行 → 50px 横滑 → 两行），
@@ -2199,18 +2192,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
    行为：粘性顶栏、两行完整铺开全部入口（不横滑）、品牌独占第一行左侧、
    rail-break 强制换行、各项 34px 高 / 12.5px / padding 0 8px。
    要改手机导航只改这里；641–999 走文件前部的 max-width:999px 基础规则。 */
-@media(max-width:640px){
-  
-  
-  
-  
-  
-  
-  /* 当前页顺序固定（order:0），不抢到最左，换页时菜单不横跳。 */
-  
-  
-  
-}
+
 
 /* ===== 审美收尾 8：答题时不露站点页脚、题干只在空格处折行 ===== */
 /* 页脚是全站身份层，答题/模考进行中不该出现在题目下方，还会顶到手机底栏 */
