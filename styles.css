@@ -2517,6 +2517,13 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock-group{
   display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;width:auto!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{
   background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;display:block!important;min-height:0!important}
+/* 「隐藏」按钮原先是 column 组的第三个孩子，28px 计时 + 30px 按钮 = 58px 刚好把顶栏
+   60px 撑破，按钮底边压在同一条 1px 分隔线上（1280 截图里像贴纸）。挪到计时器右侧，
+   垂直居中，不再参与纵向堆叠。 */
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{
+  position:absolute!important;left:calc(100% + 8px)!important;top:50%!important;
+  transform:translateY(-50%)!important;margin:0!important;height:26px!important;
+  padding:0 10px!important;font-size:11.5px!important;border-radius:999px!important;white-space:nowrap!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #clockText{
   font:700 28px/32px -apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
   color:var(--ex-ink,#14181d)!important;letter-spacing:.5px!important}
