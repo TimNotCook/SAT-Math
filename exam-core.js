@@ -50,7 +50,7 @@
     // 12/22 is the value observed on official Bluebook practice tests.
     routingCut: 12,
     easyPathCeiling: 670,
-    scaleNote: 'College Board 不发布自适应考试的固定换算表；此处采用官方 Bluebook 练习卷公开参考曲线（hard / easy 两条路径）线性插值，分数为预估值，10 分一档。'
+    scaleNote: 'College Board 不发布自适应考试的固定换算表；此处按公开的 Bluebook 练习卷参考曲线（hard / easy 两条路径）线性插值，分数为预估值，10 分一档，非官方评分。'
   });
 
   /* ---------- reference raw→scaled curves, linearly interpolated ---------- */
@@ -830,7 +830,7 @@
   function estimateScore(mode, correct, total, path) {
     if (mode === 'mock') {
       const raw = Math.max(0, Math.min(44, correct));
-      return { raw, rawMax: 44, scaled: scaledScore(raw, path), path: path || 'hard', basis: '官方 44 题原始分 → 200–800 参考换算' };
+      return { raw, rawMax: 44, scaled: scaledScore(raw, path), path: path || 'hard', basis: '44 题原始分 → 200–800 参考换算（非官方）' };
     }
     const raw = Math.max(0, Math.min(44, Math.round(correct / Math.max(1, total) * 44)));
     return { raw, rawMax: 44, scaled: scaledScore(raw, 'hard'), path: 'hard',

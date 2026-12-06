@@ -1,6 +1,6 @@
-/* TD SAT Math · official Bluebook tool layer
-   Verbatim College Board copy: "Bluebook Test Directions" (Fall 2026),
-   Math Module DIRECTIONS + Reference Sheet. No invented formulas, no
+/* TD SAT Math · Bluebook-style practice tool layer.
+   Independently maintained; not affiliated with or endorsed by College Board.
+   Directions are functional test instructions; no invented formulas and no
    translated hints. Desmos is mounted only when a caller asks for it. */
 (function () {
   'use strict';

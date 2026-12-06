@@ -20,6 +20,7 @@
   }
   var bank = window.TD_BANK;
   var metaOk = !!(bank && bank.units && bank.units.length);
+  if (window.__TD_JY_NEED && !window.JY_BANK) retry('data/jiangyi.js');
   if (!metaOk) {
     /* 连目录都没到：先补一次 meta。发布版没有整册，补不到时下面会 404；
        但源码直开（data/bank/ 不存在）能靠仓库里的整册恢复，这是开发与
