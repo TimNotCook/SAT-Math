@@ -18,6 +18,14 @@
     } catch (e) { return false; }
   }
   function T(zh, en) { return isEn() ? en : zh; }
+  /* 法务/文档页不走 i18n.js（页面本身是 doc-zh / doc-en 双语），
+     标题却会固定成中英并排。用页面上的 meta 给英文模式一个干净标题。 */
+  function applyTitle() {
+    try {
+      var m = document.querySelector('meta[name="td-title-en"]');
+      if (m && isEn() && m.content) document.title = m.content;
+    } catch (e) {}
+  }
 
   /* 模考开场页的静态法务行由 HTML 直接给出，脚本只负责把「意见反馈」
      按钮接到意见箱；不再动态插第二行，避免同一屏两份法律入口。 */
@@ -56,6 +64,8 @@
     if (s) { s.remove(); ensureSkip(); }
   });
 
+  applyTitle();
+  window.addEventListener('td-lang-change', applyTitle);
   var YEAR = new Date().getFullYear();
 
   function footer() {

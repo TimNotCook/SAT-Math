@@ -114,10 +114,22 @@
      记录页回放时不能原样摆出来；只换前缀名词，题号照旧。 */
   function isEn() { try { return !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) { return false; } }
   function enSource(v) {
-    return String(v == null ? '' : v)
+    var s = String(v == null ? '' : v)
       .replace(/^讲义\s*/, 'Lecture ').replace(/^练习册\s*/, 'Book ')
       .replace(/^真题练习\s*/, 'Practice ').replace(/^真题\s*/, 'Real test ')
       .replace(/^模考\s*/, 'Mock ').replace(/\s*第\s*(\d+)\s*题/g, ' #$1');
+    /* 记录里的 topic 常是「1.2 方程组求 2x」这种带小节号的标签。
+       整串查词典命中不了，但拆出小节号后，后半截就是词典里的主题名。 */
+    if (window.__i18nT) {
+      var m = /^(\d+(?:\.\d+)?(?:\.T\d+)?)\s+(.+)$/.exec(s);
+      if (m) {
+        var tail = window.__i18nT(m[2]);
+        if (tail !== m[2] || !/[\u4e00-\u9fff]/.test(tail)) s = m[1] + ' ' + tail;
+      } else {
+        s = window.__i18nT(s);
+      }
+    }
+    return s;
   }
   /* detail.correct 可能是布尔、1/0、'true'/'false'（云端旧结构）。只认明确的
      真值，否则 'false' 会被当成答对，整条错题行从记录里消失。 */
@@ -336,6 +348,9 @@
       var did = txt(d.id) || '—', q = byId(did, d.unit) || {};
       var stemRaw = (txt(q.stem) || txt(d.topic) || (isEn() ? 'Question unavailable' : '题目暂缺')).replace(/\s+/g, ' ').trim();
       var fullStem = isEn() ? enSource(stemRaw) : stemRaw;
+      /* 题目本体没懒加载到、topic 又没进词典时，宁可给英文占位，也不要在
+         英文记录页里夹一行中文主题。 */
+      if (isEn() && /[\u4e00-\u9fff]/.test(fullStem)) fullStem = 'Question unavailable';
       /* 截断必须带省略号，title 保留全文；直接 slice 会在单词中间断掉（6 mont）。
          90 字在 390 宽会被两行 clamp 二次裁掉，连省略号都看不到，收到 75 字并退到词边界。 */
       var limit = 75, cut = fullStem.slice(0, limit);
