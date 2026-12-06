@@ -304,6 +304,16 @@ test('关于页不得把站点登录写成图片识别授权', () => {
   assert.match(html, /does not unlock it|不用于图片识别授权/, '关于页没有明确站点账号不授权图片识别');
 });
 
+/* 2026-12-06：设置「关于」页曾写「图片精确识别需登录」，紧挨站点登录说明，
+   容易被读成站点账号能解锁图片识别；实际是独立 WorkBuddy Cloud 账号。 */
+test('设置-关于页不得把图片识别写成站点登录', () => {
+  const acct = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
+  assert.doesNotMatch(acct, /图片精确识别需登录。/, '关于页又把图片识别写成站点登录');
+  assert.match(acct, /图片识别需单独登录 WorkBuddy Cloud/, '关于页没有说明图片识别的独立账号');
+  const i18n = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
+  assert.match(i18n, /图片识别需单独登录 WorkBuddy Cloud/, 'i18n 词典没有同步账号边界');
+});
+
 /* 2026-12-06：英文词典已拆成 i18n-en.js，中文首屏本来就不该下载；
    但 SW 首装曾把它塞进 CORE_ASSETS，等于每个中文用户后台又下 26KB。
    完整离线包仍从 offline-manifest 补它，英文模式按需加载后由 SWR 缓存。 */
