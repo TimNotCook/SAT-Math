@@ -45,7 +45,9 @@ const VIS = `(() => {
     for (const n of el.childNodes) {
       if (n.nodeType === 3) { const t = n.textContent.replace(/\\s+/g, ' ').trim(); if (t) out.push(t); }
       else if (n.nodeType === 1) {
-        if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE') continue;
+        /* <noscript> 在启用 JS 的浏览器里只是被解析成文本，永远不会显示；
+           不跳过它会把无 JS 兜底文案算成 24 个可见中文，五屏全被误判失败。 */
+        if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.tagName === 'NOSCRIPT') continue;
         const cs = getComputedStyle(n);
         if (cs.display === 'none' || cs.visibility === 'hidden' || n.hidden) continue;
         walk(n);
