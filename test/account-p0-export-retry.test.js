@@ -20,6 +20,9 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /tdsat_anon_/, '文件夹自动备份仍会打包匿名凭据');
   assert.match(rescue, /for\(var i=0;i<localStorage\.length;i\+\+\)/, '找回页没有按 key(i) 枚举，BigStore 门面下会漏掉全部作答');
   assert.doesNotMatch(rescue, /Object\.keys\(localStorage\)/, '找回页又用 Object.keys 枚举门面，只会拿到方法名');
+  assert.match(rescue, /if\(!k\|\|!exportableKey\(k\)\) continue;/, '找回页扫描仍把凭据键当备份源');
+  assert.match(rescue, /!exportableKey\(r\.k\)/, '找回页 IndexedDB 扫描仍把凭据键当备份源');
+  assert.match(rescue, /k\.indexOf\('tdsat'\)!==0\|\|!exportableKey\(k\)/, '体检报告仍列出凭据键名');
 });
 
 test('04-008 草稿上传失败后有后台重试，队列挤出有事件', () => {
