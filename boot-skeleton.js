@@ -206,6 +206,12 @@
     /* 练习页有多个并列主视图，未激活的兄弟视图里还嵌着 <main>；
        只看 main:not([hidden]) 会命中隐藏父级里的子 main，骨架提前撤掉，
        然后从板块列表整体跳到答题页（实测 CLS 0.62）。这里只认真正激活的视图。 */
+    /* 错题页的 h1、工具栏、页脚都是静态的，main.textContent 会提前超过 30 字，
+       骨架先撤、#wrongList 还是空的，首帧只剩标题和空白卡。等 render() 落位。 */
+    if (path.indexOf('wrong') >= 0) {
+      if (!document.body || !document.body.classList.contains('wrong-ready')) return false;
+      if (!document.querySelector('#wrongList .wrong-empty,#wrongList .wrong-card,#wrongList .wrong-unit')) return false;
+    }
     if (path.indexOf('drill') >= 0) {
       var ids = ['questionView', 'resultView', 'checkView', 'selectView', 'unitView', 'specialView'];
       var active = null;
