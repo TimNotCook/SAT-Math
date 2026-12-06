@@ -78,7 +78,7 @@
 html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44px}
 .tdf-links a,footer a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
 </style>
-<style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head>
+<style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style><script>try{var l=localStorage.getItem("tdsat_lang");var zh=(l!=="en");document.documentElement.lang=zh?"zh-CN":"en";document.documentElement.setAttribute("data-lang",zh?"zh":"en")}catch(e){}</script></head>
 <body>
 <div class="nf-bar" role="banner"><div><span class="nf-logo">SM</span><span class="nf-name">SAT Math</span></div></div>
 <main>
@@ -96,5 +96,21 @@ html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44p
   <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>
   <span>© <span id="nfYear">2026</span> SAT Math. 与 College Board 无隶属关系。</span>
 </div></footer>
-<script>try{document.getElementById("nfYear").textContent=new Date().getFullYear()}catch(e){}</script>
+<script>
+try{document.getElementById("nfYear").textContent=new Date().getFullYear()}catch(e){}
+(function(){
+  if(document.documentElement.getAttribute('data-lang')!=='en') return;
+  document.title='Page not found · SAT Math';
+  var map={'h1':'This page does not exist','p':'The link may be mistyped or outdated, or the practice app has moved to a new address. Your progress lives on this device and is not lost by changing addresses — continue with an entry below.'};
+  var h=document.querySelector('main h1'); if(h) h.textContent=map['h1'];
+  var t=document.querySelector('main p'); if(t) t.textContent=map['p'];
+  var acts=document.querySelectorAll('.nf-actions a');
+  if(acts[0]) acts[0].textContent='Continue practice';
+  if(acts[1]) acts[1].textContent='Take a mock test';
+  if(acts[2]) acts[2].textContent='Review wrong answers';
+  var f=document.querySelectorAll('footer a');
+  ['About','Privacy','Terms','Licenses'].forEach(function(txt,i){ if(f[i]) f[i].textContent=txt; });
+  var cr=document.querySelector('footer span'); if(cr) cr.innerHTML='© <span id="nfYear">'+new Date().getFullYear()+'</span> SAT Math. Not affiliated with College Board.';
+})();
+</script>
 </body></html>
