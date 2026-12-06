@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="styles.css?v=21c0c6cbd4fe" media="print" data-td-async-style><script defer src="styles-loader.js?v=21c0c6cbd4fe"></script><noscript><link rel="stylesheet" href="styles.css?v=21c0c6cbd4fe"></noscript>
   
   <style>/* CSS 非阻塞期间只让骨架可见：底下的未样式化页面若继续参与布局，会在遮罩后面把 stage 推上推下，CLS 照记 */
-  html.td-preload body>*{visibility:hidden!important}
+  html.td-preload body>*{display:none!important}
   html.td-preload #tdBootSkeleton,
   html.td-preload #tdBootSkeleton *{display:revert!important}html.td-preload #tdBootSkeleton [hidden]{display:none!important}
   html.td-preload #tdBootSkeleton{visibility:visible!important;display:flex!important}
