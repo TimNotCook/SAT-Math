@@ -517,10 +517,10 @@
        页面不点它们就用不上，跟着题库一起在首屏下载纯属白费带宽。
        需要时由 TD_LOAD_APP 插进来（见 lazy-apps.js）。 */
     var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app]:not([data-td-lazy])'));
-    /* 设置入口所在的 cloud-account.js 排到最前：它不依赖题库/判分，先跑就能
-       把「设置」挂出来。之前它排在最后，174KB 脚本跑完前按钮一直不存在。 */
-    tags = tags.filter(function (t) { return /cloud-account\.js/.test(t.getAttribute('src') || ''); })
-      .concat(tags.filter(function (t) { return !/cloud-account\.js/.test(t.getAttribute('src') || ''); }));
+    /* cloud-account.js 约 240KB，负责设置面板与账号，不是首屏主功能。
+       以前把它强行排到最前，导致 drill.js / exam.js 都要等它下载执行完；
+       设置齿轮是早了，答题入口反而晚。现在按页面原顺序加载，核心脚本先跑，
+       设置入口随后挂出，用户先能答题。 */
     var left = tags.length;
     patchEventTarget(document);
     patchEventTarget(global);
