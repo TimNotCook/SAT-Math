@@ -539,8 +539,7 @@
     /* 首条默认展开（CSS 给了 .open），读屏状态必须同步成 true；
        原来固定 false，首条会出现「内容明明展开、按钮却说收起」，点一下还会反过来。 */
     var open = idx === 0;
-    var bodyId = 'histBody' + idx;
-    var head = '<button type="button" class="hist-bar-head" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="' + bodyId + '" data-idx="' + idx + '">' +
+    var head = '<button type="button" class="hist-bar-head" aria-expanded="' + (open ? 'true' : 'false') + '" data-idx="' + idx + '">' +
       '<span class="hist-dot ' + g + '" aria-hidden="true"></span>' +
       '<span class="hist-title">' + esc(titleOf(rec)) +
       '<small>' + esc(subtitleOf(rec)) + '</small></span>' +
@@ -549,7 +548,7 @@
       '</button>';
     var body = unfinished ? abandonedBody(rec) : resultBody(rec);
     return '<section class="hist-bar' + (open ? ' open' : '') + '">' + head +
-      '<div class="hist-body" id="' + bodyId + '">' + body + '</div></section>';
+      '<div class="hist-body">' + body + '</div></section>';
   }
 
   function render(force) {
@@ -596,21 +595,11 @@
     /* 未做完的排在最上面，之后按时间倒序混排已交卷记录 */
     var items = abandoned.concat(results);
     box.innerHTML = items.map(rowHtml).join('');
-    var setBar = function (bar, open) {
-      bar.classList.toggle('open', open);
-      var head = bar.querySelector('.hist-bar-head');
-      if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
-    };
     box.querySelectorAll('.hist-bar-head').forEach(function (head) {
       head.addEventListener('click', function () {
         var bar = head.parentElement;
-        var willOpen = !bar.classList.contains('open');
-        /* 记录卡是手风琴：一次只展开一条。以前可以同时展开三四条，
-           读屏和视觉都会在页面上叠出多层正文，滚动条也被拉得很长。 */
-        box.querySelectorAll('.hist-bar.open').forEach(function (other) {
-          if (other !== bar) setBar(other, false);
-        });
-        setBar(bar, willOpen);
+        var open = bar.classList.toggle('open');
+        head.setAttribute('aria-expanded', open ? 'true' : 'false');
       });
     });
   }

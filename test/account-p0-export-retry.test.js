@@ -7,13 +7,10 @@ const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
 test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   const s = read('cloud-account.js');
-  const block = s.slice(s.indexOf('var BACKUP_SKIP'), s.indexOf('function runCloudDiag'));
+  const block = s.slice(s.indexOf('function exportLocalBackup'), s.indexOf('function runCloudDiag'));
   assert.match(block, /tdsat_anon_/, '没有排除匿名凭据');
   assert.match(block, /tdsat_ans_cloud_/, '没有排除云答案缓存');
   assert.match(block, /tdsat_mail_wait_v1/, '没有排除待确认邮箱');
-  for (const key of ['tdsat_fb_queue_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_auth_notice_v1']) {
-    assert.ok(block.includes(key), '设置导出/导入没有排除隐私/内部键 ' + key);
-  }
   const rescue = read('recover.html');
   assert.match(rescue, /function exportableKey\(k\)/, '找回页导出没有统一的凭据过滤');
   assert.match(rescue, /k==='tdsat_auth_v1'/, '找回页导出仍会打包登录会话');

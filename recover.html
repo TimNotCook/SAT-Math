@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=fd3cf72b9f71">
+<link rel="manifest" href="manifest.webmanifest?v=5181699df513">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -38,7 +38,7 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=fd3cf72b9f71" defer></script><script src="big-store.js?v=fd3cf72b9f71" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=5181699df513" defer></script><script src="big-store.js?v=5181699df513" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -207,7 +207,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var idbNote=L(idb?'（其中 '+idb+' 份来自 IndexedDB 大仓库）':'', idb?' ('+idb+' from the IndexedDB store)':'');
     document.getElementById('status').innerHTML = sources.length
       ? L('扫描完成，找到 '+sources.length+' 份含作答的记录'+idbNote+'。','Scan complete: '+sources.length+' record'+(sources.length>1?'s':'')+' with answers'+idbNote+'.')
-      : '<span class="warn">'+L('本机没有找到任何作答记录。若你用过另一台设备或清过浏览器数据，点上面的「从备份文件恢复」导入之前导出的备份；否则先别清理 Safari 数据，换同一浏览器/同一网址再试，并确认没开无痕模式。','No answers found on this device. If you used another device or cleared browser data, use “Restore from a backup file” above to load a backup you exported earlier. Otherwise, don’t clear Safari data yet — retry in the same browser and address, and make sure you were not in private browsing.')+'</span>';
+      : '<span class="warn">'+L('本机没有找到任何作答记录。若你用过另一台设备或清过浏览器数据，点下面的「从备份文件恢复」导入之前导出的备份；否则先别清理 Safari 数据，换同一浏览器/同一网址再试，并确认没开无痕模式。','No answers found on this device. If you used another device or cleared browser data, use “Restore from a backup file” below to load a backup you exported earlier. Otherwise, don’t clear Safari data yet — retry in the same browser and address, and make sure you were not in private browsing.')+'</span>';
     if(!sources.length) return;
     document.getElementById('resultCard').hidden=false;
     document.getElementById('summary').innerHTML=L('<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+(restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回。':'。')+'</p>',
@@ -295,16 +295,6 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     if(k==='tdsat_auth_v1') return false;
     /* 邮箱确权等待里是真实邮箱，排障包/换机包不需要它。 */
     if(k==='tdsat_mail_wait_v1') return false;
-    /* 设备标记、意见箱待发内容和注册/恢复/云同步内部状态也不进换机包：
-       这些键会把设备 ID、未发出的反馈原文或重复大 JSON 带到分享出去的备份里。 */
-    var privateKey={
-      tdsat_ans_journal_v1:1,tdsat_ans_shadow_v1:1,tdsat_cloud_backup_v1:1,
-      tdsat_guest_owner_v1:1,tdsat_owner_device_v1:1,tdsat_owner_stamped_v1:1,
-      tdsat_recovery_v1:1,tdsat_auth_notice_v1:1,tdsat_fb_queue_v1:1,
-      tdsat_boot_retry_v1:1,tdsat_write_probe__:1,tdsat_signup_guard_v1:1,
-      tdsat_signup_human_v1:1
-    };
-    if(privateKey[k]) return false;
     if(k.indexOf('tdsat_anon_')===0) return false;
     if(k.indexOf('tdsat_snap_')===0) return false;
     if(k.indexOf('tdsat_ans_cloud_')===0) return false;
