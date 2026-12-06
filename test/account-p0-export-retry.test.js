@@ -56,6 +56,7 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /var lastGoodCount = null/, '备份没有旧文件作答量基线，空壳会覆盖旧答案');
   assert.match(folder, /function mergeState\(/, '备份没有旧答案合并逻辑');
   assert.match(folder, /curCount < lastGoodCount/, '当前作答更少时没有保护旧备份');
+  assert.match(folder, /document\.visibilityState === 'hidden'/, '切走前没有强制落盘，最后一题可能丢');
   assert.doesNotMatch(folder, /data: payload\.data/, '文件夹备份仍在写无法导入的 data 结构');
   for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1', 'tdsat_ans_shadow_v1']) {
     assert.ok(folder.includes(key + ': 1'), '文件夹备份没有排除内部/凭据键 ' + key);

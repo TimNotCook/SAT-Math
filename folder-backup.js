@@ -355,6 +355,11 @@
       if (curCount < lastGoodCount) {
         var oldKeys = await readBackupKeys(dirHandle);
         if (oldKeys) {
+          /* 旧备份里的模考记录/旧格式存档等键，当前没加载到也不能丢。 */
+          Object.keys(oldKeys).forEach(function (k) {
+            if (skipKey(k) || typeof oldKeys[k] !== 'string' || Object.prototype.hasOwnProperty.call(payload.keys, k)) return;
+            payload.keys[k] = oldKeys[k];
+          });
           if (oldKeys.tdsat_app_v1) payload.keys.tdsat_app_v1 = mergeState(payload.keys.tdsat_app_v1, oldKeys.tdsat_app_v1);
           if (oldKeys.tdsat_progress_save_v1) payload.keys.tdsat_progress_save_v1 = mergeState(payload.keys.tdsat_progress_save_v1, oldKeys.tdsat_progress_save_v1);
           curCount = answerScore(payload.keys);
@@ -436,7 +441,11 @@
     window.addEventListener('online', function () { retrySoon(3000); });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') retrySoon(1500);
+      /* 用户答完题马上切走/锁屏时，2 秒 debounce 可能还没落盘；
+         隐藏前强制写一次，避免关标签页丢掉最后一题。 */
+      else if (document.visibilityState === 'hidden' && dirHandle) writeNow(true);
     });
+    window.addEventListener('pagehide', function () { if (dirHandle) writeNow(true); });
   }
 
   async function disable() {
