@@ -869,7 +869,7 @@
     if (official) {
       $('introUnitPick').innerHTML = '';
       const k0 = $('introKicker');
-      if (k0) { k0.hidden = false; k0.textContent = 'Full-length structure · adaptive'; }
+      if (k0) { k0.hidden = false; k0.textContent = 'Full-length · adaptive'; }
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
       /* 考试规则与主卡描述重复，不再单列一张规则卡；准备页只留主卡 + 考前检查。 */
       $('introParams').hidden = true;

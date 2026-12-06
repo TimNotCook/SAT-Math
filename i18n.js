@@ -12,7 +12,7 @@
        整句映射优先于词块替换，必须进 EN 表而不是 PARTS。 */
     '离线可用': 'Offline',
     '离线缓存保存在这台设备': 'Offline cache stays on this device',
-    '全真结构 · 自适应': 'Full-length structure · adaptive',
+    '全真结构 · 自适应': 'Full-length · adaptive',
     '自动保存': 'Saved automatically',
     '从截图补一道错题': 'Add a missed question from a screenshot',
     '上传题目照片，自动认出题干、选项和答案，直接进错题本。': 'Upload a photo — the stem, choices and answer are read automatically and saved to your mistake book.',
