@@ -65,7 +65,9 @@ test('模考页：Start 在脚本绑好前必须禁用，绑好后与兜底 Relo
   const js = read('exam.js');
   assert.match(html, /id="btnStart"[^>]*disabled/, '静态 Start 必须先禁用，避免第一下点空');
   assert.match(js, /\$\('btnStart'\)\.disabled\s*=\s*false/, '绑定 click 后必须解禁');
+  assert.match(js, /location\.assign\(url\.href\)/, '抽查切换单元必须整页加载，不能用目录壳建卷');
   assert.match(html, /btn\.textContent = 'Reload'; btn\.disabled = false/, '兜底变 Reload 时必须解禁');
+  assert.match(js, /location\.assign\(url\.href\)/, '抽查切换单元必须整页加载，不能用目录壳建卷');
 });
 
 /* 模考屏语言：试题区按 Bluebook 全英文，但站点侧栏与设置继续跟用户语言。

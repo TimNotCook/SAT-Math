@@ -1642,7 +1642,7 @@
       : (p.qid ? (en ? 'Imported' : '已导入') : (en ? 'Check it' : '待核对')));
     var cls = p.qid ? 'ok' : 'warn';
     var thumb = p.thumb
-      ? '<img src="' + p.thumb + '" alt="' + (en ? 'Shot ' + p.i : '第 ' + p.i + ' 张截图') + '">'
+      ? '<img src="' + p.thumb + '" alt="' + (en ? 'Shot ' + p.i : '第 ' + p.i + ' 张截图') + '" loading="lazy" decoding="async">'
       : '<span class="imgimp-thumb-ph">' + (en ? 'Image' : '图片') + '</span>';
     var stem;
     if (p.ocr) stem = esc(String(p.ocr.stem).slice(0, 180));
