@@ -441,7 +441,7 @@
     /* 开场空壳只用于画画。源码直跑/弱网兜底可能在开场阶段就把全册塞回来了；
        这时 BANK 非空，但 S.paper 仍是空壳，直接进 Directions 会拿空卷开考。
        只要有题库、卷面却是空的，先按当前题库重建一张卷，再走正常 Start 流程。 */
-    if (OFFICIAL && BANK && BANK.length && (!S || !S.paper || !S.paper.length)) {
+    if (OFFICIAL && BANK && BANK.length && S && !S.paper.length && !S.startedAt) {
       adopt(newSession());
       renderIntro();
     }

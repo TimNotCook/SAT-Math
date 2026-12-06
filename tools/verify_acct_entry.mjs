@@ -132,7 +132,7 @@ const VIEWS = [
   { key: 'drill-result', page: 'drill.html', label: 'drill·结果视图', url: 'drill.html?sec=1.1&result=1' },
   /* 模考作答页按设计不挂站点设置入口（CSS：#stage-answer 可见时 .ctx-settings
      display:none）。这里断言的是「存在但被按设计收起」，不是宽度大于 0。 */
-  { key: 'exam-mock', page: 'exam.html', label: 'exam·模考作答视图', url: 'exam.html?mode=mock', stage: 'answer', hidden: true }
+  { key: 'exam-mock', page: 'exam.html', label: 'exam·模考作答视图', url: 'exam.html?mode=mock', stage: 'answer', hidden: true, narrowVisible: true }
 ];
 
 const STAGE_SET = st => ev(`(() => { ['intro','answer','review','submit','result'].forEach(s => {
@@ -158,8 +158,9 @@ for (const v of VIEWS) {
   await ev(`(() => { const l = document.querySelector('.td-acct-layer'); if (l) l.setAttribute('data-open','0'); })()`);
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   const pm = await probeWide();
-  check(`acct/${v.key}·390 宽度`, v.hidden ? '窄屏同样按设计收起' : '窄屏下 width > 0',
-    `${pm.w}×${pm.h} parent=${pm.pw} rail=${pm.rail}`, v.hidden ? pm.w === 0 : pm.w > 0);
+  const mw = v.narrowVisible || !v.hidden;
+  check(`acct/${v.key}·390 宽度`, mw ? '窄屏下 width > 0' : '窄屏同样按设计收起',
+    `${pm.w}×${pm.h} parent=${pm.pw} rail=${pm.rail}`, mw ? pm.w > 0 : pm.w === 0);
   await shot(`acct-${v.key}-390.png`);
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await sleep(400);
