@@ -345,7 +345,14 @@
     var el = $('imgimpLoginState');
     if (el) {
       /* 这行是状态，不是推销文案：「登录后精度更高」属于系统说明，摆在不贴图的人眼前只是噪音 */
-      el.textContent = hasSession ? '云端账号：已登录' : '云端账号：未登录（用离线识别）';
+      var en = false;
+      try {
+        en = (window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en') ||
+          document.documentElement.getAttribute('data-lang') === 'en';
+      } catch (e) { }
+      el.textContent = hasSession
+        ? (en ? 'Cloud account: signed in' : '云端账号：已登录')
+        : (en ? 'Cloud account: signed out (offline OCR)' : '云端账号：未登录（用离线识别）');
       el.classList.toggle('is-ok', !!hasSession);
     }
   }

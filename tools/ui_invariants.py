@@ -149,6 +149,10 @@ def t_fab():
     chrome = read('site-chrome.js')
     assert 'data-td-feedback-open' in chrome, '页脚没有意见反馈入口'
 
+    assert 'body.drill-nav-open #toast' in css, '题号导航打开时 toast 仍会压在最上层'
+    assert 'body.scratch-on #toast' in css, '草稿层打开时 toast 仍会压在最上层'
+    assert 'body:has(#mwMask) #toast' in css, '手工错题弹窗打开时 toast 仍会压在最上层'
+
 
 CHECKS = [
     ('栏宽只有一处 token', t_page_max),

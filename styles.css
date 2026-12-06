@@ -6346,6 +6346,9 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(
 /* 浮层打开时轻提示不再压在最上面：toast 的 90 高于设置/题号/公式层的 70，
    保存提示会盖住对话框标题，形成「第二层」。只在这一层显示期间收起。 */
 body:has(.td-acct-layer[data-open="1"]) #toast,
+body.drill-nav-open #toast,
+body.scratch-on #toast,
+body:has(#mwMask) #toast,
 body:has(#fbPanel[data-open="1"]) #toast,
 body:has(#questionNav:not([hidden])) #toast,
 body:has(.bb-modal-layer:not([hidden])) #toast,
