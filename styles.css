@@ -30,8 +30,6 @@
   --shadow-1:0 1px 2px rgba(18,35,63,.07),0 1px 1px rgba(18,35,63,.04);
   --shadow-2:0 2px 4px rgba(18,35,63,.06),0 10px 28px rgba(18,35,63,.10);
   --shadow-3:0 16px 40px rgba(18,35,63,.18);
-  /* --- Blueprint HUD accents --- */
-  --hud:#2e6be6;           /* electric blue:glowing lines, corner marks, accents */
      /* blueprint paper grid */
   --frame:rgba(18,35,63,.18);   /* blueprint page frame */
 
@@ -358,6 +356,12 @@ body:is(:has(.td-acct-layer[data-open="1"]), .fb-open, .drill-nav-open, .scratch
   :has(#questionNav:not([hidden])), :has(.bb-modal-layer:not([hidden])),
   :has(#imgImportPanel:not([hidden])), :has(.bb-calc-panel:not([hidden])),
   :has(#mwMask:not([hidden]))) :is(#tdSalvage,#tdRecovered,#tdStorageUnsaved,#tdAssetMissing){display:none!important}
+
+/* 整屏浮层打开时，底栏留在遮罩下面会露出半截蓝色「下一题」，像第二个可点的层。
+   底栏不是内容，隐藏它不改变页面布局；关闭浮层后自动回来。 */
+body:is(:has(.td-acct-layer[data-open="1"]), .fb-open, .drill-nav-open,
+  :has(#questionNav:not([hidden])), :has(.bb-modal-layer:not([hidden])),
+  :has(#imgImportPanel:not([hidden])), :has(#mwMask:not([hidden]))) .drill-footer{visibility:hidden!important}
 
 /* 入口视图统一：大标题 + 一行灰副标题 + 卡片网格。 */
 body.shell-drill .drill-crumb{display:none!important}
@@ -3787,7 +3791,7 @@ body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{height:46px!
 body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{content:"THIS IS A PRACTICE TEST";position:absolute;left:28px;right:28px;bottom:6px;height:26px!important;display:flex;align-items:center;justify-content:center;background:#1e2363;border-radius:10px;color:#fff;font:600 10px/1 var(--bb-official-ui);letter-spacing:.12em;font-size:9px!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{padding:3px 12px!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{padding:3px 10px!important}
-:root{--bb-navy:var(--navy);--bb-accent:var(--blue);--bb-accent-strong:var(--blue-strong);--bb-accent-soft:var(--blue-soft);--bb-ink:var(--ink);--bb-sub:var(--sub);--bb-faint:var(--faint);--bb-line:var(--line);--bb-line-soft:var(--line-soft);--bb-hover:var(--wash);--bb-disabled:var(--line);--bb-mark:var(--warn);--bb-mark-soft:var(--warn-soft);--bb-context-text:#eaf3ff;--bb-context-line:rgba(120,200,255,.35);--bb-veil:var(--veil);--bb-radius:var(--radius-sm);--bb-border:var(--line);--bb-muted:var(--sub);--bb-figure-tint:var(--wash);--bg:#ffffff;--paper:#ffffff;--wash:#f5f7fa;--ink:#16273f;--ink-2:#2b3d57;--sub:#5a6b85;--faint:#8a99ae;--line:#e4eaf2;--line-soft:#f0f4f9;--line-strong:#d3dfed;--navy:#16273f;--blue:#1d3a5f;--blue-strong:#12233f;--blue-soft:#eef2f7;--blue-line:#c9d6e5;--hud:#12233f;--frame:transparent;--shadow-1:none;--shadow-2:0 1px 2px rgba(18,35,63,.05);--shadow-3:0 12px 32px rgba(18,35,63,.13);--radius:4px;--radius-sm:3px;--radius-lg:6px;--radius-pill:4px;--bb-official-ink:#1a1a1a;--bb-official-line:#9aa3b2;--bb-official-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+:root{--bb-navy:var(--navy);--bb-accent:var(--blue);--bb-accent-strong:var(--blue-strong);--bb-accent-soft:var(--blue-soft);--bb-ink:var(--ink);--bb-sub:var(--sub);--bb-faint:var(--faint);--bb-line:var(--line);--bb-line-soft:var(--line-soft);--bb-hover:var(--wash);--bb-disabled:var(--line);--bb-mark:var(--warn);--bb-mark-soft:var(--warn-soft);--bb-context-text:#eaf3ff;--bb-context-line:rgba(120,200,255,.35);--bb-veil:var(--veil);--bb-radius:var(--radius-sm);--bb-border:var(--line);--bb-muted:var(--sub);--bb-figure-tint:var(--wash);--bg:#ffffff;--paper:#ffffff;--wash:#f5f7fa;--ink:#16273f;--ink-2:#2b3d57;--sub:#5a6b85;--faint:#8a99ae;--line:#e4eaf2;--line-soft:#f0f4f9;--line-strong:#d3dfed;--navy:#16273f;--blue:#1d3a5f;--blue-strong:#12233f;--blue-soft:#eef2f7;--blue-line:#c9d6e5;--frame:transparent;--shadow-1:none;--shadow-2:0 1px 2px rgba(18,35,63,.05);--shadow-3:0 12px 32px rgba(18,35,63,.13);--radius:4px;--radius-sm:3px;--radius-lg:6px;--radius-pill:4px;--bb-official-ink:#1a1a1a;--bb-official-line:#9aa3b2;--bb-official-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 body, body.drill-page, body.exam-page, body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){background-color:var(--ex-card,#fff)!important;background-image:none!important;background-size:auto!important;background-attachment:scroll!important}
 body::before, body::after, body:has(#questionView:not([hidden]))::before, body:has(#questionView:not([hidden]))::after, body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidden]))::after{content:none!important;display:none!important;background:none!important;border:0!important}
 .appbar, .drill-page .appbar:not(.side-rail), .exam-page .appbar:not(.side-rail){background:var(--ex-card,#fff)!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
@@ -3918,6 +3922,16 @@ body.scratch-on #answerArea{position:relative;z-index:var(--z-panel,65)}
 
 @media (prefers-reduced-motion:reduce) {
   *{transition:none!important;animation:none!important}
+}
+
+/* 280/320：题号盘 5 列固定 44px 在 200px 内容区里会横向溢出 24px 以上，
+   面板被迫横滑，最右一列贴着裁切边。窄屏改成等分列，按钮跟着格子缩放。 */
+@media (max-width:360px){
+  .drill-nav-panel .drill-question-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%;gap:5px}
+  .drill-nav-panel .drill-question-grid button{width:100%!important;height:auto!important;aspect-ratio:1;min-height:34px;font-size:12px!important;padding:0!important}
+  /* 讲义目录的长单元名（Unit 4・教材原题（练习册 P200–207））在 280 下
+     比卡片内宽多 6px，最后几个字被截；中文和编号都允许在任意处断行。 */
+  .tile-grid .tile-name{overflow-wrap:anywhere!important;word-break:break-word}
 }
 
 @media(max-width:520px) {
@@ -4762,7 +4776,6 @@ html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
   --glass:rgba(30,30,35,.72);          /* bluebook GLASS 层 --glass 原为浅色，dark 下必须重定义，否则横条/面板叠黑成灰块 */
   --glass-strong:rgba(40,40,45,.86);
   --appbar-bg:rgba(22,22,25,.94);      /* 顶栏：源头变量化后 dark 从根上变深（不再靠高特异性补丁） */
-  --nav-on-bg:rgba(255,255,255,.14);
   --glass-border:rgba(255,255,255,.08);
   --glass-hi:inset 0 1px 0 rgba(255,255,255,.06);
 }
