@@ -104,7 +104,10 @@ test('localStorage 不可用时错题页/记录页/模考仍拉全册', () => {
     'data/bank/f1.js', 'data/bank/f2.js', 'data/bank/f3.js', 'data/bank/f4.js', 'bank-fallback.js'];
   const wrongFull = full.slice(0, -1).concat('data/jiangyi.js', 'bank-fallback.js');
   assert.deepStrictEqual(written('/wrong.html', '', null), wrongFull, '/wrong.html 必须拿全册和讲义题库');
-  assert.deepStrictEqual(written('/exam.html', '?mode=mock'), full, '/exam.html 不需要讲义题库');
+  assert.deepStrictEqual(written('/exam.html', '?mode=mock'), ['data/bank/meta.js', 'bank-fallback.js'],
+    '模考开场页只拉 meta，全册由 exam.js 在点 Start 时按需拉');
+  assert.deepStrictEqual(written('/exam.html', '?mode=mock&resume=1'), full,
+    'resume=1 要直接恢复卷面，必须同步拿全册');
   assert.deepStrictEqual(written('/history.html', '', null), HIST_FULL, '记录页无存储时也要有题干');
 });
 

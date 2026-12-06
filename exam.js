@@ -360,6 +360,19 @@
     s.paper.forEach(x => { s.answers[x.uid] = { v: '', marked: false, spent: 0, locked: false }; });
     return s;
   }
+  /* 模考开场页不需要卷面：题库 1.5MB 留到点「开始模考」再下。
+     这里只造一个空壳，renderIntro 只读时长/模块等静态字段。 */
+  function introOnlySession() {
+    const st = mergedState(), cfg = st.settings;
+    return {
+      mode: MODE, sub: null, unitId: QUIZ_UNIT, stage: 'intro',
+      paper: [], answers: {}, idx: 0, module: 1, path: null,
+      m1Size: 0, m2Options: null, durationSec: O.totalSeconds, startedAt: 0, endsAt: 0, moduleEndsAt: 0,
+      finished: false, locked: false, auto: false, endReason: '', result: null,
+      plan: null, quizMeta: null, cfg: { tmode: cfg.tmode, perQ: cfg.perQ, total: cfg.total, count: cfg.count, order: cfg.order }
+    };
+  }
+
   /* 真机是全屏应用：点开始就吃掉浏览器框，退出全屏也能继续（失败静默）。 */
   function enterFullscreen() {
     try {
@@ -424,6 +437,25 @@
         return;
       }
       preserveSession = false;   // 原会话已被用户手动清掉，允许开新卷
+    }
+    /* 模考开场只下了 meta；点 Start 才拉全册，拉齐后再建卷。 */
+    if (OFFICIAL && (!BANK || !BANK.length) && window.TD_LOAD_FULL_BANK) {
+      var sBtn = $('btnStart');
+      if (sBtn) {
+        sBtn.disabled = true;
+        sBtn.setAttribute('aria-busy', 'true');
+        sBtn.textContent = EN_LANG() ? 'Loading question bank…' : '正在加载题库…';
+      }
+      window.TD_LOAD_FULL_BANK().then(function () {
+        if (sBtn) { sBtn.disabled = false; sBtn.removeAttribute('aria-busy'); }
+        adopt(newSession()); renderIntro();
+        startSession();
+      }, function () {
+        if (sBtn) { sBtn.disabled = false; sBtn.removeAttribute('aria-busy'); }
+        renderIntro();
+        toast(EN_LANG() ? 'The question bank did not load. Check your connection and try again.' : '题库没有加载成功，请检查网络后重试。');
+      });
+      return;
     }
     /* Explicit Start click: this is the ONLY trigger that reveals test content. */
     startClicked = true;
@@ -659,6 +691,21 @@
         try { localStorage.removeItem(KEY_SESSION_LEGACY); } catch (eMig) { }
       }
     }
+    /* 存档卷面在 IndexedDB；进入 repairSaved 前必须先有全册，否则所有题号
+       都会被判成「题库里没有」，一张好卷会被误作废。 */
+    if (saved && OFFICIAL && (!BANK || !BANK.length) && window.TD_LOAD_FULL_BANK) {
+      var startBtn = $('btnStart');
+      if (startBtn) startBtn.disabled = true;
+      window.TD_LOAD_FULL_BANK().then(function () {
+        if (startBtn) startBtn.disabled = false;
+        restoreOrIntro();
+      }, function () {
+        if (startBtn) startBtn.disabled = false;
+        sessionExpired = true;
+        toast(EN_LANG() ? 'The question bank did not load. Check your connection and reload.' : '题库没有加载成功，请检查网络后刷新。');
+      });
+      return true;
+    }
     const fixed = repairSaved(saved);
     if (fixed.status === 'ok') {
       const s = fixed.session;
@@ -705,6 +752,9 @@
       }
     }
     resumeStage = null;
+    if (OFFICIAL) {
+      adopt(introOnlySession()); renderIntro(); setStage('intro'); return false;
+    }
     adopt(newSession()); renderIntro(); setStage('intro'); return false;
   }
   function startTicker() {
@@ -824,7 +874,10 @@
     const flags = specialFlags();
     /* 「U1 专项练习」是仓库里的编号；显式双语拼，别指望词块替换去猜。 */
     const chipEN = EN_LANG();
-    const rows = UNITS.map(u => {
+    /* 单元抽查只从当前 unit 的 uq 组卷，别的 unit 的专项开关不会有任何效果；
+       只显示当前单元，别摆一排点了没用的复选框。 */
+    const scopeUnits = MODE === 'mock' ? UNITS : UNITS.filter(u => u.id === QUIZ_UNIT);
+    const rows = scopeUnits.map(u => {
       const n = BANK.filter(q => q.unit === u.id && C.isSpecialQuestion(q)).length;
       if (!n) return '';
       return '<label class="exam-special-chip' + (flags[u.id] ? ' on' : '') + '">' +
@@ -916,14 +969,14 @@
         UNITS.map(u => `<button type="button" role="tab" class="quiz-tab${u.id === QUIZ_UNIT ? ' on' : ''}" data-unit="${u.id}" aria-selected="${u.id === QUIZ_UNIT}">` +
           `<span class="qt-dot" aria-hidden="true"></span><span class="qt-name">${esc(u.cn)}</span></button>`).join('') + '</div>';
       $('introUnitPick').querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click', () => {
-        QUIZ_UNIT = +b.dataset.unit;
-        /* Choosing another unit starts a clean paper; drop any saved session so
-           the next Start click cannot reveal a stale stage. */
-        resumeStage = null;
-        try { localStorage.removeItem(KEY_SESSION); } catch (e) { console.warn('清除本地会话失败', e); }
-        adopt(newSession()); renderIntro();
-        const url = new URL(location.href); url.searchParams.set('unit', QUIZ_UNIT);
-        try { history.replaceState({}, '', url.href); } catch (e) { console.warn('更新地址栏失败', e); }
+        const next = +b.dataset.unit;
+        if (next === QUIZ_UNIT) return;
+        /* 别的单元首屏只带了目录壳（没有题干/选项/答案）；必须整页换到该单元，
+           否则新卷会拿 c 壳建卷，开考就是「题干文字暂缺」。整页加载反而只下
+           一个单元的分片，比现场把所有单元补齐更轻。 */
+        const url = new URL(location.href);
+        url.searchParams.set('unit', next);
+        location.assign(url.href);
       }));
       const t = S.plan;
       /* 题量与时限不再单列一排（会从卡片里漏出去）：并进主卡左侧的 facts 行。
@@ -2123,8 +2176,11 @@
     if (restored) return;
     restored = true;
     function run() {
-      try { restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
+      var pending = false;
+      try { pending = restoreOrIntro(); } catch (e) { console.warn('恢复会话失败', e); }
       $('btnStart').disabled = false;
+      /* 全册还在路上时保持禁用，等 restoreOrIntro 的回调再解。 */
+      if (pending) $('btnStart').disabled = true;
       /* 记录页的「继续这卷」带 resume=1：恢复的是答题态时直接开答，
          不让用户在同一张卷的开场页再点一次「继续这卷」。 */
       if ((resumeStage === 'answer' || resumeStage === 'review' || resumeStage === 'submit') && /[?&]resume=1(?:&|$)/.test(location.search)) {

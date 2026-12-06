@@ -19,37 +19,23 @@
   }
   function T(zh, en) { return isEn() ? en : zh; }
 
-  /* 模考页没有站点页脚，开场页补一行法律/反馈入口。 */
-  function legalRow() {
-    /* 只有模考页没有站点页脚（site-chrome 主动跳过），才需要这行补救入口；
-       单元抽查页有完整页脚，别重复摆一份。用 query 判断，不依赖业务脚本
-       延迟添加的 is-mock 类，避免 site-chrome 先跑时误判。 */
-    if (new URLSearchParams(location.search).get('mode') !== 'mock') return;
-    var intro = document.querySelector('#stage-intro .exam-start-main');
-    if (!intro || intro.querySelector('.exam-legal-row')) return;
-    var row = document.createElement('p');
-    row.className = 'exam-legal-row';
-    row.innerHTML =
-      '<button type="button" class="exam-legal-link" id="btnExamFeedback" data-td-feedback-open="1">' + T('意见反馈', 'Feedback') + '</button>' +
-      '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>' +
-      '<a href="terms.html" target="_blank" rel="noopener noreferrer">' + T('使用条款', 'Terms') + '</a>' +
-      '<a href="licenses.html" target="_blank" rel="noopener noreferrer">' + T('开源许可', 'Licenses') + '</a>';
-    intro.appendChild(row);
-    var fb = row.querySelector('#btnExamFeedback');
-    if (fb) {
-      fb.addEventListener('click', function () {
-        if (window.TDFeedback && typeof window.TDFeedback.open === 'function') {
-          window.TDFeedback.open();
-          return;
-        }
-        window.open('https://github.com/TimNotCook/SAT-Math/issues', '_blank', 'noopener,noreferrer');
-      });
-    }
+  /* 模考开场页的静态法务行由 HTML 直接给出，脚本只负责把「意见反馈」
+     按钮接到意见箱；不再动态插第二行，避免同一屏两份法律入口。 */
+  function bindFeedbackTriggers() {
+    if (window.__tdFeedbackTriggers) return;
+    window.__tdFeedbackTriggers = 1;
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-td-feedback-open]') : null;
+      if (!t) return;
+      if (window.TDFeedback && typeof window.TDFeedback.open === 'function') {
+        window.TDFeedback.open();
+        return;
+      }
+      window.open('https://github.com/TimNotCook/SAT-Math/issues', '_blank', 'noopener,noreferrer');
+    });
   }
   window.addEventListener('td-lang-change', function () {
-    var old = document.querySelector('.exam-legal-row');
-    if (old) old.remove();
-    legalRow();
+    bindFeedbackTriggers();
     /* 页脚/跳过链接是后注入的，i18n 就地换文本时不会碰到它们；
        不重建会一半英文一半中文。 */
     var f = document.getElementById('tdSiteFoot');
@@ -173,6 +159,16 @@
   /* 页脚等正文就绪再挂：业务脚本还在加载时，视图是 hidden 的，
      页脚会被顶到页面中段，看起来像“排版坏了”。 */
   function boot() {
+    /* 法务/404 页不加载 i18n.js，只靠硬编码的 lang=zh-CN；用户在设置里切到
+       English 后进来会看到「中文正文 + 英文页脚」。先把偏好落到 <html lang>，
+       让 CSS 的 .doc-en/.doc-zh 与页脚用同一种语言。 */
+    try {
+      var pref = localStorage.getItem('tdsat_lang');
+      if (pref === 'en' || pref === 'zh') {
+        document.documentElement.setAttribute('lang', pref === 'en' ? 'en' : 'zh-CN');
+        document.documentElement.setAttribute('data-lang', pref);
+      }
+    } catch (e) { }
     /* 页脚吸底的前提是 body 是 flex 列（styles.css 里 body.site-shell 那组规则）。
        以前只有 drill/wrong 的 HTML 手写了这个类，about/terms/404 没有，
        于是同样一条页脚在这几页会悬在屏幕中段。类由注入方自己加，页面不用记。 */
@@ -181,7 +177,7 @@
     }
     skip();
     setTimeout(skip, 2500);
-    legalRow();
+    bindFeedbackTriggers();
     var done = false;
     function once() { if (done) return; done = true; footer(); }
     /* 法务/404 这类静态页没有 data-td-app，等不到 td:apps-ready；
