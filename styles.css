@@ -1750,10 +1750,6 @@ html body .entry-tile-grid .jy-board-card .jy-card-meta{
 .imgimp-finder-bar { display:flex; flex-wrap:wrap; gap:8px}
 #imgimpSearch { min-width:0}
 
-/* 英文界面的图片导入面板：说明段落太长，直接收起来，只留操作区。 */
-[data-i18n-en="1"] .imgimp-head p,
-[data-i18n-en="1"] .imgimp-note { display:none}
-
 /* 面板右上角「关闭」在窄屏被挤成竖排单字；按钮不许换行，标题让位。 */
 .imgimp-x { white-space:nowrap; flex:0 0 auto; min-height:44px; padding:0 14px; display:inline-flex; align-items:center; justify-content:center}
 .imgimp-panel .btn { min-height:44px!important }
