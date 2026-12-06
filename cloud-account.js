@@ -2418,6 +2418,9 @@
       'html[data-theme="dark"] .td-acct-primary:hover{background:#1b1e24!important;border-color:#4d8dff!important}',
       '.td-acct-linkbtn{display:flex;align-items:center;min-height:44px;margin:4px 0 0;padding:8px 0;border:0;background:transparent;color:#2563eb;font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer}',
       '.td-acct-linkbtn:hover{text-decoration:underline}',
+      '.td-acct-legallinks{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft,#eef3fb)}',
+      '.td-acct-legallinks a{display:inline-flex;align-items:center;min-height:32px;color:var(--link,#2563eb);font-size:12.5px;font-weight:600;text-decoration:none}',
+      '.td-acct-legallinks a:hover{text-decoration:underline}',
       /* 次要动作（从云端恢复）：不上底色，避免一屏四五个蓝色胶囊堆在一起 */
       '.td-acct-link{background:none;border:0;padding:4px 6px;color:#2563eb;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}',
       '.td-acct-link:hover{text-decoration:underline}',
@@ -4142,6 +4145,27 @@
       setTimeout(function () { if (window.TDFeedback) window.TDFeedback.open(); }, 80);
     };
     b.appendChild(fbBtn);
+    /* 做题页是整屏布局，站点页脚不出现；如果「关于」里再没有法务链接，
+       用户从练习界面根本到不了隐私说明/使用条款。这里放一组常驻文本链接，
+       和站点页脚同一套页面，不依赖当前页有没有 footer。 */
+    var legal = el('div', 'td-acct-legallinks');
+    var links = [
+      ['about.html', en ? 'About' : '关于本站'],
+      ['privacy.html', en ? 'Privacy' : '隐私说明'],
+      ['terms.html', en ? 'Terms' : '使用条款'],
+      ['licenses.html', en ? 'Licenses' : '开源许可']
+    ];
+    links.forEach(function (pair) {
+      var a = el('a', '', pair[1]);
+      a.href = pair[0];
+      legal.appendChild(a);
+    });
+    var gh = el('a', '', 'GitHub');
+    gh.href = 'https://github.com/TimNotCook/SAT-Math';
+    gh.target = '_blank';
+    gh.rel = 'noopener noreferrer';
+    legal.appendChild(gh);
+    b.appendChild(legal);
   }
 
   function renderBody() {

@@ -132,6 +132,11 @@ test('「关于」页不印题库题量，且整句按语言出', () => {
   const seg = acct.slice(acct.indexOf('function renderAboutTab'), acct.indexOf('function renderBody'));
   assert.ok(seg.indexOf('题库') < 0, '关于页又出现了题库题量');
   assert.match(seg, /langEn\(\)/, '关于页没按语言分支');
+  /* 做题页是整屏，站点页脚不出现；设置「关于」必须自己给法务入口。 */
+  assert.match(seg, /privacy\.html/, '关于页缺少隐私说明入口');
+  assert.match(seg, /terms\.html/, '关于页缺少使用条款入口');
+  assert.match(seg, /licenses\.html/, '关于页缺少开源许可入口');
+  assert.match(acct, /\.td-acct-legallinks\{display:flex/, '关于页法务链接没有样式');
 });
 
 
