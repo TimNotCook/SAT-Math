@@ -628,15 +628,12 @@ body.exam-page:has(#stage-intro.active) #stage-intro{display:block!important;min
 body.exam-page:has(#stage-intro.active) .exam-start-main{margin-block:0!important;padding:32px 32px 56px!important}
 
 /* 错题回顾总览：一张主卡 + 三张次级小卡 */
-.stat-grid{display:grid;grid-template-columns:minmax(220px,1fr) repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px}
-
 @media(max-width:999px){
   /* 概览卡按可用宽度自适应铺满一行，避免 3 张卡在 2 列网格里留一块空档 */
   .mock-stats{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
-  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:560px){
-  .mock-stats,.stat-grid{grid-template-columns:1fr}
+  .mock-stats{grid-template-columns:1fr}
   .mock-entry{width:calc(100% - 24px)!important;padding:16px 0 40px!important}
 }
 
