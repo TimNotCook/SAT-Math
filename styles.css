@@ -3096,7 +3096,10 @@ html body.exam-page:has(#stage-answer:not([hidden])) #btnSubmit:not([hidden]){
 @media (max-width:760px){
   html body:has(#questionView:not([hidden])) .floating-settings,
   html body.jy-page:has(#jyQuiz:not([hidden])) .floating-settings,
-  html body.exam-page:has(#stage-answer:not([hidden])) .floating-settings{display:none!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .floating-settings,
+  /* 模考 Directions：320/375 顶栏 "Sec 2 · M1: Math" 的右端正好被 44px 齿轮盖住，
+     读屏和肉眼都只剩 "Sec 2 · M1: M"。说明页也收掉浮钮，设置从练习列表进入。 */
+  html body.exam-page.is-directions .floating-settings{display:none!important}
 }
 
 /* 320 讲义正文顶栏：两行布局把“选择小节/作答自动保存”推到第二行，
@@ -3859,6 +3862,10 @@ body.scratch-on #answerArea{position:relative;z-index:var(--z-panel,65)}
   .drill-section-row{grid-template-columns:52px minmax(0,1fr) 44px}
 
   .bb-ref-grid{grid-template-columns:1fr}
+  /* 320 弹窗内容区只有 238px，公式行还固定 168px 标签列，右侧表达式只剩 58px，
+     “C = 2πr” 被直接裁掉。窄屏收窄标签列并允许表达式换行。 */
+  .bb-formula{grid-template-columns:120px minmax(0,1fr);gap:8px}
+  .bb-formula-expr{white-space:normal}
   .bb-calc-panel{right:12px;top:180px}
 
 }
@@ -6337,6 +6344,14 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
      五颗 44px 才真正落在一行内。 */
   body .appbar.side-rail .appbar-inner{padding:0 4px;gap:2px;--td-mobile-appbar-pad:4px;--td-mobile-appbar-gap:2px}
   body .appbar.side-rail .rail-nav a{padding-left:0;padding-right:0}
+}
+
+/* 280–310 极窄分屏：品牌 S 占掉 44px，最后一项「记录」正好被设置齿轮盖住。
+   这一档让出品牌位，五个导航项和齿轮都完整可点；返回首页走「真题」。
+   42px 是 44px 触控区的极限收口：五个 42 仍能一行放下，齿轮不再压住「记录」。 */
+@media (max-width:310px){
+  .side-rail .side-rail-head{display:none!important}
+  body .appbar.side-rail .rail-nav a{min-width:42px}
 }
 
 /* 2026-12-05：英文标签更长，或用户在「外观」里选大字号时，320–640 的顶栏
