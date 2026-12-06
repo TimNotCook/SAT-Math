@@ -32,7 +32,7 @@ jobs:
           node-version: '22'
       - name: 安装构建期压缩依赖（PR 浏览器回归要测真实发布件）
         if: github.event_name == 'pull_request'
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5.36.0 csso@5.0.5
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: 构建期同步资源版本（不再提交生成行）
         # 版本号是内容哈希，合并到移动中的 main 时每页 ?v= 都会和主线打架。
         # 改成 CI 在测试/构建前生成：测试里的 bump_assets --check 仍会验证一致，
@@ -93,7 +93,7 @@ jobs:
         with:
           node-version: '20'
       - name: 安装构建期压缩依赖
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5.36.0 csso@5.0.5
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: 构建期同步资源版本（发布 job 也必须重算）
         # test job 里的 bump 只影响该 job 的工作区；build 是独立 runner，
         # 不重算就会把仓库里上一版的 ?v= / version.json 原样发布，浏览器继续吃旧缓存。
