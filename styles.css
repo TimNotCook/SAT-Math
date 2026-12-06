@@ -1546,7 +1546,14 @@ html body .kp-row:first-child{border-top:0!important}
 /* 「作答自动保存」沿用了暗底配色的近白色（238,243,250，白底上 1.11:1），
    白底练习页上等于隐形；aria-live 播报的文字用户根本看不见（320 抽查发现）。 */
 /* 两个主题下答题态的上下文条都是白底（暗色主题只染顶栏），所以这里统一用深灰。 */
-.drill-save-status{color:#5b6b82!important}
+.drill-save-status{color:#5b6b82!important;background:transparent;border:0}
+/* #saveStatus 是 <button>：在答题区还没渲染出来时，浏览器默认的 buttonface 会在
+   深色顶栏上画一块 239,239,239 的浅灰底，字还是灰的；用户会看到一块白框。
+   这里先去掉 UA 的按钮皮，答题态再由下面的胶囊规则重新上色。
+   暗色主题下即使还没进答题态，也保持浅灰字，避免灰字贴黑底。 */
+html[data-theme="dark"] .drill-save-status{color:#a8a8ad!important}
+/* 做题页答题区未就绪时，这条“自动保存”没有意义，直接别出现，避免加载瞬间的假状态。 */
+body.drill-page:not(:has(#questionView:not([hidden]))) #saveStatus{display:none!important}
 .drill-save-status.is-error{color:#b42318!important;font-weight:600}
 
 /* 触屏上成绩页两个 CTA 只有 40/41px 高（.btn 的 min-height:42 减去边框），
