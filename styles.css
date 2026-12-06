@@ -333,7 +333,11 @@ body.has-drill-foot #offlineChip{bottom:calc(84px + env(safe-area-inset-bottom))
 /* 设置弹层打开时，右下角的离线圆点会飘在遮罩和面板上面：弹层期间收起来。 */
 body:has(.td-acct-layer[data-open="1"]) #offlineChip{display:none!important}
 body.fb-open #offlineChip,
+body.drill-nav-open #offlineChip,
+body.scratch-on #offlineChip,
 body:has(#questionNav:not([hidden])) #offlineChip,
+body:has(#mwMask) #offlineChip,
+body:has(#toast.show) #offlineChip,
 body:has(.bb-modal-layer:not([hidden])) #offlineChip,
 body:has(#imgImportPanel:not([hidden])) #offlineChip,
 body:has(.bb-calc-panel:not([hidden])) #offlineChip,
@@ -341,6 +345,13 @@ body:has(.bb-calc-panel:not([hidden])) #offlineChip,
 /* 模考/抽查页别飘这条离线状态：答题时不需要再提示，站点侧栏已有「离线可用」入口；
    入口页仍保留。 */
 body.exam-page #offlineChip{display:none!important}
+
+/* 全局临时横幅（恢复提示、存储失败、图片缺失）只能盖在页面内容上，不能压在弹层上。
+   任一半层打开时统一收起；关闭后 DOM 还在，横幅会按原状态重新出现。 */
+body:is(:has(.td-acct-layer[data-open="1"]), .fb-open, .drill-nav-open, .scratch-on,
+  :has(#questionNav:not([hidden])), :has(.bb-modal-layer:not([hidden])),
+  :has(#imgImportPanel:not([hidden])), :has(.bb-calc-panel:not([hidden])),
+  :has(#mwMask:not([hidden]))) :is(#tdSalvage,#tdRecovered,#tdStorageUnsaved,#tdAssetMissing){display:none!important}
 
 /* 入口视图统一：大标题 + 一行灰副标题 + 卡片网格。 */
 body.shell-drill .drill-crumb{display:none!important}
@@ -6350,6 +6361,7 @@ body:has(#mwMask) #toast,
 body:has(#fbPanel[data-open="1"]) #toast,
 body:has(#questionNav:not([hidden])) #toast,
 body:has(.bb-modal-layer:not([hidden])) #toast,
+body:has(.bb-calc-panel:not([hidden])) #toast,
 body:has(#imgImportPanel:not([hidden])) #toast{display:none}
 /* 首屏稳定：空 #appnav 先占顶栏高度；开场标题/说明/统计行静态占位。 */
 @media(max-width:640px){body.site-shell #appnav{min-height:53px}}

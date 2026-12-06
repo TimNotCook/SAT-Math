@@ -89,7 +89,7 @@
   /* 官方模考（mock）对齐 Bluebook 真考：整套流程界面恒为英文，不跟随站点中文偏好；
      单元抽查（quiz）仍跟随用户选的界面语言。 */
   const EN_LANG = () => MODE === 'mock' || !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
-  const MODE_NAME_EN = { mock: 'Full-length SAT Math mock', quiz: 'Unit quiz' };
+  const MODE_NAME_EN = { mock: 'Timed SAT Math mock', quiz: 'Unit quiz' };
   const modeName = (m) => (EN_LANG() ? (MODE_NAME_EN[m] || MODE_NAME_EN.quiz) : (MODE_NAME[m] || MODE_NAME.quiz));
 
   /* 抽查层一律中文：成绩页/交卷页的静态英文按钮就地换掉，模考层保持英文 */
@@ -981,7 +981,7 @@
     if (official) {
       $('introUnitPick').innerHTML = '';
       const k0 = $('introKicker');
-      if (k0) { k0.hidden = false; k0.textContent = 'Full-length · adaptive'; }
+      if (k0) { k0.hidden = false; k0.textContent = 'Timed · adaptive'; }
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
       /* 考试规则与主卡描述重复，不再单列一张规则卡；准备页只留主卡 + 考前检查。 */
       $('introParams').hidden = true;
@@ -1800,7 +1800,7 @@
     $('resKV').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
     $('resBasis').textContent = isMock
       ? (EN_LANG()
-          ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, not an official score.'
+          ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, practice estimate only.'
           : (typeof est.basis === 'string' && est.basis ? est.basis + '。' : '') + O.scaleNote)
       : (EN ? 'Unit practice reports accuracy and the missed-question distribution only; it does not convert to an SAT score.' : '单元练习只统计本次正确率与错题分布，不换算 SAT 分数。');
 

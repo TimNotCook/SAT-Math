@@ -146,9 +146,16 @@
   (function(){
     if(/offline\.html$/.test(location.pathname)) return;
     var el=null;
+    function en(){
+      try{
+        return (window.TDI18n&&window.TDI18n.get&&window.TDI18n.get()==='en')||
+          document.documentElement.getAttribute('data-lang')==='en';
+      }catch(e){return false}
+    }
+    function chipText(){ return en()?'Offline mode · answers saved on this device':'离线模式 · 作答已存本机'; }
     function drop(){ if(el&&el.parentNode) el.parentNode.removeChild(el); el=null; }
     function paint(){
-      if(el) return;
+      if(el){ var tx=el.querySelector('.chip-text'); if(tx) tx.textContent=chipText(); return; }
       el=document.createElement('div');
       el.id='offlineChip';
       el.setAttribute('role','status');
@@ -156,12 +163,13 @@
         'background:#FFFFFF;color:#1F2733;border:1px solid #E2E8F0;font:600 12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;'+
         'box-shadow:0 6px 18px rgba(15,39,68,.10);white-space:nowrap;max-width:calc(100vw - 20px);user-select:none;-webkit-user-select:none';
       el.innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;flex:0 0 auto"></span>'+
-        '<span class="chip-text" style="display:inline-block">离线模式 · 作答已存本机</span>';
+        '<span class="chip-text" style="display:inline-block">'+chipText()+'</span>';
       document.body.appendChild(el);
     }
     function check(){ if(navigator.onLine===false) paint(); else drop(); }
     window.addEventListener('offline',check);
     window.addEventListener('online',check);
+    window.addEventListener('td-lang-change',function(){ if(el) paint(); });
     if(document.body) check(); else document.addEventListener('DOMContentLoaded',check);
   })();
 

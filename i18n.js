@@ -12,7 +12,7 @@
        整句映射优先于词块替换，必须进 EN 表而不是 PARTS。 */
     '离线可用': 'Offline',
     '离线缓存保存在这台设备': 'Offline cache stays on this device',
-    '全真结构 · 自适应': 'Full-length · adaptive',
+    '计时结构 · 自适应': 'Timed · adaptive',
     '自动保存': 'Saved automatically',
     '从截图补一道错题': 'Add a missed question from a screenshot',
     '上传题目照片，自动认出题干、选项和答案，直接进错题本。': 'Upload a photo — the stem, choices and answer are read automatically and saved to your mistake book.',
@@ -438,7 +438,7 @@
     '讲义数据还在加载，稍等一下': 'Lecture data is still loading…',
     '未命名小节': 'Untitled section',
     '本节题目尚未录入，先在题库里补题': 'No questions in this section yet',
-    '全真模考 · 未交卷': 'Full-length practice test · not submitted',
+    '计时模考 · 未交卷': 'Timed practice test · not submitted',
     '未做完': 'Unfinished',
     '记录': 'History',
 
@@ -922,8 +922,8 @@
       'Imported $1: $2 new, $3 read-only (existing answers), $4 unmatched'],
     /* 记录页成绩卡：标题/原始分/自适应路径/正确答案都是脚本拼出来的整串，
        字典按整串永远命中不了，按模式翻。 */
-    [/^全真模考 · 全卷 (\d+) 题$/, 'Full-length practice test · Full test, $1 questions'],
-    [/^全真模考 · 未交卷$/, 'Full-length practice test · Not submitted'],
+    [/^计时模考 · 全卷 (\d+) 题$/, 'Timed practice test · Full test, $1 questions'],
+    [/^计时模考 · 未交卷$/, 'Timed practice test · Not submitted'],
     [/^原始分 (.+) \/ (\d+)$/, 'Raw score $1 / $2'],
     [/^自适应路径 (.+)$/, 'Adaptive path $1'],
     [/ · 正确 (.+)$/, ' · Correct $1'],
