@@ -1797,7 +1797,7 @@ body.shell-wrong .wrong-toolbar .small.muted:not(#importFeedback){display:none!i
     grid-area:name!important;
     /* 英文标题比中文长一倍，放开到 3 行会出现一行高一行矮的锯齿；
        收到 2 行，超长的用省略号收尾，整列看起来是齐的。 */
-    display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
     overflow:hidden}
   html body .tile-grid>.tile-section.drill-section-row .tile-state,
   html body .tile-grid>.tile-section.drill-section-row .tile-empty-badge{
@@ -6622,6 +6622,29 @@ body.scratch-on .mist-layer{background:transparent}
 }
 /* 视觉隐藏但可被读屏读到；只用于给纯图标/无标题页面补可访问标题。 */
 .td-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* 2026-12-06 英文窄屏品牌位：
+   #280 只把英文短标签放回导航，品牌字仍被 ≤640 的旧规则藏成一颗 S；
+   英文用户在 320/390 看不到 SAT Math 字样。这里只对英文放回品牌字：
+   320–640 都显示完整 SAT Math，中文版面不动。 */
+@media(max-width:640px){
+  html[lang="en"] body .appbar .appbar-inner .brand{flex:0 1 auto;min-width:0;padding:0 1px;gap:5px}
+  html[lang="en"] body .appbar .appbar-inner .brand b{display:inline;font-size:11px;line-height:1;white-space:nowrap;letter-spacing:-.02em}
+  html[lang="en"] body .appbar .appbar-inner .brand-mark{width:20px;height:20px;flex:0 0 20px;font-size:12px}
+  html[lang="en"] body .appbar .appbar-inner .rail-nav a{flex:1 1 0;min-width:0;padding-left:1px;padding-right:1px;font-size:12px}
+}
+
+/* 2026-12-06 英文 360–480 两列卡：.tile-name 是 grid item，Chromium 会把
+   display:-webkit-box 块化成 flow-root，-webkit-line-clamp 只缩盒子却留下
+   overflow:visible，第三行直接压到卡片外。英文标题改回正常块级、最多三行，
+   并给足三行高度；宁可卡片高一点，也不把 "Word Problems" 切掉。中文仍走两行。 */
+@media(min-width:360px) and (max-width:480px){
+  html[data-lang="en"] body.site-shell .tile-grid>.tile-section.drill-section-row .tile-name{
+    display:block;
+    -webkit-line-clamp:unset;
+    overflow:visible;
+    min-height:4.2em}
+}
+
 /* 2026-12-06：暗色答题页底部单元名沿用浅色 #6b7686，对 #0a0a0c 只有约 4:1，
    axe 在 1440 宽度判 serious。只重设令牌，不再叠加优先级（预算已满）。 */
 html[data-theme="dark"] body.drill-page{--ex-sub:#a7b4c6}
