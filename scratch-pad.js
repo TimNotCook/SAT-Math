@@ -73,6 +73,7 @@
 
     layer = document.createElement('div');
     layer.className = 'mist-layer';
+    layer.id = 'tdScratchLayer';
     /* 全屏草稿层要明确告诉读屏：这是模态对话框，不是普通画布。
        只做焦点闭环不够，NVDA/VoiceOver 仍会把背后的答题区当成可读上下文。 */
     layer.setAttribute('role', 'dialog');
@@ -911,6 +912,13 @@
         rebuild(); syncUI();
       }, 300);
     }
+    /* 草稿按钮同样声明 aria-haspopup/controls，开合时同步 aria-expanded；
+       懒加载会克隆按钮，所以每次都按面板 id 重新找，不缓存节点。 */
+    function syncPadExpanded(v) {
+      if (window.TD_UI && TD_UI.syncExpanded) { TD_UI.syncExpanded('tdScratchLayer', v); return; }
+      var b = document.getElementById('btnScratch');
+      if (b) b.setAttribute('aria-expanded', v ? 'true' : 'false');
+    }
     function openPad() {
       /* 两件事必须拆开 try：onOther 注册和 announce 任意一个抛错，都会把另一个吞掉，
          表现就是「草稿开了、答题卡没关」——两层全屏叠在一起。 */
@@ -931,6 +939,7 @@
       layer.classList.add('show');
       document.body.classList.add('scratch-on');
       open = true;
+      syncPadExpanded(true);
       /* 键盘 / 读屏：焦点必须跟着进层。留在背景上的话，Tab 会在身后的按钮里转，
          层里的笔和工具根本够不到（WCAG 2.4.3）。默认落「钢笔」，最安全。 */
       var firstBtn = layer.querySelector('[data-tool="pen"]') || layer.querySelector('button:not([disabled])');
@@ -955,6 +964,7 @@
       layer.classList.remove('show');
       document.body.classList.remove('scratch-on');
       open = false;
+      syncPadExpanded(false);
       /* 焦点回触发按钮。若此时是别的层抢走了焦点（层互斥广播），就别抢回来。 */
       var actNow = document.activeElement;
       if (padAnchor && document.contains(padAnchor) &&

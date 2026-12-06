@@ -122,6 +122,22 @@
      ------------------------------------------------------------------ */
   var modal = null;
   var modalAnchor = null;
+  /* 浮层触发器（Directions / Reference / Calculator / 题号盘 / 草稿板）都带
+     aria-haspopup="dialog"，读屏据此报「按钮，弹出对话框」，但光有 haspopup
+     不会告诉用户当前是开是关。打开/关闭时把同一面板的所有触发器一起同步，
+     这样从「更多」或页脚题号钮任一入口打开题号盘，两处状态都一致。 */
+  function syncExpanded(panelId, open) {
+    if (!panelId) return;
+    try {
+      var nodes = document.querySelectorAll('[aria-controls]');
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (n.getAttribute('aria-controls') !== panelId) continue;
+        if (!n.hasAttribute('aria-haspopup')) continue;
+        n.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+    } catch (e) { }
+  }
   function focusables(root) {
     try {
       return Array.prototype.slice.call(root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(function (el) {
@@ -175,6 +191,7 @@
     body.innerHTML = kind === 'ref' ? referenceHTML() : directionsHTML();
     body.scrollTop = 0;
     try { modalAnchor = document.activeElement; } catch (e) { modalAnchor = null; }
+    syncExpanded('bbModalLayer', true);
     layer.hidden = false;
     document.body.classList.add('bb-modal-open');
     var btn = layer.querySelector('.bb-modal-close');
@@ -191,6 +208,7 @@
     if (modalAnchor && typeof modalAnchor.focus === 'function') {
       try { modalAnchor.focus(); } catch (e) { }
     }
+    syncExpanded('bbModalLayer', false);
     modalAnchor = null;
   }
 
@@ -340,6 +358,7 @@
     var p = calcPanel;
     if (!p) return;
     p.hidden = true;
+    syncExpanded('bbCalcPanel', false);
     document.body.classList.remove('bb-calc-open');
     try { document.body.style.removeProperty('--bb-calc-width'); } catch (e) { }
     if (calcAnchor && typeof calcAnchor.focus === 'function') {
@@ -354,6 +373,7 @@
     try { calcAnchor = document.activeElement; } catch (e) { calcAnchor = null; }
     announce('calc');
     p.hidden = false;
+    syncExpanded('bbCalcPanel', true);
     document.body.classList.add('bb-calc-open');
     syncCalcWidth();
     var frame = p.querySelector('#bbDesmosFrame');
@@ -412,6 +432,7 @@
     openCalculator: openCalculator,
     announce: announce,
     onOther: onOther,
+    syncExpanded: syncExpanded,
     bindTools: bindTools
   };
 
