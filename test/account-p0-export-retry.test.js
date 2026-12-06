@@ -7,16 +7,23 @@ const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
 test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   const s = read('cloud-account.js');
-  const block = s.slice(s.indexOf('function exportLocalBackup'), s.indexOf('function runCloudDiag'));
+  const block = s.slice(s.indexOf('var BACKUP_SKIP'), s.indexOf('function runCloudDiag'));
   assert.match(block, /tdsat_anon_/, '没有排除匿名凭据');
   assert.match(block, /tdsat_ans_cloud_/, '没有排除云答案缓存');
   assert.match(block, /tdsat_mail_wait_v1/, '没有排除待确认邮箱');
+  for (const key of ['tdsat_fb_queue_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_auth_notice_v1',
+    'tdsat_ans_journal_v1', 'tdsat_ans_shadow_v1', 'tdsat_cloud_backup_v1', 'tdsat_recovery_v1',
+    'tdsat_boot_retry_v1', 'tdsat_write_probe__', 'tdsat_signup_guard_v1', 'tdsat_signup_human_v1']) {
+    assert.ok(block.includes(key), '设置导出/导入没有排除隐私/内部键 ' + key);
+  }
   const rescue = read('recover.html');
   assert.match(rescue, /function exportableKey\(k\)/, '找回页导出没有统一的凭据过滤');
   assert.match(rescue, /k==='tdsat_auth_v1'/, '找回页导出仍会打包登录会话');
   assert.match(rescue, /k==='tdsat_mail_wait_v1'/, '找回页导出仍会打包待确认邮箱');
-  for (const key of ['tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1']) {
-    assert.ok(rescue.includes("k==='" + key + "'"), '找回页导出仍会打包身份/待发键 ' + key);
+  for (const key of ['tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1',
+    'tdsat_ans_journal_v1', 'tdsat_ans_shadow_v1', 'tdsat_cloud_backup_v1', 'tdsat_recovery_v1',
+    'tdsat_boot_retry_v1', 'tdsat_write_probe__', 'tdsat_signup_guard_v1', 'tdsat_signup_human_v1']) {
+    assert.ok(rescue.includes("k==='" + key + "'") || rescue.includes("k==='" + key + "' ||"), '找回页导出仍会打包身份/待发/内部键 ' + key);
   }
   assert.match(rescue, /tdsat_anon_/, '找回页导出仍会打包匿名凭据');
   assert.match(rescue, /workbuddy-cloud\./, '找回页导出仍会打包 OAuth/PKCE 临时状态');
@@ -51,6 +58,10 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(rescue, /!exportableKey\(r\.k\)/, '找回页 IndexedDB 扫描仍把凭据键当备份源');
   assert.match(rescue, /k\.indexOf\('tdsat'\)!==0\|\|!exportableKey\(k\)/, '体检报告仍列出凭据键名');
   assert.match(s, /expBtn\.onclick = exportLocalBackup/, '导出函数没有接到设置面板，用户只能从控制台摸');
+  const lic = read('licenses.html');
+  assert.match(lic, /许可全文如下：/, '中文许可页没有指向实际可见的全文');
+  assert.match(lic, /Permission to use, copy, modify, and\/or distribute this software/, '中文许可页缺少 ISC 许可正文');
+  assert.match(lic, /Lucide Contributors 2022/, '中文许可页缺少 Lucide 版权行');
 });
 
 test('04-008 草稿上传失败后有后台重试，队列挤出有事件', () => {
