@@ -2053,6 +2053,18 @@ html body #wrongHero:empty::before{content:"正在读取错题统计…";display
    隐藏「THIS IS A PRACTICE TEST」装饰带；退出入口放进上下文左侧。 */
 html body .exam-mobile-exit{display:none!important}
 
+/* 桌面答题态同样撤掉侧栏和全站导航，但「← 退出」此前只在手机显示，
+   鼠标用户只能按浏览器后退。641+ 补回同一个链接，保持左上一个出口。 */
+@media(min-width:641px){
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-mobile-exit{
+    display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;
+    height:40px!important;padding:0 10px!important;border-radius:8px!important;
+    color:var(--ex-sub,#475569)!important;font-size:13px!important;font-weight:600!important;
+    text-decoration:none!important;white-space:nowrap!important;margin-right:4px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-mobile-exit:hover{
+    background:var(--ex-tint,#f1f5f9)!important;color:#0f2744!important}
+}
+
 @media(max-width:640px){
   
 
