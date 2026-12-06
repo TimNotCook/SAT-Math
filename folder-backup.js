@@ -13,6 +13,12 @@
   var HANDLE_KEY = 'backupDir';
   var FILE_NAME = 'SAT-Math-答案备份.json';
   var EXCLUDE = { tdsat_auth_v1: 1 };
+  /* 自动备份文件会落进 iCloud / Drive，不能把登录会话、匿名凭据和云同步缓存
+     一起写进去；以前只排除了 auth，匿名账号的邮箱/口令仍会被打包。 */
+  function skipKey(k){
+    if(!k || k.indexOf('tdsat_') !== 0 || EXCLUDE[k]) return true;
+    return k.indexOf('tdsat_snap_') === 0 || k.indexOf('tdsat_anon_') === 0 || k.indexOf('tdsat_ans_cloud_') === 0;
+  }
   var dbp = null;
   var dirHandle = null;
   var lastSig = '';
@@ -62,7 +68,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (!k || k.indexOf('tdsat_') !== 0 || EXCLUDE[k] || k.indexOf('tdsat_snap_') === 0) continue;
+        if (skipKey(k)) continue;
         var v = localStorage.getItem(k);
         if (v == null) continue;
         if (v.length > 2000000) continue;
@@ -77,7 +83,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (!k || k.indexOf('tdsat_') !== 0 || EXCLUDE[k] || k.indexOf('tdsat_snap_') === 0) continue;
+        if (skipKey(k)) continue;
         var v = localStorage.getItem(k) || '';
         sig.push(k + ':' + v.length);
       }

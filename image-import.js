@@ -901,12 +901,12 @@
      并行能省掉一次完整往返；顺便报出真实 MB 和预计剩余时间。
      只在 SW 已接管时做（否则预取的文件 worker 不认，等于白下 6.8MB）。 */
   var ENGINE_FILES = [
-    ['vendor/tesseract/tesseract.min.js', 123724],
-    ['vendor/tesseract/worker.min.js', 66995],
+    ['vendor/tesseract/tesseract.min.js', 66695],
+    ['vendor/tesseract/worker.min.js', 123724],
     ['vendor/tesseract/tesseract-core-simd-lstm.wasm.js', 3938657],
     ['vendor/tesseract/eng.traineddata.gz', 1337561]
   ];
-  var ENGINE_TOTAL = 3938657 + 1337561 + 123724 + 66995;
+  var ENGINE_TOTAL = 66695 + 123724 + 3938657 + 1337561;
 
   function prefetchEngine(onProgress) {
     var ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;

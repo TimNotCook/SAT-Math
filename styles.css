@@ -1921,8 +1921,6 @@ html body .hist-empty .he-t{text-wrap:balance}
 html body #tdNoticeSlot{display:block;position:static!important;margin:0!important;padding:0!important}
 html body #tdStorageWarn{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;
   transform:none!important;width:auto!important;max-width:none!important;z-index:auto!important;text-align:left!important}
-html body #tdCloudHint{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;
-  transform:none!important;width:auto!important;max-width:none!important;z-index:auto!important;text-align:left!important}
 /* 长标题按词平衡换行，避免「应用/题」这种单字孤行 */
 .tile-name,.tile-lg .tile-name{text-wrap:balance}
 /* 练习页划叉按钮：默认淡显，鼠标经过该选项才实色，避免一排黑叉抢视觉 */
@@ -5740,8 +5738,10 @@ body.jy-page #jyBoardCards .jy-board-card .entry-arrow{
    原来 h1 在 x=164、卡在 x=360，右对齐的蓝按钮下面挂两条灰字，看着像临时页。 */
 body.shell-wrong .empty-panel.wrong-empty{
   max-width:none;margin:0;text-align:left;
-  display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:26px;row-gap:6px;
-  align-content:center;align-items:center;padding:28px 34px}
+  /* 桌面端卡面跟版心同宽，但内容组要有自己的最大宽度并居中；
+     否则 1440 下图标和文案全挤在左侧，右边空掉近 500px，像没做完。 */
+  display:grid;grid-template-columns:96px auto;column-gap:26px;row-gap:6px;
+  justify-content:center;align-content:center;align-items:center;padding:28px 34px}
 body.shell-wrong .empty-panel.wrong-empty .empty-art{grid-column:1;grid-row:1/4;align-self:center;width:96px;height:auto;margin:0}
 body.shell-wrong .empty-panel.wrong-empty .empty-copy{grid-column:2;min-width:0}
 body.shell-wrong .empty-panel.wrong-empty h2{margin:0 0 8px}

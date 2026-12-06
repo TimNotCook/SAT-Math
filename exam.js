@@ -1884,7 +1884,21 @@
     if (!pill) return;
     pill.innerHTML = (en ? 'This unit ' : '本单元 ') + '<span id="bankCount">' + total + '</span>' + (en ? ' questions' : ' 题');
   }
-  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); }
+  /* 这些提示在英文界面/模考里也要是英文：字典里已有整句翻译，但 toast 不走 DOM
+     翻译（它是后插入的纯文本），所以在这里补一张精确匹配表。只影响中文原文，
+     已经是英文的提示原样通过；调用点保持中文，测试和历史文案都不用改。 */
+  const TOAST_EN = {
+    '计时继续，不可暂停或重置': 'Timer continues; it cannot be paused or reset.',
+    '计时开始，不可暂停或重置': 'Timer started; it cannot be paused or reset.',
+    '旧卷留档写入失败：本地存储不可写，原会话已保留；清出空间后刷新可重试': 'Couldn’t archive the old paper — local storage is not writable. The session is kept; free up space and refresh to retry.',
+    '答题进度保存失败：本地存储不可写，刷新后可能丢失': 'Couldn’t save progress — local storage is not writable. Refreshing may lose it.',
+    '成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失': 'Couldn’t save the score — local storage is not writable. Refreshing may lose this result.',
+    '剩余 5 分钟。': '5 minutes left.'
+  };
+  function toast(msg) {
+    if (EN_LANG() && TOAST_EN[msg]) msg = TOAST_EN[msg];
+    const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+  }
 
   paintBankPill();
   /* 切语言时这条胶囊要重画：数字后面那半句「题 / questions」是拼在 HTML 里的，

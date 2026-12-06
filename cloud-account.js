@@ -1063,7 +1063,7 @@
   }
   function cloudErrReason(err) {
     var status = Number(err && err.status) || 0;
-    var msg = String((err && err.message) || '');
+    var msg = String((err && err.message) || err || '');
     if (!status && /Failed to fetch|Load failed|NetworkError|ERR_CONNECTION|network error/i.test(msg)) {
       return '浏览器到云端的连接被中断（代理 / VPN / 安全 DNS / 扩展拦截）';
     }
@@ -1147,7 +1147,7 @@
         fetch(url, Object.assign({ cache: 'no-store', mode: 'cors' }, opt || {})).then(function (r) {
           clearTimeout(t); resolve({ ok: true, status: r.status });
         }).catch(function (e) {
-          clearTimeout(t); resolve({ ok: false, msg: String((e && e.message) || e || '连接失败') });
+          clearTimeout(t); resolve({ ok: false, msg: cloudErrReason(e) });
         });
       });
     }
@@ -1166,18 +1166,6 @@
       else if (sb.ok) advice = '判断：网络可达，问题在登录态。请点「重新登录」后再试。';
       box.textContent = line + '。' + advice;
     });
-  }
-  /* 账号进度（Supabase）失败，不等于答案没备份：
-     answer-cloud 的 WorkBuddy 全量包或文件夹自动备份最近成功过，就别说“还没上云”。 */
-  function backupHealthy() {
-    try {
-      var a = window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.status ? TD_ANSWER_CLOUD.status() : null;
-      if (a && a.ok && a.at && Date.now() - a.at < 15 * 60 * 1000) return true;
-    } catch (e) { }
-    try {
-      if (window.__tdFolderLastBackup && Date.now() - window.__tdFolderLastBackup < 15 * 60 * 1000) return true;
-    } catch (e) { }
-    return false;
   }
   /* 云端失败不再弹底部通栏红条：那条 fixed 横幅会压住答题区，是页面里的
      第二层浮层（polish.js 甚至专门写了 CSS 去永久隐藏它），两层代码互相抵消。
@@ -1227,44 +1215,6 @@
     if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
     if (localHash() === prof.lastSynced) return;
     silentPush();
-  }
-  /* 没登录时，本机就是唯一副本：必须让用户看见，而不是以为已经在云端了。 */
-  function cloudHint() {
-    if (user) return;
-    /* 模考页现在右上角/导航里有「设置」，这条深色提示会压在选项和下一题上；
-       模考界面一律不弹，避免挡题。 */
-    try { if (document.body && document.body.classList.contains('is-mock')) return; } catch (e) { }
-    /* 匿名账号已经开了就别再吓人：答案确实在云上，这条「没登录就没了」是旧口径。
-       只有真正还没有任何云端账号时，才提醒用户。 */
-    try {
-      var an = JSON.parse(localStorage.getItem('tdsat_anon_state_v1') || '{}');
-      if (an && an.ok) return;
-    } catch (e) { }
-    try { if (typeof document === 'undefined' || !document.body) return; } catch (e) { return; }
-    try {
-      var last = Number(localStorage.getItem('tdsat_cloud_hint_at') || 0);
-      if (Date.now() - last < 6 * 3600 * 1000) return;
-      localStorage.setItem('tdsat_cloud_hint_at', String(Date.now()));
-    } catch (e) { }
-    try {
-      if (document.getElementById('tdCloudHint')) return;
-      /* 2026-12-03：和存储提示统一成页内横幅——之前是右下角小浮层，
-         做题时正好压在「下一题」和选项上。现在插进内容区顶部一行，点一下即收。 */
-      var slot = document.getElementById('tdNoticeSlot');
-      if (!slot) {
-        slot = document.createElement('div');
-        slot.id = 'tdNoticeSlot';
-        document.body.insertBefore(slot, document.body.firstChild);
-      }
-      var d = document.createElement('button');
-      d.id = 'tdCloudHint';
-      d.type = 'button';
-      d.style.cssText = 'position:static;width:auto;max-width:none;margin:0;box-sizing:border-box;text-align:left;background:#eaf1fd;color:#1d4ed8;padding:9px 14px;border:0;border-bottom:1px solid #cfdcf3;border-radius:0;font:12px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;display:block';
-      d.textContent = '还没云端账号：答案只在这一台设备上。点头像可登录备份。';
-      slot.appendChild(d);
-      d.addEventListener('click', function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } });
-      setTimeout(function () { try { d.parentNode && d.parentNode.removeChild(d); } catch (e) { } }, 8000);
-    } catch (e) { }
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', flushPush);

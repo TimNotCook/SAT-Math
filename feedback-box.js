@@ -182,8 +182,9 @@
       if (!force) {
         var bp = '', pp = '';
         try { bp = getComputedStyle(btn).position; pp = getComputedStyle(panel).position; } catch (e) { }
-        /* 最多等 6 秒；CSS 彻底没来时宁可不显示，也不把未样式化面板塞进正文。 */
-        if ((bp !== 'fixed' || pp !== 'fixed') && ++revealTries <= 75) { setTimeout(reveal, 80); return; }
+        /* 样式慢到 6 秒以上时不能永久消失：宽限到 30 秒，并订阅样式就绪事件。
+           CSS 彻底没来时宁可不显示，也不把未样式化面板塞进正文。 */
+        if ((bp !== 'fixed' || pp !== 'fixed') && ++revealTries <= 375) { setTimeout(reveal, 80); return; }
         if (bp !== 'fixed' || pp !== 'fixed') return;
       }
       revealed = true;
@@ -191,6 +192,13 @@
       panel.style.display = '';
     }
     reveal();
+    /* 样式在 30 秒宽限之后才到（弱网/CDN 抖动）时，靠这个事件补一次显示；
+       否则按钮会一直停在 display:none。 */
+    window.addEventListener('td:styles-ready', function () {
+      if (revealed) return;
+      revealTries = 0;
+      reveal();
+    });
 
     textarea = panel.querySelector('.fb-text');
     statusEl = panel.querySelector('.fb-status');
