@@ -438,6 +438,13 @@
       }
       preserveSession = false;   // 原会话已被用户手动清掉，允许开新卷
     }
+    /* 开场空壳只用于画画。源码直跑/弱网兜底可能在开场阶段就把全册塞回来了；
+       这时 BANK 非空，但 S.paper 仍是空壳，直接进 Directions 会拿空卷开考。
+       只要有题库、卷面却是空的，先按当前题库重建一张卷，再走正常 Start 流程。 */
+    if (OFFICIAL && BANK && BANK.length && (!S || !S.paper || !S.paper.length)) {
+      adopt(newSession());
+      renderIntro();
+    }
     /* 模考开场只下了 meta；点 Start 才拉全册，拉齐后再建卷。 */
     if (OFFICIAL && (!BANK || !BANK.length) && window.TD_LOAD_FULL_BANK) {
       var sBtn = $('btnStart');
@@ -724,7 +731,7 @@
            任何一次 Start（含回退/自动化点击）都会把锁定态答题区翻出来。 */
         resumeStage = 'result';
         finalize(true, 'time');
-        return true;
+        return false;
       }
       if (timeout === 'module1') {
         enterModule2();
@@ -735,7 +742,7 @@
       renderIntro();
       /* Do not write the stored remaining time while on the start page:
          the countdown is revealed only by the Start click. */
-      return true;
+      return false;
     }
     /* 存档存在但无法按官方结构重建：静默作废，直接给新卷。
        开场页预生成、还没开考的存档（没有 startedAt / 还停在 intro）不入留档。 */
