@@ -19,6 +19,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   canary:
+    # 部署被新提交抢占时（pages-deploy 已开 push 抢占），completed 事件也会来一条
+    # cancelled/failure；拿「没发布出去的 sha」去核对线上只会制造假红。只认 success。
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
