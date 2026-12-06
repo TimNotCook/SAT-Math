@@ -358,6 +358,17 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
       rows.forEach(r=>{if(r.getBoundingClientRect().right>innerWidth+1) over.push(r.innerText.slice(0,20));});
       return {n:rows.length, over:over.slice(0,2)};})()`);
     check(tag, '单元/知识点错题条在视口内', !!(kp && kp.over.length === 0), kp ? `${kp.n} 行，越界 ${kp.over.length}` : '没有错题条');
+    const resNav = await ev(`(()=>{if(!/^en/i.test(document.documentElement.lang))return null;
+      const links=[...document.querySelectorAll('.appbar .rail-nav a')].filter(a=>a.offsetParent!==null);
+      return links.map(a=>{const r=a.getBoundingClientRect();
+        return {text:(a.innerText||a.textContent||'').trim(),w:Math.round(r.width),cw:a.clientWidth,sw:a.scrollWidth,
+          left:Math.round(r.left),right:Math.round(r.right)};});})()`);
+    if (resNav) {
+      check(tag, '成绩页英文导航标签不被裁切', resNav.every(x=>x.sw<=x.cw+1),
+        resNav.map(x=>`${x.text}:${x.sw}/${x.cw}`).join(' '));
+      check(tag, '成绩页英文导航触控区至少 44px', resNav.every(x=>x.w>=44),
+        resNav.map(x=>`${x.text}:${x.w}`).join(' '));
+    }
     await ev(`(()=>{const b=document.querySelector('#stage-result .res-tab, #stage-result [data-tab]'); if(b) b.click();})()`);
     await sleep(400);
     const ov8b = await overflow();
@@ -366,6 +377,38 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
   await shot(tag + '-result');
   await ev(`localStorage.removeItem('${SK}');localStorage.removeItem('tdsat_exam_suite_results_v1')`);
 }
+
+/* 361–370 是英文全品牌字 + 五项导航的临界带：必须切到 S 标，否则末项被裁。 */
+await viewport(361, 740);
+await goto(`${BASE}/exam.html?mode=mock`);
+for (let i = 0; i < 80; i++) {
+  if (await ev(`document.body.classList.contains('app-ready') && document.querySelectorAll('.rail-nav a').length === 5`)) break;
+  await sleep(150);
+}
+await sleep(250);
+const nav361 = await ev(`(()=>{const n=document.querySelector('.rail-nav');
+  return {sw:n.scrollWidth,cw:n.clientWidth,brand:document.querySelector('.brand b')?getComputedStyle(document.querySelector('.brand b')).display:'none'};})()`);
+check('nav-361', '361 英文导航不横向裁切', nav361 && nav361.sw <= nav361.cw + 1,
+  nav361 ? `${nav361.sw}/${nav361.cw} brand=${nav361.brand}` : 'missing');
+check('nav-361', '361 临界带品牌字让位给导航', nav361 && nav361.brand === 'none',
+  nav361 ? nav361.brand : 'missing');
+await shot('nav-361');
+
+/* ---------- 280：模考开场两列统计标签不许互相挤在一起 ---------- */
+await viewport(280, 653);
+await goto(`${BASE}/exam.html?mode=mock`);
+for (let i = 0; i < 60; i++) {
+  if (await ev(`!!document.querySelector('.quiz-card-facts .quiz-fact span')`)) break;
+  await sleep(150);
+}
+const facts280 = await ev(`(()=>[...document.querySelectorAll('.quiz-card-facts .quiz-fact span')].map(e=>({
+  text:(e.innerText||'').trim(), cw:e.clientWidth, sw:e.scrollWidth,
+  right:Math.round(e.getBoundingClientRect().right)})))()`);
+check('mock-280', '模考统计标签完整存在', Array.isArray(facts280) && facts280.length === 2,
+  facts280 ? facts280.length : 'missing');
+check('mock-280', '模考统计标签不被挤到相邻列', Array.isArray(facts280) && facts280.every(f => f.sw <= f.cw + 1),
+  (facts280 || []).map(f => `${f.text}:${f.sw}/${f.cw}`).join(' '));
+await shot('mock-280');
 
 const pass = results.filter(r => r.ok).length;
 for (const r of results) if (!r.ok) console.log(`FAIL [${r.tag}] ${r.label}  → ${r.got}`);
