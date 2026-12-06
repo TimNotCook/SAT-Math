@@ -142,4 +142,7 @@ test('dark 顶部导航里的账号按钮有深色底', () => {
   assert.doesNotMatch(css, /rail-settings\{/, '左栏设置按钮样式不该复活');
   assert.match(css, /#offlineChip\{[^}]*display:inline-flex[^}]*background:#fff;color:#1f2733/);
   assert.match(css, /html\[data-theme="dark"\] #offlineChip\{background:#16181d;color:#e8e8ea;border-color:rgba\(255,255,255,\.18\)/);
+  assert.match(css, /\.drill-save-status\{color:#5b6b82!important;background:transparent;border:0\}/, '保存状态胶囊又露出浏览器默认白底');
+  assert.match(css, /html\[data-theme="dark"\] \.drill-save-status\{color:#a8a8ad!important\}/, '暗色加载态保存文字太暗');
+  assert.match(css, /body\.drill-page:not\(:has\(#questionView:not\(\[hidden\]\)\)\) #saveStatus\{display:none!important\}/, '答题区未就绪时仍露出假保存状态');
 });
