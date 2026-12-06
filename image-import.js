@@ -24,12 +24,9 @@
   function ocrEnv() {
     var wasm = false;
     try { wasm = typeof WebAssembly !== 'undefined' && typeof WebAssembly.instantiate === 'function'; } catch (e) {}
-    var sw = false;
-    try { sw = !!(navigator.serviceWorker && navigator.serviceWorker.controller); } catch (e) {}
-    return { wasm: wasm, sw: sw };
+    return { wasm: wasm };
   }
   // 面板底部那行小字：出问题时不用描述症状，看这一行就能定位
-  var SELF_LINE = '';
   function diag() {
     var el = $('imgimpDiag'); if (!el) return;
     var e = ocrEnv();
@@ -37,32 +34,24 @@
     var en = (window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en') ||
       document.documentElement.getAttribute('data-lang') === 'en';
     if (en) {
-      var self = SELF_LINE ? ' · Self-test ' + SELF_LINE.replace(/^自检[✓✗]\s*/, m => (m.indexOf('✓') >= 0 ? '✓ ' : '✗ ')) : '';
       el.textContent = 'Engine ' + (e.wasm ? 'wasm✓' : 'wasm✗ not supported here') +
-        ' · cache ' + (e.sw ? 'sw✓' : 'sw✗ 7 MB on first use') +
+        ' · local OCR downloads 5.4 MB on first use' +
         ' · ' + (OCR_READY ? 'ready' : 'not ready') +
-        self +
         (LAST_TIMING ? ' · last run: ' + LAST_TIMING : '') +
         (ENGINE_LAST_ERR ? ' · last error: ' + ENGINE_LAST_ERR : '');
       return;
     }
     el.textContent = '内核 ' + (e.wasm ? 'wasm✓' : 'wasm✗ 这台浏览器不支持本地识别') +
-      ' · 缓存 ' + (e.sw ? 'sw✓' : 'sw✗ 首贴要现下 4.6MB') +
+      ' · 本地识别首次使用再下载 5.4MB' +
       ' · 引擎 ' + (OCR_READY ? '就绪' : '未就绪') +
-      (SELF_LINE ? ' · ' + SELF_LINE : '') +
       (LAST_TIMING ? ' · 上次耗时：' + LAST_TIMING : '') +
       (ENGINE_LAST_ERR ? ' · 上次错误：' + ENGINE_LAST_ERR : '');
   }
-  /* SILENT 期间（自动自检跑那几秒）不抢状态栏：自检是后台验证，把"正在识别文字…"
-     盖在用户真正的导入进度上，人会以为自己的题在反复重试，或者干脆以为卡住了。 */
-  var SILENT = false, LAST_TIMING = '';
+  var LAST_TIMING = '';
   var RESULT_AT = 0;   // 上一次"有结论"的时间（导入成功/没找到/跳过这种），用来给进度消息让位
   var IS_RESULT = function (m) { return /导入|最像|已在|没找到|认不出|待整理|跳过|没把握/.test(m); };
   function status(msg) {
     var m = String(msg || '');
-    /* 自检期间只压掉"进度"消息；用户自己触发的结论（导入成功/没找到）照旧要显示出来，
-       否则自检一跑，用户粘贴的题明明进了错题本，界面上却什么都不说。 */
-    if (SILENT && !IS_RESULT(m)) return;
     /* 引擎预热/下载这类进度消息，在刚出过结论的十几秒里不许盖掉结论：
        否则会出现"明明已经导入成功，状态栏却在刷正在初始化识别内核"，看着像失败了。 */
     if (RESULT_AT && Date.now() - RESULT_AT < 15000 && /正在初始化识别内核|正在下载|首次准备识别引擎|正在启动本地识别/.test(m)) return;
@@ -1078,27 +1067,6 @@
     var next = OCR_Q.shift();
     if (next) { next({ w: s === 0 ? OCR_W : OCR_W2, s: s }); return; }
     OCR_BUSY[s] = false;
-  }
-
-  /* 诊断行每 2 秒自己刷新：引擎是在后台异步就绪的，不刷新人就永远看着
-     「未就绪」——这也是之前误判「卡住」的来源。 */
-  function engineWarmInBackground() {
-    if (OCR_READY || OCR_WARM) return;
-    var go = function () {
-      warmOcr(function (msg) { status(msg); }).catch(function () {});
-      /* 顺手把第二内核也建起来：整页多块时两条 lane 并行，首贴不用干等第二个内核。
-         实测整页三块：不预热 1.16–1.20s，预热后 0.97–1.06s（每条 lane 都受同一颗 CPU 限制，
-         所以在 4 核机器上只有这一档收益，别指望翻倍）。只在"不限流量、内存够"的设备上做：
-         saveData 或者 deviceMemory < 2GB 的手机不建，宁可慢一点也别把内存吃爆。 */
-      try {
-        var conn = navigator.connection || {};
-        var mem = navigator.deviceMemory;
-        if (!conn.saveData && (!mem || mem >= 2)) setTimeout(function () { warmOcr2(function () {}).catch(function () {}); }, 0);
-      } catch (e2) {}
-    };
-    /* 不再等"浏览器空闲"（最多 4 秒）：调用方本来就是"可以开始了"才调到的。
-       wasm 编译在 Worker 里跑，抢不到主线程。 */
-    setTimeout(go, 0);
   }
 
   /* 选项行解析：真实卷面上题干下面一定跟着 A) B) C) D) 四个选项。
@@ -2187,22 +2155,8 @@
       return { total: pages.length, ok: ok, fail: fail, added: added, skipped: skipped };
     });
   }
-  /* 预热：面板一打开就开始准备引擎，并把引擎文件交给 SW 永久缓存。
-     目的是让人贴图那一刻不用等下载/解压——第一次打开错题页时就把活干完。 */
-  var warmedCache = false;
-  function prewarm() {
-    engineWarmInBackground();
-    if (warmedCache) return;
-    warmedCache = true;
-    try {
-      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-        navigator.serviceWorker.ready.then(function (reg) {
-          if (reg.active) reg.active.postMessage({ type: 'warm-ocr' });
-        });
-      }
-    } catch (e) { console.warn('通知缓存预热失败', e); }
-  }
-
+  /* 本地 OCR 只在云端识别不可用/离线时按需启动；打开面板、hover 入口都不再预下载
+     5.4MB 内核。云端视觉模型是主路径，绝大多数用户不需要为它付这份流量。 */
   function acceptFiles(fileList) {
     var files = [].slice.call(fileList || []).filter(function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(f.name || ''); });
     if (!files.length) { status('请选择图片文件（PNG / JPG / WebP 等）'); return false; }
@@ -2210,27 +2164,6 @@
     if ($('imgImportPanel').hidden) window.TD_IMG_IMPORT.open();
     recognizeAll(files); return true;
   }
-
-  /* 2026-12-05：不再一进错题页就预下载 5MB 识别内核（3.8MB wasm + 1.3MB 语言包）。
-     实测 wrong.html 光这一项就 5.2MB，而绝大多数访问根本不贴图。
-     改成「伸手才预热」：鼠标移到 / 键盘聚焦「图片导入」入口，或直接点开面板时才开始下载，
-     既保住贴图时的首块速度，也不让只看一眼错题的人白付 5MB。 */
-  (function intentPrewarm() {
-    function bind() {
-      /* 空态那颗「图片识别导入」是 wrong-page.js 画的，id 不叫 btnImgImport；
-         两处入口都要绑，否则鼠标已经伸过去了引擎还没动。 */
-      var btns = document.querySelectorAll('#btnImgImport, [data-open-import], .wrong-import-link');
-      if (!btns.length) return;
-      var go = function () { try { prewarm(); } catch (e) {} };
-      Array.prototype.forEach.call(btns, function (btn) {
-        ['pointerenter', 'focus', 'touchstart'].forEach(function (ev) {
-          btn.addEventListener(ev, go, { once: true, passive: true });
-        });
-      });
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
-    else bind();
-  })();
 
   var closeImportLayer = function () {
     var ip = $('imgImportPanel');
@@ -2264,11 +2197,8 @@
       diag();
       renderRows();   /* 打开就把"待整理"摆出来，上次没配上的题不会看不见 */
       ensureCloudSession(function () { });
-      prewarm();
-      autoSelfTest();
       if (!ocrEnv().wasm) status('这台浏览器不支持本地识别内核；把题干里几个词敲进下面的搜框，照样能查题导入。');
     },
-    prewarm: prewarm,
     close: function () { $('imgImportPanel').hidden = true; $('btnImgImport').setAttribute('aria-expanded', 'false'); },
     _closeForLayer: function () { try { window.TD_IMG_IMPORT.close(); } catch (e) { } },
     acceptFiles: acceptFiles, recognizeAll: recognizeAll,
@@ -2293,37 +2223,8 @@
   };
   /* 一键自检：不看用户环境也能知道这台机器到底哪一环不行。
      自己造一张"x+3=10 what is x"的图，跑完整识别链路，报耗时与结果。 */
-  /* 自动自检：第一次打开面板时悄悄跑一遍完整链路（造一张已知题目的图 → 识别 → 配题）。
-     目的不是炫技，是让"到底能不能用"这件事在界面上有答案：通过就写 ✓ 几秒，
-     不通过就把原始错误摆在诊断行里，不用用户回忆、也不用他点按钮。 */
-  var autoSelfDone = false;
-  function autoSelfTest() {
-    if (autoSelfDone) return;
-    if (sessionStorage.getItem('satmath_self_line')) { SELF_LINE = sessionStorage.getItem('satmath_self_line'); return; }
-    autoSelfDone = true;
-    var t0 = Date.now();
-    SILENT = true;
-    warmOcr(function () {}).then(function () {
-      if (busy) return;
-      var cv = document.createElement('canvas'); cv.width = 900; cv.height = 160;
-      var cx = cv.getContext('2d');
-      cx.fillStyle = '#fff'; cx.fillRect(0, 0, 900, 160);
-      cx.fillStyle = '#222'; cx.font = '24px Georgia';
-      cx.fillText('If x + 3 = 10, what is the value of x ?', 30, 70);
-      var url = cv.toDataURL('image/png');
-      return ocrBest(url, state.model).then(function (r) {
-        var sec = ((Date.now() - t0) / 1000).toFixed(1);
-        SELF_LINE = '自检✓ ' + sec + 's ' + Math.round((r.score || 0) * 100) + '%';
-      });
-    }).catch(function (e) {
-      SELF_LINE = '自检✗ ' + ((e && e.message) || e);
-    }).then(function () {
-      SILENT = false;
-      try { sessionStorage.setItem('satmath_self_line', SELF_LINE); } catch (e) {}
-      diag();
-    }, function () { SILENT = false; });
-  }
-
+  /* 手动自检：只有用户点「自检」才跑完整链路，不再在每次打开面板时偷偷跑，
+     更不会为了自检预下载本地 OCR 内核。 */
   function selfTest() {
     var btn = $('imgimpSelfTest'); if (btn) btn.disabled = true;
     var t0 = Date.now();
@@ -2335,7 +2236,7 @@
     cx.fillText('A) 3    B) 7    C) 10    D) 13', 30, 120);
     var url = cv.toDataURL('image/png');
     var e0 = ocrEnv();
-    status('自检中：内核 ' + (e0.wasm ? 'wasm✓' : 'wasm✗') + ' 缓存 ' + (e0.sw ? 'sw✓' : 'sw✗') + '，正在识别测试图…');
+    status('自检中：内核 ' + (e0.wasm ? 'wasm✓' : 'wasm✗') + '，正在识别测试图…');
     ocrBest(url, state.model).then(function (r) {
       var sec = ((Date.now() - t0) / 1000).toFixed(1);
       status('自检通过：' + sec + ' 秒，认到「' + String(r.ocr.stem).slice(0, 60) + '」，匹配分 '
@@ -2348,8 +2249,8 @@
 
   function on(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
   on('btnImgImport', 'click', function () { window.TD_IMG_IMPORT.open(); });
-  /* 2026-12-05：这里原先进页就 setTimeout(prewarm,0)，实测 wrong.html 白付 10MB。
-     预热只留三条「有意图」的通道：入口 hover/focus（intentPrewarm）、点开面板（open）、贴图（acceptFiles）。 */
+  /* 这里不挂任何预热：进页、hover、打开面板都不下载 OCR 内核；
+     只有云端识别失败或离线走本地识别时，localOcr() 才按需加载。 */
   on('imgImportClose', 'click', window.TD_IMG_IMPORT.close);
   on('fileImgImport', 'change', function (e) { acceptFiles(e.target.files); e.target.value = ''; });
   on('btnImgRetry', 'click', function () { window.TD_IMG_IMPORT.retryFailed(); });

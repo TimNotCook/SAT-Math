@@ -144,18 +144,6 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--line-strong);flex:0 0 auto}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
 
-/* ---------- question-number strip ---------- */
-.strip{display:flex;gap:6px;overflow-x:auto;padding:3px 0;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:var(--paper);color:var(--sub);min-width:36px;
-  padding:6px 4px;text-align:center;font-size:12px;display:block;border-radius:var(--radius-sm);
-  font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
-.chip:hover{border-color:var(--blue);text-decoration:none;color:var(--blue)}
-.chip.done{background:var(--paper);color:var(--ink);border-color:var(--blue-line)}
-.chip.wrong{color:var(--bad);border-color:var(--bad-line);background:var(--bad-soft)}
-.chip.mark{border-bottom:2px solid var(--warn)}
-.chip.now{border-color:var(--blue);color:var(--blue);font-weight:700;background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue)}
-.strip .chip{min-width:34px;flex:0 0 auto}
-
 /* =========================================================   QUESTION BLOCK — stem AND its own choices live in ONE white sheet.
    Only one question is ever rendered. No scanned image in the flow.
    ================================================================ */
@@ -345,7 +333,11 @@ body.has-drill-foot #offlineChip{bottom:calc(84px + env(safe-area-inset-bottom))
 /* 设置弹层打开时，右下角的离线圆点会飘在遮罩和面板上面：弹层期间收起来。 */
 body:has(.td-acct-layer[data-open="1"]) #offlineChip{display:none!important}
 body.fb-open #offlineChip,
+body.drill-nav-open #offlineChip,
+body.scratch-on #offlineChip,
 body:has(#questionNav:not([hidden])) #offlineChip,
+body:has(#mwMask) #offlineChip,
+body:has(#toast.show) #offlineChip,
 body:has(.bb-modal-layer:not([hidden])) #offlineChip,
 body:has(#imgImportPanel:not([hidden])) #offlineChip,
 body:has(.bb-calc-panel:not([hidden])) #offlineChip,
@@ -353,6 +345,13 @@ body:has(.bb-calc-panel:not([hidden])) #offlineChip,
 /* 模考/抽查页别飘这条离线状态：答题时不需要再提示，站点侧栏已有「离线可用」入口；
    入口页仍保留。 */
 body.exam-page #offlineChip{display:none!important}
+
+/* 全局临时横幅（恢复提示、存储失败、图片缺失）只能盖在页面内容上，不能压在弹层上。
+   任一半层打开时统一收起；关闭后 DOM 还在，横幅会按原状态重新出现。 */
+body:is(:has(.td-acct-layer[data-open="1"]), .fb-open, .drill-nav-open, .scratch-on,
+  :has(#questionNav:not([hidden])), :has(.bb-modal-layer:not([hidden])),
+  :has(#imgImportPanel:not([hidden])), :has(.bb-calc-panel:not([hidden])),
+  :has(#mwMask:not([hidden]))) :is(#tdSalvage,#tdRecovered,#tdStorageUnsaved,#tdAssetMissing){display:none!important}
 
 /* 入口视图统一：大标题 + 一行灰副标题 + 卡片网格。 */
 body.shell-drill .drill-crumb{display:none!important}
@@ -3214,6 +3213,8 @@ body.drill-nav-open{overflow:hidden}
 .rev-item .sub{margin-top:2px;color:var(--bb-sub);font-size:12px}
 .rev-item .ans{display:flex;gap:18px;flex-wrap:wrap;margin-top:7px;font-size:12px}
 #toast.show{opacity:1}
+/* 空 toast 不留固定层：没有文案时直接不占位，避免淡出残影被当成第二层浮窗 */
+#toast:empty{display:none!important}
 .protected, .protected *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 .protected .editable{-webkit-user-select:text!important;user-select:text!important}
 .exam-page button:focus-visible, .exam-page a:focus-visible, .exam-page input:focus-visible{outline:2px solid var(--bb-accent);outline-offset:2px}
@@ -3574,10 +3575,9 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-next-button:disabled{background:var(--ex-card,#fff)!important;border-color:var(--line)!important;color:var(--faint)!important}
 .drill-questionbar, .drill-footer{background:var(--ex-card,#fff)!important;border-color:var(--line)!important;box-shadow:none!important}
 .drill-question{outline:none;background:var(--ex-card,#fff)!important;border:1px solid var(--line)!important;border-radius:14px!important;padding:40px 44px 36px;box-shadow:0 2px 12px rgba(16,39,66,.05)!important}
-.drill-choice[aria-pressed="true"], .drill-choice[aria-checked="true"], .drill-choice.is-selected, .choice.on{border-color:var(--blue)!important;background:var(--blue-soft)!important}
-.drill-choice-letter, .choice .cl{border-color:var(--line-strong)!important;background:var(--ex-card,#fff)!important;color:var(--sub)!important}
-.drill-choice[aria-pressed="true"] .drill-choice-letter, .drill-choice[aria-checked="true"] .drill-choice-letter, .drill-choice.is-selected .drill-choice-letter, .choice.on .cl{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
-.choice.on .cs{color:var(--blue)!important}
+.drill-choice[aria-pressed="true"], .drill-choice[aria-checked="true"], .drill-choice.is-selected{border-color:var(--blue)!important;background:var(--blue-soft)!important}
+.drill-choice-letter{border-color:var(--line-strong)!important;background:var(--ex-card,#fff)!important;color:var(--sub)!important}
+.drill-choice[aria-pressed="true"] .drill-choice-letter, .drill-choice[aria-checked="true"] .drill-choice-letter, .drill-choice.is-selected .drill-choice-letter{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
 .drill-question-grid button{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:8px!important;background:var(--ex-card,#fff)!important;color:var(--bb-ink);font-size:13px;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease);border-color:var(--line)!important}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .drill-question-grid button.is-answered{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
@@ -3702,7 +3702,7 @@ body::before, body::after, body:has(#questionView:not([hidden]))::before, body:h
 .exam-section-title, .bb-modal-head{border-bottom:1px solid var(--line)!important}
 
 .exam-special-panel, .bb-modal, .drill-nav-panel{border-radius:var(--radius)!important;box-shadow:var(--shadow-2)!important}
-.appbar, .brand, .brand::before, .drill-context, .exam-context, .btn, .choice, .drill-choice, .exam-eyebrow, .bb-modal, .drill-nav-panel{text-shadow:none!important}
+.appbar, .brand, .brand::before, .drill-context, .exam-context, .btn , .drill-choice, .exam-eyebrow, .bb-modal, .drill-nav-panel{text-shadow:none!important}
 .exam-eyebrow{font-size:11.5px!important;letter-spacing:.16em!important;color:var(--blue)!important;font-weight:700!important;margin-bottom:12px!important;display:none!important}
 .drill-select h1, .drill-result h1, .exam-start-main h1, .wrong-page h1{font-size:clamp(30px,3.4vw,38px)!important;font-weight:650!important;letter-spacing:0!important;line-height:1.18!important;color:var(--ink)!important;margin:0 0 12px!important;margin-bottom:10px!important}
 .drill-select-lead{font-size:13px!important;line-height:1.6!important;color:var(--sub)!important;max-width:none!important;margin-bottom:20px!important}
@@ -3879,12 +3879,12 @@ body::before{content:none!important}
 .drill-resume{display:inline-flex!important;align-items:center!important;color:var(--blue)!important;text-decoration:none!important;padding:10px 16px!important}
 
 /* ---- 可交互行：玻璃卡 + hover 悬浮 ---- */
-.drill-unit-button,.drill-section-row,.exam-special-chip,.filter-btn,.unit-stat,.chip,.pill,.tag,.drill-result-row,.rev-item,.imgimp-drop,.wrong-card{
+.drill-unit-button,.drill-section-row,.exam-special-chip,.filter-btn,.unit-stat,.pill,.tag,.drill-result-row,.rev-item,.imgimp-drop,.wrong-card{
   transition:transform .18s var(--ease),box-shadow .18s var(--ease),background-color .18s var(--ease)}
-.drill-unit-button,.drill-section-row,.exam-special-chip,.filter-btn,.unit-stat,.chip,.pill,.tag,.drill-result-row,.rev-item{
+.drill-unit-button,.drill-section-row,.exam-special-chip,.filter-btn,.unit-stat,.pill,.tag,.drill-result-row,.rev-item{
   background:rgba(255,255,255,.5)!important;border:1px solid var(--glass-border)!important;
   border-radius:14px!important;box-shadow:0 2px 10px rgba(31,45,61,.05)!important}
-.drill-unit-button:hover,.drill-section-row:hover,.exam-special-chip:hover,.filter-btn:hover,.unit-stat:hover,.chip:hover,.pill:hover,.tag:hover,.drill-result-row:hover,.rev-item:hover{
+.drill-unit-button:hover,.drill-section-row:hover,.exam-special-chip:hover,.filter-btn:hover,.unit-stat:hover,.pill:hover,.tag:hover,.drill-result-row:hover,.rev-item:hover{
   transform:none!important;background:var(--blue-soft)!important;
   box-shadow:none!important}
 .drill-unit-button.on,.exam-special-chip.on,.filter-btn.on{
@@ -3956,12 +3956,12 @@ body.exam-page:has(#stage-submit.active) #clockLabel{display:none}
   transition:transform .18s var(--ease),box-shadow .18s var(--ease),background-color .18s var(--ease),border-color .18s var(--ease)}
 .drill-choice:hover{transform:translateY(-2px);background:rgba(255,255,255,.88)!important;
   border-color:rgba(37,99,235,.35)!important;box-shadow:0 12px 24px rgba(31,45,61,.12)!important}
-.drill-choice[aria-pressed="true"],.drill-choice[aria-checked="true"],.drill-choice.is-selected,.choice.on{
+.drill-choice[aria-pressed="true"],.drill-choice[aria-checked="true"],.drill-choice.is-selected{
   background:var(--blue-soft)!important;border-color:rgba(37,99,235,.55)!important;
   box-shadow:inset 0 0 0 1px rgba(37,99,235,.25)!important}
-.drill-choice-letter,.choice .cl{background:var(--ex-card,#fff)!important;border:1px solid var(--line-strong,var(--ex-line,#bcd0e8))!important;border-radius:10px!important}
+.drill-choice-letter{background:var(--ex-card,#fff)!important;border:1px solid var(--line-strong,var(--ex-line,#bcd0e8))!important;border-radius:10px!important}
 .drill-choice[aria-pressed="true"] .drill-choice-letter,.drill-choice[aria-checked="true"] .drill-choice-letter,
-.drill-choice.is-selected .drill-choice-letter,.choice.on .cl{
+.drill-choice.is-selected .drill-choice-letter{
   background:var(--blue,#2563eb)!important;border-color:var(--blue,#2563eb)!important;color:#fff!important}
 .drill-gridin input{background:var(--ex-card,#fff)!important;border:1px solid var(--line-strong,#cbd5e1)!important;
   border-radius:12px!important;box-shadow:0 2px 10px rgba(31,45,61,.06)!important}
@@ -4385,11 +4385,13 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
     left:16px!important;right:auto!important;bottom:18px!important;
     width:184px!important;height:44px!important;min-height:44px!important;
     padding:0 14px!important;justify-content:flex-start!important;gap:8px!important;
-    border-radius:8px!important;color:#334155!important;background:#fff!important;
-    border:1px solid #e5e9f1!important;box-shadow:none!important;
+    border-radius:8px!important;color:var(--set-pill-color,#334155)!important;
+    background:var(--set-pill-bg,#fff)!important;
+    border:1px solid var(--set-pill-border,#e5e9f1)!important;box-shadow:none!important;
   }
   body.has-rail:not(.rail-collapsed) .td-acct-btn.floating-settings:hover{
-    background:#f6f8fc!important;border-color:#cbd5e1!important;
+    background:var(--set-pill-hover-bg,#f6f8fc)!important;
+    border-color:var(--set-pill-hover-border,#cbd5e1)!important;
   }
 }
 @media(max-width:900px){
@@ -5350,7 +5352,7 @@ body.drill-page .bb-calc-panel{
 #questionNav #btnFinish:hover{background:var(--ex-tint,#f3f7fc)!important;border-color:#aebfd6!important}
 #questionNav .drill-nav-footer{display:flex!important;justify-content:flex-end!important;margin-top:14px!important;padding-top:12px!important}
 #questionNav #btnFinish[hidden]{display:none!important}
-#btnCalculator.is-disabled{opacity:.8!important;cursor:not-allowed!important;filter:saturate(.55)}
+#btnCalculator.is-disabled{opacity:1!important;cursor:not-allowed!important;color:#93a3b8!important;filter:none!important}
 #btnCalculator.is-disabled:hover{background:transparent!important;color:inherit!important}
 #questionNav .drill-nav-footer[hidden]{display:none!important}
 body:has(#questionView.q-readonly) #btnFinish{display:none!important}
@@ -6359,6 +6361,7 @@ body:has(#mwMask) #toast,
 body:has(#fbPanel[data-open="1"]) #toast,
 body:has(#questionNav:not([hidden])) #toast,
 body:has(.bb-modal-layer:not([hidden])) #toast,
+body:has(.bb-calc-panel:not([hidden])) #toast,
 body:has(#imgImportPanel:not([hidden])) #toast{display:none}
 /* 首屏稳定：空 #appnav 先占顶栏高度；开场标题/说明/统计行静态占位。 */
 @media(max-width:640px){body.site-shell #appnav{min-height:53px}}
@@ -6584,6 +6587,17 @@ body.scratch-on .mist-layer{background:transparent}
 /* 2026-12-06：暗色答题页底部单元名沿用浅色 #6b7686，对 #0a0a0c 只有约 4:1，
    axe 在 1440 宽度判 serious。只重设令牌，不再叠加优先级（预算已满）。 */
 html[data-theme="dark"] body.drill-page{--ex-sub:#a7b4c6}
+
+/* 桌面端「设置」浮钮在模考/抽查作答页会离开白色侧栏浮在暗色卷面上，
+   但白底规则仍按 body.has-rail 生效（侧栏此时 display:none），
+   结果是一块 184×44 的纯白贴纸。只换令牌，不再新增 !important。 */
+html[data-theme="dark"] body.exam-page:not(.is-mock){
+  --set-pill-bg:#1c1c1e;
+  --set-pill-color:#e8e8ea;
+  --set-pill-border:rgba(255,255,255,.14);
+  --set-pill-hover-bg:#2c2c2e;
+  --set-pill-hover-border:rgba(255,255,255,.22);
+}
 
 /* 320 窄屏收口：法务行与条款页的行内链接只有 14–17px 高，手指点不中；
    给它们 32px 的点击区，视觉位置靠负 margin 保持不变。 */

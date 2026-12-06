@@ -8,7 +8,7 @@
 */
 /* 03-014：OCR 引擎与页面运行时版本耦合；桶名必须带版本，升级后旧桶在
    activate 里被清掉，避免旧 wasm/worker 永远 cache-first 命中。 */
-var VERSION = 'satmath-63ef10392de4';
+var VERSION = 'satmath-1584563a70ab';
 var ENGINE_CACHE = 'satmath-engine-v2';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
@@ -241,10 +241,6 @@ self.addEventListener('message', function (e) {
     })());
     return;
   }
-  if (d.type !== 'warm-ocr') return;
-  e.waitUntil(warmOcr().then(function (r) {
-    if (e.source) e.source.postMessage({ type: 'warm-ocr', ok: !!(r && r.ok), failed: r ? r.failed : 0, total: r ? r.total : 0 });
-  }));
 });
 
 /* 把上一版 satmath-* 缓存里的所有同源响应复制进新缓存（不覆盖已有新文件）。

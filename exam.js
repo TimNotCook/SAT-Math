@@ -89,7 +89,7 @@
   /* 官方模考（mock）对齐 Bluebook 真考：整套流程界面恒为英文，不跟随站点中文偏好；
      单元抽查（quiz）仍跟随用户选的界面语言。 */
   const EN_LANG = () => MODE === 'mock' || !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
-  const MODE_NAME_EN = { mock: 'Full-length SAT Math mock', quiz: 'Unit quiz' };
+  const MODE_NAME_EN = { mock: 'Timed SAT Math mock', quiz: 'Unit quiz' };
   const modeName = (m) => (EN_LANG() ? (MODE_NAME_EN[m] || MODE_NAME_EN.quiz) : (MODE_NAME[m] || MODE_NAME.quiz));
 
   /* 抽查层一律中文：成绩页/交卷页的静态英文按钮就地换掉，模考层保持英文 */
@@ -981,7 +981,7 @@
     if (official) {
       $('introUnitPick').innerHTML = '';
       const k0 = $('introKicker');
-      if (k0) { k0.hidden = false; k0.textContent = 'Full-length · adaptive'; }
+      if (k0) { k0.hidden = false; k0.textContent = 'Timed · adaptive'; }
       const f0 = $('quizCardFacts'); if (f0) { f0.hidden = true; f0.innerHTML = ''; }
       /* 考试规则与主卡描述重复，不再单列一张规则卡；准备页只留主卡 + 考前检查。 */
       $('introParams').hidden = true;
@@ -1800,7 +1800,7 @@
     $('resKV').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
     $('resBasis').textContent = isMock
       ? (EN_LANG()
-          ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, not an official score.'
+          ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, practice estimate only.'
           : (typeof est.basis === 'string' && est.basis ? est.basis + '。' : '') + O.scaleNote)
       : (EN ? 'Unit practice reports accuracy and the missed-question distribution only; it does not convert to an SAT score.' : '单元练习只统计本次正确率与错题分布，不换算 SAT 分数。');
 
@@ -2153,14 +2153,22 @@
   /* Exit to the previous page. Answers are auto-saved on every edit, so no
      manual save is needed; a live timed session keeps its absolute deadline,
      which we disclose rather than silently pretending it was paused. */
-  const exitBtn = $('btnExamExit') || $('btnAppExit');
-  if (exitBtn) exitBtn.addEventListener('click', e => {
-    if (S && S.startedAt && !S.finished && S.stage !== 'intro') {
+  function confirmLeaveLiveExam(e) {
+    if (S && S.startedAt && !S.finished && S.stage !== 'intro' && S.stage !== 'result') {
       if (!window.confirm(EN_LANG() ? 'The timer will not pause. Your answers and progress are saved. Exit the test?' : '退出后计时不会暂停，但作答与进度已自动保存。确定退出吗？')) {
-        e.preventDefault(); return;
+        e.preventDefault(); return false;
       }
     }
-  });
+    return true;
+  }
+  const exitBtn = $('btnExamExit') || $('btnAppExit');
+  if (exitBtn) exitBtn.addEventListener('click', confirmLeaveLiveExam);
+  /* 顶栏那个「← Exit」是 <a href="drill.html">，桌面上也一直显示；
+     以前它绕过上面的确认，点一下就把人从计时中的模考里直接踢回练习首页，
+     时钟还在后台走。现在同一个确认门控也管住它（取消就留在原题）。 */
+  const mobileExit = $('btnMobileExamExit');
+  if (mobileExit) mobileExit.addEventListener('click', confirmLeaveLiveExam);
+
 
   /* Another tab changed the shared session: adopt the newest value so our
      next write is based on it instead of a stale snapshot. The stage is only
