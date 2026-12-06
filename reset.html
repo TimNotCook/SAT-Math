@@ -21,12 +21,12 @@ a{display:inline-block;background:#fff;color:#0f2744;text-decoration:none;font-w
 </style>
 <style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style><script>try{var l=localStorage.getItem("tdsat_lang");var zh=(l!=="en");document.documentElement.lang=zh?"zh-CN":"en";document.documentElement.setAttribute("data-lang",zh?"zh":"en")}catch(e){}</script></head>
 <body>
-<div class="box">
+<main class="box">
 <h1 id="rt">正在清理旧版本缓存…</h1>
 <p id="rp">不会删除你的答案；只清旧页面缓存，保留 OCR 引擎桶。离线时会拒绝清理。</p>
 <a id="go" href="drill.html">手动进入练习页</a>
-<div id="st">请稍候</div>
-</div>
+<div id="st" role="status" aria-live="polite">请稍候</div>
+</main>
 <script>
 (function(){
   if(document.documentElement.getAttribute('data-lang')!=='en') return;
