@@ -125,3 +125,33 @@ test('英文界面的 noteLine 不能吞掉 #recoverUrl（地址提示要完整�
   assert.ok(/bb\.id\s*=\s*'recoverUrl'/.test(s), '英文分支要重新插入 #recoverUrl');
   assert.ok(/getElementById\('recoverUrl'\)\.textContent\s*=\s*location\.origin/.test(s), '末尾脚本要把当前地址写进 #recoverUrl');
 });
+
+test('恢复前备份必须拍「恢复前」，base 不能直接引用 live', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  /* 若 base=live||{}，合并会就地改 live，随后 JSON.stringify(live) 写下的
+     “恢复前备份”其实是合并后的状态——回滚等于没回滚。实测过：备份里 3 题，
+     恢复前只有 1 题。 */
+  assert.ok(/var base=live\?JSON\.parse\(JSON\.stringify\(live\)\):\{sections:\{\}\}/.test(s),
+    'base 必须深拷贝 live，否则「恢复前备份」备份的是合并后的数据');
+  assert.ok(!/var base=live\|\|\{sections:\{\}\}/.test(s), '不能再直接引用 live');
+});
+
+test('找回页能回滚到上一次恢复前的备份（有入口、写入仍走 BigStore）', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  assert.ok(/id="undoCard"/.test(s), '缺回滚卡');
+  assert.ok(/function listBackups\(\)/.test(s), '缺备份列表');
+  assert.ok(/function rollbackTo\(btn\)/.test(s), '缺回滚动作');
+  assert.ok(/LIVE\+'_pre_rollback_'\+Date\.now\(\)/.test(s), '回滚前必须再存一份当前进度');
+  assert.ok(/writeBigStore\(preKey, curRaw\)/.test(s), '回滚前的备份也要进 BigStore，不能只写原生存储');
+});
+
+test('恢复备份不算「作答记录」：不进记录表，也不进导出包', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  /* 每次恢复都会写一份 tdsat_app_v1_recover_backup_<ts>。若它被当成记录，
+     记录表和导出包会随每次恢复越滚越大，用户还会看到一堆自己没导过的“来源”。 */
+  const fn = s.slice(s.indexOf('function exportableKey'), s.indexOf('function importBackupFile'));
+  assert.ok(/k\.indexOf\(LIVE\+'_recover_backup_'\)===0\) return false/.test(fn), '恢复备份要排除在记录/导出之外');
+  assert.ok(/k\.indexOf\(LIVE\+'_pre_rollback_'\)===0\) return false/.test(fn), '回滚前副本也要排除');
+  /* 回滚列表必须还能看到它们，否则这道过滤会把回滚入口也一起关掉。 */
+  assert.ok(/function listBackups\(\)/.test(s), '回滚列表不能跟着被过滤掉');
+});

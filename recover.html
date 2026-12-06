@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=67af92b90db5">
+<link rel="manifest" href="manifest.webmanifest?v=024e3c64ad9f">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -39,7 +39,7 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=67af92b90db5" defer></script><script src="big-store.js?v=67af92b90db5" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=024e3c64ad9f" defer></script><script src="big-store.js?v=024e3c64ad9f" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -61,6 +61,11 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       <button type="button" class="big ghost" id="btnExport">导出完整备份</button>
     </div>
     <p class="muted" id="hint"></p>
+  </div>
+  <div class="card" id="undoCard" hidden>
+    <h2 id="undoTitle" style="font-size:15px;margin:0 0 6px">上一次恢复前的备份</h2>
+    <p class="muted" id="undoHint">如果刚才恢复错了，可以回滚到恢复之前的进度；回滚前会先把当前进度另存一份。</p>
+    <div id="undoList"></div>
   </div>
 </main>
 <script>
@@ -92,6 +97,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     setT('btnExport', 'Export a full backup');
     setT('btnImport', 'Restore from a backup file');
     var bp=document.getElementById('backupPick'); if(bp) bp.setAttribute('aria-label','Choose a SAT Math backup file');
+    setT('undoTitle', 'Backups from earlier restores');
+    setT('undoHint', 'If a restore went wrong, roll back to the progress from before it; your current progress is saved first.');
     document.title = 'Recover answers · SAT Math';
   }
   var LIVE='tdsat_app_v1', ARCHIVE='tdsat_progress_save_v1';
@@ -236,6 +243,77 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       ? L('恢复只合并旧记录里较新的答案，不会删掉当前已有的作答。恢复前会自动备份当前进度。','Recovery only merges newer answers from older records; nothing currently saved is deleted. Your progress is backed up automatically first.')
       : L('当前进度里已经有这些作答，不需要再恢复。','Your current progress already contains these answers — nothing to recover.');
   }
+  /* 恢复会先写一份 tdsat_app_v1_recover_backup_<ts>，但它落在 IndexedDB 大仓库里，
+     用户既看不到也没有入口用——等于“承诺了备份，却救不回来”。
+     这里把最近的几份列出来，允许回滚；回滚前再把当前进度另存为
+     tdsat_app_v1_pre_rollback_<ts>，所以误点也还能再退回来。 */
+  function listBackups(){
+    return readBigStore().then(function(rows){
+      var out=[], seen={};
+      (rows||[]).forEach(function(r){
+        if(!r||typeof r.k!=='string') return;
+        if(r.k.indexOf(LIVE+'_recover_backup_')!==0) return;
+        var t=Number(String(r.k).slice((LIVE+'_recover_backup_').length))||0;
+        var c=countSections(parse(r.v));
+        seen[r.k]=1; out.push({k:r.k,t:t,n:c.n,raw:r.v});
+      });
+      /* 这里不靠 Storage 门面枚举键：BigStore 一接上，枚举只会吐出门面自己的
+         方法名，拿不到真实数据键。备份由 writeBigStore 双写，IndexedDB 里一定有。 */
+      out.sort(function(a,b){ return b.t-a.t; });
+      return out.slice(0,3);
+    });
+  }
+  function renderUndo(){
+    var card=document.getElementById('undoCard'), list=document.getElementById('undoList');
+    if(!card||!list) return;
+    listBackups().then(function(items){
+      if(!items.length){ card.hidden=true; return; }
+      list.innerHTML=items.map(function(it){
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)">'+
+          '<span class="muted">'+fmt(it.t)+L(' · '+it.n+' 题作答',' · '+it.n+' answered')+'</span>'+
+          '<button type="button" class="big ghost" data-undo="'+it.k+'" data-t="'+it.t+'" data-n="'+it.n+'" style="margin:0;min-height:40px">'+L('回滚到此','Roll back')+'</button>'+
+          '</div>';
+      }).join('');
+      card.hidden=false;
+    });
+  }
+  function rollbackTo(btn){
+    var key=btn.getAttribute('data-undo');
+    if(btn.getAttribute('data-armed')!=='1'){
+      btn.setAttribute('data-armed','1');
+      btn.textContent=L('确认回滚？会覆盖当前进度','Confirm? This overwrites current progress');
+      setTimeout(function(){
+        if(btn.isConnected){ btn.removeAttribute('data-armed'); btn.textContent=L('回滚到此','Roll back'); }
+      },6000);
+      return;
+    }
+    btn.removeAttribute('data-armed'); btn.disabled=true;
+    var raw=null;
+    try{ raw=localStorage.getItem(key); }catch(e){}
+    var go=function(val){
+      if(typeof val!=='string' || !val){ btn.disabled=false; btn.textContent=L('回滚到此','Roll back'); return; }
+      var curRaw=JSON.stringify(live||{});
+      var preKey=LIVE+'_pre_rollback_'+Date.now();
+      try{ localStorage.setItem(preKey, curRaw); }catch(e){}
+      writeBigStore(preKey, curRaw);
+      var wrote=false;
+      try{ localStorage.setItem(LIVE, val); wrote=true; }catch(e){}
+      writeBigStore(LIVE, val).then(function(){
+        var st=document.getElementById('status');
+        if(st){
+          st.innerHTML='<span class="ok">'+L('已回滚到 '+fmt(Number(btn.getAttribute('data-t')))+' 的备份（'+btn.getAttribute('data-n')+' 题作答）。回滚前的进度另存为 '+preKey+'。',
+            'Rolled back to the backup from '+fmt(Number(btn.getAttribute('data-t')))+' ('+btn.getAttribute('data-n')+' answered). The progress before this rollback is saved as '+preKey+'.')+(wrote?'':' '+L('（本机存储已满，已改存 IndexedDB。）','(Local storage was full, so it went to IndexedDB.)'))+'</span>';
+        }
+        setTimeout(function(){ location.reload(); },1400);
+      });
+    };
+    if(raw){ go(raw); return; }
+    readBigStore().then(function(rows){
+      var found=null;
+      (rows||[]).forEach(function(r){ if(r&&r.k===key) found=r.v; });
+      go(found);
+    });
+  }
   function newer(incoming, existing){
     if(!existing) return true;
     var a=isObj(incoming)?Number(incoming.ts)||0:0, b=isObj(existing)?Number(existing.ts)||0:0;
@@ -244,7 +322,9 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   function restore(opts){
     opts=opts||{};
     if(!restoreable.length) return Promise.resolve(null);
-    var base=live||{sections:{}};
+    /* 必须深拷贝：base 若直接引用 live，下面的合并会同时改掉 live，
+       紧接着的“恢复前备份”拍到的就是合并后的状态，回滚等于没回滚。 */
+    var base=live?JSON.parse(JSON.stringify(live)):{sections:{}};
     if(!isObj(base.sections)) base.sections={};
     restoreable.forEach(function(s){
       var secs=s.obj.sections;
@@ -304,6 +384,10 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
      否则用户把这份 JSON 发给别人排错，就等于把账号会话一起送出去。 */
   function exportableKey(k){
     if(!k) return false;
+    /* 恢复前/回滚前自动存的副本不是作答数据：
+       计入 sources 会让记录表越恢复越长，计进导出会让备份文件滚雪球。 */
+    if(k.indexOf(LIVE+'_recover_backup_')===0) return false;
+    if(k.indexOf(LIVE+'_pre_rollback_')===0) return false;
     if(k.indexOf('workbuddy-cloud.')===0) return false;
     if(k==='tdsat_auth_v1') return false;
     /* 邮箱确权等待里是真实邮箱，排障包/换机包不需要它。 */
@@ -447,7 +531,11 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   document.getElementById('btnExport').addEventListener('click',exportAll);
   /* 等 BigStore 把 IDB 键灌进 localStorage 门面后再扫描；不等会漏掉大键，
      和自动找回（recover-boot）得出两套结论。 */
-  function start(){ scan(); if(AUTO) setTimeout(autoRescue,4000); }
+  document.getElementById('undoList').addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest('[data-undo]'):null;
+    if(b) rollbackTo(b);
+  });
+  function start(){ scan(); renderUndo(); if(AUTO) setTimeout(autoRescue,4000); }
   if(window.TD_BIG && typeof TD_BIG.ready==='function') TD_BIG.ready().then(start,start);
   else start();
 })();
