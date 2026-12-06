@@ -112,6 +112,14 @@ test('站点守卫脚本本身通过（标签配对 + 离线清单覆盖每页�
   assert.match(out, /站点守卫：\d+ 页.*PASS/);
 });
 
+test('长页面的意见箱按需加载，首屏不再陪跑 feedback-box', () => {
+  for (const page of ['drill.html', 'history.html', 'jiangyi.html']) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.match(html, /lazy-apps\.js/, `${page} 缺按需加载器`);
+    assert.match(html, /<script[^>]*data-td-lazy[^>]*feedback-box\.js/, `${page} 的意见箱又变回首屏加载`);
+  }
+});
+
 test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）', () => {
   /* index.html 只做一件事：注册 SW 后 location.replace 到 drill，本身没有可白屏的内容；
      给它挂骨架/样式反而是「跳转前先下 10KB/468KB 再用不上」。 */
