@@ -19,6 +19,11 @@
      DOMContentLoaded 要 9s，骨架也就在 9s 才出现——等于没救白屏。
      现在 5 个业务页把「底色 + 一行字」的极简骨架直接内联进 <body>，本文件
      负责接管升级（补完整卡片、定时器、超时重载）。内联版不存在时仍走原路创建。 */
+  var hardFail = 0;
+  document.addEventListener('error', function (e) {
+    var t = e && e.target;
+    if (t && t.tagName === 'SCRIPT') hardFail++;
+  }, true);
   var el = document.getElementById('tdBootSkeleton');
   var preset = !!el;
   var MIN_SHOW = 350;     // 太快出现会闪一下，反而像故障
@@ -122,6 +127,23 @@
     var slow = el.querySelector('.tdbs-slow');
     if (!slow || !slow.hidden) return;
     slow.hidden = false;
+    var offline = false;
+    try { offline = navigator.onLine === false; } catch (e) { }
+    if (offline || hardFail >= 2) {
+      var p = slow.querySelector('p');
+      if (p) p.textContent = T('这一页的内容没下载到本机（当前离线或网络不通）。连上网络后打开一次，之后断网也能看。',
+        'This page is not saved on this device yet — you are offline or the network is down. Open it once online and it will work offline.');
+      var rel = document.getElementById('tdbsReload');
+      if (rel) {
+        var back = document.createElement('a');
+        back.id = 'tdbsBackDrill';
+        back.className = 'tdbs-btn primary';
+        back.href = 'drill.html';
+        back.textContent = T('回到练习', 'Back to Practice');
+        rel.parentNode.insertBefore(back, rel);
+        rel.textContent = T('重试', 'Retry');
+      }
+    }
     var b = document.getElementById('tdbsReload'), w = document.getElementById('tdbsWait');
     if (b && !b.dataset.tdbsBound) {
       b.dataset.tdbsBound = '1';
@@ -168,6 +190,9 @@
       if (retryTries < 4) { retryTries++; retryTimer = setTimeout(checkStall, 5000); }
       return;
     }
+    var offlineNow = false;
+    try { offlineNow = navigator.onLine === false; } catch (e) { }
+    if (offlineNow || hardFail >= 2) { fallback(); return; }
     try { sessionStorage.setItem(RETRY_KEY, '1'); } catch (e) { }
     var hint = el.querySelector('.tdbs-hint');
     if (hint) hint.textContent = T('加载超时，正在自动重新载入…', 'Loading timed out — reloading…');
