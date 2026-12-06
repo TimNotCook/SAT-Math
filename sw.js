@@ -6,7 +6,7 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-var VERSION = 'satmath-857a31eee965';
+var VERSION = 'satmath-3df277b5ad23';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -30,7 +30,17 @@ var CORE_PAGES = [
    只缓存 HTML 会出现在线能打开、断网却报脚本没下来的假离线。 */
 var CORE_ASSETS = [
   'i18n.js', 'boot-skeleton.js', 'theme.js', 'styles-loader.js', 'big-store.js',
-  'app-core.js', 'drill.js', 'grade-core.js', 'storage-guard.js',
+  'app-core.js', 'app-ui.js', 'drill.js', 'grade-core.js', 'storage-guard.js',
+  'bank-loader.js', 'bank-fallback.js', 'progress-save.js', 'figures.js',
+  'choice-figures.js', 'crossout.js', 'cloud-config.js', 'draft-cloud.js',
+  'analysis.js', 'bluebook-shell.js', 'supa-cloud.js', 'answer-cloud.js',
+  'exam-core.js', 'exam.js', 'wrong-page.js', 'history-page.js',
+  'jiangyi-core.js', 'jiangyi-page.js', 'recover-boot.js', 'image-import.js',
+  'scratch-pad.js', 'cloud-account.js', 'folder-backup.js', 'feedback-box.js',
+  'site-chrome.js', 'site-nav.js', 'lazy-apps.js',
+  'data/aliases.js', 'data/bank-active.js', 'data/bank/meta.js',
+  'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
+  'data/jiangyi.js', 'data/jiangyi_figures.js',
   'styles.css', 'notice.json', 'icons/favicon-32.png', 'icons/icon-192.png',
   'icons/icon-512.png', 'icons/apple-touch-icon.png', 'fonts/SpaceGrotesk-VF.woff2'
 ];
