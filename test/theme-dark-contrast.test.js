@@ -17,8 +17,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const css = readFileSync(resolve(ROOT, 'styles.css'), 'utf8');
 const acct = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
 
-test('dark 分段控件选中字跟随 --paper，而不是写死 #fff', () => {
-  assert.match(acct, /\.td-set-seg button\[data-active="1"\]\{background:var\(--blue,#2563eb\);color:var\(--paper,#fff\)\}/);
+test('dark 分段控件选中态是浅蓝底 + 强调字，不再是整块实心色', () => {
+  assert.match(acct, /\.td-set-seg button\[data-active="1"\]\{background:var\(--blue-soft,#eef2f7\);color:var\(--blue-strong,#12233f\);/);
+  assert.match(acct, /html\[data-theme="dark"\] \.td-set-seg button\[data-active="1"\]\{background:rgba\(120,160,255,\.14\);color:#9dc0ff;/);
   assert.match(acct, /\[data-theme="dark"\] \.td-set-switch\[data-on="1"\]::after\{background:#1c1c1e\}/);
 });
 

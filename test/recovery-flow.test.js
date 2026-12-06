@@ -96,11 +96,15 @@ test('登录页不再把「注册新账号」这句话在按钮下面重复一�
   assert.ok(!acct.includes('还没有账号？点「注册新账号」就行。'), '按钮下方还有重复的注册提示');
 });
 
-test('主按钮是胶囊实心强调蓝，且暗色下不会变成白板', () => {
+test('主按钮跟站内 #btnStart 同一套线框胶囊，且暗色下不会变成白板', () => {
   var seg = acct.slice(acct.indexOf('.td-acct-primary{'), acct.indexOf('.td-acct-linkbtn{'));
-  assert.ok(/border-radius:999px/.test(seg), '主按钮还不是胶囊');
-  assert.ok(/background:#2563eb/.test(seg), '主按钮没跟站内 #btnStart 同一套强调蓝');
-  assert.ok(seg.indexOf('background:var(--blue,') < 0, '主按钮跟了 --blue 变量：暗色主题里它是近白色，会白底白字');
+  assert.ok(seg.search(/border-radius:999px/) >= 0, '主按钮还不是胶囊');
+  assert.ok(seg.search(/border:1px solid #2563eb!important/) >= 0
+    && seg.search(/color:#2563eb!important/) >= 0
+    && seg.search(/background:var\(--paper,#fff\)/) >= 0,
+    '主按钮没跟站内 #btnStart 同一套线框胶囊（白纸底 + 强调蓝描边 + 强调蓝字）');
+  assert.ok(acct.search(/html\[data-theme="dark"\] \.td-acct-primary\{background:#15171c!important;border-color:#4d8dff!important;color:#9dc0ff!important\}/) >= 0,
+    '暗色没有单独给主按钮上深底 + 浅蓝描边 + 浅蓝字');
 });
 
 test('错误与状态是 live region，提交失败读屏能播报', () => {
