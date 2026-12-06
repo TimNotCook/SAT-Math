@@ -812,8 +812,8 @@
       'When on, the calculator also appears in Unit Practice; when off it is available only in Targeted Practice, Unit Quiz and Mock Test.',
     '登录后每位用户都有独立的学习档案，进度自动保存、自动跟随。':
       'Each signed-in user gets a separate study profile; progress saves and follows automatically.',
-    '登录完全自愿，不登录也能做题、模考和保存本机进度；图片精确识别需登录。':
-      'Signing in is optional — practice, mock tests and on-device progress work without an account; cloud image recognition needs a sign-in.',
+    '登录完全自愿，不登录也能做题、模考和保存本机进度；图片识别需单独登录 WorkBuddy Cloud。':
+      'Signing in here is optional — practice, mock tests and on-device progress work without an account; image recognition needs a separate WorkBuddy Cloud sign-in.',
 
     /* 无障碍 / 悬停提示（英文页面上读屏也不该念中文） */
     '主要功能': 'Main navigation',
