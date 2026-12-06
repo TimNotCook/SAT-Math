@@ -454,9 +454,9 @@ function importedGroupHtml(){
    var vec=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(q.id):null;
    if(vec&&vec.strokes&&vec.strokes.length&&vec.strokes.reduce(function(n,x){return n+((x.p&&x.p.length)||0);},0)>1){
      return '<canvas class="draft-vec" data-draft-vec="'+esc(q.id)+'"></canvas>'+
-       (d?'<img class="draft-vec-fallback" src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'" hidden>':'');
+       (d?'<img class="draft-vec-fallback" src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'" loading="lazy" decoding="async" hidden>':'');
    }
-   return '<img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'">';
+   return '<img src="'+d+'" alt="'+TT('当时的草稿','Scratch work snapshot')+'" loading="lazy" decoding="async">';
  }
  /* 矢量草稿按容器宽度重画；放大/缩小窗口后跟着重画，不会把一张小图硬拉大。
     稳定性：单个 canvas 画失败只把这一张退回 JPEG 兜底图，绝不连累整页渲染。 */

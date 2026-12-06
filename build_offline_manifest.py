@@ -86,7 +86,6 @@ def bank_shards(root=ROOT):
     return (['data/bank/meta.js']
             + ['data/bank/c%d.js' % i for i in range(1, n + 1)]
             + ['data/bank/u%d.js' % i for i in range(1, n + 1)]
-            + ['data/bank/s%d.js' % i for i in range(1, n + 1)]
             + ['data/bank/t%d.js' % i for i in range(1, n + 1)]
             + ['data/bank/f%d.js' % i for i in range(1, n + 1)])
 

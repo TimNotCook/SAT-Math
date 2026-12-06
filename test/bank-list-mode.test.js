@@ -27,7 +27,7 @@ test('练习目录首屏只拉目录壳，不拉整册题库', () => {
     assert.deepStrictEqual(
       written('/drill.html', search),
       ['data/bank/meta.js', 'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js', 'bank-fallback.js'],
-      '目录首屏不应拉 u/t/s 分片：' + search
+      '目录首屏不应拉 u/t 分片：' + search
     );
   }
 });
@@ -35,7 +35,7 @@ test('练习目录首屏只拉目录壳，不拉整册题库', () => {
 test('点进具体板块后才拉当前单元完整题', () => {
   assert.deepStrictEqual(
     written('/drill.html', '?unit=1&sec=1.1&i=1'),
-    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/s2.js', 'data/bank/s3.js', 'data/bank/s4.js',
+    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
       'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
   );
 });
@@ -156,7 +156,7 @@ test('记录页只有讲义成绩时只拉 meta，由记录页按需补讲义题
 test('旧深链没有 unit 但有 sec 时只拉当前单元', () => {
   assert.deepStrictEqual(
     written('/drill.html', '?sec=1.1'),
-    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/s2.js', 'data/bank/s3.js', 'data/bank/s4.js',
+    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
       'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
   );
 });
