@@ -11,7 +11,7 @@ import vm from 'node:vm';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const src = readFileSync(resolve(ROOT, 'feedback-box.js'), 'utf8');
 
-function runFeedback() {
+function runFeedback(storage) {
   const nodes = [];
   function makeEl(tag) {
     const el = {
@@ -66,7 +66,7 @@ function runFeedback() {
     document,
     window,
     console,
-    localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
+    localStorage: storage || { getItem() { return null; }, setItem() {}, removeItem() {} },
     getComputedStyle() { return { position: 'fixed' }; },
     setTimeout() { return 0; },
     clearTimeout() {},
@@ -127,4 +127,27 @@ test('旧队列的 image 字段被剥掉，只留可投递文本字段', () => {
   assert.equal(clean({ text: 'x', image: 'data:image/jpeg;base64,AAAA' }).image, undefined);
   assert.equal(clean({ text: '   ' }), null);
   assert.ok(body.children.some(n => n.id === 'fbPanel'), '面板不存在');
+});
+
+test('旧队列清洗后写回本机，base64 附件不再永久占容', () => {
+  const raw = JSON.stringify([{
+    id: 'old', at: '2026-12-07T00:00:00.000Z', page: 'history.html',
+    text: '  旧反馈  ', image: 'data:image/jpeg;base64,' + 'A'.repeat(4096), imageName: 'huge.jpg',
+  }]);
+  const storage = {
+    data: raw,
+    getItem(k) { return k === 'tdsat_fb_queue_v1' ? this.data : null; },
+    setItem(k, v) { if (k === 'tdsat_fb_queue_v1') this.data = v; },
+    removeItem() {},
+  };
+  const { window } = runFeedback(storage);
+  const queue = window.TDFeedback._readQueue();
+  assert.deepEqual(JSON.parse(JSON.stringify(queue)), [{
+    id: 'old', at: '2026-12-07T00:00:00.000Z', page: 'history.html', text: '旧反馈',
+  }]);
+  const persisted = JSON.parse(storage.data);
+  assert.equal(persisted.length, 1);
+  assert.equal(persisted[0].image, undefined);
+  assert.equal(persisted[0].imageName, undefined);
+  assert.equal(persisted[0].text, '旧反馈');
 });
