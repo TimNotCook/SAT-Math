@@ -3514,7 +3514,10 @@
        （应用数据估算 + 浏览器站点配额），一个「一键清理全部缓存」——
        先把草稿尽力搬上云端，再按「草稿 → 笔迹 → 同步基线 → SW 离线缓存」
        一次清空，并把释放量显示在按钮上。答题记录、作答、成绩永远不动。 */
-    var r1 = row('本机存储', '草稿、笔迹和离线缓存共用本机空间，满了会自动清理旧草稿。清理前先把草稿备份到云端；答题记录不会动。');
+    var EN_UI = langEn();
+    var r1 = row(EN_UI ? 'On-device storage' : '本机存储',
+      EN_UI ? 'Scratch work, strokes and offline cache share this device\u2019s space. When it fills up, the oldest scratch work is cleared first; back drafts up to the cloud before clearing. Answer records are never touched.'
+            : '草稿、笔迹和离线缓存共用本机空间，满了会自动清理旧草稿。清理前先把草稿备份到云端；答题记录不会动。');
     r1.classList.add('td-storage-row');
     function fmtBytes(n) {
       n = Number(n) || 0;
@@ -3538,35 +3541,43 @@
       p.then(function (est) {
         var chars = 0;
         try { chars = (window.TD_STORAGE && TD_STORAGE.totalUsage) ? TD_STORAGE.totalUsage() : 0; } catch (e) { }
-        var appLine = '应用数据约 <b>' + fmtBytes(chars) + '</b>';
+        var appLine = (EN_UI ? 'App data about <b>' : '应用数据约 <b>') + fmtBytes(chars) + '</b>';
         var browserLine = '';
         var pct = 0;
         if (est && est.usage && est.quota) {
           pct = Math.max(0, Math.min(100, Number(est.usage) / Number(est.quota) * 100));
           var level = pct >= 85 ? 'bad' : (pct >= 60 ? 'warn' : 'ok');
-          var levelText = pct >= 85 ? '空间紧张，建议清理' : (pct >= 60 ? '余量偏少' : '余量充足');
+          var levelText = EN_UI
+            ? (pct >= 85 ? 'Nearly full \u2014 clear some' : (pct >= 60 ? 'Getting low' : 'Plenty of room'))
+            : (pct >= 85 ? '空间紧张，建议清理' : (pct >= 60 ? '余量偏少' : '余量充足'));
           var shownPct = pct > 0 && pct < 1 ? '<1' : String(Math.round(pct));
-          browserLine = '站点已用 <b>' + fmtBytes(est.usage) + '</b> / ' + fmtBytes(est.quota) + '（' + shownPct + '%） · ' + levelText;
+          browserLine = EN_UI
+            ? 'Site using <b>' + fmtBytes(est.usage) + '</b> / ' + fmtBytes(est.quota) + ' (' + shownPct + '%) \u00b7 ' + levelText
+            : '站点已用 <b>' + fmtBytes(est.usage) + '</b> / ' + fmtBytes(est.quota) + '（' + shownPct + '%） \u00b7 ' + levelText;
           try {
             usageBar.style.display = '';
             usageBar.setAttribute('data-level', level);
             usageBar.querySelector('i').style.width = Math.max(2, pct) + '%';
           } catch (e5) { }
         } else if (est && est.usage) {
-          browserLine = '站点已用 <b>' + fmtBytes(est.usage) + '</b>';
+          browserLine = (EN_UI ? 'Site using <b>' : '站点已用 <b>') + fmtBytes(est.usage) + '</b>';
         } else {
-          browserLine = '站点占用暂时读不到';
+          browserLine = EN_UI ? 'Site usage isn\u2019t readable right now' : '站点占用暂时读不到';
         }
         /* 让「到底是哪一层满了」一眼可见：大仓库（IndexedDB）没起来时，
            草稿只能挤 5MB 的 localStorage，那是无底洞，必须显示原因。 */
         try {
           var big = window.TD_BIG;
           if (big && typeof big.enabled === 'function') {
-            appLine += big.enabled() ? ' · 大仓库已启用' : (' · 大仓库未启用' + (big.lastError ? '（' + escHTML(big.lastError) + '）' : ''));
+            appLine += EN_UI
+              ? (big.enabled() ? ' \u00b7 large store on' : (' \u00b7 large store off' + (big.lastError ? ' (' + escHTML(big.lastError) + ')' : '')))
+              : (big.enabled() ? ' · 大仓库已启用' : (' · 大仓库未启用' + (big.lastError ? '（' + escHTML(big.lastError) + '）' : '')));
           }
         } catch (e6) { }
         usageLine.innerHTML = browserLine ? appLine + '<br>' + browserLine : appLine;
-        usageLine.title = '应用数据是按当前题库和草稿估算的字符量；站点占用取浏览器分配的磁盘配额。';
+        usageLine.title = EN_UI
+          ? 'App data is estimated from the current bank and drafts; site usage is the disk quota the browser reports.'
+          : '应用数据是按当前题库和草稿估算的字符量；站点占用取浏览器分配的磁盘配额。';
       });
     }
     updateUsage();
