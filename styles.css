@@ -1485,6 +1485,17 @@ html body .kp-row:first-child{border-top:0!important}
 @media (hover:none),(pointer:coarse){
   html #stage-result #btnResHome, html #stage-result #btnResAgain{min-height:46px!important;height:auto!important}
 }
+/* 成绩页三个按钮原来一模一样重，看不出下一步该点哪个。按用途分级：
+   查看错题 = 主（蓝描边蓝字），再测一次 = 次（灰描边），退出 = 最轻（无边框）。 */
+html body #stage-result #btnResHome{border-color:#2563eb!important;color:#2563eb!important}
+html body #stage-result #btnResHome:hover{background:rgba(37,99,235,.07)!important;border-color:#2563eb!important;color:#2563eb!important}
+html body #stage-result #btnResExit{border-color:transparent!important;background:transparent!important;color:var(--sub,#51648a)!important}
+html body #stage-result #btnResExit:hover{background:rgba(18,35,63,.06)!important;border-color:transparent!important;color:var(--ink,#12233f)!important}
+html[data-theme="dark"] body #stage-result #btnResHome{border-color:#4d8dff!important;color:#9dc0ff!important}
+html[data-theme="dark"] body #stage-result #btnResHome:hover{background:rgba(77,141,255,.14)!important;border-color:#4d8dff!important;color:#bfd6ff!important}
+html[data-theme="dark"] body #stage-result #btnResExit{color:#9aa6b8!important}
+html[data-theme="dark"] body #stage-result #btnResExit:hover{background:rgba(255,255,255,.07)!important;color:#e8ecf3!important}
+
 
 /* 计算器面板高度写死成 min(520px, 100vh - 260px)，矮窗口里只剩标题栏：
    320×380 实测 120px、568×320 横屏仅 60px，Desmos 一个键都看不见（等于打不开）。
@@ -1922,7 +1933,13 @@ html body #tdStorageWarn{position:static!important;left:auto!important;right:aut
 /* 长标题按词平衡换行，避免「应用/题」这种单字孤行 */
 .tile-name,.tile-lg .tile-name{text-wrap:balance}
 /* 练习页划叉按钮：默认淡显，鼠标经过该选项才实色，避免一排黑叉抢视觉 */
-html body:not(.exam-page) .crossout-toggle{opacity:.45;transition:opacity .15s ease}
+html body:not(.exam-page) .crossout-toggle{opacity:.5;transition:opacity .15s ease}
+/* 划掉选项的叉只有 12px、桌面默认 45% 透明（靠 hover 提到 1）。触屏没有 hover，
+   等于一个看不见但能点的热区。触屏设备单独提到 .72，桌面观感不动。 */
+@media (hover:none){
+  html body:not(.exam-page) .crossout-toggle{opacity:.72}
+  html[data-theme="dark"] body:not(.exam-page) .crossout-toggle{opacity:.8}
+}
 html body:not(.exam-page) .drill-choice-row:hover .crossout-toggle,
 html body:not(.exam-page) .crossout-toggle:focus-visible,
 html body:not(.exam-page) .crossout-toggle.is-on{opacity:1}
