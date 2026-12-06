@@ -131,9 +131,23 @@
     // 中文界面的练习页则保持 drill.js 的中文，不再整片翻成英文。
     if (!forceEn()) return;
     var ml = $('markLabel');
+    var mb = $('btnMark');
     if (ml && (ml.textContent === '标记' || ml.textContent === '已标记')) {
-      var btn = $('btnMark');
-      ml.textContent = (btn && btn.getAttribute('aria-pressed') === 'true') ? 'Marked for Review' : 'Mark for Review';
+      ml.textContent = (mb && mb.getAttribute('aria-pressed') === 'true') ? 'Marked for Review' : 'Mark for Review';
+    }
+    /* 英文界面里图标按钮不能只翻可见文字：drill.js 的 updateMark 每次渲染都会把
+       aria-label/title 写回中文，屏幕阅读器会在英文页读出「标记本题」。这里
+       和可见标签一起拉回英文；中文界面走 drill.js 自己的中文。 */
+    if (mb) {
+      var marked = mb.getAttribute('aria-pressed') === 'true';
+      mb.setAttribute('aria-label', marked ? 'Unmark question' : 'Mark for Review');
+      mb.title = marked ? 'Unmark question' : 'Mark for Review';
+    }
+    var ref = $('btnReference');
+    if (ref) { ref.setAttribute('aria-label', 'Reference sheet'); ref.title = 'Reference sheet'; }
+    var scratch = $('btnScratch');
+    if (scratch) {
+      scratch.title = 'Scratch pad: write with a stylus; finger and mouse only click buttons';
     }
     var pos = $('questionPosition');
     if (pos && /^\s*第\s/.test(pos.textContent)) {

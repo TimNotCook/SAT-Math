@@ -1199,9 +1199,10 @@
     els.mark.style.display = isReadonly() ? 'none' : '';
     var marked = !!stateFor(section, false).marks[currentQuestion().id];
     els.mark.setAttribute('aria-pressed', String(marked));
-    els.mark.title = marked ? '取消标记' : '标记本题';
-    els.mark.setAttribute('aria-label', marked ? '取消标记' : '标记本题');
-    els.markLabel.textContent = marked ? '已标记' : '标记';
+    var en = EN_LANG();
+    els.mark.title = marked ? (en ? 'Unmark question' : '取消标记') : (en ? 'Mark for Review' : '标记本题');
+    els.mark.setAttribute('aria-label', marked ? (en ? 'Unmark question' : '取消标记') : (en ? 'Mark for Review' : '标记本题'));
+    els.markLabel.textContent = marked ? (en ? 'Marked for Review' : '已标记') : (en ? 'Mark for Review' : '标记');
   }
   /* A section is one self-contained block: navigation stays inside it and the
      last question leads to the result page instead of bleeding into the next

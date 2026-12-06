@@ -6818,3 +6818,11 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
 @media(max-width:340px){
   html[lang="en"] body.exam-page{--td-mobile-appbar-gap:2px;--td-mobile-appbar-pad:4px}
 }
+/* 2026-12-07 375/390 实测：题号条左侧的「Mark for Review」被挤成竖排
+   （label 宽 43、高 64，四行），占掉半条工具栏。520 以下只留书签图标，
+   aria-label/title 仍在，触控区保持 44px；430/375/320 都不再换行。
+   521 以上实测总宽仍放得下完整文字，不提前砍标签。 */
+@media(max-width:520px){
+  body:has(#questionView:not([hidden])) .drill-questionbar .drill-mark-button>span{display:none}
+  body:has(#questionView:not([hidden])) .drill-questionbar .drill-mark-button{min-width:44px;padding:0 8px;gap:0;justify-content:center}
+}
