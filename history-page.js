@@ -527,7 +527,10 @@
   function rowHtml(rec, idx) {
     var g = grade(rec);
     var unfinished = abandonedRecord(rec);
-    var head = '<button type="button" class="hist-bar-head" aria-expanded="false" data-idx="' + idx + '">' +
+    /* 首条默认展开（CSS 给了 .open），读屏状态必须同步成 true；
+       原来固定 false，首条会出现「内容明明展开、按钮却说收起」，点一下还会反过来。 */
+    var open = idx === 0;
+    var head = '<button type="button" class="hist-bar-head" aria-expanded="' + (open ? 'true' : 'false') + '" data-idx="' + idx + '">' +
       '<span class="hist-dot ' + g + '" aria-hidden="true"></span>' +
       '<span class="hist-title">' + esc(titleOf(rec)) +
       '<small>' + esc(subtitleOf(rec)) + '</small></span>' +
@@ -535,7 +538,7 @@
       '<svg class="hist-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
       '</button>';
     var body = unfinished ? abandonedBody(rec) : resultBody(rec);
-    return '<section class="hist-bar' + (idx === 0 ? ' open' : '') + '">' + head +
+    return '<section class="hist-bar' + (open ? ' open' : '') + '">' + head +
       '<div class="hist-body">' + body + '</div></section>';
   }
 
