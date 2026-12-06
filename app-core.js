@@ -950,6 +950,32 @@
     }
     return d && d.sections ? countAnswers(d) : 0;
   }
+  /* 顶部提示统一挂在同一个纵向栈里。以前四条提示各自 position:fixed;top:12px，
+     任意两条同时出现就精确重叠：配额满的红条会整块盖住「某个文件没加载」的黄条，
+     用户只看见最后画上去的那一条。栈本身只占一层，条目依次往下排，谁都不遮谁。 */
+  function noticeHost() {
+    var h = document.getElementById('tdNoticeHost');
+    if (h) return h;
+    h = document.createElement('div');
+    h.id = 'tdNoticeHost';
+    h.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-toast,80);' +
+      'display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 24px);overflow:auto;' +
+      'pointer-events:none;box-sizing:border-box';
+    document.body.appendChild(h);
+    return h;
+  }
+  function mountNotice(d) {
+    try {
+      var h = noticeHost();
+      d.style.position = 'static';
+      d.style.left = 'auto';
+      d.style.right = 'auto';
+      d.style.top = 'auto';
+      d.style.pointerEvents = 'auto';
+      h.appendChild(d);
+    } catch (e) { }
+    return d;
+  }
   /* 启动时发现「本机还有更完整的备份」，不擅自写数据，只摆一条可点的提示：
      换账号登录在同一台设备上也会命中，乱补会把别人（或旧账号）的答案串进来。 */
   function showSalvageHint(n) {
@@ -961,7 +987,7 @@
       d.id = 'tdSalvage';
       d.setAttribute('role', 'status');
       d.setAttribute('aria-live', 'polite');
-      d.style.cssText = 'position:fixed;right:12px;top:12px;z-index:var(--z-toast,80);background:#fff;color:#0f2744;' +
+      d.style.cssText = 'background:#fff;color:#0f2744;' +
         'border:1px solid #dbe6f3;max-width:calc(100vw - 24px);box-sizing:border-box;padding:11px 12px 11px 14px;border-radius:12px;' +
         'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 10px 28px rgba(15,39,68,.16);' +
         'display:flex;align-items:center;gap:10px';
@@ -980,7 +1006,7 @@
           setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 6000);
         }
       });
-      document.body.appendChild(d);
+      mountNotice(d);
       setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 30000);
     } catch (e) { /* 提示失败不影响找回 */ }
   }
@@ -995,15 +1021,14 @@
       d.id = 'tdRecovered';
       d.setAttribute('role', 'status');
       d.setAttribute('aria-live', 'polite');
-      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-toast,80);' +
-        'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+      d.style.cssText = 'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
       var offline = false;
       try { offline = navigator.onLine === false; } catch (e) {}
       var tail = offline ? L('已保存在本机，联网后同步云端。', 'Saved on this device; it will sync when online.') : L('正在同步云端。', 'Syncing to the cloud.');
       d.innerHTML = '<span>' + L('已找回 ', 'Restored ') + n + L(' 条作答，', ' answers. ') + tail + '</span>' +
         '<button type="button" aria-label="' + L('关闭提示', 'Dismiss') + '">×</button>';
       d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
-      document.body.appendChild(d);
+      mountNotice(d);
       setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 12000);
     } catch (e) { /* 提示失败不影响找回 */ }
   }
@@ -1022,8 +1047,7 @@
       var d = document.createElement('div');
       d.id = 'tdStorageUnsaved';
       d.setAttribute('role', 'alert');
-      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-toast,80);' +
-        'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
+      d.style.cssText = 'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'background:#fdecea;color:#8a1c12;border:1px solid #e7b4ad;border-radius:8px;' +
         'padding:10px 34px 10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12)';
       var why = (detail && detail.error) ? (L('（', ' (') + detail.error + L('）', ')')) : '';
@@ -1038,7 +1062,7 @@
       x.type = 'button'; x.setAttribute('aria-label', L('关闭提示', 'Dismiss')); x.textContent = '×';
       x.addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       d.appendChild(msg); d.appendChild(x);
-      document.body.appendChild(d);
+      mountNotice(d);
       storageWarnedCount = count;
     } catch (e) { /* 提示失败也不该挡住答题 */ }
   }
@@ -1064,8 +1088,7 @@
       var d = document.createElement('div');
       d.id = 'tdAssetMissing';
       d.setAttribute('role', 'alert');
-      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-toast,80);' +
-        'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
+      d.style.cssText = 'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'background:#fff7e6;color:#7a4b00;border:1px solid #f0c98a;border-radius:8px;' +
         'padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:10px;align-items:center';
       var msg = document.createElement('span');
@@ -1081,7 +1104,7 @@
       retry.textContent = L('重新加载', 'Reload');
       retry.addEventListener('click', function () { try { location.reload(); } catch (e) { } });
       d.appendChild(msg); d.appendChild(retry);
-      document.body.appendChild(d);
+      mountNotice(d);
     } catch (e) { /* 提示失败不影响其它功能 */ }
   }
   try {
