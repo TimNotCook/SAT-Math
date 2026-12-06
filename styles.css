@@ -5848,6 +5848,12 @@ body.fb-open #fbBox { opacity:0; pointer-events:none}
 @media (max-width:900px){
   #fbBox{display:none!important}
 }
+/* 901–1190：内容列右侧只剩 24px，44px 反馈球会实实在在压在最后一列卡上
+   （1024/1100 实测命中的是「2.2 散点图」整张卡）。这一档收进「设置 → 关于
+   → 意见反馈」；1200 起卡片右缘让出空档，再恢复浮球。 */
+@media (min-width:901px) and (max-width:1199px){
+  #fbBox{display:none}
+}
 
 /* 讲义详情在平板/桌面也可能被 980px 宽的题卡压到右下角，隐藏范围不只手机。 */
 body.jy-page:has(#jyQuestion:not([hidden])) #fbBox,
@@ -6592,6 +6598,12 @@ body.scratch-on .mist-layer{background:transparent}
    第一个导航，品牌入口不丢），五个标签和齿轮恢复各自 44px 触控区。 */
 @media(max-width:375px){
   html[lang="en"] body .appbar .appbar-inner .brand{display:none}
+}
+/* 中文 320 同样会撞：五个 44px 标签 + 44px 齿轮，品牌位再占 44px，
+   最后一个「记录」会被齿轮压住。346px 以下让出品牌位，五个标签
+   与齿轮各自保留完整 44px 命中区；品牌入口由「真题/Drill」承担。 */
+@media(max-width:360px){
+  body .appbar .appbar-inner .brand{display:none}
 }
 
 
