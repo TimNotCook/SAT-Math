@@ -2283,6 +2283,11 @@
       '.td-set-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line,#d2e0f1);margin-bottom:16px}',
       '.td-set-tab{flex:1;min-width:44px;white-space:nowrap;font:inherit;font-size:13px;font-weight:600;padding:9px 4px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;',
       'border:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub,#51648a)}',
+      /* 面板固定 430px，六个英文页签等分后每格只有约 64px；Appearance 本身
+         就超过 70px，桌面端会挤成「AccountAppearanceLanguage」一整串。
+         中文两字不受影响；英文统一三列两行，和窄屏的断行方式保持一致。 */
+      'html[lang="en"] .td-set-tabs{flex-wrap:wrap;row-gap:2px}',
+      'html[lang="en"] .td-set-tab{flex:0 0 calc(33.333% - 2px);min-width:0;white-space:normal;line-height:1.25;padding:8px 4px}',
       '.td-set-tab:hover{color:var(--blue,#2563eb)}',
       '.td-set-tab[data-active="1"]{color:var(--blue,#2563eb);border-bottom-color:var(--blue,#2563eb)}',
       /* 320/390：六个页签排成一行横向滚动，不再折成两排。中文刚好全放得下，

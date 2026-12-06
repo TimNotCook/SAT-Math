@@ -18,6 +18,14 @@ test('设置弹层窄屏 tab 单行横向滚动且不强行等分', () => {
   /* 高级区展开后内容比一屏高；标题和关闭键必须吸顶，滚到底也能直接关。 */
   assert.match(src, /\.td-acct-head\{[^}]*position:sticky;top:0/, '设置标题/关闭键没有吸顶，滚到底只能点背板');
   assert.match(src, /\.td-acct-head\{[^}]*margin:-22px 0 14px;padding-top:22px/, '吸顶头部的负 margin/正 padding 被改掉，顶部标题会跳位');
+  assert.match(src, /html\[lang="en"\] \.td-set-tabs\{flex-wrap:wrap;row-gap:2px\}/,
+    '英文页签在 430px 面板里仍单行等分，长标签会互相压字');
+  assert.match(src, /html\[lang="en"\] \.td-set-tab\{flex:0 0 calc\(33\.333% - 2px\);min-width:0;white-space:normal/,
+    '英文页签必须允许换行并按三列排');
+  const tabRuleEnd = src.indexOf('border:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub,#51648a)}');
+  const enRule = src.indexOf('html[lang="en"] .td-set-tabs{flex-wrap:wrap;row-gap:2px}');
+  assert.ok(tabRuleEnd >= 0 && enRule > tabRuleEnd,
+    '英文规则被插进 .td-set-tab 声明块里会变成无效 CSS，必须放在规则闭合之后');
 });
 
 test('280 极窄屏 tab 三列两行，六个页签都不被裁切', () => {

@@ -46,6 +46,12 @@ test('答题会话写盘失败不许假装已落盘', () => {
 
 test('模考页：核心脚本没加载完时要有可见兜底，而不是死页', () => {
   const html = read('exam.html');
+  assert.match(html, /var hasCatalog = !!\(window\.TD_BANK && window\.TD_BANK\.units && window\.TD_BANK\.units\.length\)/,
+    '启动体检必须接受 data/bank/meta.js 的 units 目录');
+  assert.match(html, /var needFullBank = !!\(window\.__TD_BANK_NEED && window\.__TD_BANK_NEED\.length\)/,
+    '启动体检必须区分「只需要目录」和「必须完整题库」');
+  assert.match(html, /var hasBank = hasQuestions \|\| \(hasCatalog && !needFullBank\)/,
+    '开场页有目录就应通过，带必需分片的页面仍要求完整题库');
   assert.ok(html.includes('tdsat_boot_retry_v1'), 'load 后必须检查核心脚本是否就绪，并只自动重载一次');
   assert.ok(html.includes('The grader did not load'), '判分脚本缺失时也要给出可见提示');
   assert.ok(html.includes('This page could not finish loading'), '必须给出可见提示');
