@@ -2332,13 +2332,16 @@
       'box-shadow:inset 0 0 0 1px var(--blue-line,#c9d6e5)}',
       'html[data-theme="dark"] .td-set-seg button[data-active="1"]{background:rgba(120,160,255,.14);color:#9dc0ff;',
       'box-shadow:inset 0 0 0 1px rgba(120,160,255,.34)}',
-      '.td-set-switch{position:relative;width:40px;height:22px;border-radius:11px;flex:none;',
-      'border:0;background:var(--line-strong,#bcd0e8);cursor:pointer;transition:background .15s}',
+      /* 触控热区 44×44，视觉轨道仍是 40×22；别让 22px 的按钮逼用户用指甲点。 */
+      '.td-set-switch{position:relative;width:44px;height:44px;flex:none;padding:0;',
+      'border:0;background:transparent;cursor:pointer}',
+      '.td-set-switch::before{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;',
+      'border-radius:11px;background:var(--line-strong,#bcd0e8);transition:background .15s}',
       /* 关闭态沿用亮色那条浅蓝灰，暗色下是块亮白色，看着像「已开启」，反着读。 */
-      'html[data-theme="dark"] .td-set-switch{background:rgba(255,255,255,.17)}',
-      '.td-set-switch[data-on="1"]{background:var(--blue-strong,#12233f)}',
-      'html[data-theme="dark"] .td-set-switch[data-on="1"]{background:#4d8dff}',
-      '.td-set-switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;',
+      'html[data-theme="dark"] .td-set-switch::before{background:rgba(255,255,255,.17)}',
+      '.td-set-switch[data-on="1"]::before{background:var(--blue-strong,#12233f)}',
+      'html[data-theme="dark"] .td-set-switch[data-on="1"]::before{background:#4d8dff}',
+      '.td-set-switch::after{content:"";position:absolute;top:13px;left:4px;width:18px;height:18px;',
       'border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}',
       '.td-set-switch[data-on="1"]::after{transform:translateX(18px)}',
       '[data-theme="dark"] .td-set-switch[data-on="1"]::after{background:#1c1c1e}',
@@ -4315,8 +4318,10 @@
       acctFailure: acctFailure };
   } catch (e) { console.warn('合并诊断钩子注册失败', e); }
 
-  /* 顶栏保存状态只能给一个入口；登录失效时直接开账户页，别让用户自己找齿轮。 */
-  window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); } };
+  /* 顶栏保存状态只能给一个入口；登录失效时直接开账户页，别让用户自己找齿轮。
+     诊断函数也挂在这里：支持/控制台可以用 TD_ACCOUNT.diag(box) 跑一次网络探测，
+     不再是一个只存在于源码里的死函数。 */
+  window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); }, diag: runCloudDiag };
 
   function boot() {
     refreshSB();
