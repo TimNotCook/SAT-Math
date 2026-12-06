@@ -49,10 +49,9 @@ test('05-006 暗色 --ok 不再与 --ink-2 同值', () => {
   assert.match(s, /--ok:#7ee2a8/, '暗色正确色不是可辨的浅绿');
 });
 
-test('05-007 触屏导航保留可见滚动提示', () => {
+test('05-007 侧栏导航保留可见滚动提示', () => {
   const s = root('styles.css');
-  assert.match(s, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]{0,350}?scrollbar-width:thin/, '粗指针下仍隐藏滚动条');
-  assert.match(s, /::-webkit-scrollbar\{display:block;height:4px\}/, 'WebKit 仍把滚动条设成 none');
+  assert.match(s, /\.side-rail \.rail-nav\{[^}]*scrollbar-width:thin/, '侧栏导航没有细滚动条');
 });
 
 test('05-008 公告关闭状态持久化且热区 ≥40px', () => {

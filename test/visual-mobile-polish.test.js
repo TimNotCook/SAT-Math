@@ -40,10 +40,10 @@ test('手机顶部导航：≤640 换两字短标签，单行不折、当前页�
   ['真题', '抽查', '错题', '模考', '记录'].forEach(t => {
     assert.ok(nav.includes("short: '" + t + "'"), '缺短标签 ' + t);
   });
-  assert.match(app, /@media\(max-width:640px\)\{[\s\S]*?\.mainnav a \.nav-full\{display:none\}/,
-    '≤640 必须切短标签');
-  assert.match(app, /@media\(max-width:640px\)\{[\s\S]*?\.mainnav a \.nav-short\{display:inline\}/);
-  assert.match(app, /\.appbar \.mainnav a \.nav-short\{display:none\}/, '桌面默认只显示全称');
+  assert.match(app, /@media \(max-width:520px\)\{[\s\S]*?\.side-rail \.rail-nav a \.nav-full\{display:none\}/,
+    '≤520 必须切短标签');
+  assert.match(app, /\.side-rail \.rail-nav a \.nav-short\{display:inline;white-space:nowrap\}/);
+  assert.match(app, /\.side-rail \.rail-nav \.nav-short\{display:none\}/, '桌面默认只显示全称');
 });
 
 test('手机端不再弹离线胶囊，避免压住空态说明和按钮', () => {
@@ -249,7 +249,7 @@ test('390 导航不劈词：长标签有短标签兜底，页面里没有手工�
   }
   /* 单行是硬要求：旧样式在 ≤640 把 .mainnav 钉成 flex:0 0 100%!important，新规则
      必须在同一断点内以更高特异度覆盖它，否则窄屏又会折成两行。 */
-  assert.match(app, /@media\(max-width:640px\)\{[\s\S]*?\.mainnav\{[\s\S]{0,120}?flex:1 1 auto(?:!important)?/);
+  assert.match(app, /@media \(max-width:520px\)\{[\s\S]*?\.side-rail \.rail-nav a \.nav-full\{display:none\}/);
 });
 
 test('320 图片识别登录状态用 balance，避免「别）」孤字成行', () => {

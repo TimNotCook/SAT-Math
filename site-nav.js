@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  /* short 只在 ≤520 的顶部横条里用：六个中文四字标签在一行放不下。 */
+  /* short 只在 ≤520 的顶部横条里用：五个中文四字标签在一行放不下。 */
   var ITEMS = [
     { id: 'drill', label: '真题练习', short: '真题', href: 'drill.html', group: '练习' },
     { id: 'quiz', label: '单元抽查', short: '抽查', href: 'exam.html?mode=quiz&unit=1', group: '练习' },
@@ -31,7 +31,6 @@
   var ICON = {
     /* 统一 Lucide 线稿：24 网格、细描边，收起时也认得出来。 */
     drill: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>',
-    jiangyi: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
     quiz: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
     wrong: '<path d="M5 21V4"/><path d="M5 4h13l-2.2 3.6L18 11H5z"/>',
     mock: '<path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
@@ -64,8 +63,8 @@
         var on = n.id === active;
         var head = (i === 0 || ITEMS[i - 1].group !== n.group)
           ? '<div class="rail-group" aria-hidden="true">' + T(n.group, n.group === '练习' ? 'Practice' : 'Tests') + '</div>' : '';
-        var full = T(n.label, ({ drill: 'Practice', jiangyi: 'Lessons', quiz: 'Unit Quiz', wrong: 'Mistakes', mock: 'Mock Test', history: 'History' })[n.id]);
-        var brief = T(n.short, ({ drill: 'Drill', jiangyi: 'Notes', quiz: 'Quiz', wrong: 'Mistakes', mock: 'Mock', history: 'History' })[n.id]);
+        var full = T(n.label, ({ drill: 'Practice', quiz: 'Unit Quiz', wrong: 'Mistakes', mock: 'Mock Test', history: 'History' })[n.id]);
+        var brief = T(n.short, ({ drill: 'Drill', quiz: 'Quiz', wrong: 'Mistakes', mock: 'Mock', history: 'History' })[n.id]);
         /* WCAG 2.5.3：可见标签必须出现在可访问名里。手机上只显示 brief，
            而 aria-label 原来只给 full，读屏会念出与屏幕不同的名字。
            full 已包含 brief 的中文不用拼；英文缩写不同才补上。 */
