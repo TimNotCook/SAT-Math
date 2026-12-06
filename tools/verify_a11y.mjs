@@ -205,6 +205,43 @@ await domPanel('DOM：？mode=quiz 点开草稿后的 .mist-toolbar（Pen / High
 await shot('quiz-scratch');
 await ev(`(()=>{const p=document.getElementById('__domproof');if(p)p.remove()})()`);
 
+/* ---------- 4. 320 公式参考：不许横向裁切，说明页不许齿轮压住顶栏 ---------- */
+await viewport(320, 740);
+await openExam('mock');
+await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
+await sleep(800);
+const dirGear = await ev(`(()=>{const g=document.querySelector('button.td-acct-btn');return g?getComputedStyle(g).display:'missing'})()`);
+check('ref-320', '模考 Directions 收掉设置浮钮（不压 Sec/M1 文本）', dirGear === 'none', dirGear);
+await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
+await sleep(900);
+const refOpened = await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>/^Reference$/.test((x.textContent||'').trim()));if(!b)return false;b.click();return true})()`);
+await sleep(600);
+const ref = await ev(`(()=>{const m=document.querySelector('.bb-modal'), body=document.querySelector('.bb-modal-body');
+  if(!m||!body)return{opened:false};
+  const mr=m.getBoundingClientRect(), br=body.getBoundingClientRect();
+  const exprs=[...document.querySelectorAll('.bb-formula-expr')];
+  return{opened:true, modalLeft:mr.left, modalRight:mr.right, viewport:innerWidth,
+    bodyClient:body.clientWidth, bodyScroll:body.scrollWidth,
+    badExpr:exprs.filter(e=>e.getBoundingClientRect().right>br.right+1).length, exprCount:exprs.length}})()`);
+check('ref-320', '公式弹窗能打开', ref.opened, ref.opened ? 'open' : 'missing');
+check('ref-320', '弹窗不超出 320 视口', ref.opened && ref.modalLeft >= 0 && ref.modalRight <= ref.viewport + 1, `${Math.round(ref.modalLeft||0)}..${Math.round(ref.modalRight||0)} / ${ref.viewport}`);
+check('ref-320', '公式区没有横向裁切', ref.opened && ref.bodyScroll <= ref.bodyClient + 1 && ref.badExpr === 0, `scroll ${ref.bodyScroll||0}/${ref.bodyClient||0}, badExpr ${ref.badExpr||0}/${ref.exprCount||0}`);
+await shot('ref-320');
+
+/* ---------- 5. 280 极窄分屏：品牌让位后五项导航不被齿轮压住 ---------- */
+await viewport(280, 700);
+await goto(`${BASE}/drill.html?w=280`);
+await sleep(700);
+const nav280 = await ev(`(()=>{const links=[...document.querySelectorAll('.rail-nav a')];
+  const last=links[links.length-1], gear=document.querySelector('button.td-acct-btn');
+  const lr=last&&last.getBoundingClientRect(), gr=gear&&gear.getBoundingClientRect();
+  return {count:links.length,lastRight:lr&&lr.right,gearLeft:gr&&gr.left,inner:innerWidth,
+    brand:document.querySelector('.side-rail-head')?getComputedStyle(document.querySelector('.side-rail-head')).display:'missing'}})()`);
+check('nav-280', '280 五项导航全部存在', nav280.count === 5, nav280.count);
+check('nav-280', '最后一项不被设置齿轮覆盖', nav280.lastRight <= nav280.gearLeft + 1, `${Math.round(nav280.lastRight||0)} <= ${Math.round(nav280.gearLeft||0)}`);
+check('nav-280', '最后一项仍在视口内', nav280.lastRight <= nav280.inner + 1, `${Math.round(nav280.lastRight||0)}/${nav280.inner}`);
+await shot('nav-280');
+
 /* ---------- 汇总 ---------- */
 let pass = 0;
 for (const r of results) {
