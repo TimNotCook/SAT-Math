@@ -68,8 +68,12 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      （720 收口/藏前后题按钮/藏划掉钮/保留字母圆钮/选中白底），基线快照同步到
      75 文件 / 578 用例；此后静态断言只降不升，新增请写行为测试。
      2026-12-05 官方模考恒英文收口：补 H 组两条守门（mock 启动 force('en')、
-     模考流程静态 UI 字典无中文残留），快照同步到 74 文件 / 580 用例。 */
-  const baseline = { files: 75, cases: 580 };
+     模考流程静态 UI 字典无中文残留），快照同步到 74 文件 / 580 用例。
+     2026-12-06 模考首帧语言守门（#302）：英文未就绪的整屏占位与法务入口两条，
+     是纯 CSS/HTML 规则，jsdom 算不出样式，只能静态断言；快照同步到 76 文件 /
+     582 用例。这是静态断言的封顶线：以后再要「守界面」请写真浏览器回归
+     （tools/verify_*.mjs 那一套），不再往上加。 */
+  const baseline = { files: 76, cases: 582 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
