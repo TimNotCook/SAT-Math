@@ -130,6 +130,14 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
   if (ov2 && ov2.sw > ov2.vw + 1) check(tag, '练题页溢出元素', false, JSON.stringify(await offenders()));
   check(tag, '选项热区 ≥44px（手指点得中）', tap && tap.choiceMin >= 44, `最小 ${tap.choiceMin}px，共 ${tap.choiceN} 行`);
   check(tag, 'Next 热区 ≥44px', tap && tap.next >= 44, `${tap.next}px`);
+  /* 375/390 题号条只容得下 44px 书签图标；标签一旦参与布局就会被挤成竖排。 */
+  const mark = await ev(`(()=>{const b=document.getElementById('btnMark'); if(!b) return null;
+    const l=document.getElementById('markLabel'), br=b.getBoundingClientRect(), lr=l&&l.getBoundingClientRect();
+    return {w:Math.round(br.width), h:Math.round(br.height),
+      label:l&&l.innerText, labelW:l?Math.round(lr.width):0, labelH:l?Math.round(lr.height):0,
+      visible:getComputedStyle(b).display!=='none'};})()`);
+  check(tag, '答题页标记按钮 44px 且文字不竖排',
+    mark && mark.visible && mark.w >= 44 && (!mark.labelW || mark.labelH <= 22), JSON.stringify(mark));
   /* 设置入口曾经浮在右下角，320 下正好压住选项/底栏；必须停在答题顶栏工具簇里。
      cloud-account.js 约 240KB，刻意 data-td-after="idle" 延后挂载；慢网下 2s 才出现，
      这里等它挂上再量，避免把「还没来」误判成「没入口」。 */
