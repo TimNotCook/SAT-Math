@@ -1501,6 +1501,11 @@
     }, 20000);
     window.addEventListener('online', function () { paintSaveState(saveBase, saveBaseTitle, false); });
     window.addEventListener('offline', function () { paintSaveState(saveBase, saveBaseTitle, false); });
+    /* 保存状态是常驻中文长句，i18n 的字典翻不了「已存 14:32」这种动态串；
+       paintSaveState 本身有英文分支，语言切过去后必须重画一次。 */
+    window.addEventListener('td-lang-change', function () {
+      paintSaveState(saveBase, saveBaseTitle, !!(els.save && els.save.classList.contains('is-error')));
+    });
     var saveResizeTimer = 0;
     window.addEventListener('resize', function () {
       clearTimeout(saveResizeTimer);

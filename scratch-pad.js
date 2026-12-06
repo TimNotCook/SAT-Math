@@ -59,8 +59,14 @@
     var langEn = false;
     try { langEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
     var EN = MOCK || EXAM_SCREEN || langEn;
-    var T = function (zh, en) { return EN ? en : zh; };
-    var TOOL = function (zh, en) { return EN ? en : zh; };
+    /* 语言可以在页面不重载的情况下切到英文；模块是懒加载的，不能把首次
+       语言状态焊死，否则切换后新出现的提示、工具名仍按中文出。 */
+    function langIsEn() {
+      try { if (global.TDI18n && global.TDI18n.get) return global.TDI18n.get() === 'en'; } catch (e) { }
+      return EN;
+    }
+    var T = function (zh, en) { return langIsEn() ? en : zh; };
+    var TOOL = function (zh, en) { return langIsEn() ? en : zh; };
     var widthIdx = { pen: 1, marker: 1, eraser: 1 };      // 默认中档
     var store = {}, key = '', undoStack = [], redoStack = [];
     var self, timer = null;
