@@ -3807,13 +3807,44 @@
           var data = JSON.parse(String(rd.result || '{}'));
           var keys = data && data.keys && typeof data.keys === 'object' ? data.keys : null;
           if (!keys && data && typeof data['tdsat_app_v1'] === 'string') keys = data;
+          /* 找回页「导出完整备份」是另一种结构：{localStorage, indexedDB} 分段。
+             以前这里只认 {keys}，用户从找回页导出的文件在设置里恢复会直接报
+             「这个文件读不出答案」——自己的备份救不回自己。两种格式都收。 */
+          if (!keys && data && (data.indexedDB || data.localStorage) && typeof data === 'object') {
+            keys = {};
+            ['localStorage', 'sessionStorage', 'indexedDB'].forEach(function (sec) {
+              var bag = data[sec];
+              if (!bag || typeof bag !== 'object') return;
+              Object.keys(bag).forEach(function (k) {
+                if (typeof bag[k] === 'string' && bag[k] && !(k in keys)) keys[k] = bag[k];
+              });
+            });
+          }
           if (!keys) throw new Error('bad file');
           var clean = canon(keys);
           if (!Object.keys(clean).length) throw new Error('empty');
           var merged = mergeLocalWithCloud(clean);
           if (!applyArchive(merged)) throw new Error('write refused');
+          /* 作答真正躺在「单题钉子 / 日志 / 影子 / 时间点快照」里，这几类不参与同步，
+             canon() 会整段丢掉。只恢复 tdsat_ 快照的话用户看到的是“恢复成功但一道题都没有”。
+             把文件里的这些载体补进来（本机已有就不动），再走一次官方找回，只填空白。 */
+          try {
+            var extras = {};
+            Object.keys(keys).forEach(function (k) {
+              if (/^tdpin_@@/.test(k) || /^tdsat_snap_/.test(k) || k === 'tdsat_ans_journal_v1' || k === 'tdsat_ans_shadow_v1') extras[k] = keys[k];
+            });
+            Object.keys(extras).forEach(function (k) {
+              try { if (localStorage.getItem(k) == null) localStorage.setItem(k, extras[k]); } catch (eX) { }
+            });
+            if (window.TD_APP && TD_APP.recoverAll) TD_APP.recoverAll();
+            if (window.TD_APP && TD_APP.save) TD_APP.save();
+          } catch (eRecover) { console.warn('恢复后补回答题失败', eRecover); }
           cI.textContent = en ? 'Restored' : '已恢复';
-          setTimeout(function () { try { location.reload(); } catch (e) { } }, 700);
+          var done = function () { try { location.reload(); } catch (e) { } };
+          try {
+            if (window.TD_BIG && TD_BIG.flush) TD_BIG.flush().then(done, done);
+            else setTimeout(done, 700);
+          } catch (eFlush) { setTimeout(done, 700); }
         } catch (e) { cI.textContent = en ? 'Not a backup file' : '这个文件读不出答案'; }
       };
       rd.onerror = function () { cI.textContent = en ? 'Read failed' : '读取失败'; };

@@ -29,7 +29,9 @@
     'tdsat_lang': 1,
     'tdsat_theme': 1,
     'tdsat_prefs_v1': 1,
-    'tdsat_rail_collapsed_v1': 1,
+    'tdsat_rail_collapsed': 1,
+    /* 首屏就要读：theme.js 解析阶段给侧栏上色，晚一步会先白一层再跳色。 */
+    'tdsat_rail_tint': 1,
     'tdsat_boot_retry_v1': 1,
     'tdsat_recovery_opened': 1,
     'tdsat_salv_hint_v1': 1,
@@ -52,6 +54,10 @@
        小键，一律进 IndexedDB。以前漏一个没列到的键，就会继续占 5MB 配额。 */
     return true;
   }
+
+  /* 这几把键以前没进白名单，被搬进了 IndexedDB；启动时把旧值挪回原生层，
+     否则升级后用户自定义的侧栏色/折叠态会像从没设置过。 */
+  var PROMOTED = ['tdsat_rail_tint', 'tdsat_rail_collapsed', 'tdsat_rail_collapsed_v1'];
 
   var mem = Object.create(null);       // 大键的内存副本（页面只读这里）
   var readyResolve;
@@ -296,6 +302,13 @@
             }
             del.forEach(function (x) { try { real.removeItem(x); } catch (e3) { } });
           } catch (e4) { }
+          try {
+            PROMOTED.forEach(function (k) {
+              if (map[k] == null) return;
+              try { if (real.getItem(k) == null) real.setItem(k, map[k]); } catch (e5) { }
+              delete map[k];
+            });
+          } catch (e6) { }
           mem = map;
           finish(true);
           /* 请求持久化：浏览器在磁盘紧张时不会优先清掉学习记录和草稿。 */
@@ -451,6 +464,26 @@
   }
 
   function injectApps() {
+    /* 题库 questions.js 747KB，弱网下比业务脚本慢得多。以前注入只看 DOMContentLoaded /
+       IndexedDB 就绪，题库没到就把 app-core 插进去：app-core 拿不到 window.TD_BANK，
+       TD_APP 永远不赋值，drill.js 立刻判定「题目数据没加载成功」并自动重载 ——
+       iPad 上表现就是打开题莫名卡一下、刷新一次才好。
+       有题库脚本的页面，先等 TD_BANK 真的挂上再注入；最多等 40 秒，超时也放行，
+       由页面自己的错误面板说明情况，不在这里无限等。 */
+    var bankTag = document.querySelector('script[src*="data/questions.js"]');
+    if (bankTag && typeof window.__tdBankErr === 'undefined') {
+      /* 题库脚本明确报错（404/断网）时别干等 40 秒，交给页面错误面板。 */
+      window.__tdBankErr = 0;
+      bankTag.addEventListener('error', function () { window.__tdBankErr = 1; });
+    }
+    if (bankTag && !window.__tdBankErr && typeof window.TD_BANK === 'undefined') {
+      window.__tdBankWait = (window.__tdBankWait || 0) + 1;
+      if (window.__tdBankWait < 800) {
+        setTimeout(injectApps, 50);
+        return;
+      }
+      try { console.warn('题库 40 秒仍未就绪，业务脚本继续加载'); } catch (e) { }
+    }
     /* 判分模块 grade-core.js 是普通 defer 脚本，业务脚本是这里动态插的。
        网络慢时两者会抢跑：app-core 先执行、window.TDGrade 还不存在，整页就会
        卡在「正在载入题库」并抛 reading 'gridEntry'。先等判分就绪再插业务脚本。 */
