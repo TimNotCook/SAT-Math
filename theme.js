@@ -15,6 +15,28 @@
   }
   apply(curTheme());  // 首屏尽早设定，避免闪屏
 
+  /* 法律/文档静态页不加载 i18n.js，只有页内中英双语和 html[lang]。
+     英文模式下标签标题、搜索/分享描述如果仍是中文，页面信息和分享卡片
+     就会和正文语言打架。静态页在 head 里声明 td-title-en / td-desc-en，
+     这里在首屏统一替换；业务页没有这两个 meta，不会受影响。 */
+  function applyDocMeta(){
+    try{
+      if(localStorage.getItem('tdsat_lang')!=='en')return;
+      var d=document.querySelector('meta[name="td-desc-en"]');
+      if(d&&d.content){
+        var ds=document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]');
+        for(var i=0;i<ds.length;i++)ds[i].setAttribute('content',d.content);
+      }
+      var t=document.querySelector('meta[name="td-title-en"]');
+      if(t&&t.content){
+        document.title=t.content;
+        var ts=document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]');
+        for(var j=0;j<ts.length;j++)ts[j].setAttribute('content',t.content);
+      }
+    }catch(e){}
+  }
+  applyDocMeta();
+
   // 供「设置 → 外观」面板调用（单一数据源，避免 key 名散落多处）
   window.TDGetTheme=function(){return curTheme()};
   window.TDSetTheme=function(t){
