@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=aab67dcb6b37">
+<link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f5" crossorigin><link rel="manifest" href="manifest.webmanifest?v=5be3c5317a75">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -38,14 +38,14 @@ html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] pre{background:#0b0f15;color:#cfe1ff}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=aab67dcb6b37" defer></script><script src="big-store.js?v=aab67dcb6b37" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=5be3c5317a75" defer></script><script src="big-store.js?v=5be3c5317a75" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <div class="wrap" role="main">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
     <h1 id="pageTitle">找回我的作答</h1>
     <p id="pageIntro">这个页面只读本机浏览器里的 SAT Math 数据，不会上传、不会删除原有记录。找到后可以合并回练习进度。</p>
     <p id="noteLine" class="muted">注意：必须用你做题时的同一个浏览器、同一个网址打开。iPad 上 Safari 请用 <b id="recoverUrl">https://timnotcook.github.io/SAT-Math/recover.html</b>。</p>
-    <div id="status" class="muted">正在扫描本机存储…</div>
+    <div id="status" class="muted" role="status" aria-live="polite">正在扫描本机存储…</div>
   </div>
   <div class="card" id="resultCard" hidden>
     <h2 id="resultTitle" style="font-size:17px;margin:0 0 4px">本机找到的记录</h2>
@@ -53,9 +53,8 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     <div id="table"></div>
     <div style="margin-top:14px">
       <button class="big" id="btnRestore" disabled>把找到的作答合并回练习进度</button>
-      <button class="big ghost" id="btnExport" title="不含登录凭据或云端会话">导出完整备份</button>
+      <button class="big ghost" id="btnExport">导出完整备份</button>
     </div>
-    <p class="muted" id="exportNote">导出只含作答、草稿和错题记录；登录会话、匿名凭据和云端缓存不会写进文件。</p>
     <p class="muted" id="hint"></p>
   </div>
   <div class="card" id="rawCard" hidden>
@@ -79,9 +78,6 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     setT('resultTitle', 'Records found on this device');
     setT('btnRestore', 'Merge the found answers into my progress');
     setT('btnExport', 'Export a full backup');
-    setT('exportNote', 'The export contains answers, drafts and mistakes only. Sign-in sessions, anonymous credentials and cloud caches are never written to the file.');
-    var exBtn = document.getElementById('btnExport');
-    if (exBtn) exBtn.title = 'No sign-in credentials or cloud sessions';
     setT('rawTitle', 'Raw data (read-only)');
     document.title = 'Recover answers · SAT Math';
   }
@@ -171,8 +167,9 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
   }
   function scan(){
     try{
-      /* BigStore 会把 localStorage 换成只暴露 getItem/setItem/key/length 的门面，
-         对象枚举只剩方法名，会把所有作答漏掉；必须用 key(i)。 */
+      /* Storage 上 Object.keys() 在 Chrome 里枚举的是 getItem/setItem 这些方法，
+         不是键。旧实现因此永远扫不到本机进度，recover 页只剩 IDB 大键可看。
+         必须用 key(i) 按长度遍历。 */
       for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); if(!k) continue;
         var raw=localStorage.getItem(k); if(!raw) continue;
@@ -266,17 +263,23 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       var idbOk=!!(r[0]||r[1]);
       var recovered=countSections(base).n;
       if(opts.silent) return {recovered:recovered,backupKey:backupKey,localOk:localOk,idbOk:idbOk};
+      var statusEl=document.getElementById('status');
       if(!localOk && !idbOk){
-        alert(L('写入失败：Safari 本机存储和 IndexedDB 都写不进去。先导出备份，再清理空间后重试。','Write failed: both local storage and IndexedDB rejected the write. Export a backup, free some space, then retry.'));
+        if(statusEl){
+          statusEl.innerHTML='<span class="err">'+L('写入失败：Safari 本机存储和 IndexedDB 都写不进去。先导出备份，再清理空间后重试。','Write failed: both local storage and IndexedDB rejected the write. Export a backup, free some space, then retry.')+'</span>';
+        }
         return;
       }
-      alert(L('已合并，当前进度共 '+recovered+' 题作答。备份保存在 '+backupKey+'。'+
-        (!localOk?' 本机存储已满，已改存 IndexedDB 大仓库。':'')+
-        (!localBackup?' 备份也存进了 IndexedDB。':''),
-        'Merged. Progress now holds '+recovered+' answered question'+(recovered===1?'':'s')+'. Backup saved as '+backupKey+'.'+
-        (!localOk?' Local storage was full, so it went to IndexedDB.':'')+
-        (!localBackup?' The backup also went to IndexedDB.':'')));
-      location.href='drill.html';
+      if(statusEl){
+        statusEl.textContent=L('已合并，当前进度共 '+recovered+' 题作答。备份保存在 '+backupKey+'。'+
+          (!localOk?' 本机存储已满，已改存 IndexedDB 大仓库。':'')+
+          (!localBackup?' 备份也存进了 IndexedDB。':''),
+          'Merged. Progress now holds '+recovered+' answered question'+(recovered===1?'':'s')+'. Backup saved as '+backupKey+'.'+
+          (!localOk?' Local storage was full, so it went to IndexedDB.':'')+
+          (!localBackup?' The backup also went to IndexedDB.':''));
+      }
+      /* 不再用 alert 拦住跳转：成功信息先在页面上留一眼，再回练习。 */
+      setTimeout(function(){ location.href='drill.html'; },1800);
     });
   }
   /* 导出是给“换设备/清缓存前留一份作答”，不是搬账号：
@@ -317,7 +320,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var out=[];
     try{
       for(var i=0;i<localStorage.length;i++){
-        var k=localStorage.key(i); if(!k||k.indexOf('tdsat')!==0||!exportableKey(k)) continue;
+        var k=localStorage.key(i); if(!k||k.indexOf('tdsat')!==0) continue;
         out.push({k:k,bytes:(localStorage.getItem(k)||'').length});
       }
     }catch(e){}

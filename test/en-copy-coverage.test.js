@@ -28,8 +28,14 @@ test('错题页：计数/卡片/答案标签按界面语言出', () => {
     /* 2026-12 恢复只读查看：「查看本题」跳只读视图（看题干/选项/自己的答案，改不了）。 */
     "TT('查看本题','View question')",
     "TT(' 道',' missed')",
+    "TT('题目数据没有加载成功','Question data could not load')",
+    "TT('还没有错题记录','No mistakes logged yet')",
+    "TT('开始真题练习','Start practice')",
   ]) assert.ok(s.includes(frag), '错题页丢了英文分支：' + frag);
   assert.ok(!s.includes("textContent='显示 '+rows.length+' 道"), '计数文案又变回硬编码中文');
+  assert.ok(s.includes('function reviewTip(u)'), '薄弱点复习建议又只留中文');
+  assert.ok(s.includes("esc(u.cn)+'<span>'") === false, '单元标题又绕过 unitName 印中文');
+  assert.ok(!/alert\(/.test(s), '错题页又用原生 alert 打断用户');
 });
 
 test('讲义结果页：结果/题答对/错题/答案标签按界面语言出', () => {

@@ -12,6 +12,8 @@
   var STORE = 'kv';
   var HANDLE_KEY = 'backupDir';
   var FILE_NAME = 'SAT-Math-答案备份.json';
+  /* 只排除凭据与云端内部状态：登录会话、匿名凭据、云同步状态、快照。
+     这些键写进用户选的同步目录等于把令牌复制到 iCloud/Drive。 */
   var EXCLUDE = { tdsat_auth_v1: 1 };
   /* 自动备份文件会落进 iCloud / Drive，不能把登录会话、匿名凭据和云同步缓存
      一起写进去；以前只排除了 auth，匿名账号的邮箱/口令仍会被打包。 */
@@ -115,7 +117,8 @@
     chip.id = 'tdFolderChip';
     chip.type = 'button';
     chip.title = '点一下关掉';
-    chip.style.cssText = 'position:fixed;right:10px;bottom:16px;z-index:var(--z-float,60);border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(120,53,15,.92);color:#fff;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;padding:7px 12px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    chip.setAttribute('aria-live', 'polite');
+    chip.style.cssText = 'position:fixed;right:10px;bottom:16px;z-index:var(--z-toast,80);border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(120,53,15,.92);color:#fff;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;padding:7px 12px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
     chip.addEventListener('click', hideChip);
     document.body.appendChild(chip);
     return true;
@@ -131,23 +134,23 @@
   }
   async function pickDir() {
     if (!supported()) {
-      alert('当前浏览器不支持文件夹自动备份。请用 Chrome / Edge 打开本站；Safari 可先用“导出本机备份”。');
+      flash('当前浏览器不支持文件夹自动备份。请用 Chrome / Edge 打开本站；Safari 可先用“导出本机备份”。', 'warn', 9000);
       return;
     }
     try {
       var h = await window.showDirectoryPicker({ mode: 'readwrite', id: 'tdsat-backup' });
       if (!h) return;
       var p = await h.requestPermission({ mode: 'readwrite' });
-      if (p !== 'granted') { alert('没有拿到写入权限，备份未启用。'); return; }
+      if (p !== 'granted') { flash('没有拿到写入权限，备份未启用。', 'warn', 7000); return; }
       dirHandle = h;
       try { await dbSet(HANDLE_KEY, h); } catch (e) { }
       flash('正在写入备份…', '', 2500);
       await writeNow(true);
-      alert('已启用自动备份。之后每次答案变化都会写入：' + FILE_NAME);
+      flash('已启用自动备份。之后每次答案变化都会写入：' + FILE_NAME, 'ok', 7000);
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       console.warn('选择备份文件夹失败', e);
-      alert('选择文件夹失败：' + (e && e.message ? e.message : e));
+      flash('选择文件夹失败：' + (e && e.message ? e.message : e), 'warn', 9000);
     }
   }
 
