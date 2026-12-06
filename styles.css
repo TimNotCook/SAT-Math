@@ -6354,6 +6354,14 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:310px){
   .side-rail .side-rail-head{display:none!important}
   body .appbar.side-rail .rail-nav a{min-width:42px}
+  /* 280 公式弹窗只剩 224px 内容宽，120px 标签列会把 A = πr² / C = 2πr 拆成碎行。
+     这一档改成标签在上、表达式在下，宁可竖着读，也不让公式被挤断。 */
+  .bb-formula{grid-template-columns:minmax(0,1fr);gap:2px}
+  .bb-formula-label{font-size:12px}
+  .bb-formula-expr{white-space:normal}
+  /* 两个 108px 特殊三角形并排仍比 280 弹窗的 168px 内容宽；竖排，避免底部横向滚动条。 */
+  .bb-ref-triangles{flex-direction:column;align-items:center;gap:8px}
+  .bb-ref-triangles .bb-fig{width:120px;height:88px}
 }
 
 /* 2026-12-05：英文标签更长，或用户在「外观」里选大字号时，320–640 的顶栏
