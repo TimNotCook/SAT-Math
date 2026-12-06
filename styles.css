@@ -3564,7 +3564,7 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-question{outline:none;background:var(--ex-card,#fff)!important;border:1px solid var(--line)!important;border-radius:14px!important;padding:40px 44px 36px;box-shadow:0 2px 12px rgba(16,39,66,.05)!important}
 .drill-choice[aria-pressed="true"], .drill-choice[aria-checked="true"], .drill-choice.is-selected{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .drill-choice-letter{border-color:var(--line-strong)!important;background:var(--ex-card,#fff)!important;color:var(--sub)!important}
-.drill-choice[aria-pressed="true"] .drill-choice-letter, .drill-choice[aria-checked="true"] .drill-choice-letter, .drill-choice.is-selected .drill-choice-letter .cl{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
+.drill-choice[aria-pressed="true"] .drill-choice-letter, .drill-choice[aria-checked="true"] .drill-choice-letter, .drill-choice.is-selected .drill-choice-letter{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
 .drill-question-grid button{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:8px!important;background:var(--ex-card,#fff)!important;color:var(--bb-ink);font-size:13px;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease);border-color:var(--line)!important}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .drill-question-grid button.is-answered{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
