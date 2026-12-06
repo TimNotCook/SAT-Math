@@ -331,3 +331,12 @@ test('法务页日期一致，云端区域写悉尼', () => {
   assert.match(privacy, /Supabase \(ap-southeast-2, Sydney\)/, '隐私页英文表格必须写悉尼');
   assert.ok(!/新加坡/.test(privacy), 'ap-southeast-2 不是新加坡');
 });
+
+/* 404 与救援页不加载 styles.css，也不用 Space Grotesk；
+   每页白预取 28KB 字体没有意义，直开这些页时纯属浪费。 */
+test('无字体的救援与 404 页不预取 Space Grotesk', () => {
+  for (const page of ['404.html', 'offline.html', 'recover.html', 'reset.html']) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.doesNotMatch(html, /SpaceGrotesk-VF\.woff2/, `${page} 又白预取字体了`);
+  }
+});
