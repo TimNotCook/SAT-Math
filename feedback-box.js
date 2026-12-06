@@ -358,7 +358,13 @@
   function syncTriggers(v) {
     try {
       var ns = document.querySelectorAll('[data-td-feedback-open]');
-      for (var i = 0; i < ns.length; i++) ns[i].setAttribute('aria-expanded', v);
+      for (var i = 0; i < ns.length; i++) {
+        /* 面板确实存在时才声明 dialog 语义：法务/静态页不加载本脚本，
+           入口是普通 GitHub 链接，不能挂一个永不出现的 aria-controls。 */
+        ns[i].setAttribute('aria-haspopup', 'dialog');
+        ns[i].setAttribute('aria-controls', 'fbPanel');
+        ns[i].setAttribute('aria-expanded', v);
+      }
     } catch (e) { }
   }
   function open() {
