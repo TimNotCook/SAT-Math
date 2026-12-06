@@ -35,14 +35,14 @@
       document.documentElement.getAttribute('data-lang') === 'en';
     if (en) {
       el.textContent = 'Engine ' + (e.wasm ? 'wasm✓' : 'wasm✗ not supported here') +
-        ' · local OCR downloads 5.4 MB on first use' +
+        ' · local OCR downloads about 5 MB on first use' +
         ' · ' + (OCR_READY ? 'ready' : 'not ready') +
         (LAST_TIMING ? ' · last run: ' + LAST_TIMING : '') +
         (ENGINE_LAST_ERR ? ' · last error: ' + ENGINE_LAST_ERR : '');
       return;
     }
     el.textContent = '内核 ' + (e.wasm ? 'wasm✓' : 'wasm✗ 这台浏览器不支持本地识别') +
-      ' · 本地识别首次使用再下载 5.4MB' +
+      ' · 本地识别首次使用再下载约5MB' +
       ' · 引擎 ' + (OCR_READY ? '就绪' : '未就绪') +
       (LAST_TIMING ? ' · 上次耗时：' + LAST_TIMING : '') +
       (ENGINE_LAST_ERR ? ' · 上次错误：' + ENGINE_LAST_ERR : '');
