@@ -112,3 +112,15 @@ test('已删除的死 CSS ID 不再回流', () => {
     assert.doesNotMatch(css, new RegExp('#' + id + '\\b'), `styles.css 又出现死 ID #${id}`);
   }
 });
+
+test('设置页签是标准 ARIA tabs：角色、选中态、roving tabindex 与左右键', () => {
+  const s = read('cloud-account.js');
+  assert.match(s, /tabs\.setAttribute\('role', 'tablist'\)/, '页签组没有 tablist 角色');
+  assert.match(s, /setAttribute\('role', 'tab'\)/, '页签按钮没有 tab 角色');
+  assert.match(s, /aria-controls', 'tdSetPanel'/, '页签没指向对应面板');
+  assert.match(s, /aria-selected', on \? 'true' : 'false'\)/, '选中态没同步给读屏');
+  assert.match(s, /tabIndex = on \? 0 : -1/, '全部页签都进 Tab 序列（应为 roving tabindex）');
+  assert.match(s, /'ArrowRight'/, '左右键切换缺失');
+  assert.match(s, /setAttribute\('role', 'tabpanel'\)/, '面板没有 tabpanel 角色');
+  assert.match(s, /aria-labelledby', 'tdSetTab-' \+ activeTab/, '面板没和当前页签关联');
+});
