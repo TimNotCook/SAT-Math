@@ -138,6 +138,16 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
       visible:getComputedStyle(b).display!=='none'};})()`);
   check(tag, '答题页标记按钮 44px 且文字不竖排',
     mark && mark.visible && mark.w >= 44 && (!mark.labelW || mark.labelH <= 22), JSON.stringify(mark));
+  /* 320 曾把「Question 1 of 25」压进「上一题」6px；280 重叠 46px。
+     底栏三个按钮必须各占各位，任何两个的右/左边界不许相交。 */
+  const foot = await ev(`(()=>{const q=document.getElementById('btnQuestionNav'),
+    p=document.getElementById('btnPrevious'),n=document.getElementById('btnNext');
+    if(!q||!p||!n) return null;const a=q.getBoundingClientRect(),b=p.getBoundingClientRect(),c=n.getBoundingClientRect();
+    return {qr:Math.round(a.right),pl:Math.round(b.left),pr:Math.round(b.right),nl:Math.round(c.left),
+      qw:Math.round(a.width)};})()`);
+  check(tag, '底栏题号/上一题/下一题互不重叠',
+    !!(foot && foot.qr <= foot.pl && foot.pr <= foot.nl),
+    foot ? `题号右 ${foot.qr} / 上一题左 ${foot.pl}，宽 ${foot.qw}` : '缺底栏按钮');
   /* 设置入口曾经浮在右下角，320 下正好压住选项/底栏；必须停在答题顶栏工具簇里。
      cloud-account.js 约 240KB，刻意 data-td-after="idle" 延后挂载；慢网下 2s 才出现，
      这里等它挂上再量，避免把「还没来」误判成「没入口」。 */
