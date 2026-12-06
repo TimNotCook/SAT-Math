@@ -2192,8 +2192,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
 /* ===== 审美收尾 8：答题时不露站点页脚、题干只在空格处折行 ===== */
 /* 页脚是全站身份层，答题/模考进行中不该出现在题目下方，还会顶到手机底栏 */
 html body.drill-page:has(#questionView:not([hidden])) .td-site-foot,
-html body.drill-page:has(#stage-answer:not([hidden])) .td-site-foot,
-html body.exam-page:has(#stage-answer:not([hidden])) .td-site-foot{display:none!important}
+html body.drill-page:has(#stage-answer:not([hidden])) .td-site-foot{display:none!important}
 /* word-break:break-word 让浏览器可以在一行里随便找断点，连字后的不换行连字符也照断；
    改回 normal，只在空格/正常断词处分行，长单词仍用 overflow-wrap 兜底 */
 html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
