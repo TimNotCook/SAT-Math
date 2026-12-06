@@ -124,4 +124,10 @@
 
   window.TD_NAV = { render: render, items: ITEMS, current: current };
   render();
+  /* 语言切换只翻文本节点，翻不到 aria-hidden 的手机短标签；导航因此会
+     变成「Practice / 抽查」这种半中半英。重画整条导航，让 T() 按新语言
+     重新生成 full/short 和可访问名。 */
+  try {
+    window.addEventListener('td-lang-change', function () { render(); });
+  } catch (e) { }
 })();
