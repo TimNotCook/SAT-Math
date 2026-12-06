@@ -73,7 +73,7 @@
         '</nav>' +
         '<div class="tdf-legal">© ' + YEAR + ' SAT Math. ' +
           T('独立练习工具，与 College Board 无隶属关系，也不代表 College Board 的命题或评分。',
-            'Independent practice tool. Not affiliated with or endorsed by College Board.') +
+            'Independent practice tool. Not affiliated with or endorsed by College Board, and it does not represent its questions or scoring.') +
         '</div>' +
       '</div>';
     document.body.appendChild(f);
