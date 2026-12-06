@@ -18,6 +18,14 @@
     } catch (e) { return false; }
   }
   function T(zh, en) { return isEn() ? en : zh; }
+  /* 法务/文档页不走 i18n.js（页面本身是 doc-zh / doc-en 双语），
+     标题却会固定成中英并排。用页面上的 meta 给英文模式一个干净标题。 */
+  function applyTitle() {
+    try {
+      var m = document.querySelector('meta[name="td-title-en"]');
+      if (m && isEn() && m.content) document.title = m.content;
+    } catch (e) {}
+  }
 
   /* 模考页没有站点页脚，开场页补一行法律/反馈入口。 */
   function legalRow() {
@@ -58,6 +66,8 @@
     if (s) { s.remove(); ensureSkip(); }
   });
 
+  applyTitle();
+  window.addEventListener('td-lang-change', applyTitle);
   var YEAR = new Date().getFullYear();
 
   function footer() {
