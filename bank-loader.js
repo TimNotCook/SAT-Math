@@ -46,6 +46,11 @@
   /* 练习页的板块目录只需要统计壳：没有 unit/sec/i/mode 时是纯选板块首屏。 */
   var page = (location.pathname || '').split('/').pop();
   var focused = !!unit || /[?&](sec|section|i|mode)=/.test(q);
+  /* 直接做题（URL 带 sec）只渲染当前板块：其它单元的 c 目录壳
+     （合计 ~59KB）在答题页没有任何读者；退出/看成绩都重新导航到
+     board=unit，由新页面再拉目录。省掉这 3 个请求，首题更快。
+     注意只对 drill.html 生效：错题/记录/模考各有自己的最小集。 */
+  var questionOnly = page === 'drill.html' && !!secRaw && !/[?&](board|topic|special)=/.test(q);
   var listOnly = page === 'drill.html' && !focused;
   /* 模考开场页只画规则和按钮，题目在点「开始模考」后才需要。先把这 1.5MB
      题库留到真正开考时再下，首屏只拿 6KB 的 meta。带 resume=1 的深链例外：
@@ -64,19 +69,9 @@
   var self = document.currentScript;
   var v = (/[?&]v=([0-9a-zA-Z_]+)/.exec((self && self.src) || '') || [])[1] || '';
 
-  function preload(src) {
-    var href = src + '?v=' + v;
-    var head = document.head || (typeof document.getElementsByTagName === 'function' ? document.getElementsByTagName('head')[0] : null);
-    if (!head || typeof document.createElement !== 'function') return;
-    var link = document.createElement('link');
-    link.rel = 'preload';
-    link.as = 'script';
-    link.href = href;
-    head.appendChild(link);
-  }
-
   function w(src) {
-    preload(src);
+    /* document.write 的 scripts 会按顺序抓取；再插一条同 URL 的 preload
+       只会多一个 DOM 节点和一条资源条目，不会让请求更早。 */
     document.write('<scr' + 'ipt src="' + src + '?v=' + v + '"><\/scr' + 'ipt>');
   }
 
@@ -295,9 +290,10 @@
     w('data/bank/u' + unit + '.js');
     need.push(unit);
     /* 其它单元只负责目录/数量：c 壳就够，不必为目录拉带答案字段的 s 壳。
-       单元抽查（?mode=quiz&unit=N）只组当前单元的卷，组卷范围与 tab 也只列当前单元，
-       其它单元的目录壳（每份 17–24KB）没有任何页面会读，直接不发。 */
-    if (mode !== 'quiz') for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/c' + i + '.js');
+       单元抽查（?mode=quiz&unit=N）只组当前单元的卷，组卷范围与 tab 也只列当前单元；
+       直接做题（带 sec 的 drill 深链）只渲染当前板块，退出会重新导航到落地页。
+       这两种页面都不会读其它单元的目录壳（每份 15–28KB），直接不发。 */
+    if (mode !== 'quiz' && !questionOnly) for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) w('data/bank/c' + i + '.js');
     /* 题干/选项只发当前单元：跨单元展示靠 q.stem 与 TD_TEXT 的兜底，本来就不全。 */
     w('data/bank/t' + unit + '.js');
     tneed.push(unit);

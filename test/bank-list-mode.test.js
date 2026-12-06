@@ -36,21 +36,25 @@ test('unit 与 sec 打架时以 sec 为准：旧收藏链接不能拉到错册�
   /* 以前 unit 参数优先，?unit=1&sec=3.3 会载入 u1/t1，3.3 的题干和选项全空。 */
   assert.deepStrictEqual(
     written('/drill.html', '?unit=1&sec=3.3&i=1'),
-    ['data/bank/meta.js', 'data/bank/u3.js', 'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c4.js',
-      'data/bank/t3.js', 'data/bank/f3.js', 'bank-fallback.js']
+    ['data/bank/meta.js', 'data/bank/u3.js', 'data/bank/t3.js', 'data/bank/f3.js', 'bank-fallback.js']
   );
   assert.deepStrictEqual(
     written('/drill.html', '?unit=4&sec=1.1&i=1'),
-    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
-      'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
+    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
   );
 });
 
 test('点进具体板块后才拉当前单元完整题', () => {
   assert.deepStrictEqual(
     written('/drill.html', '?unit=1&sec=1.1&i=1'),
+    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js'],
+    '直接做题不需要其它单元的目录壳；退出会重新导航到落地页再拉'
+  );
+  assert.deepStrictEqual(
+    written('/drill.html', '?board=unit&unit=1'),
     ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
-      'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
+      'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js'],
+    '落地页仍要目录壳，不能顺手删掉'
   );
 });
 
@@ -236,8 +240,7 @@ test('记录页只有讲义成绩时只拉 meta，由记录页按需补讲义题
 test('旧深链没有 unit 但有 sec 时只拉当前单元', () => {
   assert.deepStrictEqual(
     written('/drill.html', '?sec=1.1'),
-    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
-      'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
+    ['data/bank/meta.js', 'data/bank/u1.js', 'data/bank/t1.js', 'data/bank/f1.js', 'bank-fallback.js']
   );
 });
 
