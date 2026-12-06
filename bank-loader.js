@@ -274,15 +274,19 @@
       bankHintReload = true;
     }
   } else if (page === 'history.html') {
-    /* 记录页只回放题干和正确答案，u 分片已经够用：t（选项文本）和 f（题图）
-       对这张页面没有任何用处，不再跟着下。成绩明细里有 unit 时只拿涉及的
-       单元；旧记录没有 unit 才退回全册。记录页自己会对云端晚到的成绩/讲义
-       做按需补片，所以这里可以放心按最小集发。 */
+    /* 记录页回放题干和正确答案：u 提供题干，t 提供题干修订版（数据表/补充
+       条件常只在 t 里，q.stem 是旧短版）。不带 t 的话，错误卡会出现
+       “What is the maximum value of the data set shown?” 却没有数据集的
+       情况。f（题图）仍不需要；成绩明细有 unit 时只拿涉及的单元。 */
     var hp = historyPlan();
     if (hp.all) {
       for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/u' + i + '.js'); need.push(i); }
+      for (i = 1; i <= UNITS_TOTAL; i++) { w('data/bank/t' + i + '.js'); tneed.push(i); }
     } else {
-      hp.units.forEach(function (u) { w('data/bank/u' + u + '.js'); need.push(u); });
+      hp.units.forEach(function (u) {
+        w('data/bank/u' + u + '.js'); need.push(u);
+        w('data/bank/t' + u + '.js'); tneed.push(u);
+      });
     }
   } else if (listOnly) {
     /* 目录首屏只要能建 CATALOG 的最小字段；答案/题干等进板块再按 unit 拿。 */

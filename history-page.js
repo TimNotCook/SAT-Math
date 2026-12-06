@@ -19,7 +19,7 @@
      现在按需补：只有明细里真出现 JY 题才下载 108KB 的讲义题库，空记录页
      不再为它买单。 */
   var JY_LOADING = false, JY_FAILED = false;
-  var UNIT_LOADING = {}, UNIT_FAILED = {};
+  var UNIT_LOADING = {}, UNIT_FAILED = {}, TEXT_LOADING = {}, TEXT_FAILED = {};
   var ASSET_V = window.__TD_BANK_V || '';
 
   function loadScript(file, ok, fail) {
@@ -45,12 +45,36 @@
     if (Array.isArray(full) && full.indexOf(u) >= 0) return true;
     return BANK.some(function (q) { return q.unit === u && q.stem; });
   }
+  function textLoaded(u) {
+    var units = window.__TD_TEXT_UNITS;
+    return Array.isArray(units) && units.indexOf(u) >= 0;
+  }
+  /* u 给题目骨架，t 给修订后的完整题干（数据表往往只在 t 里）。两片独立加载：
+     只缺 t 时也要补，不能因为 u 已经在 BANK 里就跳过；云端晚到的记录同样走这里。 */
   function ensureUnit(u) {
-    if (!(u >= 1 && u <= 4) || unitLoaded(u) || UNIT_LOADING[u] || UNIT_FAILED[u]) return;
-    UNIT_LOADING[u] = 1;
-    loadScript('data/bank/u' + u + '.js', function () {
-      UNIT_LOADING[u] = 0; render(true);
-    }, function () { UNIT_LOADING[u] = 0; UNIT_FAILED[u] = 1; });
+    if (!(u >= 1 && u <= 4)) return;
+    var needBank = !unitLoaded(u) && !UNIT_LOADING[u] && !UNIT_FAILED[u];
+    var needText = !textLoaded(u) && !TEXT_LOADING[u] && !TEXT_FAILED[u];
+    if (!needBank && !needText) return;
+    var pending = 0;
+    function done() {
+      if (--pending > 0) return;
+      render(true);
+    }
+    if (needBank) {
+      pending++;
+      UNIT_LOADING[u] = 1;
+      loadScript('data/bank/u' + u + '.js', function () {
+        UNIT_LOADING[u] = 0; done();
+      }, function () { UNIT_LOADING[u] = 0; UNIT_FAILED[u] = 1; done(); });
+    }
+    if (needText) {
+      pending++;
+      TEXT_LOADING[u] = 1;
+      loadScript('data/bank/t' + u + '.js', function () {
+        TEXT_LOADING[u] = 0; done();
+      }, function () { TEXT_LOADING[u] = 0; TEXT_FAILED[u] = 1; done(); });
+    }
   }
   function unitFromId(id) {
     var m = /^U([1-4])-/.exec(id) || /^TD-([1-4])\d?-/.exec(id) || /^SP([1-4])-/.exec(id);
@@ -59,7 +83,11 @@
   function byId(id, unitHint) {
     var q = BANK.find(function (x) { return x.id === id && x.stem; })
       || BANK.find(function (x) { return x.id === id; });
-    if (q) return q;
+    if (q) {
+      /* 题干可能在 BANK 里是短版，t 分片才是完整版；已找到 q 也要确保 t 到齐。 */
+      if (q.unit && !textLoaded(q.unit)) ensureUnit(q.unit);
+      return q;
+    }
     var jy = window.JY_BANK || [];
     var jq = jy.find(function (x) { return x.id === id; });
     if (jq) return jq;
@@ -346,7 +374,10 @@
     var shown = wrong.slice(0, 4), more = wrong.length - shown.length;
     return '<div class="hist-wrong">' + shown.map(function (d) {
       var did = txt(d.id) || '—', q = byId(did, d.unit) || {};
-      var stemRaw = (txt(q.stem) || txt(d.topic) || (isEn() ? 'Question unavailable' : '题目暂缺')).replace(/\s+/g, ' ').trim();
+      /* q.stem 是题库里的短版；t 分片里才有完整题干（例如 2.5 的数据集
+         只写在 TD_TEXT 里）。记录页现在会随 u 一起加载 t，优先读它。 */
+      var qt = (window.TD_TEXT && window.TD_TEXT[did]) || {};
+      var stemRaw = (txt(qt.stem) || txt(q.stem) || txt(d.topic) || (isEn() ? 'Question unavailable' : '题目暂缺')).replace(/\s+/g, ' ').trim();
       var fullStem = isEn() ? enSource(stemRaw) : stemRaw;
       /* 题目本体没懒加载到、topic 又没进词典时，宁可给英文占位，也不要在
          英文记录页里夹一行中文主题。 */

@@ -112,3 +112,19 @@ test('意见箱只有一个面板和一个遮罩，开合与重复初始化都�
   assert.equal(body.children.length, before, '重复初始化叠出了第二层面板/遮罩');
   assert.equal(body.children.filter(n => n.className === 'fb-backdrop').length, 1, '重复初始化后遮罩不止一层');
 });
+
+test('旧队列的 image 字段被剥掉，只留可投递文本字段', () => {
+  const { document, window, body } = runFeedback();
+  for (const fn of document.listeners['DOMContentLoaded'] || []) fn();
+  const api = window.TDFeedback;
+  const clean = api && api._cleanItem;
+  assert.equal(typeof clean, 'function', '没有暴露队列归一函数');
+  const item = JSON.parse(JSON.stringify(clean({ id: 'old', text: '  旧反馈  ', image: true, imageName: 'x.jpg', page: '../bad?x=1' })));
+  assert.equal(item.id, 'old');
+  assert.equal(item.page, 'index.html');
+  assert.equal(item.text, '旧反馈');
+  assert.equal(item.image, undefined);
+  assert.equal(clean({ text: 'x', image: 'data:image/jpeg;base64,AAAA' }).image, undefined);
+  assert.equal(clean({ text: '   ' }), null);
+  assert.ok(body.children.some(n => n.id === 'fbPanel'), '面板不存在');
+});
