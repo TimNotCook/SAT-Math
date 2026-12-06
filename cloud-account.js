@@ -2496,6 +2496,7 @@
     document.head.appendChild(css);
 
     var layer = el('div', 'td-acct-layer');
+    layer.id = 'td-acct-layer';
     layer.setAttribute('data-open', '0');
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-modal', 'true');
@@ -2599,6 +2600,9 @@
     var btn = el('button', 'td-acct-btn td-acct-icon-btn');
     btn.type = 'button';
     btn.setAttribute('aria-label', '设置');
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-controls', 'td-acct-layer');
+    btn.setAttribute('aria-expanded', 'false');
     btn.title = '设置';
     setBtnIcon(btn);
     btn.onclick = function () { openPanel(); };
@@ -3763,20 +3767,23 @@
     function paintFolder() {
       var st = (folderApi && folderApi.state) ? folderApi.state() : null;
       var hasDir = !!(st && st.dir);
+      var unsupported = !!(st && st.supported === false);
       var folderPending = !folderApi && !folderFinished && !!document.querySelector('script[src*="folder-backup.js"]');
       folderDesc.textContent = !folderApi
         ? (folderPending
           ? (EN_UI ? 'Loading backup module…' : '正在加载备份模块…')
           : (EN_UI ? 'Backup module did not load. Refresh and try again.' : '备份模块没加载成功，刷新后重试。'))
-        : (st && st.lastError)
-          ? st.lastError
-          : hasDir
-            ? (EN_UI ? 'Backing up to: ' + st.dir + ' · credentials are excluded.' : '正在备份到：' + st.dir + ' · 不会写入登录会话或匿名凭据。')
-            : (EN_UI ? 'Optional. On Chrome/Edge, pick a synced folder; answers are written as JSON after changes. Credentials are excluded.' : '可选。Chrome / Edge 选一个同步文件夹，答题后自动写入 JSON；登录会话与匿名凭据不会写入。');
+        : unsupported
+          ? (EN_UI ? 'Folder backup needs Chrome or Edge. Safari and Firefox can use “Export local backup” instead.' : '当前浏览器不支持文件夹自动备份；请用 Chrome / Edge，Safari / Firefox 可先用“导出本机备份”。')
+          : (st && st.lastError)
+            ? st.lastError
+            : hasDir
+              ? (EN_UI ? 'Backing up to: ' + st.dir + ' · credentials are excluded.' : '正在备份到：' + st.dir + ' · 不会写入登录会话或匿名凭据。')
+              : (EN_UI ? 'Optional. On Chrome/Edge, pick a synced folder; answers are written as JSON after changes. Credentials are excluded.' : '可选。Chrome / Edge 选一个同步文件夹，答题后自动写入 JSON；登录会话与匿名凭据不会写入。');
       folderChoose.textContent = hasDir
         ? (EN_UI ? 'Change folder' : '更换文件夹')
         : (EN_UI ? 'Choose folder' : '选择文件夹');
-      folderChoose.disabled = !folderApi;
+      folderChoose.disabled = !folderApi || unsupported;
       folderOff.textContent = EN_UI ? 'Turn off' : '关闭自动备份';
       folderOff.disabled = !hasDir;
       if (!folderDesc.parentNode) rFolder.firstChild.appendChild(folderDesc);
