@@ -486,4 +486,8 @@ test('320 侧栏顶栏五个短标签保持一行，不把「记录」挤到第�
 
 test('361–420 顶栏让出品牌位，五项导航不被设置齿轮压住', () => {
   assert.match(app, /@media \(min-width:361px\) and \(max-width:420px\)\{[\s\S]*?body \.appbar\.side-rail \.side-rail-head\{display:none\}/);
+  assert.match(app, /@media\(min-width:361px\) and \(max-width:375px\)\{[\s\S]*?body \.appbar\.side-rail \.rail-nav\{gap:0\}/);
+  assert.match(app, /@media\(min-width:361px\) and \(max-width:375px\)\{[\s\S]*?body \.appbar\.side-rail \.rail-nav a\{min-width:43px\}/);
+  assert.match(app, /@media\(min-width:481px\) and \(max-width:1199px\)\{[\s\S]*?html body \.tile-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}/);
+  assert.match(app, /@media\(max-width:480px\)\{[\s\S]*?html body \.tile-grid\{grid-template-columns:1fr!important\}/);
 });
