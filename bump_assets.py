@@ -42,6 +42,9 @@ HASH_FILES = [
     # 构建器也会改变发布字节（如内联 CSS 压缩）；构建逻辑变了，资产令牌必须跟着变，
     # 否则 Service Worker 会继续拿旧 HTML/旧内联样式。
     'tools/build_site.py',
+    # 进阶压缩与导航预加载同样会改发布字节；不进摘要就会出现「代码已发、
+    # 缓存令牌没变」，用户继续吃旧 HTML/JS。
+    'tools/advanced_minify.mjs', 'tools/preload_site_nav.py',
 ]
 # 需要加版本号的脚本（CSS 也一起，避免样式缓存）
 BUMP = [

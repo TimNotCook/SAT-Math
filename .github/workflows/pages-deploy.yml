@@ -32,7 +32,7 @@ jobs:
           node-version: '22'
       - name: 安装构建期压缩依赖（PR 浏览器回归要测真实发布件）
         if: github.event_name == 'pull_request'
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5.36.0 csso@5.0.5
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: 构建期同步资源版本（不再提交生成行）
         # 版本号是内容哈希，合并到移动中的 main 时每页 ?v= 都会和主线打架。
         # 改成 CI 在测试/构建前生成：测试里的 bump_assets --check 仍会验证一致，
@@ -93,7 +93,7 @@ jobs:
         with:
           node-version: '20'
       - name: 安装构建期压缩依赖
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5.36.0 csso@5.0.5
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: 写入发布清单（canary 用来核对线上到底是哪一版）
         run: node tools/release-manifest.mjs
       - name: 只打包运行时（06-010：不再把整个仓库推上 CDN）
@@ -103,7 +103,7 @@ jobs:
           python3 tools/preload_site_nav.py _site
           # 工件里出现内部目录就直接失败：docs 里是历史审计与截图，
           # test/tools/patches 是源码工具，都不该被匿名下载。
-          leaked=$(cd _site && ls -A | grep -E '^(docs|test|tools|patches|shots-live.*|\.github|supabase|AGENTS\.md|package(-lock)?\.json|ci-ocr\.log)$' || true)
+          leaked=$(cd _site && ls -A | grep -E '^(docs|test|tools|patches|shots-live.*|\.github|supabase|AGENTS\.md|package(-lock)?\.json|ci-ocr\.log|\.verify-.*)$' || true)
           if [ -n "$leaked" ]; then
             echo "::error::发布工件混入内部文件：$leaked"
             exit 1
@@ -113,6 +113,8 @@ jobs:
       # 静态检查看不出来，必须在真浏览器里按多个宽度量一遍发布产物。
       - name: 布局闸门（真浏览器渲染 _site）
         run: node tools/layout_gate.mjs --site _site
+      - name: 清掉验收服务器写入的内部标记
+        run: rm -f _site/.verify-marker
       # 同一份 _site 同步到 https://satmath-app.web.app（Firebase Hosting）。
       # GitHub Pages 那个地址太长、不像产品；web.app 是干净短域名。两边同源同版本。
       - name: 同步到 satmath-app.web.app

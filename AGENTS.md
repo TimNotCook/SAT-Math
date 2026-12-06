@@ -1,6 +1,6 @@
 # AGENTS.md — 给接手这个项目的 AI 编程助手
 
-这是一个 **SAT 数学刷题网站**，纯静态原生 JS 站点，无构建步骤、无 npm 依赖。
+这是一个 **SAT 数学刷题网站**，纯静态原生 JS 运行时；发布构建用 Python 脚本，构建期用 `csso` / `terser` 压缩，依赖版本已用 `package-lock.json` 锁定。
 托管在 GitHub Pages（**GitHub Actions 构建**）：`main` 已开启分支保护，只能通过 PR 合并；PR 的 `test` 全绿后合并，`pages-deploy` 才会发布。
 
 ## 🚨 铁律：一切成果只认线上仓库（优先级最高，任何会话都必须遵守）

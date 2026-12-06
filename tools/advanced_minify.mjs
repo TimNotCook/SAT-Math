@@ -86,9 +86,51 @@ if (statSync(cssFile).isFile()) {
   }
 }
 
+/* HTML 里还藏着两类可无损省下的字节：
+   1) 页面内联 <style>（已压缩过但还留空白）；
+   2) 标签之间的缩进换行。
+   只处理标签外文本，<script>/<style>/<pre>/<textarea> 原样保护；
+   同一空白只折成一个空格，不改变正常排版里的词间距。
+   CSP 的 sha256 在 build_site.py 后一步才计算，脚本正文不受影响。 */
+let htmlBefore = 0;
+let htmlAfter = 0;
+let htmlFiles = 0;
+const protectedTag = /<(script|style|pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi;
+for (const name of readdirSync(root)) {
+  if (!name.endsWith('.html')) continue;
+  const file = join(root, name);
+  if (!statSync(file).isFile()) continue;
+  const src = readFileSync(file, 'utf8');
+  let out = src;
+  // 先压内联样式；样式表没有 CSP 哈希，折叠空白不会动脚本白名单。
+  out = out.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi, (m, attrs, css) => {
+    try {
+      const min = csso.minify(css, { restructure: true }).css;
+      return min && min.length < css.length ? '<style' + attrs + '>' + min + '</style>' : m;
+    } catch (e) {
+      failed++;
+      return m;
+    }
+  });
+  const slots = [];
+  out = out.replace(protectedTag, (m) => '\u0000' + (slots.push(m) - 1) + '\u0000');
+  out = out.replace(/<!--(?!\[if)[\s\S]*?-->/g, '');
+  out = out.replace(/>\s+</g, '> <').replace(/^\s+|\s+$/g, '');
+  out = out.replace(/\u0000(\d+)\u0000/g, (_, i) => slots[Number(i)]);
+  if (out.length < src.length) {
+    writeFileSync(file, out);
+    htmlBefore += Buffer.byteLength(src);
+    htmlAfter += Buffer.byteLength(out);
+    htmlFiles++;
+  }
+}
 const saved = before - after;
 console.log(
   `进阶压缩：${jsFiles.length} 个 JS + styles.css，${(before / 1024).toFixed(1)} KB → ` +
   `${(after / 1024).toFixed(1)} KB（省 ${(saved / 1024).toFixed(1)} KB）` +
   (failed ? `，失败 ${failed} 个` : '')
 );
+if (htmlFiles) {
+  console.log(`HTML 压缩：${htmlFiles} 页，${(htmlBefore / 1024).toFixed(1)} KB → ` +
+    `${(htmlAfter / 1024).toFixed(1)} KB（省 ${((htmlBefore - htmlAfter) / 1024).toFixed(1)} KB）`);
+}

@@ -42,13 +42,16 @@ test('06-010：_site 与构建产物不入库', () => {
   assert.match(ignore, /^_site\/$/m, '_site 没被 gitignore，构建后工作区会脏');
 });
 
-test('发布件收尾必须尝试进阶压缩，且 CI 装得上对应依赖', () => {
+test('发布件收尾必须尝试进阶压缩，且 CI 用锁文件装得上对应依赖', () => {
   assert.match(build, /advanced_minify\(OUT\)/, '构建收尾没有调用进阶压缩');
   const adv = fs.readFileSync(path.join(ROOT, 'tools/advanced_minify.mjs'), 'utf8');
   assert.match(adv, /terser/, '进阶压缩没有用 terser 处理 JS');
   assert.match(adv, /csso/, '进阶压缩没有用 csso 处理 CSS');
   assert.match(adv, /jsFilesIn\(join\(root, 'data'\)\)/, '进阶压缩漏掉了题库/讲义分片');
-  assert.match(deploy, /terser@5\.36\.0 csso@5\.0\.5/, 'CI 没有安装压缩依赖，发布件会静默退回基础压缩');
+  assert.match(deploy, /npm ci --ignore-scripts --no-audit --no-fund/, 'CI 没有按锁文件安装压缩依赖');
+  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
+  assert.equal(lock.packages[''].devDependencies.terser, '5.36.0', '锁文件未锁定 terser 版本');
+  assert.equal(lock.packages[''].devDependencies.csso, '5.0.5', '锁文件未锁定 csso 版本');
 });
 
 test('题干去重只删 TD_TEXT 已备份的那一份，且构建后硬校验覆盖', () => {
