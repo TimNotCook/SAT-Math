@@ -27,8 +27,8 @@
     var en = (window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en') ||
       document.documentElement.getAttribute('data-lang') === 'en';
     el.textContent = en
-      ? 'Cloud OCR · sign in and stay online · image is used for this recognition only' + (LAST_TIMING ? ' · last run: ' + LAST_TIMING : '')
-      : '云端识别 · 需登录云端账号并联网 · 图片仅用于本次识别' + (LAST_TIMING ? ' · 上次耗时：' + LAST_TIMING : '');
+      ? 'Cloud OCR · WorkBuddy Cloud sign-in and connection required · image is used for this recognition only' + (LAST_TIMING ? ' · last run: ' + LAST_TIMING : '')
+      : '云端识别 · 需登录 WorkBuddy Cloud 并联网 · 图片仅用于本次识别' + (LAST_TIMING ? ' · 上次耗时：' + LAST_TIMING : '');
   }
   var RESULT_AT = 0;   // 上一次"有结论"的时间（导入成功/没找到/跳过这种），用来给进度消息让位
   var IS_RESULT = function (m) { return /导入|最像|已在|没找到|认不出|待整理|跳过|没把握/.test(m); };
