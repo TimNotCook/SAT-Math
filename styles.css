@@ -3202,6 +3202,8 @@ body.drill-nav-open{overflow:hidden}
 .rev-item .sub{margin-top:2px;color:var(--bb-sub);font-size:12px}
 .rev-item .ans{display:flex;gap:18px;flex-wrap:wrap;margin-top:7px;font-size:12px}
 #toast.show{opacity:1}
+/* 空 toast 不留固定层：没有文案时直接不占位，避免淡出残影被当成第二层浮窗 */
+#toast:empty{display:none!important}
 .protected, .protected *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 .protected .editable{-webkit-user-select:text!important;user-select:text!important}
 .exam-page button:focus-visible, .exam-page a:focus-visible, .exam-page input:focus-visible{outline:2px solid var(--bb-accent);outline-offset:2px}
@@ -5339,7 +5341,7 @@ body.drill-page .bb-calc-panel{
 #questionNav #btnFinish:hover{background:var(--ex-tint,#f3f7fc)!important;border-color:#aebfd6!important}
 #questionNav .drill-nav-footer{display:flex!important;justify-content:flex-end!important;margin-top:14px!important;padding-top:12px!important}
 #questionNav #btnFinish[hidden]{display:none!important}
-#btnCalculator.is-disabled{opacity:.8!important;cursor:not-allowed!important;filter:saturate(.55)}
+#btnCalculator.is-disabled{opacity:1!important;cursor:not-allowed!important;color:#93a3b8!important;filter:none!important}
 #btnCalculator.is-disabled:hover{background:transparent!important;color:inherit!important}
 #questionNav .drill-nav-footer[hidden]{display:none!important}
 body:has(#questionView.q-readonly) #btnFinish{display:none!important}
