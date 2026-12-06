@@ -6818,3 +6818,12 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
 @media(max-width:340px){
   html[lang="en"] body.exam-page{--td-mobile-appbar-gap:2px;--td-mobile-appbar-pad:4px}
 }
+/* 2026-12-06 375/390 答题工具条：题号+四个入口挤在一行，Mark for Review 被
+   压到 67–71px，中文两个字的标签竖排、英文四行。520 以下只保留 44px 书签
+   图标：aria-label/aria-pressed 仍然完整，松开的那 20px 让草稿/计算器回到
+   横排；不删任何入口，也不靠缩小触控区。 */
+@media(max-width:520px){
+  body:has(#questionView:not([hidden])) .drill-questionbar .drill-mark-button>span{display:none}
+  body:has(#questionView:not([hidden])) .drill-questionbar .drill-mark-button{
+    min-width:44px;padding-left:8px;padding-right:8px;gap:0;justify-content:center}
+}
