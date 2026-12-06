@@ -227,7 +227,7 @@
     if (x) x.setAttribute('aria-label', T('关闭', 'Close'));
     if (textarea) {
       textarea.setAttribute('aria-label', T('意见内容', 'Feedback text'));
-      textarea.setAttribute('placeholder', T('哪里别扭、哪里卡住、哪里丑，写在这儿；也可以直接粘贴截图。', 'Anything off — layout, wording, a bug. Paste a screenshot too.'));
+      textarea.setAttribute('placeholder', T('哪里别扭、卡住、丑，写这儿；可直接粘贴截图。', 'Anything off? Paste a screenshot here.'));
     }
     if (sendEl) sendEl.textContent = T('发送', 'Send');
     var attachBtn = panel.querySelector('.fb-attach');
@@ -253,7 +253,7 @@
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +
-        T('哪里别扭、哪里卡住、哪里丑，写在这儿；也可以直接粘贴截图。', 'Anything off — layout, wording, a bug. Paste a screenshot too.') +
+        T('哪里别扭、卡住、丑，写这儿；可直接粘贴截图。', 'Anything off? Paste a screenshot here.') +
       '"></textarea>' +
       '<div class="fb-shot-wrap" hidden>' +
         '<img class="fb-shot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="' + T('待发送的附图', 'Attached image') + '">' +
