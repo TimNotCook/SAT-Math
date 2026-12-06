@@ -387,16 +387,59 @@
     /* 整句只有「平均用时 N 秒」时剥完只剩一个句号，那就原样留着 */
     return out.replace(/^[，。、,.\s]+$/, '') ? out : raw;
   }
+  /* 模考页为了还原考试态固定用英文，成绩里的补强理由因此也会是英文；
+     历史页默认是中文，直接回放就会出现「U3 Advanced Math / Missed 1 of 1」。
+     回放时按当前界面语言把已知的英文单元、知识点和两句固定理由收回中文。 */
+  var UNIT_CN = {
+    'Heart of Algebra': '代数核心',
+    'Problem Solving & Data Analysis': '问题解决与数据分析',
+    'Advanced Math': '高等数学',
+    'Geometry & Trigonometry': '几何与三角'
+  };
+  function cnName(name) {
+    var s = txt(name);
+    if (isEn() || !s) return s;
+    s = s.replace(/^U([1-4])\s+(.+)$/, function (_, n, rest) {
+      return 'U' + n + ' ' + (UNIT_CN[rest] || rest);
+    });
+    s = Object.keys(UNIT_CN).reduce(function (out, en) {
+      return out.split(en).join(UNIT_CN[en]);
+    }, s);
+    /* 知识点名通常是「1.2 Solving Linear Equations」：优先按小节号回查题库，
+       查不到再保留原名，避免把题库里的自定义专题名硬翻错。 */
+    var m = /^(\d+(?:\.\d+)?(?:\.T\d+)?)\s+(.+)$/.exec(s);
+    if (m && window.TD_BANK && Array.isArray(window.TD_BANK.units)) {
+      var sec = null;
+      window.TD_BANK.units.some(function (u) {
+        return (u.sections || []).some(function (x) {
+          if (x.id === m[1]) { sec = x; return true; }
+          return false;
+        });
+      });
+      if (sec && sec.cn) return m[1] + ' ' + sec.cn;
+    }
+    return s;
+  }
+  function cnReason(reason) {
+    var s = txt(reason);
+    if (isEn() || !s) return s;
+    s = s.replace(/^Missed (\d+) of (\d+) in this unit \((\d+)% wrong\)\.?$/,
+      '本单元错 $1/$2 题，错误率 $3%');
+    s = s.replace(/^Missed (\d+) of (\d+) here, about (\d+)s each\.?$/,
+      '知识点错 $1/$2 题，平均用时 $3 秒');
+    s = s.replace(/^Missed (\d+) of (\d+) here\.?$/, '知识点错 $1/$2 题');
+    return s;
+  }
   function prioRows(report) {
     var prio = asArr(asObj(report).priority).filter(isDetail);
-    if (!prio.length) return '<div class="hist-empty">暂无补强建议。</div>';
+    if (!prio.length) return '<div class="hist-empty">' + (isEn() ? 'No extra focus areas this time.' : '暂无补强建议。') + '</div>';
     /* 一份报告里同一知识点可能出现两次（不同题号各推一条），列表会并排印出
        两个一模一样的「1.1 线性方程与函数图像」，看着像页面出 bug。先去重再截 5 条。 */
     var seen = {}, rows = [];
     prio.forEach(function (p) {
       /* 知识点名后面常被上游拼上「· Question 12」/「· 第 12 题」——那是内部题号，
          跟「错几条」没关系，留着只是噪音。 */
-      var nm = txt(p.name).replace(/\s*[·•]\s*(Question\s*\d+|第\s*\d+\s*题)\s*$/i, '');
+      var nm = cnName(txt(p.name)).replace(/\s*[·•]\s*(Question\s*\d+|第\s*\d+\s*题)\s*$/i, '');
       var key = (nm || '—').replace(/\s+/g, ' ').toLowerCase();
       if (seen[key]) return;
       seen[key] = 1;
@@ -407,7 +450,7 @@
        一块只留「补什么」和「为什么」两句，指向哪里由上面的错题卡负责。 */
     return '<div class="hist-prio">' + rows.slice(0, 5).map(function (row) {
       return '<div class="hist-prio-row"><b>' + esc(row.nm || '—') + '</b>' +
-        '<small>' + esc(trimReason(txt(row.p.reason))) + '</small></div>';
+        '<small>' + esc(cnReason(trimReason(txt(row.p.reason)))) + '</small></div>';
     }).join('') + '</div>';
   }
 
