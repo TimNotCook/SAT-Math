@@ -2385,8 +2385,9 @@
          窄屏里文字占满行、按钮却还是居中吊在下面。这里放在基础规则之后用 !important 收口。 */
       '@media(max-width:560px){html body .td-set-row{flex-direction:column!important;align-items:flex-start!important;gap:8px!important}html body .td-set-row>div:first-child{width:100%!important}html body .td-set-row .td-acct-btn,html body .td-set-row .td-acct-btn2{align-self:flex-start!important}}',
       /* 面板内容（高级区）会比一屏高；标题和关闭键吸顶，滚到底也能关，
-         不用只靠点面板外那 10px 的背板。负 margin + 正 padding 保持顶部视觉位置不变。 */
-      '.td-acct-head{display:flex;align-items:flex-start;gap:12px;margin:-22px 0 14px;padding-top:22px;position:sticky;top:0;z-index:3;background:var(--paper,#fff);border-radius:12px 12px 0 0;box-shadow:0 -22px 0 var(--paper,#fff)}',
+         不用只靠点面板外那 10px 的背板。头部不再用负 margin + 正 padding：
+         那样吸顶后视觉位置比文档流低 22px，关闭键会压住右侧「关于」页签。 */
+      '.td-acct-head{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px;position:sticky;top:0;z-index:3;background:var(--paper,#fff);border-radius:12px 12px 0 0}',
       '.td-acct-head h2{font-size:17px;margin:0;flex:1;line-height:1.35}',
       '.td-acct-x{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--sub,#51648a);padding:0;width:44px;height:44px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}',
       '.td-acct-status{font-size:12.5px;padding:8px 10px;border-radius:6px;background:var(--wash,#eef4fd);',
