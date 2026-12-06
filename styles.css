@@ -383,8 +383,6 @@ body.shell-exam .exam-start-main{max-width:860px}
 body.exam-page:not(.is-mock) .exam-card-title.is-mock,
 body.exam-page.is-mock .exam-card-title.is-quiz{display:none}
 
-/* 错题页：page-head 大标题 + 副标题；hero 与筛选条拆成卡片网格。 */
-
 /* 错题为空时 #wrongHero 没有任何子节点，但 .stat-grid 仍保留最小高度，
    320 会在标题和「图片识别导入」之间留出一大块空白。空态直接收起。 */
 body.shell-wrong #wrongHero:empty{display:none!important}
@@ -3964,19 +3962,15 @@ body.exam-page:has(#stage-submit.active) #clockLabel{display:none}
 .exam-clock{background:rgba(255,255,255,.5)!important;border:1px solid var(--glass-border)!important;border-radius:12px!important}
 
 /* ---- 结果 / 报告页 ---- */
+/* 你的答案框：默认中性白玻璃；答对绿。 */
+.drill-result-answers>div:first-child b{color:var(--ink)!important}
+.drill-result-answers>div:last-child{background:rgba(22,163,74,.05)!important;border-color:rgba(22,163,74,.18)!important}
 .drill-result-answers{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
 .drill-result-answers>div{border:1px solid var(--glass-border)!important;background:rgba(255,255,255,.55)!important;
   border-radius:12px!important;padding:11px 14px!important}
-/* 你的答案框：默认中性白玻璃；答错红、答对绿（按行状态类着色，根治"答对仍标红"） */
-.drill-result-answers>div:first-child b{color:var(--ink)!important}
-.drill-result-row.is-wrong .drill-result-answers>div:first-child{background:rgba(220,38,38,.05)!important;border-color:rgba(220,38,38,.18)!important}
-.drill-result-row.is-wrong .drill-result-answers>div:first-child b{color:var(--bad)!important}
-.drill-result-row.is-right .drill-result-answers>div:first-child{background:rgba(22,163,74,.05)!important;border-color:rgba(22,163,74,.18)!important}
-.drill-result-row.is-right .drill-result-answers>div:first-child b{color:var(--ok)!important}
-.drill-result-answers>div:last-child{background:rgba(22,163,74,.05)!important;border-color:rgba(22,163,74,.18)!important}
 .drill-result-answers>div:last-child b{color:var(--ok)!important}
-.drill-result-state.is-right,.drill-result-row.is-right .drill-result-state,.rev-item.ok .badge{color:var(--ok)!important}
-.drill-result-row.is-wrong .drill-result-state,.rev-item.no .badge{color:var(--bad)!important}
+.rev-item.ok .badge{color:var(--ok)!important}
+.rev-item.no .badge{color:var(--bad)!important}
 .drill-result-jump,.exam-spr-link,.drill-result-notice-link{color:var(--blue)!important}
 .rev-summary .s{border-right:1px solid var(--line-soft)!important}
 .rev-summary .s:last-child{border-right:0!important}
@@ -4532,10 +4526,6 @@ a:hover{color:var(--blue)}
 .wrong-page .page-head{border-bottom:0!important}
 .wrong-toolbar{border-top:0!important;border-bottom:0!important}
 
-
-@media(max-width:760px){
-}
-
 /* ---------- number typography: Space Grotesk（仅落地页/结果页数字，做题页保持官方字体） ---------- */
 .drill-result-score strong,.drill-result-tallies dd,.unit-stat b,.score-num,.drill-result-num{
   font-family:var(--font-display)!important;
@@ -5031,10 +5021,6 @@ html[data-theme="dark"] .rev-item:hover{background:rgba(255,255,255,.10)!importa
 html[data-theme="dark"] .drill-result-row .drill-result-answers>div{
   background:rgba(255,255,255,.06)!important;
   border-color:rgba(255,255,255,.14)!important}
-html[data-theme="dark"] .drill-result-row.is-wrong .drill-result-answers>div:first-child{
-  background:rgba(255,107,107,.12)!important;
-  border-color:rgba(255,107,107,.38)!important}
-html[data-theme="dark"] .drill-result-row.is-right .drill-result-answers>div:first-child,
 html[data-theme="dark"] .drill-result-row .drill-result-answers>div:last-child{
   background:rgba(52,199,89,.12)!important;
   border-color:rgba(52,199,89,.38)!important}
