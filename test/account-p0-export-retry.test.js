@@ -56,10 +56,19 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /var lastGoodCount = null/, '备份没有旧文件作答量基线，空壳会覆盖旧答案');
   assert.match(folder, /function mergeState\(/, '备份没有旧答案合并逻辑');
   assert.match(folder, /curCount < lastGoodCount/, '当前作答更少时没有保护旧备份');
+  assert.match(folder, /function pinCount\(keys\)/, '文件夹备份没有把单题钉子当作可用作答');
+  assert.match(folder, /var pinN = pinCount\(payload\.keys\)/, '写盘前没有统计单题钉子');
+  assert.match(folder, /if \(curCount < lastGoodCount \|\| \(!curCount && !pinN\)\)/, '有钉子时仍被空壳判断拦住');
   assert.doesNotMatch(folder, /data: payload\.data/, '文件夹备份仍在写无法导入的 data 结构');
   for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1', 'tdsat_ans_shadow_v1']) {
     assert.ok(folder.includes(key + ': 1'), '文件夹备份没有排除内部/凭据键 ' + key);
   }
+  /* tdpin_@@ 是作答本身，前缀不是 tdsat_：如果只按前缀放行，主状态写盘
+     失败时仅剩的单题钉子会被所有备份静默丢掉。 */
+  const cloudBlock = settings.slice(settings.indexOf('function backupBlocked'), settings.indexOf('function exportLocalBackup'));
+  assert.match(cloudBlock, /if \(k\.indexOf\('tdpin_@@'\) === 0\) return false;[\s\S]*?if \(k\.indexOf\('tdsat_'\) !== 0\) return true;/, '设置备份把单题钉子当内部键丢掉了');
+  const folderBlock = folder.slice(folder.indexOf('function skipKey'), folder.indexOf('var dbp'));
+  assert.match(folderBlock, /if\(k\.indexOf\('tdpin_@@'\) === 0\) return false;[\s\S]*?if\(k\.indexOf\('tdsat_'\) !== 0 \|\| EXCLUDE\[k\]\) return true;/, '文件夹备份把单题钉子当内部键丢掉了');
   assert.match(settings, /'tdsat_fb_queue_v1': 1/, '云同步仍会打包反馈待发队列');
   assert.match(settings, /'tdsat_mail_wait_v1': 1/, '云同步仍会打包待确认邮箱');
   assert.match(settings, /var unsupported = !!\(st && st\.supported === false\)/, '设置页没有识别浏览器不支持');

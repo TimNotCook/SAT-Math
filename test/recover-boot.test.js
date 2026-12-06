@@ -164,3 +164,19 @@ test('恢复出来的进度带 savedAt，别在按时间比新旧时被当成 19
   assert.ok(/if\(!base\.savedAt\)\s*base\.savedAt\s*=\s*Date\.now\(\)/.test(fn), '合并完要补 savedAt');
   assert.ok(fn.indexOf('base.savedAt') < fn.indexOf('payload=JSON.stringify(base)'), 'savedAt 要在序列化 payload 之前补上');
 });
+
+test('找回页导入单题钉子：导入只收集，恢复时才按时间戳写回', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  assert.match(s, /PIN_PREFIX='tdpin_@@'/, '找回页没有识别单题钉子前缀');
+  assert.match(s, /function pinOf\(k,raw\)/, '找回页没有解析单题钉子');
+  assert.match(s, /if\(k\.indexOf\(PIN_PREFIX\)===0\)\{ addPin\(k,raw,false\); continue; \}/,
+    '本机扫描必须认出单题钉子，否则只有钉子的设备仍显示“没有找到记录”');
+  const imp = s.slice(s.indexOf('function importBackupFile'), s.indexOf('function exportAll'));
+  assert.match(imp, /addPin\(k,raw,true\)/, '导入备份没有收下单题钉子');
+  assert.match(imp, /filePins\[k\]=1/, '导入备份没有统计单题钉子');
+  assert.ok(!/localStorage\.setItem/.test(imp), '导入阶段不许直接写存储，必须等 restore()');
+  const rest = s.slice(s.indexOf('function restore('), s.indexOf('function importBackupFile'));
+  assert.match(rest, /pinBag\[k\]; if\(!ent \|\| !ent\.file\) return;/, '恢复时没有只写导入文件里的钉子');
+  assert.match(rest, /localStorage\.setItem\(k,raw\)/, '恢复时没有把单题钉子写回');
+  assert.match(rest, /inc\.ts>=oldPin\.ts/, '恢复时没有按时间戳保护本机更新的钉子');
+});

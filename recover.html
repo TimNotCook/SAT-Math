@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=62c35c19edca">
+<link rel="manifest" href="manifest.webmanifest?v=eeb6fcc5009e">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -39,7 +39,7 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
-</style><script src="theme.js?v=62c35c19edca" defer></script><script src="big-store.js?v=62c35c19edca" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=eeb6fcc5009e" defer></script><script src="big-store.js?v=eeb6fcc5009e" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
   <div class="card">
@@ -103,12 +103,51 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     document.title = 'Recover answers · SAT Math';
   }
   var LIVE='tdsat_app_v1', ARCHIVE='tdsat_progress_save_v1';
-  var sources=[], live=null, liveCount=0, restoreable=0, bigRows=[];
+  var PIN_PREFIX='tdpin_@@';
+  var sources=[], live=null, liveCount=0, restoreable=0, bigRows=[], pinBag={};
   function parse(v){ try { return JSON.parse(v); } catch(e){ return null; } }
   function isObj(v){ return !!v && typeof v==='object' && !Array.isArray(v); }
   function hasAns(a){
     if (typeof a==='string') return a.trim()!==''; if (typeof a==='number'&&isFinite(a)) return true;
     return isObj(a) && a.v!=null && typeof a.v!=='boolean' && typeof a.v!=='object' && String(a.v).trim()!=='';
+  }
+  /* 单题钉子的值格式是「答案|时间戳」，键是 tdpin_@@板块@@题号。
+     找回页不加载题库/判分器，不能安全地把钉子直接写进 sections；
+     只把它原样带回 localStorage，回练习页后由 app-core 统一判分并入。 */
+  function pinOf(k,raw){
+    if(!k || k.indexOf(PIN_PREFIX)!==0 || typeof raw!=='string') return null;
+    var body=k.slice(PIN_PREFIX.length), sep=body.indexOf('@@');
+    if(sep<=0) return null;
+    var sid=body.slice(0,sep), qid=body.slice(sep+2);
+    if(!sid || !qid) return null;
+    var bar=raw.lastIndexOf('|');
+    return {k:k,sid:sid,qid:qid,ts:Number(raw.slice(bar+1))||0,raw:raw};
+  }
+  function addPin(k,raw,fromFile){
+    var pin=pinOf(k,raw); if(!pin) return false;
+    pinBag[k]={raw:raw,ts:pin.ts,file:!!fromFile};
+    return true;
+  }
+  function pinSummary(){
+    var n=0,bytes=0,stamp=0;
+    Object.keys(pinBag).forEach(function(k){
+      var p=pinBag[k];
+      if(!p || String(p.raw).indexOf('#DEL#|')===0) return;
+      n++; bytes+=String(p.raw).length;
+      if(p.ts>stamp) stamp=p.ts;
+    });
+    return {n:n,bytes:bytes,stamp:stamp};
+  }
+  function paintPinSource(){
+    var sm=pinSummary(), fileN=0;
+    Object.keys(pinBag).forEach(function(k){
+      var p=pinBag[k];
+      if(p && p.file && String(p.raw).indexOf('#DEL#|')!==0) fileN++;
+    });
+    var old=sources.filter(function(x){return x.key==='__pins__';})[0];
+    if(!sm.n){ if(old) sources.splice(sources.indexOf(old),1); return; }
+    var item={key:'__pins__',obj:{sections:{}},count:sm.n,wrong:0,secs:0,bytes:sm.bytes,stamp:sm.stamp,store:'local',pinSource:true,fileCount:fileN};
+    if(old) sources[sources.indexOf(old)]=item; else sources.push(item);
   }
   function countSections(o){
     var n=0,w=0,secs=0;
@@ -192,10 +231,13 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
          不是键。旧实现因此永远扫不到本机进度，recover 页只剩 IDB 大键可看。
          必须用 key(i) 按长度遍历。 */
       for(var i=0;i<localStorage.length;i++){
-        var k=localStorage.key(i); if(!k||!exportableKey(k)) continue;
+        var k=localStorage.key(i); if(!k) continue;
         var raw=localStorage.getItem(k); if(!raw) continue;
+        if(k.indexOf(PIN_PREFIX)===0){ addPin(k,raw,false); continue; }
+        if(!exportableKey(k)) continue;
         addSource(k,parse(raw),raw,'local');
       }
+      paintPinSource();
     }catch(e){ document.getElementById('status').innerHTML='<span class="err">'+L('读取本机存储失败：','Could not read this device’s storage: ')+e+'</span>'; return; }
     readBigStore().then(function(rows){
       var idb=0; bigRows=rows;
@@ -223,17 +265,22 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
        {key,obj,count,...} 当成 sections 写回去，越恢复越丢答案。 */
     live=liveSrc?liveSrc.obj:null;
     liveCount=liveSrc?liveSrc.count:0;
-    restoreable=sources.filter(function(s){ return s.key!==LIVE && isObj(s.obj.sections); });
+    restoreable=sources.filter(function(s){ return s.key!==LIVE && isObj(s.obj.sections) && (!s.pinSource || s.fileCount>0); });
     var idbNote=L(idb?'（其中 '+idb+' 份来自 IndexedDB 大仓库）':'', idb?' ('+idb+' from the IndexedDB store)':'');
     document.getElementById('status').innerHTML = sources.length
       ? L('扫描完成，找到 '+sources.length+' 份含作答的记录'+idbNote+'。','Scan complete: '+sources.length+' record'+(sources.length>1?'s':'')+' with answers'+idbNote+'.')
       : '<span class="warn">'+L('本机没有找到任何作答记录。若你用过另一台设备或清过浏览器数据，点下面的「从备份文件恢复」导入之前导出的备份；否则先别清理 Safari 数据，换同一浏览器/同一网址再试，并确认没开无痕模式。','No answers found on this device. If you used another device or cleared browser data, use “Restore from a backup file” below to load a backup you exported earlier. Otherwise, don’t clear Safari data yet — retry in the same browser and address, and make sure you were not in private browsing.')+'</span>';
     if(!sources.length) return;
     document.getElementById('resultCard').hidden=false;
-    document.getElementById('summary').innerHTML=L('<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+(restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回。':'。')+'</p>',
-      '<p>Current progress: <b>'+liveCount+'</b> answered question'+(liveCount===1?'':'s')+(restoreable.length?'; '+restoreable.length+' older record'+(restoreable.length>1?'s':'')+' can be merged in.':'.')+'</p>');
+    var pinSrc=sources.filter(function(s){return s.pinSource;})[0];
+    var recZh=restoreable.length?'；可从 '+restoreable.length+' 份旧记录合并找回':'';
+    var recEn=restoreable.length?'; '+restoreable.length+' older record'+(restoreable.length>1?'s':'')+' can be merged in':'';
+    var pinZh=pinSrc?'；另有 '+pinSrc.count+' 条单题即时备份':'';
+    var pinEn=pinSrc?'; '+pinSrc.count+' per-answer pin'+(pinSrc.count===1?'':'s')+' found':'';
+    document.getElementById('summary').innerHTML=L('<p>当前练习进度：<b>'+liveCount+'</b> 题作答'+recZh+pinZh+'。</p>',
+      '<p>Current progress: <b>'+liveCount+'</b> answered question'+(liveCount===1?'':'s')+recEn+pinEn+'.</p>');
     var rowsHtml=sources.map(function(s){
-      var srcLabel=s.key===LIVE?L('当前进度','Current progress'):s.key===ARCHIVE?L('自动答题存档','Auto-saved answers'):s.store==='file'?L('备份文件','Backup file'):s.key;
+      var srcLabel=s.key===LIVE?L('当前进度','Current progress'):s.key===ARCHIVE?L('自动答题存档','Auto-saved answers'):s.pinSource?L('单题即时备份','Per-answer pins'):s.store==='file'?L('备份文件','Backup file'):s.key;
       var storeLabel=s.store==='idb'?L('IndexedDB','IndexedDB'):s.store==='file'?L('备份文件','backup file'):L('本机','this device');
       return '<tr><td><b>'+esc(srcLabel)+'</b><br><span class="muted">'+L(s.bytes+' 字节 · '+storeLabel, s.bytes+' bytes · '+storeLabel)+'</span></td>'+
         '<td>'+(EN?s.count+' answered':s.count+' 题')+(s.wrong?'<br><span class="muted">'+(EN?'wrong '+s.wrong:'错题 '+s.wrong)+'</span>':'')+'</td><td>'+fmt(s.stamp)+'</td></tr>';
@@ -241,9 +288,16 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     document.getElementById('table').innerHTML='<table><thead><tr><th>'+L('来源','Source')+'</th><th>'+L('作答','Answers')+'</th><th>'+L('最后更新','Last updated')+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>';
     var btn=document.getElementById('btnRestore');
     btn.disabled=restoreable.length===0;
-    document.getElementById('hint').innerHTML=restoreable.length
+    var hasFilePin=Object.keys(pinBag).some(function(k){return pinBag[k] && pinBag[k].file;});
+    var pinOnly=!restoreable.length && sources.some(function(s){return s.pinSource;});
+    var hintText=restoreable.length
       ? L('恢复只合并旧记录里较新的答案，不会删掉当前已有的作答。恢复前会自动备份当前进度。','Recovery only merges newer answers from older records; nothing currently saved is deleted. Your progress is backed up automatically first.')
+      : pinOnly?L('已找到单题即时备份；打开练习页后会自动校验并入，也可以先导出这份备份。','Per-answer pins were found; they are verified when you open the practice page, and you can export this backup first.')
       : L('当前进度里已经有这些作答，不需要再恢复。','Your current progress already contains these answers — nothing to recover.');
+    if(hasFilePin){
+      hintText+=L(' 单题即时备份会先写回本机，回到练习页后自动校验并入。',' Per-answer pins are written back first and verified on the practice page.');
+    }
+    document.getElementById('hint').textContent=hintText;
   }
   /* 恢复会先写一份 tdsat_app_v1_recover_backup_<ts>，但它落在 IndexedDB 大仓库里，
      用户既看不到也没有入口用——等于“承诺了备份，却救不回来”。
@@ -353,6 +407,21 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var backupKey=LIVE+'_recover_backup_'+Date.now();
     var backup=JSON.stringify(live||{});
     var payload=JSON.stringify(base);
+    /* 钉子先写回：它不依赖 sections 结构，也不需要判分器。
+       只在新于本机同题钉子（或本机没有）时写，绝不用旧钉子盖掉新答案；
+       回到练习页后 app-core 会用题库重新判分并并入主状态。 */
+    var pinsWritten=0, pinsKept=0;
+    Object.keys(pinBag).forEach(function(k){
+      try{
+        var ent=pinBag[k]; if(!ent || !ent.file) return;
+        var raw=String(ent.raw||''), inc=pinOf(k,raw);
+        if(!inc) return;
+        var old=localStorage.getItem(k), oldPin=pinOf(k,old);
+        if(old==null || !oldPin || inc.ts>=oldPin.ts){
+          localStorage.setItem(k,raw); pinsWritten++;
+        } else pinsKept++;
+      }catch(e){ }
+    });
     var localBackup=true;
     try{ localStorage.setItem(backupKey, backup); }catch(e){ localBackup=false; }
     /* 同时写原生 localStorage 和 IndexedDB：iPad 上 localStorage 5MB 满了时，
@@ -364,7 +433,12 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     return Promise.all([pBackup,pMain]).then(function(r){
       var idbOk=!!(r[0]||r[1]);
       var recovered=countSections(base).n;
-      if(opts.silent) return {recovered:recovered,backupKey:backupKey,localOk:localOk,idbOk:idbOk};
+      var pinNote=(pinsWritten||pinsKept)?L(
+        (pinsWritten?' 另有 '+pinsWritten+' 条单题即时备份已写回。':'')+
+        (pinsKept?' 本机已有更新的 '+pinsKept+' 条钉子，未覆盖。':''),
+        (pinsWritten?' '+pinsWritten+' per-answer pin(s) were written back.':'')+
+        (pinsKept?' '+pinsKept+' newer local pin(s) were kept.':'')):'';
+      if(opts.silent) return {recovered:recovered,backupKey:backupKey,localOk:localOk,idbOk:idbOk,pinsWritten:pinsWritten};
       var statusEl=document.getElementById('status');
       if(!localOk && !idbOk){
         if(statusEl){
@@ -375,10 +449,10 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       if(statusEl){
         statusEl.textContent=L('已合并，当前进度共 '+recovered+' 题作答。备份保存在 '+backupKey+'。'+
           (!localOk?' 本机存储已满，已改存 IndexedDB 大仓库。':'')+
-          (!localBackup?' 备份也存进了 IndexedDB。':''),
+          (!localBackup?' 备份也存进了 IndexedDB。':'')+pinNote,
           'Merged. Progress now holds '+recovered+' answered question'+(recovered===1?'':'s')+'. Backup saved as '+backupKey+'.'+
           (!localOk?' Local storage was full, so it went to IndexedDB.':'')+
-          (!localBackup?' The backup also went to IndexedDB.':''));
+          (!localBackup?' The backup also went to IndexedDB.':'')+pinNote);
       }
       /* 不再用 alert 拦住跳转：成功信息先在页面上留一眼，再回练习。 */
       setTimeout(function(){ location.href='drill.html'; },1800);
@@ -424,15 +498,22 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     if(!isObj(data) || (!isObj(data.localStorage) && !isObj(data.indexedDB) && !flat)){
       return {ok:false,msg:L('这个文件不是本站导出的备份（找不到 keys / localStorage / indexedDB 段）。','This file is not a SAT Math backup — no keys / localStorage / indexedDB section found.')};
     }
-    var got=0, skipped=0;
+    var got=0, skipped=0, filePins={};
     var bags=[];
     if(flat) bags.push(flat);
     if(isObj(data.localStorage)) bags.push(data.localStorage);
     if(isObj(data.indexedDB)) bags.push(data.indexedDB);
     bags.forEach(function(bag){
       Object.keys(bag).forEach(function(k){
+        var raw=bag[k];
+        /* 钉子不是 sections 结构，不能走 addSource 的题数统计；
+           先收进 pinBag，restore() 再按时间戳原样写回。 */
+        if(pinOf(k,raw)){
+          if(addPin(k,raw,true) && String(raw).indexOf('#DEL#|')!==0) filePins[k]=1;
+          return;
+        }
         if(!exportableKey(k)){ skipped++; return; }
-        var raw=bag[k]; if(typeof raw!=='string'){ skipped++; return; }
+        if(typeof raw!=='string'){ skipped++; return; }
         var o=parse(raw); if(!isObj(o)){ skipped++; return; }
         var before=sources.length;
         /* 前缀不能省：restore() 只合并 key !== 当前 LIVE 的源，
@@ -441,12 +522,14 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
         if(sources.length>before) got++;
       });
     });
-    if(!got) return {ok:false,msg:L('备份里没有可合并的作答记录。','The backup contains no mergeable answers.')};
+    var pins=Object.keys(filePins).length;
+    paintPinSource();
+    if(!got && !pins) return {ok:false,msg:L('备份里没有可合并的作答记录。','The backup contains no mergeable answers.')};
     refreshResult(0);
     document.getElementById('resultCard').hidden=false;
     var btn=document.getElementById('btnRestore');
     if(btn) btn.disabled=restoreable.length===0;
-    return {ok:true,got:got,skipped:skipped};
+    return {ok:true,got:got,skipped:skipped,pins:pins};
   }
   function exportAll(){
     var all={exportedAt:new Date().toISOString(),localStorage:{},sessionStorage:{},indexedDB:{}};
@@ -533,7 +616,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     fr.onload=function(){
       var r=importBackupFile(fr.result);
       if(!r.ok){ if(st) st.innerHTML='<span class="err">'+r.msg+'</span>'; return; }
-      if(st) st.innerHTML='<span class="ok">'+L('已从备份读入 '+r.got+' 份记录（跳过 '+r.skipped+' 个非作答项）。确认后点「把找到的作答合并回练习进度」。','Read '+r.got+' record(s) from the backup ('+r.skipped+' non-answer entries skipped). Use the merge button above to apply them.')+'</span>';
+      if(st) st.innerHTML='<span class="ok">'+L('已从备份读入 '+r.got+' 份记录'+(r.pins?'和 '+r.pins+' 条单题备份':'')+'（跳过 '+r.skipped+' 个非作答项）。确认后点「把找到的作答合并回练习进度」。','Read '+r.got+' record(s)'+(r.pins?' and '+r.pins+' per-answer pin(s)':'')+' from the backup ('+r.skipped+' non-answer entries skipped). Use the merge button above to apply them.')+'</span>';
     };
     fr.onerror=function(){ if(st) st.innerHTML='<span class="err">'+L('读取文件失败，换一个文件再试。','Could not read the file — try another one.')+'</span>'; };
     fr.readAsText(f);
