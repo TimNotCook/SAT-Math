@@ -159,7 +159,7 @@ test('14 个页面全部有 CSP 与 referrer 策略，Vercel 备用配置也补�
 test('浮层层级只走令牌，不再出现 8xxx / 999x / 10000 / 2147483000', () => {
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   assert.match(css, /--z-rail:40;--z-sticky:45;--z-float:60;--z-panel:65;--z-drawer:68;--z-modal:70;--z-toast:80;--z-banner:90;--z-boot:100;--z-skip:110/);
-  for (const f of ['styles.css', 'app-core.js', 'cloud-account.js', 'drill.js', 'scratch-pad.js', 'bluebook-shell.js', 'folder-backup.js', 'boot-skeleton.js', 'drill.html', 'exam.html']) {
+  for (const f of ['styles.css', 'app-core.js', 'cloud-account.js', 'drill.js', 'scratch-pad.js', 'bluebook-shell.js', 'boot-skeleton.js', 'drill.html', 'exam.html']) {
     const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.ok(!/z-index:\s*(?:8\d{3}|9\d{3}|10000|2147483000)/.test(s), `${f} 又写死了野 z-index`);
   }

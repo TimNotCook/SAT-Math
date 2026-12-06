@@ -6839,3 +6839,14 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   body:has(#questionView:not([hidden])) .drill-questionbar .drill-mark-button>span{display:none}
   body:has(#questionView:not([hidden])) .drill-questionbar .drill-mark-button{min-width:44px;padding:0 8px;gap:0;justify-content:center}
 }
+/* 2026-12-07 320/280 实测：底栏「Question 1 of 25」132px + 上一题 91px + 下一题 67px
+   在 320 已重叠 6px，280 重叠 46px；横向溢出检查看不见，因为三块只是互相压住。
+   ≤330 只留题号盘的九宫格图标（44px），完整题号仍在 aria-label/顶部题号条里；
+   331 以上保留完整文字，不动上一题/下一题的中文标签。 */
+@media(max-width:330px){
+  /* 完整句 132px 在 280/320 会压到「上一题」；只把文字换成本题/总题数，
+     九宫格图标和完整 aria-label 都保留，331 以上恢复完整文字。 */
+  body:has(#questionView:not([hidden])) #btnQuestionNav #questionPosition{font-size:0;letter-spacing:0}
+  body:has(#questionView:not([hidden])) #btnQuestionNav #questionPosition::before{
+    content:attr(data-short);font-size:12px;line-height:1;white-space:nowrap}
+}
