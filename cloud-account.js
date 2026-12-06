@@ -4224,12 +4224,12 @@
     }
     // 列表 ⇄ 做题 切换时侧栏会整块隐藏。视图切换已经由下面的 MutationObserver
     // 即时触发 place()，这里只留一个很慢的兜底：旧版每 400ms 强制查一次布局，
-    // 在手机上会反复触发布局计算，页面越复杂越容易发涩。2000ms 足够兜住
-    // 未覆盖的极端宿主变化，又把常驻开销压到原来的 1/5。
+    // 在手机上会反复触发布局计算，页面越复杂越容易发涩。5000ms 足够兜住
+    // 未覆盖的极端宿主变化，又把常驻开销再压到 1/2.5。
     setInterval(function () {
       if (document.visibilityState === 'hidden') return;
       place();
-    }, 2000);
+    }, 5000);
     /* 视图切换是 hidden 属性变化，不是子节点变化；只靠定时器会晚一拍。
        监听视图自身，进入题目/交卷/成绩时立即把按钮收回可见工具条。 */
     var viewObs = new MutationObserver(function () { try { place(); } catch (e) {} });

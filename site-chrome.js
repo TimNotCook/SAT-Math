@@ -133,6 +133,11 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (n) {
         if (!n || !n.active) return;
+        /* 模考是整屏考场：公告条会把它顶下去，破坏原版考试的真实版面；
+           出考场后刷新/回列表仍会看到公告。URL 也看一眼，避免 exam.js
+           还没打上 is-mock 时抢跑。 */
+        if ((document.body && document.body.classList.contains('is-mock')) ||
+            /(?:^|[?&])mode=mock(?:&|$)/.test(location.search)) return;
         var EN = isEn();
         var text = EN ? (n.en || n.zh) : n.zh;
         if (!text) return;
