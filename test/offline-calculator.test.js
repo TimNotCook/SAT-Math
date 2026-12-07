@@ -26,7 +26,7 @@ test('离线备用计算器只在非模考出现，且不引入 eval', () => {
   assert.match(ui, /function probeOnline\(timeoutMs, cb\)/, '离线判定又只信 navigator.onLine');
   assert.match(ui, /method: 'HEAD'/, 'probe 没用 HEAD 绕过 SW，离线会读到缓存的 version.json 假 200');
   assert.match(ui, /if \(frame\.dataset\.pending !== '1'\) return;/, 'iframe 错误页的 load 又被当成加载成功');
-  assert.match(ui, /function loadDesmos\(active, force\)/, '打开/切换/重试没有统一的加载入口');
+  assert.match(ui, /function loadDesmos\(active, force, manualRetry\)/, '打开/切换/重试没有统一的加载入口');
   /* 2026-12-09 补：Desmos 域名被墙/代理拦掉时探活（同源 HEAD）照样通过，
      iframe 里仍是浏览器错误页 —— 以前是一块永远空白的面板。 */
   assert.match(ui, /var FAST_LOAD_MS = 400;/, '没有「load 来得太快=错误页」的判据');
@@ -36,6 +36,13 @@ test('离线备用计算器只在非模考出现，且不引入 eval', () => {
   assert.match(ui, /if \(navStartAt && now - navStartAt < FAST_LOAD_MS\) \{ showCalcFailed\(\); return; \}/,
     '快返回的 load 又被标成 ready');
   assert.match(ui, /showCalcFailed\(\);\n      \}, 12000\);/, '12 秒超时没有收敛到同一个失败态');
+  /* 2026-12-09 补：确认加载不了之后，关掉再开又重来一遍失败、还得再点一次备用算。 */
+  assert.match(ui, /var desmosDown = false;/, '没有记住「这个网络加载不了 Desmos」');
+  assert.match(ui, /if \(desmosDown && localAllowed\(\)\) \{ showLocalCalc\(\); return; \}/,
+    '重开计算器又回到失败态，没直接进备用算');
+  assert.equal((ui.match(/loadDesmos\(active, true, true\);/g) || []).length, 2,
+    '重试入口没有标记成「用户主动重试」，粘性失败会被顶死');
+  assert.match(ui, /<strong>' \+ \(en \? 'Backup calculator' : '备用计算器'\)/, '备用算标题仍写死「离线」，在线被拦时会说错话');
 });
 
 test('离线备用计算器样式、触控尺寸与暗色变量齐全', () => {

@@ -255,12 +255,12 @@
       { k: '=', t: '=', c: 'eq', a: en ? 'Equals' : '等于' }
     ];
     return '<div class="bb-calc-local" id="bbCalcLocal" hidden>' +
-      '<div class="bb-calc-local-head"><strong>' + (en ? 'Offline backup calculator' : '离线备用计算器') + '</strong>' +
+      '<div class="bb-calc-local-head"><strong>' + (en ? 'Backup calculator' : '备用计算器') + '</strong>' +
       '<span>' + (en ? 'not official Desmos' : '非官方 Desmos') + '</span>' +
       '<button type="button" class="bb-calc-local-retry" id="bbCalcLocalRetry">' + (en ? 'Try Desmos' : '重试加载 Desmos') + '</button></div>' +
       '<div class="bb-calc-local-expr" id="bbCalcLocalExpr"></div>' +
       '<output class="bb-calc-local-out" id="bbCalcLocalOut" aria-live="polite">0</output>' +
-      '<div class="bb-calc-local-pad" role="group" aria-label="' + (en ? 'Offline calculator keys' : '离线计算器按键') + '">' +
+      '<div class="bb-calc-local-pad" role="group" aria-label="' + (en ? 'Backup calculator keys' : '备用计算器按键') + '">' +
       keys.map(function (x) {
         return '<button type="button" data-ck="' + x.k + '" class="' + (x.c || '') + '"' +
           (x.a ? ' aria-label="' + x.a + '"' : '') + '>' + x.t + '</button>';
@@ -389,7 +389,12 @@
     }
     /* 打开/切换计算器都走这里：先探活，离线直接给本地四则兜底（模考除外）。
        只有探活通过的那次加载才允许把 iframe 标成 ready。 */
-    function loadDesmos(active, force) {
+    /* 已经确认这个网络加载不了 Desmos（失败态出现过）后，别让用户每开一次计算器
+       都重新失败一次、再点一次「用备用计算器」。只有他主动点重试才重新连。 */
+    var desmosDown = false;
+    function loadDesmos(active, force, manualRetry) {
+      if (manualRetry) desmosDown = false;
+      if (desmosDown && localAllowed()) { showLocalCalc(); return; }
       if (!force && frame.dataset.ready === '1' && frame.src && frame.src !== 'about:blank') {
         hideLocalCalc(); hideCalcLoading(); return;
       }
@@ -414,7 +419,7 @@
     var localRetry = p.querySelector('#bbCalcLocalRetry');
     if (localRetry) localRetry.addEventListener('click', function () {
       var active = p.querySelector('[data-calc].on').dataset.calc;
-      loadDesmos(active, true);
+      loadDesmos(active, true, true);
     });
     function localAllowed() { return !(document.body && document.body.classList.contains('is-mock')); }
     function showLocalCalc() {
@@ -438,6 +443,7 @@
     var navStartAt = 0;
     var FAST_LOAD_MS = 400;
     function showCalcFailed() {
+      desmosDown = true;
       clearTimeout(calcTimer);
       frame.hidden = false;
       local.hidden = true;
@@ -518,7 +524,7 @@
     });
     retry.addEventListener('click', function () {
       var active = p.querySelector('[data-calc].on').dataset.calc;
-      loadDesmos(active, true);
+      loadDesmos(active, true, true);
     });
     p._showCalcLoading = showCalcLoading;
     p.querySelector('[data-calc-close]').addEventListener('click', function () {
