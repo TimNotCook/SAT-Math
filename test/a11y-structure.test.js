@@ -340,3 +340,13 @@ test('dark 结果页答案字段标签在绿色框上达到 WCAG AA 4.5:1', () =
   assert.match(css, /html\[data-theme="dark"\] \.drill-result-row \.drill-result-answers \.td-num\{[^}]*color:#a1a1a6!important/,
     '分数答案的分子/分母还有一层 .td-num，漏掉仍会低于 4.5:1');
 });
+
+/* 2026-12-07 实测：系统深色 + 站点浅色时，styles.css 的
+   @media (prefers-color-scheme: dark) 把 .td-site-foot 涂成 #0e1626，
+   整页浅色只剩一块黑页脚。站内主题始终由 theme.js 写 data-theme，
+   页脚深色只能跟 data-theme，不能跟系统偏好。 */
+test('页脚深色只跟 data-theme，不被系统深色单独覆盖', () => {
+  const css = read('styles.css');
+  assert.doesNotMatch(css, /@media[^{]*prefers-color-scheme[^{]*\{[^}]*\.td-site-foot/,
+    '页脚仍被 prefers-color-scheme 覆盖，浅色主题下会出现黑页脚');
+});
