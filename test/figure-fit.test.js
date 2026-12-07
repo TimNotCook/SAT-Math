@@ -65,5 +65,5 @@ test('窄屏表格选项按选项卡宽度收缩，不把 ABCD 推出屏幕', ()
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   assert.match(css, /@media\(max-width:520px\)\{[\s\S]*?\.drill-choice-text \.td-choice-table\{width:100%!important;table-layout:fixed/, '缺窄屏选项表格宽度规则');
   assert.match(css, /\.drill-choices\.is-table-choices \.drill-choice\{padding:8px!important;gap:6px!important\}/, '选项表格未给数字留出可读宽度');
-  assert.match(css, /\.drill-choice-text \.td-choice-table th,[\s\S]*?\.drill-choice-text \.td-choice-table td\{min-width:0!important;padding:1px 2px!important\}/, '选项表格单元格仍有 56px 最小宽度');
+  assert.match(css, /\.drill-choice-text \.td-choice-th,[\s\S]*?\.drill-choice-text \.td-choice-td\{min-width:0!important;padding:1px 2px!important\}/, '选项表格单元格仍有 56px 最小宽度');
 });

@@ -3786,25 +3786,21 @@ body:has(#questionView:not([hidden])) .drill-question, body.exam-page:has(#stage
 .drill-choice-letter{width:28px!important;height:28px!important;flex:0 0 30px;display:grid;place-items:center;border-radius:50%!important;font-size:13px;font-weight:700;transition:border-color .15s var(--ease),background-color .15s var(--ease),color .15s var(--ease);flex-basis:28px!important;font:700 13px var(--bb-official-ui)!important}
 .drill-choice[aria-pressed="true"] .drill-choice-letter, .drill-choice[aria-checked="true"] .drill-choice-letter, .drill-choice.is-selected .drill-choice-letter{border-color:#0057b8!important;background:#0057b8!important;color:#fff!important}
 .drill-choice-text{flex:1;min-width:0;word-break:break-word;white-space:pre-wrap;font-family:var(--bb-official-ui)!important;font-size:15px!important}
-/* 选项里的小表格（原书的 x｜y 表）：矢量 HTML 表，不打任何截图 */
-.drill-choice-text .td-choice-table{border-collapse:collapse!important;margin:2px 0;font:400 14px/1.35 var(--bb-official-ui)!important;font-variant-numeric:tabular-nums}
-.drill-choice-text .td-choice-table th,.drill-choice-text .td-choice-table td{border:1px solid #b6c0cc!important;padding:2px 12px;text-align:center;min-width:56px;background:transparent!important}
-.drill-choice-text .td-choice-table th{font-weight:600!important;border-bottom:1.5px solid #6d7787!important}
-/* 表格选项的合法写法：button 里只放 span，display:table 负责视觉，
-   role=table/row/cell 负责读屏；不再把 <table> 塞进按钮。 */
-.drill-choice-text .jy-choice-table{display:table;border-collapse:collapse;margin:2px 0;font:400 14px/1.35 var(--bb-official-ui)!important;font-variant-numeric:tabular-nums;max-width:100%!important}
-.drill-choice-text .jy-choice-row{display:table-row}
-.drill-choice-text .jy-choice-cell{display:table-cell;border:1px solid #b6c0cc!important;padding:2px 12px;text-align:center;min-width:56px;background:transparent!important;color:inherit!important}
-.drill-choice-text .jy-choice-row:first-child .jy-choice-cell{font-weight:600!important;border-bottom:1.5px solid #6d7787!important;background:#f7faff!important}
+/* 选项里的小表格（原书 x｜y 表）：button 里只放 span，display:table 负责视觉，
+   role=table/row/columnheader/cell 负责读屏；不再把 <table> 塞进按钮。 */
+.drill-choice-text .td-choice-table{display:table;border-collapse:collapse;margin:2px 0;font:400 14px/1.35 var(--bb-official-ui)!important;font-variant-numeric:tabular-nums;max-width:100%!important}
+.drill-choice-text .td-choice-tr{display:table-row}
+.drill-choice-text .td-choice-th,.drill-choice-text .td-choice-td{display:table-cell;border:1px solid #b6c0cc!important;padding:2px 12px;text-align:center;min-width:56px;background:transparent!important;color:inherit!important}
+.drill-choice-text .td-choice-th{font-weight:600!important;border-bottom:1.5px solid #6d7787!important}
+/* 讲义白纸卡里的表头沿用原来的浅蓝底；练习/模考暗色卡保持透明。 */
+.jy-page .drill-choice-text .td-choice-th{background:#f7faff!important;color:#1a1a1a!important}
 /* 2026-12-07 280 实测：选项小表每格 min-width:56 + 左右 12px padding，
    4 列固定 320px，比 178px 的选项卡还宽，A/B/C/D 整排被推出屏幕。
    窄屏把列宽交给表格自适应，值只有 1–3 个数字，不需要 80px 一格。 */
 @media(max-width:520px){
   .drill-choice-text .td-choice-table{width:100%!important;table-layout:fixed;font-size:clamp(12.5px,4vw,14px)!important}
-  .drill-choice-text .td-choice-table th,
-  .drill-choice-text .td-choice-table td{min-width:0!important;padding:1px 2px!important}
-  .drill-choice-text .jy-choice-table{width:100%!important;table-layout:fixed}
-  .drill-choice-text .jy-choice-cell{min-width:0!important;padding:1px 2px!important}
+  .drill-choice-text .td-choice-th,
+  .drill-choice-text .td-choice-td{min-width:0!important;padding:1px 2px!important}
   /* 表格选项把左右内边距和字母间距收窄，给 4 列数字留出可读宽度；
      否则 178px 选项卡扣掉 28px 字母和 14px 间距，表格只剩 78px。 */
   .drill-choices.is-table-choices .drill-choice{padding:8px!important;gap:6px!important}
@@ -4742,8 +4738,8 @@ a:hover{color:var(--blue)}
 .wrong-page .page-head{border-bottom:0!important}
 .wrong-toolbar{border-top:0!important;border-bottom:0!important}
 
-/* ---------- number typography: Space Grotesk（仅落地页/结果页数字，做题页保持官方字体） ---------- */
-.drill-result-score strong,.drill-result-tallies dd,.unit-stat b,.score-num,.drill-result-num{
+/* ---------- number typography: Space Grotesk（只给分数/统计数字，题号标签用正文字体） ---------- */
+.drill-result-score strong,.drill-result-tallies dd,.unit-stat b,.score-num{
   font-family:var(--font-display)!important;
   font-variant-numeric:tabular-nums;
   letter-spacing:.01em}

@@ -43,7 +43,7 @@ test('直角顶点实测必须是 90°（±2°）', () => {
 
 test('直角顶点不重复印 "90°"（方框已足够）', () => {
   for (const id of triangleIds) {
-    const svg = String(FIG.showFigure({ id }));
+    const svg = String(FIG.showFigure({ id })).replace(/aria-label="[^"]*"/g, '');
     assert.ok(!svg.includes('90°'), `${id} 仍画出 "90°" 文字`);
   }
 });

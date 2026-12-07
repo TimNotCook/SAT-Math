@@ -153,9 +153,9 @@
       } catch (e) {}
     };
     /* 首屏优先：SW 安装会顺手缓存页面与脚本（弱网下能到几 MB），
-       和题库抢带宽的结果就是“页面一直在转”。等 load 之后再歇 1.2 秒注册，
-       首屏先跑完；离线能力晚一两秒装上不影响使用。 */
-    var startSW = function () { setTimeout(bootSW, 1200); };
+       和题库抢带宽的结果就是“页面一直在转”。等 load 之后歇 5 秒再注册：
+       首屏和题库先跑完；离线能力晚几秒装上不影响使用。 */
+    var startSW = function () { setTimeout(bootSW, 5000); };
     if (document.readyState === 'complete') startSW();
     else window.addEventListener('load', startSW, { once: true });
   }
