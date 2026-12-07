@@ -71,12 +71,21 @@ html,body{margin:0;padding:0}
          没挂也不代表一定失败（defer 脚本可能还在路上）。 */
       if (l.querySelector('.hist-bar')) return;
       if ((l.textContent || '').replace(/\s+/g, '').indexOf('正在读取记录') < 0) return;  /* 占位已被替换 */
-      l.innerHTML = '<div class="hist-empty" role="alert" style="line-height:1.9">' +
-        '<b>模考记录没有读出来</b><br>' +
-        '通常是网络中断，或浏览器缓存了旧版脚本。请先' +
-        '<a href="history.html" class="hist-retry">刷新页面</a>重试；' +
-        '若仍失败，请强制刷新（Mac：Cmd+Shift+R）清掉旧缓存后再试。' +
-        '</div>';
+      var en = false;
+      try { en = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
+      l.innerHTML = en
+        ? '<div class="hist-empty" role="alert" style="line-height:1.9">' +
+          '<b>Test history could not load</b><br>' +
+          'This is usually a dropped connection or an old cached script. ' +
+          '<a href="history.html" class="hist-retry">Refresh</a> and try again; ' +
+          'if it still fails, force-refresh (Mac: Cmd+Shift+R) to clear the old cache.' +
+          '</div>'
+        : '<div class="hist-empty" role="alert" style="line-height:1.9">' +
+          '<b>模考记录没有读出来</b><br>' +
+          '通常是网络中断，或浏览器缓存了旧版脚本。请先' +
+          '<a href="history.html" class="hist-retry">刷新页面</a>重试；' +
+          '若仍失败，请强制刷新（Mac：Cmd+Shift+R）清掉旧缓存后再试。' +
+          '</div>';
     } catch (e) {}
   }
   setTimeout(bootFailNotice, 12000);
