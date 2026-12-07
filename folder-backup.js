@@ -128,6 +128,78 @@
     });
     return n;
   }
+  /* 自动备份文件会同步到 iCloud/Drive，也可能被同一台设备的下一个账号
+     继续写。collect() 原来直接打包整份 localStorage，A 退出、B 登录后
+     A 的答案会跟着 B 的备份文件走。这里用与 TD_OWNER.mine 相同的归属口径
+     只保留当前账号的记录；容器对象本身没有 o，不能整块删。 */
+  function ownerIdentity(x) {
+    var s = String(x == null ? '' : x).trim();
+    return (s && s !== 'guest') ? s : '';
+  }
+  function ownerProfile() {
+    try {
+      var p = JSON.parse(localStorage.getItem('tdprofile_v1') || 'null');
+      return ownerIdentity(p && p.owner);
+    } catch (e) { return ''; }
+  }
+  function ownerDevice() {
+    try { return ownerIdentity(localStorage.getItem('tdsat_owner_device_v1')); } catch (e) { return ''; }
+  }
+  function ownerMine(x) {
+    if (!x || typeof x !== 'object') return true;
+    var raw = x.o == null ? x.owner : x.o;
+    var o = ownerIdentity(raw);
+    var me = ownerProfile();
+    if (o) return o === me;
+    var d = ownerDevice();
+    if (d) return d === me;
+    return true;
+  }
+  function ownedRaw(k, raw) {
+    var me = ownerProfile();
+    if (k.indexOf('tdpin_@@') === 0) {
+      var pm = /^#O([^#]*)#/.exec(String(raw || ''));
+      if (pm && ownerIdentity(pm[1]) && ownerIdentity(pm[1]) !== me) return undefined;
+      return raw;
+    }
+    var sm = /@o([^@]+)$/.exec(k);
+    if (k.indexOf('tdsat_exam_suite_session_v1') === 0 && sm && ownerIdentity(sm[1]) !== me) return undefined;
+    function walk(v) {
+      if (Array.isArray(v)) {
+        var arr = [];
+        for (var i = 0; i < v.length; i++) {
+          var one = walk(v[i]);
+          if (one !== undefined) arr.push(one);
+        }
+        return arr;
+      }
+      if (v && typeof v === 'object') {
+        var hasOwner = Object.prototype.hasOwnProperty.call(v, 'o') || Object.prototype.hasOwnProperty.call(v, 'owner');
+        if (hasOwner && !ownerMine(v)) return undefined;
+        var out = {};
+        Object.keys(v).forEach(function (key) {
+          var one = walk(v[key]);
+          if (one !== undefined) out[key] = one;
+        });
+        return out;
+      }
+      return v;
+    }
+    var parsed;
+    try { parsed = JSON.parse(raw); } catch (e) { return raw; }
+    var filtered = walk(parsed);
+    if (filtered === undefined) return undefined;
+    try { return JSON.stringify(filtered); } catch (e) { return raw; }
+  }
+  function ownedKeys(keys) {
+    if (!keys || typeof keys !== 'object') return keys;
+    var out = {};
+    Object.keys(keys).forEach(function (k) {
+      var v = ownedRaw(k, keys[k]);
+      if (v !== undefined) out[k] = v;
+    });
+    return out;
+  }
   async function readBackupKeys(handle) {
     try {
       var fh = await handle.getFileHandle(FILE_NAME);
@@ -140,7 +212,7 @@
   }
   async function ensureGoodCount() {
     if (lastGoodCount !== null) return;
-    lastGoodKeys = await readBackupKeys(dirHandle);
+    lastGoodKeys = ownedKeys(await readBackupKeys(dirHandle));
     lastGoodCount = answerScore(lastGoodKeys || {});
   }
   function missingOldKeys(oldKeys, curKeys) {
@@ -228,6 +300,8 @@
         if (skipKey(k)) continue;
         var v = localStorage.getItem(k);
         if (v == null) continue;
+        v = ownedRaw(k, v);
+        if (v === undefined) continue;
         /* 不再按 2MB 静默丢弃：localStorage 本身最多 5MB 左右，
            一个大键被跳过会让用户以为备份完整。 */
         keys[k] = v;
@@ -380,7 +454,7 @@
       /* 空壳 app（有 sections 但 0 题）同样不算作答；已经写过的备份里有更多
          作答时先合并旧答案，而不是用空壳覆盖。 */
       if (curCount < lastGoodCount || missingOldKeys(lastGoodKeys, payload.keys)) {
-        var oldKeys = lastGoodKeys || await readBackupKeys(dirHandle);
+        var oldKeys = lastGoodKeys || ownedKeys(await readBackupKeys(dirHandle));
         if (oldKeys) {
           /* 旧备份里的模考记录/旧格式存档等键，当前没加载到也不能丢。 */
           Object.keys(oldKeys).forEach(function (k) {

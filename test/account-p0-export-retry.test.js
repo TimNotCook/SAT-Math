@@ -34,6 +34,7 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   const settings = read('cloud-account.js');
   assert.match(settings, /tdsatFolderBackup/, '设置里没有文件夹备份入口');
   assert.match(settings, /folderApi\.disable/, '文件夹备份没有关闭入口');
+  assert.match(settings, /current account only|只写当前账号/, '文件夹备份说明没有说明只写当前账号');
   assert.match(folder, /async function disable\(\)/, '文件夹备份没有关闭 API');
   assert.match(folder, /function layerOpen\(\)/, '文件夹备份没有统一的浮层判断');
   assert.match(folder, /classList\.add\('is-on'\)/, '备份提示没有可被 CSS 识别的可见态');
@@ -229,4 +230,27 @@ test('找回页导出也按当前账号过滤，不把同设备别人的答案�
   assert.strictEqual(owned('tdpin_@@1.1@@q1', '#OA#1|1'), undefined, '找回页导出仍带别人的单题钉子');
   assert.strictEqual(owned('tdpin_@@1.1@@q1', '#OB#1|1'), '#OB#1|1', '找回页误删当前账号的单题钉子');
   assert.strictEqual(owned('tdsat_exam_suite_session_v1@mock@oA', '{}'), undefined, '找回页导出仍带别人的模考会话');
+});
+
+test('文件夹自动备份只收集当前账号，不把同设备别人的答案写进同步盘', () => {
+  const s = read('folder-backup.js');
+  const start = s.indexOf('function ownerIdentity');
+  const end = s.indexOf('async function readBackupKeys', start);
+  assert.ok(start > 0 && end > start, '文件夹备份没有导出归属过滤函数');
+  const fn = new Function('localStorage', s.slice(start, end) + '; return { ownedRaw, ownedKeys };');
+  const store = {
+    tdprofile_v1: JSON.stringify({ owner: 'B' }),
+    tdsat_owner_device_v1: 'A'
+  };
+  store.getItem = (k) => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null;
+  const { ownedRaw, ownedKeys } = fn(store);
+  const app = JSON.parse(ownedRaw('tdsat_app_v1', JSON.stringify({
+    sections: { '1.1': { answers: { a: { o: 'A', v: 1 }, b: { o: 'B', v: 2 }, c: { v: 3 }, d: { owner: 'A', v: 4 } } } }
+  })));
+  assert.deepStrictEqual(Object.keys(app.sections['1.1'].answers).sort(), ['b', 'c'], '文件夹备份仍收集别人的练习答案');
+  assert.strictEqual(ownedRaw('tdpin_@@1.1@@q1', '#OA#1|1'), undefined, '文件夹备份仍收集别人的单题钉子');
+  assert.strictEqual(ownedRaw('tdpin_@@1.1@@q1', '#OB#1|1'), '#OB#1|1', '文件夹备份误删当前账号的单题钉子');
+  assert.strictEqual(ownedRaw('tdsat_exam_suite_session_v1@mock@oA', '{}'), undefined, '文件夹备份仍收集别人的模考会话');
+  const kept = ownedKeys({ 'tdsat_app_v1': JSON.stringify({ sections: {} }), 'tdpin_@@x': '#OA#1|1' });
+  assert.ok(kept.tdsat_app_v1 && !kept['tdpin_@@x'], 'ownedKeys 没有过滤旧备份里的别人钉子');
 });
