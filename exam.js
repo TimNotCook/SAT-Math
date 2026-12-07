@@ -927,6 +927,7 @@
   }
   /* Single source of truth for visibility: the `hidden` attribute is a hard
      guarantee, so even if a stylesheet is missing the other stages cannot leak. */
+  var stageHeadFocused = '';
   function showStage(name) {
     /* 首帧的加载品牌 h1 只负责骨架期；应用一接管就撤，别让它压住顶栏热区。 */
     document.body.classList.add('app-ready');
@@ -966,6 +967,17 @@
     $('tbSection').textContent = MODE === 'mock'
       ? (narrowTop ? 'Sec 2 · M' + S.module + ': Math' : 'Section 2, Module ' + S.module + ': Math')
       : (EN_LANG() ? 'Unit ' + QUIZ_UNIT : '单元 ' + QUIZ_UNIT);
+    /* 阶段切换等于换了一页，得让键盘和读屏知道。Check/Submit/Result 三个
+       决策点的标题带 tabindex="-1"，进来就把焦点放上去（和 drill 的
+       Check your work 同一套做法）；答题页不抢焦点，那里键盘要落在选项上。 */
+    if (name !== stageHeadFocused) {
+      stageHeadFocused = name;
+      var headHost = document.getElementById('stage-' + name);
+      var head = headHost && headHost.querySelector('h1[tabindex="-1"]');
+      if (head) {
+        try { head.focus({ preventScroll: true }); } catch (e) { head.focus(); }
+      }
+    }
   }
   function setStage(name) {
     S.stage = name;
