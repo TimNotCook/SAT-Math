@@ -114,7 +114,7 @@
   }
   function control() {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    return { ctl: ctl, timer: ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0 };
+    return { ctl: ctl, timer: ctl ? setTimeout(function () { ctl.abort(); }, 10000) : 0 };
   }
   function guard(promise, ctl, timer) {
     return promise.then(function (r) {
@@ -258,10 +258,11 @@
     return /(?:\+?86)?1[3-9]\d{9}/.test(compact) || /\+\d{7,15}/.test(compact);
   }
 
-  /* 副标题只留必要信息：匿名、会公开、多久删；再点一句不要写个人信息。
+  /* 副标题只留必要信息：匿名、会公开、多久删、可能归档；再点一句不要写个人信息。
      细则全在隐私页，不在这儿铺。 */
   function subHTML() {
-    return T('匿名免登录；图文公开，文字约 12 小时、附图约 3 小时后自动删。请勿写姓名、邮箱、电话等个人信息。', 'Anonymous; public. Text clears in ~12h, image in ~3h. Do not include names, email, phone or other personal info. ') +
+    return T('匿名免登录；图文公开，文字约 12 小时、附图约 3 小时后自动删；反馈可能整理进公开归档。请勿写个人信息。',
+      'Anonymous; public. Text clears in ~12h, image in ~3h; feedback may be published in a public archive. No personal info. ') +
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>';
   }
 
