@@ -757,9 +757,12 @@
     /* 只保留视觉灰态；不要 aria-disabled=true——读屏和自动化会把点击吞掉，
        用户就看不到「去设置开启」的解释了。点击仍由 calcAllowedNow() 把关。 */
     calcBtn.removeAttribute('aria-disabled');
+    var calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
     calcBtn.title = allow
-      ? '打开计算器'
-      : '单元练习默认关闭计算器；去设置 → 练习，打开「单元练习计算器」。';
+      ? (calcEn ? 'Open calculator' : '打开计算器')
+      : (calcEn
+        ? 'Unit practice starts with the calculator off. Open Settings → Practice to turn it on.'
+        : '单元练习默认关闭计算器；点此打开设置 → 练习，开启「单元练习计算器」。');
     if (!allow && U && typeof U.closeCalculator === 'function') {
       try { U.closeCalculator(); } catch (e) { console.warn('关闭计算器失败', e); }
     }
@@ -1534,7 +1537,15 @@
       if (calcAllowedNow()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      drillToast('单元练习默认关闭计算器；去设置 → 练习，打开「单元练习计算器」。');
+      /* 灰态计算器不是死按钮：点击直接把设置开到「练习」页，用户不用自己找入口。
+         没有账户模块（脚本未加载/极窄裁剪）时才退回一句 toast。 */
+      if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
+        try { window.TD_ACCOUNT.open('practice'); return; } catch (err) { console.warn('打开练习设置失败', err); }
+      }
+      var calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
+      drillToast(calcEn
+        ? 'Unit practice starts with the calculator off. Open Settings → Practice to turn it on.'
+        : '单元练习默认关闭计算器；去设置 → 练习，开启「单元练习计算器」。');
     }, true);
   })();
   applyCalcVisibility();

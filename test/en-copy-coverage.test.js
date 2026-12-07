@@ -56,7 +56,8 @@ test('题库胶囊：整条按语言重写，且不依赖 HTML 里的额外节�
   assert.ok(s.includes('function paintBankPill()'), 'exam.js 缺 paintBankPill');
   /* 补丁机制会把 exam.html 来回覆盖成旧结构，所以胶囊必须自建 innerHTML 才自愈；
      只要出现对 bankQW / bankPillUnit 的外部依赖，就说明又退回了「靠 HTML 结构」的写法。 */
-  assert.ok(s.includes("pill.innerHTML = (en ? 'This unit ' : '本单元 ')"), '题库胶囊没按语言重建整条');
+  assert.ok(s.includes("pill.innerHTML = (en ? 'Bank ' : '题库 ')"), '题库胶囊没按语言重建整条');
+  assert.ok(s.includes("pill.setAttribute('aria-label'"), '题库胶囊缺少读屏可理解的完整说明');
   assert.ok(!s.includes("$('bankQW')"), '题库胶囊又依赖 exam.html 里的 bankQW 节点');
   assert.ok(!s.includes("$('bankPillUnit')"), '题库胶囊又依赖 exam.html 里的 bankPillUnit 节点');
 });
@@ -174,4 +175,13 @@ test('答题选项组/单元标签/设置入口：aria 与提示走 i18n，不�
       assert.ok(line.includes('.td-acct-btn.ctx-settings'), 'drill.js 又回到只按中文 aria-label 找设置按钮');
     }
   }
+});
+
+test('灰态计算器点击直达设置练习页，且有中英文兜底提示', () => {
+  const s = read('drill.js');
+  assert.match(s, /window\.TD_ACCOUNT\.open\('practice'\)/, '灰态计算器没有直达设置练习页');
+  assert.match(s, /catch \(err\)[^\n]*打开练习设置失败/, '打开设置失败没有兜底日志');
+  assert.ok(s.includes("'Unit practice starts with the calculator off. Open Settings → Practice to turn it on.'"),
+    '英文界面仍显示中文禁用提示');
+  assert.ok(s.includes("? 'Open calculator' : '打开计算器'"), '计算器 title 没跟语言切换');
 });
