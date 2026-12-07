@@ -3,12 +3,13 @@
  * styles.css 是多年页面补丁叠出来的：同一条选择器、同一个属性在更晚的
  * @media 里被完全覆盖的情况很多。它们不影响最终计算样式，却会进入发布包。
  * 这里只在构建期删掉「后面有一条同选择器、同属性、条件范围完全覆盖」的
- * 非 !important 声明；源文件保持可读，也不碰 !important（仓库冻结项）。
+ * 声明；源文件保持可读，!important 按下面的边界单独处理。
  *
  * 保守边界：
  *   - 只处理纯 max-width / min-width 的 @media，其他条件一律跳过；
  *   - 只认同选择器文本，不推断不同选择器是否命中同一元素；
- *   - 不处理简写属性与 !important；无法证明覆盖就保留。
+ *   - 不处理简写属性；!important 只有在更晚的同选择器同属性声明同样是
+     !important（能同样压住内联样式）时才敢删；无法证明覆盖就保留。
  * 这样删掉的声明在任何视口、任何主题下都不可能赢，属于可证明的死代码。
  */
 import { createRequire } from 'node:module';
@@ -37,13 +38,14 @@ function collectRules(container, condition, interval, records, order) {
     if (node.type === 'Rule') {
       const selector = csstree.generate(node.prelude).trim();
       node.block.children.forEach((decl) => {
-        if (decl.type !== 'Declaration' || decl.important) return;
+        if (decl.type !== 'Declaration') return;
         /* 自定义属性大小写敏感，不能像普通属性那样折叠成小写。 */
         const prop = decl.property.startsWith('--') ? decl.property : decl.property.toLowerCase();
         records.push({
           key: selector + '\0' + prop,
           interval,
           decl,
+          important: !!decl.important,
           order: order.value++,
         });
       });
@@ -127,7 +129,11 @@ export function pruneDeadCss(css) {
       const record = list[i];
       const cover = effective.find((later) =>
         later.interval[0] <= record.interval[0] && later.interval[1] >= record.interval[1]);
-      if (cover && canDrop(record, cover)) dead.add(record.decl);
+      /* !important 只有在「更晚的同选择器同属性声明也是 !important」时才敢删：
+         后一条 !important 同样能压住内联样式，前一条在它覆盖的所有范围里都赢不了。
+         如果后一条是普通声明，它压不住内联样式，删掉前一条会让页面变样。 */
+      const canOverride = cover && (!record.important || cover.important);
+      if (canOverride && canDrop(record, cover)) dead.add(record.decl);
       else effective.push(record);
     }
   }

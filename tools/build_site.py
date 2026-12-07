@@ -282,6 +282,31 @@ def split_bank(out_root):
             return plain
         return packed if len(packed) < len(plain) else plain
 
+    def columnar_push(rows):
+        """把一批题目行按「列」发布：键名只在分片头部出现一次，行内只留值。
+
+        分片原本是 JSON 对象数组，每行都重复 12–17 个键名（id/unit/no/source/
+        topic/section/answer/type/hint/level/paper/origin/stem…），键名约占这些
+        分片体积的 1/6。这里在分片内联一个小解码器，脚本一执行就把列还原成对象
+        压进 window.TD_BANK.questions，所以加载器、判分、错题、导出拿到的仍是
+        原样的对象，发布件只少了重复的键名。缺失字段用 null 占位、还原时丢弃；
+        源数据里一旦真出现 null 值就退回朴素写法，绝不改变数据形状。
+        """
+        if any(v is None for row in rows for v in row.values()):
+            return ('(window.TD_BANK=window.TD_BANK||{"units":[],"questions":[]})'
+                    '.questions.push.apply(window.TD_BANK.questions,' + dump(rows) + ');')
+        keys = []
+        for row in rows:
+            for k in row:
+                if k not in keys:
+                    keys.append(k)
+        body = [[row[k] if k in row else None for k in keys] for row in rows]
+        return ('(window.TD_BANK=window.TD_BANK||{"units":[],"questions":[]});'
+                '(function(K,R){var q=window.TD_BANK.questions,i,j,n,o,r;'
+                'for(i=0;i<R.length;i++){r=R[i];o={};'
+                'for(j=0;j<K.length;j++){n=r[j];if(n!=null)o[K[j]]=n}q.push(o)}})('
+                + dump(keys) + ',' + dump(body) + ');')
+
     bdir = os.path.join(out_root, 'data', 'bank')
     os.makedirs(bdir, exist_ok=True)
     with open(os.path.join(bdir, 'meta.js'), 'w', encoding='utf-8') as f:
@@ -298,8 +323,7 @@ def split_bank(out_root):
         catalog = [{k: q[k] for k in CATALOG_KEYS if k in q} for q in full]
         # 只发完整题 u 与目录壳 c；旧的 s 统计壳没有任何页面再读，发了也是 404 风险。
         for prefix, rows in (('u', full), ('c', catalog)):
-            out = ('(window.TD_BANK=window.TD_BANK||{"units":[],"questions":[]})'
-                   '.questions.push.apply(window.TD_BANK.questions,' + dump(rows) + ');')
+            out = columnar_push(rows)
             if prefix == 'u':
                 # 记一笔"这个单元的完整题已经到货"，bank-loader.js 靠它决定要不要退回整册。
                 out += ('(window.__TD_BANK_FULL=window.__TD_BANK_FULL||[]).push(%d);' % u)
