@@ -122,6 +122,14 @@ test('错题收集按归属过滤，并给出「另有 N 条别的账号」提�
   assert.ok(exam.includes('mineRecord(r)'), '成绩弱项报告没有按账号过滤');
   assert.ok(exam.includes('mineRecord(w)'), '旧版错题台账没有按账号过滤');
   assert.ok(read('wrong-page.js').includes('o:ownerNow()'), '新导入错题没有写归属');
+  /* 自动找回会把本机快照/导入错题/模考留档补进空板块：不过滤就会把 A 的答案
+     直接写进 B 的作答，这不是“显示错”，而是污染 B 的存档。 */
+  const app = read('app-core.js');
+  assert.ok(app.includes('function ownRecord'), 'app-core 缺少归属判定');
+  assert.ok(app.includes('!ownRecord(e)'), '自动找回补答案没有按账号过滤');
+  assert.ok(app.includes('!ownRecord(it)'), '单元索引/找回没有过滤导入错题');
+  assert.ok(read('recover-boot.js').includes('!ownRecord(e)'), '找回页没有按账号过滤答案');
+  assert.ok(read('bank-loader.js').includes('recordMine(it)'), '题库预载没有过滤别人的导入错题');
 });
 
 test('登录认领导入错题，但不认领别人的导入条目', () => {

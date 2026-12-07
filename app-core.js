@@ -344,6 +344,24 @@
       return o === 'guest' ? '' : o;
     } catch (e) { return ''; }
   }
+  /* 自动找回会读本机所有快照/导入错题/模考留档。同一台设备换账号后，
+     这些记录里可能混着上一个账号的数据；不按归属过滤就会把 A 的答案
+     补进 B 的空板块，甚至在 B 的单元索引里点亮 A 的错题。 */
+  function identOwner(x) {
+    var s = String(x == null ? '' : x).trim();
+    return (s && s !== 'guest') ? s : '';
+  }
+  function ownRecord(x) {
+    try {
+      if (window.TD_OWNER && typeof window.TD_OWNER.mine === 'function') return window.TD_OWNER.mine(x);
+      var prof = JSON.parse(localStorage.getItem('tdprofile_v1') || 'null');
+      var me = identOwner(prof && prof.owner);
+      var o = identOwner(x && typeof x === 'object' ? (x.o == null ? x.owner : x.o) : '');
+      if (o) return o === me;
+      var dev = identOwner(localStorage.getItem('tdsat_owner_device_v1'));
+      return !dev || dev === me;
+    } catch (e) { return true; }
+  }
   function journalOf(st) {
     var out = {};
     Object.keys((st && st.sections) || {}).forEach(function (id) {
@@ -551,15 +569,15 @@
       var sec = st.sections[id] || {};
       var u = UNIT_OF(id);
       if (!(u >= 1 && u <= UNITS_TOTAL_HINT)) return;
-      if (Object.keys(sec.wrongLog || {}).length) wrong[u] = 1;
+      if (Object.keys(sec.wrongLog || {}).some(function (qid) { return ownRecord(sec.wrongLog[qid]); })) wrong[u] = 1;
       /* 旧版/云端合并可能只有 answers.correct=false 而没有 wrongLog：
          错题页的 collect() 明明能显示，索引却会把这一整个单元漏掉。
          这里以「判过错」为准，不依赖台账有没有同步到位。 */
       if (!wrong[u] && Object.keys(sec.answers || {}).some(function (qid) {
         var a = sec.answers[qid];
-        return a && a.correct === false;
+        return a && a.correct === false && ownRecord(a);
       })) wrong[u] = 1;
-      if (Object.keys(sec.answers || {}).length) answered[u] = 1;
+      if (Object.keys(sec.answers || {}).some(function (qid) { return ownRecord(sec.answers[qid]); })) answered[u] = 1;
     });
     /* 导入错题是独立仓库，不在 sections 里：只写进「导入错题」而没有主作答时，
        旧索引会给出 wrong:[]，错题页就只拉 meta，匹配到题库的导入卡会少题干/答案。
@@ -568,7 +586,7 @@
       var imported = JSON.parse(localStorage.getItem('tdsat_imported_wrong_v1') || 'null');
       var importedItems = imported && (Array.isArray(imported) ? imported : imported.items);
       (Array.isArray(importedItems) ? importedItems : []).forEach(function (it) {
-        if (!it || typeof it !== 'object') return;
+        if (!it || typeof it !== 'object' || !ownRecord(it)) return;
         var mid = String(it.matchId || it.id || '');
         var m = /^U([1-4])-/i.exec(mid) || /^TD-([1-4])\d?-/i.exec(mid) || /^SP([1-4])-/i.exec(mid);
         var u = m ? Number(m[1]) : (it.matchSec ? UNIT_OF(String(it.matchSec)) : 0);
@@ -1177,7 +1195,9 @@
         if (!inc || typeof inc !== 'object' || Array.isArray(inc)) return;
         var st = secIn(D, sid, true), got = 0;
         Object.keys(inc).forEach(function (q) {
-          var e = inc[q], v = (e && typeof e === 'object') ? e.v : e;
+          var e = inc[q];
+          if (!ownRecord(e)) return;
+          var v = (e && typeof e === 'object') ? e.v : e;
           if (typeof v === 'number' && isFinite(v)) v = String(v);
           if (typeof v !== 'string' || !v.trim()) return;
           if (st.answers[q] && String(st.answers[q].v == null ? '' : st.answers[q].v).trim()) return;
@@ -1193,6 +1213,7 @@
       var wb = JSON.parse(localStorage.getItem('tdsat_imported_wrong_v1') || 'null');
       var items = wb && Array.isArray(wb.items) ? wb.items : [];
       items.forEach(function (x) {
+        if (!ownRecord(x)) return;
         var sid = resolveSec(x && x.matchSec) || (x && x.matchSec);
         if (!sid || !CATALOG[sid] || (live[sid] > 0 && !emptyOk[sid])) return;
         var q = String((x && x.matchId) || ''), v = x && String(x.given == null ? '' : x.given).trim();
@@ -1207,7 +1228,7 @@
       var rs = JSON.parse(localStorage.getItem('tdsat_exam_suite_results_v1') || '[]');
       if (!Array.isArray(rs)) rs = [];
       rs.forEach(function (r) {
-        if (!r || r.void || !Array.isArray(r.detail)) return;
+        if (!r || r.void || !ownRecord(r) || !Array.isArray(r.detail)) return;
         r.detail.forEach(function (d) {
           var sid = resolveSec(d && d.section) || (d && d.section);
           if (!sid || !CATALOG[sid] || (live[sid] > 0 && !emptyOk[sid])) return;
