@@ -18,6 +18,10 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(block, /\.drill-page-button\{height:44px!important\}/, '上一题/下一题高度没抬到 44px');
   assert.match(block, /\.btn\.primary\{min-height:44px!important\}/, '讲义页主按钮（下一题）没抬到 44px');
   assert.match(css, /\.mock-legal a\{[^}]*min-height:44px/, '模考法务链接在窄屏又缩回低于 44px');
+  assert.match(css, /\.drill-context-link::before\{[^}]*inset:-11px -8px/, '讲义「选择小节」的触屏命中区又缩回 21px 高');
+  const recoverHtml = fs.readFileSync(path.join(ROOT, 'recover.html'), 'utf8');
+  assert.match(recoverHtml, /#recoverUrl\{word-break:break-all;overflow-wrap:anywhere\}/,
+    '找回页的长 URL 在 280 宽又会探出正文列');
   assert.match(css, /\.appbar \.td-acct-btn\.ctx-settings\{[^}]*height:44px!important/, '侧栏底部设置键又缩回 39px');
   assert.match(css, /\.drill-context-right \.td-acct-btn\.ctx-settings\{height:44px!important/, '平板做题顶栏设置键又缩回 35px');
   assert.match(css, /\.side-rail-toggle\{[^}]*width:44px;height:44px/, '侧栏收起键命中区又缩回 28px');

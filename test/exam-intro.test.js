@@ -140,8 +140,15 @@ test('加载骨架的品牌 h1 在应用接管后必须让位，不能盖住顶�
     '准备态伪元素必须用固定深色；暗色主题会把 --blue-strong 翻成近白色，压在浅蓝按钮上看不见');
   assert.doesNotMatch(html, /#btnStart::after\{[^}]*color:#fff/,
     '准备态伪元素又写回白色了，浅色按钮会看不见');
-  assert.match(html, /\.mock-legal-links\{display:inline-flex;flex-wrap:wrap;column-gap:/,
+  const css = read('styles.css');
+  assert.doesNotMatch(html, /\.mock-legal-links\{display:inline-flex/,
+    '法务基础样式又写回 exam.html 页内 <style>：它会排在 styles.css 之后，把窄屏 display:flex 覆盖掉');
+  assert.match(css, /\.mock-legal-links\{display:inline-flex;flex-wrap:wrap;column-gap:/,
     '法务链接要用可换行的间距排版，不能靠文字里的「·」');
+  const base = css.indexOf('.mock-legal-links{display:inline-flex');
+  const narrow = css.indexOf('.mock-legal-links{display:flex');
+  assert.ok(base >= 0 && narrow > base,
+    '≤480 的 display:flex 必须排在基础 inline-flex 之后，否则 320 宽五个 44px 命中区挤成一行');
   assert.doesNotMatch(html, /Feedback<\/a> · /, '法务链接之间不要再塞文字分隔点');
 });
 
