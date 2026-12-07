@@ -168,7 +168,12 @@ setTimeout(function () {
      只有真去下过又失败（TD_LOAD_APP 记了账）才提示。 */
   if (window.__TD_LOAD_FAIL && window.__TD_LOAD_FAIL['image-import.js']) {
     var d = document.getElementById('imgimpDiag');
-    if (d) d.textContent = '导入脚本没加载成功（网络原因，不是功能坏了）：刷新一次页面即可。';
+    if (d) {
+      var en = document.documentElement.getAttribute('data-lang') === 'en';
+      d.textContent = en
+        ? 'The import script did not load (network issue, not a broken feature). Refresh once and try again.'
+        : '导入脚本没加载成功（网络原因，不是功能坏了）：刷新一次页面即可。';
+    }
   }
 }, 8000);
 </script><script type="text/plain" data-td-app data-td-lazy src="folder-backup.js?v=b4eb7f9293ed"></script>

@@ -70,7 +70,9 @@ html,body{margin:0;padding:0}
          不去探 history-page.js 有没有挂全局变量——它挂了也不代表渲染完，
          没挂也不代表一定失败（defer 脚本可能还在路上）。 */
       if (l.querySelector('.hist-bar')) return;
-      if ((l.textContent || '').replace(/\s+/g, '').indexOf('正在读取记录') < 0) return;  /* 占位已被替换 */
+      /* 占位会被 i18n 翻成英文；只认中文会让英文用户永远停在 Loading。 */
+      var placeholder = (l.textContent || '').replace(/\s+/g, '');
+      if (placeholder.indexOf('正在读取记录') < 0 && placeholder.indexOf('Loadingtesthistory') < 0) return;
       var en = false;
       try { en = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
       l.innerHTML = en
