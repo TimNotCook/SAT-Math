@@ -139,6 +139,9 @@ def t_404():
     assert 'GitHub Pages' not in html, '404 页退回 GitHub 默认模板'
     assert '这个地址没有页面' in html, '404 页没有品牌文案'
     assert 'href="drill.html' in html, '404 页没有回练习入口'
+    # 404 是独立页（不引 site-chrome/i18n），语言属性得自己写在 head 里：
+    # 少了 data-lang，英文设备的首帧读屏、按语言取值的脚本都会先按中文处理一屏。
+    assert 'data-lang=' in html, '404 页缺 data-lang（与站内其它页的契约不一致）'
 
 
 # ---------- 七、窄屏浮层安全区 ----------
