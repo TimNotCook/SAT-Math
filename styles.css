@@ -4205,7 +4205,7 @@ html[data-theme="dark"] body.exam-page .exam-clock{background:transparent!import
 
 /* ---- 图片导入面板 ---- */
 .imgimp-drop{border:1.5px dashed rgba(120,140,165,.35)!important;background:rgba(255,255,255,.4)!important;
-  border-radius:14px!important;color:var(--sub)!important}
+  border-radius:14px!important;color:var(--sub)!important;cursor:pointer}
 #imgimpPrivacyNote a{text-decoration:underline;text-underline-offset:2px}
 .imgimp-drop:hover,.imgimp-drop.is-dragover{border-color:rgba(37,99,235,.5)!important;
   background:rgba(255,255,255,.8)!important;color:var(--blue)!important;transform:translateY(-2px)}
@@ -5861,6 +5861,13 @@ body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn:not(.primary){
   font-weight:600}
 body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn:not(.primary):hover{
   border-color:var(--ex-line,#c3d3ea);color:var(--navy);background:var(--wash)}
+/* 导入面板已经展开时，空态卡里的「图片识别导入」和说明就是同一功能的第二层。
+   它留在下面会让 390 出现两块连续的导入 UI，用户不知道该点哪块。 */
+body.shell-wrong:has(#imgImportPanel:not([hidden])) .empty-panel.wrong-empty{display:none}
+@media(min-width:900px){
+  /* 导入面板是表单，不是文章：1440 下拉满 1112px 会让输入框和按钮散在两端。 */
+  body.shell-wrong #imgImportPanel{max-width:900px}
+}
 
 @media(max-width:640px){
   body.shell-wrong .empty-panel.wrong-empty{grid-template-columns:1fr;column-gap:0;padding:26px 20px}

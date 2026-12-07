@@ -1495,6 +1495,16 @@
         else window.dispatchEvent(new CustomEvent('td:one-layer', { detail: { id: 'imgimport' } }));
       } catch (e) { }
       $('imgImportPanel').hidden = false; setImportExpanded(true);
+      /* 面板在错题页是文档流里的一块，不是模态框；打开时入口可能正好是
+         空态卡里那颗按钮，而空态卡会随面板展开收起。焦点必须跟着搬进面板，
+         否则键盘用户会停在一个 display:none 的按钮上。 */
+      try {
+        var first = $('imgDropZone');
+        var openPanel = $('imgImportPanel');
+        if (first && openPanel && !openPanel.contains(document.activeElement)) {
+          first.focus({ preventScroll: true });
+        }
+      } catch (eFocus) { }
       diag();
       renderRows();   /* 打开就把"待整理"摆出来，上次没配上的题不会看不见 */
       ensureCloudSession(function () { });
