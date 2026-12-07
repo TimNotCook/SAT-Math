@@ -1325,7 +1325,7 @@
         const image = it.visual ? ' is-image-option' : '';
         const aria = it.visual && !it.raw ? ` aria-label="${T('选项', 'Choice')} ${L}"` : '';
         return `<div class="drill-choice-row" data-choice="${L}">` +
-          `<button type="button" class="drill-choice${cls}${image}${selected ? ' is-selected' : ''}" data-choice="${L}"${aria} role="radio" aria-checked="${selected}" ${locked ? 'disabled' : ''}>` +
+          `<button type="button" class="drill-choice${cls}${image}${selected ? ' is-selected' : ''}" data-choice="${L}"${it.raw && !it.visual ? ' lang="en"' : ''}${aria} role="radio" aria-checked="${selected}" ${locked ? 'disabled' : ''}>` +
           `<span class="drill-choice-letter">${L}</span><span class="drill-choice-text">${disp}</span>` +
           `</button>` +
           (window.TD_CROSSOUT ? window.TD_CROSSOUT.buttonHtml(L, window.TD_CROSSOUT.has(q.id, L), locked) : '') +

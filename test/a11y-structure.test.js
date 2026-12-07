@@ -268,3 +268,15 @@ test('错题筛选结果数会向读屏播报', () => {
   const h = read('wrong.html');
   assert.match(h, /id="resultCount"[^>]*role="status"[^>]*aria-live="polite"/, '筛选后结果数变化没有 live region');
 });
+
+test('中文界面的英文题干与文字选项标了 lang=en', () => {
+  const drill = read('drill.html');
+  assert.match(drill, /<div class="drill-stem" id="qStem" lang="en"><\/div>/,
+    '练习题干是英文，但整页 lang=zh-CN，读屏会按中文发音');
+  assert.match(read('drill.js'), /it\.txt && !it\.visual \? ' lang="en"' : ''/,
+    '文字选项没有标英文；图片选项的 aria-label 是中文，不能整组标 en');
+  assert.match(read('exam.html'), /<div class="drill-stem" id="qStem" lang="en"><\/div>/,
+    '单元抽查页 lang=zh-CN，题干仍是英文');
+  assert.match(read('exam.js'), /it\.raw && !it\.visual \? ' lang="en"' : ''/,
+    '单元抽查页的文字选项没标英文');
+});
