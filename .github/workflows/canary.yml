@@ -45,3 +45,8 @@ jobs:
           # Supabase 控制台修好 mailer_autoconfirm / 手机号注册后改成 1，变成硬门禁。
           SECURITY_STRICT: '0'
         run: node tools/canary.mjs
+
+      - name: 线上全站验收（DOM / 资源 / 设置）
+        # 定时任务只跑轻量 canary；部署后和手动触发再跑完整 DOM/资源验收，避免每 5 分钟重复打满。
+        if: github.event_name != 'schedule'
+        run: node --experimental-websocket verify_site.mjs https://timnotcook.github.io/SAT-Math
