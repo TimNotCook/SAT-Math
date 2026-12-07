@@ -3013,6 +3013,14 @@ html body .appbar.side-rail .appbar-actions .appbar-fb{border-radius:999px!impor
     padding:0!important;justify-content:center!important;align-items:center!important}
   /* 320 右侧四块加起会顶出屏幕；保存状态在手机上隐藏，设置键不再被挤出左缘。 */
   body:has(#questionView:not([hidden])) .drill-context-right .drill-save-status{display:none!important}
+  /* 保存状态文字隐藏后，手机上就完全看不出有没有上云。设置键保留一颗状态点：
+     琥珀=待登录/离线/同步失败，绿=已上云，红=本机写入异常；点设置可看完整说明。 */
+  body.drill-page:has(#questionView:not([hidden])) .drill-context-right .ctx-settings{position:relative}
+  body.drill-page:has(#questionView:not([hidden])) .drill-context-right .ctx-settings::after{
+    content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;
+    background:#d98a13;box-shadow:0 0 0 2px var(--ex-card,#fff);pointer-events:none}
+  body.drill-page:has(#questionView:not([hidden])):has(#saveStatus[data-cloud="ok"]) .drill-context-right .ctx-settings::after{background:#16a34a}
+  body.drill-page:has(#questionView:not([hidden])):has(#saveStatus.is-error) .drill-context-right .ctx-settings::after{background:#dc2626}
 }
 /* 设置按钮的文字版在侧栏底部只有 39px 高；统一到 44px 命中区。 */
 .appbar .td-acct-btn.ctx-settings{height:44px!important;min-height:44px!important}

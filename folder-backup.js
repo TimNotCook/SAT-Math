@@ -418,7 +418,6 @@
       retryAt = 0;
       failStreak = 0;
       hideChip();
-      window.__tdFolderLastBackup = lastOkAt;
       return true;
     } catch (e) {
       console.warn('写备份文件失败', e);

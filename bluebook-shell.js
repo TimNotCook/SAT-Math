@@ -211,6 +211,4 @@
   } catch (e) {}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-
-  window.TD_BB_SHELL = { init: init };
 })();
