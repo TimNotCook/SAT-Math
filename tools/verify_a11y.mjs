@@ -354,6 +354,29 @@ for (const [name, trigger, openSel] of [
 }
 await shot('focus-return');
 
+/* ---------- 阶段切换：Check / Submit 两处决策点的标题必须接住焦点 ----------
+   以前切到这两页，焦点留在 body，键盘 Tab 要穿过「跳到主要内容」和窄屏退出键
+   才够得着「继续检查」。h1 带 tabindex="-1"，进页面就 focus（drill 的
+   Check your work 一直是这么做的，exam 这边漏了）。 */
+await viewport(1280, 900);
+const stageFocus = () => ev(`(()=>{const e=document.activeElement;if(!e)return 'null';
+  return e.tagName + ':' + (e.id || '') + ':' + (e.textContent || '').trim().slice(0, 8)})()`);
+if (await openExam('mock') && await startMock()) {
+  await ev(`document.getElementById('btnMore') && document.getElementById('btnMore').click()`);
+  await sleep(700);
+  await ev(`document.getElementById('btnReview') && document.getElementById('btnReview').click()`);
+  await sleep(1000);
+  let a = await stageFocus();
+  check('stage', 'Check your work 标题接住焦点', /^H1:revTitle:/.test(a), a);
+  await ev(`document.getElementById('btnGoSubmit') && document.getElementById('btnGoSubmit').click()`);
+  await sleep(900);
+  a = await stageFocus();
+  check('stage', 'Submit 确认层标题接住焦点', /^H1:subTitle:/.test(a), a);
+  await ev(`document.getElementById('btnSubBack') && document.getElementById('btnSubBack').click()`);
+  await sleep(500);
+  await shot('stage-focus');
+}
+
 /* ---------- 汇总 ---------- */
 let pass = 0;
 for (const r of results) {
