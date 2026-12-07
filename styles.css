@@ -3298,6 +3298,9 @@ body.drill-nav-open{overflow:hidden}
 .drill-page button:focus-visible, .drill-page a:focus-visible, .drill-page input:focus-visible, .drill-page select:focus-visible{outline:2px solid var(--bb-accent);outline-offset:2px}
 .exam-page .stage{display:none}
 .exam-page .stage.active{display:block}
+/* 切阶段后把焦点送到新标题，读屏会先读出「Directions / Finish Module 1?」。
+   标题不是可操作控件，焦点环会把版式框出一道蓝边；读屏定位不受影响。 */
+.exam-page .stage h1[tabindex="-1"]:focus{outline:none}
 .exam-page .appbar{border-bottom-color:var(--bb-line)}
 .exam-context{overflow:hidden}
 .exam-context-inner{max-width:1240px;margin:0 auto;padding-left:28px;padding-right:28px;gap:16px}
@@ -4513,9 +4516,11 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
 @media(max-width:640px){.drill-stem .stem-eq-group{font-size:18px;margin-bottom:14px}}
 
 /* 2026-12-03：✕ 原来 24px 实心描边圆，和 28px 的 A/B/C/D 字母圆几乎同尺寸同灰度，
-   四个"删除键"和四个选项抢注意力。改成无边框、更浅的 20px 图标，hover 才浮出圆底。 */
+   四个"删除键"和四个选项抢注意力。改成无边框、更浅的 12px 线条，hover 才浮出圆底。
+   2026-12-07：DOM 命中框从 20 补到 24（WCAG 2.2 目标尺寸下限）。图标仍是 12px，
+   外观不变；44px 的 ::after 触控热区继续保留。 */
 .drill-choice-row .crossout-toggle{
-  width:20px!important;height:20px!important;border:0!important;background:transparent!important;
+  width:24px!important;height:24px!important;border:0!important;background:transparent!important;
   color:#c2cad6!important;right:6px!important}
 .drill-choice-row .crossout-toggle:hover{background:var(--ex-tint,#eef2f7)!important;color:#5b6675!important}
 .drill-choice-row .crossout-toggle.is-on{background:var(--ex-tint,#e6ebf2)!important;color:#4a5563!important}
@@ -5224,6 +5229,15 @@ html[data-theme="dark"] .drill-result-row .drill-result-answers>div{
 html[data-theme="dark"] .drill-result-row .drill-result-answers>div:last-child{
   background:rgba(52,199,89,.12)!important;
   border-color:rgba(52,199,89,.38)!important}
+/* 2026-12-07 axe：深色「正确答案」绿框上的 11px 标签用 --sub #8e8e93，
+   在合成背景 #1c2e24 上只有 4.39:1，低于 WCAG AA 的 4.5:1。
+   只提亮结果卡里的字段标签，正文/题干和其它 --sub 文案不动。 */
+html[data-theme="dark"] .drill-result-row .drill-result-answers>div>span{
+  color:#a1a1a6!important}
+/* 分数答案在 <b> 里还有一层 .td-num 分子/分母，它自带 var(--sub)。
+   只改外层 span 时这 6 个分数仍是 4.39:1，一并覆盖。 */
+html[data-theme="dark"] .drill-result-row .drill-result-answers .td-num{
+  color:#a1a1a6!important}
 
 /* ==================== 错题强红标（2026-12-07 需求：答错的题一眼可见） ==================== */
 html[data-theme="dark"] .drill-result-row.is-wrong,
