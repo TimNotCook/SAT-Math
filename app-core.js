@@ -1022,8 +1022,23 @@
       d.style.top = 'auto';
       d.style.pointerEvents = 'auto';
       h.appendChild(d);
+      syncNoticeSpace();
     } catch (e) { }
     return d;
+  }
+
+  function syncNoticeSpace() {
+    try {
+      var h = noticeHost();
+      var s = document.documentElement && document.documentElement.style;
+      if (!s) return;
+      if (h && h.children && h.children.length) {
+        var hh = h.getBoundingClientRect ? h.getBoundingClientRect().height : h.offsetHeight;
+        s.setProperty('--td-notice-space', Math.max(0, Math.round(hh || 0)) + 'px');
+      } else {
+        s.removeProperty('--td-notice-space');
+      }
+    } catch (e) { }
   }
   /* 启动时发现「本机还有更完整的备份」，不擅自写数据，只摆一条可点的提示：
      换账号登录在同一台设备上也会命中，乱补会把别人（或旧账号）的答案串进来。 */
@@ -1096,9 +1111,9 @@
       var d = document.createElement('div');
       d.id = 'tdStorageUnsaved';
       d.setAttribute('role', 'alert');
-      d.style.cssText = 'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
+      d.style.cssText = 'position:relative;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'background:#fdecea;color:#8a1c12;border:1px solid #e7b4ad;border-radius:8px;' +
-        'padding:10px 34px 10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12)';
+        'padding:10px 48px 10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12)';
       var why = (detail && detail.error) ? (L('（', ' (') + detail.error + L('）', ')')) : '';
       var msg = document.createElement('span');
       var msgB = document.createElement('b');
@@ -1109,6 +1124,7 @@
           ': storage is full or restricted by the browser. Refreshing or closing the page will lose it. Clear some space or use “Export backup” before continuing.')));
       var x = document.createElement('button');
       x.type = 'button'; x.setAttribute('aria-label', L('关闭提示', 'Dismiss')); x.textContent = '×';
+      x.style.cssText = 'position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:transparent;color:inherit;font:18px/1 -apple-system,system-ui,sans-serif;cursor:pointer;border-radius:8px';
       x.addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       d.appendChild(msg); d.appendChild(x);
       mountNotice(d);

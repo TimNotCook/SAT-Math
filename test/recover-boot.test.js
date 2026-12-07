@@ -25,14 +25,18 @@ function boot(store, opts = {}) {
   const appended = [];
   const document = {
     body: { appendChild: (n) => appended.push(n) },
+    documentElement: { lang: opts.lang || '' },
     getElementById: () => null,
     createElement: () => ({
-      style: {}, textContent: '', setAttribute() {}, appendChild() {}, addEventListener() {}, parentNode: null,
+      style: {}, textContent: '', attrs: {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      appendChild() {}, addEventListener() {}, parentNode: null,
     }),
     querySelectorAll: () => [],
 mounted: true,
   };
-  const window = { localStorage, document, TD_BANK: opts.bank, console: { info() {}, debug() {}, warn() {} } };
+  const location = { search: opts.search || '' };
+  const window = { localStorage, document, location, TD_BANK: opts.bank, console: { info() {}, debug() {}, warn() {} } };
   document.defaultView = window;
   window.window = window;
   vm.createContext(window);
@@ -58,6 +62,19 @@ test('空板块从快照 + 错题本 + 模考留档三处合回，并弹提示',
   assert.strictEqual(out.sections.L1.answers.q3.importSource, 'exam');
   assert.strictEqual(appended.length, 1, '应弹一条找回提示');
   assert.match(appended[0].textContent, /找回 3 条/);
+});
+
+test('英文界面找回提示用英文，并让读屏播报', () => {
+  const store = {
+    tdsat_app_v1: JSON.stringify({ sections: { L1: { answers: {} } } }),
+    tdsat_backup_1: JSON.stringify({ sections: { L1: { answers: { q1: ans('A', true) } } } }),
+  };
+  const { appended } = boot(store, { bank: { all: { L1: 1 } }, lang: 'en' });
+  assert.strictEqual(appended.length, 1);
+  assert.match(appended[0].textContent, /Restored 1 answer/);
+  assert.strictEqual(appended[0].attrs.role, 'status');
+  assert.strictEqual(appended[0].attrs['aria-live'], 'polite');
+  assert.strictEqual(appended[0].attrs['aria-atomic'], 'true');
 });
 
 test('已有作答的板块一条都不动（只补空节）', () => {

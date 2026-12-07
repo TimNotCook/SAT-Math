@@ -152,17 +152,28 @@
       if (document.getElementById('tdRecovered')) return;
       var d = document.createElement('div');
       d.id = 'tdRecovered';
+      d.setAttribute('role', 'status');
+      d.setAttribute('aria-live', 'polite');
+      d.setAttribute('aria-atomic', 'true');
       d.style.cssText = 'position:relative;left:auto;right:auto;top:auto;z-index:var(--z-banner,90);background:#14532d;color:#fff;' +
         'margin:12px auto 0;width:calc(100% - 24px);max-width:calc(100vw - 24px);box-sizing:border-box;' +
         'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'box-shadow:0 6px 24px rgba(0,0,0,.22)';
       var offline = false;
       try { offline = navigator.onLine === false; } catch (e) {}
-      d.textContent = '已找回 ' + n + ' 条作答，' + (offline ? '已保存在本机，联网后同步云端。' : '正在同步云端。');
+      var en = false;
+      try {
+        en = (document.documentElement && /^en\b/.test(document.documentElement.lang || '')) ||
+          (global.location && /[?&]mode=mock(?:&|$)/.test(global.location.search)) ||
+          (global.localStorage && localStorage.getItem('tdsat_lang') === 'en');
+      } catch (e) { }
+      d.textContent = en
+        ? ('Restored ' + n + (n === 1 ? ' answer. ' : ' answers. ') + (offline ? 'Saved on this device; it will sync when online.' : 'Syncing to the cloud.'))
+        : ('已找回 ' + n + ' 条作答，' + (offline ? '已保存在本机，联网后同步云端。' : '正在同步云端。'));
       var btn = document.createElement('button');
       btn.type = 'button'; btn.textContent = '×';
       btn.style.cssText = 'float:right;background:none;border:0;color:#fff;font:inherit;cursor:pointer';
-      btn.setAttribute('aria-label', '关闭提示');
+      btn.setAttribute('aria-label', en ? 'Dismiss' : '关闭提示');
       btn.addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       d.appendChild(btn);
       /* 这条横幅是「答案刚回来」的确认，不应盖住页面标题。放进正文流里，
