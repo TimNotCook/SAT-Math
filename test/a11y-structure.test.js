@@ -154,6 +154,8 @@ test('浮层触发器声明并同步 aria-expanded（Directions/Reference/计算
   assert.match(ui, /syncExpanded\('bbCalcPanel', false\)/, '计算器关闭时没同步');
   assert.match(read('exam.js'), /TD_UI\.syncExpanded\('questionNav', true\)/, '题号盘打开时没同步');
   assert.match(read('exam.js'), /TD_UI\.syncExpanded\('questionNav', false\)/, '题号盘关闭时没同步');
+  assert.match(read('drill.js'), /TD_UI\.syncExpanded\('questionNav', true\)/, '练习页题号盘打开时没同步');
+  assert.match(read('drill.js'), /TD_UI\.syncExpanded\('questionNav', false\)/, '练习页题号盘关闭时没同步');
   const exam = read('exam.html');
   for (const id of ['btnDirections', 'btnReference', 'btnCalculator', 'btnMore', 'btnQuestionNav', 'btnScratch']) {
     const tag = exam.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>'));
@@ -161,7 +163,7 @@ test('浮层触发器声明并同步 aria-expanded（Directions/Reference/计算
     assert.match(tag[0], /aria-expanded="false"/, `${id} 首屏缺 aria-expanded=false`);
   }
   const drill = read('drill.html');
-  for (const id of ['btnReference', 'btnCalculator', 'btnScratch']) {
+  for (const id of ['btnReference', 'btnCalculator', 'btnQuestionNav', 'btnScratch']) {
     const tag = drill.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>'));
     assert.ok(tag, `找不到 ${id}`);
     assert.match(tag[0], /aria-haspopup="dialog"/, `${id} 没声明弹层`);

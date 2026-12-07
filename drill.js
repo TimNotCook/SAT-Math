@@ -1353,12 +1353,14 @@
     /* 只读回顾里检查按钮没有意义；按钮的可见性统一由 renderNavigator() 决定，
        这里不再二次覆盖，否则第 1 题未作答时会被重新露出来。 */
     els.nav.hidden = false;
+    if (window.TD_UI && TD_UI.syncExpanded) TD_UI.syncExpanded('questionNav', true);
     document.body.classList.add('drill-nav-open');
     var current = els.grid.querySelector('.is-current') || els.grid.querySelector('button');
     if (current) current.focus();
   }
   function closeNavigator(restoreFocus) {
     els.nav.hidden = true;
+    if (window.TD_UI && TD_UI.syncExpanded) TD_UI.syncExpanded('questionNav', false);
     document.body.classList.remove('drill-nav-open');
     if (restoreFocus && navOpener) navOpener.focus();
   }
