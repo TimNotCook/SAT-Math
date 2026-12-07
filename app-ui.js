@@ -254,7 +254,7 @@
       { k: '0', t: '0', c: 'wide' }, { k: '.', t: '.', a: en ? 'Decimal point' : '小数点' },
       { k: '=', t: '=', c: 'eq', a: en ? 'Equals' : '等于' }
     ];
-    return '<div class="bb-calc-local" id="bbCalcLocal" hidden>' +
+    return '<div class="bb-calc-local" id="bbCalcLocal" tabindex="-1" hidden>' +
       '<div class="bb-calc-local-head"><strong>' + (en ? 'Backup calculator' : '备用计算器') + '</strong>' +
       '<span>' + (en ? 'not official Desmos' : '非官方 Desmos') + '</span>' +
       '<button type="button" class="bb-calc-local-retry" id="bbCalcLocalRetry">' + (en ? 'Try Desmos' : '重试加载 Desmos') + '</button></div>' +
@@ -365,9 +365,36 @@
       if (k === '=') { lcEquals(); return; }
       if (k === '+' || k === '-' || k === '*' || k === '/') lcOp(k);
     }
+    /* 备用计算器只有 19 个按钮：桌面用户想算 123×4 得连点，或者 Tab 十几下。
+       面板里直接敲数字和运算符就能算，跟系统计算器一致。焦点在某个按键上时
+       Enter/空格 交给按钮自己，避免一次回车算两遍。 */
+    p.addEventListener('keydown', function (e) {
+      if (local.hidden) return;
+      var t = e.target;
+      if (t && t.tagName && /^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+      var onButton = !!(t && t.closest && t.closest('button'));
+      if (onButton && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) return;
+      var k = '';
+      if (/^[0-9]$/.test(e.key)) k = e.key;
+      else if (e.key === '.' || e.key === ',') k = '.';
+      else if (e.key === '+') k = '+';
+      else if (e.key === '-' || e.key === '\u2212') k = '-';
+      else if (e.key === '*' || e.key === '\u00d7') k = '*';
+      else if (e.key === '/' || e.key === '\u00f7') k = '/';
+      else if (e.key === '=' || e.key === 'Enter') k = '=';
+      else if (e.key === 'Backspace') k = 'back';
+      else if (e.key === 'Delete') k = 'C';
+      else if (e.key === 'n' || e.key === 'N') k = 'sign';
+      if (!k) return;
+      e.preventDefault();
+      lcPress(k);
+    });
     p.querySelector('.bb-calc-local-pad').addEventListener('click', function (e) {
       var b = e.target.closest('[data-ck]');
-      if (b) lcPress(b.dataset.ck);
+      if (!b) return;
+      lcPress(b.dataset.ck);
+      /* 鼠标点完把焦点还给容器：否则焦点停在这个按键上，接着敲键盘时回车会再按一次它 */
+      if (e.detail > 0) { try { local.focus(); } catch (err) { } }
     });
     /* 离线判定不能只看 navigator.onLine：Wi-Fi 连着但没外网时它仍是 true，
        上一版就因此把本地计算器永远挡在门外，只剩一块空白 iframe。
@@ -430,6 +457,9 @@
       loading.hidden = true;
       local.hidden = false;
       lcReset();
+      /* 面板打开时焦点原本落在「关闭」上，桌面用户敲完算式按回车会直接关掉计算器。
+         把焦点交给容器本身：回车走键盘计算（=），Tab 再进按键。 */
+      try { local.focus(); } catch (e) { }
     }
     function hideLocalCalc() {
       if (!local) return;

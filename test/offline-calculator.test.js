@@ -43,6 +43,16 @@ test('离线备用计算器只在非模考出现，且不引入 eval', () => {
   assert.equal((ui.match(/loadDesmos\(active, true, true\);/g) || []).length, 2,
     '重试入口没有标记成「用户主动重试」，粘性失败会被顶死');
   assert.match(ui, /<strong>' \+ \(en \? 'Backup calculator' : '备用计算器'\)/, '备用算标题仍写死「离线」，在线被拦时会说错话');
+  /* 2026-12-09 补：备用算只有 19 个按钮，桌面用户想算 123×4 只能一路点；且开面板时
+     焦点在「关闭」上，敲完算式按回车会把计算器关掉。 */
+  assert.match(ui, /p\.addEventListener\('keydown', function \(e\) \{/, '面板没有接键盘输入');
+  assert.match(ui, /else if \(e\.key === 'Backspace'\) k = 'back';/, '退格键没映射到 ⌫');
+  assert.match(ui, /if \(onButton && \(e\.key === 'Enter' \|\| e\.key === ' ' \|\| e\.key === 'Spacebar'\)\) return;/,
+    '焦点在按键上时回车会算两遍');
+  assert.match(ui, /id="bbCalcLocal" tabindex="-1"/, '备用算容器不能接收焦点');
+  assert.match(ui, /try \{ local\.focus\(\); \} catch \(e\) \{ \}/, '开面板时焦点仍停在「关闭」上，回车会关掉计算器');
+  assert.match(ui, /if \(e\.detail > 0\) \{ try \{ local\.focus\(\); \} catch \(err\) \{ \} \}/,
+    '鼠标点完按键焦点留在键上，下一次回车又按一次它');
 });
 
 test('离线备用计算器样式、触控尺寸与暗色变量齐全', () => {
