@@ -2492,7 +2492,13 @@
          那样吸顶后视觉位置比文档流低 22px，关闭键会压住右侧「关于」页签。 */
       '.td-acct-head{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px;position:sticky;top:0;z-index:3;background:var(--paper,#fff);border-radius:12px 12px 0 0}',
       '.td-acct-head h2{font-size:17px;margin:0;flex:1;line-height:1.35}',
-      '.td-acct-x{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--sub,#51648a);padding:0;width:44px;height:44px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}',
+      /* 关闭键和意见箱的 .fb-x 是同一个角色，外形必须一致：44px 圆形触控面 + 悬停底色。
+         以前这里是 0 圆角的透明按钮，弹层打开时焦点自动落在它身上，蓝色焦点框就成了
+         一个又大又空的方块，看着像没写样式的占位元素。 */
+      '.td-acct-x{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--sub,#51648a);padding:0;width:44px;height:44px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:background-color .15s,color .15s}',
+      '.td-acct-x:hover{background:var(--wash,#eef4fd);color:var(--ink,#12233f)}',
+      /* 暗色的 --wash 是 #0e0e13，比卡片 #1c1c1e 还深，直接用它悬停会像挖了个洞。 */
+      'html[data-theme="dark"] .td-acct-x:hover{background:rgba(255,255,255,.09);color:#f2f4f8}',
       '.td-acct-status{font-size:12.5px;padding:8px 10px;border-radius:6px;background:var(--wash,#eef4fd);',
       'color:var(--sub,#51648a);margin-bottom:12px;line-height:1.5}',
       '.td-acct-status[data-kind="ok"]{background:var(--ok-soft,#e7f6ee);color:var(--ok,#157a52)}',
