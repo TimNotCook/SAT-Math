@@ -36,8 +36,7 @@ DEFAULT_ALT = 'SAT Math 题目练习界面预览'
 REQUIRED = [
     ('property', 'og:type'), ('property', 'og:site_name'), ('property', 'og:locale'),
     ('property', 'og:title'), ('property', 'og:description'), ('property', 'og:url'),
-    ('property', 'og:image'), ('property', 'og:image:type'), ('property', 'og:image:width'),
-    ('property', 'og:image:height'), ('property', 'og:image:alt'),
+    ('property', 'og:image'), ('property', 'og:image:type'), ('property', 'og:image:alt'),
     ('name', 'twitter:card'), ('name', 'twitter:title'),
     ('name', 'twitter:description'), ('name', 'twitter:image'),
 ]
@@ -102,8 +101,6 @@ def _inject_page(name, html):
     add('og:url', canonical)
     add('og:image', IMAGE)
     add('og:image:type', 'image/png')
-    add('og:image:width', '1200')
-    add('og:image:height', '630')
     add('og:image:alt', alt)
     add('twitter:card', 'summary_large_image', 'name')
     add('twitter:title', title, 'name')

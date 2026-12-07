@@ -26,6 +26,8 @@ test('空首页已删：站点根只剩一跳，所有访问（含 OAuth 回调�
   assert.ok(!s.includes('styles.css?v='), '根页又挂了 styles.css，首屏会白下几百 KB');
   assert.ok(!s.includes('feedback-box.js'), '根页又加载了意见箱脚本');
   assert.ok(!s.includes('site-chrome.js'), '根页又加载了站点页脚脚本');
+  assert.match(s, /<main class="td-enter" role="status" aria-live="polite">/, '根页缺少加载态容器');
+  assert.match(s, /class="td-enter-bar"/, '根页缺少加载进度条');
 });
 
 test('五个内容页都挂同一份顶部导航：site-nav.js 注入 #appnav，页面里不再有第二套侧栏', () => {
