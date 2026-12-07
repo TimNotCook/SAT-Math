@@ -17,6 +17,12 @@ function run(win) {
     .map((s) => s.replace(/\?v=[^&]*&retry=\d+$/, '').replace(/&retry=\d+$/, '').replace(/\?v=[^&]*$/, ''));
 }
 
+function runWithDoc(win, document) {
+  const ctx = { window: win, document };
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+}
+
 test('只重试缺失的 u/t/f 分片，不请求整册', () => {
   const got = run({
     __TD_BANK_V: 'abc',
@@ -45,4 +51,24 @@ test('讲义题库缺片时只重试 data/jiangyi.js', () => {
     __TD_TEXT_NEED: [], __TD_FIG_NEED: [],
   });
   assert.deepStrictEqual(got, ['data/jiangyi.js']);
+});
+
+test('补片脚本执行后会在 DOMContentLoaded 再过滤一次退役题', () => {
+  let listener = null, pruned = 0;
+  const win = {
+    __TD_BANK_V: 'abc',
+    TD_BANK: { units: [{}] }, __TD_BANK_NEED: [], __TD_BANK_FULL: [],
+    __TD_TEXT_NEED: [], __TD_FIG_NEED: [],
+    TD_PRUNE_BANK() { pruned++; },
+  };
+  const document = {
+    readyState: 'loading',
+    write() {},
+    addEventListener(type, fn) { if (type === 'DOMContentLoaded') listener = fn; },
+  };
+  runWithDoc(win, document);
+  assert.equal(pruned, 1, '兜底脚本应先做一次同步过滤');
+  assert.equal(typeof listener, 'function');
+  listener();
+  assert.equal(pruned, 2, '补片执行完必须再过滤一次，否则退役题会回到抽题池');
 });
