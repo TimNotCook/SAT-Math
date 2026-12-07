@@ -2476,6 +2476,27 @@
   } else {
     bootRestore();
   }
+  /* 模考开场只带目录，点 Start 才拉 900KB 全册；弱网下用户读完说明点下去，
+     还要再干等十几秒。开场页稳定后先在后台把整册拉进 HTTP 缓存：Start 仍然
+     走同一个 TD_LOAD_FULL_BANK Promise，不会重复请求；用户提前点也只会合并。
+     放在 idle 里，避免和首屏 CSS/字体抢第一波带宽。 */
+  function prefetchBankForStart() {
+    try {
+      if (!OFFICIAL || startClicked || resumeStage) return;
+      if (S && Array.isArray(S.paper) && S.paper.length) return;
+      if (navigator.onLine === false) return;
+      if (typeof window.TD_LOAD_FULL_BANK !== 'function') return;
+      window.TD_LOAD_FULL_BANK().catch(function () {});
+    } catch (ePre) { }
+  }
+  if (MODE === 'mock') {
+    if (window.requestIdleCallback) {
+      try { requestIdleCallback(prefetchBankForStart, { timeout: 3200 }); }
+      catch (eIdle) { setTimeout(prefetchBankForStart, 2400); }
+    } else {
+      setTimeout(prefetchBankForStart, 2400);
+    }
+  }
   /* 离线首开时题库分片可能根本没进缓存：bank-loader 只是静默失败，
      页面会永远停在“正在准备本单元”。5 秒后给一句可执行说明，
      联网刷新后正常渲染会覆盖这个兜底。 */

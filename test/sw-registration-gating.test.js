@@ -17,7 +17,7 @@ import vm from 'node:vm';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = readFileSync(resolve(ROOT, 'theme.js'), 'utf8');
 
-function makeEnv() {
+function makeEnv(pathname = '/drill.html') {
   let now = 0;
   let seq = 0;
   let timers = [];
@@ -83,8 +83,8 @@ function makeEnv() {
     location: {
       protocol: 'https:',
       hostname: 'example.test',
-      href: 'https://example.test/drill.html',
-      pathname: '/drill.html'
+      href: 'https://example.test' + pathname,
+      pathname
     },
     performance: { getEntriesByType() { return []; } },
     URL,
@@ -126,10 +126,15 @@ function makeEnv() {
 }
 
 test('SW 在 load 后 5 秒才注册，不和首屏题库抢带宽', async () => {
-  const env = makeEnv();
+  const env = makeEnv('/drill.html');
   assert.equal(env.registerCalls.length, 0, '页面就绪时不应立刻注册 SW');
   await env.tick(4999);
   assert.equal(env.registerCalls.length, 0, '5 秒前不应注册');
   await env.tick(1);
   assert.equal(env.registerCalls.length, 1, 'load 后 5 秒必须注册');
+  const examEnv = makeEnv('/exam.html');
+  await examEnv.tick(14999);
+  assert.equal(examEnv.registerCalls.length, 0, '模考页 15 秒前不应注册 SW');
+  await examEnv.tick(1);
+  assert.equal(examEnv.registerCalls.length, 1, '模考页 load 后 15 秒必须注册');
 });
