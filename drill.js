@@ -1221,23 +1221,29 @@
      last question leads to the result page instead of bleeding into the next
      section. No correctness is shown while answering. */
   function relativeTarget(direction) {
+    var en = EN_LANG();
     if (direction < 0) {
-      if (index > 0) return { sec: section, index: index - 1, label: '上一题' };
+      if (index > 0) return { sec: section, index: index - 1, label: en ? 'Previous' : '上一题' };
       return null;
     }
-    if (index < questions.length - 1) return { sec: section, index: index + 1, label: '下一题' };
-    return { finish: true, label: '检查作答' };
+    if (index < questions.length - 1) return { sec: section, index: index + 1, label: en ? 'Next' : '下一题' };
+    return { finish: true, label: en ? 'Check your work' : '检查作答' };
   }
   function updateFooter() {
+    var en = EN_LANG();
     var previous = relativeTarget(-1), next = relativeTarget(1);
     var boardLink = document.querySelector('#questionView .drill-context-link');
     if (boardLink) boardLink.href = boardUrl(section);
     setExit(boardUrl(section), true);
     els.footerSection.textContent = A.sectionLabel(section);
     els.currentSection.textContent = A.sectionLabel(section);
-    els.position.textContent = '第 ' + (index + 1) + ' / ' + questions.length + ' 题';
+    els.position.textContent = en
+      ? 'Question ' + (index + 1) + ' of ' + questions.length
+      : '第 ' + (index + 1) + ' / ' + questions.length + ' 题';
     els.position.setAttribute('data-short', (index + 1) + ' / ' + questions.length);
-    els.positionButton.setAttribute('aria-label', '题目导航：第 ' + (index + 1) + ' / ' + questions.length + ' 题');
+    els.positionButton.setAttribute('aria-label', en
+      ? 'Question navigator: ' + (index + 1) + ' of ' + questions.length
+      : '题目导航：第 ' + (index + 1) + ' / ' + questions.length + ' 题');
     els.number.textContent = String(index + 1);
     /* 板块内标题带板块名（页签/分享卡能看出在哪一板块）；题号不进标题，
        逐题改标题会让标题栏闪。 */
@@ -1246,11 +1252,15 @@
     document.title = PAGE_TITLE + (unitCn ? ' · U' + curQ.unit + ' ' + unitCn : '') + ' · ' + A.sectionLabel(section);
     [els.previous, els.next].forEach(function (button, n) {
       var target = n ? next : previous;
+      var label = target ? target.label : (n ? (en ? 'Next' : '下一题') : (en ? 'Previous' : '上一题'));
       button.disabled = !target;
       button.dataset.sec = target && !target.finish ? target.sec : '';
       button.dataset.index = target && !target.finish ? String(target.index) : '';
       button.dataset.finish = target && target.finish ? '1' : '';
-      button.querySelector('.drill-nav-label').textContent = target ? target.label : (n ? '下一题' : '上一题');
+      button.querySelector('.drill-nav-label').textContent = label;
+      /* 最后一题的「下一题」实际上会进入检查页；只改可见文字不改
+         aria-label，读屏仍报 Next。两边必须同时改。 */
+      button.setAttribute('aria-label', label);
     });
   }
   function render() {
