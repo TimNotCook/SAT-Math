@@ -183,6 +183,11 @@ await ev(`(()=>{const p=document.getElementById('__domproof');if(p)p.remove()})(
 /* ---------- 3. 抽查层：草稿是「开」的，必须真能用（不是禁用壳） ---------- */
 await openExam('quiz');
 await sleep(600);
+/* 新 profile 首访落在 intro 阶段，此时 #btnScratch 是故意 hidden 的（答题才显示草稿）。
+   线上验收（--base）时就量到隐藏按钮 → 三项假失败。先点开始进卷面再测。 */
+await ev(`(()=>{const s=document.getElementById('btnStart');if(s&&!s.disabled){s.click();return 'start'}
+  const c=document.getElementById('btnDirContinue');if(c){c.click();return 'dir'}return 'none'})()`);
+await sleep(1200);
 const quizBtn = await ev(`(()=>{const b=document.getElementById('btnScratch');
   return b?{title:b.getAttribute('title'),label:(b.querySelector('span')||{}).textContent,hidden:b.hidden}:{missing:true}})()`);
 check('quiz', '抽查层草稿按钮存在且可见', !quizBtn.missing && !quizBtn.hidden, quizBtn.missing ? 'missing' : ('hidden=' + quizBtn.hidden));

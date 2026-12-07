@@ -53,6 +53,11 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(drill, /answers backed up to cloud[\s\S]*?答案已上云/, '设置键可访问名没有把云端保存状态带给读屏用户');
   const acct = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
   assert.match(acct, /\.td-set-switch\{position:relative;width:44px;height:44px;/, '设置开关又缩回 22px 高');
+  assert.match(acct, /@media \(hover:none\),\(pointer:coarse\)\{\.td-set-seg button\{min-height:44px;min-width:44px/, '设置页分段键又缩回 32px');
+  assert.match(acct, /\.td-acct-mini\{min-height:44px\}/, '设置页次要按钮又缩回 32px');
+  assert.match(acct, /\.td-acct-legallinks a\{min-height:44px;min-width:44px\}/, '设置页关于链接又缩回 32px');
+  assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-tint-dot\{width:44px;height:44px/, '侧栏色块又缩回 24px');
+  assert.match(css, /\.td-tint-pick\{width:44px;height:44px\}/, '自定义取色器又缩回 26px');
   assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');
   /* 法务页/关于页的内联 CSS 曾把共享的 44px 页脚链接压回 36×40，手机点不中。 */
   for (const f of ['about.html', 'privacy.html', 'terms.html', 'licenses.html']) {
@@ -63,6 +68,9 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   const wrong = fs.readFileSync(path.join(ROOT, 'wrong.html'), 'utf8');
   assert.doesNotMatch(wrong, /\.imgimp-(?:finder-bar|actions|grid|check)[^}]*min-height:3[68]px/,
     '图片导入面板的输入/选择/复选命中区又缩回 36/38px');
+  assert.match(wrong, /\.imgimp-note a::before\{content:"";position:absolute;inset:-15px -8px\}/,
+    '图片导入面板「隐私说明」命中区又缩回 14px');
+
   const drillHtml = fs.readFileSync(path.join(ROOT, 'drill.html'), 'utf8');
   const drillJs = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
   assert.match(drillHtml, /data-dtab="all"/, '缺全部题目筛选');
