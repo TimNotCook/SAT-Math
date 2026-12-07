@@ -115,6 +115,33 @@ const MEASURE = `(() => {
   });
 })()`;
 
+
+const ANSWER_MEASURE = `(() => {
+  const f = document.querySelector('.drill-footer');
+  const stage = document.querySelector('#stage-answer');
+  const choices = [...document.querySelectorAll('.drill-choice')];
+  if (!f || !stage || !choices.length || stage.hidden) return JSON.stringify({ hasAnswer: false });
+  const fr = f.getBoundingClientRect();
+  return JSON.stringify({
+    hasAnswer: true,
+    footerPos: getComputedStyle(f).position,
+    footerTop: Math.round(fr.top),
+    overflow: document.documentElement.scrollWidth - innerWidth,
+    overlap: choices.some((e) => {
+      const r = e.getBoundingClientRect();
+      return r.bottom > fr.top + 1 && r.top < fr.bottom;
+    }),
+    crossoutOverlap: choices.some((e) => {
+      const row = e.closest('.drill-choice-row');
+      const t = row && row.querySelector('.drill-choice-text');
+      const b = row && row.querySelector('.crossout-toggle');
+      if (!t || !b || getComputedStyle(b).display === 'none') return false;
+      const tr = t.getBoundingClientRect(), br = b.getBoundingClientRect();
+      return tr.right > br.left + 1;
+    }),
+  });
+})()`;
+
 async function main() {
   // 这道闸门绝不能把发布流水线挂住：CI 上没有 Chrome、或者 Node 20 没有全局
   // WebSocket 时直接 SKIP；另外加一个总超时兜底，超时就当没跑过。
@@ -180,6 +207,42 @@ async function main() {
       }
       await cdp.send('Target.closeTarget', { targetId });
     }
+
+    /* 答题态底栏不能盖住选项：320×568 与 390×844 实测。 */
+    for (const a of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1024, height: 768 }, { width: 1366, height: 768 }, { width: 1440, height: 900 }]) {
+      const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+      const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+      await cdp.send('Page.enable', {}, sessionId);
+      await cdp.send('Emulation.setDeviceMetricsOverride',
+        { width: a.width, height: a.height, deviceScaleFactor: 1, mobile: true }, sessionId);
+      await cdp.send('Page.navigate', { url: `${base}/exam.html?mode=quiz` }, sessionId);
+      for (let i = 0; i < 50; i++) {
+        await sleep(150);
+        const { result } = await cdp.send('Runtime.evaluate',
+          { expression: 'document.readyState === "complete" && !!document.querySelector("#btnStart:not([disabled])")', returnByValue: true }, sessionId);
+        if (result.value) break;
+      }
+      await cdp.send('Runtime.evaluate', { expression: 'document.querySelector("#btnStart")?.click()', returnByValue: true }, sessionId);
+      await sleep(400);
+      await cdp.send('Runtime.evaluate', { expression: 'document.querySelector("#btnDirContinue")?.click()', returnByValue: true }, sessionId);
+      let ready = false;
+      for (let i = 0; i < 30; i++) {
+        await sleep(150);
+        const { result } = await cdp.send('Runtime.evaluate',
+          { expression: '!!document.querySelector("#stage-answer:not([hidden])")', returnByValue: true }, sessionId);
+        if (result.value) { ready = true; break; }
+      }
+      const tag = `答题 ${a.width}×${a.height}`;
+      if (!ready) { problems.push(`${tag}：答题界面没有出现`); await cdp.send('Target.closeTarget', { targetId }); continue; }
+      const { result } = await cdp.send('Runtime.evaluate',
+        { expression: ANSWER_MEASURE, returnByValue: true, awaitPromise: false }, sessionId);
+      const m = JSON.parse(result.value);
+      if (!m.hasAnswer) problems.push(`${tag}：选项没有渲染出来`);
+      if (m.overflow > 1) problems.push(`${tag}：页面横向溢出 ${m.overflow}px`);
+      if (m.overlap) problems.push(`${tag}：底栏压住了选项（footer=${m.footerTop}px, position=${m.footerPos}）`);
+      if (m.crossoutOverlap) problems.push(`${tag}：选项文字压住了划掉 ✕`);
+      await cdp.send('Target.closeTarget', { targetId });
+    }
   } finally {
     clearTimeout(watchdog);
     try { cdp.ws.close(); } catch {}
@@ -192,7 +255,7 @@ async function main() {
     problems.forEach((p) => console.log('  - ' + p));
     process.exitCode = 1;
   } else {
-    console.log(`PASS 布局闸门：${CASES.map((c) => c.name).join(' / ')} × ${WIDTHS.length} 个宽度，无横向溢出、开场卡是网格、胶囊在卡内`);
+    console.log(`PASS 布局闸门：${CASES.map((c) => c.name).join(' / ')} × ${WIDTHS.length} 个宽度 + 答题 5 档，无横向溢出、开场卡是网格、胶囊在卡内、底栏不压选项、✕ 不压文字`);
   }
 }
 
