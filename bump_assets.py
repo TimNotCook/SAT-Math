@@ -34,7 +34,7 @@ HASH_FILES = [
     # 否则浏览器/Service Worker 会继续拿旧 SDK。
     'vendor/cloud/workbuddy-cloud-sdk.js',
     # HTML 原始内容参与摘要：文案改动也能刷新缓存（先读原文再替换，幂等不破坏自引用）
-    'index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
+    'index.html', '404.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
     'recover.html', 'offline.html', 'reset.html',
     # 法律页也换版本：文案改了不能还吃旧缓存
     'privacy.html', 'terms.html', 'about.html', 'licenses.html',
@@ -66,15 +66,19 @@ HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', '
         'privacy.html', 'terms.html', 'about.html', 'licenses.html',
         # 恢复页/离线页也加载 theme.js / big-store.js，不纳入就会长期吃旧缓存
         'recover.html', 'offline.html']
+# 错误页/重置页只引 PWA 清单，也必须有版本号；但它们不进 page_versions 的
+# 强制清单，避免干净检出时（生成行尚未由 CI 写入）--check 误报。
+TOOL_HTML = ['404.html', 'reset.html']
+VERSIONED_PAGES = HTML + TOOL_HTML
 # 字体（fonts/*.woff2?v=f5）的版本号属于字体本身，与站点资产令牌无关：
 # 它必须与 styles.css 的 @font-face 一致（tools/site_guard.mjs 校验），但不参与全站 ?v= 同步。
 TOKEN = re.compile(r'(?:src|href)="(?!fonts/)[^"]*?\?v=([^"]+)"')
 
 
-def page_versions():
+def page_versions(pages=None):
     """按 HTML 读取每页所有 ?v= 值；任何一页缺 token 或一页多值都算不合法。"""
     out = {}
-    for name in HTML:
+    for name in pages or HTML:
         p = os.path.join(ROOT, name)
         if not os.path.exists(p):
             out[name] = []
@@ -99,6 +103,10 @@ def assert_versions_synced(expected=None):
         bad.append('各页版本不同 %s' % ','.join(sorted(allv)))
     if expected is not None and allv != {expected}:
         bad.append('版本未对齐内容哈希 %s ≠ %s' % (','.join(sorted(allv)), expected))
+    # 错误页/重置页允许在干净检出时暂时没有 ?v=；一旦写入，就必须与其他页一致。
+    for n, vals in page_versions(TOOL_HTML).items():
+        if vals and (len(set(vals)) != 1 or (expected is not None and vals[0] != expected)):
+            bad.append('%s 版本不一致 %s' % (n, ','.join(sorted(set(vals)))))
     print('page versions :', shown)
     if bad:
         print('FAIL 各页资源版本不一致：' + '；'.join(bad))
@@ -130,7 +138,7 @@ def digest():
     if not CHECK:
         build_offline_manifest(ROOT, quiet=True)
     h = hashlib.sha256()
-    html_names = set(HTML)
+    html_names = set(VERSIONED_PAGES)
     for f in HASH_FILES:
         p = os.path.join(ROOT, f)
         if os.path.exists(p):
@@ -138,7 +146,7 @@ def digest():
             data = open(p, 'rb').read()
             # HTML 参与摘要时先去掉已写入的 ?v= 令牌，否则每次重跑哈希都会变（非幂等）
             if f in html_names:
-                data = re.sub(rb'(\?v=)[0-9a-zA-Z_]+', rb'\1', data)
+                data = re.sub(rb'(\?v=)[0-9a-zA-Z_]+', b'', data)
             if f == 'sw.js':
                 data = re.sub(rb"(var VERSION = ')[^']*(';)", rb'\1\2', data)
             h.update(data)
@@ -174,7 +182,7 @@ def main():
         assert_versions_synced(v)
         return v
     changed = []
-    for name in HTML:
+    for name in VERSIONED_PAGES:
         p = os.path.join(ROOT, name)
         if not os.path.exists(p):
             continue
