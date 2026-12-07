@@ -250,8 +250,8 @@
     try { calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
     p.setAttribute('aria-label', calcEn ? 'Calculator' : '计算器');
     p.innerHTML = '<header class="bb-calc-head">' +
-      '<div class="bb-calc-tabs"><button type="button" data-calc="graphing" class="on">' + (calcEn ? 'Graphing' : '绘图') + '</button>' +
-      '<button type="button" data-calc="scientific">' + (calcEn ? 'Scientific' : '科学') + '</button></div>' +
+      '<div class="bb-calc-tabs"><button type="button" data-calc="graphing" class="on" aria-pressed="true">' + (calcEn ? 'Graphing' : '绘图') + '</button>' +
+      '<button type="button" data-calc="scientific" aria-pressed="false">' + (calcEn ? 'Scientific' : '科学') + '</button></div>' +
       '<button type="button" class="bb-calc-close" data-calc-close aria-label="' + (calcEn ? 'Close calculator' : '关闭计算器') + '">' + (calcEn ? 'Close' : '关闭') + '</button></header>' +
       '<div class="bb-calc-body"><iframe id="bbDesmosFrame" title="' + (calcEn ? 'Desmos Calculator' : 'Desmos 计算器') + '" allowfullscreen referrerpolicy="no-referrer"></iframe>' +
       '<div class="bb-calc-loading" id="bbCalcLoading" role="status" aria-live="polite">' +
@@ -312,7 +312,11 @@
     });
     p.querySelectorAll('[data-calc]').forEach(function (b) {
       b.addEventListener('click', function () {
-        p.querySelectorAll('[data-calc]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        p.querySelectorAll('[data-calc]').forEach(function (x) {
+          var on = x === b;
+          x.classList.toggle('on', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
         p.dataset.mode = b.dataset.calc;
         syncCalcWidth();
         frame.dataset.ready = '';
