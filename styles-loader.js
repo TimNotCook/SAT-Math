@@ -11,6 +11,14 @@
   }
   function markReady() {
     if (window.__TD_STYLES_READY === true) return;
+    /* 4 秒兜底可能先写过白底黑字；CSS 晚到后必须把这些兜底痕迹撤掉，
+       否则主题和版式会一直停在“加载失败”的样子。 */
+    try {
+      cls.remove('td-style-failed');
+      root.style.background = '';
+      body.style.background = '';
+      body.style.color = '';
+    } catch (e) {}
     signal(true);
   }
   function show(link) {
@@ -42,15 +50,11 @@
   }
   var links = document.querySelectorAll('link[data-td-async-style]');
   for (var i = 0; i < links.length; i++) bind(links[i]);
-  /* 4 秒后仍拿不到 sheet，说明请求失败；空 sheet 也一样，走可读兜底。 */
+  /* 4 秒后仍拿不到可读 sheet：先给可读兜底；若 CSS 稍后到，markReady 会撤掉兜底。 */
   setTimeout(function () {
     for (var j = 0; j < links.length; j++) {
-      if (sheetReady(links[j])) { show(links[j]); markReady(); continue; }
-      var empty = false;
-      try { empty = !!(links[j].sheet && links[j].sheet.cssRules && links[j].sheet.cssRules.length === 0); } catch (e) { empty = true; }
-      if (empty) {
-        fail(links[j]);
-      }
+      if (sheetReady(links[j])) { show(links[j]); markReady(); }
+      else fail(links[j]);
     }
   }, 4000);
 })();
