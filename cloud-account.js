@@ -251,12 +251,29 @@
     return out;
   }
   function hashOf(obj) { return hash(JSON.stringify(canon(obj))); }
+  /* 按账号分键的模考卷只同步「当前登录账号自己的」。同一台设备上可能留着
+     上一个账号的会话键；把它并进新账号的云档，等于把别人的答卷上传到另一个
+     账号，既越权也白占配额。旧的无后缀键保留，交给页面按归属迁移。 */
+  function profileOwnerId() {
+    try {
+      var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+      var s = String((p && p.owner) || '').trim();
+      return s && s !== 'guest' ? s : '';
+    } catch (e) { return ''; }
+  }
+  function foreignScopedSession(k) {
+    var m = /^tdsat_exam_suite_session_v1(?:@[^@]*)?@o([^@]+)$/.exec(k || '');
+    if (!m) return false;
+    var owner = '';
+    try { owner = decodeURIComponent(m[1]); } catch (e) { return true; }
+    return owner !== profileOwnerId();
+  }
   function snapshot() {
     var out = {}, i, k;
     try {
       for (i = 0; i < localStorage.length; i++) {
         k = localStorage.key(i);
-        if (k && k.indexOf(SNAP_PREFIX) === 0 && !isNoSync(k)) out[k] = localStorage.getItem(k);
+        if (k && k.indexOf(SNAP_PREFIX) === 0 && !isNoSync(k) && !foreignScopedSession(k)) out[k] = localStorage.getItem(k);
       }
     } catch (e) {
       /* 读不到 ≠ 空档案：Safari 无痕/禁用站点数据时 localStorage.length 或 key()
@@ -502,6 +519,11 @@
     try {
       var slim = {};
       BACKUP_KEYS.forEach(function (k) { if (typeof cloud[k] === 'string') slim[k] = cloud[k]; });
+      /* 登录账号的会话键带 @o<uid> 后缀，不在固定清单里；漏掉它，换设备后
+         正在做的模考不会被备份。 */
+      Object.keys(cloud).forEach(function (k) {
+        if (/^tdsat_exam_suite_session_v1@/.test(k) && !foreignScopedSession(k) && typeof cloud[k] === 'string') slim[k] = cloud[k];
+      });
       if (!Object.keys(slim).length) return 0;
       var prev = null;
       try { var raw = localStorage.getItem(BACKUP_KEY); if (raw) prev = JSON.parse(raw); } catch (ePrev) { }
@@ -677,6 +699,12 @@
      逐字段深合并只会拼出半张卷子（paper 并集、answers 交错、stage 打架）。
      这类键按时间戳整份取新，绝不拼接。 */
   var ATOMIC_KEYS = { 'tdsat_exam_suite_session_v1': 'startedAt', 'tdsat_progress_save_v1': 'savedAt' };
+  /* 会话现在按账号分键（…@mock@o<uid>），也必须整份取新。逐字段深合并
+     会把两张卷的 paper/answers 拼成一张不存在的卷。 */
+  function atomicStampOf(k) {
+    if (ATOMIC_KEYS[k]) return ATOMIC_KEYS[k];
+    return /^tdsat_exam_suite_session_v1(?:@|$)/.test(k) ? 'startedAt' : '';
+  }
   function pickAtomic(localRaw, cloudRaw, stampKey) {
     var lo = null, co = null;
     try { lo = JSON.parse(localRaw); } catch (e) {}
@@ -748,7 +776,8 @@
       if (!(k in out)) { out[k] = local[k]; return; }
       if (out[k] === local[k]) return;
       if (k === 'tdsat_progress_save_v1') { out[k] = mergeProgressRaw(local[k], out[k]); return; }
-      if (ATOMIC_KEYS[k]) { out[k] = pickAtomic(local[k], out[k], ATOMIC_KEYS[k]); return; }
+      var atomic = atomicStampOf(k);
+      if (atomic) { out[k] = pickAtomic(local[k], out[k], atomic); return; }
       try {
         var lo = JSON.parse(local[k]), co = JSON.parse(out[k]);
         out[k] = JSON.stringify(deepMerge(lo, co));
@@ -873,7 +902,8 @@
       if (typeof raw !== 'string') return;
       if (!(k in out)) { out[k] = raw; return; }
       if (out[k] === raw) return;
-      if (ATOMIC_KEYS[k]) { out[k] = pickAtomic(raw, out[k], ATOMIC_KEYS[k]); return; }
+      var atomic = atomicStampOf(k);
+      if (atomic) { out[k] = pickAtomic(raw, out[k], atomic); return; }
       try {
         out[k] = JSON.stringify(deepMerge(JSON.parse(raw), JSON.parse(out[k])));
       } catch (e) {

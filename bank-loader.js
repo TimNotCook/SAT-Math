@@ -18,11 +18,36 @@
     window.__TD_CATALOG_FULL = false;
   } catch (eFlag) {}
   var listOnly = page === "drill.html" && !focused;
+  /* 只有「当前账号自己的」存档才值得为它预载全量题库。以前看到任意
+     tdsat_exam_suite_session_v1… 就加载 1.5MB 全册，换账号后别人的旧卷
+     会让新账号白下一次全册。这里用和 grade-core 同一套归属口径：
+     带 o 的按 o，没标的按设备归属；guest 归一到空。 */
+  function identOwner(x) {
+    var s = String(x == null ? "" : x).trim();
+    return (s && s !== "guest") ? s : "";
+  }
+  function sessionMine(key) {
+    var me = identOwner(""), dev = identOwner(""), rec = null;
+    try {
+      var prof = JSON.parse(localStorage.getItem("tdprofile_v1") || "null");
+      me = identOwner(prof && prof.owner);
+      dev = identOwner(localStorage.getItem("tdsat_owner_device_v1"));
+    } catch (eProf) {}
+    var scoped = /^tdsat_exam_suite_session_v1(?:@[^@]*)?@o([^@]*)$/.exec(key);
+    if (scoped) {
+      try { return identOwner(decodeURIComponent(scoped[1])) === me; } catch (eDec) { return false; }
+    }
+    try { rec = JSON.parse(localStorage.getItem(key) || "null"); } catch (eRec) { return false; }
+    if (!rec || typeof rec !== "object") return false;
+    var o = identOwner(rec.o == null ? rec.owner : rec.o);
+    if (o) return o === me;
+    return !dev || dev === me;
+  }
   var examSaved = false;
   try {
     for (var sk = 0; sk < localStorage.length; sk++) {
       var key = localStorage.key(sk) || "";
-      if (key === "tdsat_exam_suite_live_v1" || /^tdsat_exam_suite_session_v1(?:@|$)/.test(key)) {
+      if ((key === "tdsat_exam_suite_live_v1" || /^tdsat_exam_suite_session_v1(?:@|$)/.test(key)) && sessionMine(key)) {
         examSaved = true;
         break;
       }
