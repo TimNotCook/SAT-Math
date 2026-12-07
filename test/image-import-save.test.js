@@ -47,7 +47,14 @@ test('视觉模型只走云端，不再保留本地 OCR 镜像/worker 分支', (
 
 test('输入框/可编辑区粘贴图片不被导入器抢走', () => {
   const seg = JS.slice(JS.indexOf("document.addEventListener('paste'"), JS.indexOf("/* 从访达/桌面把截图拖进页面"));
-  assert.match(seg, /var editing = !!\(el && el\.nodeType === 1/, '粘贴处理没有判断当前焦点是否在可编辑区');
+  assert.match(seg, /var editing = isEditableTarget\(e\.target\)/, '粘贴处理没有复用可编辑区判断');
   assert.match(seg, /if \(files\.length\) \{\s*if \(editing\) return;/, '输入框里粘贴图片仍会被 acceptFiles 抢走');
   assert.match(seg, /if \(editing\) return;[\s\S]*?var flat = txt/, '输入框里的文字粘贴被导入器接管');
+});
+
+test('拖图到输入框/意见箱不会被页面导入', () => {
+  const seg = JS.slice(JS.indexOf("['dragenter', 'dragover']"), JS.indexOf("var sel = $('imgimpModel')"));
+  assert.match(JS, /function isEditableTarget\(el\)/, '缺少统一的可编辑区判断');
+  assert.match(seg, /dropEffect = blocked \? 'none' : 'copy'/, '拖图到输入框仍显示可复制并继续导入');
+  assert.match(seg, /if \(isEditableTarget\(e\.target\)\) \{ e\.preventDefault\(\); return; \}/, '拖到意见箱/邮箱仍会在后面打开图片导入');
 });

@@ -1612,15 +1612,17 @@
     dz.addEventListener('drop', function (e) { acceptFiles(e.dataTransfer && e.dataTransfer.files); });
   }
   // paste support：任意位置粘贴图片即触发全自动识别导入（无需先打开面板）
-  document.addEventListener('paste', function (e) {
-    var el = e.target;
-    /* 输入框/可编辑区里的粘贴先交给字段自己：反馈箱会把它当附图，
-       邮箱、搜索框也不该被“粘一张图就上传识别”抢走。 */
-    var editing = !!(el && el.nodeType === 1 && (
+  function isEditableTarget(el) {
+    return !!(el && el.nodeType === 1 && (
       /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') ||
       el.isContentEditable ||
       (el.closest && el.closest('[contenteditable=""],[contenteditable="true"]'))
     ));
+  }
+  document.addEventListener('paste', function (e) {
+    /* 输入框/可编辑区里的粘贴先交给字段自己：反馈箱会把它当附图，
+       邮箱、搜索框也不该被“粘一张图就上传识别”抢走。 */
+    var editing = isEditableTarget(e.target);
     var items = e.clipboardData && e.clipboardData.items, files = [];
     if (!items) return;
     for (var i = 0; i < items.length; i++) {
@@ -1649,7 +1651,11 @@
   ['dragenter', 'dragover'].forEach(function (ev) {
     document.addEventListener(ev, function (e) {
       var has = e.dataTransfer && [].slice.call(e.dataTransfer.types || []).indexOf('Files') > -1;
-      if (has) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+      if (has) {
+        var blocked = isEditableTarget(e.target);
+        e.preventDefault();
+        e.dataTransfer.dropEffect = blocked ? 'none' : 'copy';
+      }
     });
   });
   document.addEventListener('drop', function (e) {
@@ -1657,6 +1663,9 @@
     if (!files || !files.length) return;
     var imgs = [].slice.call(files).filter(function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(f.name || ''); });
     if (!imgs.length) return;
+    /* 拖到输入框/可编辑区（反馈箱、邮箱、搜索框）不接：否则会在反馈层后面
+       又开一层图片导入，还会把隐私截图传去识别。 */
+    if (isEditableTarget(e.target)) { e.preventDefault(); return; }
     e.preventDefault();
     var dz2 = $('imgDropZone');
     if (dz2 && dz2.contains(e.target)) return;   /* 落在虚线框里已由它自己处理，别再识别一遍 */
