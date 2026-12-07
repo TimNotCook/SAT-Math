@@ -342,7 +342,8 @@
       paper: [], answers: {}, idx: 0, module: 1, path: null,
       m1Size: 0, m2Options: null, durationSec: 0, startedAt: 0, endsAt: 0, moduleEndsAt: 0,
       finished: false, locked: false, auto: false, endReason: '', result: null,
-      plan: null, quizMeta: null, cfg: { tmode: cfg.tmode, perQ: cfg.perQ, total: cfg.total, count: cfg.count, order: cfg.order }
+      plan: null, quizMeta: null, cfg: { tmode: cfg.tmode, perQ: cfg.perQ, total: cfg.total, count: cfg.count, order: cfg.order },
+      o: ownerNow()
     };
     const pb = paperBank(), opts = paperOpts();
     if (MODE === 'mock') {
@@ -733,6 +734,7 @@
          parseSession 再把 U3 的存档判成 unit 不匹配并作废。 */
         unitId: MODE === 'quiz' ? QUIZ_UNIT : null,
         module: S.module || 1, answered: answeredCount(), total: S.paper ? S.paper.length : 0,
+        o: ownerNow(),
       };
       /* 旧版/云端把 mode 写成 'QUIZ'：严格比较会为同一卷再压一条「未做完」。 */
       const sameMode = x => String(x && x.mode || '').trim().toLowerCase() === String(rec.mode || '').trim().toLowerCase();
@@ -927,6 +929,7 @@
   }
   /* Single source of truth for visibility: the `hidden` attribute is a hard
      guarantee, so even if a stylesheet is missing the other stages cannot leak. */
+  var stageHeadFocused = '';
   function showStage(name) {
     /* 首帧的加载品牌 h1 只负责骨架期；应用一接管就撤，别让它压住顶栏热区。 */
     document.body.classList.add('app-ready');
@@ -966,12 +969,42 @@
     $('tbSection').textContent = MODE === 'mock'
       ? (narrowTop ? 'Sec 2 · M' + S.module + ': Math' : 'Section 2, Module ' + S.module + ': Math')
       : (EN_LANG() ? 'Unit ' + QUIZ_UNIT : '单元 ' + QUIZ_UNIT);
+    /* 阶段切换等于换了一页，得让键盘和读屏知道。Check/Submit/Result 三个
+       决策点的标题带 tabindex="-1"，进来就把焦点放上去（和 drill 的
+       Check your work 同一套做法）；答题页不抢焦点，那里键盘要落在选项上。 */
+    if (name !== stageHeadFocused) {
+      stageHeadFocused = name;
+      var headHost = document.getElementById('stage-' + name);
+      var head = headHost && headHost.querySelector('h1[tabindex="-1"]');
+      if (head) {
+        try { head.focus({ preventScroll: true }); } catch (e) { head.focus(); }
+      }
+    }
+  }
+  /* showStage 只把焦点交给带 tabindex 的标题（复查/交卷/成绩/Directions）。
+     答题页故意不抢焦点，但「继续」和题号盘跳题后，被点的按钮已随旧层隐藏，
+     焦点会掉回 body；这两个入口统一点回题干，键盘用户不用从头 Tab。 */
+  function focusAnswer() {
+    var stage = document.getElementById('stage-answer');
+    var question = document.getElementById('question');
+    if (!stage || stage.hidden || !question) return;
+    if (!question.hasAttribute('tabindex')) question.setAttribute('tabindex', '-1');
+    try { question.focus({ preventScroll: true }); }
+    catch (e) { try { question.focus(); } catch (e2) { } }
   }
   function setStage(name) {
+    /* 初次载入/恢复会话时 activeElement 是 body，不该抢焦点；
+       只有从旧 stage 里的控件切过来（点「继续」等）才把焦点送到题干。 */
+    var fromStage = false;
+    try {
+      var active = document.activeElement;
+      fromStage = !!(active && active.closest && active.closest('.stage'));
+    } catch (e) { }
     S.stage = name;
     showStage(name);
     applyQuizCopy();
     persist();
+    if (fromStage && name === 'answer') setTimeout(focusAnswer, 0);
   }
 
   /* =====================================================================
@@ -2103,6 +2136,9 @@
     closeNavigator(false);
     if (S.stage !== 'answer') setStage('answer');
     goTo(target);
+    /* 题号盘关闭后焦点原本留在已隐藏的格子上，直接掉回 body。
+       跳到哪题，就把读屏/键盘焦点放到哪题的题干上。 */
+    setTimeout(focusAnswer, 0);
   });
   /* 题号盘是 aria-modal 浮层，Tab 必须留在盘内，不能在背景按钮里转。 */
   function navFocusables() {

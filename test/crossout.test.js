@@ -102,3 +102,9 @@ test('窄屏下划掉按钮不得溢出选项行', () => {
   assert.match(css, /@media \(max-width:640px\)[\s\S]*?\.crossout-toggle\{right:6px\}/,
     '640 以下必须把 .crossout-toggle 的 right 从 -28px 收回行内');
 });
+
+test('划词键 DOM 命中框不小于 24px（WCAG 2.2 目标尺寸）', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  assert.match(css, /\.drill-choice-row \.crossout-toggle\{[^}]*width:24px!important;height:24px!important/s,
+    '20px 的划词叉会让 axe target-size 报 serious；视觉图标仍由 12px SVG 决定');
+});

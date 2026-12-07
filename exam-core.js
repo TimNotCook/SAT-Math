@@ -595,46 +595,6 @@
     };
   }
 
-  /* =====================================================================
-     Practice pool — identical selection logic to the existing app
-     ===================================================================== */
-  function buildPracticePool(bank, settings, state, mode, unitId, rnd) {
-    const R = rnd || Math.random;
-    if (mode === 'wrong') {
-      const rank = Object.keys(state.wrong || {}).filter(id => byId(bank, id));
-      let pool = bank.filter(q => rank.indexOf(q.id) >= 0);
-      pool.sort((a, b) => countOf((state.wrong[b.id] || {}).count, 0) - countOf((state.wrong[a.id] || {}).count, 0));
-      return pool;
-    }
-    if (mode === 'unit') {
-      const pool = bank.filter(q => q.unit === unitId);
-      return settings.order === 'random' ? shuffle(pool, R) : pool.slice().sort((a, b) => a.no - b.no);
-    }
-    // exam: official domain proportions, interleaved
-    const w = { 1: 34, 2: 15, 3: 36, 4: 15 };
-    const queues = {}; [1, 2, 3, 4].forEach(u => queues[u] = shuffle(bank.filter(q => q.unit === u), R));
-    const seq = [], pos = { 1: 0, 2: 0, 3: 0, 4: 0 };
-    for (let k = 0; k < 100; k++) {
-      let best = null, bestScore = -1;
-      for (const u of [1, 2, 3, 4]) {
-        if (pos[u] >= w[u]) continue;
-        const score = (pos[u] + 1) / w[u];
-        if (score < bestScore || best === null) { bestScore = score; best = u; }
-      }
-      if (best === null) break;
-      seq.push(best); pos[best]++;
-    }
-    let pool = [];
-    for (const u of seq) if (queues[u].length) pool.push(queues[u].pop());
-    const used = {}; pool.forEach(q => used[q.id] = 1);
-    const rest = settings.order === 'unit'
-      ? bank.filter(q => !used[q.id]).sort((a, b) => a.unit - b.unit || a.no - b.no)
-      : shuffle(bank.filter(q => !used[q.id]), R);
-    pool = pool.concat(rest);
-    if (settings.order === 'unit') return pool.sort((a, b) => a.unit - b.unit || a.no - b.no);
-    if (settings.order === 'random') return shuffle(pool, R);
-    return pool;
-  }
   /* Duration of a practice / quiz session, from the existing practice settings. */
   function practiceDurationSec(settings, n) {
     const tmode = settings.tmode || 'official';
@@ -1112,7 +1072,7 @@
     parseSession, sessionRange, sessionTimeout, sameTime,
     distributeTypes, buildModule, interleave, routeModule2, buildFullPaper,
     dedupeAliasCopies,
-    buildPracticePool, practiceDurationSec,
+    practiceDurationSec,
     quizTier, quizPlan, weakTopicsOf, buildQuizPaper, unitWrongIds,
     scoreSession, estimateScore, weaknessReport,
     /* diagnostic / coverage layer */
