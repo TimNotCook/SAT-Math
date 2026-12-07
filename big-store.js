@@ -664,10 +664,26 @@
       setTimeout(function () { firstReady = true; maybe(); }, 1800);
     }
     maybe();
-    /* 账号面板自带样式，不必等站内 370KB 的 styles.css；样式 404/慢网时
-       4.5 秒才挂齿轮，窄屏用户会以为根本没有设置入口。1.2 秒兜底，
-       首题仍优先，但不会把入口拖到看不见。 */
-    setTimeout(go, 1200);
+    /* 2026-12-07：账号脚本压缩后线上仍有 121KB，解压 + 解析 + 执行是首屏主线程上
+       最重的一块。原先条件一就绪就 1.2 秒无条件拉，正好落在 TBT 的统计窗口里。
+       现在分级：省流量 / 2G 网络等用户真交互（点、键盘、聚焦）再拉，8 秒兜底；
+       其余网络等浏览器空闲（requestIdleCallback，2.5 秒兜底），把主线程先让给首题。 */
+    var conn = navigator.connection || {};
+    var stingy = conn.saveData === true || /(^|-)2g$/.test(String(conn.effectiveType || ''));
+    if (stingy) {
+      var onIntent = function () {
+        try { ['pointerdown', 'keydown', 'focusin'].forEach(function (ev) { window.removeEventListener(ev, onIntent, true); }); } catch (e) { }
+        go();
+      };
+      try { ['pointerdown', 'keydown', 'focusin'].forEach(function (ev) { window.addEventListener(ev, onIntent, true); }); } catch (e) { }
+      setTimeout(onIntent, 8000);
+      return;
+    }
+    var later = function () {
+      if (typeof global.requestIdleCallback === 'function') global.requestIdleCallback(go, { timeout: 2500 });
+      else setTimeout(go, 2500);
+    };
+    setTimeout(later, 1200);
   }
 
   /* 供账号面板自救：重新插入单个业务脚本（带时间戳绕开旧缓存），

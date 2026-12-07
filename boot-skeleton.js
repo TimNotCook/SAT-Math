@@ -19,10 +19,10 @@
      DOMContentLoaded 要 9s，骨架也就在 9s 才出现——等于没救白屏。
      现在 5 个业务页把「底色 + 一行字」的极简骨架直接内联进 <body>，本文件
      负责接管升级（补完整卡片、定时器、超时重载）。内联版不存在时仍走原路创建。 */
-  var hardFail = 0;
+  var hardFail = 0, failedSrc = [];
   document.addEventListener('error', function (e) {
     var t = e && e.target;
-    if (t && t.tagName === 'SCRIPT') hardFail++;
+    if (t && t.tagName === 'SCRIPT') { hardFail++; if (t.src) failedSrc.push(t.src); }
   }, true);
   var el = document.getElementById('tdBootSkeleton');
   var preset = !!el;
@@ -195,6 +195,21 @@
     return false;
   }
 
+  /* 只补下载「触发过 error 事件」的脚本，最多 3 个。别顺手重插所有 script：
+     正常在飞的脚本被插第二次会重复执行，等于把应用跑两遍。 */
+  function softRetry() {
+    if (!failedSrc.length) return;
+    var seen = {}, n = 0;
+    failedSrc.slice().forEach(function (u) {
+      if (n >= 3 || seen[u]) return;
+      seen[u] = 1; n++;
+      var s = document.createElement('script');
+      s.src = u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now();
+      s.async = false;
+      try { (document.head || document.documentElement).appendChild(s); } catch (e) { }
+    });
+  }
+
   timer = setTimeout(show, MIN_SHOW);
   /* 极端快缓存：脚本执行时正文已经在了，不会再有 DOM 变化来触发 observer。 */
   setTimeout(function () { if (contentReady()) hide(); }, MIN_SHOW + 100);
@@ -213,10 +228,24 @@
     var offlineNow = false;
     try { offlineNow = navigator.onLine === false; } catch (e) { }
     if (offlineNow || hardFail >= 2) { fallback(); return; }
+    /* 2026-12-07：这里原先到点直接 location.reload()，弱网冷加载会「自己闪一下」——
+       用户正看着骨架、或已经在草稿板上写了两笔，整页被重载抹掉，而且重载本身
+       再吃一遍 1.5s 的文档延迟。改成两步：
+         1) 先软重试：只补下载「确实报错」的脚本（带 ?r= 绕缓存），不动已渲染内容；
+            报错的脚本重新插入是安全的，正常加载的脚本一个都不碰，不会重复执行。
+         2) 2 秒内正文还没出来，把「重新加载 / 继续等待」交给用户点，
+            页面不再自作主张刷新。 */
     try { sessionStorage.setItem(RETRY_KEY, '1'); } catch (e) { }
-    var hint = el.querySelector('.tdbs-hint');
-    if (hint) hint.textContent = T('加载超时，正在自动重新载入…', 'Loading timed out — reloading…');
-    setTimeout(function () { try { location.reload(); } catch (e) { } }, 600);
+    var hintEl = el.querySelector('.tdbs-hint');
+    if (hintEl) hintEl.textContent = T('加载有点慢，正在补下没到的那部分…', 'Still loading — refetching what did not arrive…');
+    softRetry();
+    setTimeout(function () {
+      if (!shown) return;
+      var h = el.querySelector('.tdbs-hint');
+      if (h) h.textContent = T('这一页还没加载完。点「重新加载」再试一次，或者继续等。',
+        'This page has not finished loading. Reload to try again, or keep waiting.');
+      fallback();
+    }, 2000);
   }, 9000);
   slowTimer = setTimeout(function () { if (shown) fallback(); }, GIVE_UP);
 
