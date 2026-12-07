@@ -13,7 +13,17 @@
 
   function load(name) {
     if (global.TD_LOAD_APP) return global.TD_LOAD_APP(name);
-    return Promise.resolve(false);
+    /* 慢网下用户可能在 app-core/TD_LOAD_APP 就绪前就点到按钮；
+       旧实现立刻返回 false，用户看到“有按钮但点不开”。等核心加载器最多 5s，
+       真没起来再走 fail() 的可见兜底。 */
+    return new Promise(function (resolve) {
+      var tries = 0;
+      (function wait() {
+        if (global.TD_LOAD_APP) { resolve(global.TD_LOAD_APP(name)); return; }
+        if (++tries >= 50) { resolve(false); return; }
+        setTimeout(wait, 100);
+      })();
+    });
   }
 
   var failTimer = null;
@@ -89,13 +99,19 @@
       if (b) { busy(b, false); delete b.dataset.tdLoading; }
       delete btn.dataset.tdLoading;
       if (!ok) { fail('scratch', 'scratch-pad.js'); return; }
-      /* autoAttach 是 setTimeout(0) 接管的，等一拍再开 */
-      setTimeout(function () {
+      /* scratch-pad.js 的 autoAttach 也是 setTimeout(0)；慢网/忙主线程时
+         脚本 onload 可能先于 autoAttach 完成。这里主动 attach，再最多等 5s，
+         避免「脚本下完了但按钮还是点不开」。 */
+      var tries = 0;
+      (function openScratch() {
         var pad = global.ScratchPad;
+        var b2 = doc.getElementById('btnScratch');
         try {
-          if (pad && pad.instance && pad.instance.toggle) pad.instance.toggle();
+          var inst = pad && (pad.instance || (b2 ? pad.attach(b2) : null));
+          if (inst && inst.toggle) { inst.toggle(); return; }
         } catch (err) { }
-      }, 0);
+        if (++tries < 50) setTimeout(openScratch, 100);
+      })();
     });
   }, true);
 
