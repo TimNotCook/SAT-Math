@@ -5972,8 +5972,13 @@ html[data-theme="dark"] .fb-backdrop{background:rgba(0,0,0,.55)}
 .fb-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px}
 .fb-title { font-size:16px; font-weight:700; letter-spacing:-.01em}
 .fb-sub { font-size:12px; color:#5b6b82; margin-top:2px; font-weight:400}
-.fb-sub a { color:#2f6fed; text-decoration:underline; text-underline-offset:2px}
+.fb-sub a { color:#2f6fed; text-decoration:underline; text-underline-offset:2px; position:relative}
 .fb-sub a:hover { text-decoration-thickness:2px}
+/* 意见箱副标题里的「隐私说明」是行内链接，字面只有 14px 高；手指点不中。
+   用透明伪元素把命中区扩到 44px，不改变排版，也不新增一层浮层。 */
+@media (hover:none),(pointer:coarse){
+  .fb-sub a::before{content:"";position:absolute;inset:-15px -8px}
+}
 .fb-x {
   flex:0 0 auto; width:44px; height:44px; display:flex; align-items:center; justify-content:center;
   border:0; border-radius:50%; background:transparent; color:#8c9bb1; cursor:pointer; font-size:18px; line-height:1}
@@ -7037,3 +7042,11 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
 .drill-result.only-wrong .drill-result-row.is-right,
 .drill-result.only-wrong .drill-result-row.is-blank{display:none}
 #resultTabs[hidden]{display:none}
+
+/* ==================== 触屏按钮 44px 兜底（2026-12-07） ====================
+   文件后段的玻璃皮肤把 .btn 的最小高度清零，靠 8px 上下内边距只剩 40.27px；
+   讲义页「返回讲义板块」因此点不实。桌面保持紧凑，触屏用 26px 行高
+   （26 + 8×2 + 1×2 边框）回到 44px；不新增 important，也不改小号按钮。 */
+@media (hover:none),(pointer:coarse){
+  html body .btn:not(.sm){line-height:26px}
+}
