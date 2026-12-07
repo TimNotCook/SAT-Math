@@ -26,6 +26,23 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  /* 分式在视觉上是上下叠的，读屏器却只会念「2 7」。给 .td-frac 一个
+     plain-text 可访问名，同时不改变视觉子节点的结构（测试和旧样式都依赖
+     .td-num / .td-den）。 */
+  function fracLabelText(html) {
+    return String(html == null ? '' : html).replace(/<[^>]*>/g, ' ')
+      .replace(/\u0001\d+\u0001/g, ' ')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function fractionHTML(num, den) {
+    var n = fracLabelText(num), d = fracLabelText(den);
+    /* 复杂多项式分式本身就能被读屏器按子节点念；超长 aria-label 反而更吵。 */
+    var label = n && d && (n.length + d.length <= 80)
+      ? ' role="math" aria-label="' + esc(n + ' over ' + d) + '"' : '';
+    return '<span class="td-frac"' + label + '><span class="td-num">' + num +
+      '</span><span class="td-den">' + den + '</span></span>';
+  }
 
   /* Render choice/stem text with real math typography.
      The text layer stores superscripts as ^{...} (e.g. "y = 20(x)^{4}");
@@ -107,8 +124,7 @@
            直接在根号里留斜杠会把 1/b³ 印成一行 1/b³，与书不一致。这里先切成上下叠分式。 */
         var sl = topLevelSlash(body);
         if (sl > 0) {
-          body = '<span class="td-frac"><span class="td-num">' + stripOuterParens(body.slice(0, sl)) +
-            '</span><span class="td-den">' + stripOuterParens(body.slice(sl + 1)) + '</span></span>';
+          body = fractionHTML(stripOuterParens(body.slice(0, sl)), stripOuterParens(body.slice(sl + 1)));
         }
         out += body.trim() ? radHTML(body) : text.slice(i, end + 1);
         i = end + 1;
@@ -150,7 +166,7 @@
     // 3) stacked fractions. Numerator may be a plain number, or a radical
     //    token optionally preceded by a coefficient (√2/2, 4√17/51, √157/3).
     function frac(num, den) {
-      return keep('<span class="td-frac"><span class="td-num">' + num + '</span><span class="td-den">' + den + '</span></span>');
+      return keep(fractionHTML(num, den));
     }
     // root term / denominator : [coefficient]\u0001n\u0001 / digits.
     // The coefficient must be a COMPLETE number (13√17/51 used to leave a

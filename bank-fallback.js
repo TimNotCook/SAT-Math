@@ -21,6 +21,18 @@
   var bank = window.TD_BANK;
   var metaOk = !!(bank && bank.units && bank.units.length);
   function prune() { if (window.TD_PRUNE_BANK) window.TD_PRUNE_BANK(); }
+  /* retry() 写出的外部脚本要等本脚本返回后才执行；line 23 之后的第一次
+     prune() 看不到它们，补片里的退役题会重新混进 BANK.questions。
+     在 DOMContentLoaded 再剥一次——此时补片已执行完，而 big-store 注入
+     业务脚本也在同一个事件之后，顺手把抽题池恢复成干净数组。 */
+  function pruneLater() {
+    if (!document || typeof document.addEventListener !== "function") return;
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", prune, { once: true });
+    } else {
+      setTimeout(prune, 0);
+    }
+  }
   var needBank = window.__TD_BANK_NEED || [];
   var fullBank = window.__TD_BANK_FULL || [];
   var needText = window.__TD_TEXT_NEED || [];
@@ -43,6 +55,7 @@
       retry('data/text.js');
       retry('data/figures.js');
       prune();
+      pruneLater();
       return;
     }
     retry('data/bank/meta.js');
@@ -50,10 +63,12 @@
     missing(needText, fullText, 't');
     missing(needFig, fullFig, 'f');
     prune();
+    pruneLater();
     return;
   }
   missing(needBank, fullBank, 'u');
   missing(needText, fullText, 't');
   missing(needFig, fullFig, 'f');
   prune();
+  pruneLater();
 })();

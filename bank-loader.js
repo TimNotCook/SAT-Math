@@ -325,19 +325,20 @@
     }
   } else if (page === "history.html") {
     var hp = historyPlan();
+    var historyBatch = [];
     if (hp.all) {
-      var historyBatch = [];
       for (i = 1; i <= UNITS_TOTAL; i++) {
         historyBatch.push("data/bank/u" + i + ".js");
         need.push(i);
       }
-      wAll(historyBatch);
     } else {
       hp.units.forEach((function(u) {
-        w("data/bank/u" + u + ".js");
+        historyBatch.push("data/bank/u" + u + ".js");
         need.push(u);
       }));
     }
+    /* 记录跨几个单元时也一次性写出，别让 u2 等 u1 下完才发请求。 */
+    wAll(historyBatch);
   } else if (listOnly) {
     var listBatch = [];
     for (i = 1; i <= UNITS_TOTAL; i++) listBatch.push("data/bank/c" + i + ".js");
@@ -364,20 +365,21 @@
       window.__TD_CATALOG_FULL = true;
     } catch (eFlag4) {}
   } else {
-    w("data/bank/u" + unit + ".js");
+    /* u/t/f 三片互不依赖，和其余单元的目录一起一次性写出；以前依次 w()
+       会让 t/f 等 u 下载执行完才发请求，首题在弱网下被这三跳拖慢。 */
+    var focusBatch = ["data/bank/u" + unit + ".js"];
     need.push(unit);
     if (mode !== "quiz" && !questionOnly) {
-      var otherCatalog = [];
-      for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) otherCatalog.push("data/bank/c" + i + ".js");
-      wAll(otherCatalog);
+      for (i = 1; i <= UNITS_TOTAL; i++) if (i !== unit) focusBatch.push("data/bank/c" + i + ".js");
       try {
         window.__TD_CATALOG_FULL = true;
       } catch (eFlag5) {}
     }
-    w("data/bank/t" + unit + ".js");
+    focusBatch.push("data/bank/t" + unit + ".js");
+    focusBatch.push("data/bank/f" + unit + ".js");
     tneed.push(unit);
-    w("data/bank/f" + unit + ".js");
     fneed.push(unit);
+    wAll(focusBatch);
   }
   if (jyNeed) {
     w("data/jiangyi.js");
