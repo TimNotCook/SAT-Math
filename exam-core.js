@@ -164,6 +164,22 @@
     const flags = includeSpecial || {};
     return (bank || []).filter(q => !isSpecialQuestion(q) || !!flags[q.unit]);
   }
+  /* 同一道题在题库里可能保留多条来源记录（U 精编 / TD 教材 / SP、SR 练习册），
+     aliases.js 把副本指向 canonical。错题本早就按 alias 归并，但组卷只按 id
+     排除，因此同一份模考（或单元卷）仍可能同时抽到正本和副本——学生看到两道
+     题干、选项完全相同的题，44 题卷就少了一个有效题位。这里只在组卷池里丢掉
+     「canonical 也在同一池中」的副本；canonical 在 JY 等别的池时保留副本。 */
+  function dedupeAliasCopies(bank) {
+    const aliases = (typeof window !== 'undefined' && window.TD_ALIAS) || {};
+    const list = Array.isArray(bank) ? bank : [];
+    const present = {};
+    list.forEach(q => { if (q && q.id) present[q.id] = 1; });
+    return list.filter(q => {
+      if (!q || !q.id) return false;
+      const canonical = aliases[q.id];
+      return !(canonical && canonical !== q.id && present[canonical]);
+    });
+  }
   /* `section` is the app's knowledge-point grouping (35 distinct values).
      q.topic is per-question for imported drills, so it is NOT used here. */
   function coverageKey(q) { return String((q && q.section) || ('u' + (q && q.unit)) || '?'); }
@@ -550,6 +566,10 @@
 
   function buildFullPaper(bank, rnd, opts) {
     const R = rnd || Math.random, o = opts || {};
+    /* aliases.js 的副本与正本是同一道题。组卷先按 canonical 去重，
+       否则同一路径可能抽到两道题干/选项完全相同的题（2026-12-07 实测 500 卷
+       有 62 条路径命中，违背下方 G2 的 no duplicate question 约束）。 */
+    bank = dedupeAliasCopies(bank);
     /* Freshness: keep the previous paper's questions out of this one when the
        bank is large enough, so every sitting really is a new paper. 66 covers
        m1 (22) + both m2 paths (22 + 22) with headroom for domain quotas. */
@@ -660,7 +680,9 @@
   function quizPlan(wrongIds, unitQuestions) {
     const ids = Array.from(new Set(wrongIds || []));
     const W = ids.length;
-    const uq = unitQuestions || [];
+    /* 单元卷同样不能同时收正本和 alias 副本；否则题量统计和“本单元错题复测”
+       都会把同一道题算两遍。 */
+    const uq = dedupeAliasCopies(unitQuestions || []);
     const tier = quizTier(W);
     const total = Math.max(1, Math.min(tier.total, uq.length || tier.total));
     const mustCapRaw = tier.must === 'min(W,10)' ? Math.min(W, 10) : tier.must;
@@ -696,6 +718,7 @@
      count rule always wins. */
   function buildQuizPaper(bank, unitQuestions, plan, state, rnd, opts) {
     const R = rnd || Math.random, o = opts || {};
+    unitQuestions = dedupeAliasCopies(unitQuestions || []);
     const weak = weakTopicsOf(plan.allWrongIds || plan.wrongIds, bank, state);
     const weakSections = {};
     weak.forEach(w => { weakSections[coverageKey({ section: w.section })] = 1; });
@@ -1088,6 +1111,7 @@
     parseNum: function (s) { return window.TDGrade ? window.TDGrade.parseNum(s) : null; },
     parseSession, sessionRange, sessionTimeout, sameTime,
     distributeTypes, buildModule, interleave, routeModule2, buildFullPaper,
+    dedupeAliasCopies,
     buildPracticePool, practiceDurationSec,
     quizTier, quizPlan, weakTopicsOf, buildQuizPaper, unitWrongIds,
     scoreSession, estimateScore, weaknessReport,
