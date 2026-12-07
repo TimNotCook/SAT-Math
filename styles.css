@@ -811,24 +811,9 @@ html:has(body.shell-drill),html:has(body.shell-history),html:has(body.jy-page){b
 /* bluebook.css 末尾用 body.drill-page 统一刷白，这里要压过它 */
 body.drill-page.shell-drill,body.site-shell.shell-history,body.drill-page.jy-page{background:var(--ex-tint,#f5f7fb)!important;min-height:100vh}
 
-/* 讲义四个板块排成四等分，别落一个孤儿卡；模考记录空态也换成白卡 */
+/* 讲义四个板块排成两列，卡片内部版式由文末 E 组统一定义 */
 body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))}
-body.jy-page #jyBoardCards .entry-tile b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 1440 的第四列只有 234px：8 个字的「问题解决与数据分析」被切成「问题解决与数…」。
-   四列时收紧内边距、图标和字距，把 17px 的缺口补回来；1000 以下已切两列。 */
-@media(min-width:1260px){
-  body.jy-page #jyBoardCards{grid-template-columns:repeat(4,minmax(0,1fr))}
-  body.jy-page #jyBoardCards .entry-tile{padding:0 14px;gap:8px}
-  body.jy-page #jyBoardCards .entry-tile b{font-size:14px}
-  body.jy-page #jyBoardCards .entry-tile .entry-arrow{width:16px;height:16px}
-/* 2026-12-02：讲义卡改成「标题行 + 进度点阵」两行结构，压掉多余的垂直留白，
-   四张卡不再像四个等大的空盒子。 */
-body.jy-page #jyBoardCards .entry-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:17px 18px!important;min-height:0!important}
-body.jy-page #jyBoardCards .entry-tile b{grid-column:1;grid-row:1;min-width:0}
-body.jy-page #jyBoardCards .jy-card-meta{grid-column:2;grid-row:1;justify-self:end;white-space:nowrap}
-body.jy-page #jyBoardCards .entry-tile .entry-arrow{grid-column:2;grid-row:2;justify-self:end;align-self:center}
-}
-@media(max-width:900px){body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 body.shell-history .hist-empty{border-radius:14px;color:var(--ex-sub,#5b6678)}
 
 /* 窄屏：右上装饰圆环会压到磁贴上，收掉；三个入口保持一行三格，别留孤儿 */
@@ -1822,11 +1807,6 @@ html body .entry-tile-grid .jy-board-card .jy-card-meta{
 #imgimpSearch { flex:1 1 100%}
 /* 窄屏讲义板块卡：英文 "0/6 sections" 与长标题把 1fr 轨道撑到 346px（容器只有 287），
    整页横向溢出 13px。轨道显式 minmax(0,1fr) 允许收缩，标题超长才省略。 */
-@media(max-width:520px){
-  body.jy-page #jyBoardCards{grid-template-columns:minmax(0,1fr)!important}
-  body.jy-page #jyBoardCards .jy-board-card{min-width:0!important}
-  body.jy-page #jyBoardCards .jy-board-card b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-}
 /* 幂等守卫：仓库里有一条「一次性补丁投放」workflow（apply-*.yml）会周期性
    把错题工具栏里的说明 span 写回旧长句。这里按结构收掉工具栏内的纯说明，
    只留反馈区 #importFeedback —— 无论 HTML 被回写几次，用户都看不到那段长文案。 */
@@ -2393,35 +2373,15 @@ html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
   html body.exam-page #introParams{align-self:start!important;height:auto!important;min-height:0!important}
 }
 
-/* 8. 讲义页不再只有四张 80px 横条：2×2 板块卡写出范围，底部补「怎么用」。 */
+/* 8. 讲义页板块卡：≥761 两列，≤640 单列。
+   卡片内部版式统一由文末 E 组定义，这里只留栅格，避免 grid-row/grid-column
+   和绝对定位混在一起互相打架。 */
 @media(min-width:761px){
   body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
 }
-body.jy-page #jyBoardCards .jy-board-card{
-  position:relative!important;height:auto!important;min-height:126px!important;
-  flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;
-  padding:20px 22px!important;gap:0!important}
-body.jy-page #jyBoardCards .jy-board-card b{font-size:19px!important;line-height:1.3!important;max-width:calc(100% - 30px);white-space:normal!important;overflow:visible!important}
-body.jy-page #jyBoardCards .jy-board-desc{
-  display:block;margin:7px 0 0;font-size:12.5px;line-height:1.55;color:var(--sub);max-width:92%}
-body.jy-page #jyBoardCards .jy-card-meta{
-  position:absolute;left:22px;bottom:17px;margin:0!important;font-size:12px!important;color:#8a9ab0!important}
-body.jy-page #jyBoardCards .jy-board-card .entry-arrow{position:absolute;right:18px;top:22px;margin:0!important}
-/* 讲义卡的小节点阵原本按 grid 第二行排，但这套卡改成了绝对定位的 meta + 箭头，
-   点阵被压到卡外/被「0/6 节」盖住，等于白加。改成右下角绝对定位，和 meta 分居两端。 */
-/* 英文界面的板块描述会折成两三行，底部绝对定位的「0/6 sections」与点阵就压在文字上。
-   只在 html[lang="en"] 里把这两样放回文档流，中文版面一点不动。 */
-html[lang="en"] body.jy-page #jyBoardCards .jy-card-meta{
-  position:static!important;left:auto!important;bottom:auto!important;
-  display:inline-block!important;margin:10px 0 0!important}
-html[lang="en"] body.jy-page #jyBoardCards .jy-board-card{padding-bottom:18px!important}
 @media(max-width:640px){
   body.jy-page #jyBoardCards{grid-template-columns:1fr!important}
-  body.jy-page #jyBoardCards .jy-board-card{min-height:112px!important;padding:16px 18px!important}
-  body.jy-page #jyBoardCards .jy-board-card b{font-size:17px!important}
-  body.jy-page #jyBoardCards .jy-board-desc{font-size:12px;margin-top:5px;max-width:100%}
-  body.jy-page #jyBoardCards .jy-card-meta{left:18px;bottom:14px}
-    }
+}
 
 /* 手机 390 的 Check Answers：5 列表格挤不下，Status 被裁成「Not answer…」，
    统计条第 4 项也被切掉半个字。Topic 列（U1/U4 这种内部单元号）对用户没意义，
@@ -5870,12 +5830,6 @@ html:has(body.exam-page){overflow-x:clip}
 html body .empty-panel.wrong-empty,
 html body .hist-list>.hist-empty{max-width:100%;width:100%;margin-left:0;margin-right:0}
 
-/* 讲义卡的 › 箭头：卡是 position:relative，但有一条更早的绝对定位规则把
-   inset 顶成「贴着卡片下沿」，箭头就悬在卡外、看着像没擦干净的残留。 */
-body.jy-page #jyBoardCards .jy-board-card .entry-arrow{
-  position:absolute;grid-area:auto;
-  top:22px;right:18px;bottom:auto;left:auto;margin:0}
-
 /* ===== 2026-12-04：错题空态从「居中一张 720 卡 + 三个竖排文字链」改成
    与页面栅格同宽的信息板：图标在左、文案在中、按钮一行靠左。
    原来 h1 在 x=164、卡在 x=360，右对齐的蓝按钮下面挂两条灰字，看着像临时页。 */
@@ -6251,12 +6205,85 @@ html body.shell-drill .drill-select-inner{padding-bottom:96px!important}
 html body .empty-panel{max-width:100%!important;width:100%!important;margin-left:0!important;margin-right:0!important;padding:46px 32px 40px!important}
 html body .hist-list>.hist-empty{max-width:100%!important;width:100%!important;margin-left:0!important;margin-right:0!important;padding:46px 32px 40px!important}
 
-/* ---- E 组：讲义进度细进度条（已完成占比），替代小方块点阵 ---- */
-body.jy-page #jyBoardCards .jy-card-bar{position:absolute;left:22px;right:22px;bottom:16px;margin:0!important;height:5px;border-radius:999px;background:var(--ex-tint,#e6ecf4);overflow:hidden;display:block!important}
-body.jy-page #jyBoardCards .jy-card-bar i{display:block;height:100%;border-radius:999px;background:#1d4ed8}
-html[lang="en"] body.jy-page #jyBoardCards .jy-card-bar{
-  position:static!important;left:auto!important;right:auto!important;bottom:auto!important;
-  display:block!important;margin:10px 0 0!important;height:5px!important}
+/* ---- E 组：讲义板块卡唯一版式层（2×2 栅格）。
+   历史上有三处 absolute/grid 定位叠在一起：标题和描述被 grid 挤到同一行、
+   › 被 grid-row:2 推到卡外、「0/6 节」和进度条都钉在 bottom:16px 上互相压。
+   这里合并成一层文档流：标题 → 描述 → 进度文字 → 进度条，只有箭头绝对定位。 ---- */
+body.jy-page #jyBoardCards .jy-board-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  height:auto!important;
+  min-height:0!important;
+  padding:18px 20px 16px;
+  gap:0;
+  text-align:left;
+}
+body.jy-page #jyBoardCards .jy-board-card b{
+  display:block;
+  min-width:0;
+  max-width:calc(100% - 26px);
+  font-size:18px;
+  line-height:1.3;
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+}
+body.jy-page #jyBoardCards .jy-board-desc{
+  display:block;
+  max-width:100%;
+  margin:6px 0 0;
+  font-size:12.5px;
+  line-height:1.55;
+  color:var(--sub);
+}
+body.jy-page #jyBoardCards .jy-card-meta{
+  position:static;
+  left:auto;
+  bottom:auto;
+  display:block;
+  margin:10px 0 0;
+  font-size:12px;
+  color:#8a9ab0;
+  white-space:nowrap;
+}
+body.jy-page #jyBoardCards .jy-card-bar{
+  position:static;
+  left:auto;
+  right:auto;
+  bottom:auto;
+  display:block;
+  width:100%;
+  height:5px;
+  margin:8px 0 0;
+  border-radius:999px;
+  background:var(--ex-tint,#e6ecf4);
+  overflow:hidden;
+}
+body.jy-page #jyBoardCards .jy-card-bar i{
+  display:block;height:100%;border-radius:999px;background:#1d4ed8;
+}
+body.jy-page #jyBoardCards .jy-board-card .entry-arrow{
+  position:absolute;
+  grid-area:auto;
+  top:18px;
+  right:18px;
+  bottom:auto;
+  left:auto;
+  margin:0;
+  align-self:auto;
+}
+html[data-theme="dark"] body.jy-page #jyBoardCards .jy-card-bar{
+  background:rgba(255,255,255,.14)!important;
+}
+@media(max-width:640px){
+  body.jy-page #jyBoardCards .jy-board-card{padding:16px 18px 14px}
+  body.jy-page #jyBoardCards .jy-board-card b{font-size:17px}
+  body.jy-page #jyBoardCards .jy-board-desc{font-size:12px;margin-top:5px}
+  body.jy-page #jyBoardCards .jy-card-meta{margin-top:9px}
+}
 
 /* 配图直接落在白纸面上，不垫浅蓝底板 */
 
