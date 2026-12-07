@@ -381,10 +381,10 @@
       if (sec) return openSection(wantBoard, sec, isNaN(wantI) ? (J.state.last && J.state.last.i) || 0 : wantI - 1);
       return openBoard(wantBoard);
     }
-    /* 讲义复习不允许单独成页：裸打开（无 ?b=）时它那张「四个子板块」选板页
-       与练习页的第三 tab 完全重复，直接把用户送回练习页的讲义板块。
+    /* 裸打开（无 ?b=）不再送回练习页：那条路要先下 700KB 题库，
+       线上冷启动 3–6 秒；直接进 JY1 只读 180KB 讲义数据。
        深链（?b=JY1&s=..&i=..）照旧直达题目，不跳。 */
-    if (!wantBoard) { location.replace('drill.html?board=jiangyi'); return; }
+    if (!wantBoard) { location.replace('jiangyi.html?b=JY1'); return; }
     renderBoards();
   }
   /* 切语言时重绘当前视图：板块卡的「0/6 节 / 0/6 sections」是 JS 拼出来的，
