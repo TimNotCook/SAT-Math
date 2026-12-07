@@ -80,6 +80,36 @@
       ink:'#000000',strong:'#000000',muted:'#000000',icon:'#000000',
       line:'rgba(255,255,255,.38)',hover:'rgba(255,255,255,.14)',active:'rgba(255,255,255,.22)',accent:'#000000'
     };
+    /* 仅按亮度分三档不够：饱和黄 #ffcc00 上 11px 分组字 #667085 只有
+       3.29:1；饱和蓝 #3355ff 落在深色档，浅灰字又不够。对每个会承载文字
+       的颜色再按实测对比度兜底，默认白/藏青/墨黑仍保持原来的层次。 */
+    function ratio(a,b){
+      var x=lum(a),y=lum(b);
+      return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+    }
+    function atLeast(cur,candidates,min){
+      if(ratio(cur,t)>=min)return cur;
+      for(var i=0;i<candidates.length;i++)if(ratio(candidates[i],t)>=min)return candidates[i];
+      return ratio('#ffffff',t)>=ratio('#000000',t)?'#ffffff':'#000000';
+    }
+    p.ink=atLeast(p.ink,['#ffffff','#e8eef8','#c3cee0','#1f2937','#0f172a','#000000'],4.5);
+    p.strong=atLeast(p.strong,['#ffffff','#0f172a','#000000'],4.5);
+    p.muted=atLeast(p.muted,['#ffffff','#c3cee0','#344054','#0f172a','#000000'],4.5);
+    p.icon=atLeast(p.icon,['#ffffff','#c3cee0','#344054','#0f172a','#000000'],3);
+    p.accent=atLeast(p.accent,['#8ab4ff','#ffffff','#1d4ed8','#0f172a','#000000'],3);
+    /* 选中/悬停是半透明叠层，会改变实际底色；像 #3355ff 这类饱和深蓝，
+       白字在原色上 5.4:1，再叠 12% 白就掉到 4.4:1。叠层后不达标时改用
+       轻微压暗，文字对比反而更稳，选中块也仍然分得出来。 */
+    function mix(bg,fg,a){
+      var out='#';
+      for(var i=1;i<7;i+=2){
+        var v=Math.round(parseInt(fg.substr(i,2),16)*a+parseInt(bg.substr(i,2),16)*(1-a));
+        out+=('0'+v.toString(16)).slice(-2);
+      }
+      return out;
+    }
+    if(L<.18 && ratio(p.strong,mix(t,'#ffffff',.12))<4.5)p.active='rgba(0,0,0,.16)';
+    if(L<.18 && ratio(p.strong,mix(t,'#ffffff',.07))<4.5)p.hover='rgba(0,0,0,.10)';
     st.setProperty('--rail-bg',t);
     Object.keys(p).forEach(function(k){st.setProperty('--rail-'+k,p[k])});
   }
