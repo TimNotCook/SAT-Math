@@ -938,13 +938,27 @@
   }
 
   /* ---------------- figure block entry ---------------- */
+  /* 图形只有「geometry figure」这一个英文通用名，读屏器听不出坐标图/表格
+     里有什么。题库里已有 figure_desc 的题，把描述作为 SVG 的可访问名；
+     中文描述标 zh-CN，英文描述标 en，避免整页 zh-CN 把描述读错。 */
+  function applyFigureDesc(html, q) {
+    var t = (window.TD_TEXT || {})[q && q.id] || {};
+    var desc = String(t.figure_desc || '').replace(/\s+/g, ' ').trim();
+    if (!desc) return html;
+    var lang = /[\u3400-\u9fff]/.test(desc) ? 'zh-CN' : 'en';
+    return html
+      .replace('aria-label="geometry figure"', 'aria-label="' + esc(desc) + '"')
+      .replace('<svg ', '<svg lang="' + lang + '" ')
+      .replace('alt="题目配图"', 'alt="' + esc(desc) + '"');
+  }
+
   function showFigure(q) {
     if (!q) return '';
     // 1) High-definition vector figure (never a scan, never a watermark).
     var spec = (window.TD_FIG_SPECS && window.TD_FIG_SPECS[q.id]) || null;
     if (spec) {
       var svg = genFigure(spec);
-      if (svg) return svg;
+      if (svg) return applyFigureDesc(svg, q);
     }
     // 2) Otherwise ONLY a pre-cropped, watermark-free standalone diagram may
     //    be shown. The full-page source scan is NEVER embedded: it contains
@@ -953,8 +967,8 @@
     var crops = window.TD_FIG_CROPS || {};
     var src = crops[q.id];
     if (!src) return '';
-    return '<div class="td-figure td-figure--crop"><img src="' + src +
-      '" alt="题目配图" loading="lazy" decoding="async" data-fig-fallback="figure"></div>';
+    return applyFigureDesc('<div class="td-figure td-figure--crop"><img src="' + src +
+      '" alt="题目配图" loading="lazy" decoding="async" data-fig-fallback="figure"></div>', q);
   }
 
   /* =====================================================================

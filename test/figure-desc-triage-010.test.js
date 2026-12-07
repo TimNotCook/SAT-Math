@@ -48,3 +48,11 @@ test('01-010：53 条无位图 figure_desc 里只有 8 条题干真图，其余 
     assert.ok(svg.includes('<svg') && svg.length > 200, CHOICE_FIGURE + ' 选项 ' + L + ' 没渲染出图');
   }
 });
+
+test('图形描述成为 SVG 的可访问名，英文通用名不再独占', () => {
+  const W = load();
+  const html = W.TD_FIG.showFigure({ id: 'SR-228', stem: 'see figure', type: 'mcq' }) || '';
+  assert.match(html, /aria-label="[^"]*坐标图/, 'SR-228 的图形描述没有进入 aria-label');
+  assert.match(html, /lang="zh-CN"/, '中文图形描述没有标 zh-CN');
+  assert.ok(!html.includes('aria-label="geometry figure"'), '仍只报英文通用名');
+});
