@@ -273,8 +273,8 @@
       var v = a && (typeof a.v === 'string' || typeof a.v === 'number') ? String(a.v).trim() : '';
       if (!v) unanswered++;
     });
-    if (unanswered && !window.confirm(TT('还有 ' + unanswered + ' 题没答（共 ' + total + ' 题），交了按错算，本节答案也会锁定。确定交？',
-      unanswered + ' of ' + total + ' questions are blank; they count as wrong and this section will be locked. Submit anyway?'))) return;
+    if (unanswered && !window.confirm(TT('还有 ' + unanswered + ' 题没答（共 ' + total + ' 题）。空白题不得分、不计入错题，本节答案交了就锁定。确定交？',
+      unanswered + ' of ' + total + ' questions are blank. Blank answers score 0 and are not counted as mistakes; this section locks after you submit. Submit anyway?'))) return;
     var rec = J.submitSection(boardId, section);
     if (rec) renderResult(rec);
     else jyToast(TT('成绩保存失败：本地存储不可写，请清理空间后重试', 'Could not save: local storage is full or blocked. Clear some space and try again.'));
@@ -288,14 +288,22 @@
       : section + ' ' + ((J.declared(b.unit, section) || {}).cn || '')) + TT(' · 结果', ' · Results');
     els.jyResultAccuracy.textContent = (rec.total ? Math.round(rec.correct / rec.total * 100) : 0) + '%';
     els.jyResultFraction.textContent = rec.correct + ' / ' + rec.total + TT(' 题答对', ' correct');
-    var wrong = rec.detail.filter(function (d) { return !d.correct; });
-    els.jyResultWrong.innerHTML = wrong.length
+    /* 未作答不计入错题：和成绩页 / 记录页 / 错题本同一口径。
+       空白题 correct=false 但 given 为空，混进「错题」会印成「你的答案 未答」，
+       一节全空交上来就成了「错题（9）」——记录页那边却是「错题（0）」。
+       老记录没有 given 字段时退回旧口径（全部按错），至少不比原来更差。 */
+    var hasGiven = rec.detail.some(function (d) { return Object.prototype.hasOwnProperty.call(d, 'given'); });
+    var isBlank = function (d) { return hasGiven && !String(d.given == null ? '' : d.given).trim(); };
+    var wrong = rec.detail.filter(function (d) { return !d.correct && !isBlank(d); });
+    var blankN = rec.detail.filter(function (d) { return !d.correct && isBlank(d); }).length;
+    els.jyResultWrong.innerHTML = (wrong.length
       ? '<h2 class="drill-group-h">' + TT('错题（' + wrong.length + '）', 'Missed (' + wrong.length + ')') + '</h2>' + wrong.map(function (d) {
           var q = J.BY_ID[d.id];
           return '<div class="jy-result-row"><span class="s">' + esc(J.sourceLabel(q)) + '</span>' +
             '<span>' + TT('你的答案 ', 'Your answer ') + '<b>' + esc(d.given || TT('未答', 'blank')) + '</b>' + TT(' · 正确答案 ', ' · Correct answer ') + '<b>' + esc(q.answer) + '</b></span></div>';
         }).join('')
-      : '<p class="jy-empty">' + TT('本节全对。', 'All correct in this section.') + '</p>';
+      : '<p class="jy-empty">' + (blankN ? TT('本节没有答错的题。', 'No wrong answers in this section.') : TT('本节全对。', 'All correct in this section.')) + '</p>')
+      + (blankN ? '<p class="jy-empty">' + TT('另有 ' + blankN + ' 题未作答，不计入错题。', blankN + ' left blank — not counted as mistakes.') + '</p>' : '');
     els.jyResultBack.href = '#';
     els.jyResultBack.onclick = function (e) { e.preventDefault(); openBoard(boardId); };
     title(TT('讲义复习 · ' + section + ' 结果', 'Practice · Section ' + section + ' results'));
