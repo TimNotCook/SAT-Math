@@ -60,6 +60,9 @@ const MEASURE = `(()=>{
  const rb=bar.getBoundingClientRect(), rs=sub.getBoundingClientRect(), rq=q.getBoundingClientRect();
  return {
    vw:innerWidth,
+   barVisible: !!(rb.width>0 && rb.height>0 && getComputedStyle(bar).display!=='none' && !bar.hidden),
+   subVisible: !!(rs.width>0 && rs.height>0 && getComputedStyle(sub).display!=='none' && !sub.hidden),
+   qVisible: !!(rq.width>0 && rq.height>0 && getComputedStyle(q).display!=='none' && !q.hidden),
    barH:Math.round(rb.height),
    innerSH:inner&&inner.scrollHeight,
    barSH:bar.scrollHeight,
@@ -77,13 +80,26 @@ for (const [w, h] of SIZES) {
   for (let i = 0; i < 60; i++) { await sleep(120); if ((await ev('document.readyState')) === 'complete') break; }
   await sleep(1000);
   await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
+  /* 模考开场会先进入 Directions；旧版测试只等 #stage-answer，等不到就量到
+     一组 display:none 的 0×0 元素，4 档全是假 PASS。先点「开始答题」。 */
   for (let i = 0; i < 30; i++) {
-    await sleep(200);
+    await sleep(150);
+    if (await ev(`(()=>{const b=document.getElementById('btnDirContinue');return !!(b&&!b.hidden&&!b.disabled&&getComputedStyle(b).display!=='none')})()`)) break;
+  }
+  await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
+  for (let i = 0; i < 30; i++) {
+    await sleep(150);
     if (await ev(`(()=>{const s=document.getElementById('stage-answer');return !!(s&&!s.hidden)})()`)) break;
   }
-  await sleep(600);
+  /* Submit 只在本模块最后一题显示。走到第 22 题再量，否则测的是 hidden 按钮。 */
+  await ev(`(async()=>{for(let i=0;i<30;i++){const b=document.getElementById('btnNext');if(!b||b.disabled||b.hidden)break;b.click();await new Promise(r=>setTimeout(r,70));}return true})()`);
+  await sleep(400);
   const m = await ev(MEASURE);
   if (!m) { fails.push(`${w}px → 量不到答题条/Submit/题卡`); continue; }
+  if (!m.barVisible || !m.subVisible || !m.qVisible) {
+    fails.push(`${w}px → 关键元素不可见（bar=${m.barVisible}, submit=${m.subVisible}, question=${m.qVisible}）`);
+    continue;
+  }
   rows.push(`${w}×${h}  条高 ${m.barH}  Submit 底 ${m.subBottom} / 题卡顶 ${m.qTop}（间隙 ${m.gap}）`);
   if (m.barSH > m.barH + 1) fails.push(`${w}px → 答题条溢出：内容 ${m.barSH} > 条高 ${m.barH}`);
   if (m.gap < 0) fails.push(`${w}px → Submit 压到题卡上 ${-m.gap}px（Submit 底 ${m.subBottom} > 题卡顶 ${m.qTop}）`);
