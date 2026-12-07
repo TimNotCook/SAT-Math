@@ -34,7 +34,7 @@ HASH_FILES = [
     # 否则浏览器/Service Worker 会继续拿旧 SDK。
     'vendor/cloud/workbuddy-cloud-sdk.js',
     # HTML 原始内容参与摘要：文案改动也能刷新缓存（先读原文再替换，幂等不破坏自引用）
-    'index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
+    'index.html', '404.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
     'recover.html', 'offline.html', 'reset.html',
     # 法律页也换版本：文案改了不能还吃旧缓存
     'privacy.html', 'terms.html', 'about.html', 'licenses.html',
@@ -65,7 +65,10 @@ BUMP = [
 HTML = ['index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
         'privacy.html', 'terms.html', 'about.html', 'licenses.html',
         # 恢复页/离线页也加载 theme.js / big-store.js，不纳入就会长期吃旧缓存
-        'recover.html', 'offline.html']
+        'recover.html', 'offline.html',
+        # 错误页/重置页虽然只引 PWA 清单，也必须有版本号；否则清单更新后
+        # 这两页会继续命中旧缓存，404 页的图标与安装入口也会滞后。
+        '404.html', 'reset.html']
 # 字体（fonts/*.woff2?v=f5）的版本号属于字体本身，与站点资产令牌无关：
 # 它必须与 styles.css 的 @font-face 一致（tools/site_guard.mjs 校验），但不参与全站 ?v= 同步。
 TOKEN = re.compile(r'(?:src|href)="(?!fonts/)[^"]*?\?v=([^"]+)"')
