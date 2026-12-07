@@ -17,10 +17,16 @@ test('离线备用计算器只在非模考出现，且不引入 eval', () => {
   assert.match(ui, /function showLocalCalc\(\)/, '离线时没有显示备用计算器');
   assert.match(ui, /function hideLocalCalc\(\)/, '回到在线后没有藏起备用计算器');
   assert.match(ui, /p\._hideLocalCalc = hideLocalCalc;/, '没有把隐藏方法交给打开计算器的外层作用域');
-  assert.match(ui, /p\._hideLocalCalc\(\);/, '联网重开时外层作用域调不到隐藏方法');
+  assert.match(ui, /if \(p\._loadDesmos\) p\._loadDesmos\(active, false\);/, '联网重开时外层作用域调不到新的加载入口（隐藏方法已并入 loadDesmos）');
   assert.match(ui, /function lcPress\(k\)/, '没有本地按键处理');
   assert.doesNotMatch(ui, /\beval\s*\(/, '备用计算器引入 eval，CSP 不安全');
   assert.doesNotMatch(ui, /new Function\s*\(/, '备用计算器引入 new Function，CSP 不安全');
+  /* 2026-12-08 真事：Wi-Fi 连着但没外网时 navigator.onLine 仍是 true，#731 的兜底
+     因此永远不出；iframe 的错误页还会触发 load，把空白面板标成 ready 并藏掉提示。 */
+  assert.match(ui, /function probeOnline\(timeoutMs, cb\)/, '离线判定又只信 navigator.onLine');
+  assert.match(ui, /method: 'HEAD'/, 'probe 没用 HEAD 绕过 SW，离线会读到缓存的 version.json 假 200');
+  assert.match(ui, /if \(frame\.dataset\.pending !== '1'\) return;/, 'iframe 错误页的 load 又被当成加载成功');
+  assert.match(ui, /function loadDesmos\(active, force\)/, '打开/切换/重试没有统一的加载入口');
 });
 
 test('离线备用计算器样式、触控尺寸与暗色变量齐全', () => {
