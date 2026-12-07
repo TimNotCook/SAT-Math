@@ -555,6 +555,9 @@
       var label = state === 'right' ? (en ? 'Correct' : '正确') : (state === 'wrong' ? (en ? 'Incorrect' : '错误') : (en ? 'Unanswered' : '未作答'));
       var stem = ((window.TD_TEXT || {})[r.q.id] || {}).stem || r.q.stem || '';
       stem = String(stem).replace(/\s+/g, ' ').trim();
+      /* 成绩页整页是中文界面，题干却是英文；不标 lang 时读屏会用中文音读英文题。
+         只有确实含英文字母且没有汉字时才标 en，中文题干保持原样。 */
+      var stemLang = /[A-Za-z]/.test(stem) && !/[\u3400-\u9fff]/.test(stem) ? ' lang="en"' : '';
       var crossed = window.TD_CROSSOUT ? window.TD_CROSSOUT.list(r.q.id) : [];
       var causeHtml = '';
       if (state === 'wrong' && window.TD_ANALYSIS) {
@@ -565,14 +568,16 @@
       return '<article class="drill-result-row is-' + state + '">' +
         '<div class="drill-result-row-head"><span class="drill-result-num">' + (en ? 'Question ' + r.n : '第 ' + r.n + ' 题') + '</span>' +
         '<span class="drill-result-state">' + icon + label + '</span></div>' +
-        '<p class="drill-result-stem" title="' + esc(stem) + '">' + fmt(stem) + '</p>' +
+        '<p class="drill-result-stem"' + stemLang + ' title="' + esc(stem) + '">' + fmt(stem) + '</p>' +
         '<div class="drill-result-answers"><div><span>' + (en ? 'Your answer' : '你的答案') + '</span><b>' +
         fmt(answerLabel(r.q, r.given)) + '</b></div><div><span>' + (en ? 'Correct answer' : '正确答案') + '</span><b>' +
         fmt(answerLabel(r.q, r.q.answer)) + '</b></div></div>' +
         (crossed.length ? '<div class="tiny muted crossout-note">' + (en ? 'Crossed out: ' + crossed.join(', ') : '划掉：' + crossed.join('、')) + '</div>' : '') +
         causeHtml +
         /* 只读查看（2026-12 恢复）：跳进本题只能看题干/选项/自己的答案，改不了。 */
-        '<a class="drill-result-jump" href="' + esc(A.secUrl(sec, r.n)) + '">' + (en ? 'View question' : '查看本题') + '</a>' +
+        '<a class="drill-result-jump" href="' + esc(A.secUrl(sec, r.n)) + '" aria-label="' +
+          esc(en ? 'Question ' + r.n + ' · View question' : '第 ' + r.n + ' 题 · 查看本题') + '">' +
+          (en ? 'View question' : '查看本题') + '</a>' +
         '</article>';
     }).join('');
     els.resultPracticeLink.href = A.secUrl(sec, 1);

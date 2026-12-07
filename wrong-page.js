@@ -867,6 +867,10 @@ function importedGroupHtml(){
    if(!rows.length){document.getElementById('wrongList').innerHTML='<div class="empty-panel wrong-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><rect x="30" y="10" width="52" height="66" rx="11" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M42 30h28M42 41h28M42 52h17" stroke="#dde9f9" stroke-width="1.6"/></svg><div class="empty-copy"><h2>'+(all.length?TT('该单元暂无错题记录','No mistakes in this unit yet'):(importedHtml?TT('还没有练习题错题','No practice mistakes yet'):TT('还没有错题记录','No mistakes logged yet')))+'</h2><p>'+TT(importedHtml?'下面是你导入的错题；做练习题或抽查答错的题也会记到这里。':'完成题目练习、单元抽查或模考后，错题会自动汇总到这里。', importedHtml?'Your imported mistakes appear below; practice or quiz mistakes will also land here.':'Finish a practice set, a quiz, or a mock exam and mistakes will collect here automatically.')+'</p></div>'+'<div class="empty-actions"><a class="btn primary" href="drill.html">'+TT('开始题目练习','Start practice')+'</a><button type="button" class="btn wrong-import-link" data-open-import="1" aria-expanded="false" aria-controls="imgImportPanel">'+TT('图片识别导入','Import a screenshot')+'</button><button type="button" class="btn" data-manual-wrong="1">'+TT('手工记一道错题','Log a mistake by hand')+'</button></div></div>'+importedHtml;return;}
    var html='';A.UNITS.forEach(function(u){var list=rows.filter(function(x){return x.q.unit===u.id;});if(!list.length)return;
      html+='<section class="wrong-unit"><h2>'+TT('单元 ','Unit ')+u.id+' · '+unitName(u)+'<span>'+list.length+TT(' 道',' missed')+'</span></h2>'+list.map(function(x){var q=x.q,a=analysis(x),sec=q.section||'L'+q.unit;
+       /* 同一页会渲染几十张错题卡，链接文字全是「查看本题」；读屏按链接列表
+          逐条听时完全分不清题号。aria-label 补上题号，可见文案保持不变。 */
+       var qNo=q.no==null?'':String(q.no);
+       var viewAria=TT(qNo?'第 '+qNo+' 题 · 查看本题':'查看本题', qNo?'Question '+qNo+' · View question':'View question');
        return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.map(sourceEn).join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+
        figHtml(q)+
        '<p class="wrong-stem"'+stemLangAttr(plainText((T[q.id]||{}).stem||q.stem))+'>'+mathfmt(plainText((T[q.id]||{}).stem||q.stem||TT('题干文字暂缺。','Question text unavailable.')).trim())+'</p>'+
@@ -875,7 +879,7 @@ function importedGroupHtml(){
        draftBlock(q,x)+
        '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topicEn(q))+'</span>'+
        '<button type="button" class="link-btn" data-ignore="'+esc(q.id)+'" title="'+TT('这条不是我做的，从错题本里隐去（不改成绩）','Hide this record — it is not mine (grades untouched)')+'">'+TT('不是我的错题','Not mine')+'</button>'+
-       '<div class="wrong-card-actions"><a class="drill-result-jump wrong-view-link" href="'+esc(drillLink(q))+'">'+TT('查看本题','View question')+'</a></div></article>';}).join('')+'</section>';});
+       '<div class="wrong-card-actions"><a class="drill-result-jump wrong-view-link" href="'+esc(drillLink(q))+'" aria-label="'+esc(viewAria)+'">'+TT('查看本题','View question')+'</a></div></article>';}).join('')+'</section>';});
    document.getElementById('wrongList').innerHTML=html+importedHtml;
    paintVecCards(document);
  }

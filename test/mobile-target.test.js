@@ -89,6 +89,7 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
       f + ' 又把页脚链接压回 36×40');
   }
   const wrong = fs.readFileSync(path.join(ROOT, 'wrong.html'), 'utf8');
+  const wrongJs = fs.readFileSync(path.join(ROOT, 'wrong-page.js'), 'utf8');
   assert.doesNotMatch(wrong, /\.imgimp-(?:finder-bar|actions|grid|check)[^}]*min-height:3[68]px/,
     '图片导入面板的输入/选择/复选命中区又缩回 36/38px');
   assert.match(wrong, /\.imgimp-note a::before\{content:"";position:absolute;inset:-15px -8px\}/,
@@ -101,6 +102,17 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(drillJs, /setAttribute\('aria-pressed', x === t\)/, '筛选按钮没有同步 aria-pressed');
   assert.match(drillJs, /function renderResultNoRecord\(sec, en\)\s*\{\s*setResultTab\(\)/, '无记录结果页没有重置筛选');
   assert.match(drillJs, /function renderResult\(sec\)\s*\{\s*setResultTab\(\)/, '新成绩页没有重置只看错题状态');
+  assert.match(css, /@media \(max-width:820px\),\(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.exam-tabs \.tab\{min-height:44px\}/,
+    '结果页筛选 tab 又缩回 40px');
+  assert.match(css, /@media \(max-width:820px\),\(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.drill-result-jump,\.drill-result-notice-link\{[^}]*min-height:44px/,
+    '结果页「查看本题 / 查看错题回顾」又缩回 14/21px');
+  assert.doesNotMatch(css, /var\(--drill-(?:border|panel)\)/,
+    '又引用未定义的 --drill-border / --drill-panel');
+  assert.match(css, /\.drill-result-jump\{[^}]*min-height:32px/, '桌面结果页「查看本题」又缩回 14px');
+  assert.match(css, /\.drill-result-notice-link\{[^}]*min-height:32px/, '桌面结果页「查看错题回顾」又缩回 21px');
+  assert.match(drillJs, /第 ' \+ r\.n \+ ' 题 · 查看本题/, '结果页每题「查看本题」又变成同名链接，读屏分不清题号');
+  assert.match(drillJs, /drill-result-stem"'\s*\+\s*stemLang\s*\+\s*' title=/, '结果页英文题干又丢了 lang=en，读屏会用中文音读题');
+  assert.match(wrongJs, /aria-label="'\+esc\(viewAria\)/, '错题页每题「查看本题」又变成同名链接，读屏分不清题号');
   assert.match(wrong, /\.imgimp-x\{[^}]*min-width:44px/, '图片导入关闭按钮又缩成 36px 宽');
   assert.match(wrong, /\.imgimp-finder-bar input\{[^}]*font:16px/, '图片导入搜索框又回到 13.5px');
   assert.match(css, /@media \(any-pointer:coarse\),\(max-width:520px\)\{[\s\S]*?\.bb-calc-tabs button\{[^}]*min-height:44px/, '计算器绘图/科学切换又缩回 30px');
