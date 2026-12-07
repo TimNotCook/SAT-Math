@@ -23,7 +23,7 @@
   --blue-line:#c2d4ea;
   --ok:#157a52; --ok-soft:#e7f6ee; --ok-line:#a9d8c4;
   --warn:#b07a12; --warn-soft:#fbf3e2; --warn-line:#e6d3a7;
-  --bad:#c0392b; --bad-soft:#fdecea; --bad-line:#f0bcb8;
+  --bad:#c0392b; --bad-soft:#fdecea;
   --veil:rgba(18,35,63,.45);
   /* 2026-12-05 唯一一套浮层层级：只许用这十档，不再写 999x */
   --z-rail:40;--z-sticky:45;--z-float:60;--z-panel:65;--z-drawer:68;--z-modal:70;--z-toast:80;--z-banner:90;--z-boot:100;--z-skip:110;--z-appbar:20;--z-footer:15;--z-questionbar:12;
@@ -4694,7 +4694,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   --blue-line:#c2d4ea;
   --ok:#3a3a3c; --ok-soft:#fcfcfc; --ok-line:#e2e2e4;
   --warn:#9a6b1f; --warn-soft:#faf3e2; --warn-line:#e6d3a7;
-  --bad:#c0392b; --bad-soft:#fdecea; --bad-line:#f0bcb8;
+  --bad:#c0392b; --bad-soft:#fdecea;
   --veil:rgba(29,29,31,.40);
   --appbar-bg:rgba(255,255,255,.55);   /* 顶栏背景：bluebook GLASS 层写死值改由此变量驱动 */
   --shadow-1:0 1px 2px rgba(35,35,40,.06);
@@ -4902,7 +4902,7 @@ html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
   --blue:#e8e8ea; --blue-strong:#f5f5f7; --link:#8fb5ff; --blue-soft:rgba(40,40,45,.60); --blue-line:rgba(255,255,255,.18);
   --ok:#7ee2a8; --ok-soft:rgba(126,226,168,.12); --ok-line:rgba(126,226,168,.32);
   --warn:#d4a93f; --warn-soft:rgba(212,169,63,.12); --warn-line:rgba(212,169,63,.30);
-  --bad:#ff6b6b; --bad-soft:rgba(255,107,107,.10); --bad-line:rgba(255,107,107,.30);
+  --bad:#ff6b6b; --bad-soft:rgba(255,107,107,.10);
   --veil:rgba(0,0,0,.60);
   --shadow-1:0 1px 2px rgba(0,0,0,.30);
   --shadow-2:0 6px 18px rgba(0,0,0,.40),0 1px 2px rgba(0,0,0,.20);

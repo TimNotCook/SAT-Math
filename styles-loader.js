@@ -29,11 +29,14 @@
   function fail(link) {
     signal('failed');
     show(link);
+    /* 兜底色必须跟当前主题一致：暗色默认（站点默认 dark）时刷白底就是一次白闪，
+       弱网下 4 秒兜底正好赶在样式到站前后，白闪尤为明显。 */
     try {
+      var dark = (root.getAttribute ? root.getAttribute('data-theme') !== 'light' : false);
       cls.add('td-style-failed');
-      root.style.background = '#fff';
-      body.style.background = '#fff';
-      body.style.color = '#111';
+      root.style.background = dark ? '#0a0a0c' : '#fff';
+      body.style.background = dark ? '#0a0a0c' : '#fff';
+      body.style.color = dark ? '#e8e8ee' : '#111';
     } catch (e) {}
     try { cls.remove('td-preload'); } catch (e) {}
   }
