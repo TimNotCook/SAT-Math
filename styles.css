@@ -1434,6 +1434,10 @@ html body .rev-flag{width:24px!important;height:24px!important;border-radius:999
   margin-top:2px!important}
 html body .rev-item.ok .rev-flag{background:var(--ex-tint,#e9f8f0)!important;color:#127a4e!important;border:0!important}
 html body .rev-item.no .rev-flag{background:var(--ex-tint,#fdeef0)!important;color:#bf2f45!important;border:0!important}
+/* 未作答：不打红叉。成绩页上方把 Incorrect / Blank 分开数，逐题行也必须一致，
+   用中性灰的「–」，让「跳过」和「答错」在视觉上可区分。 */
+html body .rev-item.blank .rev-flag{background:var(--ex-tint,#f1f4f9)!important;color:#5b6b84!important;border:0!important}
+html body .rev-blank-note{color:#5b6b84!important}
 html body .rev-line1{display:flex!important;align-items:baseline!important;gap:10px!important;flex-wrap:wrap!important}
 html body .rev-q{font-size:12.5px!important;font-weight:700!important;color:#2563eb!important;
   font-variant-numeric:tabular-nums!important;letter-spacing:.04em!important}
@@ -1475,6 +1479,8 @@ html[data-theme="dark"] body .rev-meta{color:#8b98ad!important}
 html[data-theme="dark"] body .rev-q{color:#7ea6ff!important}
 html[data-theme="dark"] body .rev-cause{color:#c98da0!important}
 html[data-theme="dark"] body .rev-item.no .rev-flag{color:#ff8a8a!important}
+html[data-theme="dark"] body .rev-item.blank .rev-flag{background:rgba(255,255,255,.10)!important;color:#c3cee0!important}
+html[data-theme="dark"] body .rev-blank-note{color:#a9b8cc!important}
 html[data-theme="dark"] body .rev-item.ok .rev-flag{color:#5fd39a!important}
 html[data-theme="dark"] body .rev-chip.no i{color:#ff8a8a!important}
 html[data-theme="dark"] body .rev-chip.ok i{color:#5fd39a!important}
