@@ -38,6 +38,15 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   const acct = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
   assert.match(acct, /\.td-set-switch\{position:relative;width:44px;height:44px;/, '设置开关又缩回 22px 高');
   assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');
+  /* 法务页/关于页的内联 CSS 曾把共享的 44px 页脚链接压回 36×40，手机点不中。 */
+  for (const f of ['about.html', 'privacy.html', 'terms.html', 'licenses.html']) {
+    const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.doesNotMatch(html, /\.tdf-links a\{[^}]*min-width:36px;min-height:40px/,
+      f + ' 又把页脚链接压回 36×40');
+  }
+  const wrong = fs.readFileSync(path.join(ROOT, 'wrong.html'), 'utf8');
+  assert.doesNotMatch(wrong, /\.imgimp-(?:finder-bar|actions|grid|check)[^}]*min-height:3[68]px/,
+    '图片导入面板的输入/选择/复选命中区又缩回 36/38px');
 });
 
 test('触屏把答题页工具/空态按钮抬到 44px 并让翻页键容下中文', () => {
