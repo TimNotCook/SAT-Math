@@ -293,6 +293,14 @@ test('法务页提供键盘跳转主内容链接，且目标真的存在', () =>
     const html = read(page);
     assert.match(html, /<a class="td-skip" id="tdSkip" href="#docMain">/, `${page} 缺少跳到主内容链接`);
     assert.match(html, /<main[^>]*\bid="docMain"/, `${page} 的跳过链接没有落点`);
+    /* 这四页只带内联关键 CSS，不加载 styles.css：深色底上浏览器默认 focus ring
+       是 #101010（对比 1.04:1），等于看不见；减少动态效果也要在这里自己尊重。 */
+    assert.match(html, /a:focus-visible\{outline:2px solid #1d4ed8;outline-offset:2px\}/,
+      `${page} 没有键盘焦点环，深色底上看不出焦点在哪`);
+    assert.match(html, /html\[data-theme="dark"\] a:focus-visible\{outline-color:#7fa8ff\}/,
+      `${page} 深色主题没把焦点环换成浅蓝，#1d4ed8 在 #0a0a0c 上只有 2.95:1`);
+    assert.match(html, /@media \(prefers-reduced-motion:reduce\)\{\.td-skip\{transition:none\}\}/,
+      `${page} 跳过链接在「减少动态效果」下仍在滑动`);
   }
 });
 
