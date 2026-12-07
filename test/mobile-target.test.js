@@ -82,6 +82,14 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
     '280 大字号三张模式卡又换行');
   assert.match(css, /html\[data-font-scale="large"\] body\.exam-page \.quiz-card-facts\{grid-template-columns:minmax\(0,1fr\)!important\}/,
     '280 大字号模考数字块又挤成重叠两列');
+  assert.match(css, /html\[data-font-scale="large"\]\[lang="en"\] body \.appbar\.side-rail \.appbar-inner\{[\s\S]*?--td-mobile-appbar-pad:2px/,
+    '280 英文大字号顶栏没有把实际内边距变量收到 2px');
+  assert.match(css, /html\[data-font-scale="large"\]\[lang="en"\] body \.appbar\.side-rail \.rail-nav a\{[\s\S]*?padding-left:0;padding-right:0/,
+    '280 英文大字号下 History 又被右侧齿轮压住');
+  assert.match(css, /html\[data-font-scale="large"\]\[lang="en"\] body\.shell-drill \.entry-tile-grid \.entry-tile b\{[\s\S]*?white-space:normal/,
+    '280 英文大字号下「Lecture Review」又被入口卡裁掉');
+  assert.match(css, /html\[lang="en"\] body\.exam-page \.quiz-tab \.qt-name\{-webkit-line-clamp:4\}/,
+    '280 英文分类卡又把「Problem Solving & Data Analysis」截成 Data…');
   /* 法务页/关于页的内联 CSS 曾把共享的 44px 页脚链接压回 36×40，手机点不中。 */
   for (const f of ['about.html', 'privacy.html', 'terms.html', 'licenses.html']) {
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
