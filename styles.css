@@ -6143,6 +6143,9 @@ html body.exam-page.is-directions .exam-context::after{display:none!important}
   position:fixed;left:0;right:0;bottom:0;z-index:var(--z-rail,40);display:flex;align-items:center;
   justify-content:space-between;gap:16px;padding:14px 32px;background:var(--ex-card,#fff);border-top:1px solid var(--ex-line,#d7dbe0)}
 #stage-directions .exam-directions-hint{font-size:14px;color:var(--ex-sub,#6b7280)}
+/* 深色下 --ex-card 是 5% 白玻璃，固定底栏会把滚到下面的正文透出来；
+   开考前说明页的底栏必须是可读表面，不是第二层正文。 */
+html[data-theme="dark"] #stage-directions .exam-directions-bar{background:rgba(12,12,14,.97);-webkit-backdrop-filter:blur(18px) saturate(120%);backdrop-filter:blur(18px) saturate(120%)}
 #stage-directions .exam-directions-bar .btn{min-width:148px;height:46px;font-size:16px;border-radius:24px}
 @media(max-width:640px){
   #stage-directions .exam-directions{padding:26px 20px 130px}
@@ -6151,6 +6154,14 @@ html body.exam-page.is-directions .exam-context::after{display:none!important}
   #stage-directions .exam-directions-sheet p,
   #stage-directions .exam-directions-sheet li{font-size:16px}
   #stage-directions .exam-directions-bar{padding:10px 16px}
+}
+/* 280/300 折叠屏：底栏「Clock not started」+ 148px 主按钮放不进一行，
+   提示会被挤成两行、盖住正文。收窄提示并把主按钮拉满剩余宽度，
+   保持 44px 触控高度，也避免中文「计时尚未开始」再换行。 */
+@media (max-width:300px){
+  #stage-directions .exam-directions-bar{padding:8px 12px;gap:8px}
+  #stage-directions .exam-directions-hint{flex:0 0 auto;font-size:12px;line-height:1.2;white-space:nowrap}
+  #stage-directions .exam-directions-bar .btn{min-width:0;flex:1 1 auto;height:44px;padding:0 10px;font-size:15px}
 }
 
 /* ===== 2026-12-04 最终收口：一套布局，照 1600×1248 实拍量（别再左一条右一条） =====
