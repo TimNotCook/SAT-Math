@@ -2052,7 +2052,15 @@
     const total = String(OFFICIAL ? 0 : ((UNITS.find(u => u.id === QUIZ_UNIT) || {}).total || BANK.length));
     const pill = $('bankPill');
     if (!pill) return;
-    pill.innerHTML = (en ? 'This unit ' : '本单元 ') + '<span id="bankCount">' + total + '</span>' + (en ? ' questions' : ' 题');
+    /* 这里显示的是本单元题库总量，不是本节抽出的题数；旧文案「本单元 268 题」
+       和同页「本节共 20 题」并排时容易被读成互相矛盾的两个数字。 */
+    pill.innerHTML = (en ? 'Bank ' : '题库 ') + '<span id="bankCount">' + total + '</span>' + (en ? '' : ' 题');
+    pill.title = en
+      ? 'Full question bank for this unit; the section draws a subset.'
+      : '本单元题库总量；本节只抽取其中一部分。';
+    pill.setAttribute('aria-label', en
+      ? 'Question bank: ' + total + ' questions in this unit'
+      : '本单元题库共 ' + total + ' 题');
   }
   /* 这些提示在英文界面/模考里也要是英文：字典里已有整句翻译，但 toast 不走 DOM
      翻译（它是后插入的纯文本），所以在这里补一张精确匹配表。只影响中文原文，
