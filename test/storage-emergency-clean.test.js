@@ -41,19 +41,20 @@ test('TD_EmergencyClean 保留答题/进度/导入，只清草稿缓存与旧笔
     tdsat_ans_journal_v1: '{"x":1}',
     tdsat_progress_save_v1: '{"sections":{}}',
     tdsat_imported_wrong_v1: '{"items":[]}',
-    tdsat_scratch_drill_a: 'OLD1',
-    tdsat_scratch_drill_b: 'OLD2',
-    tdsat_scratch_drill_c: 'CURRENT',
   };
   const { win, store } = boot(seed);
+  const k = (x) => win.TD_OWNER.draftKey(x);
+  store[k('tdsat_scratch_drill_a')] = 'OLD1';
+  store[k('tdsat_scratch_drill_b')] = 'OLD2';
+  store[k('tdsat_scratch_drill_c')] = 'CURRENT';
   assert.equal(typeof win.TD_EmergencyClean, 'function');
   const freed = win.TD_EmergencyClean(1);
   assert.ok(freed > 0, '没有释放任何空间');
-  for (const k of ['tdsat_app_v1', 'tdsat_ans_journal_v1', 'tdsat_progress_save_v1', 'tdsat_imported_wrong_v1']) {
-    assert.ok(k in store, '误删了不可再生数据：' + k);
+  for (const key of ['tdsat_app_v1', 'tdsat_ans_journal_v1', 'tdsat_progress_save_v1', 'tdsat_imported_wrong_v1']) {
+    assert.ok(key in store, '误删了不可再生数据：' + key);
   }
-  assert.ok('tdsat_scratch_drill_b' in store && 'tdsat_scratch_drill_c' in store, '当前/上一题的笔迹应保留');
-  assert.ok(!('tdsat_scratch_drill_a' in store), '最老的笔迹没清掉');
+  assert.ok(k('tdsat_scratch_drill_b') in store && k('tdsat_scratch_drill_c') in store, '当前/上一题的笔迹应保留');
+  assert.ok(!(k('tdsat_scratch_drill_a') in store), '最老的笔迹没清掉');
 });
 
 test('存储警告里有可点的「立即清理空间」按钮', () => {

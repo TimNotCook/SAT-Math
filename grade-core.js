@@ -113,7 +113,74 @@
       if (ni) write(IMPORT, JSON.stringify(imp));
     }
     write(DEV, uid);
+    /* 草稿/笔迹也要跟账号走：登录前写在 local 作用域的草稿，属于这台设备
+       当前的人，登录成功后搬到该账号；A 退出后 B 登录，B 的 draftKey 不同，
+       永远读不到 A 的键。 */
+    adoptDraftKeys();
+    moveDraftScope('local', uid);
     return n;
+  }
+
+  /* ---------- 草稿/笔迹的账号作用域 ----------
+     草稿键历史上是全局的（tdsat_draft_v1_<qid> 等），同一台电脑换账号后
+     B 会直接读到 A 的草稿和缩略图。这里给所有草稿键加 @o<owner> 后缀：
+       - 登录账号：@o<encodeURIComponent(uid)>
+       - 未登录/游客：@olocal（设备本机作用域）
+     换账号后键名不同，读写天然隔离；旧的无后缀键只迁移一次，归当前账号。 */
+  var DRAFT_SCOPE_MARK = 'tdsat_draft_scope_v1';
+  var DRAFT_PREFIXES = [
+    'tdsat_scratch_', 'tdsat_draft_v1_', 'tdsat_draft_vec_v1_',
+    'tdsat_draft_index_v1', 'tdsat_draft_vec_index_v1',
+    'tdsat_draft_cloud_idx_v1', 'tdsat_draft_outbox_v1', 'tdsat_draft_del_v1'
+  ];
+  function scopeId() { return identity(current()) || 'local'; }
+  function scopeSuffix() { return '@o' + encodeURIComponent(scopeId()); }
+  function draftKey(base) { return String(base == null ? '' : base) + scopeSuffix(); }
+  function hasDraftPrefix(k) {
+    for (var i = 0; i < DRAFT_PREFIXES.length; i++) {
+      if (k.indexOf(DRAFT_PREFIXES[i]) === 0) return true;
+    }
+    return false;
+  }
+  function adoptDraftKeys() {
+    if (read(DRAFT_SCOPE_MARK)) return 0;
+    var keys = [], i;
+    try {
+      for (i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && hasDraftPrefix(k) && k.indexOf('@o') < 0) keys.push(k);
+      }
+    } catch (e) { keys = []; }
+    var moved = 0;
+    keys.forEach(function (k) {
+      var v = read(k), target = draftKey(k);
+      if (v != null && read(target) == null) { if (write(target, v)) moved++; }
+      try { localStorage.removeItem(k); } catch (e2) { }
+    });
+    write(DRAFT_SCOPE_MARK, '1');
+    return moved;
+  }
+  function moveDraftScope(fromId, toId) {
+    fromId = identity(fromId) || 'local';
+    toId = identity(toId) || 'local';
+    if (fromId === toId) return 0;
+    var from = '@o' + encodeURIComponent(fromId);
+    var to = '@o' + encodeURIComponent(toId);
+    var keys = [], i;
+    try {
+      for (i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && hasDraftPrefix(k) && k.slice(-from.length) === from) keys.push(k);
+      }
+    } catch (e) { return 0; }
+    var moved = 0;
+    keys.forEach(function (k) {
+      var base = k.slice(0, -from.length), target = base + to;
+      var v = read(k);
+      if (v != null && read(target) == null && write(target, v)) moved++;
+      try { localStorage.removeItem(k); } catch (e2) { }
+    });
+    return moved;
   }
 
   /* 「只保留我的」：把所有不属于当前账号的作答/台账/成绩条目从本机存档里剔掉。
@@ -146,6 +213,8 @@
   }
 
   stampDevice();
+  /* 旧版无后缀草稿只迁移一次；迁移目标就是此刻登录的账号（未登录则 local）。 */
+  adoptDraftKeys();
   window.TD_OWNER = {
     current: current,
     of: of,
@@ -154,6 +223,10 @@
     adopt: adopt,
     pruneOthers: pruneOthers,
     devOwner: devOwner,
+    draftKey: draftKey,
+    scopeSuffix: scopeSuffix,
+    adoptDraftKeys: adoptDraftKeys,
+    moveDraftScope: moveDraftScope,
     KEY: { APP: APP, RESULTS: RESULTS, JY: JY }
   };
 })();

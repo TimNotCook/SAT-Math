@@ -305,6 +305,7 @@ function add(map,q,given,source,date){
     不进卡片（也不静默消失，顶部会写明「另有 N 条来自其他账号」）。 */
  var lastOthers=0;
  function ownerNow(){try{return (window.TD_OWNER&&TD_OWNER.current)?String(TD_OWNER.current()||''):'';}catch(e){return'';}}
+ function dkey(k){try{return (window.TD_OWNER&&TD_OWNER.draftKey)?TD_OWNER.draftKey(k):k;}catch(e){return k;}}
  function ownOf(a){return (window.TD_OWNER&&TD_OWNER.of)?TD_OWNER.of(a):'';}
  function ownMine(a){return (window.TD_OWNER&&TD_OWNER.mine)?TD_OWNER.mine(a):true;}
  function collect(){
@@ -632,7 +633,7 @@ function importedGroupHtml(){
      }
      /* 上一版把快照存在本机：第一次打开错题页时顺手传上云，传完删本地图 */
      var oldLocal='';
-     try{oldLocal=localStorage.getItem('tdsat_draft_v1_'+q.id)||'';}catch(e){}
+     try{oldLocal=localStorage.getItem(dkey('tdsat_draft_v1_'+q.id))||'';}catch(e){}
      if(oldLocal){
        var lm=(window.ScratchPad&&window.ScratchPad.draftMeta)?window.ScratchPad.draftMeta(q.id):null;
        var lm2={id:q.id,ts:(lm&&lm.ts)||Date.now(),n:(lm&&lm.n)||0,pts:(lm&&lm.pts)||0,bbox:(lm&&lm.bbox)||[0,0,100,100],source:(lm&&lm.source)||'snapshot'};
@@ -926,12 +927,12 @@ function importedGroupHtml(){
                if(q)hydrateDraft(q.q,true);
              });
            }else{
-             localStorage.setItem('tdsat_draft_v1_'+qid,data);
-             var idx=[];try{idx=JSON.parse(localStorage.getItem('tdsat_draft_index_v1')||'[]');}catch(e){}
+             localStorage.setItem(dkey('tdsat_draft_v1_'+qid),data);
+             var idx=[];try{idx=JSON.parse(localStorage.getItem(dkey('tdsat_draft_index_v1'))||'[]');}catch(e){}
              if(!Array.isArray(idx))idx=[];
              idx=idx.filter(function(x){return x&&x.id!==qid;});idx.push(meta);
-             while(idx.length>40){try{localStorage.removeItem('tdsat_draft_v1_'+idx[0].id);}catch(e){}idx.shift();}
-             localStorage.setItem('tdsat_draft_index_v1',JSON.stringify(idx));
+             while(idx.length>40){try{localStorage.removeItem(dkey('tdsat_draft_v1_'+idx[0].id));}catch(e){}idx.shift();}
+             localStorage.setItem(dkey('tdsat_draft_index_v1'),JSON.stringify(idx));
              var y=window.scrollY;all=collect();render();window.scrollTo(0,y);
            }
          }catch(e){notice(TT('照片保存失败：本机存储空间可能不足','Could not save the photo: local storage may be full'));}
@@ -978,7 +979,7 @@ function importedGroupHtml(){
          if(slot&&q)slot.outerHTML=draftAddRow(q.q);else if(q)hydrateDraft(q.q,true);
        });
      }else{
-       try{localStorage.removeItem('tdsat_draft_v1_'+dq);var ix=JSON.parse(localStorage.getItem('tdsat_draft_index_v1')||'[]');if(Array.isArray(ix))localStorage.setItem('tdsat_draft_index_v1',JSON.stringify(ix.filter(function(x){return x&&x.id!==dq;})));}catch(e){}
+       try{localStorage.removeItem(dkey('tdsat_draft_v1_'+dq));var ix=JSON.parse(localStorage.getItem(dkey('tdsat_draft_index_v1'))||'[]');if(Array.isArray(ix))localStorage.setItem(dkey('tdsat_draft_index_v1'),JSON.stringify(ix.filter(function(x){return x&&x.id!==dq;})));}catch(e){}
        var dy=window.scrollY;all=collect();render();window.scrollTo(0,dy);
      }
      return;}

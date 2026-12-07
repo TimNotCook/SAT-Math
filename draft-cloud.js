@@ -20,12 +20,18 @@
   var cloud = null, sdkLoading = null, sessionPromise = null, sessionAt = 0, refreshing = null;
   var timers = {}, flushing = false, retryTimer = null, retryDelay = 30000;
 
+  /* 本机索引/待上传队列/待删除队列也必须按账号隔离：A 的待上传队列
+     不能被 B 登录后接着传，B 也不能看到 A 的草稿指针。 */
+  function dkey(key) {
+    try { return window.TD_OWNER && TD_OWNER.draftKey ? TD_OWNER.draftKey(key) : key; }
+    catch (e) { return key; }
+  }
   function readObj(key) {
-    try { var v = JSON.parse(localStorage.getItem(key) || '{}'); return v && typeof v === 'object' ? v : {}; }
+    try { var v = JSON.parse(localStorage.getItem(dkey(key)) || '{}'); return v && typeof v === 'object' ? v : {}; }
     catch (e) { return {}; }
   }
   function writeObj(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val || {})); return true; } catch (e) { return false; }
+    try { localStorage.setItem(dkey(key), JSON.stringify(val || {})); return true; } catch (e) { return false; }
   }
   function readIndex() { var x = readObj(IDX_KEY); return x && x.entries && typeof x.entries === 'object' ? x.entries : x; }
   function writeIndex(v) { return writeObj(IDX_KEY, { v: 1, entries: v || {} }); }
@@ -246,11 +252,16 @@
      草稿板按题存的 tdsat_scratch_<页>_<题>。JPEG 一旦进了云端，这些副本
      就只是白占那 5MB 配额 —— 云端有原图，本机留指针（index）就够。 */
   function localCopyKeys(qid) {
-    var out = ['tdsat_draft_v1_' + qid, 'tdsat_draft_vec_v1_' + qid];
+    var out = [dkey('tdsat_draft_v1_' + qid), dkey('tdsat_draft_vec_v1_' + qid)];
+    var sfx = '';
+    try { sfx = window.TD_OWNER && TD_OWNER.scopeSuffix ? TD_OWNER.scopeSuffix() : ''; } catch (e0) { }
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i) || '';
-        if (k.indexOf('tdsat_scratch_') === 0 && k.slice(-(qid.length + 1)) === '_' + qid) out.push(k);
+        if (k.indexOf('tdsat_scratch_') !== 0) continue;
+        if (sfx && k.slice(-sfx.length) !== sfx) continue;
+        var base = sfx ? k.slice(0, -sfx.length) : k;
+        if (base.slice(-(qid.length + 1)) === '_' + qid) out.push(k);
       }
     } catch (e) { }
     return out;
@@ -258,8 +269,8 @@
   function clearLocalLegacy(qid) {
     try {
       localCopyKeys(qid).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
-      var a = JSON.parse(localStorage.getItem('tdsat_draft_index_v1') || '[]');
-      if (Array.isArray(a)) localStorage.setItem('tdsat_draft_index_v1', JSON.stringify(a.filter(function (x) { return x && x.id !== qid; })));
+      var a = JSON.parse(localStorage.getItem(dkey('tdsat_draft_index_v1')) || '[]');
+      if (Array.isArray(a)) localStorage.setItem(dkey('tdsat_draft_index_v1'), JSON.stringify(a.filter(function (x) { return x && x.id !== qid; })));
     } catch (e) { }
   }
   /* 一次性把「已经在云端」的题的本地副本全清掉：不删云端、不删答题记录。

@@ -1333,9 +1333,13 @@
     try { if (window.TD_TrimDrafts) window.TD_TrimDrafts(keep > 0 ? keep : 1); } catch (e) { }
     /* 先收集再删：边遍历边 removeItem 会让后面的键前移，漏掉一半。 */
     try {
+      var sfx = (window.TD_OWNER && TD_OWNER.scopeSuffix) ? TD_OWNER.scopeSuffix() : '';
       for (i = 0; i < localStorage.length; i++) {
         k = localStorage.key(i) || '';
-        if (k.indexOf('tdsat_scratch_') === 0) keys.push(k);
+        if (k.indexOf('tdsat_scratch_') !== 0) continue;
+        /* 只清当前账号的笔迹：共享设备上不能把另一个账号的草稿当垃圾删掉。 */
+        if (sfx && k.slice(-sfx.length) !== sfx) continue;
+        keys.push(k);
       }
     } catch (e) { }
     /* 笔迹键按插入顺序，最后 2 个大概率是当前题/刚切的题，留着；其余全清。 */
