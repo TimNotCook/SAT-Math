@@ -82,6 +82,23 @@ async function openExam(mode) {
   }
   return false;
 }
+async function startQuiz() {
+  /* 抽查（?mode=quiz）没有 Directions 一步；但恢复会话时 btnStart 会短暂禁用，
+     点早了就停在开场页（timer 段实测 groupVisible=false 就是这么来的）。按状态等。 */
+  for (let attempt = 0; attempt < 3; attempt++) {
+    for (let w = 0; w < 40; w++) {
+      if (await ev(`!!(document.getElementById('btnStart') && !document.getElementById('btnStart').disabled)`)) break;
+      await sleep(150);
+    }
+    await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
+    await sleep(900);
+    await ev(`(()=>{const c=document.getElementById('btnDirContinue');if(c)c.click()})()`);
+    await sleep(1000);
+    if (await ev(`!!(document.querySelector('#stage-answer') && !document.querySelector('#stage-answer').hidden)`)) return true;
+    await openExam('quiz');
+  }
+  return false;
+}
 async function startMock() {
   for (let attempt = 0; attempt < 3; attempt++) {
     /* 会话存在 IndexedDB 里，按钮要等恢复完才解禁；点早了就是空点。 */
@@ -412,6 +429,37 @@ const onS = await timerState();
 check('timer', '再点恢复显示且 aria-pressed=false', onS.prs === 'false' && !onS.off, JSON.stringify(onS));
 check('timer', '恢复后文案是中文「隐藏」', onS.txt === '隐藏', onS.txt);
 await shot('timer-toggle');
+
+/* ---------- 划掉 ✕：抽查要能划掉，官考必须仍然没有 ----------
+   样式原来只写了 html body.exam-page:has(#stage-answer...)，抽查（?mode=quiz）也是
+   exam-page，于是抽查答题态的 ✕ 一起被藏了（390 实测 display:none、0x0）：学生抽
+   查时想用排除法找不到入口，只剩没人知道的 Shift+1..4。收窄到 .is-mock 后，这里钉两侧。 */
+try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'all' }); } catch (e) {}
+await openExam('quiz');
+await startQuiz();
+const crossState = () => ev(`(()=>{const t=document.querySelector('.crossout-toggle');
+  const g=document.querySelector('#stage-answer');
+  if(!t)return{missing:true};
+  const r=t.getBoundingClientRect(),cs=getComputedStyle(t);
+  return{disp:cs.display,w:Math.round(r.width),h:Math.round(r.height),answerOn:!!(g&&!g.hidden)}})()`);
+const cq = (await crossState()) || { missing: true };
+check('crossout', '抽查答题态能划掉（✕ 可见可点）', cq.answerOn && cq.disp !== 'none' && cq.w >= 20 && cq.h >= 20, JSON.stringify(cq));
+await ev(`document.querySelector('.crossout-toggle').click()`);
+await sleep(400);
+const cq2 = (await ev(`(()=>{const c=document.querySelector('.drill-choice'),t=document.querySelector('.crossout-toggle');
+  if(!c||!t)return{missing:true};
+  return{crossed:c.classList.contains('is-crossed'),prs:t.getAttribute('aria-pressed')}})()`)) || { missing: true };
+check('crossout', '点 ✕ 后带删除线且 aria-pressed=true', cq2.crossed === true && cq2.prs === 'true', JSON.stringify(cq2));
+await ev(`document.querySelector('.crossout-toggle').click()`);
+await sleep(300);
+try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'all' }); } catch (e) {}
+if (await openExam('mock') && await startMock()) {
+  const cm = (await crossState()) || { missing: true };
+  check('crossout', '官考答题态仍然没有 ✕（还原官方）', cm.disp === 'none', JSON.stringify(cm));
+} else {
+  check('crossout', '官考答题态仍然没有 ✕（还原官方）', false, 'mock 没进答题态');
+}
+await shot('crossout-quiz');
 
 /* ---------- 汇总 ---------- */
 let pass = 0;

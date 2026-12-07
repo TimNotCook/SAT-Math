@@ -857,8 +857,11 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-stem{font-size:16.5p
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice:hover{background:var(--ex-tint,#fbfcff)!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{border-radius:50%;font-weight:700;display:inline-grid;place-items:center}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{color:var(--ex-ink,#1f2937)!important}
-/* 官考选项上没有划掉 ✕：答题态把 crossout 钮整体收起，练习/抽查页仍保留。 */
-html body.exam-page:has(#stage-answer:not([hidden])) .crossout-toggle{display:none!important}
+/* 官考选项上没有划掉 ✕：答题态把 crossout 钮整体收起，练习/抽查页仍保留。
+   这条原来只写了 body.exam-page，抽查（?mode=quiz）也是 exam-page，于是抽查页的 ✕
+   一并被藏了——390 宽实测 display:none、宽高 0，学生做抽查时想用排除法没有入口，
+   只剩没人知道的 Shift+1..4。收窄到 .is-mock（真模考）才和这里写的保留口径一致。 */
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .crossout-toggle{display:none!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-section{font-size:12.5px;color:#94a3b8}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button:hover{border-color:var(--ex-line,#c3d8fb);background:var(--ex-tint,#f6f9ff)}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{min-width:96px;font-size:13px;box-shadow:none!important}
