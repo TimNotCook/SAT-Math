@@ -1415,9 +1415,9 @@
     try {
       if (document.body.classList.contains('scratch-on')) return true;
       return !!document.querySelector(
-        '#fbPanel[data-open="1"],.td-acct-layer[data-open="1"],' +
-        '.bb-modal-layer:not([hidden]),.bb-calc-panel:not([hidden]),' +
-        '#imgImportPanel:not([hidden]),#mwMask:not([hidden])'
+        '#questionNav:not([hidden]),#fbPanel[data-open="1"],' +
+        '.td-acct-layer[data-open="1"],.bb-modal-layer:not([hidden]),' +
+        '.bb-calc-panel:not([hidden]),#imgImportPanel:not([hidden]),#mwMask:not([hidden])'
       );
     } catch (e) { return false; }
   }
