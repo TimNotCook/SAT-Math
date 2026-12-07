@@ -49,6 +49,12 @@ var esc=A.esc,T=window.TD_TEXT;
    if(typeof v==='object'||typeof v==='boolean')return'';
    return String(v);
  }
+ /* 中文界面里的英文题干：整页 lang=zh-CN，读屏会按中文音读英文数学题。
+    只有「有英文字母且没有汉字」时才标 en；导入的中文题干、缺省文案保持中文。 */
+ function stemLangAttr(s){
+   var t=String(s==null?'':s);
+   return /[A-Za-z]/.test(t)&&!/[\u3400-\u9fff]/.test(t)?' lang="en"':'';
+ }
  /* 成绩档案里的 correct 可能是布尔、1/0 或字符串；只把明确真值当答对。 */
  /* 布尔在存档里出现过 True/False、"1"/"0" 这些写法（Python 导出、旧版本），
     统一归一化再判，别让大写 False 漏进错题本。 */
@@ -440,7 +446,7 @@ function importedGroupHtml(){
     var x={q:q,given:plainText(it.given),attempts:1,sources:['导入错题'],date:it.importedAt||0,corrected:false},a=analysis(x);
     return'<article class="wrong-card"><div class="wrong-card-head"><b>'+TT('导入 · ','Imported · ')+(impSource?esc(impSource):TT('第 '+(i+1)+' 道','#'+(i+1)))+'</b><span>'+TT(ro?'已匹配题库 · 只读记录 · 未改动你的作答':'导入错题 · 仅错题本可见', ro?'Matched to the bank · read-only · answer untouched':'Imported · visible here only')+'</span></div>'+
       figHtml(q)+
-      '<p class="wrong-stem">'+mathfmt(plainText(q.stem).trim()||TT('题干文字暂缺。','Question text unavailable.'))+'</p>'+
+      '<p class="wrong-stem"'+stemLangAttr(plainText(q.stem))+'>'+mathfmt(plainText(q.stem).trim()||TT('题干文字暂缺。','Question text unavailable.'))+'</p>'+
       '<div class="answer-compare"><div><span>'+TT('你的答案','Your answer')+'</span><b class="your-answer">'+mathfmt(answerLabel(x,false))+'</b></div><div><span>'+TT('正确答案','Correct answer')+'</span><b>'+mathfmt(answerLabel(x,true))+'</b></div></div>'+
       '<div class="cause-box"><b>'+esc(analysisTitle(a.title))+'</b><p>'+esc(a.detail)+'</p></div>'+
       '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topicEn(q))+'</span><span class="small muted">'+TT(ro?('该题已有作答记录（'+esc(impMatch)+'），按只增不改原则未写入'):'未在题库中找到对应题目，无法进入抽查抽题', ro?('This question already has an attempt ('+esc(impMatch)+'); nothing was overwritten.'):'Not found in the bank, so it cannot be used in quizzes.')+'</span></div></article>';
@@ -844,7 +850,7 @@ function importedGroupHtml(){
      html+='<section class="wrong-unit"><h2>'+TT('单元 ','Unit ')+u.id+' · '+unitName(u)+'<span>'+list.length+TT(' 道',' missed')+'</span></h2>'+list.map(function(x){var q=x.q,a=analysis(x),sec=q.section||'L'+q.unit;
        return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.map(sourceEn).join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+
        figHtml(q)+
-       '<p class="wrong-stem">'+mathfmt(plainText((T[q.id]||{}).stem||q.stem||TT('题干文字暂缺。','Question text unavailable.')).trim())+'</p>'+
+       '<p class="wrong-stem"'+stemLangAttr(plainText((T[q.id]||{}).stem||q.stem))+'>'+mathfmt(plainText((T[q.id]||{}).stem||q.stem||TT('题干文字暂缺。','Question text unavailable.')).trim())+'</p>'+
        '<div class="answer-compare"><div><span>'+TT('你的答案','Your answer')+'</span><b class="your-answer">'+mathfmt(answerLabel(x,false))+'</b></div><div><span>'+TT('正确答案','Correct answer')+'</span><b>'+mathfmt(answerLabel(x,true))+'</b></div></div>'+
        '<div class="cause-box"><b>'+esc(analysisTitle(a.title))+'</b><p>'+esc(a.detail)+'</p></div>'+
        draftBlock(q,x)+

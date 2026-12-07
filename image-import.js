@@ -1613,17 +1613,27 @@
   }
   // paste support：任意位置粘贴图片即触发全自动识别导入（无需先打开面板）
   document.addEventListener('paste', function (e) {
+    var el = e.target;
+    /* 输入框/可编辑区里的粘贴先交给字段自己：反馈箱会把它当附图，
+       邮箱、搜索框也不该被“粘一张图就上传识别”抢走。 */
+    var editing = !!(el && el.nodeType === 1 && (
+      /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') ||
+      el.isContentEditable ||
+      (el.closest && el.closest('[contenteditable=""],[contenteditable="true"]'))
+    ));
     var items = e.clipboardData && e.clipboardData.items, files = [];
     if (!items) return;
     for (var i = 0; i < items.length; i++) {
       if (items[i].type && items[i].type.indexOf('image/') === 0) { var f = items[i].getAsFile(); if (f) files.push(f); }
     }
-    if (files.length) { e.preventDefault(); acceptFiles(files); return; }
+    if (files.length) {
+      if (editing) return;
+      e.preventDefault(); acceptFiles(files); return;
+    }
     /* 只复制文字也能用：在网页上选中题干按 Cmd/Ctrl+V，粘进来的是一段文本而不是图片。
        以前这种情况没反应，人会以为功能坏了。现在直接走"贴文字导入"。 */
     var txt = (e.clipboardData && (e.clipboardData.getData('text/plain') || '')) || '';
-    var el = e.target;
-    if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName || '')) return;   // 在输入框里粘，交给输入框自己
+    if (editing) return;
     var flat = txt.replace(/\s+/g, ' ').trim();
     if (flat.length >= 20 && /[A-Za-z]/.test(flat)) {
       e.preventDefault();

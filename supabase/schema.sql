@@ -19,29 +19,17 @@ create policy progress_own on public.progress
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
--- 2) 用户名 ↔ 邮箱映射：登录前（未登录）要能按用户名查到邮箱
---    注意：这张表对匿名可读，等于"知道用户名就能拿到邮箱"，属于已知代价，
---    只放在个人站、且用户名注册需登录后写入，可接受再上。
-create table if not exists public.usernames (
-  username   text primary key check (username ~ '^[a-z0-9_]{3,20}$'),
-  uid        uuid not null,
-  email      text not null,
-  created_at timestamptz not null default now()
-);
-
-alter table public.usernames enable row level security;
-
-drop policy if exists usernames_read on public.usernames;
-create policy usernames_read on public.usernames
-  for select
-  to anon, authenticated
-  using (true);
-
-drop policy if exists usernames_insert on public.usernames;
-create policy usernames_insert on public.usernames
-  for insert
-  to authenticated
-  with check (auth.uid() = uid);
+-- 2) 旧版用户名 ↔ 邮箱映射表已废弃：代码不再引用，登录也不再用它查邮箱。
+--    若旧项目里还留着这张表，这里收回 anon/authenticated 的读权限，避免
+--    「知道用户名就能拿到邮箱」；不删表，保留历史数据供管理员自行处置。
+do $$
+begin
+  if to_regclass('public.usernames') is not null then
+    revoke all on table public.usernames from anon, authenticated;
+    drop policy if exists usernames_read on public.usernames;
+    drop policy if exists usernames_insert on public.usernames;
+  end if;
+end $$;
 
 -- 3) 校验（跑完可自查）
---    select count(*) from pg_tables where tablename in ('progress','usernames');  -- 应为 2
+--    select count(*) from pg_tables where tablename = 'progress';  -- 应为 1

@@ -44,3 +44,10 @@ test('视觉模型只走云端，不再保留本地 OCR 镜像/worker 分支', (
   assert.doesNotMatch(JS, /cdn\.jsdelivr/, '又引回被 CSP 拦掉的 jsDelivr');
   assert.match(JS, /MODEL_CHAIN/, '云端视觉模型回落链不见了');
 });
+
+test('输入框/可编辑区粘贴图片不被导入器抢走', () => {
+  const seg = JS.slice(JS.indexOf("document.addEventListener('paste'"), JS.indexOf("/* 从访达/桌面把截图拖进页面"));
+  assert.match(seg, /var editing = !!\(el && el\.nodeType === 1/, '粘贴处理没有判断当前焦点是否在可编辑区');
+  assert.match(seg, /if \(files\.length\) \{\s*if \(editing\) return;/, '输入框里粘贴图片仍会被 acceptFiles 抢走');
+  assert.match(seg, /if \(editing\) return;[\s\S]*?var flat = txt/, '输入框里的文字粘贴被导入器接管');
+});

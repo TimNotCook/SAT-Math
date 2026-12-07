@@ -17,6 +17,10 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   const block = css.slice(css.search(/@media\s*\(max-width:820px\)\s*,\s*\(pointer:coarse\)/));
   assert.match(block, /\.drill-page-button\{height:44px!important\}/, '上一题/下一题高度没抬到 44px');
   assert.match(block, /\.btn\.primary\{min-height:44px!important\}/, '讲义页主按钮（下一题）没抬到 44px');
+  assert.match(css, /\.mock-legal a\{[^}]*min-height:44px/, '模考法务链接在窄屏又缩回低于 44px');
+  assert.match(css, /\.appbar \.td-acct-btn\.ctx-settings\{[^}]*height:44px!important/, '侧栏底部设置键又缩回 39px');
+  assert.match(css, /\.drill-context-right \.td-acct-btn\.ctx-settings\{height:44px!important/, '平板做题顶栏设置键又缩回 35px');
+  assert.match(css, /\.side-rail-toggle\{[^}]*width:44px;height:44px/, '侧栏收起键命中区又缩回 28px');
   const acct = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
   assert.match(acct, /\.td-set-switch\{position:relative;width:44px;height:44px;/, '设置开关又缩回 22px 高');
   assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');

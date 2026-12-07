@@ -141,6 +141,11 @@ test('附图、拖拽区与隐私链接的可访问名/样式通过 axe label-co
   assert.match(read('styles.css'), /#imgimpPrivacyNote a\{[^}]*text-decoration:underline/, '图片导入隐私链接只靠颜色区分，正文中不可辨');
 });
 
+test('保存状态的可访问名以可见文案开头（WCAG 2.5.3 label-in-name）', () => {
+  const drill = read('drill.js');
+  assert.match(drill, /shown \+ suffix \+ \(EN_LANG\(\) \? '\. ' : '。'\)/, '保存状态又把详细说明放在可见文案前面，axe 会报 label-content-name-mismatch');
+});
+
 test('设置页签组的可访问名在英文模式有翻译', () => {
   assert.match(read('i18n.js'), /'设置分类': 'Settings sections'/, '英文模式下 aria-label 仍会读成中文');
 });
@@ -262,4 +267,23 @@ test('模考页有常驻 h1，英文读屏标题不夹中文', () => {
 test('错题筛选结果数会向读屏播报', () => {
   const h = read('wrong.html');
   assert.match(h, /id="resultCount"[^>]*role="status"[^>]*aria-live="polite"/, '筛选后结果数变化没有 live region');
+});
+
+test('中文界面的英文题干与文字选项标了 lang=en', () => {
+  const drill = read('drill.html');
+  assert.match(drill, /<div class="drill-stem" id="qStem" lang="en"><\/div>/,
+    '练习题干是英文，但整页 lang=zh-CN，读屏会按中文发音');
+  assert.match(read('drill.js'), /it\.txt && !it\.visual \? ' lang="en"' : ''/,
+    '文字选项没有标英文；图片选项的 aria-label 是中文，不能整组标 en');
+  assert.match(read('exam.html'), /<div class="drill-stem" id="qStem" lang="en"><\/div>/,
+    '单元抽查页 lang=zh-CN，题干仍是英文');
+  assert.match(read('exam.js'), /it\.raw && !it\.visual \? ' lang="en"' : ''/,
+    '单元抽查页的文字选项没标英文');
+});
+
+test('错题本只给英文题干标 lang=en', () => {
+  const js = read('wrong-page.js');
+  assert.match(js, /function stemLangAttr\(s\)\{[\s\S]*?\/\[A-Za-z\]\/\.test\(t\)&&!\/\[\\u3400-\\u9fff\]\/\.test\(t\)/, '英文题干没有语言判定');
+  assert.match(js, /class="wrong-stem"'\+stemLangAttr\(plainText\(q\.stem\)\)/, '导入错题题干没有按语言标记');
+  assert.match(js, /class="wrong-stem"'\+stemLangAttr\(plainText\(\(T\[q\.id\]\|\|\{\}\)\.stem\|\|q\.stem\)\)/, '题库错题题干没有按语言标记');
 });

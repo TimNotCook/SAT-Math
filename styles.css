@@ -345,7 +345,7 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 .appbar-fb:hover{color:var(--navy);background:var(--wash);border-color:var(--blue)}
 .appbar-fb svg{display:block;width:16px;height:16px}
 @media(max-width:860px){.appbar-fb{width:44px;height:44px}}
-@media(max-width:520px){.drill-fb-btn span{display:none}.drill-fb-btn{width:44px!important;min-width:44px!important;padding:0!important;justify-content:center!important}}
+@media(max-width:520px){.drill-fb-btn span{display:none}.drill-fb-btn{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;justify-content:center!important}}
 /* 320px 顶栏没有多余空间：入口让给页脚和做题工具条，别把导航挤出屏幕。 */
 @media(max-width:360px){.appbar-fb{display:none}}
 
@@ -3053,6 +3053,12 @@ html body .appbar.side-rail .appbar-actions .appbar-fb{border-radius:999px!impor
     padding:0!important;justify-content:center!important;align-items:center!important}
   /* 320 右侧四块加起会顶出屏幕；保存状态在手机上隐藏，设置键不再被挤出左缘。 */
   body:has(#questionView:not([hidden])) .drill-context-right .drill-save-status{display:none!important}
+}
+/* 设置按钮的文字版在侧栏底部只有 39px 高；统一到 44px 命中区。 */
+.appbar .td-acct-btn.ctx-settings{height:44px!important;min-height:44px!important}
+/* 640–900 平板/触屏横屏：做题顶栏的设置按钮同样只有 35px 高。 */
+@media(min-width:640px) and (max-width:900px){
+  .drill-context-right .td-acct-btn.ctx-settings{height:44px!important;min-height:44px!important}
 }
 
 /* 2026-12-05：图片导入面板打开时锁住底层滚动，避免面板后页面跟着动。 */
@@ -6335,8 +6341,9 @@ html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b324
   .side-rail .brand-mark{display:grid;place-items:center;width:20px;height:20px;flex:0 0 20px;border-radius:5px;
     background:#2f6fed;color:#fff;font-size:13px;font-weight:700;letter-spacing:0}
   .side-rail .brand b{font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--rail-strong)!important}
-  .side-rail-toggle{display:inline-grid;place-items:center;width:28px;height:28px;flex:0 0 28px;padding:0;
-    border:0;border-radius:7px;background:transparent;color:var(--rail-ink);cursor:pointer;
+  /* 28px 图标在触屏/手抖时难点中；按钮本体给到 44px，图标仍居中 16px。 */
+  .side-rail-toggle{display:inline-grid;place-items:center;width:44px;height:44px;flex:0 0 44px;padding:0;
+    border:0;border-radius:9px;background:transparent;color:var(--rail-ink);cursor:pointer;
     transition:color .15s var(--ease),background-color .15s var(--ease)}
   .side-rail-toggle:hover{color:var(--rail-strong);background:var(--rail-hover)}
   .side-rail-toggle svg{transition:transform .18s var(--ease)}
@@ -6815,10 +6822,11 @@ html[data-theme="dark"] body.exam-page:not(.is-mock){
 }
 
 /* 320 窄屏收口：法务行与条款页的行内链接只有 14–17px 高，手指点不中；
-   给它们 32px 的点击区，视觉位置靠负 margin 保持不变。 */
+   链接改成 44px 高的独立命中区，文字仍按原基线居中，不靠负 margin 叠到下一行。 */
 @media (max-width:480px){
   .mock-legal{font-size:12.5px}
-  .mock-legal a{display:inline-block;padding:7px 4px;margin:-7px -4px}
+  .mock-legal-links{display:flex;flex-wrap:wrap;column-gap:.65em}
+  .mock-legal a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px;margin:0 -4px}
 }
 
 

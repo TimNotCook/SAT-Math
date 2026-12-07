@@ -824,7 +824,7 @@
       }
       html += '<div class="drill-choice-row" data-choice="' + letter + '">' +
         '<button type="button" class="drill-choice' + cls + (it.visual ? ' is-image-option' : '') + (selected ? ' is-selected' : '') +
-        '" data-choice="' + letter + '"' + aria + ' aria-pressed="' + selected +
+        '" data-choice="' + letter + '"' + (it.txt && !it.visual ? ' lang="en"' : '') + aria + ' aria-pressed="' + selected +
         '"><span class="drill-choice-letter">' + letter + '</span>' +
         '<span class="drill-choice-text">' + inner + '</span>' +
         '</button>' +
@@ -1081,7 +1081,12 @@
     }
     els.save.textContent = shown + suffix;
     els.save.title = title + (EN_LANG() || !c.hint ? '' : ' ' + c.hint) + action;
-    els.save.setAttribute('aria-label', title + suffix + action);
+    /* WCAG 2.5.3 label-in-name：可访问名必须以按钮上的可见文案开头。
+       原来把详细说明放在最前面，axe 在桌面练习页报 label-content-name-mismatch；
+       读屏用户按“已存 14:32”找按钮时也对不上。 */
+    els.save.setAttribute('aria-label',
+      shown + suffix + (EN_LANG() ? '. ' : '。') +
+      title + (EN_LANG() || !c.hint ? '' : ' ' + c.hint) + action);
     els.save.setAttribute('data-cloud', c.kind);
   }
   function retryCloud() {
