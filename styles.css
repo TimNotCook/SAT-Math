@@ -534,7 +534,7 @@ body.exam-page.is-mock .td-acct-btn.floating-settings.mock-corner{background:var
 .hist-wrong{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .hist-wrong-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--wash);font-size:13px}
 /* 记录卡里「还有 N 条」的出口：一行小字链接，别做成按钮 */
-.hist-more{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--blue-strong);text-decoration:none}
+.hist-more{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;font-size:12.5px;color:var(--blue-strong);text-decoration:none}
 .hist-more:hover{text-decoration:underline}
 
 .hist-wrong-stem{min-width:0;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1795,9 +1795,9 @@ html body .entry-tile-grid .jy-board-card .jy-card-meta{
 
 /* 图片导入面板：textarea/搜索框原本吃浏览器默认 cols 宽度，手机上窄成一条；改成整行。 */
 .imgimp-text-row { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start}
-#imgimpText { flex:1 1 100%; width:100%; min-height:88px; resize:vertical; box-sizing:border-box;
+#imgimpText { flex:1 1 100%; width:100%; min-height:100px; resize:vertical; box-sizing:border-box;
   padding:10px 12px; background:var(--paper); color:var(--ink);
-  border:1px solid var(--line); border-radius:8px; font:14px/1.6 var(--sans)}
+  border:1px solid var(--line); border-radius:8px; font:16px/1.6 var(--sans)}
 #imgimpText::placeholder { color:var(--faint)}
 #imgimpText:focus { outline:2px solid var(--blue); outline-offset:1px}
 .imgimp-finder-bar { display:flex; flex-wrap:wrap; gap:8px}
@@ -2863,6 +2863,8 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])){
 
   /* 题内表格 tint：:root 已把 var(--wash) 展开成浅色值，必须在这里直接重设为深色 */
   --bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14)}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{
+  --drill-save-bg:#1b1c20; --drill-save-ink:#e8e8ea; --drill-save-line:rgba(255,255,255,.14)}
 /* 上下文条 / 工具条 / 主区 / 底栏：官方块写死白色，逐一压回深色 */
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-context{
   background:rgba(255,255,255,.04)!important;
@@ -2924,7 +2926,7 @@ html[data-theme="dark"] .drill-page-button:disabled{color:#a1a1a8!important}
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:disabled,
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:disabled .drill-nav-label{color:#a1a1a8!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) #btnScratch{background:rgba(255,255,255,.10)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!important}
-html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{background:rgba(255,255,255,.06)!important;color:#a8a8ad!important;border-color:rgba(255,255,255,.10)!important}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{background:var(--drill-save-bg,rgba(255,255,255,.06))!important;color:var(--drill-save-ink,#e8e8ea)!important;border-color:var(--drill-save-line,rgba(255,255,255,.10))!important}
 
 /* 只读条暗色版：深琥珀底，链接描边化 */
 html[data-theme="dark"] #drillReadonlyBar{background:#2a2318!important;color:#d4a93f!important;border-color:rgba(212,169,63,.35)!important}
@@ -5298,11 +5300,11 @@ html[data-theme="dark"] .imgimp-x:hover{
 html[data-theme="dark"] #imgimpText{
   background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.14)!important;
   color:#f5f5f7!important;border-radius:8px!important;padding:10px 12px!important;
-  font:14px/1.6 var(--sans)!important}
+  font:16px/1.6 var(--sans)!important}
 html[data-theme="dark"] #imgimpSearch{
   background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.14)!important;
   color:#f5f5f7!important;border-radius:8px!important;padding:0 12px!important;
-  height:38px!important;font:14px/1.6 var(--sans)!important}
+  height:44px!important;font:16px/1.6 var(--sans)!important}
 html[data-theme="dark"] .imgimp-drop{
   background:rgba(255,255,255,.06)!important;
   border-color:rgba(255,255,255,.18)!important;
@@ -5490,7 +5492,7 @@ html body.exam-page:not(.is-mock) #stage-result .exam-section-title:has(+ .res-g
 
 /* 2026-12-02 UX：保存状态可读化、题卡收边界、导航可发现、划掉有解释。 */
 body:has(#questionView:not([hidden])) .drill-context-link{font-size:14px!important;font-weight:600!important;color:#33507a!important}
-body:has(#questionView:not([hidden])) .drill-save-status{display:inline-flex!important;align-items:center!important;gap:6px!important;padding:5px 10px!important;border:1px solid var(--ex-line,#e2e9f4)!important;border-radius:999px!important;background:var(--ex-tint,#f6f8fc)!important;color:#475569!important;font-size:13px!important;font-weight:600!important}
+body:has(#questionView:not([hidden])) .drill-save-status{display:inline-flex!important;align-items:center!important;gap:6px!important;padding:5px 10px!important;border:1px solid var(--drill-save-line,#e2e9f4)!important;border-radius:999px!important;background:var(--drill-save-bg,#f6f8fc)!important;color:var(--drill-save-ink,#475569)!important;font-size:13px!important;font-weight:600!important}
 body:has(#questionView:not([hidden])) .drill-save-status::before{content:"";width:6px;height:6px;border-radius:50%;background:#16a34a;flex:0 0 auto}
 body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="pending"]::before,
 body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="auth"]::before,

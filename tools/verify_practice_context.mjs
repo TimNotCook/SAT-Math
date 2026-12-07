@@ -136,6 +136,7 @@ async function audit(ctx, label, width, height, dark) {
     await sleep(400);
   }
   if (dark) { await ctx.ev(`try{localStorage.setItem('tdsat_theme','dark')}catch(e){};document.documentElement.setAttribute('data-theme','dark');1`); await sleep(400); }
+  else { await ctx.ev(`try{localStorage.setItem('tdsat_theme','light')}catch(e){};document.documentElement.setAttribute('data-theme','light');1`); await sleep(200); }
   const opened = await openSection(ctx);
   if (!opened) { bad(`${label} 点开板块后没进答题态（#questionView 仍隐藏），本条跳过`); return; }
   const d = await ctx.ev(READ);
@@ -173,6 +174,7 @@ await withPage(port, async ctx => {
   await audit(ctx, '390×760', 390, 760, false);
   await audit(ctx, '320×700', 320, 700, true);
   await audit(ctx, '1024×800', 1024, 800, false);
+  await audit(ctx, '1024×800', 1024, 800, true);
   await ctx.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
   await ctx.ev(`document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('tdsat_theme','light')}catch(e){};1`);
   await ctx.send('Page.navigate', { url: `${BASE}/drill.html?unit=1` }); await sleep(1200);
