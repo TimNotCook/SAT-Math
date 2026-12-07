@@ -100,3 +100,53 @@ test('所有同题干副本都已归并（dup-splits 明确拆分的组除外）
   }
   assert.ok(checked > 0, '测试前提：题库里应有可检查的同题干组');
 });
+
+test('同题干但选项数值不同的变体不得归并', () => {
+  /* 题干同为通用问法（如“For the exponential function f…”）时，单靠题干会把
+     不同数字变体误并；这里锁住两道已确认的变体，防止重生成时再犯。 */
+  assert.strictEqual(ALIAS['TD-33-16'], undefined, 'TD-33-16 与 JY3-097 选项数值不同，不能 alias');
+  assert.strictEqual(ALIAS['JY2-049'], undefined, 'JY2-049 与 R03-123 直方图变体不同，不能 alias');
+  const byId = new Map([...BANK, ...JYBANK].map(q => [q.id, q]));
+  const q = byId.get('TD-33-16'); const j = byId.get('JY3-097');
+  assert.ok(q && j, '两道变体题都应存在');
+  assert.notDeepStrictEqual((TEXT[q.id] || {}).choices, Object.fromEntries(j.choices.map((v, i) => ['ABCD'[i], v])));
+});
+
+test('alias 双方都有具体选项时，纯数值正确答案必须一致', () => {
+  const byId = new Map([...BANK, ...JYBANK].map(q => [q.id, q]));
+  const choicesOf = (q) => {
+    const t = TEXT[q.id] || {};
+    const c = t.choices || (Array.isArray(q.choices) && q.choices.length >= 4
+      ? Object.fromEntries(q.choices.map((v, i) => ['ABCD'[i], v])) : null);
+    if (!c) return null;
+    const vals = Object.values(c).filter(v => String(v || '').trim());
+    return vals.length >= 2 ? c : null;
+  };
+  for (const [from, to] of Object.entries(ALIAS)) {
+    const a = byId.get(from), b = byId.get(to);
+    if (!a || !b) continue;
+    const ac = choicesOf(a), bc = choicesOf(b);
+    if (!ac || !bc) continue;
+    const av = Number(String(ac[a.answer] == null ? '' : ac[a.answer]).replace(/[,$\s]/g, ''));
+    const bv = Number(String(bc[b.answer] == null ? '' : bc[b.answer]).replace(/[,$\s]/g, ''));
+    if (Number.isFinite(av) && Number.isFinite(bv)) {
+      assert.strictEqual(av, bv, `alias 正确答案数值不同：${from}=${av} -> ${to}=${bv}`);
+    }
+  }
+});
+
+test('alias 双方的数值答案不能相差超过 0.5%', () => {
+  const byId = new Map([...BANK, ...JYBANK].map(q => [q.id, q]));
+  const numeric = (q) => {
+    let v = q.value;
+    if (v == null) v = q.answer;
+    const s = String(v == null ? '' : v).trim().replace(/,/g, '');
+    return /^[+-]?\d+(?:\.\d+)?$/.test(s) ? Number(s) : null;
+  };
+  for (const [from, to] of Object.entries(ALIAS)) {
+    const a = numeric(byId.get(from)), b = numeric(byId.get(to));
+    if (a == null || b == null) continue;
+    const tolerance = Math.max(1e-4, Math.abs(b) * 0.005);
+    assert.ok(Math.abs(a - b) <= tolerance, `alias 数值答案不一致：${from}=${a} -> ${to}=${b}`);
+  }
+});
