@@ -17,6 +17,7 @@ test('核心界面词都有英文：导航、按钮、设置、模考', () => {
     '设置': 'Settings',
     '上一题': 'Previous',
     '下一题': 'Next',
+    '检查作答': 'Check your work',
     '已标记': 'Marked',
     '未作答': 'Unanswered',
     '交卷': 'Submit',

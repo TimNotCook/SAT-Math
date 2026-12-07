@@ -30,3 +30,8 @@ test('交卷标记写盘失败时不跳成绩页，留在本题等重试', () =>
 test('练习页保存状态必须反映 saveDrill 真实结果', () => {
   assert.match(JS, /function setSaved\(\) \{[\s\S]*?var ok = saveDrill\(\);[\s\S]*?保存失败：本地存储不可写/, 'setSaved 仍无条件写「已保存到此设备」');
 });
+
+test('最后一题的「下一题」在英文模式变成 Check your work，读屏标签同步', () => {
+  assert.match(JS, /var en = EN_LANG\(\);[\s\S]*?label: en \? 'Check your work' : '检查作答'/, '最后一题的按钮文案仍固定中文');
+  assert.match(JS, /button\.setAttribute\('aria-label', label\)/, '可见文字改了但 aria-label 没同步');
+});

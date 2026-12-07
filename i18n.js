@@ -104,6 +104,7 @@
     '关键词，如 4x 或 slope': 'Keywords, e.g. 4x or slope',
     '上一题': 'Previous',
     '下一题': 'Next',
+    '检查作答': 'Check your work',
     '标记': 'Mark',
     '草稿板': 'Scratch pad',
     '已标记': 'Marked',
