@@ -98,13 +98,19 @@ const READ = `(()=>{
   const cs=getComputedStyle(title);
   const rr=right.getBoundingClientRect();
   const lum=c=>{const v=c.map(x=>{const s=x/255;return s<=0.03928?s/12.92:Math.pow((s+0.055)/1.055,2.4)});return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]};
-  const fg=(st?getComputedStyle(st).color:'rgb(0,0,0)').match(/[0-9.]+/g).map(Number);
-  let bg=[255,255,255]; if(st){let n=st;while(n){const b=getComputedStyle(n).backgroundColor;if(b&&b!=='rgba(0, 0, 0, 0)'){bg=b.match(/[0-9.]+/g).map(Number);break}
-    n=n.parentElement}}
+  const parse=c=>{const v=c.match(/[0-9.]+/g).map(Number);return {rgb:v.slice(0,3),a:v[3]===undefined?1:v[3]}};
+  const fgC=parse(st?getComputedStyle(st).color:'rgb(0,0,0)');
+  const fg=fgC.rgb;
+  /* 背景必须按祖先链逐层合成 alpha：深色主题的保存胶囊是 rgba(255,255,255,.06)
+     叠在暗底上，不合成会误判成白底（2026-12-07 全量验收假红 2.37:1）。 */
+  let bg=[255,255,255]; const layers=[];
+  if(st){for(let n=st;n;n=n.parentElement){const c=parse(getComputedStyle(n).backgroundColor);if(c.a>0)layers.push(c)}}
+  const over=(top,bottom)=>[0,1,2].map(i=>Math.round(top.rgb[i]*top.a+bottom[i]*(1-top.a)));
+  for(let i=layers.length-1;i>=0;i--)bg=over(layers[i],bg);
   const mix=(fg2,bg2,al)=>[0,1,2].map(i=>Math.round(fg2[i]*al+bg2[i]*(1-al)));
-  const fgA=fg[3]===undefined?1:fg[3];
-  const fgMix=mix(fg,bg.slice(0,3),fgA);
-  const L1=lum(fgMix),L2=lum(bg.slice(0,3));
+  const fgA=fgC.a;
+  const fgMix=mix(fg,bg,fgA);
+  const L1=lum(fgMix),L2=lum(bg);
   const ratio=+((Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05)).toFixed(2);
   return {
     vw:innerWidth, hdH:Math.round(hd.getBoundingClientRect().height),
