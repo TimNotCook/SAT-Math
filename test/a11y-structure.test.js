@@ -287,3 +287,15 @@ test('错题本只给英文题干标 lang=en', () => {
   assert.match(js, /class="wrong-stem"'\+stemLangAttr\(plainText\(q\.stem\)\)/, '导入错题题干没有按语言标记');
   assert.match(js, /class="wrong-stem"'\+stemLangAttr\(plainText\(\(T\[q\.id\]\|\|\{\}\)\.stem\|\|q\.stem\)\)/, '题库错题题干没有按语言标记');
 });
+
+test('手机隐藏保存文字后，读屏仍能听到保存/云端状态', () => {
+  const html = read('drill.html');
+  const js = read('drill.js');
+  assert.ok(html.includes('id="saveStatusA11y" role="status" aria-live="polite"'), '缺手机保存状态的视觉隐藏 live region');
+  assert.match(js, /saveA11y:\s*\$\('saveStatusA11y'\)/, 'drill.js 没接 saveStatusA11y');
+  assert.ok(js.includes('els.saveA11y.textContent = narrow'), '窄屏没有写入保存状态，读屏仍听不到');
+  assert.ok(js.includes("els.saveA11y.textContent = narrow ? (els.save.getAttribute('aria-label') || (shown + suffix)) : '';"), '桌面/窄屏写入逻辑不对，可能重复播报');
+  const shell = read('bluebook-shell.js');
+  assert.match(shell, /var saveA11yNode = \$\('saveStatusA11y'\)/, 'bluebook 顶栏重建没摘读屏状态节点');
+  assert.match(shell, /right\.appendChild\(saveA11yNode\)/, 'bluebook 顶栏重建后没挂回读屏状态节点');
+});
