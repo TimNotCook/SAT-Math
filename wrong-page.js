@@ -336,7 +336,7 @@ function add(map,q,given,source,date){
    var legacy=load('tdsat_state_v1')||{},legacyWrong=legacy.wrong||{},legacySeen={};
    Object.keys(legacyWrong).forEach(function(id){
      var key=id+'|历史错题';
-     if(Object.prototype.hasOwnProperty.call(legacyWrong,id)&&!legacySeen[key]){
+     if(Object.prototype.hasOwnProperty.call(legacyWrong,id)&&!legacySeen[key]&&ownMine(legacyWrong[id])){
        var old=legacyWrong[id]||{},q=questionById(id);
        legacySeen[key]=true;
        var lg=plainText(old.given)||plainText(old.v)||plainText(old.answer)||'';
