@@ -6967,3 +6967,8 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   html body .fb-attach{height:44px;min-height:44px}
   html body .td-acct-input{min-height:44px}
 }
+/* 2026-12-07 iOS 触屏实测：意见箱 textarea 与账号输入框 14px，聚焦时 Safari
+   会整页放大。触屏统一 16px，避免输入时视口被顶飞；桌面鼠标仍保持紧凑字号。 */
+@media (hover:none),(pointer:coarse){
+  html body .fb-text,html body .td-acct-input{font-size:16px}
+}
