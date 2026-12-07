@@ -102,9 +102,15 @@ test('SEO 注入器给发布件补齐 canonical、分享卡片和 JSON-LD', () =
   assert.ok(pages.length >= 14, '页面数量异常：' + pages.length);
   for (const f of pages) fs.copyFileSync(path.join(ROOT, f), path.join(tmp, f));
   execFileSync('python3', ['tools/seo_meta.py', tmp], { cwd: ROOT, encoding: 'utf8' });
+  const privatePages = new Set(['404.html', 'history.html', 'offline.html', 'recover.html', 'reset.html', 'wrong.html']);
   for (const f of pages) {
     const html = fs.readFileSync(path.join(tmp, f), 'utf8');
     assert.match(html, /<link[^>]+rel=["']canonical["']/i, f + ' 缺 canonical');
+    if (privatePages.has(f)) {
+      assert.doesNotMatch(html, /og:image["']/i, f + ' 私页不应带 og:image');
+      assert.doesNotMatch(html, /name=["']twitter:card["']/i, f + ' 私页不应带 twitter:card');
+      continue;
+    }
     assert.match(html, /og:image:alt/i, f + ' 缺 og:image:alt');
     assert.match(html, /name=["']twitter:card["']/i, f + ' 缺 twitter:card');
   }
