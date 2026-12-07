@@ -222,6 +222,9 @@ def compact_data_js(out_root):
 # 目录首屏也必须看见 retired / mergedInto / origin，否则 retired 题会被当成活题，
 # 在单元目录里多出 2.6 / 2.7 这类空壳板块（2.6 甚至标题只剩编号）。
 CATALOG_KEYS = ('id', 'unit', 'no', 'section', 'retired', 'mergedInto', 'origin')
+# 退役/归并题只需要旧 id、节、别名与裁定标记，供 bank-loader/app-core 做旧节/旧错题迁移；
+# 题干、选项、答案、提示永远不进抽题池，发布件不必背整道题。源题库保留全文。
+RETIRED_KEYS = CATALOG_KEYS + ('alias',)
 
 
 def split_bank(out_root):
@@ -282,8 +285,13 @@ def split_bank(out_root):
         f.write('window.TD_BANK={"units":' + dump(units) + ',"questions":[]};')
 
     total = 0
+    def release_row(q):
+        if q.get('retired') or q.get('mergedInto'):
+            return {k: q[k] for k in RETIRED_KEYS if k in q}
+        return q
+
     for u in sorted({int(q.get('unit') or 0) for q in questions}):
-        full = [q for q in questions if int(q.get('unit') or 0) == u]
+        full = [release_row(q) for q in questions if int(q.get('unit') or 0) == u]
         catalog = [{k: q[k] for k in CATALOG_KEYS if k in q} for q in full]
         # 只发完整题 u 与目录壳 c；旧的 s 统计壳没有任何页面再读，发了也是 404 风险。
         for prefix, rows in (('u', full), ('c', catalog)):
