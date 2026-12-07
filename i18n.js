@@ -455,6 +455,8 @@
     '讲义题目没有加载成功，刷新页面再试。': 'Lecture questions could not load. Refresh and try again.',
     '答案保存失败：本地存储不可写，刷新后本题会丢失': 'Could not save: local storage is unavailable; this answer will be lost on refresh.',
     '题目配图': 'Question figure',
+    '正在载入讲义题目…': 'Loading lecture questions…',
+    '正在读取记录…': 'Loading test history…',
     '讲义数据还在加载，稍等一下': 'Lecture data is still loading…',
     '未命名小节': 'Untitled section',
     '本节题目尚未录入，先在题库里补题': 'No questions in this section yet',
