@@ -1398,6 +1398,9 @@ html body .empty-panel h2,html body .hist-empty .he-t{font-size:20px!important;f
 /* 3) 单元名、题目名：行高收紧、字重到位，别像正文一样软 */
 html body .quiz-unit-name,html body #quizUnitName{font-size:clamp(22px,7vw,26px)!important;font-weight:700!important;
   letter-spacing:-.02em!important;color:var(--ex-ink,#12233f)!important;margin-top:6px!important}
+/* 英文单元名比中文长：320/390 仍按 26px 会把 Geometry & Trigonometry 撑成两行，
+   抽查卡首屏被推高约 45px。英文单独随宽度收字号并压行高，360 起一行，320 两行也紧凑。 */
+html[data-lang="en"] body .quiz-unit-name,html[data-lang="en"] body #quizUnitName{font-size:clamp(20px,5.8vw,26px)!important;line-height:1.15!important}
 html body .exam-card-title,html body #mockCardTitle{font-size:24px!important;
   font-weight:700!important;letter-spacing:-.02em!important}
 html body .quiz-card-facts .quiz-fact b{font-size:30px!important;font-weight:800!important;color:var(--ex-ink,#12233f)!important;
