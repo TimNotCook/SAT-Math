@@ -42,6 +42,56 @@ test('样式加载器真的会在 link load 后广播就绪', () => {
   assert.strictEqual(link.media, 'all');
 });
 
+test('样式晚到会撤掉 4 秒兜底的白底黑字，主题不被永久锁死', () => {
+  const listeners = {};
+  const classes = new Set();
+  const rootStyle = {}, bodyStyle = {};
+  const link = {
+    sheet: null,
+    media: 'print',
+    addEventListener: (type, fn) => { listeners[type] = fn; }
+  };
+  const fakeWindow = {
+    __TD_STYLES_READY: undefined,
+    addEventListener() {},
+    dispatchEvent() {}
+  };
+  const sandbox = {
+    window: fakeWindow,
+    document: {
+      documentElement: {
+        classList: {
+          add: c => classes.add(c),
+          remove: c => classes.delete(c)
+        },
+        style: rootStyle
+      },
+      body: { style: bodyStyle },
+      querySelectorAll: () => [link],
+      addEventListener() {},
+      dispatchEvent() {}
+    },
+    CustomEvent: class { constructor(type) { this.type = type; } },
+    Event: class { constructor(type) { this.type = type; } },
+    setTimeout() {},
+    console
+  };
+  vm.runInNewContext(read('styles-loader.js'), sandbox);
+  listeners.error();
+  assert.strictEqual(fakeWindow.__TD_STYLES_READY, 'failed');
+  assert.ok(classes.has('td-style-failed'));
+  assert.strictEqual(rootStyle.background, '#fff');
+  assert.strictEqual(bodyStyle.color, '#111');
+
+  link.sheet = { cssRules: [{ cssText: 'x{}' }] };
+  listeners.load();
+  assert.strictEqual(fakeWindow.__TD_STYLES_READY, true);
+  assert.ok(!classes.has('td-style-failed'), '晚到的 CSS 应撤掉失败样式类');
+  assert.strictEqual(rootStyle.background, '', '晚到的 CSS 应撤掉根节点白底');
+  assert.strictEqual(bodyStyle.background, '', '晚到的 CSS 应撤掉正文白底');
+  assert.strictEqual(bodyStyle.color, '', '晚到的 CSS 应撤掉正文黑字');
+});
+
 test('首屏骨架必须等样式就绪，且只认真正激活的练习视图', () => {
   const js = read('boot-skeleton.js');
   assert.match(js, /__TD_STYLES_READY\s*===\s*false\)\s*return false/);

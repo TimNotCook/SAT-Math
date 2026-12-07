@@ -13,7 +13,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
 
@@ -29,7 +29,8 @@ function walk(dir, out = []) {
   return out;
 }
 
-const files = walk(TOOLS);
+const extras = [resolve(ROOT, 'verify_site.mjs'), resolve(ROOT, 'test/visual/capture.mjs')].filter(existsSync);
+const files = walk(TOOLS).concat(extras);
 const rel = (p) => p.slice(ROOT.length + 1).split('\\').join('/');
 
 test('回归脚本不写死 Chrome 绝对路径（统一走 tools/lib/chrome.mjs）', () => {
@@ -48,7 +49,7 @@ test('所有 CDP 脚本都从 lib/chrome.mjs 取浏览器', () => {
     if (rel(f) === 'tools/lib/chrome.mjs') continue;
     const src = readFileSync(f, 'utf8');
     if (!/remote-debugging-port/.test(src)) continue;
-    if (!/from\s+['"](?:\.\/|\.\.\/)?lib\/chrome\.mjs['"]/.test(src)) offenders.push(rel(f));
+    if (!/from\s+['"][^'"]*lib\/chrome\.mjs['"]/.test(src)) offenders.push(rel(f));
     if (!/\bCHROME\b/.test(src)) offenders.push(rel(f) + '（没用到 CHROME）');
   }
   assert.equal(offenders.length, 0, `CDP 脚本未接入 lib/chrome.mjs：${offenders.join(', ')}`);
@@ -63,10 +64,10 @@ test('lib/chrome.mjs 导出 CHROME 且覆盖 macOS / Linux', () => {
 });
 
 test('CDP 脚本的临时 profile 必须自清理（禁止写死 /tmp/<prefix>-时间戳）', () => {
-  const files = readdirSync('tools').filter((f) => f.endsWith('.mjs'));
+  const files = [...walk(TOOLS), ...extras].filter((f) => f.endsWith('.mjs'));
   const bad = [];
   for (const f of files) {
-    const src = readFileSync(join('tools', f), 'utf8');
+    const src = readFileSync(f, 'utf8');
     if (!src.includes('remote-debugging-port')) continue;
     /* 写死 /tmp 的 profile 会随每次运行累积：实测 900+ 目录 / ~19G，
        磁盘见底后 http.server 冷启动 reset，回归随机变红。 */
@@ -86,10 +87,10 @@ test('tempProfile 会在进程退出时删目录，并顺手收尸 1 小时前�
 });
 
 test('回归脚本不许再用 python3 -m http.server（并发拉脚本会被 reset）', () => {
-  const files = readdirSync('tools').filter((f) => f.endsWith('.mjs'));
+  const files = [...walk(TOOLS), ...extras].filter((f) => f.endsWith('.mjs'));
   const bad = [];
   for (const f of files) {
-    const src = readFileSync(join('tools', f), 'utf8');
+    const src = readFileSync(f, 'utf8');
     /* spawn('python3', [... 'http.server' ...]) 单线程模型在冷启动并发下会 RST，
        一次能 reset 掉整批 defer 脚本 → 页面全白。统一走 lib/serve.mjs。 */
     const spawnsPythonServer = /['"]python3['"]\s*,\s*\[[^\]]*['"]http\.server['"]/.test(src);

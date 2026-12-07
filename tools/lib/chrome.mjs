@@ -79,10 +79,14 @@ export function sweepStaleProfiles(prefix, olderMs = HOUR) {
   } catch { /* tmpdir 读不了也不该把回归拖死 */ }
 }
 
+export function cleanupTempProfile(dir) {
+  try { rmSync(dir, { recursive: true, force: true }); } catch { /* Chrome 可能还在退出，下一次 sweep 兜底 */ }
+}
+
 export function tempProfile(prefix = 'sat-') {
   sweepStaleProfiles(prefix);
   const dir = mkdtempSync(join(tmpdir(), prefix));
-  const clean = () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} };
+  const clean = () => cleanupTempProfile(dir);
   process.once('exit', clean);
   for (const sig of ['SIGINT', 'SIGTERM']) {
     process.once(sig, () => { clean(); process.exit(1); });
