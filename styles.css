@@ -3294,7 +3294,7 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-nav-layer[hidden]{display:none!important}
 .drill-nav-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
 .drill-nav-header h2{font-size:17px;font-weight:700}
-.drill-nav-close{width:44px;height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub)}
+.drill-nav-close{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub)}
 .drill-nav-close:hover{background:var(--bb-hover);color:var(--bb-ink)}
 .drill-question-grid{display:grid;grid-template-columns:repeat(10,44px);justify-content:center;gap:6px}
 .drill-question-grid button.is-marked{box-shadow:inset 0 -3px 0 var(--bb-mark)}
@@ -4004,6 +4004,16 @@ body.scratch-on #answerArea{position:relative;z-index:var(--z-panel,65)}
   /* 讲义目录的长单元名（Unit 4・教材原题（练习册 P200–207））在 280 下
      比卡片内宽多 6px，最后几个字被截；中文和编号都允许在任意处断行。 */
   .tile-grid .tile-name{overflow-wrap:anywhere!important;word-break:break-word}
+}
+
+/* 330px 及以下：5 列会把题号压到 44px 以下（320 实测 43.6px），
+   改成 4 列保证触控目标；331 起 5 列已回到 45px 以上。 */
+@media (max-width:330px){
+  .drill-nav-panel .drill-question-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .drill-nav-panel .drill-question-grid button{min-height:44px}
+  /* 英文小节名在 280 会折成三行，把面板顶部撑掉近 60px；压到 15px 两行内。 */
+  .drill-nav-header{gap:8px}
+  .drill-nav-header h2{font-size:15px;line-height:1.35}
 }
 
 @media(max-width:520px) {
