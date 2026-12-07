@@ -425,10 +425,12 @@ test('SW 首装不预取英文词典，完整离线清单仍保留', () => {
   const core = sw.match(/var CORE_ASSETS = \[([\s\S]*?)\];/);
   assert.ok(core, '找不到 CORE_ASSETS');
   assert.ok(!/i18n-en\.js/.test(core[1]), '中文首装又被塞了 i18n-en.js');
-  /* 按需脚本不进首装核心包：它们只在用户点按钮时才需要，完整离线包仍保留。 */
-  for (const lazy of ['image-import.js', 'scratch-pad.js', 'feedback-box.js']) {
+  /* 图片导入/意见箱仍按需下载；草稿板是断网答题的刚需，必须进首装核心包，
+     否则用户先断网再点草稿只会看到「脚本没加载」。 */
+  for (const lazy of ['image-import.js', 'feedback-box.js']) {
     assert.ok(!core[1].includes(lazy), '首装核心包又塞了按需脚本 ' + lazy);
   }
+  assert.ok(core[1].includes('scratch-pad.js'), '首装核心包丢了离线草稿板 scratch-pad.js');
   const manifest = fs.readFileSync(path.join(ROOT, 'offline-manifest.json'), 'utf8');
   assert.match(manifest, /"i18n-en\.js"/, '完整离线包丢了英文词典');
   for (const lazy of ['image-import.js', 'scratch-pad.js', 'feedback-box.js']) {

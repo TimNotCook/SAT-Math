@@ -252,8 +252,9 @@
     p.innerHTML = '<header class="bb-calc-head">' +
       '<div class="bb-calc-tabs"><button type="button" data-calc="graphing" class="on" aria-pressed="true">' + (calcEn ? 'Graphing' : '绘图') + '</button>' +
       '<button type="button" data-calc="scientific" aria-pressed="false">' + (calcEn ? 'Scientific' : '科学') + '</button></div>' +
+      '<button type="button" class="bb-calc-collapse" data-calc-collapse aria-expanded="true" aria-label="' + (calcEn ? 'Collapse calculator' : '收起计算器') + '">' + (calcEn ? 'Collapse' : '收起') + '</button>' +
       '<button type="button" class="bb-calc-close" data-calc-close aria-label="' + (calcEn ? 'Close calculator' : '关闭计算器') + '">' + (calcEn ? 'Close' : '关闭') + '</button></header>' +
-      '<div class="bb-calc-body"><iframe id="bbDesmosFrame" title="' + (calcEn ? 'Desmos Calculator' : 'Desmos 计算器') + '" allowfullscreen referrerpolicy="no-referrer"></iframe>' +
+      '<div class="bb-calc-body" id="bbCalcBody"><iframe id="bbDesmosFrame" title="' + (calcEn ? 'Desmos Calculator' : 'Desmos 计算器') + '" allowfullscreen referrerpolicy="no-referrer"></iframe>' +
       '<div class="bb-calc-loading" id="bbCalcLoading" role="status" aria-live="polite">' +
       '<span class="bb-calc-spinner" aria-hidden="true"></span>' +
       '<span class="bb-calc-loading-text" id="bbCalcLoadingText">' + (calcEn ? 'Loading calculator…' : '正在加载计算器…') + '</span>' +
@@ -282,6 +283,7 @@
       loading.classList.remove('is-error');
       loading.querySelector('.bb-calc-spinner').hidden = false;
       retry.hidden = true;
+      retry.textContent = calcEn ? 'Retry' : '重试';
       loadingText.textContent = calcEn ? 'Loading calculator…' : '正在加载计算器…';
       calcTimer = setTimeout(function () {
         if (frame.dataset.ready === '1') return;
@@ -295,6 +297,33 @@
       clearTimeout(calcTimer);
       loading.hidden = true;
     }
+    /* Desmos 是第三方在线页面，断网时不可能凭空可用。以前只会转圈 12 秒，
+       用户以为按钮坏了；现在立刻说清「要联网」并保留重试，草稿板不受影响。 */
+    function showCalcOffline() {
+      clearTimeout(calcTimer);
+      loading.hidden = false;
+      loading.classList.add('is-error');
+      loading.querySelector('.bb-calc-spinner').hidden = true;
+      loadingText.textContent = calcEn
+        ? 'The calculator needs the internet to load Desmos. The scratch pad still works offline.'
+        : '计算器需要联网加载 Desmos；离线时草稿仍可正常使用。';
+      retry.hidden = false;
+      retry.textContent = calcEn ? 'Retry when online' : '联网后重试';
+    }
+    p._showCalcOffline = showCalcOffline;
+    function setCalcCollapsed(on) {
+      p.dataset.collapsed = on ? '1' : '0';
+      var btn = p.querySelector('[data-calc-collapse]');
+      if (btn) {
+        btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+        btn.setAttribute('aria-label', on
+          ? (calcEn ? 'Expand calculator' : '展开计算器')
+          : (calcEn ? 'Collapse calculator' : '收起计算器'));
+        btn.textContent = on ? (calcEn ? 'Expand' : '展开') : (calcEn ? 'Collapse' : '收起');
+      }
+      syncCalcWidth();
+    }
+    p._setCalcCollapsed = setCalcCollapsed;
     frame.addEventListener('load', function () {
       if (!frame.src || frame.src === 'about:blank') return;
       frame.dataset.ready = '1';
@@ -303,12 +332,16 @@
     retry.addEventListener('click', function () {
       var active = p.querySelector('[data-calc].on').dataset.calc;
       frame.dataset.ready = '';
+      if (navigator.onLine === false) { frame.src = 'about:blank'; showCalcOffline(); return; }
       showCalcLoading();
       frame.src = DESMOS[active] + '&_r=' + Date.now();
     });
     p._showCalcLoading = showCalcLoading;
     p.querySelector('[data-calc-close]').addEventListener('click', function () {
       closeCalculator();
+    });
+    p.querySelector('[data-calc-collapse]').addEventListener('click', function () {
+      setCalcCollapsed(p.dataset.collapsed !== '1');
     });
     p.querySelectorAll('[data-calc]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -320,6 +353,7 @@
         p.dataset.mode = b.dataset.calc;
         syncCalcWidth();
         frame.dataset.ready = '';
+        if (navigator.onLine === false) { frame.src = 'about:blank'; showCalcOffline(); return; }
         showCalcLoading();
         frame.src = DESMOS[b.dataset.calc];
       });
@@ -392,14 +426,21 @@
     try { calcAnchor = document.activeElement; } catch (e) { calcAnchor = null; }
     announce('calc');
     p.hidden = false;
+    p._setCalcCollapsed(false);
     syncExpanded('bbCalcPanel', true);
     document.body.classList.add('bb-calc-open');
     syncCalcWidth();
     var frame = p.querySelector('#bbDesmosFrame');
     var active = p.querySelector('[data-calc].on').dataset.calc;
     p.dataset.mode = active;
-    if (frame.dataset.ready !== '1') p._showCalcLoading();
-    if (!frame.src || frame.src === 'about:blank') frame.src = DESMOS[active];
+    if (navigator.onLine === false) {
+      frame.src = 'about:blank';
+      frame.dataset.ready = '';
+      p._showCalcOffline();
+    } else {
+      if (frame.dataset.ready !== '1') p._showCalcLoading();
+      if (!frame.src || frame.src === 'about:blank') frame.src = DESMOS[active];
+    }
     var closeBtn = p.querySelector('[data-calc-close]');
     if (closeBtn) { try { closeBtn.focus(); } catch (e) { } }
   }
