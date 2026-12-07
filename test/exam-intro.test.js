@@ -25,8 +25,8 @@ test('模考说明与参数行从 OFFICIAL 配置取值', () => {
 test('记录页：未交卷模考不得标成「全卷 22 题」', () => {
   const js = read('history-page.js');
   /* 站点口径已改为「计时模考」，标题跟着改，但语义不变：
-     未交卷只到第一模块，不能写全卷题数。 */
-  assert.ok(js.includes("if (abandonedRecord(rec)) return '计时模考 · 未交卷';"),
+     未交卷只到第一模块，不能写全卷题数。中英标题都要有分支。 */
+  assert.match(js, /abandonedRecord\(rec\)\) return en \? 'Timed practice test · Not submitted' : '计时模考 · 未交卷';/,
     '未交卷/作废的模考只到第一模块，标题必须写未交卷而不是全卷题数');
 });
 

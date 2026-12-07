@@ -213,7 +213,7 @@ test('错题页单元标签走中英分流，中文界面不再出现 UNIT 1', (
 test('记录页单元抽查标题用单元名，不露内部编号 U1', () => {
   /* 「单元抽查 · U1」里的 U1 是仓库内部单元号，学生看不懂；改成「单元抽查 · 代数核心」。 */
   assert.ok(!/' · U' \+ unit/.test(histjs), '记录页仍在拼 U 编号');
-  assert.match(histjs, /'单元抽查' \+ \(nm/);
+  assert.match(histjs, /return \(en \? 'Unit Quiz' : '单元抽查'\) \+ \(nm/);
   assert.match(histjs, /\['\u4ee3\u6570\u6838\u5fc3', 'Heart of Algebra'\]/);
 });
 

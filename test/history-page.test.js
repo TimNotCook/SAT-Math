@@ -82,8 +82,8 @@ test('记录页 num 不把空字符串当 0', () => {
 test('记录页副标题不把标题里的模式名再拼一遍', () => {
   const s = read('history-page.js');
   assert.ok(s.includes('function subtitleOf(rec)'), '缺 subtitleOf');
-  assert.ok(s.includes('titleOf(rec).indexOf(modeTxt) >= 0 ? date : date'),
-    '副标题必须在标题已含模式名时只留日期');
+  assert.ok(s.includes("if (mode === 'mock' || mode === 'quiz' || mode === 'jiangyi') return date;"),
+    '已知模式的标题已含模式名，副标题必须只留日期');
   assert.ok(s.includes('esc(subtitleOf(rec))'), 'rowHtml 未使用 subtitleOf');
   assert.ok(!s.includes("fmtDate(rec.date) + ' · ' + (MODE_NAME[modeOf(rec)]"),
     'rowHtml 又无条件拼模式名，会出现「单元抽查 · 单元抽查」');

@@ -521,9 +521,9 @@ body.exam-page.is-mock .td-acct-btn.floating-settings.mock-corner{background:var
 .hist-title small{margin-left:8px;color:var(--sub);font-weight:600;font-size:12px}
 .hist-score{font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;color:var(--ink)}
 .hist-score.good{color:var(--ok)}
-.hist-score.mid{color:var(--warn)}
+.hist-score.mid{color:#8a5a00}
 .hist-score.bad{color:var(--bad)}
-.hist-score.void{color:var(--faint)}
+.hist-score.void{color:var(--sub)}
 .hist-chev{color:var(--sub);transition:transform .18s var(--ease);justify-self:end}
 .hist-bar.open .hist-chev{transform:rotate(180deg)}
 .hist-body{display:none;padding:2px 18px 16px;border-top:1px solid var(--line-soft)}
@@ -5415,6 +5415,8 @@ html[data-theme="dark"] .appbar .td-acct-btn[data-on="1"]:hover{
    .hist-score.void 用 var(--faint)=#6e6e73，深玻璃卡上 3.36:1；
    「未做完」是状态判断字，15px 下不该这么灰。提到 #a8a8ad。 */
 html[data-theme="dark"] .hist-score.void{color:#a8a8ad!important}
+/* 中等分在浅色下用 #8a5a00（白底 5.9:1），暗黑仍用亮琥珀 --warn。 */
+html[data-theme="dark"] .hist-score.mid{color:var(--warn)!important}
 
 /* ==================== 暗黑主题：普通 .btn 次要按钮 ====================
    bluebook 的 .btn 底是 rgba(255,255,255,.55)，文字 var(--ink)=#e8e8ea。
@@ -7001,6 +7003,11 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   html body.exam-page .exam-special-chip{min-height:44px}
   html body .mock-directions .btn.sm{min-height:44px}
 }
+/* 2026-12-07 iOS 触屏实测：意见箱 textarea 与账号输入框 14px，聚焦时 Safari
+   会整页放大。触屏统一 16px，避免输入时视口被顶飞；桌面鼠标仍保持紧凑字号。 */
+@media (hover:none),(pointer:coarse){
+  html body .fb-text,html body .td-acct-input{font-size:16px}
+}
 
 /* ==================== 深黑液态玻璃层（2026-12 爆改，仅 dark） ====================
    半透明卡（--ex-*/--paper 等 token 已在暗黑里玻璃化）+ backdrop blur + 内侧高光。
@@ -7024,10 +7031,3 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   -webkit-backdrop-filter:blur(10px);
   backdrop-filter:blur(10px);
 }
-
-/* ==================== 只看错题开关（2026-12-07） ====================
-   成绩页「只看错题」tab：切到 wrong 时直接收掉答对/未答行，DOM 不重渲染。
-   规则不加 important 标记；特异性已高于逐题行的常规样式。 */
-.drill-result.only-wrong .drill-result-row.is-right,
-.drill-result.only-wrong .drill-result-row.is-blank{display:none}
-#resultTabs[hidden]{display:none}

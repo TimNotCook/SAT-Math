@@ -164,6 +164,7 @@ test('每个业务页都挂了首屏骨架（弱网时不会只剩一片白）',
     assert.ok(!idx.includes(forbidden), `index.html 又挂回了 ${forbidden}（跳转前白加载）`);
   }
   assert.match(idx, /location\.replace\('drill\.html'/, 'index.html 不再直接跳做题页');
+  assert.match(idx, /html\[data-theme=light\][^}]*background:#f5f7fa/, '亮色主题下跳转页会先闪一块黑底');
 });
 
 /* ===== 2026-12-05 审计守门：修过的坑不许复活 ===== */

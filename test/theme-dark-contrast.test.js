@@ -116,6 +116,9 @@ test('dark 顶栏账号按钮已登录/悬停不再浅银底白字', () => {
 
 test('dark 未做完成绩角标可读', () => {
   assert.match(css, /html\[data-theme="dark"\] \.hist-score\.void\{color:#a8a8ad!important\}/);
+  assert.match(css, /\.hist-score\.void\{color:var\(--sub\)\}/);
+  assert.match(css, /\.hist-score\.mid\{color:#8a5a00\}/);
+  assert.match(css, /html\[data-theme="dark"\] \.hist-score\.mid\{color:var\(--warn\)!important\}/);
 });
 
 test('dark 图片导入关闭按钮文字不竖排', () => {
