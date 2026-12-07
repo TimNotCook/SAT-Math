@@ -1406,11 +1406,32 @@
           (stackTbl ? ' is-table-choices-stacked' : '') + '"');
       }
       area.innerHTML = choiceHtml;
-      area.querySelectorAll('.drill-choice').forEach(button => button.addEventListener('click', () => {
-        if (isLocked(cur().uid)) return;
-        curA().v = button.dataset.choice;
-        persist(); renderQuestion(); renderNavigator();
-      }));
+      /* 选项每次点击都整体重画（选项里可能带图/表，局部改类名容易漏状态），
+         但重画会把刚按下的按钮连同键盘焦点一起丢掉：实测键盘用户按 Space
+         选完 A，焦点掉回 BODY，下一个 Tab 从页面顶端重新走一遍。所以重画后
+         把焦点还给同字母的新按钮。方向键按 ARIA 单选组惯例移动并选中。 */
+      const choiceBtns = Array.from(area.querySelectorAll('.drill-choice'));
+      choiceBtns.forEach((button, i) => {
+        button.addEventListener('click', () => {
+          if (isLocked(cur().uid)) return;
+          const hadFocus = document.activeElement === button;
+          curA().v = button.dataset.choice;
+          persist(); renderQuestion(); renderNavigator();
+          if (hadFocus) {
+            const again = area.querySelector('.drill-choice[data-choice="' + button.dataset.choice + '"]');
+            if (again && typeof again.focus === 'function') again.focus();
+          }
+        });
+        button.addEventListener('keydown', event => {
+          const key = event.key;
+          const dir = (key === 'ArrowDown' || key === 'ArrowRight') ? 1
+            : (key === 'ArrowUp' || key === 'ArrowLeft') ? -1 : 0;
+          if (!dir) return;
+          event.preventDefault();
+          const next = choiceBtns[(i + dir + choiceBtns.length) % choiceBtns.length];
+          if (next && !next.disabled) { next.focus(); next.click(); }
+        });
+      });
       if (window.TD_CROSSOUT) window.TD_CROSSOUT.bind(area, q.id, locked);
     } else if (q.values && q.values.length > 1) {
       /* 两空 grid-in：判分（TDGrade.dualCorrect）按 "第一空, 第二空" 解析，
