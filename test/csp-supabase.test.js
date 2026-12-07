@@ -64,4 +64,9 @@ function checkAllPagesTight() {
     assert.ok(!s.match(/supabase\.in|\*\.supabase\.co/), `${f} 仍保留旧通配域`);
     assert.ok(s.includes("frame-ancestors 'self'"), `${f} 缺 frame-ancestors`);
   }
+  /* 旧版 username→email 映射表已废弃，不得在 schema 里重建匿名可读策略。 */
+  const schema = fs.readFileSync(path.join(ROOT, 'supabase', 'schema.sql'), 'utf8');
+  assert.ok(!/create\s+table[^;]*public\.usernames/i.test(schema), 'schema 不得重建 usernames 表');
+  assert.ok(!/create\s+policy\s+usernames_read/i.test(schema), 'schema 不得重建 usernames 匿名读策略');
+  assert.match(schema, /revoke\s+all\s+on\s+table\s+public\.usernames/i, '旧 usernames 表存在时必须收权');
 }
