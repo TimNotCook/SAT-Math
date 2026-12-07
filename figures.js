@@ -1073,10 +1073,47 @@
      The grid is always a positive quadrant (axes 0..N) unless a spec sets
      xmin/xmax/ymin/ymax. Rendered as high-definition SVG, never a scan.
      ===================================================================== */
+  /* 选项图不能只让读屏听到“选项 A”：四个选项会完全一样。这里把图里
+     真正可区分的信息（斜率/截距、指数增减、三次函数零点）写进 SVG 的
+     可访问名，按钮本身不再用 aria-label 覆盖它。 */
+  function choiceGraphLabel(s) {
+    var srs = (s && s.series) || [];
+    var first = srs[0];
+    if (first) {
+      if (first.kind === 'line' && first.points && first.points.length > 1) {
+        var p1 = first.points[0], p2 = first.points[first.points.length - 1];
+        var dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+        if (Math.abs(dx) < 1e-9) return 'vertical line x = ' + fmt(p1[0]);
+        var m = dy / dx, b = p1[1] - m * p1[0];
+        return 'line with slope ' + fmt(m) + ' and y-intercept ' + fmt(b);
+      }
+      if (first.kind === 'exp') {
+        return (Number(first.b) < 1 ? 'decreasing' : 'increasing') + ' exponential curve';
+      }
+      if (first.kind === 'poly') {
+        var roots = first.roots || [];
+        return 'cubic curve' + (roots.length ? ' crossing the x-axis at ' + roots.map(fmt).join(', ') : '');
+      }
+      if (first.kind === 'line') return 'line graph';
+    }
+    if (s && s.kind === 'line' && s.xInt != null && s.yInt != null) {
+      return 'line through (' + fmt(s.xInt) + ', 0) and (0, ' + fmt(s.yInt) + ')';
+    }
+    if (s && (s.kind === 'expDecay' || s.kind === 'expGrowth')) {
+      return (s.kind === 'expDecay' ? 'decreasing' : 'increasing') + ' exponential curve';
+    }
+    if (s && s.kind === 'cubic') {
+      var rs = s.roots || [];
+      return 'cubic curve' + (rs.length ? ' crossing the x-axis at ' + rs.map(fmt).join(', ') : '');
+    }
+    return 'coordinate plane graph';
+  }
+
   function choiceGraph(q, letter) {
     var specs = window.TD_CHOICE_GRAPHS || {};
     var s = specs[q.id] && specs[q.id][letter];
     if (!s) return '';
+    var desc = choiceGraphLabel(s);
     /* 新形态：选项图直接写成完整坐标平面 spec（x/y 轴定义 + series），
        交给正式图的 chart() 渲染器 —— 刻度、原点 O、轴箭头、越界裁切
        都和题目大图同一套几何，不再用早期那套 300×300 的简化画法。 */
@@ -1088,8 +1125,10 @@
         series: s.series || [], marks: s.marks || [] };
       var svg = chart(cspec);
       svg = svg.replace(/^<div class="td-figure td-figure--svg">/, '').replace(/<\/div>$/, '')
-        .replace('class="td-figsvg"', 'class="td-figsvg td-choicesvg"');
-      return '<div class="td-choicegraph">' + svg + '</div>';
+        .replace('class="td-figsvg"', 'class="td-figsvg td-choicesvg"')
+        .replace('aria-label="geometry figure"', 'aria-label="' + esc('graph: ' + desc) + '"')
+        .replace('<svg ', '<svg lang="en" ');
+      return '<span class="td-choicegraph">' + svg + '</span>';
     }
     var G = 300, pad = 28;                      // canvas 300x300, pad for labels
     var xmin = s.xmin != null ? s.xmin : 0, xmax = s.xmax != null ? s.xmax : 10;
@@ -1097,7 +1136,7 @@
     function X(x) { return pad + (x - xmin) / (xmax - xmin) * (G - pad * 2); }
     function Y(y) { return G - pad - (y - ymin) / (ymax - ymin) * (G - pad * 2); }
     var out = [];
-    out.push('<svg class="td-choicesvg" viewBox="0 0 300 300" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="graph option ' + letter + '">');
+    out.push('<svg class="td-choicesvg" viewBox="0 0 300 300" width="100%" preserveAspectRatio="xMidYMid meet" role="img" lang="en" aria-label="' + esc('graph: ' + desc) + '">');
     // grid + axes
     var i;
     for (i = 0; i <= (xmax - xmin); i++) {
@@ -1140,7 +1179,7 @@
     }
     curve(s.kind);
     out.push('</svg>');
-    return '<div class="td-choicegraph">' + out.join('') + '</div>';
+    return '<span class="td-choicegraph">' + out.join('') + '</span>';
   }
 
   /* 原书把选项表印成横排（第一行变量名 + 自变量值、第二行函数名 + 函数值）的题：

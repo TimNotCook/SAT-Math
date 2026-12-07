@@ -1387,7 +1387,9 @@
           cls = it.isFig ? ' is-figure is-missing' : '';
         }
         const image = it.visual ? ' is-image-option' : '';
-        const aria = it.visual && !it.raw ? ` aria-label="${T('选项', 'Choice')} ${L}"` : '';
+        /* 图形选项的可访问名由 SVG 自己提供，不能被“选项 A”覆盖成四个同音按钮。 */
+        const aria = it.visual && !it.raw && !(it.hit && it.hit.graph)
+          ? ` aria-label="${T('选项', 'Choice')} ${L}"` : '';
         return `<div class="drill-choice-row" data-choice="${L}">` +
           `<button type="button" class="drill-choice${cls}${image}${selected ? ' is-selected' : ''}" data-choice="${L}"${it.raw && !it.visual ? ' lang="en"' : ''}${aria} role="radio" aria-checked="${selected}" ${locked ? 'disabled' : ''}>` +
           `<span class="drill-choice-letter">${L}</span><span class="drill-choice-text">${disp}</span>` +

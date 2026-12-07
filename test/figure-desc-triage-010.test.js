@@ -56,3 +56,17 @@ test('图形描述成为 SVG 的可访问名，英文通用名不再独占', () 
   assert.match(html, /lang="zh-CN"/, '中文图形描述没有标 zh-CN');
   assert.ok(!html.includes('aria-label="geometry figure"'), '仍只报英文通用名');
 });
+
+test('选项图的可访问名要能区分四条线，而不是四个「选项 A/B/C/D」', () => {
+  const W = load();
+  const labels = [];
+  for (const L of ['A', 'B', 'C', 'D']) {
+    const svg = W.TD_FIG.choiceGraph({ id: 'U1-01' }, L) || '';
+    assert.ok(svg.includes('<span class="td-choicegraph">'), L + ' 的选项图外层仍是 button 里不合法的 div');
+    assert.ok(!svg.includes('aria-label="geometry figure"'), L + ' 仍只报英文通用名');
+    assert.match(svg, /aria-label="graph: line with slope/, L + ' 的可访问名没有说明这是一条什么线');
+    const m = svg.match(/aria-label="([^"]*)"/);
+    labels.push(m && m[1]);
+  }
+  assert.equal(new Set(labels).size, 4, '四个选项图的可访问名仍然一样：' + labels.join(' | '));
+});
