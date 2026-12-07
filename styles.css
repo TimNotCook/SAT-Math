@@ -3877,7 +3877,6 @@ body::before, body::after, body:has(#questionView:not([hidden]))::before, body:h
 
 .drill-group-h{font-size:14px;font-weight:800;color:var(--sub);letter-spacing:.02em;margin:20px 0 8px}
 .drill-group-h:first-child{margin-top:0}
-.mist-toolbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:calc(var(--z-panel,65) - 4);pointer-events:auto;display:flex;gap:6px;align-items:center;padding:6px 8px}
 .mist-toolbar button{min-width:44px;height:34px;padding:0 10px;border:1px solid transparent;border-radius:calc(var(--bb-radius,10px) - 2px);background:transparent;color:var(--bb-sub,var(--ex-sub,#6b7280));font-size:13px;font-weight:500;cursor:pointer}
 .mist-toolbar button:hover{background:var(--bb-hover,var(--ex-tint,#f3f4f6));color:var(--bb-ink,var(--ex-ink,#111827))}
 .mist-toolbar button.on{color:var(--bb-navy,var(--ex-ink,#1e3a8a));font-weight:600}

@@ -1,6 +1,6 @@
 /* TD SAT Math · 选项图统一通路（题库 / 讲义共用）
    ------------------------------------------------------------------
-   data/jiangyi.js（以及未来真题题库）里可写：
+   data/jiangyi.js（以及未来题目题库）里可写：
 
      "choiceFigures": {
        "A": { "vector": "JY1-040#A" },                 // 矢量 spec + 可选面板
@@ -81,7 +81,7 @@
       return { source: 'field', kind: 'missing', html: '<span class="drill-choice-placeholder">图形暂缺</span>', cls: ' is-figure is-missing' };
     }
 
-    /* 旧通路：只有显式传 text.figure 的真题页面才回退，讲义不会被 q.figure 误判成选项图。 */
+    /* 旧通路：只有显式传 text.figure 的题目页面才回退，讲义不会被 q.figure 误判成选项图。 */
     if (!opts || !opts.text) return null;
     var figs = opts.text.figure || [];
     if (figs.indexOf(letter) < 0) return null;

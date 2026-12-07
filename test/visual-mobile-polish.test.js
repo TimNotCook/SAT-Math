@@ -40,9 +40,9 @@ test('桌面做题页离线胶囊抬到底栏上方，不压下一题', () => {
 
 test('手机顶部导航：≤640 换两字短标签，单行不折、当前页顺序不动', () => {
   const nav = readFileSync(resolve(ROOT, 'site-nav.js'), 'utf8');
-  /* 四项四字标签在 390 宽一行里仍会挤；解法是短标签（真题/抽查/错题/模考/记录），
+  /* 四项四字标签在 390 宽一行里仍会挤；解法是短标签（题目/抽查/错题/模考/记录），
      不是换行也不是横滑半截。讲义不占导航项（它是练习页的第三 tab）。 */
-  ['真题', '抽查', '错题', '模考', '记录'].forEach(t => {
+  ['题目', '抽查', '错题', '模考', '记录'].forEach(t => {
     assert.ok(nav.includes("short: '" + t + "'"), '缺短标签 ' + t);
   });
   assert.match(app, /@media \(max-width:520px\)\{[\s\S]*?\.side-rail \.rail-nav a \.nav-full\{display:none\}/,
