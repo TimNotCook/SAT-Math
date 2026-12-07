@@ -150,9 +150,13 @@ test('320 错题四个单元统计卡排成两列，不竖着占两屏', () => {
   assert.match(app, /body\.shell-wrong \.wrong-overview\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}/);
 });
 
-test('320 错题筛选条三列两行，不排成三行', () => {
-  assert.match(app, /body\.shell-wrong \.unit-filter\{display:grid!important;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+test('错题筛选条按三列排，末行两枚拉满不留半块空格', () => {
+  /* 5 枚 chip 塞不进一行时（≤480）排成 3+2。之前用固定三列网格，末行两枚只占左半边，
+     右边空出一大块，看着像布局漏了。改成按 1/3 宽的 flex，末行两枚自动对半分满。 */
+  assert.match(app, /body\.shell-wrong \.unit-filter\{display:flex!important;flex-wrap:wrap!important;[^}]*width:100%!important/);
+  assert.match(app, /body\.shell-wrong \.filter-btn\{flex:1 1 calc\(33\.333% - 6px\);[^}]*white-space:nowrap!important/);
   assert.match(app, /body\.shell-wrong \.filter-btn\{font-size:12px!important;padding:7px 4px!important/);
+  assert.ok(app.indexOf('body.shell-wrong .unit-filter{display:grid') < 0, '筛选条不要再退回固定三列网格');
 });
 
 test('窄屏错题卡答案对照单列，不被蓝皮书 1fr 1fr!important 压回两栏', () => {
@@ -186,8 +190,8 @@ test('抽查答题页顶部标签在中文界面写「单元 N · 已用」', ()
   assert.match(examjs, /EN_LANG\(\) \? 'Unit ' \+ QUIZ_UNIT : '单元 ' \+ QUIZ_UNIT/);
 });
 
-test('390 错题筛选条拉满面板宽度，不再挤在左边', () => {
-  assert.match(app, /@media\(max-width:400px\)\{[\s\S]*?body\.shell-wrong \.unit-filter\{[^}]*width:100%!important\}/);
+test('窄屏错题筛选条拉满面板宽度，不再挤在左边', () => {
+  assert.match(app, /@media\(max-width:480px\)\{[\s\S]*?body\.shell-wrong \.unit-filter\{[^}]*width:100%!important\}/);
 });
 test('窄屏提示条改成底部 snackbar，不盖导航/计时/工具条', () => {
   assert.match(app, /@media\(max-width:760px\)\{[\s\S]*?#toast\{top:auto!important;bottom:calc\(env\(safe-area-inset-bottom, 0px\) \+ 88px\)!important;/);
