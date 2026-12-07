@@ -1,0 +1,81 @@
+/* 2026-12-07：讲义白纸题卡在暗色主题下必须用浅色卡内 token；
+   矢量选项必须用 phrasing 容器，并把 SVG 描述留给读屏。 */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+
+test('讲义暗色白卡：卡内 token 不能被暗色覆盖', () => {
+  const css = read('styles.css');
+  const start = css.indexOf('html[data-theme="dark"] body.jy-page .drill-question{');
+  assert.ok(start >= 0, '找不到讲义暗色题卡规则');
+  const block = css.slice(start, css.indexOf('html[data-theme="dark"] body.jy-page .drill-questionbar', start));
+  assert.match(block, /--paper:\s*#fff/i, '白纸题卡的 --paper 仍是暗色');
+  assert.match(block, /--line:\s*#dbe3ec/i, '白纸题卡的边框 token 仍是暗色');
+  assert.match(block, /color:\s*#1a1a1a!important/i, '白纸题卡正文仍是浅色');
+  assert.match(block, /\.drill-choice\{[^}]*background:\s*#f7f9fa!important/i, '选项卡没有锁回浅色');
+  assert.match(block, /\.drill-choice\{[^}]*color:\s*#1a1a1a!important/i, '选项文字没有锁回深色');
+  assert.doesNotMatch(block, /--paper:\s*rgba\(255,255,255,\.05\)/i, '旧的暗色 paper token 又回来了');
+});
+
+test('矢量选项：span 容器 + SVG 可访问名，不再被“选项 A”覆盖', () => {
+  const choice = read('choice-figures.js');
+  assert.match(choice, /<span class="td-choicegraph td-choicegraph--field">/, '字段矢量图又塞进了 div');
+  assert.doesNotMatch(choice, /<div class="td-choicegraph td-choicegraph--field">/, '字段矢量图仍有 div 容器');
+  assert.match(choice, /kind: 'vector', graph: true/, '字段矢量图没有 graph 标记');
+  const fig = read('data/jiangyi_figures.js');
+  assert.match(fig, /function panelLabel\(p\)/, '矢量图缺少可区分描述');
+  assert.match(fig, /aria-label="' \+ esc\(label\) \+ '"/, 'SVG 没有写入 aria-label');
+  assert.match(fig, /dot plot of ' \+ vals\.length/, '点图描述没有数据');
+  assert.match(fig, /vertical asymptote x = ' \+ num\(c\.h\)/, '有理函数描述没有渐近线');
+});
+
+test('表格选项：button 里不再出现 <table>，改用 role=table 的 span', () => {
+  const js = read('jiangyi-page.js');
+  const start = js.indexOf('function choiceTableHtml(');
+  assert.ok(start >= 0, '找不到 choiceTableHtml');
+  const block = js.slice(start, js.indexOf('function fmt(', start));
+  assert.doesNotMatch(block, /<table/i, 'choiceTableHtml 仍生成 table');
+  assert.match(block, /class="jy-choice-table" role="table"/, '表格选项缺少 role=table');
+  assert.match(block, /class="jy-choice-row" role="row"/, '表格选项缺少行语义');
+  assert.match(js, /choiceTableHtml\(cts\[i\]\)/, '选项渲染没有走 span 表格');
+});
+
+test('备份失败提示：题号盘也算浮层，不能再叠一层 toast', () => {
+  const js = read('folder-backup.js');
+  const start = js.indexOf('function layerOpen()');
+  assert.ok(start >= 0, '找不到 layerOpen');
+  const block = js.slice(start, js.indexOf('function flash(', start));
+  assert.match(block, /#questionNav:not\(\[hidden\]\)/, 'layerOpen 仍漏掉题号盘');
+  assert.match(block, /#toast\.show/, 'layerOpen 仍漏掉考试页 toast');
+});
+
+test('讲义四图选项：每个 SVG 的可访问名不同且带数学信息', () => {
+  const vm = require('node:vm');
+  const sandbox = { window: {} };
+  vm.runInNewContext(read('data/jiangyi_figures.js'), sandbox);
+  const F = sandbox.window.JY_FIG;
+  assert.ok(F && F.renderPanel, 'JY_FIG.renderPanel 没有导出');
+  const labels = id => ['A', 'B', 'C', 'D'].map(letter => {
+    const svg = F.renderPanel(id, letter);
+    const m = svg.match(/aria-label="([^"]+)"/);
+    return m && m[1];
+  });
+  const line = labels('JY1-005');
+  assert.ok(line.every(Boolean), '直线选项缺少 aria-label');
+  assert.strictEqual(new Set(line).size, 4, '四个直线选项的可访问名重复');
+  assert.match(line[0], /slope .*y-intercept/i, '直线名没有斜率/截距');
+
+  const shade = labels('JY1-040');
+  assert.strictEqual(new Set(shade).size, 4, '四个半平面选项的可访问名重复');
+  assert.match(shade.join(' '), /shaded (above|below) the line/i, '半平面名没有阴影方向');
+
+  const rational = labels('JY3-103');
+  assert.strictEqual(new Set(rational).size, 4, '四个有理函数选项的可访问名重复');
+  assert.match(rational.join(' '), /vertical asymptote/i, '有理函数名没有渐近线');
+
+  const dot = labels('JY2-054');
+  assert.strictEqual(new Set(dot).size, 4, '四个点图选项的可访问名重复');
+  assert.match(dot[0], /dot plot of \d+ values/i, '点图名没有数据');
+});

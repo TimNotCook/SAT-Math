@@ -348,7 +348,11 @@
       return !!document.querySelector(
         '.td-acct-layer[data-open="1"], #fbPanel[data-open="1"],' +
         '#imgImportPanel:not([hidden]), #bbModalLayer:not([hidden]),' +
-        '#bbCalcPanel:not([hidden]), #tdScratchLayer.show, #mwMask'
+        '#bbCalcPanel:not([hidden]), #tdScratchLayer.show, #mwMask,' +
+        /* 题号盘也是全屏浮层；旧清单漏了它，备份失败 chip 会压在题号盘上。 */
+        '#questionNav:not([hidden]), .drill-nav-layer:not([hidden]),' +
+        /* 考试页的临时 toast 已经在屏幕上时，不再叠第二颗。 */
+        '#toast.show'
       );
     } catch (e) { return false; }
   }

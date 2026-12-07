@@ -21,7 +21,9 @@ test('choiceFigures.vector：JY1-040 的四个面板各自渲染', () => {
   ['A', 'B', 'C', 'D'].forEach(L => {
     const hit = W.TD_CHOICE_FIGURES.resolve({ id: 'JY1-040', choiceFigures: { [L]: { vector: 'JY1-040#' + L } } }, L);
     assert.strictEqual(hit.kind, 'vector');
-    assert.match(hit.html, /^<div class="td-choicegraph td-choicegraph--field"><svg /);
+    assert.strictEqual(hit.graph, true);
+    assert.match(hit.html, /^<span class="td-choicegraph td-choicegraph--field"><svg /);
+    assert.match(hit.html, /role="img" aria-label="graph: /);
   });
 });
 
