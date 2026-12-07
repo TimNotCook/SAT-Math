@@ -33,4 +33,18 @@ test('草稿板文案跟随界面语言，模考/抽查屏仍英文', () => {
   assert.match(SRC, /var TOOL = function \(zh, en\) \{ return langIsEn\(\) \? en : zh; \}/);
   assert.doesNotMatch(SRC, /PRACTICE\) \? en : zh/);
   assert.match(SRC, /var T = function \(zh, en\) \{ return langIsEn\(\) \? en : zh; \}/);
+  /* 草稿键不能拿「翻译后的板块名」拼：中文界面写、英文界面读会对不上，
+     学生看到的是自己写满的题突然一片空白。键必须取自语言无关的题目 id。 */
+  assert.match(SRC, /function currentKey\(\) \{\s*var qid = \(window\.TD_CURRENT_QID \|\| ''\)/,
+    '草稿键没有优先用语言无关的题目 id');
+  assert.match(SRC, /if \(qid\) return 'q:' \+ qid/, '有题目 id 时仍然退回显示名拼键');
+  assert.doesNotMatch(SRC, /return \(sec \? sec\.textContent\.replace\([\s\S]{0,90}'#' \+ num\),/,
+    '草稿键仍在拿界面显示名当键，切语言必丢草稿');
+  assert.match(SRC, /function legacyKeys\(\)/, '缺少老键认领：升级前的草稿会读不到');
+  assert.match(SRC, /TD_APP\.sectionLabel\(id\)/, '英文界面下认领不了中文时期写的老草稿');
+  assert.match(SRC, /store\[kk\] = larr;\s*persist\(kk\);/, '认领到老草稿后没有落到新键');
+  assert.match(SRC, /legacyKeys\(\)\.forEach\(function \(lk\) \{ localStorage\.removeItem/,
+    '清空草稿没清老键，旧笔迹会被认领逻辑复活');
+  const drill = fs.readFileSync(path.join(__dirname, '..', 'drill.js'), 'utf8');
+  assert.match(drill, /setAttribute\('data-sec', section\)/, '做题页没有把板块编号留给草稿键');
 });

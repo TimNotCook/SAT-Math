@@ -1373,6 +1373,12 @@
     setExit(boardUrl(section), true);
     els.footerSection.textContent = A.sectionLabel(section);
     els.currentSection.textContent = A.sectionLabel(section);
+    /* 草稿键不能拿这行翻译后的文字当键：切中英文会变成另一个键，学生的笔迹
+       看起来就丢了。这里把板块编号留在 data-sec 上，草稿板优先读它。 */
+    try {
+      els.footerSection.setAttribute('data-sec', section);
+      els.currentSection.setAttribute('data-sec', section);
+    } catch (eSec) { }
     els.position.textContent = en
       ? 'Question ' + (index + 1) + ' of ' + questions.length
       : '第 ' + (index + 1) + ' / ' + questions.length + ' 题';
