@@ -6829,6 +6829,14 @@ html[data-theme="dark"] body.exam-page:not(.is-mock){
   .mock-legal a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px;margin:0 -4px}
 }
 
+/* 触屏平板（768/820 宽）没有命中 max-width:520/640，但仍然是用手指点；
+   只补命中区，不改字号和排版。 */
+@media (hover:none),(pointer:coarse){
+  .drill-question-tools .drill-fb-btn{height:44px;min-height:44px}
+  #saveStatus{min-height:44px}
+  .mock-legal a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px;margin:0 -4px}
+}
+
 
 /* 手绘图上的坐标轴/梯形边全是写死的 #162c46（浅色主题的墨色），
    暗色主题下等于近黑画在近黑上：整张图看不见，学生只能看到一个空框。

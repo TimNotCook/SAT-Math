@@ -191,10 +191,6 @@
     var pw = W - ml - mr, ph = H - mt - mb;
     function X(v) { return ml + (v - xmin) / (xmax - xmin) * pw; }
     function Y(v) { return mt + (ymax - v) / (ymax - ymin) * ph; }
-    function txt(v) {
-      if (o.xText && o.xText[String(v)] !== undefined) return o.xText[String(v)];
-      return String(v);
-    }
     function lt(prefix, v) {
       var d = (prefix === 'x' ? o.xText : o.yText) || {};
       return d[String(v)] !== undefined ? d[String(v)] : String(v);
@@ -284,15 +280,6 @@
   // 三种都只吃几何参数，坐标全部现算：直方图给每根柱的 [lo,hi,n]，点图给
   // [{x, n}]（n = 该值上有几个点），箱线图给 min/Q1/中位/Q3/max。
   // 多块面板（原书 p73 #5 左右两张直方图、p78 #9 上下两行点图）用 cols / rows 排。
-
-  function statFrame(X, Y, y0, labels, labelY, tickH) {
-    var out = [];
-    labels.forEach(function (v) {
-      out.push('<line x1="' + X(v).toFixed(1) + '" y1="' + Y(y0) + '" x2="' + X(v).toFixed(1) + '" y2="' + (Y(y0) + (tickH || 5)) + '" stroke="' + INK + '"/>',
-               '<text x="' + X(v).toFixed(1) + '" y="' + (Y(y0) + labelY) + '" font-size="11.5" fill="' + LAB + '" text-anchor="middle">' + esc(v) + '</text>');
-    });
-    return out.join('');
-  }
 
   function hist(o) {
     var W = o.w, H = o.h, cols = o.cols || 1, gap = o.gap || 26;
