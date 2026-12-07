@@ -20,7 +20,7 @@ test('启动兜底也有英文分支', () => {
   const drill = fs.readFileSync(path.join(root, 'drill.html'), 'utf8');
   for (const s of ['L(\'重新加载\', \'Reload\')', 'L(\'清缓存重试\', \'Clear cache & retry\')',
                    'Script failed to load:', 'Slow connection — the question bank is still loading…',
-                   'z-index:calc(var(--z-boot,100) + 1)', "sk.style.setProperty('display', 'none', 'important')"]) {
+                   'z-index:calc(var(--z-boot,100) + 1)', 'min-height:44px', "sk.style.setProperty('display', 'none', 'important')"]) {
     assert.ok(drill.includes(s), '做题页启动兜底缺英文：' + s);
   }
   const wrong = fs.readFileSync(path.join(root, 'wrong.html'), 'utf8');
