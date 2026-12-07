@@ -1407,6 +1407,20 @@
     if (event.shiftKey && (!inside || active === first)) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && (!inside || active === last)) { event.preventDefault(); first.focus(); }
   }
+  /* 设置/意见箱/公式/计算器/图片导入/草稿板打开时，页面被遮罩挡住，
+     但 Shift+1..4 仍会落到这里的全局 keydown：用户看不见题目，却能
+     把某个选项悄悄划掉并写进 localStorage。任何浮层在场就先关掉快捷键，
+     关闭浮层后按键才重新生效。 */
+  function blockingLayerOpen() {
+    try {
+      if (document.body.classList.contains('scratch-on')) return true;
+      return !!document.querySelector(
+        '#fbPanel[data-open="1"],.td-acct-layer[data-open="1"],' +
+        '.bb-modal-layer:not([hidden]),.bb-calc-panel:not([hidden]),' +
+        '#imgImportPanel:not([hidden]),#mwMask:not([hidden])'
+      );
+    } catch (e) { return false; }
+  }
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && !els.nav.hidden) { event.preventDefault(); closeNavigator(true); return; }
     if (event.key === 'Tab' && !els.nav.hidden) { trapNavTab(event); return; }
@@ -1414,6 +1428,7 @@
     if (isReadonly()) return; /* 交卷锁定：只读模式禁用键盘划掉 */
     var letter = window.TD_CROSSOUT && window.TD_CROSSOUT.keyLetter(event);
     if (!letter || window.TD_CROSSOUT.isEditableTarget(event.target) || (window.ScratchPad && window.ScratchPad.isOpen())) return;
+    if (blockingLayerOpen()) return;
     var q = currentQuestion();
     if (!q || q.type !== 'mcq') return;
     var row = els.answers.querySelector('.drill-choice-row[data-choice="' + letter + '"]');
