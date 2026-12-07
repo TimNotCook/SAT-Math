@@ -9,6 +9,16 @@
 (function (global) {
   var PAD = null;
 
+  /* 草稿键必须按账号隔离：登录 A 写的笔迹，B 登录后不能读到。
+     TD_OWNER 在 grade-core.js 里定义；页面没加载它时退回裸键（测试/离线兜底）。 */
+  function dkey(base) {
+    try { return global.TD_OWNER && TD_OWNER.draftKey ? TD_OWNER.draftKey(base) : base; }
+    catch (e) { return base; }
+  }
+  function dSuffix() {
+    try { return global.TD_OWNER && TD_OWNER.scopeSuffix ? TD_OWNER.scopeSuffix() : ''; }
+    catch (e) { return ''; }
+  }
 
   var PENS = ['#1f2328', '#2f5bd7', '#d43d3d'];
   var MARKERS = ['#ffe14d', '#ff9ec4', '#8fe08f'];
@@ -372,7 +382,7 @@
       return m ? m[1] : 'page';
     }
     function lsKeyFor(k) {
-      return 'tdsat_scratch_' + pageTag() + '_' + (k || key);
+      return dkey('tdsat_scratch_' + pageTag() + '_' + (k || key));
     }
     function persist(k) {
       if (!LS_OK) return;
@@ -407,15 +417,15 @@
     var DRAFT_MAX = 40;
     var captureTimer = null, captureQid = '';
     function readDraftIndex() {
-      try { var a = JSON.parse(localStorage.getItem(DRAFT_INDEX)); return Array.isArray(a) ? a : []; }
+      try { var a = JSON.parse(localStorage.getItem(dkey(DRAFT_INDEX))); return Array.isArray(a) ? a : []; }
       catch (e) { return []; }
     }
     function writeDraftIndex(arr) {
-      try { localStorage.setItem(DRAFT_INDEX, JSON.stringify(arr)); } catch (e) { }
+      try { localStorage.setItem(dkey(DRAFT_INDEX), JSON.stringify(arr)); } catch (e) { }
     }
     function dropDraft(id) {
       if (!id) return;
-      try { localStorage.removeItem(DRAFT_KEY + id); } catch (e) { }
+      try { localStorage.removeItem(dkey(DRAFT_KEY + id)); } catch (e) { }
       writeDraftIndex(readDraftIndex().filter(function (x) { return x && x.id !== id; }));
       if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.remove) TD_DRAFT_CLOUD.remove(id);
     }
@@ -426,19 +436,19 @@
       index.push(meta);
       while (index.length > DRAFT_MAX) {
         var old = index.shift();
-        try { localStorage.removeItem(DRAFT_KEY + old.id); } catch (e) { }
+        try { localStorage.removeItem(dkey(DRAFT_KEY + old.id)); } catch (e) { }
       }
       var write = function () {
-        localStorage.setItem(DRAFT_KEY + qid, data);
+        localStorage.setItem(dkey(DRAFT_KEY + qid), data);
         writeDraftIndex(index);
       };
       try { write(); } catch (e) {
         /* 配额满：先扔一半最老的，再试一次；仍失败就放弃这张，别让写草稿把做题卡死 */
         index.slice(0, Math.ceil(index.length / 2)).forEach(function (x) {
-          try { localStorage.removeItem(DRAFT_KEY + x.id); } catch (e2) { }
+          try { localStorage.removeItem(dkey(DRAFT_KEY + x.id)); } catch (e2) { }
         });
         index = index.slice(Math.ceil(index.length / 2));
-        try { localStorage.setItem(DRAFT_KEY + qid, data); writeDraftIndex(index); } catch (e3) { }
+        try { localStorage.setItem(dkey(DRAFT_KEY + qid), data); writeDraftIndex(index); } catch (e3) { }
       }
     }
     /* ---------- 云端草稿图：按矢量笔迹重画，不放大屏幕截图 ----------
@@ -592,7 +602,7 @@
       captureTimer = setTimeout(function () { captureTimer = null; snapshotNow(false); }, 450);
     }
     function draftFor(id) {
-      try { return id ? localStorage.getItem(DRAFT_KEY + id) || '' : ''; } catch (e) { return ''; }
+      try { return id ? localStorage.getItem(dkey(DRAFT_KEY + id)) || '' : ''; } catch (e) { return ''; }
     }
     function draftMeta(id) {
       if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.meta) {
@@ -1025,7 +1035,7 @@
   var vecMem = {}, vecMiss = {};
   var VEC_MAX = 24, VEC_PTS_CAP = 6000;
   function vecIndex() {
-    try { var a = JSON.parse(localStorage.getItem(VEC_IDX)); return Array.isArray(a) ? a : []; }
+    try { var a = JSON.parse(localStorage.getItem(dkey(VEC_IDX))); return Array.isArray(a) ? a : []; }
     catch (e) { return []; }
   }
   function saveVec(qid, list) {
@@ -1052,16 +1062,16 @@
       var v = { v: 1, ts: Date.now(), w: window.innerWidth || 1, h: window.innerHeight || 1, strokes: arr };
       vecMem[qid] = v;
       delete vecMiss[qid];
-      localStorage.setItem(VEC_KEY + qid, JSON.stringify(v));
+      localStorage.setItem(dkey(VEC_KEY + qid), JSON.stringify(v));
       var idx = vecIndex().filter(function (x) { return x && x.id !== qid; });
       idx.push({ id: qid, ts: v.ts });
       while (idx.length > VEC_MAX) {
         var old = idx.shift();
-        try { localStorage.removeItem(VEC_KEY + old.id); } catch (e2) { }
+        try { localStorage.removeItem(dkey(VEC_KEY + old.id)); } catch (e2) { }
         delete vecMem[old.id];
         delete vecMiss[old.id];
       }
-      localStorage.setItem(VEC_IDX, JSON.stringify(idx));
+      localStorage.setItem(dkey(VEC_IDX), JSON.stringify(idx));
     } catch (e) { console.warn('[scratch-pad] 矢量草稿保存失败:', e); }
   }
   function readVec(id) {
@@ -1069,7 +1079,7 @@
     if (vecMiss[id] && !vecMem[id]) return null;
     if (vecMem[id] && vecMem[id].strokes && vecMem[id].strokes.length) return vecMem[id];
     try {
-      var v = JSON.parse(localStorage.getItem(VEC_KEY + id) || 'null');
+      var v = JSON.parse(localStorage.getItem(dkey(VEC_KEY + id)) || 'null');
       if (v && v.strokes && v.strokes.length) { v = normalizeVec(v); vecMem[id] = v; return v; }
     } catch (e) { }
     /* 老草稿：只存了 JPEG，但本机 tdsat_scratch_* 里还留着同一份笔迹。
@@ -1221,49 +1231,52 @@
     /* 0 是合法入参：设置里的「清理本机空间」要求尽量清空，不能悄悄退回 4。 */
     keep = (typeof keep === 'number' && keep >= 0) ? keep : 4;
     try {
-      var idx = JSON.parse(localStorage.getItem(VEC_IDX) || '[]');
+      var idx = JSON.parse(localStorage.getItem(dkey(VEC_IDX)) || '[]');
       if (Array.isArray(idx)) {
         while (idx.length > keep) {
           var o = idx.shift();
-          try { localStorage.removeItem(VEC_KEY + (o && o.id)); } catch (e) { }
+          try { localStorage.removeItem(dkey(VEC_KEY + (o && o.id))); } catch (e) { }
           if (o && o.id) { delete vecMem[o.id]; delete vecMiss[o.id]; }
         }
-        localStorage.setItem(VEC_IDX, JSON.stringify(idx));
+        localStorage.setItem(dkey(VEC_IDX), JSON.stringify(idx));
       }
     } catch (e) { }
     try {
-      var dIdx = JSON.parse(localStorage.getItem('tdsat_draft_index_v1') || '[]');
+      var dIdx = JSON.parse(localStorage.getItem(dkey('tdsat_draft_index_v1')) || '[]');
       if (Array.isArray(dIdx)) {
         while (dIdx.length > keep) {
           var d0 = dIdx.shift();
           if (!d0 || !d0.id) continue;
-          try { localStorage.removeItem('tdsat_draft_v1_' + d0.id); } catch (e) { }
+          try { localStorage.removeItem(dkey('tdsat_draft_v1_' + d0.id)); } catch (e) { }
         }
-        localStorage.setItem('tdsat_draft_index_v1', JSON.stringify(dIdx));
+        localStorage.setItem(dkey('tdsat_draft_index_v1'), JSON.stringify(dIdx));
       }
     } catch (e) { }
     /* 索引外的草稿是「孤儿」：页面已经找不到它，却还占着 5MB 配额。
        用户历史上删过索引/云端回写失败就会留下这种垃圾，必须一起清掉。 */
     try {
-      var keepIds = {}, v = JSON.parse(localStorage.getItem('tdsat_draft_index_v1') || '[]'),
-          w = JSON.parse(localStorage.getItem(VEC_IDX) || '[]'), i2, k2;
+      var keepIds = {}, v = JSON.parse(localStorage.getItem(dkey('tdsat_draft_index_v1')) || '[]'),
+          w = JSON.parse(localStorage.getItem(dkey(VEC_IDX)) || '[]'), i2, k2;
       if (Array.isArray(v)) v.forEach(function (x) { if (x && x.id) keepIds[x.id] = 1; });
       if (Array.isArray(w)) w.forEach(function (x) { if (x && x.id) keepIds[x.id] = 1; });
-      var orphans = [];
+      var orphans = [], suffix = dSuffix();
       for (i2 = 0; i2 < localStorage.length; i2++) {
         k2 = localStorage.key(i2) || '';
-        if (k2.indexOf('tdsat_draft_') === 0) {
-          var id2 = k2.replace(/^tdsat_draft_(v1_|vec_v1_)/, '');
-          if (!keepIds[id2]) orphans.push(k2);
-        }
+        /* 只清当前账号的草稿本体；tdsat_draft_index/cloud_idx/outbox/del
+           是基础设施键，不能被当孤儿删掉（以前会把云同步队列一起清空）。 */
+        if (!/^tdsat_draft_(v1_|vec_v1_)/.test(k2)) continue;
+        if (suffix && k2.slice(-suffix.length) !== suffix) continue;
+        var base2 = suffix ? k2.slice(0, -suffix.length) : k2;
+        var id2 = base2.replace(/^tdsat_draft_(v1_|vec_v1_)/, '');
+        if (!keepIds[id2]) orphans.push(k2);
       }
       orphans.forEach(function (k3) { try { localStorage.removeItem(k3); } catch (e) { } });
     } catch (e) { }
     try {
-      var sk = [], i, k;
+      var sk = [], i, k, sfx = dSuffix();
       for (i = 0; i < localStorage.length; i++) {
         k = localStorage.key(i) || '';
-        if (k.indexOf('tdsat_scratch_') === 0) sk.push(k);
+        if (k.indexOf('tdsat_scratch_') === 0 && (!sfx || k.slice(-sfx.length) === sfx)) sk.push(k);
       }
       while (sk.length > keep * 2 + 2) { try { localStorage.removeItem(sk.shift()); } catch (e) { } }
     } catch (e) { }
@@ -1272,14 +1285,14 @@
     _dbg: function () { return PAD && PAD.debug ? PAD.debug() : null; },
     draftFor: function (id) {
       /* 错题页不打开草稿板，PAD 可能根本没创建；草稿图存在 localStorage 里，直接读 */
-      try { return id ? localStorage.getItem('tdsat_draft_v1_' + id) || '' : ''; } catch (e) { return ''; }
+      try { return id ? localStorage.getItem(dkey('tdsat_draft_v1_' + id)) || '' : ''; } catch (e) { return ''; }
     },
     draftMeta: function (id) {
       if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.meta) {
         var cm = TD_DRAFT_CLOUD.meta(id);
         if (cm) return cm;
       }
-      try { var a = JSON.parse(localStorage.getItem('tdsat_draft_index_v1')); return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.id === id; })[0] || null; }
+      try { var a = JSON.parse(localStorage.getItem(dkey('tdsat_draft_index_v1'))); return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.id === id; })[0] || null; }
       catch (e) { return null; }
     },
     capture: function () { if (PAD && PAD.capture) PAD.capture(); },

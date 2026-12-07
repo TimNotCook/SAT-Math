@@ -167,3 +167,57 @@ test('登录成功后触发认领（否则自己的题会被算成别人的）',
   const hits = src.match(/TD_OWNER\.adopt\(uid\)/g) || [];
   assert.ok(hits.length >= 1, '登录成功分支没有调用 adopt');
 });
+
+test('草稿/笔迹键按账号隔离，换账号读不到上一账号的键', () => {
+  const store = { tdprofile_v1: JSON.stringify({ owner: 'uid-A' }) };
+  const A = bootOwner(store);
+  const aKey = A.draftKey('tdsat_draft_v1_Q1');
+  assert.match(aKey, /@o/);
+  assert.notStrictEqual(aKey, 'tdsat_draft_v1_Q1');
+  store[aKey] = 'A 的草稿';
+  store.tdprofile_v1 = JSON.stringify({ owner: 'uid-B' });
+  const B = bootOwner(store);
+  assert.notStrictEqual(B.draftKey('tdsat_draft_v1_Q1'), aKey, 'B 的键必须与 A 不同');
+  assert.strictEqual(store[B.draftKey('tdsat_draft_v1_Q1')], undefined, 'B 不能读到 A 的草稿');
+  assert.strictEqual(store[aKey], 'A 的草稿', 'A 的草稿不能被 B 覆盖或删除');
+});
+
+test('旧版无后缀草稿只迁移一次，归当时登录账号', () => {
+  const store = {
+    tdprofile_v1: JSON.stringify({ owner: 'uid-A' }),
+    'tdsat_draft_v1_Q1': '旧图',
+    'tdsat_draft_index_v1': JSON.stringify([{ id: 'Q1' }]),
+    'tdsat_scratch_drill_Q1': '[1,2]',
+    'tdsat_draft_outbox_v1': JSON.stringify({ entries: {} }),
+  };
+  const A = bootOwner(store);
+  assert.strictEqual(store['tdsat_draft_v1_Q1'], undefined, '旧键迁移后必须删除');
+  assert.strictEqual(store[A.draftKey('tdsat_draft_v1_Q1')], '旧图');
+  assert.strictEqual(store[A.draftKey('tdsat_draft_index_v1')], JSON.stringify([{ id: 'Q1' }]));
+  assert.strictEqual(store[A.draftKey('tdsat_scratch_drill_Q1')], '[1,2]');
+  assert.strictEqual(store[A.draftKey('tdsat_draft_outbox_v1')], JSON.stringify({ entries: {} }));
+  store.tdprofile_v1 = JSON.stringify({ owner: 'uid-B' });
+  const B = bootOwner(store);
+  assert.strictEqual(store[B.draftKey('tdsat_draft_v1_Q1')], undefined, 'B 不能继承 A 的旧草稿');
+});
+
+test('登录时把本地游客草稿搬到该账号，而不是留给下一个账号', () => {
+  const store = { tdprofile_v1: JSON.stringify({ owner: 'guest' }) };
+  const O = bootOwner(store);
+  const guestKey = O.draftKey('tdsat_draft_v1_Q7');
+  store[guestKey] = '游客写的';
+  store.tdprofile_v1 = JSON.stringify({ owner: 'uid-B' });
+  O.adopt('uid-B');
+  assert.strictEqual(store[guestKey], undefined, '游客键必须搬走');
+  assert.strictEqual(store[O.draftKey('tdsat_draft_v1_Q7')], '游客写的');
+});
+
+test('草稿读写入口全部走账号作用域，清理不再误删云同步队列', () => {
+  for (const f of ['scratch-pad.js', 'draft-cloud.js', 'wrong-page.js']) {
+    const src = read(f);
+    assert.ok(src.includes('TD_OWNER.draftKey') || src.includes('draftKey('), f + ' 没有接入草稿账号作用域');
+  }
+  const owner = read('grade-core.js');
+  assert.ok(owner.includes('tdsat_draft_cloud_idx_v1'), '作用域迁移必须包含云同步队列');
+  assert.ok(/tdsat_draft_\(v1_|vec_v1_\)/.test(read('scratch-pad.js')), '孤儿清理只能清草稿本体');
+});
