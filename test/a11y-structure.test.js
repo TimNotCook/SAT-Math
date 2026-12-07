@@ -234,3 +234,13 @@ test('懒加载浮层不再留下指向不存在目标的 aria-controls', () => 
   assert.doesNotMatch(exam, /data-td-feedback-open="1" aria-haspopup/, '反馈脚本未加载前不该先宣称弹窗');
   assert.match(read('app-ui.js'), /bbModalLayer: \['btnReference', 'btnDirections', 'btnIntroDirections'\]/, '浮层创建后没有补回 aria-controls');
 });
+
+test('错题页单元卡与筛选 chip 向读屏暴露选中状态', () => {
+  const s = read('wrong-page.js');
+  assert.match(s, /class="unit-stat'\+\(on\?' on':''\)\+'" data-unit="'\+u\.id\+'" aria-pressed="/,
+    '单元统计卡是切换按钮，必须同步 aria-pressed');
+  assert.match(s, /class="filter-btn'\+\(!activeUnit\?' on':''\)\+'" data-unit="0" aria-pressed="/,
+    '“全部错题”筛选必须暴露 aria-pressed');
+  assert.match(s, /class="filter-btn'\+\(on\?' on':''\)\+'" data-unit="'\+u\.id\+'" aria-pressed="/,
+    '单元筛选 chip 必须暴露 aria-pressed');
+});

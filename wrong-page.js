@@ -822,8 +822,9 @@ function importedGroupHtml(){
    var byTopic={};rows.forEach(function(x){if(x.corrected)return;var k=topic(x.q);byTopic[k]=(byTopic[k]||0)+1;});
    var weak=Object.keys(byTopic).map(function(k){return{k:k,n:byTopic[k]};}).sort(function(a,b){return b.n-a.n;});
    document.getElementById('overview').innerHTML=A.UNITS.map(function(u){var n=all.filter(function(x){return x.q.unit===u.id&&!x.corrected;}).length;
-     return'<button class="unit-stat'+(activeUnit===u.id?' on':'')+'" data-unit="'+u.id+'"><span>'+TT('单元 ','Unit ')+u.id+'</span><b>'+n+'</b><small>'+unitName(u)+'</small></button>';}).join('');
-   document.getElementById('unitFilter').innerHTML='<button class="filter-btn'+(!activeUnit?' on':'')+'" data-unit="0">'+TT('全部错题','All mistakes')+'</button>'+A.UNITS.map(function(u){return'<button class="filter-btn'+(activeUnit===u.id?' on':'')+'" data-unit="'+u.id+'">'+TT('单元 ','Unit ')+u.id+'</button>';}).join('');
+     var on=activeUnit===u.id;
+     return'<button class="unit-stat'+(on?' on':'')+'" data-unit="'+u.id+'" aria-pressed="'+(on?'true':'false')+'"><span>'+TT('单元 ','Unit ')+u.id+'</span><b>'+n+'</b><small>'+unitName(u)+'</small></button>';}).join('');
+   document.getElementById('unitFilter').innerHTML='<button class="filter-btn'+(!activeUnit?' on':'')+'" data-unit="0" aria-pressed="'+(!activeUnit?'true':'false')+'">'+TT('全部错题','All mistakes')+'</button>'+A.UNITS.map(function(u){var on=activeUnit===u.id;return'<button class="filter-btn'+(on?' on':'')+'" data-unit="'+u.id+'" aria-pressed="'+(on?'true':'false')+'">'+TT('单元 ','Unit ')+u.id+'</button>';}).join('');
    document.getElementById('resultCount').textContent=TT('显示 '+rows.length+' 道 · 含历史错题与已订正记录','Showing '+rows.length+' · past and corrected records included');
    /* 隐去提示：悄悄藏数据比不藏更糟，随时给回退入口。 */
    (function(){
