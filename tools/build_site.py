@@ -457,6 +457,38 @@ def harden_csp(out_root):
     return changed
 
 
+CSS_VAR_GLUE = re.compile(r'var\(--[^()]*\)([^ \t\n\r\f,;)}!])')
+
+
+def check_css_var_glue(out_root):
+    """发布件里不允许出现 `var(--x)0` / `var(--x)*-1` 这种压缩产出的粘连同值。
+
+    2026-12-08 实测：csso 的 restructure 会把 `margin:var(--sp2) 0 var(--sp1)`
+    压成 `var(--sp2)0`，Chrome 恰好能吃，Safari 与严格解析器不保证——一旦整条
+    声明被丢，间距/内距就静默消失（wrong.html 的图片导入面板丢了 4 条）。
+    advanced_minify.mjs 会用 tools/lib/css_fix.mjs 修回来；这里是发布前的最后一道闸：
+    修不好就让构建失败，绝不把坏 CSS 推上线。
+    """
+    bad = []
+    targets = []
+    for dp, _dn, names in os.walk(out_root):
+        for name in names:
+            if name.endswith('.html') or name == 'styles.css':
+                targets.append(os.path.join(dp, name))
+    for path in targets:
+        text = open(path, encoding='utf-8', errors='ignore').read()
+        for m in CSS_VAR_GLUE.finditer(text):
+            line = text.count('\n', 0, m.start()) + 1
+            bad.append('%s:%d → var(...)%s' % (os.path.relpath(path, out_root), line, m.group(1)))
+    if bad:
+        for b in bad[:10]:
+            print('FAIL CSS var() 粘连：' + b)
+        print('FAIL 共 %d 处 var() 被压缩粘住，拒绝发布（看 tools/lib/css_fix.mjs）' % len(bad))
+        return 1
+    print('CSS var() 粘连检查：%d 个文件 PASS' % len(targets))
+    return 0
+
+
 def advanced_minify(out_root):
     """发布件再做一遍语义级压缩（terser/csso）。
 
@@ -602,6 +634,8 @@ def main():
     minify_json_assets(OUT)
     minify_crawler_files(OUT)
     harden_csp(OUT)
+    if check_css_var_glue(OUT):
+        return 1
     if check_seo(OUT):
         return 1
     actual_files = sum(1 for dp, _dn, names in os.walk(OUT) for n in names)
