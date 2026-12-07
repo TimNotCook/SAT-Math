@@ -198,3 +198,11 @@ test('恢复备份只留最近 5 份，别让内部副本无限吃存储', () =>
   assert.ok(/function start\(\)\{ scan\(\); renderUndo\(\); pruneBackups\(\);/.test(s), '每次打开找回页顺手收敛一次');
   assert.ok(!/min-height:40px/.test(s), '回滚按钮不该比其它按钮矮');
 });
+
+
+test('recover.html 的 #recoverUrl 在源码里只有一个 id', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  const markup = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  const ids = [...markup.matchAll(/\bid=["']recoverUrl["']/g)];
+  assert.equal(ids.length, 1, 'recoverUrl 重复声明会让 getElementById 指向不确定的节点');
+});
