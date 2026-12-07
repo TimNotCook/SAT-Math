@@ -154,8 +154,12 @@
     };
     /* 首屏优先：SW 安装会顺手缓存页面与脚本（弱网下能到几 MB），
        和题库抢带宽的结果就是“页面一直在转”。等 load 之后歇 5 秒再注册：
-       首屏和题库先跑完；离线能力晚几秒装上不影响使用。 */
-    var startSW = function () { setTimeout(bootSW, 5000); };
+       首屏和题库先跑完；离线能力晚几秒装上不影响使用。
+       模考页例外：开场页只带目录，点 Start 才拉 900KB 全册；SW 若在
+       5 秒时插进来，正好和全册分片抢同一条弱网管道，Start 会被拖到
+       20 秒以上。模考页把注册放到 15 秒后，先把整卷交给考生。 */
+    var swDelay = /\/exam\.html$/.test(location.pathname) ? 15000 : 5000;
+    var startSW = function () { setTimeout(bootSW, swDelay); };
     if (document.readyState === 'complete') startSW();
     else window.addEventListener('load', startSW, { once: true });
   }

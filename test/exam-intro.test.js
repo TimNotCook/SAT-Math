@@ -56,6 +56,12 @@ test('模考页：核心脚本没加载完时要有可见兜底，而不是死�
   assert.ok(html.includes('The grader did not load'), '判分脚本缺失时也要给出可见提示');
   assert.ok(html.includes('This page could not finish loading'), '必须给出可见提示');
   assert.ok(html.includes("btn.textContent = 'Reload'"), '按钮必须变成 Reload');
+  const js = read('exam.js');
+  assert.match(js, /function prefetchBankForStart\(\)/, '缺少开场题库预取函数');
+  assert.match(js, /if \(!OFFICIAL \|\| startClicked \|\| resumeStage\) return;/, '预取必须跳过已开考/恢复态');
+  assert.match(js, /if \(S && Array\.isArray\(S\.paper\) && S\.paper\.length\) return;/, '已有卷面时不应再拉全册');
+  assert.match(js, /requestIdleCallback\(prefetchBankForStart, \{ timeout: 3200 \}\)/, '预取必须走 idle，不能抢首屏带宽');
+  assert.match(js, /if \(typeof window\.TD_LOAD_FULL_BANK !== 'function'\) return;/, '题库加载器未就位时不得抛错');
 });
 
 test('模考开场页：标题下不放任何说明小字（存档作废 / 恢复进度 / 模块切换都静默）', () => {
@@ -159,3 +165,4 @@ test('离线首开题库未缓存时：开场页给可见说明，不永久停�
   assert.match(css, /body\.exam-page\.bank-load-failed:not\(\.is-mock\) #introStartCard>\*/,
     '目录已到但题目没到时也要藏掉开始按钮，只留说明');
 });
+
