@@ -182,3 +182,29 @@ test('04-008 失败草稿优先保留，整队失败时拒收新草稿', () => {
   assert.match(s, /fa !== fb\) return fa - fb/, '淘汰没有优先挑未尝试条目');
   assert.match(s, /td-draft-full/, '整队失败时没有明确告知');
 });
+
+test('导出备份只带当前账号作答，不把共享设备上别人的记录打包', () => {
+  const s = read('cloud-account.js');
+  const start = s.indexOf('function ownedBackupValue');
+  const end = s.indexOf('/* 一键导出本机全部作答', start);
+  assert.ok(start > 0 && end > start, '没有找到导出过滤函数');
+  const fn = new Function('window', 'foreignScopedSession',
+    s.slice(start, end) + '; return ownedBackupValue;');
+  const TD_OWNER = { current: () => 'B', mine: (x) => !x || !x.o || x.o === 'B' };
+  const prevOwner = globalThis.TD_OWNER;
+  globalThis.TD_OWNER = TD_OWNER;
+  const owned = fn({ TD_OWNER }, (k) => /@oA$/.test(k));
+  const app = JSON.parse(owned('tdsat_app_v1', JSON.stringify({
+    sections: { '1.1': { answers: { a: { o: 'A', v: 1 }, b: { o: 'B', v: 2 }, c: { v: 3 } } } }
+  })));
+  assert.deepStrictEqual(Object.keys(app.sections['1.1'].answers).sort(), ['b', 'c'], '导出仍带别人的练习答案');
+  const res = JSON.parse(owned('tdsat_exam_suite_results_v1', JSON.stringify([
+    { o: 'A', score: 1 }, { o: 'B', score: 2 }, { score: 3 }
+  ])));
+  assert.deepStrictEqual(res.map((x) => x.score), [2, 3], '导出仍带别人的成绩');
+  assert.strictEqual(owned('tdpin_@@1.1@@q1', '#OA#1|1'), undefined, '导出仍带别人的单题钉子');
+  assert.strictEqual(owned('tdpin_@@1.1@@q1', '#OB#1|1'), '#OB#1|1', '误删当前账号的单题钉子');
+  assert.strictEqual(owned('tdsat_exam_suite_session_v1@mock@oA', '{}'), undefined, '导出仍带别人的模考会话');
+  assert.strictEqual(owned('tdsat_exam_suite_session_v1@mock@oB', '{"startedAt":1}'), '{"startedAt":1}', '误删当前账号的模考会话');
+  if (prevOwner === undefined) delete globalThis.TD_OWNER; else globalThis.TD_OWNER = prevOwner;
+});

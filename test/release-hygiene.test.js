@@ -229,6 +229,13 @@ test('账号面板接入单层广播：开一个必须关另一个', () => {
   assert.match(wp, /td:one-layer/);
 });
 
+test('公式/说明层也响应反向浮层：打开草稿/题号盘/意见箱时不会两层叠着', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app-ui.js'), 'utf8');
+  for (const id of ['nav', 'scratch', 'fb', 'account', 'imgimport', 'manual']) {
+    assert.match(s, new RegExp("onOther\\('" + id + "', *closeModal\\)"), '公式/说明层没有响应 ' + id + ' 的打开');
+  }
+});
+
 test('法务页中英文日期一致，数据地区写的是真实区域', () => {
   for (const page of ['privacy.html', 'terms.html']) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
