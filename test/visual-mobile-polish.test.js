@@ -21,12 +21,11 @@ const histjs = readFileSync(resolve(ROOT, 'history-page.js'), 'utf8');
 const accjs = readFileSync(resolve(ROOT, 'cloud-account.js'), 'utf8');
 const wrongjs = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
 
-test('讲义四列收紧内边距/字号，长板块名不再省略', () => {
+test('讲义卡两列，长板块名换行不省略', () => {
   assert.match(app, /body\.jy-page #jyBoardCards\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
-  assert.match(app, /@media\(min-width:1260px\)\{/);
-  assert.match(app, /body\.jy-page #jyBoardCards \.entry-tile\{padding:0 14px;gap:8px\}/);
-  assert.match(app, /body\.jy-page #jyBoardCards \.entry-tile b\{font-size:14px\}/);
-  assert.match(app, /body\.jy-page #jyBoardCards \.entry-tile \.entry-arrow\{width:16px;height:16px\}/);
+  assert.doesNotMatch(app, /body\.jy-page #jyBoardCards\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/,
+    '四列早已被两列覆盖，死规则不许回流');
+  assert.match(app, /body\.jy-page #jyBoardCards \.jy-board-card b\{[^}]*white-space:normal/);
 });
 
 test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按钮', () => {
@@ -237,11 +236,14 @@ test('320 交卷确认按钮竖排等宽，不再右对齐参差两行', () => {
   assert.match(app, /#stage-submit \.exam-submit-actions \.btn\{width:100%!important/);
 });
 
-test('讲义卡的 › 箭头必须落在卡内右上角，不许悬在卡下沿', () => {
-  /* 卡片是 grid，箭头是绝对定位子元素：不写 grid-area:auto 时它的包含块是
-     「第 2 行第 2 列」那一格，top/right 相对那格算，箭头就跑到卡片外面。 */
-  assert.match(app, /body\.jy-page #jyBoardCards \.jy-board-card \.entry-arrow\{[^}]*grid-area:auto(?:!important)?/);
-  assert.match(app, /body\.jy-page #jyBoardCards \.jy-board-card \.entry-arrow\{[^}]*top:22px(?:!important)?/);
+test('讲义卡的 › 箭头必须落在卡内右上角，标题/进度文字/进度条不许叠在一起', () => {
+  /* 卡片是 flex 纵排，箭头是唯一绝对定位子元素：不写 grid-area:auto 时它的
+     包含块会被旧的 grid-row:2 拉到「第 2 行」，top/right 相对那一格算，箭头
+     就悬到卡片下沿。进度文字和进度条也必须回文档流，否则都钉在 bottom:16px。 */
+  assert.match(app, /body\.jy-page #jyBoardCards \.jy-board-card\{[^}]*display:flex[^}]*flex-direction:column/);
+  assert.match(app, /body\.jy-page #jyBoardCards \.jy-board-card \.entry-arrow\{[^}]*grid-area:auto(?:!important)?[^}]*top:18px(?:!important)?/);
+  assert.match(app, /body\.jy-page #jyBoardCards \.jy-card-meta\{[^}]*position:static/);
+  assert.match(app, /body\.jy-page #jyBoardCards \.jy-card-bar\{[^}]*position:static/);
 });
 
 test('390 导航不劈词：长标签有短标签兜底，页面里没有手工换行锚点', () => {

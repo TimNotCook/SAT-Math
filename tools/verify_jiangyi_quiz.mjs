@@ -99,6 +99,37 @@ await send('Page.enable');
 await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 2, mobile: true, touch: true });
 
+/* 版式：四张板块卡的标题/描述/进度文字/进度条/箭头必须在卡内且互不重叠。
+   这条曾经坏过：grid 把标题和描述塞进同一行、箭头被 grid-row:2 推到卡外、
+   「0/6 节」与进度条都钉在 bottom:16px 上互相压。 */
+await send('Page.navigate', { url: `${BASE}/jiangyi.html?b=__layout__` });
+let layoutReady = false;
+for (let i = 0; i < 40; i++) {
+  if (await ev(`document.querySelectorAll('#jyBoardCards .jy-board-card').length >= 4`)) { layoutReady = true; break; }
+  await sleep(500);
+}
+check(layoutReady, '讲义板块卡没铺开（版式检查跑不了）');
+const jyGeom = (await ev(`(()=>[...document.querySelectorAll('#jyBoardCards .jy-board-card')].filter(c=>c.getClientRects().length).map(c=>{
+  const g=(e)=>{if(!e)return null;const r=e.getBoundingClientRect();return {t:r.top,b:r.bottom,l:r.left,r:r.right}};
+  const arrow=c.querySelector('.entry-arrow');
+  return {card:g(c),title:g(c.querySelector('b')),desc:g(c.querySelector('.jy-board-desc')),meta:g(c.querySelector('.jy-card-meta')),bar:g(c.querySelector('.jy-card-bar')),arrow:arrow&&getComputedStyle(arrow).display!=='none'?g(arrow):null};
+}))()`)) || [];
+check(jyGeom.length >= 4, '可见板块卡不足 4 张（实际 ' + jyGeom.length + '）');
+const inside = (outer, inner) => outer && inner
+  && inner.t >= outer.t - 0.5 && inner.b <= outer.b + 0.5
+  && inner.l >= outer.l - 0.5 && inner.r <= outer.r + 0.5;
+for (const [i, g] of jyGeom.entries()) {
+  const ok = g.title && g.desc && g.meta && g.bar
+    && g.desc.t >= g.title.b - 0.5
+    && g.meta.t >= g.desc.b - 0.5
+    && g.bar.t >= g.meta.b - 0.5
+    && inside(g.card, g.bar)
+    && (!g.arrow || inside(g.card, g.arrow))
+    && (W <= 480 || !!g.arrow);
+  check(ok, `第 ${i + 1} 张板块卡版式不对（标题/描述/进度/箭头重叠或出界）`);
+}
+await shot(`jiangyi-board-layout-${W}x${H}.png`);
+
 /* 打开讲义页，等题库铺开 */
 await send('Page.navigate', { url: `${BASE}/jiangyi.html?b=JY1` });
 let ready = false;
