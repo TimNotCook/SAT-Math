@@ -205,3 +205,12 @@ test('语言切换后草稿板与保存状态不残留中文', () => {
   assert.match(drill, /addEventListener\('td-lang-change',[\s\S]{0,180}paintSaveState/,
     '语言切换后保存状态没有重画，会一直停在旧语言');
 });
+
+test('题号盘英文 aria-label 不能夹中文状态', () => {
+  const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
+  assert.match(drill, /function renderNavigator\(\) \{\s*var st = stateFor\(section, false\);\s*var en = EN_LANG\(\);/,
+    'en 必须在生成题号网格前赋值，否则英文界面仍拼出“未答”');
+  assert.match(drill, /Question ' \+ \(n \+ 1\) \+ ', ' \+ \(answered \? 'answered' : 'unanswered'\)/);
+  assert.doesNotMatch(drill, /Question ' \+ \(n \+ 1\) \+ ', ' \+ \(answered \? '已答'/,
+    '英文状态词不能落回中文');
+});
