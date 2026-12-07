@@ -126,9 +126,24 @@
      aria-haspopup="dialog"，读屏据此报「按钮，弹出对话框」，但光有 haspopup
      不会告诉用户当前是开是关。打开/关闭时把同一面板的所有触发器一起同步，
      这样从「更多」或页脚题号钮任一入口打开题号盘，两处状态都一致。 */
+  /* 浮层脚本是懒加载的：初始 HTML 里写 aria-controls="bbModalLayer"
+     时目标还不存在，属于无效 IDREF。等 ensureModal/ensureCalculator/草稿层
+     真正创建后，再由这里给触发按钮补上关联，再同步 aria-expanded。 */
+  var CONTROL_IDS = {
+    bbModalLayer: ['btnReference', 'btnDirections', 'btnIntroDirections'],
+    bbCalcPanel: ['btnCalculator'],
+    tdScratchLayer: ['btnScratch']
+  };
   function syncExpanded(panelId, open) {
     if (!panelId) return;
     try {
+      var ids = CONTROL_IDS[panelId] || [];
+      for (var k = 0; k < ids.length; k++) {
+        var trigger = document.getElementById(ids[k]);
+        if (trigger && !trigger.getAttribute('aria-controls')) {
+          trigger.setAttribute('aria-controls', panelId);
+        }
+      }
       var nodes = document.querySelectorAll('[aria-controls]');
       for (var i = 0; i < nodes.length; i++) {
         var n = nodes[i];

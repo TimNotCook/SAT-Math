@@ -223,3 +223,14 @@ test('练习页深色保存失败态不会再被普通暗色规则压成灰字',
   assert.ok(css.includes('html[data-theme="dark"] .drill-save-status.is-error{color:#ff8a80!important}'), '暗色错误态文字色缺失');
   assert.ok(css.includes('html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status.is-error'), '答题态暗色错误态背景/边框缺失');
 });
+test('懒加载浮层不再留下指向不存在目标的 aria-controls', () => {
+  const drill = read('drill.html');
+  const exam = read('exam.html');
+  for (const id of ['bbModalLayer', 'bbCalcPanel', 'tdScratchLayer']) {
+    assert.doesNotMatch(drill, new RegExp(`aria-controls="${id}"`), `drill.html 静态引用了尚未创建的 ${id}`);
+    assert.doesNotMatch(exam, new RegExp(`aria-controls="${id}"`), `exam.html 静态引用了尚未创建的 ${id}`);
+  }
+  assert.doesNotMatch(exam, /aria-controls="fbPanel"/, '模考页静态引用了尚未加载的 fbPanel');
+  assert.doesNotMatch(exam, /data-td-feedback-open="1" aria-haspopup/, '反馈脚本未加载前不该先宣称弹窗');
+  assert.match(read('app-ui.js'), /bbModalLayer: \['btnReference', 'btnDirections', 'btnIntroDirections'\]/, '浮层创建后没有补回 aria-controls');
+});
