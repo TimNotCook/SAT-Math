@@ -1784,6 +1784,10 @@ body.shell-wrong .wrong-toolbar.is-quiet{
 /* 记录展开后的「本次全部答对 / 暂无补强建议」沿用整页空状态的居中，
    横在卡片中间像一行孤字；只把 hist-body 里的空状态拉回左侧。 */
 html body.shell-history .hist-body .hist-empty{
+  /* 这条是记录卡里的「本次没有答错的题」一句话，不是整页空态：
+     整页空态是 96px 图标 + 1fr 的两列网格，纯文本落进 96px 那列，桌面会被切成
+     每行六七个字。这里退回单列，让整句在卡片里铺开。 */
+  display:block!important;grid-template-columns:none!important;
   text-align:left!important;padding:8px 0 2px!important;
   border:0!important;background:none!important}
 
