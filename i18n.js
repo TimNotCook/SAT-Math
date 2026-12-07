@@ -448,6 +448,13 @@
 
     /* 讲义 / 记录 */
     '教材原题': 'Textbook question',
+    '讲义板块': 'Lecture Review',
+    '返回讲义板块': 'Back to Lecture Review',
+    '待录入': 'Not added yet',
+    '该板块暂无小节数据。': 'No sections in this board yet.',
+    '讲义题目没有加载成功，刷新页面再试。': 'Lecture questions could not load. Refresh and try again.',
+    '答案保存失败：本地存储不可写，刷新后本题会丢失': 'Could not save: local storage is unavailable; this answer will be lost on refresh.',
+    '题目配图': 'Question figure',
     '讲义数据还在加载，稍等一下': 'Lecture data is still loading…',
     '未命名小节': 'Untitled section',
     '本节题目尚未录入，先在题库里补题': 'No questions in this section yet',

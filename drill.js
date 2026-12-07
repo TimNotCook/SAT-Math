@@ -70,7 +70,7 @@
     resultNotice: $('resultNotice'), resultNoticeText: $('resultNoticeText'),
     resultList: $('resultList'), resultPracticeLink: $('resultPracticeLink'),
     resumeSlot: $('resumeSlot'),
-    currentSection: $('currentSection'), save: $('saveStatus'),
+    currentSection: $('currentSection'), save: $('saveStatus'), saveA11y: $('saveStatusA11y'),
     number: $('qNumber'), mark: $('btnMark'), markLabel: $('markLabel'),
     question: $('question'), stem: $('qStem'), answers: $('answerArea'),
     footerSection: $('footerSection'), position: $('questionPosition'),
@@ -758,6 +758,15 @@
        用户就看不到「去设置开启」的解释了。点击仍由 calcAllowedNow() 把关。 */
     calcBtn.removeAttribute('aria-disabled');
     var calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
+    /* 灰态不是一个真正不可用的控件：点它会打开设置。把「为什么灰、点去哪」写进
+       可访问名，读屏用户才不会把它当成坏掉的按钮直接跳过。 */
+    if (allow) {
+      calcBtn.removeAttribute('aria-label');
+    } else {
+      calcBtn.setAttribute('aria-label', calcEn
+        ? 'Calculator off. Opens Settings, Practice, to turn it on.'
+        : '计算器未启用。点按打开设置，在练习页开启。');
+    }
     calcBtn.title = allow
       ? (calcEn ? 'Open calculator' : '打开计算器')
       : (calcEn
@@ -1091,6 +1100,11 @@
       shown + suffix + (EN_LANG() ? '. ' : '。') +
       title + (EN_LANG() || !c.hint ? '' : ' ' + c.hint) + action);
     els.save.setAttribute('data-cloud', c.kind);
+    /* 手机顶栏把 #saveStatus 隐藏成 display:none，读屏用户就完全听不到保存结果。
+       单独放一个视觉隐藏的 polite 状态区；桌面重复播报反而吵，因此只在窄屏写入。 */
+    if (els.saveA11y) {
+      els.saveA11y.textContent = narrow ? (els.save.getAttribute('aria-label') || (shown + suffix)) : '';
+    }
   }
   function retryCloud() {
     if (saveBusy || !els.save) return;
