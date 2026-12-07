@@ -492,6 +492,8 @@
       (en ? 'You can start this section from question 1.' : '可以从第 1 题重新做一遍这一节。') +
       '</p></div>';
     els.resultPracticeLink.href = A.secUrl(sec, 1);
+    var resultTabsN = $('resultTabs');
+    if (resultTabsN) resultTabsN.hidden = true;
     var backN = document.querySelector('#resultView .drill-result-actions .btn.primary');
     if (backN) backN.href = boardUrl(sec);
     setExit(boardUrl(sec), true);
@@ -564,6 +566,9 @@
         '</article>';
     }).join('');
     els.resultPracticeLink.href = A.secUrl(sec, 1);
+    /* 只看错题开关：本板块没有错题时整组隐藏，避免切过去只剩空白。 */
+    var resultTabs = $('resultTabs');
+    if (resultTabs) resultTabs.hidden = wrong === 0;
     var back = document.querySelector('#resultView .drill-result-actions .btn.primary');
     if (back) back.href = boardUrl(sec);
     setExit(boardUrl(sec), true);
@@ -1442,6 +1447,13 @@
   });
   els.checkBack.addEventListener('click', function () { returnToQuestion(checkReturnIndex); });
   els.checkSubmit.addEventListener('click', submitSection);
+  /* 只看错题：切 tab 只切显隐（CSS 收掉对/未答行），不重新渲染整页。 */
+  document.querySelectorAll('#resultTabs [data-dtab]').forEach(function (t) {
+    t.addEventListener('click', function () {
+      document.querySelectorAll('#resultTabs [data-dtab]').forEach(function (x) { x.classList.toggle('on', x === t); });
+      document.getElementById('resultView').classList.toggle('only-wrong', t.dataset.dtab === 'wrong');
+    });
+  });
   els.checkGrid.addEventListener('click', function (event) {
     var button = event.target.closest('button[data-index]');
     if (!button) return;
