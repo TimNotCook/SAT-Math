@@ -29,6 +29,7 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(rescue, /tdsat_cloud_backup_v1/, '找回页导出仍会打包云端上一版');
   assert.match(rescue, /k\.indexOf\('_bad_'\)>=0/, '找回页导出仍会打包坏档留底');
   assert.match(rescue, /k==='tdsat_units_hint_v1'\) return false/, '找回页导出仍会打包派生单元索引');
+  assert.match(rescue, /tdsat_\(draft_v1_\|draft_vec_v1_\|draft_index_v1\|draft_vec_index_v1\|scratch_\)/, '找回页导出仍会打包草稿/笔迹');
   assert.match(rescue, /派生单元索引不是作答/, '找回页没有说明为什么排除派生索引');
   const folder = read('folder-backup.js');
   assert.match(folder, /function skipKey\(k\)/, '文件夹自动备份没有统一的凭据过滤');
@@ -67,8 +68,15 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /fileName\(\)/, '备份文件没有按账号命名');
   assert.match(folder, /document\.visibilityState === 'hidden'/, '切走前没有强制落盘，最后一题可能丢');
   assert.match(folder, /function pinCount\(keys\)/, '文件夹备份没有把单题钉子当作可用作答');
+  assert.match(folder, /body\.indexOf\('#DEL#'\) !== 0/, '文件夹备份把带归属前缀的墓碑算成了答案');
   assert.match(folder, /var pinN = pinCount\(payload\.keys\)/, '写盘前没有统计单题钉子');
   assert.match(folder, /if \(curCount < lastGoodCount \|\| \(!curCount && !pinN\)\)/, '有钉子时仍被空壳判断拦住');
+  const p0 = folder.indexOf('function pinCount');
+  const p1 = folder.indexOf('\n  }\n', p0) + 5;
+  const pinCount = new Function(folder.slice(p0, p1) + '; return pinCount;')();
+  assert.equal(pinCount({ 'tdpin_@@1.1@@q1': '#O#B|1' }), 1, '新格式钉子没算作答');
+  assert.equal(pinCount({ 'tdpin_@@1.1@@q1': '#O##DEL#|1' }), 0, '带归属前缀的墓碑被算成作答');
+  assert.equal(pinCount({ 'tdpin_@@1.1@@q1': 'B|1' }), 1, '旧格式钉子没算作答');
   assert.doesNotMatch(folder, /data: payload\.data/, '文件夹备份仍在写无法导入的 data 结构');
   for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1', 'tdsat_ans_shadow_v1', 'tdsat_units_hint_v1']) {
     assert.ok(folder.includes(key + ': 1'), '文件夹备份没有排除内部/凭据键 ' + key);
@@ -88,18 +96,27 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.equal(cloudFn('tdpin_@@x'), false, '设置备份把单题钉子当内部键丢掉了');
   assert.equal(cloudFn('tdsat_app_v1'), false, '设置备份误伤正常作答键');
   assert.equal(cloudFn('tdsat_units_hint_v1'), true, '设置备份仍会带出派生单元索引');
+  for (const key of ['tdsat_draft_v1_q1', 'tdsat_draft_vec_v1_q1', 'tdsat_draft_index_v1', 'tdsat_scratch_drill_q1']) {
+    assert.equal(cloudFn(key), true, '设置备份仍会带出草稿/笔迹 ' + key);
+  }
   for (const key of ['tdsat_app_v1_recover_backup_x', 'tdsat_app_v1_pre_rollback_x', 'tdsat_app_v1_bad_x', 'tdsat_progress_save_v1_bad_x']) {
     assert.equal(cloudFn(key), true, '设置备份实际仍会导出内部副本 ' + key);
   }
   const folderBlock = folder.slice(folder.indexOf('function skipKey'), folder.indexOf('var dbp'));
   assert.match(folderBlock, /if\(k\.indexOf\('tdpin_@@'\) === 0\) return false;[\s\S]*?if\(k\.indexOf\('tdsat_'\) !== 0 \|\| EXCLUDE\[k\]\) return true;/, '文件夹备份把单题钉子当内部键丢掉了');
   const skipMatch = folder.match(/var SKIP_RE = (\/[^\n]+\/);/);
+  assert.match(folder, /var DRAFT_RE = \/\^tdsat_\(draft_v1_\|draft_vec_v1_\|draft_index_v1\|draft_vec_index_v1\|scratch_\)\//, '文件夹备份没有排除草稿/笔迹');
   assert.ok(skipMatch, '文件夹备份缺少统一的内部键排除规则');
   const skipRe = new Function('return ' + skipMatch[1])();
   for (const key of ['tdsat_snap_x', 'tdsat_anon_x', 'tdsat_ans_cloud_x', 'tdsat_app_v1_recover_backup_x', 'tdsat_app_v1_pre_rollback_x', 'tdsat_app_v1_bad_x', 'tdsat_progress_save_v1_bad_x']) {
     assert.ok(skipRe.test(key), '文件夹备份没有排除内部历史副本 ' + key);
   }
   assert.ok(!skipRe.test('tdsat_app_v1'), '排除规则误伤了正常作答键');
+  const folderSkipKey = new Function(folder.slice(folder.indexOf('var EXCLUDE'), folder.indexOf('var dbp')) + '; return skipKey;')();
+  for (const key of ['tdsat_draft_v1_q1', 'tdsat_draft_vec_v1_q1', 'tdsat_draft_index_v1', 'tdsat_scratch_drill_q1']) {
+    assert.equal(folderSkipKey(key), true, '文件夹备份实际仍会写草稿/笔迹 ' + key);
+  }
+  assert.equal(folderSkipKey('tdsat_app_v1'), false, '排除草稿误伤了正常作答键');
   assert.match(settings, /'tdsat_fb_queue_v1': 1/, '云同步仍会打包反馈待发队列');
   assert.match(settings, /'tdsat_mail_wait_v1': 1/, '云同步仍会打包待确认邮箱');
   assert.match(settings, /var unsupported = !!\(st && st\.supported === false\)/, '设置页没有识别浏览器不支持');

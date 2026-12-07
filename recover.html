@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=b8154ef672e4">
+<link rel="manifest" href="manifest.webmanifest?v=c8c03f430d4a">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -45,7 +45,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
 .aux-legal a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .aux-legal p{margin:6px 0 0;color:inherit;font-size:12px}
 html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.14)}
-</style><script src="theme.js?v=b8154ef672e4" defer></script><script src="big-store.js?v=b8154ef672e4" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
+</style><script src="theme.js?v=c8c03f430d4a" defer></script><script src="big-store.js?v=c8c03f430d4a" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回题目练习</a>
   <div class="card">
@@ -138,6 +138,13 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
     var bar=raw.lastIndexOf('|');
     return {k:k,sid:sid,qid:qid,ts:Number(raw.slice(bar+1))||0,raw:raw};
   }
+  /* 新钉子带账号归属：#O<owner>#<答案>|<ts>；墓碑也可能带前缀。
+     统计“有几条可用作答”时要先剥掉归属，不能把墓碑算成答案。 */
+  function pinDead(raw){
+    var s=String(raw||'');
+    if(s.indexOf('#O')===0){ var e=s.indexOf('#',2); if(e>=2) s=s.slice(e+1); }
+    return s.indexOf('#DEL#')===0;
+  }
   function addPin(k,raw,fromFile){
     var pin=pinOf(k,raw); if(!pin) return false;
     pinBag[k]={raw:raw,ts:pin.ts,file:!!fromFile};
@@ -147,7 +154,7 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
     var n=0,bytes=0,stamp=0;
     Object.keys(pinBag).forEach(function(k){
       var p=pinBag[k];
-      if(!p || String(p.raw).indexOf('#DEL#|')===0) return;
+      if(!p || pinDead(p.raw)) return;
       n++; bytes+=String(p.raw).length;
       if(p.ts>stamp) stamp=p.ts;
     });
@@ -157,7 +164,7 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
     var sm=pinSummary(), fileN=0;
     Object.keys(pinBag).forEach(function(k){
       var p=pinBag[k];
-      if(p && p.file && String(p.raw).indexOf('#DEL#|')!==0) fileN++;
+      if(p && p.file && !pinDead(p.raw)) fileN++;
     });
     var old=sources.filter(function(x){return x.key==='__pins__';})[0];
     if(!sm.n){ if(old) sources.splice(sources.indexOf(old),1); return; }
@@ -525,6 +532,8 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
      否则用户把这份 JSON 发给别人排错，就等于把账号会话一起送出去。 */
   function exportableKey(k){
     if(!k) return false;
+    /* 草稿/笔迹不是答案，且可能没有账号归属；换机包只带作答。 */
+    if(/^tdsat_(draft_v1_|draft_vec_v1_|draft_index_v1|draft_vec_index_v1|scratch_)/.test(k)) return false;
     /* 恢复前/回滚前自动存的副本和坏档留底都不是作答数据：
        计入 sources 会让记录表越恢复越长，计进导出会让备份文件滚雪球。 */
     if(k.indexOf(LIVE+'_recover_backup_')===0 ||
@@ -638,7 +647,7 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
         /* 钉子不是 sections 结构，不能走 addSource 的题数统计；
            先收进 pinBag，restore() 再按时间戳原样写回。 */
         if(pinOf(k,raw)){
-          if(addPin(k,raw,true) && String(raw).indexOf('#DEL#|')!==0) filePins[k]=1;
+          if(addPin(k,raw,true) && !pinDead(raw)) filePins[k]=1;
           return;
         }
         if(!exportableKey(k)){ skipped++; return; }
