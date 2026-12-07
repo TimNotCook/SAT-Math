@@ -47,7 +47,7 @@ test('SP1-130 / SP1-131 题干只到问句，选项仍是两列表格', () => {
     for (const L of ['A', 'B', 'C', 'D']) {
       const html = FIG.fmtChoice(TEXT[id].choices[L]);
       assert.match(html, /class="td-choice-table"/, `${id} ${L} 应是表格`);
-      assert.equal((html.match(/<tr>/g) || []).length, 4, `${id} ${L} 应是 1 表头 + 3 数据行`);
+      assert.equal((html.match(/class="td-choice-tr"/g) || []).length, 4, `${id} ${L} 应是 1 表头 + 3 数据行`);
     }
   }
 });

@@ -283,10 +283,10 @@
      x/y 两列表，既保持视觉和读屏行列语义，又是合法的 phrasing content。 */
   function choiceTableHtml(t) {
     var rows = Array.isArray(t) ? t : [t.head || []].concat(t.rows || []);
-    return '<span class="jy-choice-table" role="table">' + rows.map(function (row, i) {
-      return '<span class="jy-choice-row" role="row">' + row.map(function (cell) {
-        return '<span class="jy-choice-cell" role="' + (i ? 'cell' : 'columnheader') + '">' +
-          esc(cell) + '</span>';
+    return '<span class="td-choice-table" role="table">' + rows.map(function (row, i) {
+      return '<span class="td-choice-tr" role="row">' + row.map(function (cell) {
+        return '<span class="' + (i ? 'td-choice-td' : 'td-choice-th') + '" role="' +
+          (i ? 'cell' : 'columnheader') + '">' + esc(cell) + '</span>';
       }).join('') + '</span>';
     }).join('') + '</span>';
   }
