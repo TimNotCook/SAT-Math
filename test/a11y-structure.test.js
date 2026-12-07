@@ -137,7 +137,7 @@ test('意见箱入口在首屏就声明 dialog 语义，不等第一次打开', 
 test('附图、拖拽区与隐私链接的可访问名/样式通过 axe label-content 检查', () => {
   const fb = read('feedback-box.js');
   assert.match(fb, /aria-label="' \+ T\('附图', 'Image'\)/, '附图按钮可访问名又没包含可见文案「附图」');
-  assert.match(read('wrong.html'), /id="imgDropZone"[^>]*aria-label="拖入截图，或粘贴（Ctrl\/Cmd\+V）"/, '拖拽区可访问名又和可见文案不一致');
+  assert.match(read('wrong.html'), /id="imgDropZone"[^>]*aria-label="点击选择截图，或拖入 \/ 粘贴"/, '拖拽区可访问名又和可见文案不一致');
   assert.match(read('styles.css'), /#imgimpPrivacyNote a\{[^}]*text-decoration:underline/, '图片导入隐私链接只靠颜色区分，正文中不可辨');
 });
 
@@ -286,6 +286,14 @@ test('错题本只给英文题干标 lang=en', () => {
   assert.match(js, /function stemLangAttr\(s\)\{[\s\S]*?\/\[A-Za-z\]\/\.test\(t\)&&!\/\[\\u3400-\\u9fff\]\/\.test\(t\)/, '英文题干没有语言判定');
   assert.match(js, /class="wrong-stem"'\+stemLangAttr\(plainText\(q\.stem\)\)/, '导入错题题干没有按语言标记');
   assert.match(js, /class="wrong-stem"'\+stemLangAttr\(plainText\(\(T\[q\.id\]\|\|\{\}\)\.stem\|\|q\.stem\)\)/, '题库错题题干没有按语言标记');
+});
+
+test('法务页提供键盘跳转主内容链接，且目标真的存在', () => {
+  for (const page of ['privacy.html', 'terms.html', 'about.html', 'licenses.html']) {
+    const html = read(page);
+    assert.match(html, /<a class="td-skip" id="tdSkip" href="#docMain">/, `${page} 缺少跳到主内容链接`);
+    assert.match(html, /<main[^>]*\bid="docMain"/, `${page} 的跳过链接没有落点`);
+  }
 });
 
 test('手机隐藏保存文字后，读屏仍能听到保存/云端状态', () => {

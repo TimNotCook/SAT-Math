@@ -502,3 +502,9 @@ test('窄屏错题页筛选与导入按钮保持 44px 触控目标', () => {
 test('窄屏错题页文字操作也保持 44px 触控高度', () => {
   assert.match(app, /body\.shell-wrong \.link-btn\{min-height:44px;display:inline-flex;align-items:center\}/);
 });
+
+test('图片导入拖拽区在手机上明确可点击，且空态不叠第二块导入 UI', () => {
+  assert.match(app, /\.imgimp-drop\{[^}]*cursor:pointer/, '可点击的拖拽区没有手型光标');
+  assert.match(app, /body\.shell-wrong:has\(#imgImportPanel:not\(\[hidden\]\)\) \.empty-panel\.wrong-empty\{display:none\}/,
+    '导入面板展开后空态卡还留着第二套导入入口');
+});
