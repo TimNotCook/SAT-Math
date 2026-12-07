@@ -268,6 +268,7 @@ test('14 页都有 favicon、manifest 与 theme-color，PWA 元信息不缺席',
   for (const page of HTML_PAGES) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     assert.match(html, /rel="icon"[^>]*favicon-32\.png/, `${page} 缺 favicon`);
+    assert.strictEqual((html.match(/rel="icon"/g) || []).length, 1, `${page} 重复声明 favicon`);
     assert.match(html, /rel="manifest"[^>]*manifest\.webmanifest/, `${page} 缺 manifest`);
     assert.match(html, /name="theme-color"/, `${page} 缺 theme-color`);
   }

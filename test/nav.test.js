@@ -19,6 +19,8 @@ test('空首页已删：站点根只剩一跳，所有访问（含 OAuth 回调�
   const s = read('index.html');
   assert.ok(s.includes("location.replace('drill.html' + location.search + location.hash)"),
     '根地址必须无条件跳到 drill.html，并把查询串/hash 带过去');
+  assert.match(s, /DOMContentLoaded[\s\S]*?setTimeout\(function \(\) \{[\s\S]*?location\.replace[\s\S]*?\}, 30\)/,
+    '根地址要等 body 的加载态先画出来再跳转');
   assert.ok(!s.includes('home-hero'), '空首页 hero 文案已删除');
   assert.ok(s.includes('href="drill.html"'), '无脚本时也要能手动进题目练习');
   /* 2026-12-05：根页只是跳转壳。跳转前渲染不到业务 UI，别再白下 363KB

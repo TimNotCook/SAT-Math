@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<link rel="icon" href="favicon.ico" sizes="any">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><meta name="theme-color" content="#0a0a0c"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f5f7fa':'#0a0a0c')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><link rel="manifest" href="manifest.webmanifest?v=d7f59f5c6795">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><meta name="theme-color" content="#0a0a0c"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f5f7fa':'#0a0a0c')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><link rel="manifest" href="manifest.webmanifest?v=d68a2981945b">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SAT Math：SAT 数学练习（单元练习 / 专项训练）、讲义复习、单元抽查、计时模考与错题回顾。"><title>SAT Math · 题目练习</title>
@@ -19,8 +18,14 @@
 /* 站点根只做一件事：直接进题目练习（四个板块都在顶部导航里，不需要一个单独的空首页）。
    查询串与 hash 原样带过去。 */
 /* 不在跳转页抢注 SW：drill.html 的 theme.js 会在首屏尽早注册。
-   两边同时注册会让首次安装的缓存预取和首屏题库抢带宽，慢网下反而更久。 */
-location.replace('drill.html' + location.search + location.hash);
+   两边同时注册会让首次安装的缓存预取和首屏题库抢带宽，慢网下反而更久。
+   等 body 解析完并给一帧绘制时间再跳：慢网/跳转被拦截时先看到可读加载态，
+   30ms 对正常导航可忽略。 */
+document.addEventListener('DOMContentLoaded', function () {
+  setTimeout(function () {
+    location.replace('drill.html' + location.search + location.hash);
+  }, 30);
+}, { once: true });
 </script>
 <noscript><meta http-equiv="refresh" content="0; url=drill.html"></noscript>
 </head>
