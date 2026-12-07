@@ -18,6 +18,7 @@ function load(file, key) {
 
 const ALIAS = load('data/aliases.js', 'TD_ALIAS');
 const BANK = load('data/questions.js', 'TD_BANK').questions;
+const TEXT = load('data/text.js', 'TD_TEXT');
 const JYBANK = fs.existsSync(path.join(ROOT, 'data/jiangyi.js')) ? load('data/jiangyi.js', 'JY_BANK') : [];
 const ids = new Set([...BANK.map(q => q.id), ...JYBANK.map(q => q.id)]);
 
@@ -64,4 +65,38 @@ test('content-gaps 状态四档且 id 存在', () => {
     assert.ok(allowed.includes(g.status), `状态非法：${g.id} ${g.status}`);
     assert.ok(ids.has(g.id), `缺口指向的题不存在：${g.id}`);
   }
+});
+
+
+test('所有同题干副本都已归并（dup-splits 明确拆分的组除外）', () => {
+  const norm = s => String(s || '')
+    .replace(/[\u2018\u2019\u201c\u201d]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  const splits = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/dup-splits.json'), 'utf8')).sets;
+  const groups = new Map();
+  const add = (q) => {
+    const stem = norm((TEXT[q.id] || {}).stem || q.stem);
+    if (!stem) return;
+    const arr = groups.get(stem) || [];
+    arr.push(q.id);
+    groups.set(stem, arr);
+  };
+  BANK.forEach(add);
+  JYBANK.forEach(add);
+  let checked = 0;
+  for (const ids of groups.values()) {
+    if (ids.length < 2) continue;
+    /* dup-splits 里明确拆开的题各自成家，不要求互相 alias。 */
+    if (splits.some(set => ids.some(id => set.includes(id)))) continue;
+    const canon = new Set(ids.map(id => {
+      let to = id, guard = 0;
+      while (ALIAS[to] && guard++ < 8) to = ALIAS[to];
+      return to;
+    }));
+    assert.strictEqual(canon.size, 1, `同题干未归并：${ids.join('、')}`);
+    checked++;
+  }
+  assert.ok(checked > 0, '测试前提：题库里应有可检查的同题干组');
 });
