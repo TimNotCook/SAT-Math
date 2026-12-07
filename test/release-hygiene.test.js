@@ -418,6 +418,8 @@ test('按需脚本失败要有可见兜底提示', () => {
   assert.match(js, /setAttribute\('role', 'alert'\)/, '兜底提示没有 alert 语义');
   assert.match(js, /意见箱没加载成功/, '意见箱失败没有说明刷新/反馈路径');
   assert.match(js, /aria-busy/, '懒加载期间入口没有忙碌语义');
+  assert.match(js, /TD_LOAD_APP[\s\S]*?setTimeout\(wait, 100\)/, '核心加载器晚到时没有排队等待');
+  assert.match(js, /pad\.instance \|\| \(b2 \? pad\.attach\(b2\)/, '草稿脚本先于 autoAttach 就绪时没有主动接管');
 });
 
 test('SW 首装不预取英文词典，完整离线清单仍保留', () => {
