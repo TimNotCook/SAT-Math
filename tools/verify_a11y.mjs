@@ -127,6 +127,12 @@ for (const [w, tag] of [[390, 'nav-390'], [655, 'nav-655']]) {
   await viewport(w, 844);
   await openExam('mock');
   await startMock();
+  /* 线上（--base）慢网下 startMock 返回时卷面还在铺，按钮有一瞬 0x0，量到就是假失败
+     （2026-12-07 实跑复现：同一版本一次 0x0、一次 87x44）。等到真有尺寸再量。 */
+  for (let wait = 0; wait < 20; wait++) {
+    if (await ev(`(()=>{const b=document.getElementById('btnPrev');return !!b&&b.getBoundingClientRect().width>0})()`)) break;
+    await sleep(300);
+  }
   const nav = await ev(`(()=>{const b=document.getElementById('btnPrev'),n=document.getElementById('btnNext');
     const lbl=e=>{const s=e&&e.querySelector('.drill-nav-label');return s?getComputedStyle(s).display:'missing'};
     const rect=e=>{const r=e.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height)};
