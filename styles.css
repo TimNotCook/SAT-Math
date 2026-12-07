@@ -4415,7 +4415,7 @@ body.drill-page:has(#questionView:not([hidden])){
 body.drill-page:has(#questionView:not([hidden])) #questionView{
   display:flex!important; flex-direction:column!important; flex:1 1 auto!important; min-height:0!important}
 body.drill-page:has(#questionView:not([hidden])) .drill-main{
-  flex:1 0 auto!important; min-height:0!important; padding-bottom:28px!important}
+  flex:1 1 auto!important; min-height:0!important; padding-bottom:28px!important}
 body.drill-page:has(#questionView:not([hidden])) .drill-footer{flex:0 0 auto!important}
 
 body.exam-page:has(#stage-answer:not([hidden])){
@@ -4423,7 +4423,7 @@ body.exam-page:has(#stage-answer:not([hidden])){
 body.exam-page:has(#stage-answer:not([hidden])) #stage-answer{
   display:flex!important; flex-direction:column!important; flex:1 1 auto!important; min-height:0!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
-  flex:1 0 auto!important; min-height:0!important}
+  flex:1 1 auto!important; min-height:0!important}
 body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{flex:0 0 auto!important}
 
 /* INTRO BALANCE — 2026-11-25 模考开始页：内容只有 440 高而窗口 960，底部空 520px
@@ -6678,8 +6678,8 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:not(:disabled):hover{background:color-mix(in srgb,var(--blue,#2b59d4) 8%,#fff) !important;border-color:var(--blue,#2b59d4) !important;color:var(--blue,#2b59d4) !important}
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:not(:disabled):hover{background:color-mix(in srgb,#6f9dff 14%,#15171c) !important;border-color:#6f9dff !important;color:#c9d9ff !important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:not(:disabled):hover{background:var(--ex-tint,#f2f5fa) !important;color:var(--ex-ink,#12233f) !important}
-/* 桌面 Next 绝对定位靠 translateY(-50%) 居中；手机已 static，沿用会让按钮上跳、click 落空。 */
-@media (min-width:640px){
+/* Next 绝对定位靠 translateY(-50%) 居中；900 以下按钮已 static，沿用会让按钮上跳、click 落空。 */
+@media (min-width:900px){
   html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnNext:active{transform:translateY(-50%) scale(.985) !important}
 }
 
@@ -6726,6 +6726,58 @@ html body .td-acct-btn.floating-settings>span{display:none}
 html body.drill-page:has(#questionView:not([hidden])) .td-acct-btn.floating-settings{
   bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 html body.exam-page .td-acct-btn.mock-corner{min-height:44px}
+
+/* =====================================================================
+   ANSWER FOOTER — 2026-12-07 实测（320×568 / 1440×900）
+   问题：答题页 sticky 底栏在内容高于视口时盖住选项。320×568 上 B 只露一半；
+   1440×900 上 D 也会被 76px 底栏压住。用户必须先把页面往上推才看得全。
+   做法：答题页本身已是纵向 flex 链，底栏改 static 即可：内容短时被 main 的
+   flex-grow 顶到窗口底；内容长时自然排在题目之后，滚到底再上一题/下一题。
+   不再用 sticky 把导航叠在选项上，也不依赖某个断点。
+   ===================================================================== */
+body:has(#questionView:not([hidden])) .drill-footer,
+body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
+  position:static;
+  bottom:auto;
+}
+body:has(#questionView:not([hidden])) .drill-main,
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
+  padding-bottom:20px!important;
+}
+
+/* 2026-12-07 320/390 实测：官考收口层把选项 padding 改回 18px，划掉 ✕ 是绝对定位，
+   长选项文字直接压到按钮下面（实测文字右缘 285、按钮左缘 274，重叠 11px）。
+   这里只给「有划掉按钮的选项行」补回尾部 46px，按钮仍在卡内，文字不再钻到 ✕ 下。 */
+body:has(#questionView:not([hidden])) .drill-choice-row .drill-choice,
+body.exam-page:not(.is-mock):has(#stage-answer:not([hidden])) .drill-choice-row .drill-choice{
+  padding-right:46px!important;
+}
+
+/* 2026-12-07 390×844 真机：底栏改 static 后，长题会把「下一题」推到屏幕外，冒烟/用户都找不到。
+   答题页改成应用壳：body 锁一屏，题号条与底栏固定，只有题目主区滚动。
+   底栏始终可见，选项在它上方滚，不会被盖住。 */
+body:has(#questionView:not([hidden])),
+body.exam-page:has(#stage-answer:not([hidden])){
+  height:100dvh;
+  overflow:hidden;
+}
+body:has(#questionView:not([hidden])) #questionView,
+body.exam-page:has(#stage-answer:not([hidden])) #stage-answer{
+  overflow:hidden;
+}
+body:has(#questionView:not([hidden])) .drill-context,
+body:has(#questionView:not([hidden])) .drill-questionbar,
+body:has(#questionView:not([hidden])) .drill-footer,
+body.exam-page:has(#stage-answer:not([hidden])) .exam-context,
+body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar,
+body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
+  flex-shrink:0;
+}
+body:has(#questionView:not([hidden])) .drill-main,
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
 
 /* ===================== exam-footer.css ===================== */
 /* 定位：底栏像真机那样三件钉死在一条线上（左 / 中 / 右），不靠 grid 自动排布 */

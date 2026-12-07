@@ -812,6 +812,8 @@
     render();
     if (focusQuestion) {
       window.scrollTo(0, 0);
+      var scroller = els.question.closest('.drill-main');
+      if (scroller) scroller.scrollTop = 0;
       els.question.focus({ preventScroll: true });
     }
   }
