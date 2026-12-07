@@ -91,8 +91,13 @@ test('记录页副标题不把标题里的模式名再拼一遍', () => {
 
 test('记录展开后的空状态左对齐，不横跨卡片居中', () => {
   const css = read('styles.css');
-  assert.ok(css.includes('body.shell-history .hist-body .hist-empty'), '缺 hist-body 作用域');
+  assert.ok(css.includes('html body.shell-history .hist-body .hist-empty'), '缺 hist-body 作用域');
   assert.ok(css.includes('text-align:left!important'), '展开空状态仍会居中');
+  /* 整页空态是「96px 图标 + 1fr 文案」两列网格，同一套 .hist-empty 被复用到
+     记录卡里当一句话用时，纯文本会落进 96px 那列——1440 上每行只剩六七个字。
+     卡内这条必须退回单列。 */
+  assert.ok(css.includes('display:block!important'), '卡内空态没有退回单列');
+  assert.ok(css.includes('grid-template-columns:none!important'), '两列网格还在，纯文本会被塞进 96px 列');
 });
 
 test('补强建议同名知识点只出现一次，不并排印两行 1.1', () => {

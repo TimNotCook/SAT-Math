@@ -41,14 +41,55 @@
     hand: svg('<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V6.5a1.5 1.5 0 0 1 3 0v7.5a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2.2-3.4a1.5 1.5 0 0 1 2.4-1.8L8 14"/>')
   };
 
-  function currentKey() {
+  function secNode() {
+    return document.getElementById('footerSection') || document.getElementById('currentSection');
+  }
+  function qNumText() {
     var n = document.getElementById('qNumber') || document.getElementById('qNum');
-    var sec = document.getElementById('footerSection') || document.getElementById('currentSection');
     var stem = document.getElementById('qStem');
     var num = n ? n.textContent.replace(/\s+/g, '').trim() : '';
     if (!num && stem) num = stem.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
+    return num;
+  }
+  /* 旧键 = <界面上的板块显示名>#<题号>。显示名会跟着语言变（中文「1.2 一元线性
+     方程求解」、英文「1.2 Solving Linear Equations」），所以这类键只用来「认领」：
+     读到就搬进语言无关的新键，老键原样留档、不删 —— 万一认领错了（同号不同板块），
+     学生换回原来那种语言仍然看得到自己的笔迹。 */
+  function legacyKeys() {
+    var num = qNumText();
+    if (!num) return [];
+    var sec = secNode(), out = [];
+    var shown = sec ? sec.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (shown) out.push(shown + '#' + num);
+    try {
+      var id = sec && sec.getAttribute ? sec.getAttribute('data-sec') : '';
+      /* 板块中文名永远查得到（SECTION_CN 存的是中文原文，界面上那行只是被
+         i18n 翻译过），所以英文界面下也能把「中文时期写的」老草稿认回来。 */
+      var zh = id && window.TD_APP && TD_APP.sectionLabel ? TD_APP.sectionLabel(id) : '';
+      if (zh && zh !== shown) out.push(zh + '#' + num);
+    } catch (e) { }
+    return out;
+  }
+  function currentKey() {
+    var qid = (window.TD_CURRENT_QID || '').replace(/\s+/g, '');
+    /* 题目 id（U1-01 / TD-12-01）不随语言变：用它当键，切中英文之后同一份笔迹
+       仍然对得上。以前拿「翻译过的板块名」当键，一换语言就换键，草稿看起来丢了。 */
+    if (qid) return 'q:' + qid;
+    var num = qNumText();
     if (!num) return '';
-    return (sec ? sec.textContent.replace(/\s+/g, ' ').trim() : '') + '#' + num;
+    var sec = secNode();
+    var stem = '';
+    if (sec) {
+      var attr = sec.getAttribute ? sec.getAttribute('data-sec') : '';
+      if (attr) stem = attr;
+      else {
+        var t = sec.textContent.replace(/\s+/g, ' ').trim();
+        /* 显示名以板块编号开头（1.2 / 4.5.TD / L1），取编号这一段，语言无关。 */
+        var m = t.match(/^(\d[\d.]*[0-9A-Za-z.]*)\s/);
+        stem = m ? m[1] : t;
+      }
+    }
+    return stem + '#' + num;
   }
 
   function create() {
@@ -404,7 +445,24 @@
       if (!kk) return;
       try {
         var raw = localStorage.getItem(lsKeyFor(kk));
-        if (raw) { var arr = JSON.parse(raw); if (Array.isArray(arr)) store[kk] = arr; }
+        if (raw) {
+          var arr = JSON.parse(raw);
+          if (Array.isArray(arr)) { store[kk] = arr; return; }
+        }
+        /* 升级认领：老键是「显示名#题号」存的，这里搬进新键并落盘，之后
+           任何语言、任何一次打开都读同一份。 */
+        var legs = legacyKeys();
+        for (var i = 0; i < legs.length; i++) {
+          var lk = legs[i];
+          if (lk === kk) continue;
+          var lraw = localStorage.getItem(lsKeyFor(lk));
+          if (!lraw) continue;
+          var larr = JSON.parse(lraw);
+          if (!Array.isArray(larr) || !larr.length) continue;
+          store[kk] = larr;
+          persist(kk);
+          return;
+        }
       } catch (e) { /* 数据损坏：忽略，按无历史草稿重新开始，不清空用户内存里的新笔画 */ }
     }
 
@@ -916,6 +974,10 @@
       if (!key) return;
       store[key] = [];
       dropDraft(window.TD_CURRENT_QID || '');
+      /* 老键跟着一起清：否则清空后重新打开，认领逻辑会把旧笔迹又搬回来。 */
+      try {
+        legacyKeys().forEach(function (lk) { localStorage.removeItem(lsKeyFor(lk)); });
+      } catch (eC) { }
       undoStack.length = 0; redoStack.length = 0;
       rebuild(); syncUI();
       persist();
