@@ -69,7 +69,10 @@ const send = (method, params = {}) => new Promise(r => {
 const ev = async expr => (await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result?.value;
 const goto = async url => {
   await send('Page.navigate', { url });
-  for (let i = 0; i < 60; i++) { await sleep(120); if ((await ev('document.readyState')) === 'complete') break; }
+  /* 线上（--base）GitHub Pages 偶发 10–20s 才 complete；旧版只等 7.2s，
+     随后在空 DOM 上取 aria-label，会把慢网当成 a11y 回归。等到 complete
+     或最多 30s，再由各检查点按控件就绪重试。 */
+  for (let i = 0; i < 150; i++) { await sleep(200); if ((await ev('document.readyState')) === 'complete') break; }
   await sleep(900);
 };
 /* 本地静态服务偶发 reset 会让 app-ui.js 没加载上，重试到脚本就绪为止 */
@@ -179,10 +182,17 @@ for (const [w, tag] of [[390, 'nav-390'], [655, 'nav-655']]) {
 /* ---------- 1b. 练习页窄屏同样成立 ---------- */
 await viewport(390, 844);
 await goto(`${BASE}/drill.html?sec=1.1&i=1`);
-await sleep(600);
-const drillNav = await ev(`(()=>{const b=document.getElementById('btnPrevious'),n=document.getElementById('btnNext');
-  const hidden=e=>{const s=e&&e.querySelector('.drill-nav-label');return s?getComputedStyle(s).display:'missing'};
-  return {prev:b&&b.getAttribute('aria-label'),next:n&&n.getAttribute('aria-label'),prevText:hidden(b),nextText:hidden(n)}})()`);
+let drillNav = null;
+/* 线上慢网下 HTML 到了、drill.js 还没把侧栏接上时，#btnPrevious 存在但
+   aria-label 仍为空；这不是页面缺标签，而是在页面未就绪时取样。 */
+for (let wait = 0; wait < 50; wait++) {
+  drillNav = await ev(`(()=>{const b=document.getElementById('btnPrevious'),n=document.getElementById('btnNext');
+    const hidden=e=>{const s=e&&e.querySelector('.drill-nav-label');return s?getComputedStyle(s).display:'missing'};
+    return {prev:b&&b.getAttribute('aria-label'),next:n&&n.getAttribute('aria-label'),prevText:hidden(b),nextText:hidden(n)}})()`);
+  if (drillNav && drillNav.prev && drillNav.next) break;
+  await sleep(300);
+}
+drillNav = drillNav || { prev: '', next: '', prevText: 'missing', nextText: 'missing' };
 check('drill-390', '上一题有 aria-label', !!drillNav.prev && drillNav.prev.trim(), drillNav.prev);
 check('drill-390', '下一题有 aria-label', !!drillNav.next && drillNav.next.trim(), drillNav.next);
 check('drill-390', '练习页窄屏也保留可读文字', drillNav.prevText !== 'none' && drillNav.nextText !== 'none', drillNav.prevText + '/' + drillNav.nextText);
@@ -213,16 +223,24 @@ await openExam('quiz');
 await sleep(600);
 /* 新 profile 首访落在 intro 阶段，此时 #btnScratch 是故意 hidden 的（答题才显示草稿）。
    线上验收（--base）时就量到隐藏按钮 → 三项假失败。先点开始进卷面再测。 */
-await ev(`(()=>{const s=document.getElementById('btnStart');if(s&&!s.disabled){s.click();return 'start'}
-  const c=document.getElementById('btnDirContinue');if(c){c.click();return 'dir'}return 'none'})()`);
-await sleep(1200);
+let quizReady = false;
+for (let attempt = 0; attempt < 3 && !quizReady; attempt++) {
+  await ev(`(()=>{const s=document.getElementById('btnStart');if(s&&!s.disabled){s.click();return 'start'}
+    const c=document.getElementById('btnDirContinue');if(c){c.click();return 'dir'}return 'none'})()`);
+  for (let wait = 0; wait < 40; wait++) {
+    quizReady = await ev(`!!(document.getElementById('btnScratch') && !document.getElementById('btnScratch').hidden && document.getElementById('stage-answer') && !document.getElementById('stage-answer').hidden)`);
+    if (quizReady) break;
+    await sleep(150);
+  }
+  if (!quizReady) await openExam('quiz');
+}
 const quizBtn = await ev(`(()=>{const b=document.getElementById('btnScratch');
   return b?{title:b.getAttribute('title'),label:(b.querySelector('span')||{}).textContent,hidden:b.hidden}:{missing:true}})()`);
 check('quiz', '抽查层草稿按钮存在且可见', !quizBtn.missing && !quizBtn.hidden, quizBtn.missing ? 'missing' : ('hidden=' + quizBtn.hidden));
 check('quiz', '抽查层 title 保留中文', CJK.test(quizBtn.title || ''), quizBtn.title);
 check('quiz', '抽查层文案保留中文', quizBtn.label === '草稿', quizBtn.label);
-const quizPad = await ev(`(async()=>{const b=document.getElementById('btnScratch');b.click();
-  for(let i=0;i<40&&!document.querySelector('.mist-layer');i++)await new Promise(r=>setTimeout(r,150));
+const quizPad = await ev(`(async()=>{const b=document.getElementById('btnScratch');if(!b)return{opened:false,error:'missing'};b.click();
+  for(let i=0;i<100&&!document.querySelector('.mist-layer');i++)await new Promise(r=>setTimeout(r,100));
   const layer=document.querySelector('.mist-layer');
   if(!layer)return{opened:false};
   const pen=layer.querySelector('[data-tool="pen"]'), hl=layer.querySelector('[data-tool="marker"]');
