@@ -57,6 +57,9 @@
     el.id = 'tdBootSkeleton';
   }
   el.setAttribute('aria-live', 'polite');
+  /* 先读视口宽度，再改骨架 DOM。放在 innerHTML / el.style 之后读会触发
+     浏览器强制同步回流；移动端实测这一段约 56ms。 */
+  var mob = window.innerWidth <= 640;
   /* 兜底样式写在元素上：iPad 上 app.css 没下下来/被缓存坏响应时，
      class 样式全失效会只剩一片白；这里至少保证骨架背景和文字可见。 */
   el.style.cssText = 'position:fixed;inset:0;z-index:var(--z-boot,100);display:flex;align-items:center;justify-content:center;' +
@@ -84,7 +87,6 @@
   (function sizeSkeletonCard() {
     var card = el.querySelector('.tdbs-card');
     if (!card) return;
-    var mob = (window.innerWidth || 390) <= 640;
     var sk = dark ? {
       card: '#1c1c1e', border: 'rgba(255,255,255,.12)', line: '#2c2c2e',
       lineHi: '#3a3a3c', brand: '#f5f5f7', hint: '#a1a1a6',
