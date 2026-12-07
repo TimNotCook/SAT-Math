@@ -25,6 +25,8 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?#saveStatus\{min-height:44px\}/, '触屏平板保存状态又低于 44px');
   assert.match(css, /body\.drill-page:has\(#questionView:not\(\[hidden\]\)\):has\(#saveStatus\[data-cloud="ok"\]\) \.drill-context-right \.ctx-settings::after\{background:#16a34a\}/, '手机隐藏保存状态后，设置键上的已上云绿点丢了');
   assert.match(css, /@media \(min-width:641px\) and \(hover:none\), \(min-width:641px\) and \(pointer:coarse\)\{[\s\S]*?\.appbar-inner \.brand\{min-height:44px/, '768/1024 触屏品牌链接又缩回 26px 高');
+  assert.match(css, /@media \(min-width:641px\) and \(hover:none\), \(min-width:641px\) and \(pointer:coarse\)\{[\s\S]*?\.side-rail \.rail-nav a\{min-height:44px\}/, '触屏平板侧栏导航又缩回 36px 高');
+  assert.match(css, /@media \(min-width:641px\) and \(hover:none\), \(min-width:641px\) and \(pointer:coarse\)\{[\s\S]*?\.appbar-fb\{width:44px;height:44px/, '触屏平板侧栏意见箱又缩回 32px');
   assert.match(css, /:has\(#saveStatus\.is-error\) \.drill-context-right \.ctx-settings::after\{background:#dc2626\}/, '手机设置键上的写入异常红点丢了');
   const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
   assert.match(drill, /answers backed up to cloud[\s\S]*?答案已上云/, '设置键可访问名没有把云端保存状态带给读屏用户');
