@@ -57,6 +57,10 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /curCount < lastGoodCount/, '当前作答更少时没有保护旧备份');
   assert.match(folder, /var lastGoodKeys = null/, '备份没有缓存旧键，钉子/模考记录会丢');
   assert.match(folder, /function missingOldKeys\(/, '备份没有检查旧备份里缺失的键');
+  assert.match(folder, /function handleKey\(\) \{ return HANDLE_KEY \+ '@' \+ accountTag\(\)/, '文件夹句柄没有按账号隔离');
+  assert.match(folder, /LEGACY_HANDLE_KEY/, '没有旧全局句柄的迁移逻辑');
+  assert.doesNotMatch(folder, /dbGet\(HANDLE_KEY\)/, '文件夹备份仍直接读全局句柄，B 会继承 A 的目录');
+  assert.match(folder, /td:auth-changed/, '切号后没有立刻停掉上一账号的文件夹备份');
   assert.match(folder, /document\.visibilityState === 'hidden'/, '切走前没有强制落盘，最后一题可能丢');
   assert.match(folder, /function pinCount\(keys\)/, '文件夹备份没有把单题钉子当作可用作答');
   assert.match(folder, /var pinN = pinCount\(payload\.keys\)/, '写盘前没有统计单题钉子');
@@ -253,4 +257,19 @@ test('文件夹自动备份只收集当前账号，不把同设备别人的答�
   assert.strictEqual(ownedRaw('tdsat_exam_suite_session_v1@mock@oA', '{}'), undefined, '文件夹备份仍收集别人的模考会话');
   const kept = ownedKeys({ 'tdsat_app_v1': JSON.stringify({ sections: {} }), 'tdpin_@@x': '#OA#1|1' });
   assert.ok(kept.tdsat_app_v1 && !kept['tdpin_@@x'], 'ownedKeys 没有过滤旧备份里的别人钉子');
+});
+
+test('文件夹句柄按当前账号分键，B 不会继承 A 的目录', () => {
+  const s = read('folder-backup.js');
+  const start = s.indexOf('function ownerIdentity');
+  const end = s.indexOf('async function pickDir', start);
+  assert.ok(start > 0 && end > start, '文件夹备份没有按账号生成句柄键');
+  const fn = new Function('localStorage', "var HANDLE_KEY = 'tdBackupDir';" + s.slice(start, end) + '; return { handleKey };');
+  const store = { tdprofile_v1: JSON.stringify({ owner: 'A' }) };
+  store.getItem = (k) => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null;
+  assert.strictEqual(fn(store).handleKey(), 'tdBackupDir@A');
+  store.tdprofile_v1 = JSON.stringify({ owner: 'B' });
+  assert.strictEqual(fn(store).handleKey(), 'tdBackupDir@B');
+  store.tdprofile_v1 = JSON.stringify({ owner: 'guest' });
+  assert.strictEqual(fn(store).handleKey(), 'tdBackupDir@guest');
 });

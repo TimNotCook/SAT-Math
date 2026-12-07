@@ -13,7 +13,54 @@
 (function () {
   var UID = 0, INK = '#26313F', GRID = '#D7DEE7', LAB = '#4A5563', LINE = '#1C2634';
 
-  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  }
+  function num(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return String(v);
+    return String(Math.round(n * 100) / 100).replace(/^-0$/, '0');
+  }
+  /* 选项图的可访问名：不把 SVG 里的坐标文字原样丢给读屏（四个选项会变成
+     “A x y 1 1”），而是说清斜率和截距 / 渐近线 / 点图数据，让四个选项可区分。 */
+  function panelLabel(p) {
+    if (!p || typeof p !== 'object') return 'graph';
+    if (p.type === 'dotplot') {
+      var vals = [];
+      (p.rows || []).forEach(function (row) {
+        (row.dots || []).forEach(function (d) {
+          var n = Math.max(1, Number(d.n) || 1);
+          for (var i = 0; i < n; i++) vals.push(Number(d.x));
+        });
+      });
+      vals.sort(function (a, b) { return a - b; });
+      return vals.length ? 'dot plot of ' + vals.length + ' values: ' + vals.join(', ') : 'dot plot';
+    }
+    if (p.lines && p.lines.length) {
+      var line = p.lines[0];
+      var out = 'graph: line with slope ' + num(line.m) + ' and y-intercept ' + num(line.b);
+      if (p.shade && p.shade.length) {
+        out += ', shaded ' + (p.shade[0].side === 'above' ? 'above' : 'below') + ' the line';
+      }
+      return out;
+    }
+    if (p.curves && p.curves.length) {
+      var c = p.curves[0];
+      if (c.kind === 'rat') {
+        return 'graph: rational curve with vertical asymptote x = ' + num(c.h) +
+          ' and horizontal asymptote y = ' + num(c.c || 0);
+      }
+      if (c.kind === 'exp') return 'graph: exponential curve';
+      if (c.kind === 'poly') return 'graph: polynomial curve';
+      return 'graph: curve';
+    }
+    if (p.type === 'scatter') return 'scatter plot';
+    if (p.type === 'hist') return 'histogram';
+    if (p.type === 'boxplot') return 'box plot';
+    if (p.type === 'geo') return 'geometric figure';
+    if (p.type === 'quadrants') return 'quadrant diagram';
+    return 'graph';
+  }
 
   // 用半平面裁多边形：保留 y-mx-b <= 0（below）或 >= 0（above）的部分
   function clipHalf(poly, m, b, side) {
@@ -375,8 +422,10 @@
     return { w: W, h: H, body: out.join('') };
   }
 
-  function wrap(body) {
-    return '<svg viewBox="0 0 ' + body.w + ' ' + body.h + '" width="100%" preserveAspectRatio="xMidYMid meet" role="img" style="max-width:' + body.w + 'px">' + body.body + '</svg>';
+  function wrap(body, label) {
+    return '<svg viewBox="0 0 ' + body.w + ' ' + body.h + '" width="100%" preserveAspectRatio="xMidYMid meet" role="img"' +
+      (label ? ' aria-label="' + esc(label) + '"' : '') +
+      ' style="max-width:' + body.w + 'px">' + body.body + '</svg>';
   }
 
   // 自写整段 SVG 的 spec：直接解析 viewBox 宽高，套统一外框（宽度自适应 100%）。
@@ -938,14 +987,15 @@
     renderPanel: function (id, letter) {
       var s = specs[id];
       if (!s || !s.panels || !s.panels[letter]) return '';
-      var p = s.panels[letter];
-      if (p.type === 'dotplot') return wrap(dotplot(p));
-      if (p.type === 'scatter') return wrap(scatter(p));
-      if (p.type === 'hist') return wrap(hist(p));
-      if (p.type === 'boxplot') return wrap(boxplot(p));
-      if (p.type === 'geo') return wrap(geo(p));
-      if (p.type === 'rawSvg') return rawWrap(p.svg);
-      return wrap(plane(p));
+      var p = s.panels[letter], body;
+      if (p.type === 'dotplot') body = dotplot(p);
+      else if (p.type === 'scatter') body = scatter(p);
+      else if (p.type === 'hist') body = hist(p);
+      else if (p.type === 'boxplot') body = boxplot(p);
+      else if (p.type === 'geo') body = geo(p);
+      else if (p.type === 'rawSvg') return rawWrap(p.svg);
+      else body = plane(p);
+      return wrap(body, panelLabel(p));
     }
   };
 })();

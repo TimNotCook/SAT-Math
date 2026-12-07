@@ -405,6 +405,17 @@ function add(map,q,given,source,date){
   /* 只读查看（2026-12 恢复）：错题卡「查看本题」跳进本题的只读视图——
      能看题干、选项、自己的答案，作答区全部禁用，改不了任何东西。 */
   function drillLink(q) {
+    /* 讲义题（JY1-001…）不在练习 CATALOG 里：以前落到最后一行按 q.section
+       拼 drill.html，点「查看本题」打开的是同小节另一道练习题。讲义题一律
+       回讲义页按 id 定位，交过卷就是只读回看。 */
+    var jq = (window.TD_JY && window.TD_JY.BY_ID) ? window.TD_JY.BY_ID[q.id] : null;
+    if (jq) {
+      var jb = 'JY' + (jq.unit || q.unit || '');
+      var jarr = window.TD_JY.questionsOf(jb, jq.section) || [];
+      var ji = 0;
+      for (var t = 0; t < jarr.length; t++) if (jarr[t].id === jq.id) { ji = t; break; }
+      return 'jiangyi.html?b=' + encodeURIComponent(jb) + '&s=' + encodeURIComponent(jq.section) + '&i=' + (ji + 1);
+    }
     /* 抽查题（U1-12）的 section 写的是母单元 1.5，照它拼会打开另一道题；
        先按 id 找真正所属板块，再退回 section。fix=1 只放开这一题。 */
     var secs = (A.SECS || []).concat(['L1']);

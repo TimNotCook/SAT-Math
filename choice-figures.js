@@ -62,9 +62,9 @@
       svg = window.JY_FIG.render(spec);
     }
     if (!svg) return '';
-    return /^\s*<(?:div|svg)/i.test(svg) && !/^\s*<svg/i.test(svg)
-      ? svg
-      : '<div class="td-choicegraph td-choicegraph--field">' + svg + '</div>';
+    /* 选项按钮只能放 phrasing content；旧实现塞 <div>，浏览器虽能画，
+       但 HTML 不合法，部分读屏/辅助技术会把图形从按钮名里丢掉。 */
+    return '<span class="td-choicegraph td-choicegraph--field">' + svg + '</span>';
   }
 
   function resolve(q, letter, opts) {
@@ -77,7 +77,9 @@
         return { source: 'field', kind: 'image', html: imageHtml(image, letter), cls: ' is-figure' };
       }
       var vector = vectorHtml(value, letter);
-      if (vector) return { source: 'field', kind: 'vector', html: vector, cls: ' is-figure' };
+      /* graph 标记让练习/模考不要再套一层“选项 A”，把 SVG 自己的
+         aria-label（斜率/截距/渐近线）留给读屏。 */
+      if (vector) return { source: 'field', kind: 'vector', graph: true, html: vector, cls: ' is-figure' };
       return { source: 'field', kind: 'missing', html: '<span class="drill-choice-placeholder">图形暂缺</span>', cls: ' is-figure is-missing' };
     }
 
