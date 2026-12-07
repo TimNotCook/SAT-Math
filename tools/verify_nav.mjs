@@ -145,7 +145,14 @@ for (const pg of PAGES) {
   /* 等 app-core 建好 CATALOG、侧栏真正画出五项导航再数链接；
      只靠 goto 的 700ms，弱网/冷缓存时会数到骨架屏的 0 个链接（本轮 23/38 假红）。 */
   await waitApp();
-  await waitFor(`document.querySelectorAll('#appnav a[href]').length >= 5`, 15000);
+  let navReady = await waitFor(`document.querySelectorAll('#appnav a[href]').length >= 5`, 20000);
+  if (!navReady) {
+    /* jiangyi.html 先 302 到 drill.html?board=jiangyi，第一次冷缓存可能还在下载题库；
+       同一浏览器重载一次已经命中缓存，仍缺才是真回归，不能把 0 个链接当产品坏。 */
+    await goto(`${BASE}/${pg.file}`);
+    await waitApp(20000);
+    navReady = await waitFor(`document.querySelectorAll('#appnav a[href]').length >= 5`, 30000);
+  }
   const page = await ev('location.pathname');
   const qs = (await ev('location.search')) || '';
   /* 裸开讲义页现在会弹回练习页的讲义 tab（那张选板页与 tab 重复），
