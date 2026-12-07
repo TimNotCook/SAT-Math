@@ -19,9 +19,11 @@
  */
 import { spawn } from 'child_process';
 import { createHash } from 'crypto';
-import { mkdirSync, writeFileSync, existsSync } from 'fs';
+import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join, resolve } from 'path';
+import { CHROME, tempProfile, cleanupTempProfile } from '../../tools/lib/chrome.mjs';
+import { startStaticServer } from '../../tools/lib/serve.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '../..');
@@ -34,10 +36,7 @@ function argVal(name, def) {
 }
 const OUT = resolve(ROOT, argVal('--out', 'test/visual/baseline'));
 const HAS_BASE = args.includes('--base');
-const BASE = argVal('--base', 'http://127.0.0.1:8477');
-
-const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.CHROME || (existsSync(macChrome) ? macChrome : '/usr/local/bin/chromium');
+let BASE = argVal('--base', '');
 const CDP_PORT = 9600 + Math.floor(Math.random() * 100);
 const WIDTH = 1280, HEIGHT = 900, DSF = 1;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -45,14 +44,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- 本地静态服务（未显式给 --base 时自动起） ----------
 let server = null;
 if (!HAS_BASE) {
-  server = spawn('python3', ['-m', 'http.server', '8477', '--directory', ROOT], { stdio: 'ignore' });
-  await sleep(700); // 等端口就绪
+  server = await startStaticServer(ROOT, { mark: '.verify-visual-marker' });
+  BASE = server.base;
 }
 
+const PROFILE = tempProfile('vr-');
 const proc = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-  `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=/tmp/vr-${Date.now()}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${PROFILE}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
 
-function cleanup() { try { proc.kill('SIGKILL'); } catch (e) {} if (server) { try { server.kill('SIGKILL'); } catch (e) {} } }
+function cleanup() { try { proc.kill('SIGKILL'); } catch (e) {} if (server) { try { server.stop(); } catch (e) {} } cleanupTempProfile(PROFILE); }
 process.on('exit', cleanup);
 
 // ---------- CDP 通道 ----------
