@@ -64,7 +64,7 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
     <div id="table"></div>
     <div style="margin-top:14px">
       <button type="button" class="big" id="btnRestore" disabled>把找到的作答合并回练习进度</button>
-      <button type="button" class="big ghost" id="btnExport">导出完整备份</button>
+      <button type="button" class="big ghost" id="btnExport">导出当前账号备份</button>
     </div>
     <p class="muted" id="hint"></p>
   </div>
@@ -110,7 +110,7 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
     setT('status', 'Scanning this device…');
     setT('resultTitle', 'Records found on this device');
     setT('btnRestore', 'Merge the found answers into my progress');
-    setT('btnExport', 'Export a full backup');
+    setT('btnExport', 'Export current account backup');
     setT('btnImport', 'Restore from a backup file');
     var bp=document.getElementById('backupPick'); if(bp) bp.setAttribute('aria-label','Choose a SAT Math backup file');
     setT('undoTitle', 'Backups from earlier restores');

@@ -49,7 +49,10 @@
        它们会带设备 ID 或未发出的反馈原文，不能复制进同步盘。 */
     tdsat_owner_stamped_v1: 1,
     tdsat_fb_queue_v1: 1,
-    tdsat_auth_notice_v1: 1
+    tdsat_auth_notice_v1: 1,
+    /* 单元索引只是从作答重建的派生缓存，不是答案本身；写进同步盘既多一份
+       可能带别人计数的副本，也会让导入后的提示与真实记录不一致。 */
+    tdsat_units_hint_v1: 1
   };
   /* 自动备份文件会落进 iCloud / Drive，不能把登录会话、匿名凭据和云同步缓存
      一起写进去；以前只排除了 auth，匿名账号的邮箱/口令仍会被打包。
