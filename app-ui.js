@@ -237,6 +237,35 @@
   };
   var calcPanel = null;
   var calcAnchor = null;
+  /* 离线备用计算器：不是 College Board 官方 Desmos，只在练习/抽查断网时兜底。
+     四则运算用状态机算，不碰 eval，CSP 不需要放宽。 */
+  function localPadHTML(en) {
+    var keys = [
+      { k: 'C', t: 'C', c: 'fn', a: en ? 'Clear' : '清空' },
+      { k: 'sign', t: '±', c: 'fn', a: en ? 'Change sign' : '正负号' },
+      { k: 'back', t: '⌫', c: 'fn', a: en ? 'Backspace' : '退格' },
+      { k: '/', t: '÷', c: 'op', a: en ? 'Divide' : '除以' },
+      { k: '7', t: '7' }, { k: '8', t: '8' }, { k: '9', t: '9' },
+      { k: '*', t: '×', c: 'op', a: en ? 'Multiply' : '乘以' },
+      { k: '4', t: '4' }, { k: '5', t: '5' }, { k: '6', t: '6' },
+      { k: '-', t: '−', c: 'op', a: en ? 'Subtract' : '减去' },
+      { k: '1', t: '1' }, { k: '2', t: '2' }, { k: '3', t: '3' },
+      { k: '+', t: '+', c: 'op', a: en ? 'Add' : '加上' },
+      { k: '0', t: '0', c: 'wide' }, { k: '.', t: '.', a: en ? 'Decimal point' : '小数点' },
+      { k: '=', t: '=', c: 'eq', a: en ? 'Equals' : '等于' }
+    ];
+    return '<div class="bb-calc-local" id="bbCalcLocal" hidden>' +
+      '<div class="bb-calc-local-head"><strong>' + (en ? 'Offline backup calculator' : '离线备用计算器') + '</strong>' +
+      '<span>' + (en ? 'not official Desmos' : '非官方 Desmos') + '</span></div>' +
+      '<div class="bb-calc-local-expr" id="bbCalcLocalExpr"></div>' +
+      '<output class="bb-calc-local-out" id="bbCalcLocalOut" aria-live="polite">0</output>' +
+      '<div class="bb-calc-local-pad" role="group" aria-label="' + (en ? 'Offline calculator keys' : '离线计算器按键') + '">' +
+      keys.map(function (x) {
+        return '<button type="button" data-ck="' + x.k + '" class="' + (x.c || '') + '"' +
+          (x.a ? ' aria-label="' + x.a + '"' : '') + '>' + x.t + '</button>';
+      }).join('') +
+      '</div></div>';
+  }
   function ensureCalculator() {
     if (calcPanel) return calcPanel;
     var p = document.createElement('section');
@@ -259,7 +288,7 @@
       '<span class="bb-calc-spinner" aria-hidden="true"></span>' +
       '<span class="bb-calc-loading-text" id="bbCalcLoadingText">' + (calcEn ? 'Loading calculator…' : '正在加载计算器…') + '</span>' +
       '<button type="button" class="bb-calc-retry" id="bbCalcRetry" hidden>' + (calcEn ? 'Retry' : '重试') + '</button>' +
-      '</div></div>' +
+      '</div>' + localPadHTML(calcEn) + '</div>' +
       '<div class="bb-calc-grip" aria-hidden="true"></div>';
     document.body.appendChild(p);
     document.addEventListener('keydown', function (e) {
@@ -276,8 +305,83 @@
     var loading = p.querySelector('#bbCalcLoading');
     var loadingText = p.querySelector('#bbCalcLoadingText');
     var retry = p.querySelector('#bbCalcRetry');
+    var local = p.querySelector('#bbCalcLocal');
+    var localOut = p.querySelector('#bbCalcLocalOut');
+    var localExpr = p.querySelector('#bbCalcLocalExpr');
+    var lc = { cur: '0', acc: null, op: null, fresh: true, expr: '' };
     var calcTimer = 0;
+    function lcSym(op) { return op === '*' ? '×' : op === '/' ? '÷' : op === '-' ? '−' : '+'; }
+    function lcFmt(n) {
+      if (!isFinite(n)) return 'Error';
+      var x = Math.round(n * 1e10) / 1e10;
+      if (Object.is(x, -0)) x = 0;
+      var t = String(x);
+      if (t.length > 14) t = String(Number(n.toPrecision(12)));
+      return t;
+    }
+    function lcRender() {
+      if (localOut) localOut.textContent = lc.cur;
+      if (localExpr) localExpr.textContent = lc.expr || '';
+    }
+    function lcReset() { lc = { cur: '0', acc: null, op: null, fresh: true, expr: '' }; lcRender(); }
+    function lcCalc(a, b, op) {
+      var x = Number(a), y = Number(b);
+      if (!isFinite(x) || !isFinite(y)) return NaN;
+      return op === '+' ? x + y : op === '-' ? x - y : op === '*' ? x * y : op === '/' ? x / y : y;
+    }
+    function lcDigit(d) {
+      if (lc.cur === 'Error' || lc.fresh) { lc.cur = d === '.' ? '0.' : d; lc.fresh = false; }
+      else if (d === '.') { if (lc.cur.indexOf('.') < 0) lc.cur += '.'; }
+      else if (lc.cur.replace(/[^0-9]/g, '').length < 12) lc.cur += d;
+      lc.expr = ''; lcRender();
+    }
+    function lcOp(op) {
+      if (lc.cur === 'Error') return;
+      if (lc.op && !lc.fresh) lc.cur = lcFmt(lcCalc(lc.acc, lc.cur, lc.op));
+      lc.acc = lc.cur; lc.op = op; lc.fresh = true;
+      lc.expr = lc.acc + ' ' + lcSym(op) + ' '; lcRender();
+    }
+    function lcEquals() {
+      if (!lc.op) return;
+      var a = lc.acc, b = lc.cur, op = lc.op;
+      lc.expr = a + ' ' + lcSym(op) + ' ' + b + ' =';
+      lc.cur = lcFmt(lcCalc(a, b, op));
+      lc.acc = null; lc.op = null; lc.fresh = true; lcRender();
+    }
+    function lcPress(k) {
+      if (/^[0-9.]$/.test(k)) { lcDigit(k); return; }
+      if (k === 'C') { lcReset(); return; }
+      if (k === 'back') {
+        if (lc.cur === 'Error' || lc.fresh) return;
+        lc.cur = lc.cur.slice(0, -1) || '0';
+        if (lc.cur === '-') lc.cur = '0';
+        lc.expr = ''; lcRender(); return;
+      }
+      if (k === 'sign') { lc.cur = lcFmt(-Number(lc.cur)); lc.fresh = true; lcRender(); return; }
+      if (k === '=') { lcEquals(); return; }
+      if (k === '+' || k === '-' || k === '*' || k === '/') lcOp(k);
+    }
+    p.querySelector('.bb-calc-local-pad').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ck]');
+      if (b) lcPress(b.dataset.ck);
+    });
+    function localAllowed() { return !(document.body && document.body.classList.contains('is-mock')); }
+    function showLocalCalc() {
+      clearTimeout(calcTimer);
+      frame.hidden = true;
+      frame.src = 'about:blank';
+      frame.dataset.ready = '';
+      loading.hidden = true;
+      local.hidden = false;
+      lcReset();
+    }
+    function hideLocalCalc() {
+      if (!local) return;
+      local.hidden = true;
+      frame.hidden = false;
+    }
     function showCalcLoading() {
+      hideLocalCalc();
       clearTimeout(calcTimer);
       loading.hidden = false;
       loading.classList.remove('is-error');
@@ -300,6 +404,7 @@
     /* Desmos 是第三方在线页面，断网时不可能凭空可用。以前只会转圈 12 秒，
        用户以为按钮坏了；现在立刻说清「要联网」并保留重试，草稿板不受影响。 */
     function showCalcOffline() {
+      if (localAllowed()) { showLocalCalc(); return; }
       clearTimeout(calcTimer);
       loading.hidden = false;
       loading.classList.add('is-error');
@@ -310,6 +415,7 @@
       retry.hidden = false;
       retry.textContent = calcEn ? 'Retry when online' : '联网后重试';
     }
+    p._hideLocalCalc = hideLocalCalc;
     p._showCalcOffline = showCalcOffline;
     function setCalcCollapsed(on) {
       p.dataset.collapsed = on ? '1' : '0';
@@ -438,6 +544,7 @@
       frame.dataset.ready = '';
       p._showCalcOffline();
     } else {
+      p._hideLocalCalc();
       if (frame.dataset.ready !== '1') p._showCalcLoading();
       if (!frame.src || frame.src === 'about:blank') frame.src = DESMOS[active];
     }
