@@ -69,6 +69,9 @@ test('手机模考卡三个数字等分成一行，320 不再把「of 2 modules�
 
 test('320 模考卡标题 21px 单行，不在 Practice 后断开', () => {
   assert.match(app, /html body\.exam-page\.is-mock #mockCardTitle\{font-size:21px!important;line-height:1\.25!important\}/);
+  /* 抽查卡最长单元名在 320 下 26px 会断成「…数据 / 分析」，随宽度缩到一行。 */
+  assert.match(app, /html body \.quiz-unit-name,html body #quizUnitName\{font-size:clamp\(22px,7vw,26px\)!important/,
+    '抽查单元名必须随窄屏缩字号，320 不把「分析」挤到第二行');
 });
 
 test('320 讲义一列卡的长板块名允许两行，不再截成省略号', () => {
