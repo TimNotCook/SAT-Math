@@ -141,6 +141,11 @@ test('附图、拖拽区与隐私链接的可访问名/样式通过 axe label-co
   assert.match(read('styles.css'), /#imgimpPrivacyNote a\{[^}]*text-decoration:underline/, '图片导入隐私链接只靠颜色区分，正文中不可辨');
 });
 
+test('保存状态的可访问名以可见文案开头（WCAG 2.5.3 label-in-name）', () => {
+  const drill = read('drill.js');
+  assert.match(drill, /shown \+ suffix \+ \(EN_LANG\(\) \? '\. ' : '。'\)/, '保存状态又把详细说明放在可见文案前面，axe 会报 label-content-name-mismatch');
+});
+
 test('设置页签组的可访问名在英文模式有翻译', () => {
   assert.match(read('i18n.js'), /'设置分类': 'Settings sections'/, '英文模式下 aria-label 仍会读成中文');
 });
