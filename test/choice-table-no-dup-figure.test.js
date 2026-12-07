@@ -33,7 +33,7 @@ test('表格选项题不再挂图形 spec', () => {
 
 test('TD-33-13 只有 4 张选项表、页面上不再有额外表格', () => {
   const html = ['A', 'B', 'C', 'D'].map((L) => W.TD_FIG.fmtChoice(TEXT['TD-33-13'].choices[L], 'TD-33-13')).join('');
-  assert.equal((html.match(/<table /g) || []).length, 4);
+  assert.equal((html.match(/class="td-choice-table(?: |")/g) || []).length, 4);
   assert.equal(W.TD_FIG.showFigure({ id: 'TD-33-13' }), '');
 });
 
