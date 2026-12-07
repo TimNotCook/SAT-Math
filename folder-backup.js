@@ -59,11 +59,15 @@
      恢复/回滚/坏档留底是内部历史副本，不是当前作答；写进同步盘会让备份
      随每次恢复翻倍，导入时还会被当成旧记录再合并一遍。 */
   var SKIP_RE = /^tdsat_(snap|anon|ans_cloud)|_(bad|recover_backup|pre_rollback)_/;
+  /* 草稿/笔迹是设备上的临时手写层，云端另有一套同步；写进答案备份会让
+     文件从几十 KB 涨到几 MB，也会把同设备上一个账号的草图画进下一个人的同步盘。 */
+  var DRAFT_RE = /^tdsat_(draft_v1_|draft_vec_v1_|draft_index_v1|draft_vec_index_v1|scratch_)/;
   function skipKey(k){
     if(!k) return true;
     /* 单题钉子是作答本身（tdpin_@@题号），不是内部状态；主状态写失败时
        它是最后一笔答案的唯一副本，必须跟文件夹备份一起走。 */
     if(k.indexOf('tdpin_@@') === 0) return false;
+    if (DRAFT_RE.test(k)) return true;
     if(k.indexOf('tdsat_') !== 0 || EXCLUDE[k]) return true;
     return SKIP_RE.test(k);
   }
@@ -134,7 +138,15 @@
     Object.keys(keys).forEach(function (k) {
       if (k.indexOf('tdpin_@@') !== 0) return;
       var v = keys[k];
-      if (typeof v === 'string' && v.indexOf('#DEL#|') !== 0) n++;
+      if (typeof v !== 'string') return;
+      /* 新钉子带账号归属：#O<owner>#<答案>|<ts>。墓碑也可能是
+         #O<owner>#DEL#|<ts>，不能按“开头是不是 #DEL#”漏判。 */
+      var body = v;
+      if (body.indexOf('#O') === 0) {
+        var e = body.indexOf('#', 2);
+        if (e >= 2) body = body.slice(e + 1);
+      }
+      if (body.indexOf('#DEL#') !== 0) n++;
     });
     return n;
   }
