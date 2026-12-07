@@ -54,7 +54,7 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(acct, /@media \(hover:none\),\(pointer:coarse\)\{\.td-set-seg button\{min-height:44px;min-width:44px/, '设置页分段键又缩回 32px');
   assert.match(acct, /\.td-acct-mini\{min-height:44px\}/, '设置页次要按钮又缩回 32px');
   assert.match(acct, /\.td-acct-legallinks a\{min-height:44px;min-width:44px\}/, '设置页关于链接又缩回 32px');
-  assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-tint-dot\{width:44px;height:44px/, '侧栏色块又缩回 24px');
+  assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-tint-dot\{min-width:44px;min-height:44px/, '侧栏色块又缩回 24px');
   assert.match(css, /\.td-tint-pick\{width:44px;height:44px\}/, '自定义取色器又缩回 26px');
   assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');
   /* 法务页/关于页的内联 CSS 曾把共享的 44px 页脚链接压回 36×40，手机点不中。 */

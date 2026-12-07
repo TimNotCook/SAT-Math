@@ -7056,7 +7056,7 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   html body .btn:not(.sm){line-height:26px}
   /* 设置 → 外观里的侧栏色块和取色器只有 24/26px，触屏上点偏就会选错颜色。
      色块本身就是视觉主体，直接给 44px，六个一行仍放得下；自定义另起一行。 */
-  .td-tint-dot{width:44px;height:44px;border-radius:12px}
+  .td-tint-dot{min-width:44px;min-height:44px;border-radius:12px}
   .td-tint-pick{width:44px;height:44px}
   .td-tint-pickwrap{min-height:44px}
 }
