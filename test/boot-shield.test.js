@@ -29,6 +29,7 @@ test('做题页有 bootShield：脚本失败 / 启动抛错 / 超时都有提示
   assert.ok(html.includes("addEventListener('error'"), '缺少脚本错误监听');
   assert.ok(html.includes('清缓存重试'), '缺少清缓存重试入口');
   assert.ok(/getRegistrations/.test(html) && /caches\.delete/.test(html), '清缓存重试必须注销 SW 并清 Cache');
+  assert.ok(html.includes('top:50%;bottom:auto;transform:translateY(-50%)'), '启动失败提示应居中，不要贴在底部留一大片空白');
   assert.ok(/s >= 8/.test(html) && /s >= 22/.test(html), '缺少 8s / 22s 两档慢网提示');
 });
 

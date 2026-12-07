@@ -1578,6 +1578,13 @@ html[data-theme="dark"] body #stage-result #btnResExit:hover{background:rgba(255
 #tdNoticeHost{--td-notice-left:12px;--td-notice-top:12px}
 @media(min-width:900px){#tdNoticeHost{--td-notice-left:calc(var(--rail-w,0px) + 12px)}}
 @media(max-width:899px){#tdNoticeHost{--td-notice-left:12px;--td-notice-top:calc(env(safe-area-inset-top,0px) + 69px)}}
+/* 配额满/草稿找回是固定栈里最高的两条，窄屏下会从 69px 长到约 170–192px，
+   正好压住 .page-head 的标题。用宿主实际高度给标题让位；提示消失后 :has()
+   不再命中，标题自动回位，不额外引入第二层。 */
+@media(max-width:899px){
+  body:has(#tdNoticeHost > #tdStorageUnsaved) .page-head,
+  body:has(#tdNoticeHost > #tdSalvage) .page-head{margin-top:calc(var(--td-notice-space,0px) + 12px)}
+}
 
 /* ---- 轻提示改到顶部：原来固定在底部 88px，1280×900 会正好压住选项 C ---- */
 #toast{text-align:center;line-height:1.55;font-size:13px;border-radius:12px}

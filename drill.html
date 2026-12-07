@@ -79,10 +79,11 @@
       var dark = document.documentElement.getAttribute('data-theme') !== 'light';
       /* 错误条和首屏骨架是替代关系，不是叠层：错误条必须盖住/撤掉骨架，
          否则 skeleton 的 z-index:100 加 td-preload 的 visibility:hidden
-         会把唯一能点的 Reload 藏在后面。 */
+         会把唯一能点的 Reload 藏在后面。2026-12-08：错误条改居中，不再贴在
+         屏幕最底部留一大片黑；小屏也不会被底部安全区或键盘顶住。 */
       var sk = document.getElementById('tdBootSkeleton');
       if (sk && sk.style && sk.style.setProperty) sk.style.setProperty('display', 'none', 'important');
-      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:calc(var(--z-boot,100) + 1);max-width:560px;margin:0 auto;' +
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;top:50%;bottom:auto;transform:translateY(-50%);z-index:calc(var(--z-boot,100) + 1);max-width:560px;max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;margin:0 auto;' +
         'padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,.18);visibility:visible!important;' +
         'font:13px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         (kind === 'err'
