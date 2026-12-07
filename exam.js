@@ -2268,7 +2268,11 @@
     const b = $('btnHideTimer');
     if (b.disabled) return;
     const hidden = document.body.classList.toggle('clock-hidden');
-    b.textContent = hidden ? 'Show' : 'Hide';
+    /* 中文界面点「隐藏」之后，按钮原来会跳成英文 Show——界面语言半路换了，
+       学生还得猜这按钮是干嘛的。文案跟界面语言走；这是个开/关按钮，
+       状态也要让读屏知道（aria-pressed）。 */
+    b.textContent = hidden ? T('显示', 'Show') : T('隐藏', 'Hide');
+    b.setAttribute('aria-pressed', hidden ? 'true' : 'false');
     tick();
   });
   document.querySelectorAll('[data-rtab]').forEach(t => t.addEventListener('click', () => {
