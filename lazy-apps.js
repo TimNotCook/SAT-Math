@@ -166,6 +166,21 @@
         return ok;
       }, function () { fbPending = null; return false; });
     }
+    /* 用户反馈「意见箱很卡+反应很慢」：本机首开实测 50ms，慢在弱网首点才去下
+       10KB(gzip) 脚本，点完要等下载。页面 load 后空闲时预取，首点不再等网络；
+       没有意见箱脚本的静态页不会多下一个字节。 */
+    function preloadIdle() {
+      if (fbReady || fbPending) return;
+      fbPending = load('feedback-box.js').then(function (ok) {
+        fbPending = null;
+        if (ok) fbReady = true;
+        return ok;
+      }, function () { fbPending = null; return false; });
+    }
+    setTimeout(function () {
+      if (global.requestIdleCallback) global.requestIdleCallback(preloadIdle, { timeout: 2500 });
+      else preloadIdle();
+    }, 1500);
     setTimeout(preloadQueued, 8000);
     doc.addEventListener('click', function (e) {
       var t = e.target;

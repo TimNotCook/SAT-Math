@@ -25,12 +25,12 @@ test('05-002 计算器支持 Esc、焦点归还，窄屏改底部抽屉', () => 
   assert.match(css, /body\.bb-calc-open \.exam-main\{padding-bottom:calc\(42dvh/, '正文没有为底部抽屉留出空间');
 });
 
-test('05-010 科学计算器键盘不被遮罩截断、窗口不与题干重叠', () => {
+test('05-010 计算器键盘不被遮罩截断、窗口不与题干重叠', () => {
   const css = root('styles.css');
   const glass = root('styles.css');
   const js = root('app-ui.js');
-  assert.match(css, /\.bb-calc-body::after\{[\s\S]{0,140}?height:44px/, '水印遮罩不是缩到 44px，仍会盖住科学键盘');
-  assert.ok(!/\.bb-calc-body::after\{[\s\S]{0,120}?height:72px/.test(css), '72px 遮罩又回来了');
+  assert.ok(!/\.bb-calc-body::after\{[^}]*height:\s*44px/.test(css), '44px 不透明遮罩又盖住键盘最后一行');
+  assert.ok(!css.includes('.bb-calc-body::after'), '计算器底部不该再用不透明遮罩；Desmos 署名应保留');
   assert.match(glass, /\.bb-calc-panel\[data-mode="scientific"\]\{[\s\S]{0,180}?min-height:min\(620px/, '科学模式没有给足 620px 高度');
   assert.match(js, /p\.dataset\.mode = b\.dataset\.calc/, '切换科学/绘图时没有更新面板模式');
   assert.match(js, /p\.dataset\.mode = active/, '打开计算器时没有同步面板模式');
