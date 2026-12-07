@@ -499,8 +499,8 @@
       if (navigator.onLine === false) {
         offlineBankHelp();
       } else {
-        toast(EN_LANG() ? 'The question bank did not load. Check your connection and reload.'
-          : '题库没有加载成功，请检查网络后刷新。');
+        toast(EN_LANG() ? 'The question bank did not load. Check your connection and reload, or complete the pack on the Offline page.'
+          : '题库没有加载成功。检查网络后刷新；也可以到「设置 → 离线」补全离线包。');
       }
       return;
     }
@@ -534,7 +534,7 @@
           if (sBtn) { sBtn.disabled = false; sBtn.removeAttribute('aria-busy'); }
           renderIntro();
           if (!offlineBankHelp()) {
-            toast(EN_LANG() ? 'The question bank did not load. Check your connection and try again.' : '题库没有加载成功，请检查网络后重试。');
+            toast(EN_LANG() ? 'The question bank did not load. Check your connection and try again, or complete the pack on the Offline page.' : '题库没有加载成功。检查网络后重试；也可以到「设置 → 离线」补全离线包。');
           }
         });
       };
@@ -618,7 +618,7 @@
       }).catch(function () {
         startingRun = false;
         if (waitBtn) waitBtn.removeAttribute('aria-busy');
-        toast(EN_LANG() ? 'Question bank did not load. Check your connection and try again.' : '题库没有加载成功，请检查网络后重试。');
+        toast(EN_LANG() ? 'Question bank did not load. Check your connection and try again, or complete the pack on the Offline page.' : '题库没有加载成功。检查网络后重试；也可以到「设置 → 离线」补全离线包。');
       });
       return;
     }

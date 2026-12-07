@@ -508,9 +508,9 @@ html.td-style-failed #quizUnitName{color:#12233f}
           ? 'This page could not finish loading. Tap Reload to try again.'
           : '这个页面没有加载完整。点 Reload 重试。';
       } else if (!hasBank) {
-        note.textContent = en
-          ? 'The question bank did not load (network dropped or cache is incomplete). Tap Reload to try again.'
-          : '题库没有加载成功（网络中断或缓存不完整）。点 Reload 重试。';
+        note.innerHTML = en
+          ? 'The question bank did not load (network dropped or cache is incomplete). Tap Reload to try again, or complete the pack on the <a href="offline.html">Offline page</a>.'
+          : '题库没有加载成功（网络中断或缓存不完整）。点 Reload 重试，或到<a href="offline.html">离线页</a>补全离线包。';
       } else {
         note.textContent = en
           ? 'The grader did not load. Tap Reload to try again.'
