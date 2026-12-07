@@ -2060,6 +2060,18 @@ html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#5b6b8
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#1d4ed8!important;font-weight:600!important;text-decoration:none!important}
 html body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#5b6b82!important}
 
+/* 2026-12-08：讲义正文顶栏以前只按浅色写死白底，暗色下变成一条白带；
+   与侧栏的暗色主区割裂。这里跟正文题卡/底栏分开：顶栏是导航，跟页面同深色，
+   白纸只留给题目本身。 */
+html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context{
+  background:#0b0b0d!important;
+  color:#e8e8ea!important;
+  border-bottom-color:rgba(255,255,255,.10)!important;
+  box-shadow:none!important}
+html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#b8b8bd!important}
+html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-link{color:#8ab4ff!important}
+html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-save-status{color:#9a9aa0!important}
+
 /* 手机窄屏「继续上次练习」允许两行，别被 nowrap 截成「…」 */
 @media(max-width:640px){
   html body .drill-resume{white-space:normal!important;line-height:1.45!important;max-width:100%!important}

@@ -480,7 +480,7 @@
   }
 
   function wrap(body, label) {
-    return '<svg viewBox="0 0 ' + body.w + ' ' + body.h + '" width="100%" preserveAspectRatio="xMidYMid meet" role="img"' +
+    return '<svg viewBox="0 0 ' + body.w + ' ' + body.h + '" width="100%" preserveAspectRatio="xMidYMid meet" role="img" lang="en"' +
       (label ? ' aria-label="' + esc(label) + '"' : '') +
       ' style="max-width:' + body.w + 'px">' + body.body + '</svg>';
   }

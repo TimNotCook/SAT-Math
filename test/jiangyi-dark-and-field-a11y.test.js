@@ -108,10 +108,21 @@ test('讲义整题矢量图：所有 SVG 都有可访问名，不能裸着 role=
   assert.deepStrictEqual(missing, [], '讲义整题 SVG 仍有裸图：' + missing.join(', '));
   assert.deepStrictEqual(generic, [], '讲义整题 SVG 仍只有泛称描述：' + generic.join(', '));
 
-  const quad = F.render('JY1-040').match(/aria-label="([^"]+)"/)[1];
+  const quadHtml = F.render('JY1-040');
+  assert.match(quadHtml, /<svg[^>]*lang="en"/i, '讲义整图 SVG 缺少英文语言标记');
+  const quad = quadHtml.match(/aria-label="([^"]+)"/)[1];
   assert.match(quad, /four graphs labeled A, C, B, D/i, '四图合图没有说明面板');
   assert.match(quad, /shaded (above|below)/i, '四图合图没有阴影方向');
 
   const raw = F.render('JY4-055').match(/aria-label="([^"]+)"/)[1];
   assert.match(raw, /diagram with labels:/i, 'rawSvg 没有提取图内文字');
+});
+
+test('讲义暗色顶栏：跟随页面深色，不出现白带', () => {
+  const css = read('styles.css');
+  const start = css.indexOf('html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context{');
+  assert.ok(start >= 0, '找不到讲义暗色顶栏规则');
+  const block = css.slice(start, css.indexOf('html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section', start));
+  assert.match(block, /background:\s*#0b0b0d!important/i, '讲义暗色顶栏仍是白底');
+  assert.match(block, /color:\s*#e8e8ea!important/i, '讲义暗色顶栏文字未切到浅色');
 });
