@@ -58,6 +58,9 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(acct, /\.td-acct-legallinks a\{min-height:44px;min-width:44px\}/, '设置页关于链接又缩回 32px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-tint-dot\{min-width:44px;min-height:44px/, '侧栏色块又缩回 24px');
   assert.match(css, /\.td-tint-pick\{width:44px;height:44px\}/, '自定义取色器又缩回 26px');
+  assert.match(css, /html body \.tile-grid \.tile-section \.tile-state,[\s\S]*?color:transparent!important/, '窄卡状态圆点又用灰字压灰底，暗色 axe 会报对比度失败');
+  assert.match(css, /\.tile-state\.is-active\{border-radius:2px!important\}/, '进行中状态又只剩颜色，色盲用户分不出');
+  assert.match(css, /\.tile-state\.is-done\{box-shadow:inset 0 0 0 2px var\(--ex-card,#fff\)!important\}/, '已完成状态又只剩颜色，色盲用户分不出');
   assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');
   /* 法务页/关于页的内联 CSS 曾把共享的 44px 页脚链接压回 36×40，手机点不中。 */
   for (const f of ['about.html', 'privacy.html', 'terms.html', 'licenses.html']) {
