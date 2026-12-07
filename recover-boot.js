@@ -29,6 +29,21 @@
     Object.keys(a).forEach(function (q) { if (hasAns(a[q])) n++; });
     return n;
   }
+  function identOwner(x) {
+    var s = String(x == null ? '' : x).trim();
+    return (s && s !== 'guest') ? s : '';
+  }
+  function ownRecord(x) {
+    try {
+      if (global.TD_OWNER && typeof global.TD_OWNER.mine === 'function') return global.TD_OWNER.mine(x);
+      var prof = parse(ls('tdprofile_v1'));
+      var me = identOwner(prof && prof.owner);
+      var o = identOwner(x && typeof x === 'object' ? (x.o == null ? x.owner : x.o) : '');
+      if (o) return o === me;
+      var dev = identOwner(ls('tdsat_owner_device_v1'));
+      return !dev || dev === me;
+    } catch (e) { return true; }
+  }
   function secIdOk(id) {
     if (!id) return false;
     var bank = global.TD_BANK;
@@ -85,7 +100,8 @@
         var raw = ls(k);
         if (!raw || raw.length < 20 || raw.charAt(0) !== '{') return;
         var o = parse(raw);
-        var secs = o && o.sections;
+        if (!o || !ownRecord(o)) return;
+        var secs = o.sections;
         if (!secs || typeof secs !== 'object' || Array.isArray(secs)) return;
         Object.keys(secs).forEach(function (id) {
           if (!emptyOk[id]) return;
@@ -93,7 +109,7 @@
           if (!a || typeof a !== 'object' || Array.isArray(a)) return;
           Object.keys(a).forEach(function (q) {
             var e = a[q];
-            if (!hasAns(e)) return;
+            if (!hasAns(e) || !ownRecord(e)) return;
             put(id, q, answerOf(e), e && typeof e === 'object' && e.correct, e && typeof e === 'object' && e.ts, 'snapshot');
           });
         });
@@ -105,7 +121,7 @@
       var wb = parse(ls('tdsat_imported_wrong_v1')) || {};
       var items = Array.isArray(wb.items) ? wb.items : [];
       items.forEach(function (x) {
-        if (!x) return;
+        if (!x || !ownRecord(x)) return;
         put(x.matchSec, String(x.matchId || ''), x.given, false, x.importedAt, 'wrongbook');
       });
     } catch (e2) { }
@@ -115,7 +131,7 @@
       var rs = parse(ls('tdsat_exam_suite_results_v1'));
       if (!Array.isArray(rs)) rs = [];
       rs.forEach(function (r) {
-        if (!r || r.void || !Array.isArray(r.detail)) return;
+        if (!r || r.void || !ownRecord(r) || !Array.isArray(r.detail)) return;
         r.detail.forEach(function (d) {
           if (!d) return;
           put(d.section, String(d.id || ''), d.given, d.correct, r.date, 'exam');

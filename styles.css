@@ -39,7 +39,8 @@
 
   /* --- geometry --- */
   --radius:8px; --radius-sm:6px; --radius-lg:14px; --radius-pill:999px;
-  --sp3:16px; --sp4:24px; --sp5:32px; 
+  /* 2026-12-07: --sp1 / --sp2 在样式表合并时被漏掉，图片导入面板的 gap/padding/margin 全部失效（元素贴在一起）。恢复旧 app.css 的 8/12 阶梯。 */
+  --sp1:8px; --sp2:12px; --sp3:16px; --sp4:24px; --sp5:32px;
   --ease:cubic-bezier(.2,.7,.3,1);
   /* legacy aliases kept so existing rules keep working */
 }
@@ -857,8 +858,11 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-stem{font-size:16.5p
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice:hover{background:var(--ex-tint,#fbfcff)!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-letter{border-radius:50%;font-weight:700;display:inline-grid;place-items:center}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{color:var(--ex-ink,#1f2937)!important}
-/* 官考选项上没有划掉 ✕：答题态把 crossout 钮整体收起，练习/抽查页仍保留。 */
-html body.exam-page:has(#stage-answer:not([hidden])) .crossout-toggle{display:none!important}
+/* 官考选项上没有划掉 ✕：答题态把 crossout 钮整体收起，练习/抽查页仍保留。
+   这条原来只写了 body.exam-page，抽查（?mode=quiz）也是 exam-page，于是抽查页的 ✕
+   一并被藏了——390 宽实测 display:none、宽高 0，学生做抽查时想用排除法没有入口，
+   只剩没人知道的 Shift+1..4。收窄到 .is-mock（真模考）才和这里写的保留口径一致。 */
+html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .crossout-toggle{display:none!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-section{font-size:12.5px;color:#94a3b8}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-position-button:hover{border-color:var(--ex-line,#c3d8fb);background:var(--ex-tint,#f6f9ff)}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{min-width:96px;font-size:13px;box-shadow:none!important}
@@ -4519,7 +4523,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
 /* 2026-12-03：题干首行是裸公式时（"ax + by = b"），原先跟正文同字号同字重、
    行距只有 6px，读起来像两句口播。首行单独成块后给它一个居中的排版位：
    大一号、上下留白、衬线体，和正文明显分层。 */
-.drill-stem .stem-eq-group{display:block;margin:0 0 18px;font-family:var(--serif,Georgia,serif);font-size:20px;line-height:1.5;letter-spacing:.01em;color:var(--bb-official-ink);font-weight:400}
+.drill-stem .stem-eq-group{display:flex;flex-direction:column;gap:.18em;margin:0 0 18px;font-family:var(--serif,Georgia,serif);font-size:20px;line-height:1.5;letter-spacing:.01em;color:var(--bb-official-ink);font-weight:400}
 .drill-stem .stem-eq{display:block;margin:0;font:inherit;letter-spacing:inherit;color:inherit}
 @media(max-width:640px){.drill-stem .stem-eq-group{font-size:18px;margin-bottom:14px}}
 

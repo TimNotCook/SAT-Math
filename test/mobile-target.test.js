@@ -131,6 +131,25 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(calcUi, /x\.setAttribute\('aria-pressed', on \? 'true' : 'false'\)/, '计算器切换模式没有同步 aria-pressed');
   assert.match(css, /html\[data-theme="dark"\] \.bb-calc-panel\{[\s\S]*?--ex-card:rgba\(28,28,30,\.96\)/, '暗色计算器又回退成白底标题栏');
   assert.match(css, /html\[data-theme="dark"\] \.bb-calc-panel\{[\s\S]*?--glass-bg:rgba\(20,20,24,\.96\)/, '暗色计算器面板又变成半透明玻璃底');
+  /* 2026-12-07 r16：styles.css 合并时漏掉 --sp1/--sp2，图片导入面板的
+     gap/margin/padding 全部静默变成 0；方程组带分式的相邻行也贴在一起。 */
+  const rootVars = css.match(/:root\{([\s\S]*?)\}/);
+  assert.ok(rootVars, 'styles.css 缺 :root 变量块');
+  const tokens = new Set([...rootVars[1].matchAll(/(--[\w-]+)\s*:/g)].map(x => x[1]));
+  for (const [name, value] of [['--sp1', '8px'], ['--sp2', '12px']]) {
+    assert.ok(tokens.has(name), `根变量缺 ${name}`);
+    assert.match(css, new RegExp(name.replace('-', '\\-') + ':\\s*' + value), `${name} 不是原来的 ${value}`);
+  }
+  const spRefs = [...wrong.matchAll(/var\((--sp\d+)\)/g)].map(x => x[1]);
+  assert.ok(spRefs.length > 0, 'wrong.html 里应仍有图片导入面板的间距引用');
+  for (const ref of new Set(spRefs)) {
+    assert.ok(tokens.has(ref), `图片导入面板引用了未定义的 ${ref}，间距会静默变成 0`);
+  }
+  const eqGroup = css.match(/\.drill-stem \.stem-eq-group\{([^}]*)\}/);
+  assert.ok(eqGroup, '缺 .drill-stem .stem-eq-group 规则');
+  assert.match(eqGroup[1], /display:flex/, '方程组块没有改成 flex 纵向排布');
+  assert.match(eqGroup[1], /flex-direction:column/, '方程组块没有纵向排布');
+  assert.match(eqGroup[1], /gap:\.18em/, '方程组块相邻行又贴在一起');
 });
 
 test('触屏把答题页工具/空态按钮抬到 44px 并让翻页键容下中文', () => {
