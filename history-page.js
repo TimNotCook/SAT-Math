@@ -621,6 +621,12 @@
       (modeOf(rec) === 'mock' && Object.keys(est).length ? (function(){var rp=rawParts(rec);return '<span>原始分 <b>' + esc(numTxt(rp.raw)) + ' / ' + rp.max + '</b></span>';})() +
         (pathTxt ? '<span>自适应路径 <b>' + pathTxt + '</b></span>' : '') : '') +
       '</div>';
+    /* 讲义记录以前只能看分数没法回题：小节卡和深链都能进只读回看后，
+       这里补一个入口，记录页就能直接回到本节逐题（无 detail 的老记录不给，
+       免得点了只弹「逐题记录没找到」）。 */
+    if (modeOf(rec) === 'jiangyi' && Array.isArray(rec.detail) && rec.detail.length && txt(rec.board) && txt(rec.section)) {
+      html += '<a class="hist-more" href="jiangyi.html?b=' + encodeURIComponent(txt(rec.board)) + '&s=' + encodeURIComponent(txt(rec.section)) + '&i=1">' + (isEn() ? 'Review this section →' : '回看本节 →') + '</a>';
+    }
     html += '<div class="hist-sec">错题（' + wrongOf(rec.detail).length + '）</div>' + wrongRows(rec.detail);
     html += '<div class="hist-sec">应该补哪块</div>' + prioRows(rec.report);
     return html;
