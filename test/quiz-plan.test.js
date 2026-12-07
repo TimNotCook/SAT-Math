@@ -10,6 +10,7 @@ const path = require('node:path');
 
 global.window = {};
 require(path.join(__dirname, '..', 'data', 'questions.js'));
+require(path.join(__dirname, '..', 'data', 'aliases.js'));
 const C = require(path.join(__dirname, '..', 'exam-core.js'));
 
 function unitBank(n, unit) {
@@ -77,4 +78,42 @@ test('题目库：错题 26 道时卷面 30 道、其中 15 道历史错题', ()
   const built = C.buildQuizPaper(B, uq, plan, { answers: {}, wrong: {}, correctedIds: [] }, Math.random, {});
   assert.strictEqual(built.instances.length, 30);
   assert.strictEqual(built.summary.wrongIncluded, 15);
+});
+
+
+test('组卷不会同时抽到 alias 正本和副本', () => {
+  const B = global.window.TD_BANK.questions.filter(q => !q.retired && !q.mergedInto);
+  const A = global.window.TD_ALIAS || {};
+  const present = new Set(B.map(q => q.id));
+  const pairs = Object.keys(A)
+    .filter(id => present.has(id) && A[id] !== id && present.has(A[id]))
+    .map(id => [id, A[id]]);
+  assert.ok(pairs.length > 0, '测试前提：题库里应存在 alias 副本与正本同池');
+  let seed = 20261207;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 120; i++) {
+    const p = C.buildFullPaper(B, rnd);
+    for (const path of [
+      p.module1.concat(p.module2.hard),
+      p.module1.concat(p.module2.easy)
+    ]) {
+      const ids = new Set(path.map(q => q.id));
+      for (const [copy, canonical] of pairs) {
+        assert.ok(!(ids.has(copy) && ids.has(canonical)),
+          `第 ${i + 1} 卷同时出现 alias ${copy} 与正本 ${canonical}`);
+      }
+    }
+  }
+  for (const unit of [1, 2, 3, 4]) {
+    const uq = B.filter(q => q.unit === unit);
+    const plan = C.quizPlan([], uq);
+    for (let i = 0; i < 30; i++) {
+      const built = C.buildQuizPaper(B, uq, plan, { answers: {}, wrong: {}, correctedIds: [] }, rnd, {});
+      const ids = new Set(built.instances.map(x => x.id));
+      for (const [copy, canonical] of pairs) {
+        assert.ok(!(ids.has(copy) && ids.has(canonical)),
+          `U${unit} 单元卷同时出现 alias ${copy} 与正本 ${canonical}`);
+      }
+    }
+  }
 });
