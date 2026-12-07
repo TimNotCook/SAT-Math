@@ -33,8 +33,10 @@ const OUT = resolve(process.env.VC_OUT || '/tmp/sat-cloud-branches');
 const SUPA_HOST = 'ofsnrzfmjqyrmkvdwnbo.supabase.co';
 mkdirSync(OUT, { recursive: true });
 
-/* 临时文件统一前缀，跑完必删；绝不放进仓库跟踪范围 */
-const TAG = `vc-${TOKEN}`;
+/* 临时文件统一前缀，跑完必删；绝不放进仓库跟踪范围。
+   前置点号让 build_offline_manifest.py 的「跳过隐藏文件」规则生效：即使测试被
+   kill 在清理之前，替身页也不会被写进发布清单，下一次构建不会被不存在文件卡住。 */
+const TAG = `.vc-${TOKEN}`;
 const tmpFiles = [];
 
 /* ---------- 本地静态服务：脚本内自带异步服务 ----------

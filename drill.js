@@ -476,7 +476,16 @@
      （换了设备、清过缓存、从旧书签/别人分享的链接进）时，不能把整卷当成「全部未作答」
      算出一张 0% 的成绩单——那看起来像是考砸了，实际是记录不在本机。
      这种情况明确说明并给回头路。只有「开过卷、只是没答」才走正常 0% 统计。 */
+  function setResultTab(t) {
+    t = t || document.querySelector('#resultTabs [data-dtab="all"]');
+    document.querySelectorAll('#resultTabs [data-dtab]').forEach(function (x) {
+      x.classList.toggle('on', x === t);
+      x.setAttribute('aria-pressed', x === t);
+    });
+    $('resultView').classList.toggle('only-wrong', t.dataset.dtab === 'wrong');
+  }
   function renderResultNoRecord(sec, en) {
+    setResultTab();
     els.resultTitle.textContent = A.sectionLabel(sec) + ' · ' + (en ? 'Section result' : '板块结果');
     els.resultLead.textContent = en
       ? 'No record of this practice on this device — it may have been cleared, or done on another device.'
@@ -513,6 +522,7 @@
       Number(st.cursor) > 0;
   }
   function renderResult(sec) {
+    setResultTab();
     var en0 = document.documentElement.getAttribute('data-lang') === 'en';
     /* 有对象不等于有记录：未开始的板块可能被建过空壳 {answers:{},cursor:0}，
        只查对象会把空壳算成 0% 成绩单；纯空壳走无记录。 */
@@ -1449,10 +1459,7 @@
   els.checkSubmit.addEventListener('click', submitSection);
   /* 只看错题：切 tab 只切显隐（CSS 收掉对/未答行），不重新渲染整页。 */
   document.querySelectorAll('#resultTabs [data-dtab]').forEach(function (t) {
-    t.addEventListener('click', function () {
-      document.querySelectorAll('#resultTabs [data-dtab]').forEach(function (x) { x.classList.toggle('on', x === t); });
-      document.getElementById('resultView').classList.toggle('only-wrong', t.dataset.dtab === 'wrong');
-    });
+    t.addEventListener('click', function () { setResultTab(t); });
   });
   els.checkGrid.addEventListener('click', function (event) {
     var button = event.target.closest('button[data-index]');
