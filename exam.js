@@ -2050,10 +2050,24 @@
     if (event.shiftKey && (!inside || active === first)) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && (!inside || active === last)) { event.preventDefault(); first.focus(); }
   }
+  /* 考试页与真题页共用同一套浮层：题号导航、公式参考、计算器、
+     图片导入、草稿板打开时，题目已被遮住。此时 Shift+1..4 不能再落到
+     背后的选项上，否则用户看不见题目却把答案划掉，刷新后仍在。 */
+  function blockingLayerOpen() {
+    try {
+      if (document.body && document.body.classList.contains('scratch-on')) return true;
+      return !!document.querySelector(
+        '#questionNav:not([hidden]),#fbPanel[data-open="1"],' +
+        '.td-acct-layer[data-open="1"],.bb-modal-layer:not([hidden]),' +
+        '.bb-calc-panel:not([hidden]),#imgImportPanel:not([hidden]),#mwMask:not([hidden])'
+      );
+    } catch (e) { return false; }
+  }
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !$('questionNav').hidden) { event.preventDefault(); closeNavigator(true); return; }
     if (event.key === 'Tab' && !$('questionNav').hidden) { trapNavTab(event); return; }
     if (event.repeat || S.stage !== 'answer') return;
+    if (blockingLayerOpen()) return;
     const letter = window.TD_CROSSOUT && window.TD_CROSSOUT.keyLetter(event);
     if (!letter || window.TD_CROSSOUT.isEditableTarget(event.target)) return;
     if (window.ScratchPad && ScratchPad.isOpen()) return;
