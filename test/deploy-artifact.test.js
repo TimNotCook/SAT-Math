@@ -3,6 +3,7 @@
  * 这里钉住"只发布运行时"：工作流必须构建 _site 并上传它，构建脚本必须拒绝内部目录。
  */
 const assert = require('node:assert');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -110,6 +111,10 @@ test('SEO 注入器给发布件补齐 canonical、分享卡片和 JSON-LD', () =
   const index = fs.readFileSync(path.join(tmp, 'index.html'), 'utf8');
   assert.match(index, /<title>SAT Math · 练习入口<\/title>/, 'index 标题没有唯一化');
   assert.match(index, /og:url["'][^>]+content=["']https:\/\/timnotcook\.github\.io\/SAT-Math\/drill\.html/i, 'index og:url 没有归一到 drill');
+  const og = index.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i);
+  assert.ok(og, 'index 缺 og:image');
+  const ogHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'og/og-cover.png'))).digest('hex').slice(0, 8);
+  assert.ok(og[1].endsWith('og-cover.png?v=' + ogHash), 'og:image 没有按图片内容哈希换版本');
   const drill = fs.readFileSync(path.join(tmp, 'drill.html'), 'utf8');
   const m = drill.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
   assert.ok(m, 'drill 缺 JSON-LD');

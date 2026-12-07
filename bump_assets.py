@@ -45,7 +45,10 @@ HASH_FILES = [
     # 构建器/压缩器版本也会改变发布字节；锁定文件变了，资产令牌必须跟着变，
     # 否则 Service Worker 会继续拿旧压缩结果。
     'package-lock.json',
-    'tools/build_site.py', 'tools/advanced_minify.mjs', 'tools/css_dead_decl.mjs',
+    'tools/build_site.py', 'tools/seo_meta.py', 'tools/advanced_minify.mjs', 'tools/css_dead_decl.mjs',
+    # 分享图本身变了，页面里的 og:image 版本和发布令牌都必须跟着变，
+    # 否则社交平台会继续拿旧卡片。
+    'og/og-cover.png',
 ]
 # 需要加版本号的脚本（CSS 也一起，避免样式缓存）
 BUMP = [
