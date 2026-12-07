@@ -3658,18 +3658,21 @@
       };
       tintRow.appendChild(dot);
     });
+    /* 选的是预设（藏青/墨黑…）时，取色器不该把自己染成那个预设色、标签也不该写
+       「自定义 #12233f」：读起来像自定义色等于预设色。只有真的自定义时才高亮并显示 hex。 */
+    var customTint = !!(curTint && presetVals.indexOf(curTint) < 0);
     var pickWrap = el('label', 'td-tint-pickwrap');
     var pick = document.createElement('input');
     pick.type = 'color'; pick.className = 'td-tint-pick';
-    pick.value = curTint || '#ffffff';
-    pick.setAttribute('aria-label', tintEN ? 'Custom sidebar color' : '自定义侧栏颜色');
-    if (curTint && presetVals.indexOf(curTint) < 0) pickWrap.setAttribute('data-active', '1');
+    pick.value = customTint ? curTint : '#ffffff';
+    pick.setAttribute('aria-label', (tintEN ? 'Custom sidebar color' : '自定义侧栏颜色') + (customTint ? ' ' + curTint : ''));
+    if (customTint) pickWrap.setAttribute('data-active', '1');
     pick.addEventListener('input', function () {
       if (window.TDSetRailTint) window.TDSetRailTint(pick.value);
     });
     pick.addEventListener('change', function () { renderBody(); });
     pickWrap.appendChild(pick);
-    pickWrap.appendChild(el('span', '', (tintEN ? 'Custom' : '自定义') + ' ' + (curTint || '#ffffff')));
+    pickWrap.appendChild(el('span', '', (tintEN ? 'Custom' : '自定义') + (customTint ? ' ' + curTint : '')));
     tintRow.appendChild(pickWrap);
     rTint.appendChild(tintRow); b.appendChild(rTint);
 

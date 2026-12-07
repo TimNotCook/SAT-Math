@@ -3677,7 +3677,11 @@ html[data-theme="dark"] body .drill-nav-backdrop{background:rgba(0,0,0,.62)!impo
 html[data-theme="dark"] body .bb-modal,
 html[data-theme="dark"] body .drill-nav-panel{background:#1b1f27!important;border-color:rgba(255,255,255,.10)!important;
   box-shadow:0 28px 70px rgba(0,0,0,.66),0 0 0 1px rgba(255,255,255,.05)!important}
-.drill-nav-panel{position:relative;width:min(580px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px 26px;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
+.drill-nav-panel{--qnav-pad-b:26px;position:relative;width:min(580px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px var(--qnav-pad-b);border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
+/* 题号面板的内容高度由题量决定：40 题以上在 568 高的手机上会超出 88vh，底部「Review & Submit」
+   被 overflow 裁掉一截（320×568 实测按钮下沿 544 > 面板底 534）。让操作条吸底并吃掉面板底部留白，
+   滚题号时按钮始终完整可见，也不会在面板底边上悬空一圈。 */
+.drill-nav-panel .drill-nav-footer{position:sticky;bottom:calc(-1 * var(--qnav-pad-b));margin-bottom:calc(-1 * var(--qnav-pad-b));padding-bottom:var(--qnav-pad-b);z-index:2;background:inherit}
 .drill-nav-backdrop{position:absolute;inset:0;background:var(--bb-veil)}
 .bb-calc-panel{position:fixed;right:28px;top:188px;z-index:var(--z-panel,65);width:min(430px,92vw);height:min(520px,calc(100vh - 260px));height:min(520px,calc(100dvh - 260px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden}
 .bb-calc-head{min-height:48px;display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;border-bottom:1px solid var(--line,var(--ex-line,#d2e0f1));background:var(--ex-card,#fff);color:var(--ink,var(--ex-ink,#12233f));cursor:move;touch-action:none;box-shadow:none}
@@ -3953,7 +3957,7 @@ body.scratch-on #answerArea{position:relative;z-index:var(--z-panel,65)}
   .drill-page-button{padding:0 9px!important;gap:4px;white-space:nowrap}
   .drill-page-button .drill-nav-label{display:inline;font-size:11.5px!important;white-space:nowrap}
   .drill-question-grid{grid-template-columns:repeat(5,44px)}
-  .drill-nav-panel{padding:20px 16px 22px}
+  .drill-nav-panel{--qnav-pad-b:22px;padding:20px 16px var(--qnav-pad-b)}
 }
 
 @media (max-width:400px) {

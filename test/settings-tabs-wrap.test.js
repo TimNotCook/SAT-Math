@@ -28,6 +28,16 @@ test('设置弹层窄屏 tab 单行横向滚动且不强行等分', () => {
   const enRule = src.indexOf('html[lang="en"] .td-set-tabs{flex-wrap:wrap;row-gap:2px}');
   assert.ok(tabRuleEnd >= 0 && enRule > tabRuleEnd,
     '英文规则被插进 .td-set-tab 声明块里会变成无效 CSS，必须放在规则闭合之后');
+  /* 外观页「自定义」底色：选中「藏青」等预设时，取色器不该被染成预设色，
+     标签也不该写「自定义 #12233f」——读起来像自定义色等于预设色。 */
+  assert.match(src, /var customTint = !!\(curTint && presetVals\.indexOf\(curTint\) < 0\)/,
+    '没有区分预设色与自定义色，标签会把预设 hex 当自定义色写出来');
+  assert.match(src, /pick\.value = customTint \? curTint : '#ffffff'/,
+    '选中预设时取色器仍被染成预设色，看起来像自定义色等于预设色');
+  assert.match(src, /\(tintEN \? 'Custom' : '自定义'\) \+ \(customTint \? ' ' \+ curTint : ''\)/,
+    '「自定义」标签仍无条件拼当前 hex');
+  assert.doesNotMatch(src, /'自定义'\) \+ ' ' \+ \(curTint \|\| '#ffffff'\)/,
+    '旧的无条件 hex 文案回流');
 });
 
 test('280 极窄屏 tab 三列两行，六个页签都不被裁切', () => {
