@@ -21,6 +21,11 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /\.appbar \.td-acct-btn\.ctx-settings\{[^}]*height:44px!important/, '侧栏底部设置键又缩回 39px');
   assert.match(css, /\.drill-context-right \.td-acct-btn\.ctx-settings\{height:44px!important/, '平板做题顶栏设置键又缩回 35px');
   assert.match(css, /\.side-rail-toggle\{[^}]*width:44px;height:44px/, '侧栏收起键命中区又缩回 28px');
+  assert.match(css, /html body\.exam-page\.is-directions \.exam-mobile-exit\{[^}]*display:inline-flex!important/s,
+    '模考 Directions 的退出入口又被藏回窄屏规则里');
+  assert.match(css, /html body\.exam-page\.is-directions \.floating-settings\{display:none!important\}/,
+    '模考 Directions 的浮动设置齿轮会压住顶栏标题');
+
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.drill-question-tools \.drill-fb-btn\{height:44px;min-height:44px\}/, '触屏平板意见箱入口又低于 44px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?#saveStatus\{min-height:44px\}/, '触屏平板保存状态又低于 44px');
   assert.match(css, /body\.drill-page:has\(#questionView:not\(\[hidden\]\)\):has\(#saveStatus\[data-cloud="ok"\]\) \.drill-context-right \.ctx-settings::after\{background:#16a34a\}/, '手机隐藏保存状态后，设置键上的已上云绿点丢了');

@@ -38,7 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, '_site')
 
 EXTRA_FILES = ('sw.js', 'offline-manifest.json', 'version.json', 'robots.txt', 'sitemap.xml',
-               'manifest.webmanifest', '.nojekyll',
+               'manifest.webmanifest', '.nojekyll', 'favicon.ico',
                # 标准安全披露入口：不依赖页面 JS，安全研究者可直接读。
                '.well-known/security.txt',
                # 公告：site-chrome.js 每次启动都 fetch('notice.json?cb=…')，
