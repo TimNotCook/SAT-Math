@@ -40,8 +40,11 @@
     /* 复杂多项式分式本身就能被读屏器按子节点念；超长 aria-label 反而更吵。 */
     var label = n && d && (n.length + d.length <= 80)
       ? ' role="math" aria-label="' + esc(n + ' over ' + d) + '"' : '';
-    return '<span class="td-frac"' + label + '><span class="td-num">' + num +
-      '</span><span class="td-den">' + den + '</span></span>';
+    /* 读屏器在 role=math 下仍会遍历视觉子节点；label 已经有完整读法时，
+       把上下两半从无障碍树里藏掉，避免念成「2 over 7 2 7」。 */
+    var childHidden = label ? ' aria-hidden="true"' : '';
+    return '<span class="td-frac"' + label + '><span class="td-num"' + childHidden + '>' + num +
+      '</span><span class="td-den"' + childHidden + '>' + den + '</span></span>';
   }
 
   /* Render choice/stem text with real math typography.
