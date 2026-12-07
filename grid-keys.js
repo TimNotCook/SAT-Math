@@ -1,0 +1,124 @@
+/* grid-keys.js — 填空答案的「负号 / 分数线」补键
+ *
+ * 为什么必须单独做：iOS 和 Android 的 inputmode="decimal" 数字键盘只有
+ * 0-9 和小数点，没有负号，也没有斜杠。SAT 数学的填空（student-produced
+ * response）经常要填 -3/4、-0.5、3/4；手机上打不出这两个字符，学生只能
+ * 放弃或写错格式，这不是“体验不好”，是直接做不了题。
+ *
+ * 做法：在输入框右侧补两个 44px 的按键（− 和 /），只在触屏设备显示
+ * （桌面有实体键盘，不添乱）。点按只改输入框的值、把光标放回去，再派发
+ * input 事件，让各页原有的清洗、校验、自动保存逻辑照常跑一遍，不另写一套。
+ */
+(function (global) {
+  'use strict';
+  var MAX_LEN = 6; /* 与各页 maxlength 一致：负号单独占一格 */
+
+  /* 正负号：首位有 - 就去掉，没有就加在最前。纯文本函数，单测直接调。 */
+  function signText(v) {
+    v = String(v == null ? '' : v);
+    return v.charAt(0) === '-' ? v.slice(1) : '-' + v;
+  }
+  /* 分数线：在光标处插一个 /；已有斜杠或已满格就不动。
+     不在开头插：SAT 填空先写分子，"/12" 这种顺序没有意义。 */
+  function slashText(v, pos) {
+    v = String(v == null ? '' : v);
+    /* 至少给分母留一格：5 个字符再加斜杠就只剩 0 格，插了也写不完。 */
+    if (v.indexOf('/') >= 0 || v.length >= MAX_LEN - 1) return v;
+    if (pos == null || pos < 0 || pos > v.length) pos = v.length;
+    if (pos === 0) return v;
+    return v.slice(0, pos) + '/' + v.slice(pos);
+  }
+  function onlySign(v) {
+    return String(v == null ? '' : v).replace(/-/g, '').trim() === '';
+  }
+  function fire(input) {
+    try {
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    } catch (e) {
+      if (typeof input.oninput === 'function') input.oninput({ target: input });
+    }
+  }
+  function caret(input, pos) {
+    try {
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(pos, pos);
+    } catch (e) { /* 老浏览器没有 setSelectionRange 也不影响值 */ }
+  }
+  function isEn() {
+    var l = document.documentElement.getAttribute('data-lang') ||
+      document.documentElement.getAttribute('lang') || '';
+    return /^en/.test(String(l).toLowerCase());
+  }
+  function key(label, text, press) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'td-grid-sym-key';
+    b.textContent = text;
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    /* 按下时不让按钮抢走焦点：iOS 一失焦就收键盘，
+       每点一次负号都要重新弹键盘，输入节奏全断。
+       动作直接放在 pointerdown（Safari 对触屏 click 的合成最不可靠），
+       click 只服务键盘 Enter/Space；800ms 内视为同一次按压，不重复执行。 */
+    var last = 0;
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      last = Date.now();
+      press();
+    });
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (Date.now() - last < 800) return;
+      press();
+    });
+    return b;
+  }
+
+  /* 把输入框包进一行，右侧挂两个键。已挂过、disabled、readOnly 的不动。 */
+  function attach(input, opts) {
+    if (!input || input.dataset.tdGridKeys === '1') return input;
+    if (input.disabled || input.readOnly) return input;
+    input.dataset.tdGridKeys = '1';
+    opts = opts || {};
+    var en = opts.lang ? String(opts.lang) === 'en' : isEn();
+    /* 讲义页同一行还有「确定」按钮：横着再塞两个键，输入框会被挤到 38px。
+       那里改成上下叠（stack），练习/模考没有提交按钮，仍用横排。 */
+    var stacked = !!opts.stack;
+    var wrap = document.createElement('span');
+    wrap.className = stacked ? 'td-grid-input-col' : 'td-grid-input-row';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    var keys = document.createElement('span');
+    keys.className = 'td-grid-sym-keys';
+    keys.appendChild(key(en ? 'Toggle sign' : '切换正负号', '−', function () {
+      /* 空框先不写一个孤零零的 "-"：校验会立刻报格式错误，
+         等学生写完数字再点，语义才清楚。 */
+      if (onlySign(input.value)) return;
+      var wasNeg = String(input.value).charAt(0) === '-';
+      var pos = typeof input.selectionStart === 'number' ? input.selectionStart : input.value.length;
+      input.value = signText(input.value);
+      fire(input);
+      caret(input, Math.max(0, pos + (wasNeg ? -1 : 1)));
+    }));
+    keys.appendChild(key(en ? 'Insert fraction bar' : '插入分数线', '/', function () {
+      if (onlySign(input.value)) return;
+      var focused = false;
+      try { focused = document.activeElement === input; } catch (e) { }
+      var pos = (focused && typeof input.selectionStart === 'number')
+        ? input.selectionStart : input.value.length;
+      var next = slashText(input.value, pos);
+      if (next === input.value) return;
+      input.value = next;
+      fire(input);
+      caret(input, Math.min(next.length, pos + 1));
+    }));
+    wrap.appendChild(keys);
+    return input;
+  }
+
+  var api = { attach: attach, signText: signText, slashText: slashText };
+  global.TDGridKeys = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : this);

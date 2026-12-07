@@ -180,6 +180,11 @@
     /* 教材原题在题卡上保留一枚来源胶囊（练习册原页），窄屏页脚会隐藏来源，靠它兜住 */
     var bookChip = q.group === 'textbook' ? '<span class="jy-book-chip">' + esc(J.sourceLabel(q)) + '</span>' : '';
     els.jyStem.innerHTML = bookChip + fmt(q.stem) + (q.table ? tableHtml(q.table) : '');
+    /* 中文页里的英文题干：整页 lang=zh-CN，读屏会按中文声调念数学题。
+       和错题页同一个口径：有英文字母且没有汉字才标 en，中文题干不动。 */
+    var stemText = String(q.stem == null ? '' : q.stem);
+    if (/[A-Za-z]/.test(stemText) && !/[\u3400-\u9fff]/.test(stemText)) els.jyStem.setAttribute('lang', 'en');
+    else els.jyStem.removeAttribute('lang');
     /* 单一字段名 figure：值是 JY_FIG 的 spec 键就走矢量重画，是图片路径才当 <img> */
     var fk = q.figure || null;
     if (fk && window.JY_FIG && window.JY_FIG.specs && window.JY_FIG.specs[fk]) {
@@ -206,10 +211,10 @@
             body = fig.html; extra = fig.cls;
           } else {
             /* 选项本身是一张表（原书四张两列表）：渲染真表格，不用扫描裁图；出错退回文字，绝不空屏 */
-            body = '<span class="drill-choice-text">' + fmt(text) + '</span>';
+            body = '<span class="drill-choice-text" lang="en">' + fmt(text) + '</span>';
             if (cts && cts[i]) {
-              try { body = '<span class="drill-choice-text drill-choice-table">' + choiceTableHtml(cts[i]) + '</span>'; }
-              catch (e) { body = '<span class="drill-choice-text">' + fmt(text) + '</span>'; }
+              try { body = '<span class="drill-choice-text drill-choice-table" lang="en">' + choiceTableHtml(cts[i]) + '</span>'; }
+              catch (e) { body = '<span class="drill-choice-text" lang="en">' + fmt(text) + '</span>'; }
             }
           }
           return '<button type="button" class="drill-choice' + extra + (val.toUpperCase() === L ? ' on' : '') +
@@ -235,6 +240,7 @@
             'aria-label="' + lbl + '" placeholder="' + TT('填写答案', 'Enter answer') + '" value="' + esc(parts[i] || '') + '">';
         }).join('') + '<button class="btn primary" type="button" id="jyGridSet">' + TT('确定', 'Submit') + '</button></div>';
       var boxes = els.jyAnswerArea.querySelectorAll('.jyGridInput');
+      boxes.forEach(function (n) { if (window.TDGridKeys) window.TDGridKeys.attach(n, { stack: true }); });
       function commitMulti() {
         var v = [].slice.call(boxes).map(function (n) { return n.value.trim(); }).join(', ');
         commitAnswer(q, v);
@@ -248,6 +254,7 @@
         'aria-label="填写答案" placeholder="填写答案" value="' + esc(val) + '">' +
         '<button class="btn primary" type="button" id="jyGridSet">确定</button></div>';
       var input = document.getElementById('jyGridInput');
+      if (input && window.TDGridKeys) window.TDGridKeys.attach(input, { stack: true });
       function commit() { commitAnswer(q, input.value); }
       document.getElementById('jyGridSet').addEventListener('click', function () { commit(); renderQ(); });
       input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { commit(); renderQ(); } });
