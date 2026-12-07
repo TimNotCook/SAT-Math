@@ -230,6 +230,7 @@
   }
   function resetBox() {
     if (textarea) textarea.value = '';
+    piiWarned = false;
     clearShot();
     var wrap = panel && panel.querySelector('.fb-shot-wrap');
     var attachEl = panel && panel.querySelector('.fb-attach');
@@ -242,6 +243,16 @@
   var busy = false;
   var panel, backdrop, textarea, statusEl, sendEl, lastFocus = null;
   var shot = null;   /* { blob, url, name } */
+  var piiWarned = false;
+
+  /* 只做提示，不做拦截：第一次点发送先提醒内容会公开，第二次才真正发出。
+     复姓、数学数字都不判，只认邮箱和手机号这类最容易被贴进来的联系方式。 */
+  function looksPrivate(text) {
+    var s = String(text || '');
+    if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(s)) return true;
+    var compact = s.replace(/[\s().-]/g, '');
+    return /(?:\+?86)?1[3-9]\d{9}/.test(compact) || /\+\d{7,15}/.test(compact);
+  }
 
   /* 副标题只留必要信息：匿名、会公开、多久删；再点一句不要写个人信息。
      细则全在隐私页，不在这儿铺。 */
@@ -345,6 +356,11 @@
       if (t && t.closest && t.closest('[data-td-feedback-open]')) { e.preventDefault(); open(); }
     });
     panel.querySelector('.fb-x').addEventListener('click', close);
+    /* 用户改了字，之前那次“确认公开”的判断就失效，重新提醒一遍。 */
+    textarea.addEventListener('input', function () {
+      piiWarned = false;
+      if (statusEl && statusEl.getAttribute('data-kind') === 'warn') setStatus('', '');
+    });
     sendEl.addEventListener('click', submit);
     var fileEl = panel.querySelector('.fb-file');
     var attachEl = panel.querySelector('.fb-attach');
@@ -438,6 +454,7 @@
   }
   function open() {
     if (!panel) ready();
+    piiWarned = false;
     /* 面板可能还在等样式放行；从设置/模考法务入口直接点开时不能是 display:none。 */
     try { if (panel && getComputedStyle(panel).position === 'fixed') { panel.style.display = ''; } } catch (e) { }
     try {
@@ -480,6 +497,12 @@
     if (!text && !shot) {
       setStatus('err', T('写点什么，或者附一张图。', 'Write something, or attach an image.'));
       textarea.focus();
+      return;
+    }
+    if (text && !piiWarned && looksPrivate(text)) {
+      piiWarned = true;
+      setStatus('warn', T('内容里可能有邮箱或手机号，发出去会公开显示；确认要发，再点一次发送。',
+        'This may contain an email or phone number and will be public. Click Send again to confirm.'));
       return;
     }
     busy = true;
@@ -565,5 +588,5 @@
 
   /* 设置 → 关于、页脚、模考法务行都用它开面板；整站没有常驻浮动按钮。 */
   /* _cleanItem 是队列归一的纯函数，留给行为测试核对旧字段剥离；它不读 DOM。 */
-  window.TDFeedback = { open: open, close: close, _cleanItem: cleanItem, _readQueue: readQueue };
+  window.TDFeedback = { open: open, close: close, _cleanItem: cleanItem, _readQueue: readQueue, _looksPrivate: looksPrivate };
 })();

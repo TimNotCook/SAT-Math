@@ -169,7 +169,7 @@ html.td-style-failed #quizUnitName{color:#12233f}
       </header>
       <script>/* 抽查模式静态首屏：h1 不要先写「模考」再等 8 秒才改。 */
       try{if(/[?&]mode=quiz/.test(location.search)){var _t=document.getElementById('introTitle'),_sr=document.getElementById('srModeTitle'),_en=!1;try{_en=(localStorage.getItem('tdsat_lang')||document.documentElement.getAttribute('lang')||'').toLowerCase().indexOf('en')===0}catch(e){}if(_t)_t.textContent=_en?'Unit quiz':'单元抽查';if(_sr)_sr.textContent='SAT Math · '+(_en?'Unit quiz':'单元抽查');}}catch(e){}</script>
-      <p id="introNotice" class="exam-intro-note" hidden></p>
+      <p id="introNotice" class="exam-intro-note" role="status" hidden></p>
       <div id="introUnitPick"></div>
       <div class="mock-grid">
         <section class="mock-main-card" id="introStartCard">

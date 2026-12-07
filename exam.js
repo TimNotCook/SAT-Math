@@ -435,6 +435,40 @@
     showStage('directions');
     window.scrollTo(0, 0);
   }
+  /* 离线首开只装了核心页时会点 Start 才发现题库没下全。把错误写在开场页上，
+     并给一个直接去补包的入口；Toast 三秒就没了，用户不知道下一步做什么。 */
+  function offlineBankHelp() {
+    if (navigator.onLine !== false) return false;
+    var note = $('introNotice');
+    if (!note) return false;
+    note.hidden = false;
+    note.textContent = EN_LANG()
+      ? 'The offline package is incomplete. Connect to the internet, then open Offline and download the full pack: '
+      : '离线包不完整，题库还没下到本机。连上网络后打开离线包补全：';
+    var a = document.createElement('a');
+    a.href = 'offline.html';
+    a.textContent = EN_LANG() ? 'Open Offline' : '打开离线包';
+    note.appendChild(a);
+    return true;
+  }
+
+  /* 离线时先看缓存有没有整册题库，别明知道没下全还发 12 个注定 503 的请求。
+     缓存 API 不可用或判断异常时返回 true，退回原来的实际加载路径，宁可多试一次。 */
+  function bankFilesCached() {
+    try {
+      if (!window.caches || typeof caches.match !== 'function') return Promise.resolve(true);
+      var files = [];
+      for (var u = 1; u <= 4; u++) {
+        files.push('u' + u + '.js', 't' + u + '.js', 'f' + u + '.js');
+      }
+      return Promise.all(files.map(function (f) {
+        return caches.match(new URL('data/bank/' + f, location.href).href).then(Boolean);
+      })).then(function (hits) {
+        return hits.every(Boolean);
+      }).catch(function () { return true; });
+    } catch (e) { return Promise.resolve(true); }
+  }
+
   function startSession() {
     /* 只缓存了单元目录、没有题目时（离线首开，或在线时 u1 分片没到），
        Start 不能把用户带进空卷。已保存的卷（S.paper 有题）不受影响。 */
@@ -442,8 +476,12 @@
         (!S || !Array.isArray(S.paper) || !S.paper.length) &&
         (!window.TD_BANK || !window.TD_BANK.questions || !window.TD_BANK.questions.length)) {
       if (navigator.onLine === false) document.body.classList.add('bank-load-failed');
-      else toast(EN_LANG() ? 'The question bank did not load. Check your connection and reload.'
-        : '题库没有加载成功，请检查网络后刷新。');
+      if (navigator.onLine === false) {
+        offlineBankHelp();
+      } else {
+        toast(EN_LANG() ? 'The question bank did not load. Check your connection and reload.'
+          : '题库没有加载成功，请检查网络后刷新。');
+      }
       return;
     }
     syncBank();
@@ -467,15 +505,32 @@
         sBtn.setAttribute('aria-busy', 'true');
         sBtn.textContent = EN_LANG() ? 'Loading question bank…' : '正在加载题库…';
       }
-      window.TD_LOAD_FULL_BANK().then(function () {
-        if (sBtn) { sBtn.disabled = false; sBtn.removeAttribute('aria-busy'); }
-        adopt(newSession()); renderIntro();
-        startSession();
-      }, function () {
-        if (sBtn) { sBtn.disabled = false; sBtn.removeAttribute('aria-busy'); }
-        renderIntro();
-        toast(EN_LANG() ? 'The question bank did not load. Check your connection and try again.' : '题库没有加载成功，请检查网络后重试。');
-      });
+      var loadFull = function () {
+        window.TD_LOAD_FULL_BANK().then(function () {
+          if (sBtn) { sBtn.disabled = false; sBtn.removeAttribute('aria-busy'); }
+          adopt(newSession()); renderIntro();
+          startSession();
+        }, function () {
+          if (sBtn) { sBtn.disabled = false; sBtn.removeAttribute('aria-busy'); }
+          renderIntro();
+          if (!offlineBankHelp()) {
+            toast(EN_LANG() ? 'The question bank did not load. Check your connection and try again.' : '题库没有加载成功，请检查网络后重试。');
+          }
+        });
+      };
+      if (navigator.onLine === false) {
+        if (sBtn) sBtn.textContent = EN_LANG() ? 'Checking offline bank…' : '正在检查离线题库…';
+        return bankFilesCached().then(function (ready) {
+          if (ready) { loadFull(); return; }
+          if (sBtn) { sBtn.disabled = false; sBtn.removeAttribute('aria-busy'); }
+          /* 检查失败也要把按钮文案从「正在检查离线题库」还原，不能停在一个假 loading。 */
+          renderIntro();
+          if (!offlineBankHelp()) {
+            toast(EN_LANG() ? 'The offline question bank is incomplete. Download the full pack first.' : '离线题库不完整，请先补全离线包。');
+          }
+        });
+      }
+      loadFull();
       return;
     }
     /* 题库已经整册在手（源码直开、resume 预载或开发兜底）时，S 可能还是
@@ -739,7 +794,9 @@
       }, function () {
         if (startBtn) { startBtn.disabled = false; startBtn.removeAttribute('aria-busy'); }
         sessionExpired = true;
-        toast(EN_LANG() ? 'The question bank did not load. Check your connection and reload.' : '题库没有加载成功，请检查网络后刷新。');
+        if (!offlineBankHelp()) {
+          toast(EN_LANG() ? 'The question bank did not load. Check your connection and reload.' : '题库没有加载成功，请检查网络后刷新。');
+        }
       });
       return true;
     }
