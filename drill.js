@@ -840,7 +840,10 @@
     items.forEach(function (it) {
       var letter = it.letter, selected = current === letter;
       var inner, cls;
-      var aria = it.visual && !it.txt ? ' aria-label="' + AT('选项 ' + letter, 'Choice ' + letter) + '"' : '';
+      /* 选项图已经把自己的图形信息写进 SVG 的可访问名；再用“选项 A”覆盖，
+         读屏就只会听到四个一模一样的按钮。只给裁图选项保留兜底名。 */
+      var aria = it.visual && !it.txt && !(it.hit && it.hit.graph)
+        ? ' aria-label="' + AT('选项 ' + letter, 'Choice ' + letter) + '"' : '';
       if (it.txt && !(it.hit && it.hit.source === 'field')) {
         inner = window.TD_FIG ? (window.TD_FIG.fmtChoice || window.TD_FIG.fmtMath)(it.txt, q.id) : esc(it.txt);
         cls = '';

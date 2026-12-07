@@ -3539,6 +3539,7 @@ body.drill-page .bb-calc-panel[data-collapsed="1"] .bb-calc-grip{display:none}
 .td-line-toggle[aria-expanded="true"]{color:var(--bb-muted);border-color:var(--bb-border);background:var(--wash)}
 .td-lineanswer{max-width:360px;margin:16px auto 0}
 .td-lineanswer .td-linesvg{display:block;margin:0 auto}
+.td-choicegraph{display:block}
 .td-choicegraph .td-choicesvg{display:block;max-width:220px;width:100%;height:auto;margin:2px auto}
 /* 2026-11-27：四个选项全是坐标系图时按原书版式摆成两列——练习册 P89 / P174 / P175
    都是「A、C 上排，B、D 下排」（左列 A/B、右列 C/D），不是四张图纵向堆叠。
