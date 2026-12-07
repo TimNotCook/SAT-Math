@@ -9,6 +9,14 @@
       publishableKey 无权限，服务端按 Origin 授权，仅 timnotcook.github.io 可用）。
       图片识别需要用户单独完成 WorkBuddy Cloud 登录；这与本站 Supabase 账号是两套体系。
       endpoint / oauthRelayBaseUrl / publishableKey 三个字段只服务图片识别，不落地密钥。 */
+(function () {
+  /* 当前脚本的 ?v= 就是全站内容哈希；懒加载的云 SDK 也要跟着换缓存。 */
+  try {
+    window.TD_ASSET_VERSION = /v=(\w+)/.exec(document.currentScript.src)[1];
+  } catch (e) { }
+})();
+window.TD_SDK_LOCAL = 'vendor/cloud/workbuddy-cloud-sdk.js' +
+  (window.TD_ASSET_VERSION ? '?v=' + window.TD_ASSET_VERSION : '');
 window.TD_CLOUD_CONFIG = {
   supabase: {
     url: 'https://ofsnrzfmjqyrmkvdwnbo.supabase.co',

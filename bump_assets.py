@@ -30,6 +30,9 @@ HASH_FILES = [
     'data/jiangyi.js', 'data/jiangyi_figures.js', 'jiangyi-core.js', 'jiangyi-page.js',
     # 重复题干 alias 映射（改动即换版本，否则错题本归并到不了浏览器）
     'data/aliases.js',
+    # 云端 SDK 由脚本在运行时按同一个 ?v= 加载；它自己变了也必须换令牌，
+    # 否则浏览器/Service Worker 会继续拿旧 SDK。
+    'vendor/cloud/workbuddy-cloud-sdk.js',
     # HTML 原始内容参与摘要：文案改动也能刷新缓存（先读原文再替换，幂等不破坏自引用）
     'index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
     'recover.html', 'offline.html', 'reset.html',
@@ -39,8 +42,9 @@ HASH_FILES = [
     'sw.js',
     # 离线预缓存清单：运行时文件增删会改变它，从而换缓存桶与版本令牌
     'offline-manifest.json', 'manifest.webmanifest', 'build_offline_manifest.py',
-    # 构建器也会改变发布字节（如内联 CSS 压缩）；构建逻辑变了，资产令牌必须跟着变，
-    # 否则 Service Worker 会继续拿旧 HTML/旧内联样式。
+    # 构建器/压缩器版本也会改变发布字节；锁定文件变了，资产令牌必须跟着变，
+    # 否则 Service Worker 会继续拿旧压缩结果。
+    'package-lock.json',
     'tools/build_site.py', 'tools/advanced_minify.mjs', 'tools/css_dead_decl.mjs',
 ]
 # 需要加版本号的脚本（CSS 也一起，避免样式缓存）

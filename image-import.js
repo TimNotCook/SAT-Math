@@ -11,6 +11,7 @@
   var MARK = 'image_import_v1';
   var pages = [], busy = false, cloud = null;
   var CFG = window.TD_CLOUD_CONFIG || null;
+  var SDK_LOCAL = window.TD_SDK_LOCAL;
   var state = { model: 'auto', ocr: [] };
 
   function $(id) { return document.getElementById(id); }
@@ -272,7 +273,7 @@
     /* 只从同源 vendor 加载：站点 CSP 没放行 jsdelivr，CDN 兜底必被拦；
        本地 SDK 缺失时明确失败，不再走永远走不通的假备用。 */
     var local = document.createElement('script');
-    local.src = 'vendor/cloud/workbuddy-cloud-sdk.js';
+    local.src = SDK_LOCAL;
     local.async = true;
     local.onload = function () {
       if (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud) make();
