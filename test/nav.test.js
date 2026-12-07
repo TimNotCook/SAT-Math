@@ -1,4 +1,4 @@
-/* 全站导航回归：五项（题目练习 / 单元抽查 / 错题回顾 / 模考 / 模考记录）
+/* 全站导航回归：五项（题目练习 / 单元抽查 / 错题回顾 / 模考 / 记录）
    必须在讲义页、练习页、错题页、抽查页都能点到，且侧栏与顶部导航同字面、同顺序。
    讲义复习不再有独立导航入口（并入题目练习 landing 第三 tab），jiangyi.html 仍可达。
    首页已删，品牌与入口一律直指 drill，不许再拿 index.html 当落地页。 */
@@ -10,7 +10,7 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const FIVE = ['drill.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam.html?mode=mock', 'history.html'];
-const LABELS = ['题目练习', '单元抽查', '错题回顾', '模考', '模考记录'];
+const LABELS = ['题目练习', '单元抽查', '错题回顾', '模考', '记录'];
 /* 讲义复习没有独立入口：它是 drill 的第三 tab，导航只留五项。 */
 const SIX = ['drill.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam.html?mode=mock', 'history.html'];
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -84,7 +84,7 @@ test('导航唯一真相是 site-nav.js：五项同字面同顺序，品牌直�
     ['单元抽查', 'exam.html?mode=quiz&unit=1'],
     ['错题回顾', 'wrong.html'],
     ['模考', 'exam.html?mode=mock'],
-    ['模考记录', 'history.html'],
+    ['记录', 'history.html'],
   ];
   let at = -1;
   ITEMS.forEach(([label, href]) => {

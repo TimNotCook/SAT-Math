@@ -702,7 +702,7 @@ function offlineNotice() {
   var links = [
     ['题目练习', 'drill.html'],
     ['错题回顾', 'wrong.html'],
-    ['模考记录', 'history.html'],
+    ['记录', 'history.html'],
     ['找回作答', 'recover.html']
   ];
   /* 03-018：只渲染当前桶真有副本的入口。旧实现四条链接全给，离线点进去

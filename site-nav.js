@@ -16,7 +16,7 @@
     { id: 'quiz', label: '单元抽查', short: '抽查', href: 'exam.html?mode=quiz&unit=1', group: '练习' },
     { id: 'wrong', label: '错题回顾', short: '错题', href: 'wrong.html', group: '练习' },
     { id: 'mock', label: '模考', short: '模考', href: 'exam.html?mode=mock', group: '测试' },
-    { id: 'history', label: '模考记录', short: '记录', href: 'history.html', group: '测试' }
+    { id: 'history', label: '记录', short: '记录', href: 'history.html', group: '测试' }
   ];
   /* 语言判定优先认 i18n 的强制语言（官方模考本页强制英文），其次本地偏好 / <html lang>。 */
   function isEn() {

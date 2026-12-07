@@ -18,13 +18,17 @@ test('正负号：有负号去掉，没负号加在最前', () => {
   assert.equal(K.signText('-3/4'), '3/4');
   assert.equal(K.signText('0.5'), '-0.5');
   assert.equal(K.signText('-0.5'), '0.5');
+  assert.equal(K.signText('123456'), '123456', '6 格正值不能再加负号，否则会变成非法 7 格');
 });
 
 test('分数线：插在光标处，不重复、不超格', () => {
   assert.equal(K.slashText('34', 1), '3/4');
   assert.equal(K.slashText('3', 1), '3/');
   assert.equal(K.slashText('3/4', 2), '3/4', '已有斜杠不再插第二个');
-  assert.equal(K.slashText('12345', 5), '12345', '满 6 格不再插');
+  assert.equal(K.slashText('12345', 4), '12345', '5 格数字已满，再插斜杠就超格');
+  assert.equal(K.slashText('-1234', 3), '-12/34', '负号另占一格，4 位数字中间插仍合法');
+  assert.equal(K.slashText('1234', 2), '12/34', '4 位数字插斜杠正好 5 格');
+  assert.equal(K.slashText('12345', 5), '12345', '末尾插会没空间给分母');
 });
 
 test('分数线在开头不插：/12 不是 SAT 的写法', () => {

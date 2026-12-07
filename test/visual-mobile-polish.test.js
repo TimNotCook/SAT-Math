@@ -328,6 +328,8 @@ test('模考记录空态说明使用 balance，320 不再只剩「这里。」�
      和空态「还没有模考或抽查记录」自相矛盾。 */
   const histHtml = readFileSync(resolve(ROOT, 'history.html'), 'utf8');
   assert.match(histHtml, /<h1>模考与抽查记录<\/h1>/, '标题仍只写「模考记录」，列表却混排单元抽查');
+  assert.match(histHtml, /<title>SAT Math · 模考与抽查记录<\/title>/, '浏览器标题还停在「模考记录」');
+  assert.match(histHtml, /<meta name="description" content="SAT Math 模考与抽查记录：/, '页面描述还停在「模考记录」');
   const i18n = readFileSync(resolve(ROOT, 'i18n.js'), 'utf8');
   assert.match(i18n, /'模考与抽查记录': 'Test & Quiz History'/, '新标题没有英文映射，英文界面会露中文');
 });

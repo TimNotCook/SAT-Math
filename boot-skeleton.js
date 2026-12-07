@@ -38,7 +38,7 @@
   } catch (e) { }
   function T(zh, txt) { return en ? txt : zh; }
   var path = (location.pathname || '').toLowerCase();
-  var label = path.indexOf('history') >= 0 ? T('正在载入模考记录…', 'Loading test history…')
+  var label = path.indexOf('history') >= 0 ? T('正在载入记录…', 'Loading history…')
     : path.indexOf('wrong') >= 0 ? T('正在载入错题本…', 'Loading missed questions…')
     : path.indexOf('jiangyi') >= 0 ? T('正在载入讲义…', 'Loading lecture review…')
     : path.indexOf('exam') >= 0 ? T('正在载入试卷…', 'Loading test…')

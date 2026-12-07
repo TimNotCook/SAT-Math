@@ -22,7 +22,7 @@
     '直线、圆、三角形与三角函数': 'Lines, circles, triangles and trigonometry',
     /* 顶部导航 / 模块 */
     'SAT Math · 题目练习': 'SAT Math · Practice',
-    'SAT Math · 模考记录': 'SAT Math · Test History',
+    'SAT Math · 模考与抽查记录': 'SAT Math · Test & Quiz History',
     'SAT Math · 讲义复习': 'SAT Math · Lecture Review',
     'SAT Math · 错题回顾': 'SAT Math · Wrong Answers',
     '关于本站 · About · SAT Math': 'About · SAT Math',
@@ -434,7 +434,7 @@
     '讲义题目没有加载成功，刷新页面再试。': 'Lecture questions could not load. Refresh and try again.',
     '答案保存失败：本地存储不可写，刷新后本题会丢失': 'Could not save: local storage is unavailable; this answer will be lost on refresh.',
     '正在载入讲义题目…': 'Loading lecture questions…',
-    '正在读取记录…': 'Loading test history…',
+    '正在读取记录…': 'Loading records…',
     '讲义数据还在加载，稍等一下': 'Lecture data is still loading…',
     '未命名小节': 'Untitled section',
     '本节题目尚未录入，先在题库里补题': 'No questions in this section yet',
@@ -1043,7 +1043,7 @@
       'SAT Math: digital SAT math practice (unit drills and targeted sets), notes review, unit quizzes, timed mock tests, and mistake review.',
     'SAT Math 题目练习：单元练习与专项训练，按单元与板块刷题，内置参考公式表、题目导航，做题进度保存在本机。':
       'SAT Math practice: unit drills and targeted practice by unit and section, with a built-in reference sheet, question navigator and progress saved on this device.',
-    'SAT Math 模考记录：历次模考与抽查成绩、未做完存档、错题与补强报告。':
+    'SAT Math 模考与抽查记录：历次模考与抽查成绩、未做完存档、错题与补强报告。':
       'SAT Math records: scores from past mock tests and unit quizzes, unfinished sessions, mistakes and focus reports.',
     'SAT Math 错题回顾：集中查看、重做与导入错题，做题进度保存在本机。':
       'SAT Math mistakes: review, redo and import missed questions; progress stays on this device.',
