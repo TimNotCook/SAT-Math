@@ -39,6 +39,10 @@ html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] pre{background:#0b0f15;color:#cfe1ff}
 html[data-theme="dark"] a{color:#8fb8ff!important}
+.aux-legal{max-width:700px;margin:24px auto 0;padding:16px 8px 0;border-top:1px solid rgba(127,127,127,.22);font-size:12.5px;line-height:1.8;color:#667085;text-align:center}
+.aux-legal a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.aux-legal p{margin:6px 0 0;color:inherit;font-size:12px}
+html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.14)}
 </style>
 <style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head>
 <body>
@@ -57,6 +61,14 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     <p id="coverList" style="margin:0">补全后，断网也能打开：真题练习、单元抽查、模考、错题、模考记录、讲义、找回作答。</p>
   </div>
 </main>
+<footer class="aux-legal" aria-label="站点信息" data-en-aria="Site information">
+  <a href="about.html" data-en="About">关于本站</a>
+  <a href="privacy.html" data-en="Privacy">隐私说明</a>
+  <a href="terms.html" data-en="Terms">使用条款</a>
+  <a href="licenses.html" data-en="Licenses">开源许可</a>
+  <p data-en="SAT Math · Independent practice tool. Not affiliated with or endorsed by College Board, and it does not represent its questions or scoring.">SAT Math · 独立练习工具，与 College Board 无隶属关系，也不代表其命题或评分。</p>
+</footer>
+<script>(function(){if(document.documentElement.getAttribute('data-lang')!=='en')return;document.querySelectorAll('[data-en]').forEach(function(el){el.textContent=el.getAttribute('data-en')});document.querySelectorAll('[data-en-aria]').forEach(function(el){el.setAttribute('aria-label',el.getAttribute('data-en-aria'))})})();</script>
 <script src="theme.js?v=b4eb7f9293ed" defer></script>
 <script>
 (function(){
