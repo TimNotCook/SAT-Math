@@ -740,9 +740,27 @@ function importedGroupHtml(){
     var a=document.activeElement;
     if(retry&&(!mask.contains(a)||a===dialog||a===cancelBtn)){try{retry.focus();}catch(e){}}
   }
+  /* 错题页按 hint 只拉「错题所在单元」，其余单元只有 c 分片的目录壳：
+     A.SECS 照样列得出 2.1、3.1，但 A.CATALOG 里没有完整题干/选项。
+     这里按「有没有 answer/type」判断是不是真题目，不能只看 SECS 非空。 */
+  function catalogHasRealQuestions(){
+    var secs=A.SECS||[],i,j,list,q;
+    if(!secs.length)return false;
+    for(i=0;i<secs.length;i++){
+      list=A.CATALOG[secs[i]]||[];
+      for(j=0;j<list.length;j++){
+        q=list[j];
+        if(!q||(q.answer==null&&!q.type))return false;
+      }
+    }
+    return true;
+  }
   /* 12 秒无进展就明确说没拉下来，别让两个下拉框一直显示「正在载入」。 */
   function mwBoot(){
-    if(paint())return;
+    /* 旧逻辑只要 paint() 成功就不再拉全册，手工补录会让人选到空壳题；
+       全册已经在手（或四个单元都有完整题目）时才允许直接画目录。 */
+    var hasFull = window.__TD_CATALOG_FULL === true || catalogHasRealQuestions();
+    if(hasFull && paint())return;
     mwBusy(true);
     secSel.innerHTML='<option value="">'+TT('正在载入题库…','Loading the question bank…')+'</option>';
     qSel.innerHTML='<option value="">—</option>';
@@ -754,6 +772,7 @@ function importedGroupHtml(){
       if(done)return;done=true;clearTimeout(timer);
       if(!document.getElementById('mwMask'))return;
       if(A.refreshCatalog)A.refreshCatalog();
+      try{window.__TD_CATALOG_FULL=true;}catch(eFull){}
       /* 全册已在手：告诉 app-core 四个单元都齐了，别因为「错题单元不在已载列表」
          再 reload 一次——那一下会把刚填的面板连同这一笔记录一起打断。 */
       try{
