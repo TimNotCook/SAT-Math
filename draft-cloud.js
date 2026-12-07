@@ -15,7 +15,7 @@
   var MAX_OUTBOX = 20;
   var MAX_OUTBOX_BYTES = 6 * 1024 * 1024;   // 队列总字节水位，不是只看条数
   var MAX_ITEM_BYTES = 2.5 * 1024 * 1024;    // 单张 base64 草稿硬上限
-  var SDK_LOCAL = 'vendor/cloud/workbuddy-cloud-sdk.js';
+  var SDK_LOCAL = window.TD_SDK_LOCAL;
 
   var cloud = null, sdkLoading = null, sessionPromise = null, sessionAt = 0, refreshing = null;
   var timers = {}, flushing = false, retryTimer = null, retryDelay = 30000;

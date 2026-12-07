@@ -439,6 +439,51 @@ def advanced_minify(out_root):
         print(r.stdout.strip())
 
 
+def minify_json_assets(out_root):
+    """清单/Manifest 只给程序读，发布件去掉缩进；源文件保持可读。"""
+    saved = 0
+    for name in ('manifest.webmanifest', 'offline-manifest.json', 'notice.json'):
+        path = os.path.join(out_root, name)
+        if not os.path.isfile(path):
+            continue
+        old = os.path.getsize(path)
+        try:
+            data = json.load(open(path, encoding='utf-8'))
+            out = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+        except Exception as exc:
+            print('WARN 跳过 JSON 压缩 %s：%s' % (name, exc))
+            continue
+        if len(out.encode('utf-8')) < old:
+            open(path, 'w', encoding='utf-8').write(out)
+            saved += old - os.path.getsize(path)
+    if saved:
+        print('JSON 清单压缩：省 %d 字节' % saved)
+    return saved
+
+
+def minify_crawler_files(out_root):
+    """robots/sitemap 只给爬虫读：去掉注释与缩进空白，规则/URL 一条不少。"""
+    saved = 0
+    robots = os.path.join(out_root, 'robots.txt')
+    if os.path.isfile(robots):
+        old = os.path.getsize(robots)
+        lines = [ln.rstrip() for ln in open(robots, encoding='utf-8').read().splitlines()]
+        out = '\n'.join(ln for ln in lines if ln and not ln.lstrip().startswith('#')) + '\n'
+        if len(out.encode('utf-8')) < old:
+            open(robots, 'w', encoding='utf-8').write(out)
+            saved += old - os.path.getsize(robots)
+    sitemap = os.path.join(out_root, 'sitemap.xml')
+    if os.path.isfile(sitemap):
+        old = os.path.getsize(sitemap)
+        out = re.sub(r'>\s+<', '><', open(sitemap, encoding='utf-8').read()).strip()
+        if len(out.encode('utf-8')) < old:
+            open(sitemap, 'w', encoding='utf-8').write(out)
+            saved += old - os.path.getsize(sitemap)
+    if saved:
+        print('爬虫文件压缩：省 %d 字节' % saved)
+    return saved
+
+
 def main():
     files = collect()
     problems = check(files)
@@ -469,6 +514,8 @@ def main():
     print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
     inject_seo(OUT)
     advanced_minify(OUT)
+    minify_json_assets(OUT)
+    minify_crawler_files(OUT)
     harden_csp(OUT)
     if check_seo(OUT):
         return 1

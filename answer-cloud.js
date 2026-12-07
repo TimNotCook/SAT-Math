@@ -23,7 +23,7 @@
   var KEEP_DAYS = 12;
   var MAX_BYTES = 2 * 1024 * 1024;
   var DEBOUNCE = 25000;
-  var SDK_LOCAL = 'vendor/cloud/workbuddy-cloud-sdk.js';
+  var SDK_LOCAL = window.TD_SDK_LOCAL;
 
   var cloud = null, sdkLoading = null, sessionPromise = null, sessionAt = 0;
   var timer = null, busy = false, dirty = false, dirtyRetry = null;
