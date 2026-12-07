@@ -258,7 +258,7 @@ test('法务页中英文日期一致，数据地区写的是真实区域', () =>
   assert.match(privacy, /设备归属标记、意见箱待发队列/, '中文隐私页漏了身份/待发队列排除');
   assert.match(privacy, /not uploaded to SAT Math/, '隐私页没说清文件夹备份不上传');
   assert.match(privacy, /Recover → Export also writes a local JSON file/, '英文隐私页漏了找回页手动导出');
-  assert.match(privacy, /找回页「导出完整备份」/, '中文隐私页漏了找回页手动导出');
+  assert.match(privacy, /找回页「导出当前账号备份」/, '中文隐私页漏了找回页手动导出');
 });
 
 test('隐私页准确披露 Desmos iframe 自己的统计与 cookie', () => {

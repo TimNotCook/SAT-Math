@@ -68,7 +68,7 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /var pinN = pinCount\(payload\.keys\)/, '写盘前没有统计单题钉子');
   assert.match(folder, /if \(curCount < lastGoodCount \|\| \(!curCount && !pinN\)\)/, '有钉子时仍被空壳判断拦住');
   assert.doesNotMatch(folder, /data: payload\.data/, '文件夹备份仍在写无法导入的 data 结构');
-  for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1', 'tdsat_ans_shadow_v1']) {
+  for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1', 'tdsat_ans_shadow_v1', 'tdsat_units_hint_v1']) {
     assert.ok(folder.includes(key + ': 1'), '文件夹备份没有排除内部/凭据键 ' + key);
   }
   /* tdpin_@@ 是作答本身，前缀不是 tdsat_：如果只按前缀放行，主状态写盘
@@ -277,4 +277,11 @@ test('文件夹句柄与文件名按当前账号分键，B 不会继承 A 的目
   store.tdprofile_v1 = JSON.stringify({ owner: 'guest' });
   assert.strictEqual(fn(store).handleKey(), 'tdBackupDir@guest');
   assert.strictEqual(fn(store).fileName(), 'SAT-Math-答案备份@guest.json');
+});
+
+test('找回页导出按钮明确只导出当前账号，不再写“完整备份”', () => {
+  const h = read('recover.html');
+  assert.match(h, /id="btnExport">导出当前账号备份<\/button>/, '中文按钮仍写“导出完整备份”');
+  assert.match(h, /setT\('btnExport', 'Export current account backup'\)/, '英文按钮仍写 full backup');
+  assert.match(read('privacy.html'), /找回页「导出当前账号备份」/, '隐私页仍把导出写成完整设备备份');
 });
