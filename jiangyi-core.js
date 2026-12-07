@@ -302,6 +302,22 @@
     return rec;
   }
   /* 交卷状态也可能是字符串 'false'：直接返回会被当成交过卷，小节磁贴标完成。 */
+  /* 已交卷小节的最近一条成绩（含逐题 detail）。交卷后允许只读回看，靠它拿
+     原答案与正确答案；老记录没有 detail 或成绩仓库被清过时返回 null，页面
+     退回「不能回看」的提示，不假装有数据。 */
+  function resultOf(boardId, section) {
+    var all = read(RESULTS_KEY);
+    if (!Array.isArray(all)) return null;
+    for (var i = all.length - 1; i >= 0; i--) {
+      var r = all[i];
+      if (!r || !ownerMine(r)) continue;
+      if (String(r.mode == null ? '' : r.mode).trim().toLowerCase() !== 'jiangyi') continue;
+      if (String(r.section) !== String(section)) continue;
+      if (boardId != null && String(r.board) !== String(boardId)) continue;
+      return r;
+    }
+    return null;
+  }
   function submittedOf(section) {
     var v = S.submitted[section];
     if (isRightFlag(v)) return { at: 0, correct: 0, total: 0 };
@@ -362,7 +378,7 @@
     questionsOf: questionsOf, sourceLabel: sourceLabel, declared: declared,
     stats: sectionStats, boardStats: boardStats, allStats: allStats,
     answerOf: answerOf, answerQ: answerQ, clearQ: clearQ, setCursor: setCursor,
-    submitSection: submitSection, submittedOf: submittedOf, audit: audit,
+    submitSection: submitSection, submittedOf: submittedOf, resultOf: resultOf, audit: audit,
     state: S, save: save, KEY: KEY, RESULTS_KEY: RESULTS_KEY,
     grade: function (q, v) { return window.TDGrade ? window.TDGrade.isCorrect(q, v) : null; }
   };

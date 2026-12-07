@@ -138,11 +138,27 @@
 
   /* ---------- 做题 ---------- */
   var qs = [];
+  /* 只读回看：已交卷小节不再一律挡在门外，而是带着上次的成绩 detail 进来，
+     题目照常翻，你的答案高亮、正确答案与对错写在题下，选项点了不写库。 */
+  var reviewRec = null, reviewBy = {};
   function openSection(id, sec, at) {
     if (!J) { J = window.TD_JY; if (!J) { jyToast('讲义数据还在加载，稍等一下'); return; } }
-    /* 交卷锁定（2026-12 需求）：已交卷的小节一律不许再进作答视图改答案，
-       磁贴点击和 URL 直开（jiangyi.html?b=&s=&i=）都从这里拦下。 */
-    if (J.submittedOf && J.submittedOf(sec)) { jyToast(TT('本节已交卷，答案已锁定，不能再次作答', 'This section was submitted — answers are locked and cannot be answered again.')); return; }
+    /* 交卷锁定（2026-12 需求）：已交卷的小节不许再改答案，但允许只读回看——
+       以前这里直接 return，结果页之外的深链 / 刷新全都停在提示上，整节题目
+       再也打不开。 */
+    var sub = J.submittedOf ? J.submittedOf(sec) : null;
+    if (sub) {
+      reviewRec = (J.resultOf && J.resultOf(id, sec)) || null;
+      /* 老记录没有 detail：没有原答案就没有回看的意义，一律退回小节列表并说明，
+         绝不进去显示一张空白且点不动的卷子。 */
+      if (!reviewRec || !reviewRec.detail || !reviewRec.detail.length) {
+        jyToast(TT('本节已交卷，答案已锁定；这一节的逐题记录没有找到，暂时无法回看', 'This section was submitted and locked; its per-question record was not found, so it cannot be reviewed.'));
+        openBoard(id);
+        return;
+      }
+    } else reviewRec = null;
+    reviewBy = {};
+    if (reviewRec) (reviewRec.detail || []).forEach(function (d) { reviewBy[d.uid || d.id] = d; });
     boardId = id; section = sec; qs = J.questionsOf(id, sec);
     var i = Math.min(Math.max(0, at || 0), Math.max(0, qs.length - 1));
     index = i;
@@ -155,7 +171,7 @@
     var q = qs[index]; if (!q) return;
     var b = J.board(boardId);
     var secLabel = section === J.TB_GROUP.key ? J.TB_GROUP.label : section + ' ' + ((J.declared(b.unit, section) || {}).cn || '');
-    els.jyCurrent.textContent = 'U' + b.unit + ' ' + b.en + ' · ' + (section === J.TB_GROUP.key ? '教材原题' : section);
+    els.jyCurrent.textContent = 'U' + b.unit + ' ' + b.en + ' · ' + (section === J.TB_GROUP.key ? '教材原题' : section) + (reviewRec ? TT(' · 已交卷回看', ' · submitted (read-only)') : '');
     /* 来源只留页脚这一条：官方讲义写「1.1 · p7 #1」，教材原题写「练习册 P200 #2」 */
     els.jyFooterSection.textContent = q.group === 'textbook' ? J.sourceLabel(q) : secLabel + ' · p' + q.page + ' #' + q.no;
     els.jyBackList.href = '#';
@@ -175,7 +191,8 @@
       els.jyFigure.innerHTML = '<img src="' + esc(fk) + '" alt="题目配图" loading="lazy" ' +
         'decoding="async" data-fig-fallback="figure">';
     } else { els.jyFigure.hidden = true; els.jyFigure.innerHTML = ''; }
-    var saved = J.answerOf(q.id), val = saved && (typeof saved.v === 'string' || typeof saved.v === 'number') ? String(saved.v) : '';
+    var rv = reviewRec ? (reviewBy[q.id] || null) : null;
+    var saved = rv ? { v: rv.given } : J.answerOf(q.id), val = saved && (typeof saved.v === 'string' || typeof saved.v === 'number') ? String(saved.v) : '';
     if (q.type === 'mcq') {
       var cts = choiceTablesOf(q);
       els.jyAnswerArea.innerHTML = '<div class="drill-choices" role="group" aria-label="答案选项">' +
@@ -202,6 +219,7 @@
         }).join('') + '</div>';
       els.jyAnswerArea.querySelectorAll('[data-choice]').forEach(function (btn) {
         btn.addEventListener('click', function () {
+          if (reviewRec) { jyToast(TT('本节已交卷，答案已锁定，不能再改', 'This section was submitted — answers are locked.')); return; }
           commitAnswer(q, btn.dataset.choice);
           renderQ();
         });
@@ -234,6 +252,18 @@
       document.getElementById('jyGridSet').addEventListener('click', function () { commit(); renderQ(); });
       input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { commit(); renderQ(); } });
     }
+    /* 只读回看：输入框锁死、确定按钮拿掉，题下补一行「你的答案 / 正确答案 / 对错」。 */
+    if (reviewRec) {
+      els.jyAnswerArea.querySelectorAll('input').forEach(function (n) { n.readOnly = true; });
+      var setBtn = document.getElementById('jyGridSet'); if (setBtn) setBtn.remove();
+      var g = String((rv && rv.given) || '').trim();
+      var note = document.createElement('p');
+      note.className = 'jy-empty';
+      note.textContent = TT('已交卷 · 只读回看：你的答案 ' + (g || '未填') + ' · 正确答案 ' + ((rv && rv.answer) || '—') + ' · ' + (rv && rv.correct ? '正确' : (g ? '答错' : '未作答，不计错')),
+        'Submitted · read-only: your answer ' + (g || 'blank') + ' · correct answer ' + ((rv && rv.answer) || '—') + ' · ' + (rv && rv.correct ? 'correct' : (g ? 'wrong' : 'blank, not counted')));
+      els.jyAnswerArea.appendChild(note);
+    }
+    els.jySubmit.hidden = !!reviewRec;
     els.jyPrev.disabled = index <= 0;
     els.jyNext.disabled = index >= qs.length - 1;
     J.setCursor(boardId, section, index);
