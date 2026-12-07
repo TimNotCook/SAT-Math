@@ -11,6 +11,7 @@
 import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pruneDeadCss } from './css_dead_decl.mjs';
+import { repairCssVars, assertCssVars } from './lib/css_fix.mjs';
 
 let terser;
 let csso;
@@ -33,6 +34,10 @@ let after = 0;
 let failed = 0;
 
 function bytes(p) { return statSync(p).size; }
+
+/* csso 的 restructure 会把 `var(--sp2) 0` 压成 `var(--sp2)0`、把 calc 里的
+   `var(--x) * -1` 压成 `var(--x)*-1`；Safari/严格解析器会因此丢掉整条声明。
+   修正在 tools/lib/css_fix.mjs，这里只调用。 */
 
 function jsFilesIn(dir) {
   const out = [];
@@ -64,7 +69,9 @@ async function minifyInlineHtml(file) {
       /* forceMediaMerge 合并条件相同的 @media，减少重复条件。它可能调整相邻
          规则顺序，发布前用明暗×桌面/移动截图逐像素 + verify_all 锁住层叠结果。 */
       const css = csso.minify(body, { restructure: true, forceMediaMerge: true }).css;
-      return css && css.length < body.length ? open + css + close : all;
+      const fixed = repairCssVars(css);
+      assertCssVars(fixed, file);
+      return fixed && fixed.length < body.length ? open + fixed + close : all;
     } catch (e) { return all; }
   });
 
@@ -146,8 +153,10 @@ if (statSync(cssFile).isFile()) {
   try {
     const out = csso.minify(src, { restructure: true, forceMediaMerge: true });
     if (out.css && out.css.length < old) {
-      const pruned = pruneDeadCss(out.css);
-      writeFileSync(cssFile, pruned.length < out.css.length ? pruned : out.css);
+      const fixed = repairCssVars(out.css);
+      assertCssVars(fixed, 'styles.css');
+      const pruned = pruneDeadCss(fixed);
+      writeFileSync(cssFile, pruned.length < fixed.length ? pruned : fixed);
       before += old;
       after += bytes(cssFile);
     }

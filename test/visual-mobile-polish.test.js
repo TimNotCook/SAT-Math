@@ -505,9 +505,10 @@ test('错题空态把图片导入收进卡里，0 条时外面工具栏不悬空
 test('错题与记录空态不再共用同一张文档图标', () => {
   const wrong = readFileSync(resolve(ROOT, 'wrong-page.js'), 'utf8');
   const hist = readFileSync(resolve(ROOT, 'history-page.js'), 'utf8');
-  assert.match(wrong, /rect x="30" y="10" width="52" height="66"/);
-  assert.ok(!hist.includes('rect x="30" y="10" width="52" height="66"'), '记录页换成时钟图标');
-  assert.match(hist, /<circle cx="54" cy="44" r="25"/);
+  // 错题空态是「文档 + 红叉」，记录空态是时钟：两者不能用同一张插画。
+  assert.match(wrong, /<svg class="empty-art"[\s\S]{0,600}?stroke="#d98b8b"/, '错题空态应是带叉的文档');
+  assert.ok(!hist.includes('stroke="#d98b8b"'), '记录页不该复用错题的叉号');
+  assert.match(hist, /<circle cx="54" cy="44" r="25"/, '记录页空态仍是时钟');
 });
 
 test('答题态隐藏站点设置入口，不夹在做题工具条里', () => {
