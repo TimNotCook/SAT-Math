@@ -1144,7 +1144,9 @@
         return arr;
       }
       if (v && typeof v === 'object') {
-        if (v.o && !mine(v)) return undefined;
+        /* 兼容旧记录用 owner 而不是 o 的写法；容器对象没有归属字段，不能整块删。 */
+        var recOwner = v.o == null ? v.owner : v.o;
+        if (recOwner && !mine(v)) return undefined;
         var out = {};
         Object.keys(v).forEach(function (key) {
           var one = walk(v[key]);

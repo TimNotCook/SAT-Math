@@ -190,12 +190,12 @@ test('导出备份只带当前账号作答，不把共享设备上别人的记�
   assert.ok(start > 0 && end > start, '没有找到导出过滤函数');
   const fn = new Function('window', 'foreignScopedSession',
     s.slice(start, end) + '; return ownedBackupValue;');
-  const TD_OWNER = { current: () => 'B', mine: (x) => !x || !x.o || x.o === 'B' };
+  const TD_OWNER = { current: () => 'B', mine: (x) => { const o = x && (x.o == null ? x.owner : x.o); return !o || o === 'B'; } };
   const prevOwner = globalThis.TD_OWNER;
   globalThis.TD_OWNER = TD_OWNER;
   const owned = fn({ TD_OWNER }, (k) => /@oA$/.test(k));
   const app = JSON.parse(owned('tdsat_app_v1', JSON.stringify({
-    sections: { '1.1': { answers: { a: { o: 'A', v: 1 }, b: { o: 'B', v: 2 }, c: { v: 3 } } } }
+    sections: { '1.1': { answers: { a: { o: 'A', v: 1 }, b: { o: 'B', v: 2 }, c: { v: 3 }, d: { owner: 'A', v: 4 } } } }
   })));
   assert.deepStrictEqual(Object.keys(app.sections['1.1'].answers).sort(), ['b', 'c'], '导出仍带别人的练习答案');
   const res = JSON.parse(owned('tdsat_exam_suite_results_v1', JSON.stringify([
@@ -207,4 +207,26 @@ test('导出备份只带当前账号作答，不把共享设备上别人的记�
   assert.strictEqual(owned('tdsat_exam_suite_session_v1@mock@oA', '{}'), undefined, '导出仍带别人的模考会话');
   assert.strictEqual(owned('tdsat_exam_suite_session_v1@mock@oB', '{"startedAt":1}'), '{"startedAt":1}', '误删当前账号的模考会话');
   if (prevOwner === undefined) delete globalThis.TD_OWNER; else globalThis.TD_OWNER = prevOwner;
+});
+
+test('找回页导出也按当前账号过滤，不把同设备别人的答案打包', () => {
+  const s = read('recover.html');
+  const start = s.indexOf('function ownerIdentity');
+  const end = s.indexOf('/* 从「导出完整备份」', start);
+  assert.ok(start > 0 && end > start, '找回页没有导出过滤函数');
+  const fn = new Function('localStorage', 'parse',
+    s.slice(start, end) + '; return ownedBackupValue;');
+  const store = {
+    tdprofile_v1: JSON.stringify({ owner: 'B' }),
+    tdsat_owner_device_v1: 'A'
+  };
+  store.getItem = (k) => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null;
+  const owned = fn(store, JSON.parse);
+  const app = JSON.parse(owned('tdsat_app_v1', JSON.stringify({
+    sections: { '1.1': { answers: { a: { o: 'A', v: 1 }, b: { o: 'B', v: 2 }, c: { v: 3 } } } }
+  })));
+  assert.deepStrictEqual(Object.keys(app.sections['1.1'].answers).sort(), ['b', 'c'], '找回页导出仍带别人的练习答案');
+  assert.strictEqual(owned('tdpin_@@1.1@@q1', '#OA#1|1'), undefined, '找回页导出仍带别人的单题钉子');
+  assert.strictEqual(owned('tdpin_@@1.1@@q1', '#OB#1|1'), '#OB#1|1', '找回页误删当前账号的单题钉子');
+  assert.strictEqual(owned('tdsat_exam_suite_session_v1@mock@oA', '{}'), undefined, '找回页导出仍带别人的模考会话');
 });

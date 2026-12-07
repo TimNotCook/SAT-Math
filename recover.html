@@ -547,6 +547,71 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
        k==='tdsat_signup_guard_v1' || k==='tdsat_signup_human_v1') return false;
     return true;
   }
+  /* 导出只看当前账号：共享设备 A 退出、B 登录后，本机仍留着 A 的
+     练习/成绩/导入题；原来的「导出完整备份」会把它们一起写进 B 下载的
+     JSON。这里用与 TD_OWNER.mine 相同的口径过滤；没有归属字段的旧记录
+     按设备归属判，单人设备结果不变。 */
+  function ownerIdentity(x) {
+    var s = String(x == null ? '' : x).trim();
+    return (s && s !== 'guest') ? s : '';
+  }
+  function ownerProfile() {
+    var p = parse(localStorage.getItem('tdprofile_v1'));
+    return ownerIdentity(p && p.owner);
+  }
+  function ownerDevice() {
+    return ownerIdentity(localStorage.getItem('tdsat_owner_device_v1'));
+  }
+  function ownerMine(x) {
+    if (!x || typeof x !== 'object') return true;
+    var raw = x.o == null ? x.owner : x.o;
+    var o = ownerIdentity(raw);
+    var me = ownerProfile();
+    if (o) return o === me;
+    var d = ownerDevice();
+    if (d) return d === me;
+    return true;
+  }
+  function ownedBackupValue(k, raw) {
+    var me = ownerProfile();
+    /* 单题钉子：新格式带 #O<账号>#，没有前缀的旧钉子按设备归属保留。 */
+    if (k.indexOf('tdpin_@@') === 0) {
+      var pm = /^#O([^#]*)#/.exec(String(raw || ''));
+      if (pm && ownerIdentity(pm[1]) && ownerIdentity(pm[1]) !== me) return undefined;
+      return raw;
+    }
+    /* 按账号分键的模考/抽查/讲义会话：别人的整份会话连题目和答案都不要带走。 */
+    var sm = /@o([^@]+)$/.exec(k);
+    if (k.indexOf('tdsat_exam_suite_session_v1') === 0 && sm && ownerIdentity(sm[1]) !== me) return undefined;
+    function walk(v) {
+      if (Array.isArray(v)) {
+        var arr = [];
+        for (var i = 0; i < v.length; i++) {
+          var one = walk(v[i]);
+          if (one !== undefined) arr.push(one);
+        }
+        return arr;
+      }
+      if (v && typeof v === 'object') {
+        /* 只剔除明确写了别人的归属的记录；容器对象本身没有 o，
+           不能拿设备归属把整份 sections/answers 容器一起删掉。 */
+        var hasOwner = Object.prototype.hasOwnProperty.call(v, 'o') || Object.prototype.hasOwnProperty.call(v, 'owner');
+        if (hasOwner && !ownerMine(v)) return undefined;
+        var out = {};
+        Object.keys(v).forEach(function (key) {
+          var one = walk(v[key]);
+          if (one !== undefined) out[key] = one;
+        });
+        return out;
+      }
+      return v;
+    }
+    var parsed;
+    try { parsed = JSON.parse(raw); } catch (e) { return raw; }
+    var filtered = walk(parsed);
+    if (filtered === undefined) return undefined;
+    try { return JSON.stringify(filtered); } catch (e) { return raw; }
+  }
   /* 从「导出完整备份」得到的 JSON 读回答作。之前只有导出口、没有入口：
      用户按页面提示导出后清了缓存或换了设备，手里那份文件在本页没有任何用处。
      导入只把记录塞进 sources 当「旧记录」，写入仍走下面同一个 restore()——
@@ -595,9 +660,9 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
   }
   function exportAll(){
     var all={exportedAt:new Date().toISOString(),localStorage:{},sessionStorage:{},indexedDB:{}};
-    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(!k||!exportableKey(k)) continue; all.localStorage[k]=localStorage.getItem(k); } }catch(e){}
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(!k||!exportableKey(k)) continue; var v=ownedBackupValue(k,localStorage.getItem(k)); if(v!==undefined) all.localStorage[k]=v; } }catch(e){}
     /* sessionStorage 只放一次性重试/登录回调守卫，没有可恢复的作答；不导出。 */
-    try{ bigRows.forEach(function(r){ if(r&&r.k&&r.k!=='__meta__'&&exportableKey(r.k)) all.indexedDB[r.k]=r.v; }); }catch(e){}
+    try{ bigRows.forEach(function(r){ if(r&&r.k&&r.k!=='__meta__'&&exportableKey(r.k)){ var v=ownedBackupValue(r.k,r.v); if(v!==undefined) all.indexedDB[r.k]=v; } }); }catch(e){}
     var blob=new Blob([JSON.stringify(all,null,2)],{type:'application/json'});
     var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='satmath-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
