@@ -267,7 +267,8 @@ test('顶栏：修好就 return，不把刚恢复的绿字再盖回红字；not-
   const s = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
   const block = s.slice(s.indexOf("st.status === 'corrupt' || st.status === 'version-mismatch'"));
   const seg = block.slice(0, block.indexOf('window.addEventListener'));
-  assert.ok(/rep\.ok && rep\.repaired[\s\S]{0,400}?return;/.test(seg), 'repair 成功后没有 return，红字会把绿字盖回去');
+  /* 窗口 400→700：修复成功那条 toast 现在带双语串（AT(zh,en)），代码是变长了，但「修好就 return」的结构不能丢。 */
+  assert.ok(/rep\.ok && rep\.repaired[\s\S]{0,700}?return;/.test(seg), 'repair 成功后没有 return，红字会把绿字盖回去');
   assert.ok(/rep\.status === 'not-ready'/.test(seg), '题库没就绪时仍会闪一下红字');
 });
 

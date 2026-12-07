@@ -47,7 +47,16 @@
   /* 动态生成的 aria-label / 提示文案要走 i18n，否则英文界面下屏幕阅读器仍读中文。
      i18n.js 可能还没加载完（drill 首屏早于 i18n-en），取不到就退回中文，不阻塞。 */
   function AT(zh, en) {
-    try { var i18n = window.TDI18n; return (i18n && i18n.t) ? i18n.t(zh, en) : zh; } catch (e) { return zh; }
+    /* i18n.t(s) 只收一个中文串做字典翻译，第二参数会被丢掉 —— 传 (zh,en) 一直等于只传中文，
+       英文界面下的 aria-label / toast 因此长期是中文。这里直接按界面语言选边；
+       i18n.js 没加载完时看 <html data-lang/lang>，仍取不到再退回中文，不阻塞。 */
+    try {
+      var i18n = window.TDI18n;
+      if (i18n && i18n.get) return (i18n.get() === 'en' && en) ? en : zh;
+      var dl = document.documentElement.getAttribute('data-lang') || document.documentElement.lang || '';
+      if (en && dl.indexOf('en') === 0) return en;
+    } catch (e) {}
+    return zh;
   }
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
@@ -728,7 +737,7 @@
     var ok = A.save();
     if (!ok && !drillSaveWarned) {
       drillSaveWarned = true;
-      drillToast('进度保存失败：本地存储不可写，刷新后可能丢失');
+      drillToast(AT('进度保存失败：本地存储不可写，刷新后可能丢失', 'Could not save progress: browser storage is not writable, so refreshing may lose it.'));
     }
     if (ok) drillSaveWarned = false;
     return ok;
@@ -922,7 +931,7 @@
       s.onload = function () {
         try { window.ScratchPad.attach(btn); window.ScratchPad.instance.open(); } catch (e) { }
       };
-      s.onerror = function () { try { drillToast('草稿纸加载失败，检查网络后重试'); } catch (e) { } };
+      s.onerror = function () { try { drillToast(AT('草稿纸加载失败，检查网络后重试', 'Sketch pad did not load. Check your connection and try again.')); } catch (e) { } };
       document.head.appendChild(s);
     });
   })();
@@ -1189,7 +1198,7 @@
   function retryCloud() {
     if (saveBusy || !els.save) return;
     if (els.save.classList.contains('is-error')) {
-      drillToast('本机存储写入失败：先清理一点空间或导出本机备份，再试。');
+      drillToast(AT('本机存储写入失败：先清理一点空间或导出本机备份，再试。', 'Could not write to this device. Free some space or export a local backup, then try again.'));
       return;
     }
     var c = cloudInfo();
@@ -1203,19 +1212,19 @@
          优先用类名定位，中文 aria-label 只作兜底。 */
       var authGear = document.querySelector('.td-acct-btn.ctx-settings') || document.querySelector('button[aria-label="设置"]');
       if (authGear) { authGear.click(); return; }
-      drillToast('云端登录已失效，请到设置里重新登录。');
+      drillToast(AT('云端登录已失效，请到设置里重新登录。', 'Cloud sign-in expired. Sign in again from Settings.'));
       return;
     }
     if (c.kind === 'pending') {
       /* 没登录/还没备份时，直接开设置里的账户页，比让用户自己找齿轮快。 */
       var gear = document.querySelector('.td-acct-btn.ctx-settings') || document.querySelector('button[aria-label="设置"]');
       if (gear) { gear.click(); return; }
-      drillToast('登录后会自动开启云端备份。');
+      drillToast(AT('登录后会自动开启云端备份。', 'Cloud backup turns on automatically after you sign in.'));
       return;
     }
     var A = window.TD_ANSWER_CLOUD;
     if (!A || typeof A.backupNow !== 'function') {
-      drillToast('云端模块还没加载完，稍后再点一次。');
+      drillToast(AT('云端模块还没加载完，稍后再点一次。', 'The cloud module has not finished loading. Tap again in a moment.'));
       return;
     }
     saveBusy = true;
@@ -1232,7 +1241,7 @@
     } catch (e) {
       saveBusy = false;
       paintSaveState(saveBase, saveBaseTitle, false);
-      drillToast('云端重试失败：' + (e && e.message ? e.message : '未知原因'));
+      drillToast(AT('云端重试失败：', 'Cloud retry failed: ') + (e && e.message ? e.message : AT('未知原因', 'unknown reason')));
     }
   }
   function setSaved() {
@@ -1250,7 +1259,7 @@
     if (window.TD_SAVE) window.TD_SAVE.autosave();
     if (fixMode && ok && !fixToastShown) {
       fixToastShown = true;
-      drillToast('已记录订正：回错题本这道会标「已在练习中订正」');
+      drillToast(AT('已记录订正：回错题本这道会标「已在练习中订正」', 'Correction saved: this question will show as “corrected in practice” in Wrong Answers.'));
     }
   }
   function refreshSaveStatus() {
@@ -1281,7 +1290,7 @@
         saveBaseTitle = '本机存档已修复，自动保存已恢复。';
         paintSaveState(saveBase, saveBaseTitle, false);
         if (typeof drillToast === 'function') {
-          drillToast('本机存档已修复' + (rep.answered ? '，' + rep.answered + ' 题作答还在' : '') + '；自动保存已恢复');
+          drillToast(AT('本机存档已修复' + (rep.answered ? '，' + rep.answered + ' 题作答还在' : '') + '；自动保存已恢复', 'Local save repaired' + (rep.answered ? ', ' + rep.answered + ' answers kept' : '') + '; autosave is working again.'));
         }
         /* 修好了就到此为止：再往下画一次红色会把刚恢复的绿字又盖回去。 */
         return;
@@ -1620,7 +1629,7 @@
   /* 空小节（0 题）禁用态：点击只弹提示，不进做题页。 */
   document.addEventListener('click', function (e) {
     if (e.target && e.target.closest && e.target.closest('[data-empty]')) {
-      drillToast('本节题目尚未录入，先在题库里补题');
+      drillToast(AT('本节题目尚未录入，先在题库里补题', 'This section has no questions yet. Add them to the question bank first.'));
     }
   });
   if (U && typeof U.bindTools === 'function') {
