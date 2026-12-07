@@ -34,7 +34,7 @@ test('dark 顶栏只染非侧栏；侧栏白底走 --rail-* 令牌（模考白�
 test('dark 做题页整页转黑：题内表格 tint 锁深色（含 :root 展开值）', () => {
   assert.match(css, /--bb-figure-tint:#1c1c1e; --bb-border:rgba\(255,255,255,\.14\);?\}/);
   assert.match(css, /html\[data-theme="dark"\] body:has\(#questionView:not\(\[hidden\]\)\)/);
-  assert.match(css, /background:#131316!important/);
+  assert.match(css, /background:rgba\(255,255,255,\.04\)!important/);
 });
 
 test('dark 模考 answer 页保持 Bluebook 白纸与单层描边按钮', () => {
@@ -49,7 +49,7 @@ test('dark 模考 answer 页保持 Bluebook 白纸与单层描边按钮', () => 
 test('dark 讲义页题卡白纸锁浅、上下工具条深底浅字', () => {
   assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-question\{/);
   assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-question \.drill-choice\{/);
-  assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-footer\{\s*background:#141416!important/);
+  assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-footer\{\s*background:rgba\(255,255,255,\.04\)!important/);
   assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-footer \.btn\.primary\{/);
 });
 
@@ -100,7 +100,7 @@ test('dark 索引页 tile-code 辅助字可读', () => {
 test('dark 成绩页题目筛选标签悬停不再浅底浅字', () => {
   assert.match(css, /html\[data-theme="dark"\] \.exam-tabs \.tab,[^}]*background:rgba\(255,255,255,\.06\)!important/);
   assert.match(css, /html\[data-theme="dark"\] \.exam-tabs \.tab:hover,[^}]*background:rgba\(255,255,255,\.14\)!important/);
-  assert.match(css, /html\[data-theme="dark"\] \.exam-tabs \.tab\.on,[^}]*background:rgba\(48,48,54,\.92\)!important/);
+  assert.match(css, /html\[data-theme="dark"\] \.exam-tabs \.tab\.on,[^}]*background:rgba\(255,255,255,\.10\)!important/);
 });
 
 test('dark 全局 toast 不再白底白字', () => {
