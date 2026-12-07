@@ -32,6 +32,8 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.fb-text,html body \.td-acct-input\{font-size:16px\}/, '触屏输入框 14px 会让 iOS Safari 聚焦时缩放');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.exam-page \.exam-special-chip\{min-height:44px\}/, '平板抽查专项开关又缩回 34px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.mock-directions \.btn\.sm\{min-height:44px\}/, '平板考试说明按钮又缩回 39px');
+  assert.match(css, /\.hist-more\{[^}]*min-height:44px/, '记录页的「更多错题」链接又缩回 21px 高');
+  assert.match(css, /#imgimpText \{[\s\S]*?font:16px/, '图片导入文本框又回到 14px，iOS 聚焦会缩放');
   assert.match(css, /:has\(#saveStatus\.is-error\) \.drill-context-right \.ctx-settings::after\{background:#dc2626\}/, '手机设置键上的写入异常红点丢了');
   const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
   assert.match(drill, /answers backed up to cloud[\s\S]*?答案已上云/, '设置键可访问名没有把云端保存状态带给读屏用户');
@@ -47,6 +49,8 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   const wrong = fs.readFileSync(path.join(ROOT, 'wrong.html'), 'utf8');
   assert.doesNotMatch(wrong, /\.imgimp-(?:finder-bar|actions|grid|check)[^}]*min-height:3[68]px/,
     '图片导入面板的输入/选择/复选命中区又缩回 36/38px');
+  assert.match(wrong, /\.imgimp-x\{[^}]*min-width:44px/, '图片导入关闭按钮又缩成 36px 宽');
+  assert.match(wrong, /\.imgimp-finder-bar input\{[^}]*font:16px/, '图片导入搜索框又回到 13.5px');
 });
 
 test('触屏把答题页工具/空态按钮抬到 44px 并让翻页键容下中文', () => {
