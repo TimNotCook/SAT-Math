@@ -1,0 +1,34 @@
+/* 2026-12-07 反馈：断网时计算器只剩「需要联网」提示，练习/抽查无法算。
+   现在只在练习与抽查给本地四则运算兜底，模考保持官方 Desmos 语义。 */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+
+test('离线备用计算器只在非模考出现，且不引入 eval', () => {
+  const ui = read('app-ui.js');
+  assert.match(ui, /function localPadHTML\(en\)/, '没有离线计算器键盘');
+  assert.match(ui, /id="bbCalcLocal"/, '没有离线计算器容器');
+  assert.match(ui, /aria-live="polite"/, '结果区没有实时朗读');
+  assert.match(ui, /data-ck/, '键盘没有按键标识');
+  assert.match(ui, /function localAllowed\(\) \{ return !\(document\.body && document\.body\.classList\.contains\('is-mock'\)\); \}/,
+    '模考也走了离线备用计算器，破坏官方模考语义');
+  assert.match(ui, /function showLocalCalc\(\)/, '离线时没有显示备用计算器');
+  assert.match(ui, /function hideLocalCalc\(\)/, '回到在线后没有藏起备用计算器');
+  assert.match(ui, /p\._hideLocalCalc = hideLocalCalc;/, '没有把隐藏方法交给打开计算器的外层作用域');
+  assert.match(ui, /p\._hideLocalCalc\(\);/, '联网重开时外层作用域调不到隐藏方法');
+  assert.match(ui, /function lcPress\(k\)/, '没有本地按键处理');
+  assert.doesNotMatch(ui, /\beval\s*\(/, '备用计算器引入 eval，CSP 不安全');
+  assert.doesNotMatch(ui, /new Function\s*\(/, '备用计算器引入 new Function，CSP 不安全');
+});
+
+test('离线备用计算器样式、触控尺寸与暗色变量齐全', () => {
+  const css = read('styles.css');
+  assert.match(css, /\.bb-calc-local\{position:absolute;inset:0/, '离线计算器没有覆盖计算器内容区');
+  assert.match(css, /\.bb-calc-local\[hidden\]\{display:none\}/, 'hidden 状态会被 flex 覆盖');
+  assert.match(css, /\.bb-calc-local-pad\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/, '键盘不是四列网格');
+  assert.match(css, /\.bb-calc-local-pad button\{[^}]*min-height:32px/, '按键触控高度不足');
+  assert.match(css, /var\(--paper\)/, '离线计算器没有跟随主题纸色');
+  assert.match(css, /var\(--blue-soft\)/, '离线计算器操作键没有跟随主题蓝色');
+});
