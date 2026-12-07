@@ -9,13 +9,21 @@
   python3 tools/seo_meta.py _site           # 注入并自检
   python3 tools/seo_meta.py _site --check   # 只自检
 """
+import hashlib
 import json
 import os
 import re
 import sys
 
 BASE = 'https://timnotcook.github.io/SAT-Math/'
-IMAGE = BASE + 'og/og-cover.png?v=20261206'
+OG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'og', 'og-cover.png')
+try:
+    with open(OG_PATH, 'rb') as _f:
+        OG_VERSION = hashlib.sha256(_f.read()).hexdigest()[:8]
+except OSError:
+    # 测试临时目录可能没有图片；仍生成合法地址，避免 SEO 注入整体失败。
+    OG_VERSION = '20261206'
+IMAGE = BASE + 'og/og-cover.png?v=' + OG_VERSION
 TOOL_PAGES = {'404.html', 'offline.html', 'recover.html', 'reset.html'}
 PAGE_TITLES = {'index.html': 'SAT Math · 练习入口'}
 PAGE_ALTS = {
@@ -76,6 +84,9 @@ def _inject_page(name, html):
     if not _canonical(head):
         tag = '<link rel="canonical" href="%s">' % canonical
         head = head.replace('</title>', '</title>' + tag, 1) if '</title>' in head else head + tag
+
+    # 分享图按内容哈希换 URL：图片更新后社交平台不会继续拿旧卡片。
+    head = re.sub(r'https://[^"\']*/og/og-cover\.png\?v=[^"\']+', IMAGE, head)
 
     alt = PAGE_ALTS.get(name, DEFAULT_ALT)
     missing = []
