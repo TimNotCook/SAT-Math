@@ -289,6 +289,7 @@
       '<span class="bb-calc-spinner" aria-hidden="true"></span>' +
       '<span class="bb-calc-loading-text" id="bbCalcLoadingText">' + (calcEn ? 'Loading calculator…' : '正在加载计算器…') + '</span>' +
       '<button type="button" class="bb-calc-retry" id="bbCalcRetry" hidden>' + (calcEn ? 'Retry' : '重试') + '</button>' +
+      '<button type="button" class="bb-calc-retry" id="bbCalcFallback" hidden>' + (calcEn ? 'Use backup calculator' : '用备用计算器') + '</button>' +
       '</div>' + localPadHTML(calcEn) + '</div>' +
       '<div class="bb-calc-grip" aria-hidden="true"></div>';
     document.body.appendChild(p);
@@ -399,10 +400,17 @@
       probeOnline(4000, function (ok) {
         if (!ok) { frame.src = 'about:blank'; showCalcOffline(); return; }
         frame.dataset.pending = '1';
+        navStartAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
         frame.src = DESMOS[active] + (DESMOS[active].indexOf('?') >= 0 ? '&' : '?') + '_r=' + Date.now();
       });
     }
     p._loadDesmos = loadDesmos;
+    var fallbackBtn = p.querySelector('#bbCalcFallback');
+    if (fallbackBtn) fallbackBtn.addEventListener('click', function () {
+      if (!localAllowed()) return;
+      frame.dataset.ready = '';
+      showLocalCalc();
+    });
     var localRetry = p.querySelector('#bbCalcLocalRetry');
     if (localRetry) localRetry.addEventListener('click', function () {
       var active = p.querySelector('[data-calc].on').dataset.calc;
@@ -423,6 +431,31 @@
       local.hidden = true;
       frame.hidden = false;
     }
+    /* Desmos 域名被墙 / 代理拦掉时，探活（HEAD 同源）会通过，iframe 里却是浏览器错误页。
+       跨域 iframe 读不到内容，能拿到的判据只有「load 来得太快」：错误页通常在上百毫秒内
+       直接 fire load，真 Desmos 要拉完整套应用，没有这么快的。据此给出明确失败态，
+       练习/抽查可一键切到备用计算器，不再是一块永远空白的面板。 */
+    var navStartAt = 0;
+    var FAST_LOAD_MS = 400;
+    function showCalcFailed() {
+      clearTimeout(calcTimer);
+      frame.hidden = false;
+      local.hidden = true;
+      loading.hidden = false;
+      loading.classList.add('is-error');
+      loading.querySelector('.bb-calc-spinner').hidden = true;
+      loadingText.textContent = calcEn
+        ? 'Desmos didn\'t load — the network or a proxy may be blocking desmos.com.'
+        : 'Desmos 没能加载出来 —— 可能被网络或代理拦住了。';
+      retry.hidden = false;
+      retry.textContent = calcEn ? 'Retry' : '重试';
+      if (fallbackBtn) {
+        fallbackBtn.hidden = !localAllowed();
+        fallbackBtn.textContent = calcEn ? 'Use backup calculator' : '用备用计算器';
+      }
+      var closeBtn = p.querySelector('[data-calc-close]');
+      if (closeBtn) { try { closeBtn.focus(); } catch (e) { } }
+    }
     function showCalcLoading() {
       hideLocalCalc();
       clearTimeout(calcTimer);
@@ -431,13 +464,12 @@
       loading.querySelector('.bb-calc-spinner').hidden = false;
       retry.hidden = true;
       retry.textContent = calcEn ? 'Retry' : '重试';
+      if (fallbackBtn) fallbackBtn.hidden = true;
       loadingText.textContent = calcEn ? 'Loading calculator…' : '正在加载计算器…';
       calcTimer = setTimeout(function () {
         if (frame.dataset.ready === '1') return;
-        loading.classList.add('is-error');
-        loading.querySelector('.bb-calc-spinner').hidden = true;
-        loadingText.textContent = calcEn ? 'Calculator failed to load. Check your network and retry.' : '计算器加载失败，检查网络后重试。';
-        retry.hidden = false;
+        /* 12 秒还没 load（DNS 卡住/连接挂起）也走同一个失败态，别让转圈圈一直转。 */
+        showCalcFailed();
       }, 12000);
     }
     function hideCalcLoading() {
@@ -479,6 +511,8 @@
          那次加载才算法成功，否则空白面板会被标成 ready、提示也永久藏掉。 */
       if (frame.dataset.pending !== '1') return;
       frame.dataset.pending = '';
+      var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (navStartAt && now - navStartAt < FAST_LOAD_MS) { showCalcFailed(); return; }
       frame.dataset.ready = '1';
       hideCalcLoading();
     });

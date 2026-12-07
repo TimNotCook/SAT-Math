@@ -27,6 +27,15 @@ test('离线备用计算器只在非模考出现，且不引入 eval', () => {
   assert.match(ui, /method: 'HEAD'/, 'probe 没用 HEAD 绕过 SW，离线会读到缓存的 version.json 假 200');
   assert.match(ui, /if \(frame\.dataset\.pending !== '1'\) return;/, 'iframe 错误页的 load 又被当成加载成功');
   assert.match(ui, /function loadDesmos\(active, force\)/, '打开/切换/重试没有统一的加载入口');
+  /* 2026-12-09 补：Desmos 域名被墙/代理拦掉时探活（同源 HEAD）照样通过，
+     iframe 里仍是浏览器错误页 —— 以前是一块永远空白的面板。 */
+  assert.match(ui, /var FAST_LOAD_MS = 400;/, '没有「load 来得太快=错误页」的判据');
+  assert.match(ui, /function showCalcFailed\(\)/, 'Desmos 加载失败没有明确失败态');
+  assert.match(ui, /id="bbCalcFallback"/, '失败态没有「用备用计算器」入口');
+  assert.match(ui, /if \(fallbackBtn\) fallbackBtn\.addEventListener\('click', function \(\) \{/, '备用计算器按钮没接上');
+  assert.match(ui, /if \(navStartAt && now - navStartAt < FAST_LOAD_MS\) \{ showCalcFailed\(\); return; \}/,
+    '快返回的 load 又被标成 ready');
+  assert.match(ui, /showCalcFailed\(\);\n      \}, 12000\);/, '12 秒超时没有收敛到同一个失败态');
 });
 
 test('离线备用计算器样式、触控尺寸与暗色变量齐全', () => {
