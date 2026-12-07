@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://ofsnrzfmjqyrmkvdwnbo.supabase.co https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self'; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>document.documentElement.classList.add("td-preload")</script><link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f7" crossorigin><link rel="manifest" href="manifest.webmanifest?v=c3388b30f4c6"><link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://ofsnrzfmjqyrmkvdwnbo.supabase.co https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self'; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>document.documentElement.classList.add("td-preload")</script><link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f7" crossorigin><link rel="manifest" href="manifest.webmanifest?v=abbef3b5ce34"><link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
-<script defer src="big-store.js?v=c3388b30f4c6"></script>
-<link rel="preload" as="script" href="bank-loader.js?v=c3388b30f4c6"><link rel="preload" as="script" href="grade-core.js?v=c3388b30f4c6">
-<script defer src="lazy-apps.js?v=c3388b30f4c6"></script>
+<script defer src="big-store.js?v=abbef3b5ce34"></script>
+<link rel="preload" as="script" href="bank-loader.js?v=abbef3b5ce34"><link rel="preload" as="script" href="grade-core.js?v=abbef3b5ce34">
+<script defer src="lazy-apps.js?v=abbef3b5ce34"></script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SAT Math 错题回顾：集中查看、重做与导入错题，做题进度保存在本机。"><meta name="robots" content="noindex, nofollow">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SAT Math · 错题回顾">
 <meta name="twitter:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png?v=20261206"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="stylesheet" href="styles.css?v=c3388b30f4c6" media="print" data-td-async-style><script defer src="styles-loader.js?v=c3388b30f4c6"></script><noscript><link rel="stylesheet" href="styles.css?v=c3388b30f4c6"></noscript><script defer src="theme.js?v=c3388b30f4c6"></script><script defer src="i18n.js?v=c3388b30f4c6"></script>
+<link rel="stylesheet" href="styles.css?v=abbef3b5ce34" media="print" data-td-async-style><script defer src="styles-loader.js?v=abbef3b5ce34"></script><noscript><link rel="stylesheet" href="styles.css?v=abbef3b5ce34"></noscript><script defer src="theme.js?v=abbef3b5ce34"></script><script defer src="i18n.js?v=abbef3b5ce34"></script>
 <style>
 /* 图片识别导入：复用站点既有 token（与 pdfimp 同一套变量） */
 .imgimp-panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp4);margin-bottom:var(--sp3);box-shadow:var(--shadow-1)}
@@ -36,10 +36,20 @@
 .imgimp-drop{display:flex;align-items:center;justify-content:center;gap:10px;padding:22px;margin-bottom:var(--sp2);border:1.5px dashed var(--line-strong);border-radius:var(--radius);background:var(--wash);color:var(--sub);font-size:13.5px;cursor:pointer;transition:border-color .15s var(--ease),background-color .15s var(--ease),color .15s var(--ease)}
 .imgimp-drop:hover,.imgimp-drop.is-dragover{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-strong)}
 .imgimp-drop:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* 文字导入是「输入框 + 一个动作按钮」的一行表单。styles.css 里 .imgimp-text-row 写了 flex-wrap:wrap，
+   输入框又按 100% 宽撑满，按钮会被挤到下一行、孤零零贴左。这里改成不换行 + 输入框可收缩；
+   窄屏再退回上下两行、按钮占满整行。 */
+.imgimp-text-row{display:flex;flex-wrap:nowrap;gap:8px;align-items:stretch}
+.imgimp-text-row textarea{flex:1 1 auto;width:auto;min-width:0;margin:0;resize:vertical}
+.imgimp-text-row .btn{flex:0 0 auto;align-self:flex-end;min-height:44px;margin:0}
 .imgimp-finder-bar{display:flex;gap:var(--sp1);align-items:center;margin:var(--sp2) 0 var(--sp1)}
 .imgimp-finder-bar input{flex:1 1 auto;min-width:0;min-height:44px;padding:6px 11px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
 .imgimp-finder-bar input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
 .imgimp-finder-bar .btn{flex:0 0 auto;min-height:44px}
+@media (max-width:480px){
+  .imgimp-text-row,.imgimp-finder-bar{flex-wrap:wrap}
+  .imgimp-text-row .btn,.imgimp-finder-bar .btn{width:100%;justify-content:center}
+}
 .imgimp-finder-hint{padding:6px 0;color:var(--sub);font-size:12.5px}
 .imgimp-finder-list{display:flex;flex-direction:column;gap:6px;padding:var(--sp1) 0 var(--sp2)}
 .imgimp-picks{display:flex;flex-direction:column;gap:6px;margin-top:var(--sp1);padding-top:var(--sp1);border-top:1px dashed var(--line-soft);font-size:12.5px;line-height:1.6;color:var(--sub)}
@@ -54,6 +64,8 @@
 /* 云端登录按钮默认隐藏：.btn 自带 display，需显式覆盖 UA 的 [hidden] */
 .btn[hidden]{display:none}
 .imgimp-login-state.is-ok{color:var(--ok)}
+.imgimp-status:empty{min-height:0;margin:0}
+.imgimp-rows:empty{display:none}
 .imgimp-rows{display:flex;flex-direction:column;gap:var(--sp2)}
 .imgimp-row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--sp3);padding:var(--sp2);border:1px solid var(--line);border-radius:var(--radius);background:var(--paper)}
 .imgimp-thumb img{display:block;width:110px;max-height:150px;object-fit:contain;border:1px solid var(--line-soft);border-radius:var(--radius-sm);background:var(--wash)}
@@ -89,8 +101,8 @@ html,body{margin:0;padding:0}
 </style></head>
 <body class="site-shell shell-wrong has-rail">
 <script>try{if(localStorage.getItem("tdsat_rail_collapsed")==="1")document.body.classList.add("rail-collapsed")}catch(e){}</script>
-<div id="tdBootSkeleton" aria-live="polite"><div style="width:min(340px,72vw);text-align:left"><h1 style="font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0">SAT Math</h1><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.14;margin-top:18px;width:88%"></div><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.10;margin-top:10px;width:64%"></div><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.08;margin-top:10px;width:76%"></div></div></div><noscript><style>#tdBootSkeleton{display:none!important;visibility:hidden!important}</style><div id="tdNoJs" style="position:fixed;inset:0;z-index:var(--z-skip,110);display:flex;align-items:center;justify-content:center;padding:24px;background:#0a0a0c;color:#e8e8ea;font:15px/1.8 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-align:center"><div><b style="font-size:20px">SAT Math 需要 JavaScript</b><br>请在浏览器中启用 JavaScript 后刷新本页，才能答题和保存进度。<br><span lang="en" style="color:#a9b4c6">SAT Math needs JavaScript. Enable it and reload to answer questions and save progress.</span></div></div></noscript><script defer src="boot-skeleton.js?v=c3388b30f4c6"></script><div id="appnav"></div>
-<script defer src="site-nav.js?v=c3388b30f4c6"></script>
+<div id="tdBootSkeleton" aria-live="polite"><div style="width:min(340px,72vw);text-align:left"><h1 style="font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0">SAT Math</h1><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.14;margin-top:18px;width:88%"></div><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.10;margin-top:10px;width:64%"></div><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.08;margin-top:10px;width:76%"></div></div></div><noscript><style>#tdBootSkeleton{display:none!important;visibility:hidden!important}</style><div id="tdNoJs" style="position:fixed;inset:0;z-index:var(--z-skip,110);display:flex;align-items:center;justify-content:center;padding:24px;background:#0a0a0c;color:#e8e8ea;font:15px/1.8 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-align:center"><div><b style="font-size:20px">SAT Math 需要 JavaScript</b><br>请在浏览器中启用 JavaScript 后刷新本页，才能答题和保存进度。<br><span lang="en" style="color:#a9b4c6">SAT Math needs JavaScript. Enable it and reload to answer questions and save progress.</span></div></div></noscript><script defer src="boot-skeleton.js?v=abbef3b5ce34"></script><div id="appnav"></div>
+<script defer src="site-nav.js?v=abbef3b5ce34"></script>
 <main class="wrap wrong-page">
   <header class="page-head"><div><h1>错题回顾</h1></div>
     <a class="btn primary" id="backPractice" href="drill.html">返回题目练习</a></header>
@@ -153,13 +165,13 @@ html,body{margin:0;padding:0}
   <div id="ignoredNote" class="wrong-ignore-note" role="status" hidden></div>
   <div id="wrongList"></div>
 </main>
-<script src="bank-loader.js?v=c3388b30f4c6"></script>
-<script src="grade-core.js?v=c3388b30f4c6" defer></script>
-<script type="text/plain" data-td-app src="storage-guard.js?v=c3388b30f4c6" defer></script><script type="text/plain" data-td-app src="app-core.js?v=c3388b30f4c6" defer></script><script type="text/plain" data-td-app src="analysis.js?v=c3388b30f4c6" defer></script><script type="text/plain" data-td-app src="figures.js?v=c3388b30f4c6" defer></script><script type="text/plain" data-td-app src="cloud-config.js?v=c3388b30f4c6" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=c3388b30f4c6" defer></script>
-<script type="text/plain" data-td-app src="jiangyi-core.js?v=c3388b30f4c6" defer></script>
-<script src="data/aliases.js?v=c3388b30f4c6" defer></script>
-<script type="text/plain" data-td-app src="wrong-page.js?v=c3388b30f4c6" defer></script>
-<script type="text/plain" data-td-app src="supa-cloud.js?v=c3388b30f4c6" defer></script><script type="text/plain" data-td-app data-td-after="idle" src="cloud-account.js?v=c3388b30f4c6" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=c3388b30f4c6" defer></script><script type="text/plain" data-td-app data-td-lazy src="image-import.js?v=c3388b30f4c6" defer></script>
+<script src="bank-loader.js?v=abbef3b5ce34"></script>
+<script src="grade-core.js?v=abbef3b5ce34" defer></script>
+<script type="text/plain" data-td-app src="storage-guard.js?v=abbef3b5ce34" defer></script><script type="text/plain" data-td-app src="app-core.js?v=abbef3b5ce34" defer></script><script type="text/plain" data-td-app src="analysis.js?v=abbef3b5ce34" defer></script><script type="text/plain" data-td-app src="figures.js?v=abbef3b5ce34" defer></script><script type="text/plain" data-td-app src="cloud-config.js?v=abbef3b5ce34" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=abbef3b5ce34" defer></script>
+<script type="text/plain" data-td-app src="jiangyi-core.js?v=abbef3b5ce34" defer></script>
+<script src="data/aliases.js?v=abbef3b5ce34" defer></script>
+<script type="text/plain" data-td-app src="wrong-page.js?v=abbef3b5ce34" defer></script>
+<script type="text/plain" data-td-app src="supa-cloud.js?v=abbef3b5ce34" defer></script><script type="text/plain" data-td-app data-td-after="idle" src="cloud-account.js?v=abbef3b5ce34" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=abbef3b5ce34" defer></script><script type="text/plain" data-td-app data-td-lazy src="image-import.js?v=abbef3b5ce34" defer></script>
 <script>
 /* 网络抽风时 image-import.js 可能整块没下来（页面上按钮在、点了没反应）。
    这种情况必须自己说出来，不然人只会以为功能坏了。 */
@@ -177,6 +189,6 @@ setTimeout(function () {
     }
   }
 }, 8000);
-</script><script type="text/plain" data-td-app data-td-lazy src="folder-backup.js?v=c3388b30f4c6"></script>
-<script type="text/plain" data-td-app data-td-lazy defer src="feedback-box.js?v=c3388b30f4c6"></script><script defer src="site-chrome.js?v=c3388b30f4c6"></script>
+</script><script type="text/plain" data-td-app data-td-lazy src="folder-backup.js?v=abbef3b5ce34"></script>
+<script type="text/plain" data-td-app data-td-lazy defer src="feedback-box.js?v=abbef3b5ce34"></script><script defer src="site-chrome.js?v=abbef3b5ce34"></script>
 </body></html>
