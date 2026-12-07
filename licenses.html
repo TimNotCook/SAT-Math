@@ -38,6 +38,8 @@
     font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;
     box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
   .td-skip:focus{transform:none;outline:2px solid #1d4ed8;outline-offset:2px}
+  /* 跳转后焦点落到正文容器；main 不是控件，1px 黑框会把整页内容框成一张卡 */
+  #docMain[tabindex="-1"]:focus{outline:none}
   .td-site-foot{margin-top:auto;border-top:1px solid #e5e9f1;background:#fbfcfe;color:#55637a;
     font:13px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
   .tdf-inner{max-width:1240px;margin:0 auto;padding:22px 28px 26px;display:grid;gap:10px}
