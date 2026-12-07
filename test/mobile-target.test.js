@@ -30,6 +30,10 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');
 });
 
+test('平板触屏顶栏品牌链接也保持 44px 命中区', () => {
+  assert.match(css, /@media \(min-width:641px\) and \(hover:none\), \(min-width:641px\) and \(pointer:coarse\)\{[\s\S]*?\.appbar-inner \.brand\{min-height:44px/, '768/1024 触屏品牌链接又缩回 26px 高');
+});
+
 test('触屏把答题页工具/空态按钮抬到 44px 并让翻页键容下中文', () => {
   const block = css.slice(css.indexOf('2026-12-05 触屏实测（390/320'));
   assert.ok(block.length > 0, '缺触屏命中区规则');
