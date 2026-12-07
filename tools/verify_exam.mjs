@@ -84,7 +84,7 @@ const goto = async (url, readyExpr = 'document.readyState', extra = 1800) => {
   await sleep(extra);
 };
 
-/* ---------- 1. 无 mode 参数：按设计补成模考（bc4edd9 起不再静默回真题） ---------- */
+/* ---------- 1. 无 mode 参数：按设计补成模考（bc4edd9 起不再静默回题目） ---------- */
 await goto(`${BASE}/exam.html`);
 await sleep(1200);
 const noMode = await ev(`(function(){return {landed:location.pathname.split('/').pop()+location.search,isMock:document.body.classList.contains('is-mock'),title:document.title};})()`);

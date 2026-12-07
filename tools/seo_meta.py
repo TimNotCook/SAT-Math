@@ -32,7 +32,7 @@ PAGE_ALTS = {
     'recover.html': 'SAT Math 找回作答说明',
     'reset.html': 'SAT Math 重置本机说明',
 }
-DEFAULT_ALT = 'SAT Math 真题练习界面预览'
+DEFAULT_ALT = 'SAT Math 题目练习界面预览'
 REQUIRED = [
     ('property', 'og:type'), ('property', 'og:site_name'), ('property', 'og:locale'),
     ('property', 'og:title'), ('property', 'og:description'), ('property', 'og:url'),
@@ -118,7 +118,7 @@ def _inject_page(name, html):
             '@graph': [
                 {
                     '@type': 'WebSite', '@id': BASE + '#website', 'url': BASE + 'drill.html',
-                    'name': 'SAT Math', 'alternateName': 'SAT Math 真题练习',
+                    'name': 'SAT Math', 'alternateName': 'SAT Math 题目练习',
                     'description': 'Digital SAT 数学练习、计时模考、错题追踪与讲义复习。',
                     'inLanguage': ['zh-CN', 'en'],
                     'publisher': {'@id': BASE + '#organization'},

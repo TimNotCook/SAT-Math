@@ -10,7 +10,7 @@ const i18n = require(path.join(ROOT, 'i18n.js'));
 
 test('核心界面词都有英文：导航、按钮、设置、模考', () => {
   const must = {
-    '真题练习': 'Practice',
+    '题目练习': 'Practice',
     '单元抽查': 'Unit Quiz',
     '错题回顾': 'Wrong Answers',
     '模考': 'Mock Test',

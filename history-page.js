@@ -153,7 +153,7 @@
   function enSource(v) {
     var s = String(v == null ? '' : v)
       .replace(/^讲义\s*/, 'Lecture ').replace(/^练习册\s*/, 'Book ')
-      .replace(/^真题练习\s*/, 'Practice ').replace(/^真题\s*/, 'Real test ')
+      .replace(/^(?:题目练习|真题练习)\s*/, 'Practice ').replace(/^(?:题目|真题)\s*/, 'Practice ')
       .replace(/^模考\s*/, 'Mock ').replace(/\s*第\s*(\d+)\s*题/g, ' #$1');
     /* 记录里的 topic 常是「1.2 方程组求 2x」这种带小节号的标签。
        整串查词典命中不了，但拆出小节号后，后半截就是词典里的主题名。 */

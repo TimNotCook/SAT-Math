@@ -30,7 +30,7 @@ test('错题页：计数/卡片/答案标签按界面语言出', () => {
     "TT(' 道',' missed')",
     "TT('题目数据没有加载成功','Question data could not load')",
     "TT('还没有错题记录','No mistakes logged yet')",
-    "TT('开始真题练习','Start practice')",
+    "TT('开始题目练习','Start practice')",
   ]) assert.ok(s.includes(frag), '错题页丢了英文分支：' + frag);
   assert.ok(!s.includes("textContent='显示 '+rows.length+' 道"), '计数文案又变回硬编码中文');
   assert.ok(s.includes('function reviewTip(u)'), '薄弱点复习建议又只留中文');
