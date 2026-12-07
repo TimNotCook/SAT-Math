@@ -825,6 +825,11 @@
     /* detail 是旧记录/云端合并来的数组时，可能混进 null、数组、字符串：
        直接 d.unit 会 TypeError，整份成绩报告打不开。先过滤成真实对象。 */
     detail = Array.isArray(detail) ? detail.filter(d => d && typeof d === 'object' && !Array.isArray(d)) : [];
+    /* 2026-12-07：中途交卷时没碰过的题也是 correct=false、given 为空。
+       旧口径把它算成「错题」，只答 1 题的抽查会生成「本单元错 20/20 题」
+       的补强报告。按作答值区分；老存档没有 given 字段时保持旧口径。 */
+    const hasGivenField = detail.some(d => Object.prototype.hasOwnProperty.call(d, 'given'));
+    const isBlankRow = d => hasGivenField && !String(d.given == null ? '' : d.given).trim();
     const ug = {}, tg = {};
     detail.forEach(d => {
       /* unit/section 可能是对象：直接当键会聚成 "[object Object]"，报告标题
@@ -832,7 +837,7 @@
       const unitKey = d.unit == null || typeof d.unit === 'object' ? '' : String(d.unit);
       const sectionKey = d.section == null || typeof d.section === 'object' ? '' : String(d.section);
       const u = ug[unitKey] || (ug[unitKey] = { unit: unitKey, n: 0, wrong: 0, ids: [] });
-      u.n++; if (!isRightFlag(d.correct)) { u.wrong++; u.ids.push(d.id); }
+      u.n++; if (!isRightFlag(d.correct) && !isBlankRow(d)) { u.wrong++; u.ids.push(d.id); }
       /* topic 在云端/旧记录里可能是数字或对象：直接 .replace 会把成绩页打崩，
          对象字符串化还会让报告标题变成 [object Object]。 */
       const topic = d.topic == null || typeof d.topic === 'object' ? '' : String(d.topic);
@@ -841,7 +846,7 @@
       /* seconds 是报告里的平均用时：布尔/Infinity 不能累加进去。 */
       var secN = typeof d.seconds === 'boolean' ? NaN : Number(d.seconds);
       t.seconds += isFinite(secN) && secN > 0 ? secN : 0;
-      t.n++; if (!isRightFlag(d.correct)) { t.wrong++; t.ids.push(d.id); }
+      t.n++; if (!isRightFlag(d.correct) && !isBlankRow(d)) { t.wrong++; t.ids.push(d.id); }
     });
     const historic = (state && state.wrong) || {};
     const hScore = ids => ids.reduce((s, id) => s + countOf((historic[id] || {}).count, 0), 0);

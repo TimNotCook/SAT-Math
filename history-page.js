@@ -393,11 +393,33 @@
   }
 
   function isDetail(d) { return !!d && typeof d === 'object' && !Array.isArray(d); }
+  /* 2026-12-07：没作答的题不是错题。中途交卷时没碰过的题在 detail 里同样是
+     correct=false，只是 given 为空；旧口径把它们一起数进「错题（N）」，
+     只答 5 题的抽查会显示「错题（19）」，点进去却只有 3 条真错题。
+     老存档没有 given 字段时自动退回旧口径，不会把历史记录里的错题清空。 */
+  function blankFilterOf(detail) {
+    var arr = asArr(detail).filter(isDetail);
+    var hasField = arr.some(function (d) { return Object.prototype.hasOwnProperty.call(d, 'given'); });
+    return function (d) { return hasField && !String(d.given == null ? '' : d.given).trim(); };
+  }
+  function wrongOf(detail) {
+    var blank = blankFilterOf(detail);
+    return asArr(detail).filter(function (d) { return isDetail(d) && !isRight(d.correct) && !blank(d); });
+  }
+  function blankCountOf(detail) {
+    var blank = blankFilterOf(detail);
+    return asArr(detail).filter(function (d) { return isDetail(d) && !isRight(d.correct) && blank(d); }).length;
+  }
   function wrongRows(detail) {
     /* detail 条目也可能是 5 / 'junk'（云端合并、半截导入）：truthy 但不是对象，
        只判 `d && !isRight` 会把它渲染成一条 id/答案全是「—」的幽灵错题行。 */
-    var wrong = asArr(detail).filter(function (d) { return isDetail(d) && !isRight(d.correct); });
-    if (!wrong.length) return '<div class="hist-empty">' + (isEn() ? 'All correct this time.' : '本次全部答对。') + '</div>';
+    var wrong = wrongOf(detail);
+    if (!wrong.length) {
+      var nBlank = blankCountOf(detail);
+      return '<div class="hist-empty">' + (nBlank
+        ? (isEn() ? 'No wrong answers this time (' + nBlank + ' blank).' : '本次没有答错的题（' + nBlank + ' 题未作答）。')
+        : (isEn() ? 'All correct this time.' : '本次全部答对。')) + '</div>';
+    }
     /* 320 宽下 19 条错题能铺满两屏多，还把内部题号（TD-13-05）摆在每行最前面。
        只列前 4 条，其余给一条「去错题回顾」的出口；题号一律不露，题干本身就是身份。 */
     var shown = wrong.slice(0, 4), more = wrong.length - shown.length;
@@ -599,7 +621,7 @@
       (modeOf(rec) === 'mock' && Object.keys(est).length ? (function(){var rp=rawParts(rec);return '<span>原始分 <b>' + esc(numTxt(rp.raw)) + ' / ' + rp.max + '</b></span>';})() +
         (pathTxt ? '<span>自适应路径 <b>' + pathTxt + '</b></span>' : '') : '') +
       '</div>';
-    html += '<div class="hist-sec">错题（' + (asArr(rec.detail).filter(function (d) { return isDetail(d) && !isRight(d.correct); })).length + '）</div>' + wrongRows(rec.detail);
+    html += '<div class="hist-sec">错题（' + wrongOf(rec.detail).length + '）</div>' + wrongRows(rec.detail);
     html += '<div class="hist-sec">应该补哪块</div>' + prioRows(rec.report);
     return html;
   }
