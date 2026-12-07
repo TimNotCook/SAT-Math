@@ -2481,15 +2481,12 @@
   } else {
     bootRestore();
   }
-  /* 模考开场只带目录，点 Start 才拉 900KB 全册；弱网下用户读完说明点下去，
-     还要再干等十几秒。开场页稳定后先在后台把整册拉进 HTTP 缓存：Start 仍然
-     走同一个 TD_LOAD_FULL_BANK Promise，不会重复请求；用户提前点也只会合并。
-     放在 idle 里，避免和首屏 CSS/字体抢第一波带宽。 */
+  /* 模考开场只带目录，点 Start 才拉 900KB 全册；只在按下 Start（鼠标/触屏）
+     或键盘聚焦时预取：打开页面但从不开始的人不再为整册买单，真正要开始的人
+     仍能提前热身。省流量模式、2G/慢 2G 和离线不预取。 */
   function prefetchBankForStart() {
     try {
       if (!OFFICIAL || startClicked || resumeStage || (S && S.paper && S.paper.length) || !navigator.onLine) return;
-      /* 900KB 全册只在“点了 Start 很可能要做”的时候提前拉；省流量模式
-         和 2G/慢 2G 不预取，避免打开说明页就吃掉用户流量、拖慢首屏。 */
       var conn = navigator.connection || {};
       if (conn.saveData || /2g$/.test(conn.effectiveType || '')) return;
       if (typeof window.TD_LOAD_FULL_BANK !== 'function') return;
@@ -2497,11 +2494,10 @@
     } catch (ePre) { }
   }
   if (MODE === 'mock') {
-    if (window.requestIdleCallback) {
-      try { requestIdleCallback(prefetchBankForStart, { timeout: 3200 }); }
-      catch (eIdle) { setTimeout(prefetchBankForStart, 2400); }
-    } else {
-      setTimeout(prefetchBankForStart, 2400);
+    var startBtn = $('btnStart');
+    if (startBtn) {
+      startBtn.onpointerdown = prefetchBankForStart;
+      startBtn.onfocus = prefetchBankForStart;
     }
   }
   /* 离线首开时题库分片可能根本没进缓存：bank-loader 只是静默失败，
