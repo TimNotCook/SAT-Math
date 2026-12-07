@@ -3146,10 +3146,22 @@ html body.exam-page:has(#stage-answer:not([hidden])) #btnSubmit:not([hidden]){
 @media (max-width:760px){
   html body:has(#questionView:not([hidden])) .floating-settings,
   html body.jy-page:has(#jyQuiz:not([hidden])) .floating-settings,
-  html body.exam-page:has(#stage-answer:not([hidden])) .floating-settings,
-  /* 模考 Directions：320/375 顶栏 "Sec 2 · M1: Math" 的右端正好被 44px 齿轮盖住，
-     读屏和肉眼都只剩 "Sec 2 · M1: M"。说明页也收掉浮钮，设置从练习列表进入。 */
-  html body.exam-page.is-directions .floating-settings{display:none!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .floating-settings{display:none!important}
+}
+
+/* 模考 Directions 是开考前唯一没有侧栏/工具条的界面：
+   1) 齿轮若掉到 floating 兜底，会被桌面「停靠侧栏底部」规则挪到左上角，
+      184px 宽的热区正好压住 SAT 标题；说明页全程不出现站点设置。
+   2) 这个界面原来也没有任何可见返回入口，用户只能靠浏览器后退。
+      把「← 退出」在所有宽度放出来，保持 44px 热区，且不改变顶栏高度。 */
+html body.exam-page.is-directions .floating-settings{display:none!important}
+html body.exam-page.is-directions .exam-mobile-exit{
+  display:inline-flex!important;align-items:center;flex:0 0 auto;
+  min-height:44px;padding:0 8px;border-radius:8px;
+  color:var(--ex-sub,#5b6678);font-weight:600;text-decoration:none;white-space:nowrap;
+}
+html body.exam-page.is-directions .exam-mobile-exit:hover{
+  color:var(--ex-ink,#12233f);background:var(--ex-soft,rgba(15,23,42,.06));
 }
 
 /* 320 讲义正文顶栏：两行布局把“选择小节/作答自动保存”推到第二行，

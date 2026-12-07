@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -15,4 +16,7 @@ test('静态自检：资源引用 / 版本令牌 / 题库一致性', () => {
   const r = spawnSync(process.execPath, ['tools/verify_assets.mjs'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
   assert.match(r.stdout, /PASS\s+静态自检全绿/);
+  const ico = resolve(ROOT, 'favicon.ico');
+  assert.ok(existsSync(ico), '缺少根 favicon.ico，浏览器默认请求会 404');
+  assert.deepEqual([...readFileSync(ico).subarray(0, 4)], [0, 0, 1, 0], 'favicon.ico 不是合法 ICO');
 });
