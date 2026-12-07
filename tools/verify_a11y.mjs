@@ -129,7 +129,9 @@ for (const [w, tag] of [[390, 'nav-390'], [655, 'nav-655']]) {
   await startMock();
   /* 线上（--base）慢网下 startMock 返回时卷面还在铺，按钮有一瞬 0x0，量到就是假失败
      （2026-12-07 实跑复现：同一版本一次 0x0、一次 87x44）。等到真有尺寸再量。 */
-  for (let wait = 0; wait < 20; wait++) {
+  /* 线上组卷 + 慢网实测要 4s 以上才铺出卷面（本地 0.2s）；6s 有时还不够，给到 15s。
+     等不到就一直等满，量到的仍是真值——只是不再把「还没渲染」当成 0x0 失败。 */
+  for (let wait = 0; wait < 50; wait++) {
     if (await ev(`(()=>{const b=document.getElementById('btnPrev');return !!b&&b.getBoundingClientRect().width>0})()`)) break;
     await sleep(300);
   }
@@ -222,7 +224,12 @@ await ev(`(()=>{const p=document.getElementById('__domproof');if(p)p.remove()})(
 await viewport(320, 740);
 await openExam('mock');
 await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
-await sleep(800);
+/* 线上点开始要先组卷再进 Directions（实测 ~4s，本地 ~0.2s）。800ms 时还停在
+   开场页，齿轮本来就该是 flex，量到就是假失败；等 body.is-directions 出现再读。 */
+for (let wait = 0; wait < 50; wait++) {
+  if (await ev(`document.body.classList.contains('is-directions')`)) break;
+  await sleep(300);
+}
 const dirGear = await ev(`(()=>{const g=document.querySelector('button.td-acct-btn');return g?getComputedStyle(g).display:'missing'})()`);
 check('ref-320', '模考 Directions 收掉设置浮钮（不压 Sec/M1 文本）', dirGear === 'none', dirGear);
 await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
