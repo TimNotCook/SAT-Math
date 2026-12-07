@@ -248,7 +248,11 @@
   /* 只做提示，不做拦截：第一次点发送先提醒内容会公开，第二次才真正发出。
      复姓、数学数字都不判，只认邮箱和手机号这类最容易被贴进来的联系方式。 */
   function looksPrivate(text) {
-    var s = String(text || '');
+    /* 全角邮箱/电话也是用户真会贴进来的形式：先把全角 ASCII 折回半角，
+       再做识别；否则「ｔｅｓｔ＠ｅｘａｍｐｌｅ．ｃｏｍ」会漏过去。 */
+    var s = String(text || '').replace(/[\uFF01-\uFF5E]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+    }).replace(/\u3000/g, ' ');
     if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(s)) return true;
     var compact = s.replace(/[\s().-]/g, '');
     return /(?:\+?86)?1[3-9]\d{9}/.test(compact) || /\+\d{7,15}/.test(compact);
@@ -371,6 +375,7 @@
       if (!f) return;
       setStatus('busy', T('正在压图…', 'Compressing…'));
       shrink(f).then(function (blob) {
+        piiWarned = false;
         clearShot();
         shot = { blob: blob, url: URL.createObjectURL(blob), name: 'shot-' + Date.now() + '.jpg' };
         shotEl.src = shot.url;
@@ -412,6 +417,7 @@
       useFile(f);
     });
     panel.querySelector('.fb-shot-x').addEventListener('click', function () {
+      piiWarned = false;
       clearShot();
       wrap.hidden = true;
       attachEl.hidden = false;
