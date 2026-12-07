@@ -3489,7 +3489,7 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
 .bb-examples th{background:var(--wash);font-weight:700}
 .bb-ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 .bb-formula{display:grid;grid-template-columns:168px minmax(0,1fr);align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--bb-line-soft);font-size:14px}
-.bb-formula-label{color:var(--bb-sub);font-size:12.5px}
+.bb-formula-label{color:var(--bb-sub);font-size:12.5px;word-break:keep-all}
 .bb-formula-expr{white-space:nowrap}
 .bb-ref-title{margin:22px 0 10px;font-size:13px;font-weight:800;letter-spacing:.04em;text-align:center;color:var(--ink)}
 .bb-ref-triangles{display:flex;justify-content:center;gap:40px;padding:6px 0 14px}
@@ -4008,6 +4008,11 @@ body.scratch-on #answerArea{position:relative;z-index:var(--z-panel,65)}
      “C = 2πr” 被直接裁掉。窄屏收窄标签列并允许表达式换行。 */
   .bb-formula{grid-template-columns:120px minmax(0,1fr);gap:8px}
   .bb-formula-expr{white-space:normal}
+  /* 320–400 的弹窗内容宽 238–284px，两个 132px 三角形 + 40px 间距 = 304，
+     第二个三角形的右边会被弹窗裁掉 10–66px。按内容宽一半缩，留 16px 间距。 */
+  .bb-ref-triangles{gap:16px}
+  .bb-ref-triangles>div{flex:1 1 0;min-width:0;max-width:132px;display:flex;justify-content:center}
+  .bb-ref-triangles .bb-fig{width:100%;max-width:132px;height:auto}
   .bb-calc-panel{right:12px;top:180px}
 
 }
