@@ -3221,6 +3221,16 @@ html[data-lang="en"] body.exam-page.bank-load-failed:not(.is-mock) #introStartCa
 @media(min-width:641px) and (max-width:900px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:745px!important}}
 @media(min-width:901px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:457px!important}}
 @media(min-width:960px){body.exam-page:not(.is-mock) #stage-intro.active #introStartCard{min-height:415px!important}}
+
+/* 2026-12-07：窄屏错题页的筛选 chip 与「图片识别导入」只有 36–38px 高，
+   手指点起来偏窄；统一抬到 44px 触控目标，桌面端保持原来的紧凑节奏。 */
+@media(max-width:640px){
+  body.shell-wrong .filter-btn{min-height:44px!important}
+  body.shell-wrong .wrong-toolbar .btn{height:44px!important;min-height:44px!important}
+  body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn{min-height:44px!important}
+  body.shell-wrong .link-btn{min-height:44px;display:inline-flex;align-items:center}
+}
+
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):
