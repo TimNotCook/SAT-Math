@@ -54,10 +54,15 @@ test('05-007 侧栏导航保留可见滚动提示', () => {
   assert.match(s, /\.side-rail \.rail-nav\{[^}]*scrollbar-width:thin/, '侧栏导航没有细滚动条');
 });
 
-test('05-008 公告关闭状态持久化且热区 ≥40px', () => {
+test('05-008 公告关闭状态持久化且热区 ≥40px；跳过链接首帧不横在导航上', () => {
   const css = root('styles.css');
   const js = root('site-chrome.js');
   assert.match(css, /\.td-notice-x \{[\s\S]{0,80}?width:\s*44px;\s*height:\s*44px;/, '公告关闭热区仍小于 40px');
   assert.match(js, /td:notice-dismissed:v1/, '没有持久化已关闭公告');
   assert.match(js, /localStorage\.getItem\(dismissKey\) === fingerprint/, '重进页面没有跳过同一条公告');
+  /* 样式是异步的：注入的跳过链接必须自带屏幕外兜底，focus 才滑进来。
+     否则弱网首帧它会以白药丸横在导航前三项上，抢走那几项的手指点击。 */
+  assert.match(js, /a\.style\.cssText = 'position:fixed;left:12px;top:12px;transform:translateY\(-180%\)'/, '跳过链接没有首帧屏幕外兜底');
+  assert.match(js, /addEventListener\('focus', function \(\) \{ a\.style\.transform = 'none'; \}\)/, '跳过链接 focus 时没有取消兜底（会一直看不见）');
+  assert.match(js, /addEventListener\('blur', function \(\) \{ a\.style\.transform = 'translateY\(-180%\)'; \}\)/, '跳过链接失焦后没有回到屏幕外');
 });

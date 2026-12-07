@@ -218,6 +218,13 @@
       a = document.createElement('a');
       a.id = 'tdSkip';
       a.className = 'td-skip';
+      /* 首帧兜底：`styles.css` 是 media=print 异步切换，样式到位前 `.td-skip`
+         没有 translateY(-180%)，会以 129×44 的白药丸横在导航前三项上，
+         手指点「练习/抽查/错题」命中的其实是它。弱网实测样式晚到 1.5s 以上，
+         这条内联样式保证任何时刻它都在屏幕外；focus 时清掉、blur 后再挂回。 */
+      a.style.cssText = 'position:fixed;left:12px;top:12px;transform:translateY(-180%)';
+      a.addEventListener('focus', function () { a.style.transform = 'none'; });
+      a.addEventListener('blur', function () { a.style.transform = 'translateY(-180%)'; });
       a.addEventListener('click', function (ev) {
         var main = visibleMain();
         if (!main) return;

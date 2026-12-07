@@ -372,6 +372,24 @@ async function main() {
       /* 顶栏是静态 DOM + CSS，不需要等题库脚本；1.5s 足够样式到位，
          4s×12 次会撞 CI 的 240s 总预算。 */
       await sleep(1500);
+      /* 两个晚到的东西会让固定等待量出假的「点不到自己」：
+         1. styles.css 是 media=print 异步切换，没切到 all 之前跳过链接还在
+            translateY(-180%) 之外的原位，会盖住头三个导航项（元素命中是
+            a.td-skip）；
+         2. 模考页的顶栏要等 i18n 文案到位才解除 visibility:hidden（防中文
+            闪一帧），隐藏时 rect 仍有值、中心点落在 body 上。
+         CI 的冷缓存机器上两者都常常超过 1.5s。等真实就绪再判定，
+         而不是把「还在等样式/文案」当成缺陷。 */
+      for (let i = 0; i < 50; i++) {
+        const ready = await c.send('Runtime.evaluate', {
+          returnByValue: true,
+          expression: `window.__TD_STYLES_READY === true && (
+            !(document.body.classList.contains('exam-page') && document.body.classList.contains('is-mock'))
+            || (document.documentElement.getAttribute('data-i18n-ready') === '1' && document.body.classList.contains('intro-ready'))`
+        });
+        if (ready.result?.result?.value) break;
+        await sleep(100);
+      }
       const res = await c.send('Runtime.evaluate', {
         returnByValue: true,
         expression: `(function(){
