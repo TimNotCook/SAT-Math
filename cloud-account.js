@@ -2470,6 +2470,9 @@
       '.td-acct-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}',
       '.td-acct-mini{font-size:12px;line-height:1;color:#6b7280;background:none;border:0;min-height:32px;min-width:44px;padding:6px 8px;border-radius:8px;cursor:pointer}',
       '.td-acct-mini:hover{color:#111}',
+      /* 触屏设置页的分段键、次要按钮和法务链接原来只有 32px 高；
+         设置面板不是正文，不能拿行内链接豁免，统一抬到 44px。 */
+      '@media (hover:none),(pointer:coarse){.td-set-seg button{min-height:44px;min-width:44px;padding:0 12px}.td-acct-mini{min-height:44px}.td-acct-legallinks a{min-height:44px;min-width:44px}}',
       '.td-acct-who{font-size:13px;font-weight:600;margin-bottom:4px;word-break:break-all}',
       /* 个人档案头部 + 昵称编辑 */
       '.td-prof{display:flex;align-items:center;gap:12px;padding:2px 0 14px;',

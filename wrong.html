@@ -32,6 +32,8 @@
 .imgimp-x{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);background:var(--paper);color:var(--sub);border-radius:var(--radius-sm);cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .imgimp-x:hover{background:var(--wash);color:var(--ink)}
 .imgimp-note{display:block;margin:calc(var(--sp3) * -1 + 2px) 0 var(--sp2);font-size:12px;line-height:1.6;color:var(--sub)}
+.imgimp-note a{position:relative}
+@media (hover:none),(pointer:coarse){.imgimp-note a::before{content:"";position:absolute;inset:-15px -8px}}
 .imgimp-drop{display:flex;align-items:center;justify-content:center;gap:10px;padding:22px;margin-bottom:var(--sp2);border:1.5px dashed var(--line-strong);border-radius:var(--radius);background:var(--wash);color:var(--sub);font-size:13.5px;cursor:pointer;transition:border-color .15s var(--ease),background-color .15s var(--ease),color .15s var(--ease)}
 .imgimp-drop:hover,.imgimp-drop.is-dragover{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-strong)}
 .imgimp-drop:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
