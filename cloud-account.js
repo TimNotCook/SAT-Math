@@ -2322,12 +2322,13 @@
          就超过 70px，桌面端会挤成「AccountAppearanceLanguage」一整串。
          中文两字不受影响；英文统一三列两行，和窄屏的断行方式保持一致。 */
       'html[lang="en"] .td-set-tabs{flex-wrap:wrap;row-gap:2px}',
-      'html[lang="en"] .td-set-tab{flex:0 0 calc(33.333% - 2px);min-width:0;white-space:normal;line-height:1.25;padding:8px 4px}',
+      'html[lang="en"] .td-set-tab{flex:0 0 calc(33.333% - 2px);white-space:normal;line-height:1.25;padding:8px 4px}',
       '.td-set-tab:hover{color:var(--blue,#2563eb)}',
       '.td-set-tab[data-active="1"]{color:var(--blue,#2563eb);border-bottom-color:var(--blue,#2563eb)}',
-      /* 320/390：六个页签排成一行横向滚动，不再折成两排。中文刚好全放得下，
-         英文超出部分可滑；320×568 因此少 44px，登录/注册/邮箱链接一屏可见。 */
-      '@media(max-width:400px){.td-set-tabs{gap:2px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.td-set-tabs::-webkit-scrollbar{display:none}.td-set-tab{flex:0 0 auto;min-width:0;font-size:12px;letter-spacing:0;padding:7px 5px;min-height:44px}}',
+      /* 320/390：六个页签排成一行，每个至少 44×44 触控面，不再折成两排。
+         320 宽度下 6×44 + 5×2px 间距 = 274px，仍塞得进 278px 内容区；
+         英文超出部分可滑；登录/注册/邮箱链接仍在一屏内。 */
+      '@media(max-width:400px){.td-set-tabs{gap:2px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.td-set-tabs::-webkit-scrollbar{display:none}.td-set-tab{flex:0 0 auto;min-width:44px;font-size:12px;letter-spacing:0;padding:7px 5px;min-height:44px}}',
       /* 英文标签比中文长，320 单行会把 Appearance/Practice 截成半截词；英文仍排两行，中文单行。 */
       '@media(max-width:400px){html[lang="en"] .td-set-tabs{flex-wrap:wrap;overflow:visible}html[lang="en"] .td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 2px}}',
       /* 280 分屏：内容区只剩 194px，中文六标签排一行也会把「关于」裁成「关」。

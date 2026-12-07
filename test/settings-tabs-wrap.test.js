@@ -1,6 +1,6 @@
 'use strict';
 /* 320 宽设置弹层六个 tab 等分只有约 39px，「Appearance」「Language」会互相压字。
-   窄屏改成单行横向滚动、按内容取宽：中文全部可见，英文可滑，也更省高度。 */
+   窄屏改成单行横向滚动，每个中文 tab 至少 44×44 触控面；英文可滑，也更省高度。 */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -14,6 +14,7 @@ test('设置弹层窄屏 tab 单行横向滚动且不强行等分', () => {
   assert.match(m[1], /overflow-x:auto/, 'tab 超出时必须能横向滑动');
   const t = src.match(/@media\(max-width:400px\)\{[^\n]*\.td-set-tab\{([^}]*)\}/);
   assert.ok(t && /flex:0 0 auto/.test(t[1]), 'tab 仍被 flex:1 等分到装不下文字');
+  assert.match(t[1], /min-width:44px/, '窄屏中文 tab 的触控宽度不足 44px');
   assert.match(src, /html\[lang="en"\] \.td-set-tabs\{flex-wrap:wrap/, '英文长标签需要两行，不能截成半截词');
   /* 高级区展开后内容比一屏高；标题和关闭键必须吸顶，滚到底也能直接关。 */
   assert.match(src, /\.td-acct-head\{[^}]*position:sticky;top:0/, '设置标题/关闭键没有吸顶，滚到底只能点背板');
@@ -21,7 +22,7 @@ test('设置弹层窄屏 tab 单行横向滚动且不强行等分', () => {
   assert.doesNotMatch(src, /\.td-acct-head\{[^}]*margin:-22px/, '吸顶头部又用负 margin，桌面端关闭键会压住「关于」页签');
   assert.match(src, /html\[lang="en"\] \.td-set-tabs\{flex-wrap:wrap;row-gap:2px\}/,
     '英文页签在 430px 面板里仍单行等分，长标签会互相压字');
-  assert.match(src, /html\[lang="en"\] \.td-set-tab\{flex:0 0 calc\(33\.333% - 2px\);min-width:0;white-space:normal/,
+  assert.match(src, /html\[lang="en"\] \.td-set-tab\{flex:0 0 calc\(33\.333% - 2px\);white-space:normal/,
     '英文页签必须允许换行并按三列排');
   const tabRuleEnd = src.indexOf('border:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub,#51648a)}');
   const enRule = src.indexOf('html[lang="en"] .td-set-tabs{flex-wrap:wrap;row-gap:2px}');
