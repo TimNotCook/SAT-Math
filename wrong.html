@@ -29,14 +29,14 @@
 .imgimp-panel[hidden]{display:none}
 .imgimp-head{display:flex;gap:var(--sp3);align-items:flex-start;justify-content:space-between;margin-bottom:var(--sp3)}
 .imgimp-head h2{margin:0 0 6px;font-size:17px;letter-spacing:-.01em;color:var(--ink)}
-.imgimp-x{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);background:var(--paper);color:var(--sub);border-radius:var(--radius-sm);cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.imgimp-x{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 12px;box-sizing:border-box;white-space:nowrap;border:1px solid var(--line);background:var(--paper);color:var(--sub);border-radius:var(--radius-sm);cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .imgimp-x:hover{background:var(--wash);color:var(--ink)}
 .imgimp-note{display:block;margin:calc(var(--sp3) * -1 + 2px) 0 var(--sp2);font-size:12px;line-height:1.6;color:var(--sub)}
 .imgimp-drop{display:flex;align-items:center;justify-content:center;gap:10px;padding:22px;margin-bottom:var(--sp2);border:1.5px dashed var(--line-strong);border-radius:var(--radius);background:var(--wash);color:var(--sub);font-size:13.5px;cursor:pointer;transition:border-color .15s var(--ease),background-color .15s var(--ease),color .15s var(--ease)}
 .imgimp-drop:hover,.imgimp-drop.is-dragover{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-strong)}
 .imgimp-drop:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .imgimp-finder-bar{display:flex;gap:var(--sp1);align-items:center;margin:var(--sp2) 0 var(--sp1)}
-.imgimp-finder-bar input{flex:1 1 auto;min-width:0;min-height:44px;padding:6px 11px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);font:13.5px/1.5 var(--sans)}
+.imgimp-finder-bar input{flex:1 1 auto;min-width:0;min-height:44px;padding:6px 11px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
 .imgimp-finder-bar input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
 .imgimp-finder-bar .btn{flex:0 0 auto;min-height:44px}
 .imgimp-finder-hint{padding:6px 0;color:var(--sub);font-size:12.5px}
@@ -46,7 +46,7 @@
 .imgimp-cand:hover{background:var(--blue-soft);border-color:var(--blue)}
 .imgimp-cand small{display:block;margin-top:2px;color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .imgimp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1);margin-bottom:var(--sp2)}
-.imgimp-actions select{min-height:44px;padding:5px 9px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);font:13px var(--sans)}
+.imgimp-actions select{min-height:44px;padding:5px 9px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);font:16px var(--sans)}
 .imgimp-progress{height:4px;background:var(--line-soft);border-radius:var(--radius-pill);overflow:hidden}
 .imgimp-progress>i{display:block;height:100%;width:0;background:var(--blue);transition:width .15s var(--ease)}
 .imgimp-status{margin:var(--sp2) 0;color:var(--sub);min-height:1.4em}
@@ -65,7 +65,7 @@
 .imgimp-ocr{padding:8px 10px;margin-bottom:var(--sp1);border-radius:var(--radius-sm);background:var(--wash);color:var(--ink);font-size:13px;line-height:1.6;max-height:120px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 .imgimp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp2);align-items:end;margin-bottom:var(--sp1)}
 .imgimp-grid label{display:flex;flex-direction:column;gap:4px;color:var(--sub);font-size:12.5px;min-width:0}
-.imgimp-grid select{width:100%;min-height:44px;padding:6px 9px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);font:13px/1.4 var(--sans)}
+.imgimp-grid select{width:100%;min-height:44px;padding:6px 9px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);font:16px/1.4 var(--sans)}
 .imgimp-grid select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
 .imgimp-check{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--ink);font-size:13px;cursor:pointer}
 .imgimp-check input{width:16px;height:16px;accent-color:var(--blue)}
