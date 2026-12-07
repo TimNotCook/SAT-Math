@@ -210,3 +210,16 @@ test('设置面板：tabpanel 不能挂在 form 上（aria-allowed-role）', () 
     'tabpanel 角色必须放在独立的 div 包装层');
   assert.match(s, /tabPanel\.appendChild\(body\)/, 'form 必须在 tabpanel 包装层里面');
 });
+test('意见箱状态文字在深色主题改用对比度足够的前景色', () => {
+  const css = read('styles.css');
+  assert.ok(css.includes('html[data-theme="dark"] .fb-status[data-kind="ok"] { color:#7ee2a8}'), 'ok 深色状态色未覆盖');
+  assert.ok(css.includes('html[data-theme="dark"] .fb-status[data-kind="err"] { color:#ff8a80}'), 'err 深色状态色未覆盖');
+  assert.ok(css.includes('html[data-theme="dark"] .fb-status[data-kind="warn"] { color:#f0b35b}'), 'warn 深色状态色未覆盖');
+  assert.ok(css.includes('html[data-theme="dark"] .fb-status[data-kind="busy"] { color:#aab6c6}'), 'busy 深色状态色未覆盖');
+  assert.ok(css.includes('.fb-status[data-kind="busy"] { color:#55657a}'), 'busy 浅色状态色仍不够 4.5:1');
+});
+test('练习页深色保存失败态不会再被普通暗色规则压成灰字', () => {
+  const css = read('styles.css');
+  assert.ok(css.includes('html[data-theme="dark"] .drill-save-status.is-error{color:#ff8a80!important}'), '暗色错误态文字色缺失');
+  assert.ok(css.includes('html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status.is-error'), '答题态暗色错误态背景/边框缺失');
+});
