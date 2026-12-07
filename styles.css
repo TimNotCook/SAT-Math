@@ -6950,3 +6950,9 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   body .appbar.side-rail .rail-nav a{min-width:44px}
   html[lang="en"] body .appbar.side-rail .rail-nav a{padding-left:0;padding-right:0;font-size:11px}
 }
+
+/* 2026-12-07 768/1024 触屏实测：顶栏品牌链接只有 26px 高，手指点偏就落空。
+   只给链接补上下内边距把命中区撑到 44px，字标位置与顶栏高度不变。 */
+@media (min-width:641px) and (hover:none), (min-width:641px) and (pointer:coarse){
+  html body .appbar .appbar-inner .brand{min-height:44px;box-sizing:border-box;padding-top:9px;padding-bottom:9px}
+}
