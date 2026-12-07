@@ -482,3 +482,31 @@ test('意见箱按需脚本失败时不吞点击，回退到 Issues', () => {
   assert.match(src, /location\.assign/, '脚本失败必须把用户送到 GitHub Issues，而不是点了没反应');
   assert.match(src, /github\.com\/TimNotCook\/SAT-Math\/issues/);
 });
+
+/* 2026-12-07：补齐隐私披露与第三方许可边界。 */
+test('隐私页披露 Cookie/第三方嵌入、限制处理/投诉权与匿名档案保留', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  assert.match(s, /advertising or analytics cookies/, '隐私页没说明不设广告/统计 Cookie');
+  assert.match(s, /optional Desmos calculator is a third-party iframe/, '隐私页没区分 Desmos 第三方处理');
+  assert.match(s, /restriction of processing or portability/, '隐私页缺限制处理/可携带权');
+  assert.match(s, /lodge a complaint with your local data-protection authority/, '隐私页缺监管投诉权');
+  assert.match(s, /An anonymous device profile is kept/, '隐私页没说明匿名档案保留');
+  assert.match(s, /本站不设置广告\/统计 Cookie/, '中文隐私页没说明 Cookie');
+  assert.match(s, /可选的 Desmos 计算器是第三方 iframe/, '中文隐私页没区分 Desmos 第三方处理');
+  assert.match(s, /要求限制处理、数据可携带/, '中文隐私页缺限制处理/可携带权');
+  assert.match(s, /向所在地数据保护机构投诉/, '中文隐私页缺投诉权');
+  assert.match(s, /未登录时创建的匿名设备档案/, '中文隐私页没说明匿名档案保留');
+});
+
+test('条款保留强制性权利与可分割性，许可页区分开源与专有组件', () => {
+  const terms = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
+  assert.match(terms, /Nothing in these terms excludes or limits any liability or consumer right/, '英文条款缺强制性权利保留');
+  assert.match(terms, /本条款不排除或限制依据强制性法律/, '中文条款缺强制性权利保留');
+  assert.match(terms, /remaining provisions stay in effect/, '英文条款缺可分割性');
+  assert.match(terms, /其余条款继续有效/, '中文条款缺可分割性');
+  const lic = fs.readFileSync(path.join(ROOT, 'licenses.html'), 'utf8');
+  assert.match(lic, /Third-party licenses &amp; notices/, '许可页标题仍把专有组件叫开源许可');
+  assert.match(lic, /does not grant an open-source license/, '英文许可页没说明 WorkBuddy SDK 不是开源许可');
+  assert.match(lic, /本页不对其授予开源许可/, '中文许可页没说明 WorkBuddy SDK 不是开源许可');
+  assert.match(lic, /Desmos is a trademark of Desmos, Inc./, '英文许可页缺 Desmos 商标声明');
+});

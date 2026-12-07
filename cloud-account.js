@@ -4215,7 +4215,7 @@
       ['about.html', en ? 'About' : '关于本站'],
       ['privacy.html', en ? 'Privacy' : '隐私说明'],
       ['terms.html', en ? 'Terms' : '使用条款'],
-      ['licenses.html', en ? 'Licenses' : '开源许可']
+      ['licenses.html', en ? 'Licenses & notices' : '许可与声明']
     ];
     links.forEach(function (pair) {
       var a = el('a', '', pair[1]);

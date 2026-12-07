@@ -27,7 +27,7 @@
     'SAT Math · 讲义复习': 'SAT Math · Lecture Review',
     'SAT Math · 错题回顾': 'SAT Math · Wrong Answers',
     '关于本站 · About · SAT Math': 'About · SAT Math',
-    '开源许可 · Licenses · SAT Math': 'Licenses · SAT Math',
+    '第三方许可与声明 · Licenses & notices · SAT Math': 'Third-party licenses & notices · SAT Math',
     '隐私说明 · Privacy Notice · SAT Math': 'Privacy Notice · SAT Math',
     '使用条款 · Terms of Use · SAT Math': 'Terms of Use · SAT Math',
     '离线可用性 · SAT Math': 'Offline availability · SAT Math',
