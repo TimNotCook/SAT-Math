@@ -5474,6 +5474,11 @@ body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="warn"]::bef
 body:has(#questionView:not([hidden])) .drill-save-status[data-cloud="offline"]::before{background:#d98a13}
 body:has(#questionView:not([hidden])) .drill-save-status.is-error{border-color:var(--ex-line,#fecaca)!important;background:var(--ex-tint,#fef2f2)!important;color:#b42318!important}
 body:has(#questionView:not([hidden])) .drill-save-status.is-error::before{background:#dc2626}
+/* 深色下 is-error 被更高优先级的 .drill-save-status 暗色规则压成灰字/灰底，
+   保存失败和“正在保存”看起来一样；单独把错误态抬回红色并保证 4.5:1。 */
+html[data-theme="dark"] .drill-save-status.is-error{color:#ff8a80!important}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status.is-error{
+  border-color:rgba(255,138,128,.45)!important;background:#3a1d1d!important;color:#ff8a80!important}
 body:has(#questionView:not([hidden])) .drill-question{max-width:980px!important;margin:0 auto!important;padding:36px 40px 40px!important;border:1px solid var(--ex-line,#e5ecf6)!important;border-radius:18px!important;background:var(--ex-card,#fff)!important;box-shadow:0 18px 50px rgba(15,39,68,.07)!important}
 body:has(#questionView:not([hidden])) .drill-position-button{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0!important;width:max-content!important;max-width:56vw!important;justify-self:start!important}
 body:has(#questionView:not([hidden])) .drill-position-button::after{content:"";flex:0 0 auto;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;opacity:.5;margin-left:1px}
@@ -5993,7 +5998,13 @@ html[data-theme="dark"] .fb-backdrop{background:rgba(0,0,0,.55)}
 .fb-status[data-kind="ok"] { color:var(--ex-ink,#15803d)}
 .fb-status[data-kind="err"] { color:#b42318}
 .fb-status[data-kind="warn"] { color:#a15c00}
-.fb-status[data-kind="busy"] { color:#6b7c93}
+.fb-status[data-kind="busy"] { color:#55657a}
+/* 深色面板上 #b42318/#a15c00/#55657a 的对比度只有 2.6–4.0，
+   状态字 12.5px 达不到 4.5:1；按主题换成浅一档的色。 */
+html[data-theme="dark"] .fb-status[data-kind="ok"] { color:#7ee2a8}
+html[data-theme="dark"] .fb-status[data-kind="err"] { color:#ff8a80}
+html[data-theme="dark"] .fb-status[data-kind="warn"] { color:#f0b35b}
+html[data-theme="dark"] .fb-status[data-kind="busy"] { color:#aab6c6}
 
 @media (max-width: 480px) {
   #fbPanel { left:12px; right:12px; width:auto; padding:16px}
