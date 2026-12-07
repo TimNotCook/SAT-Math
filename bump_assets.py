@@ -30,6 +30,9 @@ HASH_FILES = [
     'data/jiangyi.js', 'data/jiangyi_figures.js', 'jiangyi-core.js', 'jiangyi-page.js',
     # 重复题干 alias 映射（改动即换版本，否则错题本归并到不了浏览器）
     'data/aliases.js',
+    # 云端 SDK 由脚本在运行时按同一个 ?v= 加载；它自己变了也必须换令牌，
+    # 否则浏览器/Service Worker 会继续拿旧 SDK。
+    'vendor/cloud/workbuddy-cloud-sdk.js',
     # HTML 原始内容参与摘要：文案改动也能刷新缓存（先读原文再替换，幂等不破坏自引用）
     'index.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
     'recover.html', 'offline.html', 'reset.html',
