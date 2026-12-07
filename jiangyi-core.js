@@ -52,6 +52,12 @@
   var KEY = 'tdsat_jiangyi_v1';
   var RESULTS_KEY = 'tdsat_exam_suite_results_v1';
 
+  function ownerNow() {
+    try { return (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : ''; } catch (e) { return ''; }
+  }
+  function ownerMine(x) {
+    try { return !(window.TD_OWNER && typeof window.TD_OWNER.mine === 'function') || window.TD_OWNER.mine(x); } catch (e) { return true; }
+  }
   function read(key) {
     try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
@@ -277,7 +283,7 @@
         topic: q.source, type: q.type, given: a.v == null ? '' : a.v, answer: corr, correct: isRightFlag(a.correct) };
     });
     var rec = {
-      date: Date.now(), mode: 'jiangyi', board: boardId, section: section,
+      date: Date.now(), mode: 'jiangyi', board: boardId, section: section, o: ownerNow(),
       unit: b.unit, path: null, auto: false, total: qs.length, correct: correct,
       answered: answered, elapsed: 0, detail: detail
     };
@@ -307,7 +313,7 @@
     if (Array.isArray(all)) {
       for (var i = all.length - 1; i >= 0; i--) {
         var r = all[i];
-        if (r && String(r.mode == null ? '' : r.mode).trim().toLowerCase() === 'jiangyi' && String(r.section) === String(section)) {
+        if (r && ownerMine(r) && String(r.mode == null ? '' : r.mode).trim().toLowerCase() === 'jiangyi' && String(r.section) === String(section)) {
           return { at: r.date, correct: r.correct, total: r.total };
         }
       }

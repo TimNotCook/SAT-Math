@@ -134,6 +134,9 @@ test('错题收集按归属过滤，并给出「另有 N 条别的账号」提�
   assert.ok(app.includes('!ownRecord(inc)'), '存档/影子补回没有按账号过滤');
   assert.ok(app.includes("'#O' + ownerNow() + '#'"), '单题钉子没有写归属');
   assert.ok(app.includes('!tagged && ownerNow()'), '无归属旧钉子对登录账号没有拒绝');
+  assert.ok(read('wrong-page.js').includes('ownMine(legacyWrong[id])'), '旧版错题台账没有按账号过滤');
+  assert.ok(read('jiangyi-core.js').includes('o: ownerNow()'), '讲义成绩没有写归属');
+  assert.ok(read('jiangyi-core.js').includes('ownerMine(r)'), '讲义完成状态会读别人的成绩');
 });
 
 test('登录认领导入错题，但不认领别人的导入条目', () => {
