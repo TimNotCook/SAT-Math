@@ -22,7 +22,7 @@
     '二次方程、指数函数、根式与多项式': 'Quadratics, exponential functions, radicals and polynomials',
     '直线、圆、三角形与三角函数': 'Lines, circles, triangles and trigonometry',
     /* 顶部导航 / 模块 */
-    'SAT Math · 真题练习': 'SAT Math · Practice',
+    'SAT Math · 题目练习': 'SAT Math · Practice',
     'SAT Math · 模考记录': 'SAT Math · Test History',
     'SAT Math · 讲义复习': 'SAT Math · Lecture Review',
     'SAT Math · 错题回顾': 'SAT Math · Wrong Answers',
@@ -33,7 +33,9 @@
     '离线可用性 · SAT Math': 'Offline availability · SAT Math',
     '找回作答 · SAT Math': 'Recover answers · SAT Math',
     '重置本机 · SAT Math': 'Reset this device · SAT Math',
+    '题目练习': 'Practice',
     '真题练习': 'Practice',
+    '真题': 'Practice',
     '单元练习': 'Unit Practice',
     '专项训练': 'Targeted Practice',
     '单元': 'Unit',
@@ -205,7 +207,7 @@
     '题目菜单': 'Question Menu',
     '检查答案': 'Check Answers',
     '草稿': 'Scratch',
-    '退出本次模考，返回真题练习': 'Exit this mock test and return to Practice',
+    '退出本次模考，返回题目练习': 'Exit this mock test and return to Practice',
     '考试概览': 'Test overview',
     '开始前检查': 'Quick checks before you start',
     '点题号跳回该题修改；交卷后答案锁定。': 'Tap a question number to jump back and edit it. Answers lock after submission.',
@@ -364,10 +366,10 @@
     '还没有错题记录': 'No wrong answers yet',
     '题库暂无错题，仅显示导入错题': 'No wrong answers in the bank — showing imported ones only',
     '题库里还没有错题': 'No wrong answers from the bank yet',
-    '下面是你导入的错题；做真题或抽查答错的题也会记到这里。': 'Below are the questions you imported. Misses from practice or quizzes land here too.',
+    '下面是你导入的错题；做练习题或抽查答错的题也会记到这里。': 'Below are the questions you imported. Misses from practice or quizzes land here too.',
     '道题': 'questions',
-    '完成真题练习、单元抽查或模考后，错题会自动汇总到这里。': 'Wrong answers from Practice, Unit Quiz, and Mock Test collect here automatically.',
-    '开始真题练习': 'Start Practice',
+    '完成题目练习、单元抽查或模考后，错题会自动汇总到这里。': 'Wrong answers from Practice, Unit Quiz, and Mock Test collect here automatically.',
+    '开始题目练习': 'Start Practice',
     '还没有模考或抽查记录': 'No mock test or quiz records yet',
     '做完一次模考或抽查，交卷后成绩、错题和补强报告都会出现在这里。': 'Finish a mock test or unit quiz and your score, wrong answers, and review report show up here.',
     '去做一次模考': 'Take a mock test',
@@ -476,7 +478,6 @@
     '登录 WorkBuddy': 'Sign in with WorkBuddy',
     '本单元': 'This unit',
     '开始单元抽查': 'Start unit quiz',
-    '开始抽测': 'Start quiz',
     '限时': 'Time limit',
     '涵盖考点': 'Topics covered',
     '具体知识点': 'Skills',
@@ -1092,7 +1093,7 @@
   var META_EN = {
     'SAT Math：SAT 数学练习（单元练习 / 专项训练）、讲义复习、单元抽查、计时模考与错题回顾。':
       'SAT Math: digital SAT math practice (unit drills and targeted sets), notes review, unit quizzes, timed mock tests, and mistake review.',
-    'SAT Math 真题练习：单元练习与专项训练，按单元与板块刷题，内置参考公式表、题目导航，做题进度保存在本机。':
+    'SAT Math 题目练习：单元练习与专项训练，按单元与板块刷题，内置参考公式表、题目导航，做题进度保存在本机。':
       'SAT Math practice: unit drills and targeted practice by unit and section, with a built-in reference sheet, question navigator and progress saved on this device.',
     'SAT Math 模考记录：历次模考与抽查成绩、未做完存档、错题与补强报告。':
       'SAT Math records: scores from past mock tests and unit quizzes, unfinished sessions, mistakes and focus reports.',
@@ -1100,7 +1101,7 @@
       'SAT Math mistakes: review, redo and import missed questions; progress stays on this device.',
     'SAT Math 单元抽查与计时模考：按单元抽测、计时模拟，含参考公式表、答题导航与成绩报告。':
       'SAT Math unit quizzes and timed mock tests: per-unit quizzes, timed simulation, reference sheet, question navigator and score reports.',
-    '讲义复习：按原书小节顺序练习讲义题目，题卡标注 讲义 p{页} #{页内题号}，与真题板块完全分开。':
+    '讲义复习：按原书小节顺序练习讲义题目，题卡标注 讲义 p{页} #{页内题号}，与题目板块完全分开。':
       'Notes review: work through the lecture questions in book order; cards show the lecture page and question number and stay separate from practice sections.',
     'Digital SAT 数学练习、计时模考、错题追踪与讲义复习。':
       'Digital SAT math practice, timed mock tests, mistake tracking and notes review.',
@@ -1290,7 +1291,7 @@
     'x 截距（填空）': 'x-intercept (fill-in)',
     'x 截距': 'x-intercept',
     '概念判断错误': 'Concept error',
-    '真题练习': 'Practice',
+    '题目练习': 'Practice',
   };
   var PKEYS = Object.keys(PHRASES).map(function (k) { return [k, PHRASES[k]]; })
     .sort(function (a, b) { return b[0].length - a[0].length; });

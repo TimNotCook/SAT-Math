@@ -1,6 +1,6 @@
-/* 全站导航回归：五项（真题练习 / 单元抽查 / 错题回顾 / 模考 / 模考记录）
+/* 全站导航回归：五项（题目练习 / 单元抽查 / 错题回顾 / 模考 / 模考记录）
    必须在讲义页、练习页、错题页、抽查页都能点到，且侧栏与顶部导航同字面、同顺序。
-   讲义复习不再有独立导航入口（并入真题练习 landing 第三 tab），jiangyi.html 仍可达。
+   讲义复习不再有独立导航入口（并入题目练习 landing 第三 tab），jiangyi.html 仍可达。
    首页已删，品牌与入口一律直指 drill，不许再拿 index.html 当落地页。 */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -10,17 +10,17 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const FIVE = ['drill.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam.html?mode=mock', 'history.html'];
-const LABELS = ['真题练习', '单元抽查', '错题回顾', '模考', '模考记录'];
+const LABELS = ['题目练习', '单元抽查', '错题回顾', '模考', '模考记录'];
 /* 讲义复习没有独立入口：它是 drill 的第三 tab，导航只留五项。 */
 const SIX = ['drill.html', 'exam.html?mode=quiz&unit=1', 'wrong.html', 'exam.html?mode=mock', 'history.html'];
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('空首页已删：站点根只剩一跳，所有访问（含 OAuth 回调）直接进真题练习', () => {
+test('空首页已删：站点根只剩一跳，所有访问（含 OAuth 回调）直接进题目练习', () => {
   const s = read('index.html');
   assert.ok(s.includes("location.replace('drill.html' + location.search + location.hash)"),
     '根地址必须无条件跳到 drill.html，并把查询串/hash 带过去');
   assert.ok(!s.includes('home-hero'), '空首页 hero 文案已删除');
-  assert.ok(s.includes('href="drill.html"'), '无脚本时也要能手动进真题练习');
+  assert.ok(s.includes('href="drill.html"'), '无脚本时也要能手动进题目练习');
   /* 2026-12-05：根页只是跳转壳。跳转前渲染不到业务 UI，别再白下 363KB
      styles.css 和 feedback/site-chrome/boot-skeleton；这些由 drill.html 负责。 */
   assert.ok(!s.includes('styles.css?v='), '根页又挂了 styles.css，首屏会白下几百 KB');
@@ -76,7 +76,7 @@ test('五项导航的 href 只在 site-nav.js 里出现一次（唯一真相）'
 test('导航唯一真相是 site-nav.js：五项同字面同顺序，品牌直指 drill.html', () => {
   const nav = read('site-nav.js');
   const ITEMS = [
-    ['真题练习', 'drill.html'],
+    ['题目练习', 'drill.html'],
     ['单元抽查', 'exam.html?mode=quiz&unit=1'],
     ['错题回顾', 'wrong.html'],
     ['模考', 'exam.html?mode=mock'],

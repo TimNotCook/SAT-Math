@@ -82,7 +82,7 @@ for (const u of [1, 2, 3, 4]) {
     notMock: d.isMock === false,
     nav: d.navCount >= 4,
     exitZh: (d.exit || '').includes('退出'),
-    startZh: (d.startBtn || '').includes('开始抽测'),
+    startZh: (d.startBtn || '').includes('开始单元抽查'),
     title: (d.title || '').startsWith('SAT Math'),
     noErrors: c.logs.length === 0,
   };

@@ -201,7 +201,7 @@ check('nav/exam-quiz·高亮', '顶栏高亮「单元抽查」', `实际 ${quizC
 const brandHref = await ev(`(() => { const a = document.querySelector('#appnav .brand'); return a ? a.getAttribute('href') : ''; })()`);
 check('nav/brand·直指 drill', '品牌 href=drill.html', `实际 ${brandHref || '无'}`, brandHref === 'drill.html');
 
-/* 讲义页：不再有第二份返回入口（顶栏「真题练习」已经承担） */
+/* 讲义页：不再有第二份返回入口（顶栏「题目练习」已经承担） */
 await goto(`${BASE}/jiangyi.html?b=JY1&i=1`);
 const dupBack = await ev(`document.querySelectorAll('.rail-back,#backPractice').length`);
 check('nav/jiangyi·单一返回入口', '无侧栏返回链接残留', `实际 ${dupBack}`, dupBack === 0);
@@ -239,7 +239,7 @@ check('gate/2.2#14 渲染', '4 个按钮都含矢量图、0 个提示挡板', re
   !!render && render.buttons === 4 && render.svgs === 4 && render.prompt === '');
 await shot('gate-2.2-14-1280.png');
 
-/* 真题侧：L4 不再注册，Unit 4 精编九题整体不可见 */
+/* 题目侧：L4 不再注册，Unit 4 精编九题整体不可见 */
 await goto(`${BASE}/drill.html?sec=4.1&i=1`);
 await waitApp();
 const l4 = await ev(`(() => {
@@ -247,7 +247,7 @@ const l4 = await ev(`(() => {
   const legacyU4 = Object.keys(A.CATALOG).reduce((n, k) => n + A.CATALOG[k].filter(q => q.origin === 'legacy' && q.unit === 4).length, 0);
   return { L4: !!A.CATALOG.L4, legacyU4, s41: (A.CATALOG['4.1'] || []).length, unit4Has41: A.unitSections(4).includes('4.1') };
 })()`);
-check('l4/真题侧移除', 'L4 不存在；legacy U4 = 0；4.1 仍可见',
+check('l4/题目侧移除', 'L4 不存在；legacy U4 = 0；4.1 仍可见',
   l4 ? `L4=${l4.L4} legacyU4=${l4.legacyU4} 4.1=${l4.s41} unit4=${l4.unit4Has41}` : '读不到 TD_APP',
   !!l4 && !l4.L4 && l4.legacyU4 === 0 && l4.unit4Has41);
 

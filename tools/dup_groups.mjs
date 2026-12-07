@@ -75,7 +75,7 @@ function splitGroup(g) {
 const dup = dup0.flatMap(splitGroup).filter(g => g.members.length > 1)
   .sort((a, b) => a.canonical.localeCompare(b.canonical));
 
-/* Unit 4 的 9 道精编原题已从真题侧撤出，改挂讲义复习 JY4「教材原题」子组（练习册 P200–207）。
+/* Unit 4 的 9 道精编原题已从题目侧撤出，改挂讲义复习 JY4「教材原题」子组（练习册 P200–207）。
    它们与 TD 教材 4.1 / 4.2 是同一批原题，canonical 一律回 TD（教材板块才是正式家），
    U4 副本标 dup、错题本归并。口径：8 道标 dup；U4-01 于 2026-11-26 一并归并（见文末 U4-01 行）。
    （实测 U4-01 与 TD-41-01 也是同题 P200 #1、答案同为 D，已在 docs/VERIFY-2026-11-25.md 挂待裁决。）*/
@@ -140,7 +140,7 @@ if (process.argv.includes('--doc')) {
     L.push(`| ${i + 1} | **${canon}** | ${others} |`);
   });
   L.push('\n## Unit 4 教材原题子组（JY4 · 练习册 P200–207）\n');
-  L.push('口径（Tim 2026-11-25）：这 9 道已从真题侧的隐藏板块撤出，改挂「讲义复习 Unit4・教材原题」子组；');
+  L.push('口径（Tim 2026-11-25）：这 9 道已从题目侧的隐藏板块撤出，改挂「讲义复习 Unit4・教材原题」子组；');
   L.push('**不计入讲义官方 4.1–4.5 的 52 道**（4.1=2、4.2=14、4.3=8、4.4=12、4.5=16）。');
   L.push('其中 8 道与 TD 教材 4.1 / 4.2 是同一批原题 → canonical 回 TD，U4 副本标 dup、错题本归并；U4-01 于 2026-11-26 一并归并。\n');
   L.push('| U4 编号 | 原书位置 | 处理 | 归并到 | 备注 |');

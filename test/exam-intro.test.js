@@ -85,7 +85,7 @@ test('模考屏：试题区英文，站点侧栏保持用户语言且设置入�
   assert.ok(!/function enNav\(/.test(html), '不得再把侧栏五条中文翻成英文');
   assert.ok(!/MutationObserver\(function\(\)\{enChoices\(\);enNav\(\);\}\)/.test(html),
     'enNav 不能挂进 MutationObserver');
-  assert.ok(read('site-nav.js').includes("label: '真题练习'"), '导航中文必须保留');
+  assert.ok(read('site-nav.js').includes("label: '题目练习'"), '导航中文必须保留');
   assert.ok(html.includes('<h1 id="introTitle">模考</h1>'), '模考开场标题要用中文，别像整站被切英文');
   assert.ok(!/body\.exam-page:has\(#stage-intro\.active\) \.td-acct-btn\{display:none/.test(css),
     '模考开场不许再藏设置按钮');
@@ -116,6 +116,8 @@ test('模考开场页：模块参数按当前模块显示，不再固定写死�
 test('刷新重进时开始按钮写「继续这卷」，不冒充开新卷', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
   assert.match(js, /resumeStage\s*\?\s*T\('继续这卷'/, '重进态的按钮文案没改');
+  assert.match(js, /T\('开始单元抽查', 'Start unit quiz'\)/, '开始按钮要和标题「开始单元抽查」同词');
+  assert.doesNotMatch(js, /开始抽测/, '开始按钮又退回「开始抽测」');
 });
 
 test('加载骨架的品牌 h1 在应用接管后必须让位，不能盖住顶栏', () => {

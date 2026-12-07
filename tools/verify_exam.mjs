@@ -84,7 +84,7 @@ const goto = async (url, readyExpr = 'document.readyState', extra = 1800) => {
   await sleep(extra);
 };
 
-/* ---------- 1. 无 mode 参数：按设计补成模考（bc4edd9 起不再静默回真题） ---------- */
+/* ---------- 1. 无 mode 参数：按设计补成模考（bc4edd9 起不再静默回题目） ---------- */
 await goto(`${BASE}/exam.html`);
 await sleep(1200);
 const noMode = await ev(`(function(){return {landed:location.pathname.split('/').pop()+location.search,isMock:document.body.classList.contains('is-mock'),title:document.title};})()`);
@@ -200,8 +200,8 @@ const quizIntro = await ev(`(function(){
   return {btn:(b&&b.textContent||'').trim(), vis:!!(b&&b.getClientRects().length),
     ctx:(document.getElementById('contextTitle')||{}).textContent};
 })()`);
-check('单元抽查入口可见（按钮=开始抽测、上下文=单元抽查）',
-  quizIntro?.vis === true && /抽测|Start/i.test(quizIntro?.btn || '') && quizIntro?.ctx === '单元抽查',
+check('单元抽查入口可见（按钮=开始单元抽查、上下文=单元抽查）',
+  quizIntro?.vis === true && /开始单元抽查|Start/i.test(quizIntro?.btn || '') && quizIntro?.ctx === '单元抽查',
   JSON.stringify(quizIntro));
 
 /* 题库没就绪时 Start 是 disabled 的，先等它真的可点再点，别把「还没加载完」判成产品坏。 */

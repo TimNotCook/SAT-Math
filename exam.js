@@ -1032,7 +1032,7 @@
       ? T('查看成绩报告', 'View Score Report')
       : resumeStage
         ? T('继续这卷', 'Continue')
-        : (official ? 'Start Mock Test' : T('开始抽测', 'Start Quiz'));
+        : (official ? 'Start Mock Test' : T('开始单元抽查', 'Start unit quiz'));
 
     if (official) {
       $('introUnitPick').innerHTML = '';
@@ -2120,7 +2120,7 @@
     if (event.shiftKey && (!inside || active === first)) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && (!inside || active === last)) { event.preventDefault(); first.focus(); }
   }
-  /* 考试页与真题页共用同一套浮层：题号导航、公式参考、计算器、
+  /* 考试页与题目页共用同一套浮层：题号导航、公式参考、计算器、
      图片导入、草稿板打开时，题目已被遮住。此时 Shift+1..4 不能再落到
      背后的选项上，否则用户看不见题目却把答案划掉，刷新后仍在。 */
   function blockingLayerOpen() {
@@ -2227,7 +2227,7 @@
       : T('再测一次', 'Take another unit quiz');
   }
   $('btnResAgain').addEventListener('click', () => { try { localStorage.removeItem(KEY_SESSION); } catch (e) { console.warn('清除本地会话失败', e); } location.reload(); });
-  /* 成绩页右上角的 Exit：回真题练习首页。模考成绩页不露站点侧栏（Bluebook 全屏），
+  /* 成绩页右上角的 Exit：回题目练习首页。模考成绩页不露站点侧栏（Bluebook 全屏），
      没有这个入口就只能点「Take Another Test」——那会清掉本轮会话，不是「退出」。 */
   const resExit = $('btnResExit');
   if (resExit) {

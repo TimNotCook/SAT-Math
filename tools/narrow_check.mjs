@@ -65,7 +65,7 @@ const PROBE = `(() => {
 
 const PAGES = [
   { name: 'drill-practice', url: '/drill.html?sec=1.1&i=1', label: '做题视图 1.1' },
-  { name: 'drill-list', url: '/drill.html', label: '真题练习 列表' },
+  { name: 'drill-list', url: '/drill.html', label: '题目练习 列表' },
   { name: 'quiz-intro', url: '/exam.html?mode=quiz&unit=1', label: '抽查 开考' },
   { name: 'mock-intro', url: '/exam.html?mode=mock', label: '模考 开场' },
   { name: 'wrong', url: '/wrong.html', label: '错题回顾' },

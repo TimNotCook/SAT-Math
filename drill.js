@@ -55,7 +55,7 @@
   /* 错题本「订正本题」：整节已交卷，只放开这一题。 */
   var fixMode = params.get('fix') === '1';
   var fixToastShown = false;
-  var PAGE_TITLE = 'SAT Math · 真题练习';
+  var PAGE_TITLE = 'SAT Math · 题目练习';
 
   var els = {
     selectView: $('selectView'), specialView: $('specialView'),
@@ -414,7 +414,7 @@
       });
     });
     renderResume();
-    var boardLabel = activeBoard === 'special' ? '专项训练' : activeBoard === 'jiangyi' ? '讲义复习' : '真题练习';
+    var boardLabel = activeBoard === 'special' ? '专项训练' : activeBoard === 'jiangyi' ? '讲义复习' : '题目练习';
     var boardTitle = document.getElementById('boardTitle');
     if (boardTitle) boardTitle.textContent = boardLabel;
     setExit(null, false);

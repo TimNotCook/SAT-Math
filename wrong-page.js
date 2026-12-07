@@ -266,7 +266,7 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
  function sourceEn(s){
    var v=String(s==null?'':s).trim();
    if(!isEn())return v;
-   var map={'单元练习':'Unit Practice','模考':'Mock Test','真题练习':'Practice','导入错题':'Imported mistake','讲义':'Lecture'};
+   var map={'单元练习':'Unit Practice','模考':'Mock Test','题目练习':'Practice','真题练习':'Practice','导入错题':'Imported mistake','讲义':'Lecture'};
    if(map[v])return map[v];
    try{if(window.__i18nT)return window.__i18nT(v);}catch(e){}
    return v;
@@ -742,7 +742,7 @@ function importedGroupHtml(){
   }
   /* 错题页按 hint 只拉「错题所在单元」，其余单元只有 c 分片的目录壳：
      A.SECS 照样列得出 2.1、3.1，但 A.CATALOG 里没有完整题干/选项。
-     这里按「有没有 answer/type」判断是不是真题目，不能只看 SECS 非空。 */
+     这里按「有没有 answer/type」判断是不是题目目，不能只看 SECS 非空。 */
   function catalogHasRealQuestions(){
     var secs=A.SECS||[],i,j,list,q;
     if(!secs.length)return false;
@@ -837,7 +837,7 @@ function importedGroupHtml(){
      if(id==='unitFilter'){if(e.parentElement)e.parentElement.style.display=totallyEmpty?'none':'';}
      else if(e.style)e.style.display=totallyEmpty?'none':'';
    });
-   /* 全库 0 条错题时，主 CTA 是空态卡里的「开始真题练习」；
+   /* 全库 0 条错题时，主 CTA 是空态卡里的「开始题目练习」；
      「图片识别导入」这时只是备选，降成线框按钮，工具栏也放平，同屏别两颗实心蓝抢注意力。 */
    var impBar=document.getElementById('importBar');
    if(impBar&&impBar.classList){impBar.classList[totallyEmpty?'add':'remove']('is-quiet');impBar.classList[totallyEmpty?'add':'remove']('is-hidden-empty');}
@@ -864,7 +864,7 @@ function importedGroupHtml(){
    })();
    document.getElementById('weakPanel').innerHTML=weak.length?'<div><h2>'+TT('优先补强','Focus here')+'</h2><p>'+weak.slice(0,3).map(function(w){return'<span class="weak-topic">'+esc(topicEn({topic:w.k}))+' · <em>'+w.n+TT(' 道错题',' missed')+'</em></span>';}).join('')+'</p><small>'+esc(reviewTip(activeUnit||weak.length&&rows.find(function(x){return topic(x.q)===weak[0].k;}).q.unit))+'</small></div>':'<div><h2>'+TT('薄弱点','Weak spots')+'</h2><p class="muted">'+TT('当前范围没有待订正错题。','Nothing to fix in this range.')+'</p></div>';
    var importedHtml=importedGroupHtml();
-   if(!rows.length){document.getElementById('wrongList').innerHTML='<div class="empty-panel wrong-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><rect x="30" y="10" width="52" height="66" rx="11" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M42 30h28M42 41h28M42 52h17" stroke="#dde9f9" stroke-width="1.6"/></svg><div class="empty-copy"><h2>'+(all.length?TT('该单元暂无错题记录','No mistakes in this unit yet'):(importedHtml?TT('还没有真题错题','No practice mistakes yet'):TT('还没有错题记录','No mistakes logged yet')))+'</h2><p>'+TT(importedHtml?'下面是你导入的错题；做真题或抽查答错的题也会记到这里。':'完成真题练习、单元抽查或模考后，错题会自动汇总到这里。', importedHtml?'Your imported mistakes appear below; practice or quiz mistakes will also land here.':'Finish a practice set, a quiz, or a mock exam and mistakes will collect here automatically.')+'</p></div>'+'<div class="empty-actions"><a class="btn primary" href="drill.html">'+TT('开始真题练习','Start practice')+'</a><button type="button" class="btn wrong-import-link" data-open-import="1" aria-expanded="false" aria-controls="imgImportPanel">'+TT('图片识别导入','Import a screenshot')+'</button><button type="button" class="btn" data-manual-wrong="1">'+TT('手工记一道错题','Log a mistake by hand')+'</button></div></div>'+importedHtml;return;}
+   if(!rows.length){document.getElementById('wrongList').innerHTML='<div class="empty-panel wrong-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><rect x="30" y="10" width="52" height="66" rx="11" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M42 30h28M42 41h28M42 52h17" stroke="#dde9f9" stroke-width="1.6"/></svg><div class="empty-copy"><h2>'+(all.length?TT('该单元暂无错题记录','No mistakes in this unit yet'):(importedHtml?TT('还没有练习题错题','No practice mistakes yet'):TT('还没有错题记录','No mistakes logged yet')))+'</h2><p>'+TT(importedHtml?'下面是你导入的错题；做练习题或抽查答错的题也会记到这里。':'完成题目练习、单元抽查或模考后，错题会自动汇总到这里。', importedHtml?'Your imported mistakes appear below; practice or quiz mistakes will also land here.':'Finish a practice set, a quiz, or a mock exam and mistakes will collect here automatically.')+'</p></div>'+'<div class="empty-actions"><a class="btn primary" href="drill.html">'+TT('开始题目练习','Start practice')+'</a><button type="button" class="btn wrong-import-link" data-open-import="1" aria-expanded="false" aria-controls="imgImportPanel">'+TT('图片识别导入','Import a screenshot')+'</button><button type="button" class="btn" data-manual-wrong="1">'+TT('手工记一道错题','Log a mistake by hand')+'</button></div></div>'+importedHtml;return;}
    var html='';A.UNITS.forEach(function(u){var list=rows.filter(function(x){return x.q.unit===u.id;});if(!list.length)return;
      html+='<section class="wrong-unit"><h2>'+TT('单元 ','Unit ')+u.id+' · '+unitName(u)+'<span>'+list.length+TT(' 道',' missed')+'</span></h2>'+list.map(function(x){var q=x.q,a=analysis(x),sec=q.section||'L'+q.unit;
        return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.map(sourceEn).join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+
