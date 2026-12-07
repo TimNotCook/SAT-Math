@@ -2058,9 +2058,11 @@
     pill.title = en
       ? 'Full question bank for this unit; the section draws a subset.'
       : '本单元题库总量；本节只抽取其中一部分。';
+    /* 读屏用户看不到 title 的悬浮提示；把「本节只抽一部分」也写进可访问名，
+       否则同页的题库总量和本节题数仍会被读成互相矛盾的两个数字。 */
     pill.setAttribute('aria-label', en
-      ? 'Question bank: ' + total + ' questions in this unit'
-      : '本单元题库共 ' + total + ' 题');
+      ? 'Question bank: ' + total + ' questions in this unit; the section draws a subset.'
+      : '本单元题库共 ' + total + ' 题；本节只抽取其中一部分。');
   }
   /* 这些提示在英文界面/模考里也要是英文：字典里已有整句翻译，但 toast 不走 DOM
      翻译（它是后插入的纯文本），所以在这里补一张精确匹配表。只影响中文原文，

@@ -58,8 +58,17 @@ test('题库胶囊：整条按语言重写，且不依赖 HTML 里的额外节�
      只要出现对 bankQW / bankPillUnit 的外部依赖，就说明又退回了「靠 HTML 结构」的写法。 */
   assert.ok(s.includes("pill.innerHTML = (en ? 'Bank ' : '题库 ')"), '题库胶囊没按语言重建整条');
   assert.ok(s.includes("pill.setAttribute('aria-label'"), '题库胶囊缺少读屏可理解的完整说明');
+  assert.ok(s.includes('the section draws a subset.'), '英文读屏说明没讲清“只抽一部分”');
+  assert.ok(s.includes('本节只抽取其中一部分。'), '中文读屏说明没讲清“只抽一部分”');
   assert.ok(!s.includes("$('bankQW')"), '题库胶囊又依赖 exam.html 里的 bankQW 节点');
   assert.ok(!s.includes("$('bankPillUnit')"), '题库胶囊又依赖 exam.html 里的 bankPillUnit 节点');
+});
+
+test('灰态计算器入口：视觉禁用，但读屏能听到“点按去设置开启”', () => {
+  const s = read('drill.js');
+  assert.ok(s.includes("Calculator off. Opens Settings, Practice, to turn it on."), '英文读屏标签没说明灰态入口去哪');
+  assert.ok(s.includes('计算器未启用。点按打开设置，在练习页开启。'), '中文读屏标签没说明灰态入口去哪');
+  assert.ok(s.includes('calcBtn.removeAttribute(\'aria-disabled\')'), '又把 aria-disabled 加回来，点击会被读屏/自动化吞掉');
 });
 
 test('官方模考恒英文；抽查标题/日期/题号位置跟界面语言出', () => {

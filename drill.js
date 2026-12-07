@@ -758,6 +758,15 @@
        用户就看不到「去设置开启」的解释了。点击仍由 calcAllowedNow() 把关。 */
     calcBtn.removeAttribute('aria-disabled');
     var calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
+    /* 灰态不是一个真正不可用的控件：点它会打开设置。把「为什么灰、点去哪」写进
+       可访问名，读屏用户才不会把它当成坏掉的按钮直接跳过。 */
+    if (allow) {
+      calcBtn.removeAttribute('aria-label');
+    } else {
+      calcBtn.setAttribute('aria-label', calcEn
+        ? 'Calculator off. Opens Settings, Practice, to turn it on.'
+        : '计算器未启用。点按打开设置，在练习页开启。');
+    }
     calcBtn.title = allow
       ? (calcEn ? 'Open calculator' : '打开计算器')
       : (calcEn
