@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://ofsnrzfmjqyrmkvdwnbo.supabase.co https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self'; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>document.documentElement.classList.add("td-preload")</script><link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f7" crossorigin><link rel="manifest" href="manifest.webmanifest?v=e4242b2d0a54"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://ntfy.sh https://ofsnrzfmjqyrmkvdwnbo.supabase.co https://wbapp-ppcowwierzgpcol1drmipc.app.workbuddy.host https://www.workbuddy.cn; worker-src 'self'; frame-src 'self' https://www.desmos.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script><script>document.documentElement.classList.add("td-preload")</script><link rel="preload" as="font" type="font/woff2" href="fonts/SpaceGrotesk-VF.woff2?v=f7" crossorigin><link rel="manifest" href="manifest.webmanifest?v=4897e753bd8c"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAT Math">
-<script defer src="big-store.js?v=e4242b2d0a54"></script>
-<link rel="preload" as="script" href="bank-loader.js?v=e4242b2d0a54"><link rel="preload" as="script" href="grade-core.js?v=e4242b2d0a54"><link rel="preload" as="script" href="drill.js?v=e4242b2d0a54">
+<script defer src="big-store.js?v=4897e753bd8c"></script>
+<link rel="preload" as="script" href="bank-loader.js?v=4897e753bd8c"><link rel="preload" as="script" href="grade-core.js?v=4897e753bd8c"><link rel="preload" as="script" href="drill.js?v=4897e753bd8c">
 
   <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -28,9 +28,9 @@
 <meta name="twitter:title" content="SAT Math · 真题练习">
 <meta name="twitter:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png?v=20261206">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="styles.css?v=e4242b2d0a54" media="print" data-td-async-style><script defer src="styles-loader.js?v=e4242b2d0a54"></script><noscript><link rel="stylesheet" href="styles.css?v=e4242b2d0a54"></noscript>
+  <link rel="stylesheet" href="styles.css?v=4897e753bd8c" media="print" data-td-async-style><script defer src="styles-loader.js?v=4897e753bd8c"></script><noscript><link rel="stylesheet" href="styles.css?v=4897e753bd8c"></noscript>
   
-  <script defer src="theme.js?v=e4242b2d0a54"></script><script src="i18n.js?v=e4242b2d0a54" defer></script>
+  <script defer src="theme.js?v=4897e753bd8c"></script><script src="i18n.js?v=4897e753bd8c" defer></script>
   <style>#questionNav{z-index:var(--z-drawer,68)!important}</style>
   <script>
   /* bootShield：弱网兜底（2026-11-30 白屏事故）。
@@ -43,6 +43,10 @@
   (function () {
     var T0 = new Date().getTime(), done = false, bar = null, stage = 0, pending = null, guard = null;
     var VIEWS = ['selectView', 'specialView', 'questionView', 'resultView'];
+    /* 启动兜底在 i18n 之前执行，此时 documentElement.lang 还没切；直接读语言偏好。 */
+    function L(zh, en) {
+      try { return localStorage.getItem('tdsat_lang') === 'en' ? en : zh; } catch (e) { return zh; }
+    }
     function isReady() {
       for (var i = 0; i < VIEWS.length; i++) {
         var el = document.getElementById(VIEWS[i]);
@@ -74,8 +78,13 @@
       bar = document.createElement('div');
       bar.setAttribute('role', 'alert');
       var dark = document.documentElement.getAttribute('data-theme') !== 'light';
-      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:var(--z-toast,80);max-width:560px;margin:0 auto;' +
-        'padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,.18);' +
+      /* 错误条和首屏骨架是替代关系，不是叠层：错误条必须盖住/撤掉骨架，
+         否则 skeleton 的 z-index:100 加 td-preload 的 visibility:hidden
+         会把唯一能点的 Reload 藏在后面。 */
+      var sk = document.getElementById('tdBootSkeleton');
+      if (sk && sk.style && sk.style.setProperty) sk.style.setProperty('display', 'none', 'important');
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:calc(var(--z-boot,100) + 1);max-width:560px;margin:0 auto;' +
+        'padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,.18);visibility:visible!important;' +
         'font:13px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         (kind === 'err'
           ? (dark ? 'background:#2a1417;color:#ffb4b4;border:1px solid #5a2028;' : 'background:#fef2f2;color:#7f1d1d;border:1px solid #fecaca;')
@@ -94,12 +103,12 @@
       row.style.cssText = 'margin-top:8px;display:flex;gap:14px;align-items:center;flex-wrap:wrap';
       var a1 = document.createElement('button');
       a1.type = 'button';
-      a1.textContent = '重新加载';
+      a1.textContent = L('重新加载', 'Reload');
       a1.style.cssText = 'font:inherit;font-weight:700;padding:6px 14px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#9db8ff' : '#1d4ed8') + ';cursor:pointer';
       a1.onclick = function () { location.reload(); };
       var a2 = document.createElement('button');
       a2.type = 'button';
-      a2.textContent = '清缓存重试';
+      a2.textContent = L('清缓存重试', 'Clear cache & retry');
       a2.style.cssText = 'font:inherit;padding:6px 14px;border-radius:999px;border:1px solid ' + (dark ? 'rgba(255,255,255,.18)' : 'rgba(15,23,42,.18)') + ';background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#e5e5ea' : '#334155') + ';cursor:pointer';
       a2.onclick = hardReload;
       row.appendChild(a1);
@@ -114,16 +123,16 @@
       if (done) return;
       var tgt = ev.target;
       if (tgt && tgt.tagName === 'SCRIPT') {
-        paint('err', '脚本没加载下来：' + String(tgt.src || '').split('/').pop(), '多半是网络抖动，重试通常就过了');
+        paint('err', L('脚本没加载下来：', 'Script failed to load: ') + String(tgt.src || '').split('/').pop(), L('多半是网络抖动，重试通常就过了', 'Usually a network hiccup; retrying normally fixes it.'));
         return;
       }
       if (ev.message) {
-        paint('err', '页面启动出错：' + ev.message, (String(ev.filename || '').split('/').pop() || 'inline') + ':' + ev.lineno);
+        paint('err', L('页面启动出错：', 'Page failed to start: ') + ev.message, (String(ev.filename || '').split('/').pop() || 'inline') + ':' + ev.lineno);
       }
     }, true);
     window.addEventListener('unhandledrejection', function (ev) {
       var r = ev.reason || {};
-      paint('err', '页面启动出错：' + (r.message || String(r)), '');
+      paint('err', L('页面启动出错：', 'Page failed to start: ') + (r.message || String(r)), '');
     });
     guard = setInterval(function () {
       if (done) return;
@@ -134,8 +143,8 @@
         return;
       }
       var s = Math.round((new Date().getTime() - T0) / 1000);
-      if (s >= 8 && stage < 1) { stage = 1; paint('slow', '网络较慢，题库还在加载…已等 ' + s + ' 秒', '加载过的页面可以离线打开；卡住就点下面的按钮'); }
-      else if (s >= 22 && stage < 2) { stage = 2; paint('slow', '还在加载…已等 ' + s + ' 秒', '多半是网络或代理拖慢了，建议切网络后清缓存重试'); }
+      if (s >= 8 && stage < 1) { stage = 1; paint('slow', L('网络较慢，题库还在加载…已等 ', 'Slow connection — the question bank is still loading… ') + s + L(' 秒', 's'), L('加载过的页面可以离线打开；卡住就点下面的按钮', 'Pages you have opened work offline; if it is stuck, use the buttons below.')); }
+      else if (s >= 22 && stage < 2) { stage = 2; paint('slow', L('还在加载…已等 ', 'Still loading… ') + s + L(' 秒', 's'), L('多半是网络或代理拖慢了，建议切网络后清缓存重试', 'A slow network or proxy is likely; switch networks, then clear cache and retry.')); }
     }, 700);
   })();
   </script>
@@ -153,8 +162,8 @@ html,body{margin:0;padding:0}
 </style></head>
 <body class="drill-page site-shell shell-drill has-rail">
 <script>try{if(localStorage.getItem("tdsat_rail_collapsed")==="1")document.body.classList.add("rail-collapsed")}catch(e){}</script><script>try{if(/[?&]sec=/.test(location.search)&&!/[?&]result=1(?:&|$)/.test(location.search))document.body.classList.add("deep-question")}catch(e){}</script>
-<div id="tdBootSkeleton" aria-live="polite"><div style="width:min(340px,72vw);text-align:left"><h1 style="font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0">SAT Math</h1><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.14;margin-top:18px;width:88%"></div><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.10;margin-top:10px;width:64%"></div><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.08;margin-top:10px;width:76%"></div></div></div><noscript><style>#tdBootSkeleton{display:none!important;visibility:hidden!important}</style><div id="tdNoJs" style="position:fixed;inset:0;z-index:var(--z-skip,110);display:flex;align-items:center;justify-content:center;padding:24px;background:#0a0a0c;color:#e8e8ea;font:15px/1.8 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-align:center"><div><b style="font-size:20px">SAT Math 需要 JavaScript</b><br>请在浏览器中启用 JavaScript 后刷新本页，才能答题和保存进度。<br><span lang="en" style="color:#a9b4c6">SAT Math needs JavaScript. Enable it and reload to answer questions and save progress.</span></div></div></noscript><script defer src="boot-skeleton.js?v=e4242b2d0a54"></script>  <div id="appnav"></div>
-<script defer src="site-nav.js?v=e4242b2d0a54"></script>
+<div id="tdBootSkeleton" aria-live="polite"><div style="width:min(340px,72vw);text-align:left"><h1 style="font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0">SAT Math</h1><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.14;margin-top:18px;width:88%"></div><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.10;margin-top:10px;width:64%"></div><div aria-hidden="true" style="height:12px;border-radius:6px;background:currentColor;opacity:.08;margin-top:10px;width:76%"></div></div></div><noscript><style>#tdBootSkeleton{display:none!important;visibility:hidden!important}</style><div id="tdNoJs" style="position:fixed;inset:0;z-index:var(--z-skip,110);display:flex;align-items:center;justify-content:center;padding:24px;background:#0a0a0c;color:#e8e8ea;font:15px/1.8 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-align:center"><div><b style="font-size:20px">SAT Math 需要 JavaScript</b><br>请在浏览器中启用 JavaScript 后刷新本页，才能答题和保存进度。<br><span lang="en" style="color:#a9b4c6">SAT Math needs JavaScript. Enable it and reload to answer questions and save progress.</span></div></div></noscript><script defer src="boot-skeleton.js?v=4897e753bd8c"></script>  <div id="appnav"></div>
+<script defer src="site-nav.js?v=4897e753bd8c"></script>
 
   <!-- Section result: only revealed after the learner finishes a section.
        No correctness is disclosed anywhere during answering. -->
@@ -339,25 +348,25 @@ html,body{margin:0;padding:0}
   </div>
 
   <noscript><p class="drill-noscript">请启用 JavaScript 以加载题目并保存作答。</p></noscript>
-  <script src="bank-loader.js?v=e4242b2d0a54"></script>
+  <script src="bank-loader.js?v=4897e753bd8c"></script>
   
   
 
-  <script src="grade-core.js?v=e4242b2d0a54" defer></script>
+  <script src="grade-core.js?v=4897e753bd8c" defer></script>
   
-  <script type="text/plain" data-td-app src="storage-guard.js?v=e4242b2d0a54" defer></script><script type="text/plain" data-td-app src="app-core.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="app-ui.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="progress-save.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="figures.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="choice-figures.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="crossout.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="cloud-config.js?v=e4242b2d0a54" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="analysis.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="drill.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="bluebook-shell.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app src="supa-cloud.js?v=e4242b2d0a54" defer></script>
-  <script type="text/plain" data-td-app data-td-after="idle" src="cloud-account.js?v=e4242b2d0a54" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=e4242b2d0a54" defer></script>
-<script type="text/plain" data-td-app data-td-lazy src="folder-backup.js?v=e4242b2d0a54"></script>
-<script type="text/plain" data-td-app data-td-lazy src="feedback-box.js?v=e4242b2d0a54"></script><script defer src="lazy-apps.js?v=e4242b2d0a54"></script><script defer src="site-chrome.js?v=e4242b2d0a54"></script>
+  <script type="text/plain" data-td-app src="storage-guard.js?v=4897e753bd8c" defer></script><script type="text/plain" data-td-app src="app-core.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="app-ui.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="progress-save.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="figures.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="choice-figures.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="crossout.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="cloud-config.js?v=4897e753bd8c" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="analysis.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="drill.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="bluebook-shell.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app src="supa-cloud.js?v=4897e753bd8c" defer></script>
+  <script type="text/plain" data-td-app data-td-after="idle" src="cloud-account.js?v=4897e753bd8c" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=4897e753bd8c" defer></script>
+<script type="text/plain" data-td-app data-td-lazy src="folder-backup.js?v=4897e753bd8c"></script>
+<script type="text/plain" data-td-app data-td-lazy src="feedback-box.js?v=4897e753bd8c"></script><script defer src="lazy-apps.js?v=4897e753bd8c"></script><script defer src="site-chrome.js?v=4897e753bd8c"></script>
 </body>
 </html>
