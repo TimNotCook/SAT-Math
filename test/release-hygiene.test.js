@@ -332,7 +332,12 @@ test('cloud-config 的账号状态纠正不能每个 mutation 都跑 querySelect
 test('图表加载失败只能走 data-fig-fallback，不能回退成内联 onerror', () => {
   const fig = fs.readFileSync(path.join(ROOT, 'figures.js'), 'utf8');
   assert.ok(!/\bonerror\s*=/.test(fig), 'figures.js 又写了内联 onerror（CSP script-src-attr none 会拦掉）');
-  assert.match(fig, /data-fig-fallback="figure"/, 'figures.js 丢了统一破图回退钩子');
+  /* 位图裁图 fallback 已随 data/figure_crops.js 一起废弃；真正还会加载
+     题目图片的是讲义页和选项图，它们必须继续走统一破图钩子。 */
+  const jy = fs.readFileSync(path.join(ROOT, 'jiangyi-page.js'), 'utf8');
+  assert.match(jy, /data-fig-fallback="figure"/, '讲义页丢了统一破图回退钩子');
+  const choice = fs.readFileSync(path.join(ROOT, 'choice-figures.js'), 'utf8');
+  assert.match(choice, /data-fig-fallback="choice"/, '选项图丢了统一破图回退钩子');
   const core = fs.readFileSync(path.join(ROOT, 'app-core.js'), 'utf8');
   assert.match(core, /data-fig-fallback/, 'app-core 的破图回退监听没了');
 });
