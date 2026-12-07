@@ -109,6 +109,15 @@ test('法务页 CSS 与主样式表分开，主表不再残留 .doc-page 规则'
   assert.match(css, /@media\(max-width:640px\)\{\.tdf-br\{display:block/, '页脚移动端换行规则丢失');
 });
 
+/* 法务页背景规则曾用一个额外的 68B <style> 重复写，合并进主内联块，避免每页多一个请求/标签。 */
+test('法务页只保留一个内联 style 块', () => {
+  for (const page of ['about.html', 'privacy.html', 'terms.html', 'licenses.html']) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.strictEqual((html.match(/<style>/g) || []).length, 1, `${page} 又出现多个 style 块`);
+    assert.match(html, /html\{background:#0a0a0c\}/, `${page} 的背景兜底规则丢了`);
+  }
+});
+
 /* ===== 样式守卫：单一入口 / 单一链接 / !important 预算 / 断点白名单 ===== */
 test('每页只引一个 styles.css，不再回退成多样式表', () => {
   for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))) {
