@@ -2862,7 +2862,8 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])){
 
 
   /* 题内表格 tint：:root 已把 var(--wash) 展开成浅色值，必须在这里直接重设为深色 */
-  --bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14);
+  --bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14)}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{
   --drill-save-bg:#1b1c20; --drill-save-ink:#e8e8ea; --drill-save-line:rgba(255,255,255,.14)}
 /* 上下文条 / 工具条 / 主区 / 底栏：官方块写死白色，逐一压回深色 */
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-context{
