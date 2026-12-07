@@ -532,6 +532,8 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
      否则用户把这份 JSON 发给别人排错，就等于把账号会话一起送出去。 */
   function exportableKey(k){
     if(!k) return false;
+    /* 草稿/笔迹不是答案，且可能没有账号归属；换机包只带作答。 */
+    if(/^tdsat_(draft_v1_|draft_vec_v1_|draft_index_v1|draft_vec_index_v1|scratch_)/.test(k)) return false;
     /* 恢复前/回滚前自动存的副本和坏档留底都不是作答数据：
        计入 sources 会让记录表越恢复越长，计进导出会让备份文件滚雪球。 */
     if(k.indexOf(LIVE+'_recover_backup_')===0 ||
