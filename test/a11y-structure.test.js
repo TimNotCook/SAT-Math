@@ -280,3 +280,10 @@ test('中文界面的英文题干与文字选项标了 lang=en', () => {
   assert.match(read('exam.js'), /it\.raw && !it\.visual \? ' lang="en"' : ''/,
     '单元抽查页的文字选项没标英文');
 });
+
+test('错题本只给英文题干标 lang=en', () => {
+  const js = read('wrong-page.js');
+  assert.match(js, /function stemLangAttr\(s\)\{[\s\S]*?\/\[A-Za-z\]\/\.test\(t\)&&!\/\[\\u3400-\\u9fff\]\/\.test\(t\)/, '英文题干没有语言判定');
+  assert.match(js, /class="wrong-stem"'\+stemLangAttr\(plainText\(q\.stem\)\)/, '导入错题题干没有按语言标记');
+  assert.match(js, /class="wrong-stem"'\+stemLangAttr\(plainText\(\(T\[q\.id\]\|\|\{\}\)\.stem\|\|q\.stem\)\)/, '题库错题题干没有按语言标记');
+});
