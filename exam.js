@@ -1032,7 +1032,7 @@
       ? T('查看成绩报告', 'View Score Report')
       : resumeStage
         ? T('继续这卷', 'Continue')
-        : (official ? 'Start Mock Test' : T('开始抽测', 'Start Quiz'));
+        : (official ? 'Start Mock Test' : T('开始单元抽查', 'Start unit quiz'));
 
     if (official) {
       $('introUnitPick').innerHTML = '';
