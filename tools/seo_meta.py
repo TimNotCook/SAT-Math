@@ -25,6 +25,8 @@ except OSError:
     OG_VERSION = '20261206'
 IMAGE = BASE + 'og/og-cover.png?v=' + OG_VERSION
 TOOL_PAGES = {'404.html', 'offline.html', 'recover.html', 'reset.html'}
+# 私页/non-index 页面不对外分享：保留 canonical/title/description，省掉无用的社交卡片。
+NO_SOCIAL = TOOL_PAGES | {'history.html', 'wrong.html'}
 PAGE_TITLES = {'index.html': 'SAT Math · 练习入口'}
 PAGE_ALTS = {
     '404.html': 'SAT Math 页面不存在提示',
@@ -80,6 +82,8 @@ def _inject_page(name, html):
                       r'\g<1>' + title + r'\2', head, flags=re.I)
 
     canonical = BASE + ('drill.html' if name == 'index.html' else name)
+    if name in NO_SOCIAL:
+        head = re.sub(r'<meta[^>]+(?:property|name)=["\'](?:og|twitter):[^"\']+["\'][^>]*>', '', head, flags=re.I)
     if not _canonical(head):
         tag = '<link rel="canonical" href="%s">' % canonical
         head = head.replace('</title>', '</title>' + tag, 1) if '</title>' in head else head + tag
@@ -93,19 +97,20 @@ def _inject_page(name, html):
         if not _has(head, key):
             missing.append('<meta %s="%s" content="%s">' % (attr, key, value))
 
-    add('og:type', 'website')
-    add('og:site_name', 'SAT Math')
-    add('og:locale', 'zh_CN')
-    add('og:title', title)
-    add('og:description', desc)
-    add('og:url', canonical)
-    add('og:image', IMAGE)
-    add('og:image:type', 'image/png')
-    add('og:image:alt', alt)
-    add('twitter:card', 'summary_large_image', 'name')
-    add('twitter:title', title, 'name')
-    add('twitter:description', desc, 'name')
-    add('twitter:image', IMAGE, 'name')
+    if name not in NO_SOCIAL:
+        add('og:type', 'website')
+        add('og:site_name', 'SAT Math')
+        add('og:locale', 'zh_CN')
+        add('og:title', title)
+        add('og:description', desc)
+        add('og:url', canonical)
+        add('og:image', IMAGE)
+        add('og:image:type', 'image/png')
+        add('og:image:alt', alt)
+        add('twitter:card', 'summary_large_image', 'name')
+        add('twitter:title', title, 'name')
+        add('twitter:description', desc, 'name')
+        add('twitter:image', IMAGE, 'name')
     if missing:
         head = head.rstrip() + ''.join(missing)
 
@@ -162,9 +167,12 @@ def check(root):
             problems.append(name + ' 缺 description')
         if not _canonical(head):
             problems.append(name + ' 缺 canonical')
-        for attr, key in REQUIRED:
-            if not _has(head, key):
-                problems.append('%s 缺 %s' % (name, key))
+        if name not in NO_SOCIAL:
+            for attr, key in REQUIRED:
+                if not _has(head, key):
+                    problems.append('%s 缺 %s' % (name, key))
+        elif _has(head, 'og:image') or _has(head, 'twitter:card'):
+            problems.append('%s 私页不应带社交卡片' % name)
         if name == 'drill.html':
             m = re.search(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>([\s\S]*?)</script>', html, re.I)
             if not m:
