@@ -824,7 +824,7 @@
       }
       html += '<div class="drill-choice-row" data-choice="' + letter + '">' +
         '<button type="button" class="drill-choice' + cls + (it.visual ? ' is-image-option' : '') + (selected ? ' is-selected' : '') +
-        '" data-choice="' + letter + '"' + aria + ' aria-pressed="' + selected +
+        '" data-choice="' + letter + '"' + (it.txt && !it.visual ? ' lang="en"' : '') + aria + ' aria-pressed="' + selected +
         '"><span class="drill-choice-letter">' + letter + '</span>' +
         '<span class="drill-choice-text">' + inner + '</span>' +
         '</button>' +
