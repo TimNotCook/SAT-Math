@@ -44,6 +44,7 @@ const send = (method, params = {}) => new Promise((r) => {
   setTimeout(() => { if (pending.has(i)) { pending.delete(i); r({}); } }, 25000);
 });
 const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result?.value;
+const waitFor = async (expr, ms = 25000) => { const until = Date.now() + ms; while (Date.now() < until) { try { if (await ev(expr)) return true; } catch (e) {} await sleep(150); } return false; };
 await send('Page.enable');
 await send('Runtime.enable');
 
@@ -78,22 +79,26 @@ for (const [w, h] of SIZES) {
   await send('Emulation.setTouchEmulationEnabled', { enabled: w < 900, maxTouchPoints: 5 });
   await send('Page.navigate', { url: BASE + '/exam.html?mode=mock' });
   for (let i = 0; i < 60; i++) { await sleep(120); if ((await ev('document.readyState')) === 'complete') break; }
-  await sleep(1000);
-  await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
+  await sleep(500);
+  /* 线上首屏比本地慢：btnStart 在试卷载入前是 disabled + aria-busy。
+     必须在它真正可点之后再点，否则点击被浏览器吞掉，后续只能量到隐藏元素。 */
+  const ready = await waitFor(`(()=>{const b=document.getElementById('btnStart');return !!(b && !b.disabled && !b.hidden && getComputedStyle(b).display!=='none')})()`, 30000);
+  if (!ready) { fails.push(`${w}px → 开始按钮 30s 内未就绪`); continue; }
+  await ev(`document.getElementById('btnStart').click()`);
   /* 模考开场会先进入 Directions；旧版测试只等 #stage-answer，等不到就量到
-     一组 display:none 的 0×0 元素，4 档全是假 PASS。先点「开始答题」。 */
-  for (let i = 0; i < 30; i++) {
-    await sleep(150);
-    if (await ev(`(()=>{const b=document.getElementById('btnDirContinue');return !!(b&&!b.hidden&&!b.disabled&&getComputedStyle(b).display!=='none')})()`)) break;
+     一组 display:none 的 0×0 元素，4 档全是假 PASS。先等「开始答题」。 */
+  const dirReady = await waitFor(`(()=>{const b=document.getElementById('btnDirContinue');return !!(b&&!b.hidden&&!b.disabled&&getComputedStyle(b).display!=='none')})()`, 20000);
+  if (!dirReady) {
+    const answerVisible = await ev(`(()=>{const s=document.getElementById('stage-answer');return !!(s&&!s.hidden)})()`);
+    if (!answerVisible) { fails.push(`${w}px → 点击开始后 20s 内未进入答题阶段`); continue; }
+  } else {
+    await ev(`document.getElementById('btnDirContinue').click()`);
   }
-  await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
-  for (let i = 0; i < 30; i++) {
-    await sleep(150);
-    if (await ev(`(()=>{const s=document.getElementById('stage-answer');return !!(s&&!s.hidden)})()`)) break;
-  }
+  const answerReady = await waitFor(`(()=>{const s=document.getElementById('stage-answer');return !!(s&&!s.hidden)})()`, 20000);
+  if (!answerReady) { fails.push(`${w}px → 20s 内未进入答题阶段`); continue; }
   /* Submit 只在本模块最后一题显示。走到第 22 题再量，否则测的是 hidden 按钮。 */
   await ev(`(async()=>{for(let i=0;i<30;i++){const b=document.getElementById('btnNext');if(!b||b.disabled||b.hidden)break;b.click();await new Promise(r=>setTimeout(r,70));}return true})()`);
-  await sleep(400);
+  await waitFor(`(()=>{const bar=document.querySelector('.exam-questionbar');const q=document.getElementById('question');return !!(bar&&q&&bar.getBoundingClientRect().width>0&&q.getBoundingClientRect().width>0)})()`, 10000);
   const m = await ev(MEASURE);
   if (!m) { fails.push(`${w}px → 量不到答题条/Submit/题卡`); continue; }
   if (!m.barVisible || !m.subVisible || !m.qVisible) {
