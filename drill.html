@@ -104,12 +104,12 @@
       var a1 = document.createElement('button');
       a1.type = 'button';
       a1.textContent = L('重新加载', 'Reload');
-      a1.style.cssText = 'font:inherit;font-weight:700;padding:6px 14px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#9db8ff' : '#1d4ed8') + ';cursor:pointer';
+      a1.style.cssText = 'font:inherit;font-weight:700;min-height:44px;box-sizing:border-box;padding:10px 16px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#9db8ff' : '#1d4ed8') + ';cursor:pointer';
       a1.onclick = function () { location.reload(); };
       var a2 = document.createElement('button');
       a2.type = 'button';
       a2.textContent = L('清缓存重试', 'Clear cache & retry');
-      a2.style.cssText = 'font:inherit;padding:6px 14px;border-radius:999px;border:1px solid ' + (dark ? 'rgba(255,255,255,.18)' : 'rgba(15,23,42,.18)') + ';background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#e5e5ea' : '#334155') + ';cursor:pointer';
+      a2.style.cssText = 'font:inherit;min-height:44px;box-sizing:border-box;padding:10px 16px;border-radius:999px;border:1px solid ' + (dark ? 'rgba(255,255,255,.18)' : 'rgba(15,23,42,.18)') + ';background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#e5e5ea' : '#334155') + ';cursor:pointer';
       a2.onclick = hardReload;
       row.appendChild(a1);
       row.appendChild(a2);
