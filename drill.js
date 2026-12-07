@@ -1304,11 +1304,16 @@
   }
   function renderNavigator() {
     var st = stateFor(section, false);
+    var en = EN_LANG();
     els.navTitle.textContent = A.sectionLabel(section);
     els.grid.innerHTML = questions.map(function (item, n) {
       var answered = st.answers[item.id] && String(st.answers[item.id].v).trim() !== '';
       var marked = !!st.marks[item.id], current = n === index;
-      var label = '第 ' + (n + 1) + ' 题，' + (answered ? '已答' : '未答') + (marked ? '，已标记' : '') + (current ? '，当前题' : '');
+      var label = en
+        ? ('Question ' + (n + 1) + ', ' + (answered ? 'answered' : 'unanswered') +
+          (marked ? ', marked' : '') + (current ? ', current question' : ''))
+        : ('第 ' + (n + 1) + ' 题，' + (answered ? '已答' : '未答') +
+          (marked ? '，已标记' : '') + (current ? '，当前题' : ''));
       return '<button type="button" class="' + (answered ? 'is-answered' : '') + (marked ? ' is-marked' : '') +
         (current ? ' is-current' : '') + '" data-index="' + n + '" aria-label="' + esc(label) + '"' +
         (current ? ' aria-current="step"' : '') + '>' + (n + 1) + '</button>';
@@ -1321,8 +1326,6 @@
         var a = st.answers[q.id];
         if (a && String(a.v).trim() !== '') answeredCount++;
       });
-      var en = false;
-      try { en = document.documentElement.getAttribute('data-lang') === 'en'; } catch (eLang) { }
       els.finish.hidden = isReadonly() || fixMode || answeredCount === 0;
       els.finish.textContent = en
         ? (answeredCount === questions.length ? 'Check your work · all answered' : 'Check your work')
