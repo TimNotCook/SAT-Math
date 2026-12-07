@@ -653,10 +653,7 @@
     function go() {
       if (fired) return;
       fired = true;
-      /* 非答题页没有首题可等；账号包 119KB 一落地就会和单元列表/样式抢带宽。
-         先把首屏内容让过去，900ms 后再挂设置入口；带 sec/i 的答题页仍只等 280ms，
-         首题优先，不被设置面板拖慢。 */
-      setTimeout(inject, wantsQuestion ? 280 : 900);
+      setTimeout(inject, 280);
     }
     function maybe() { if (styleReady && firstReady) go(); }
     if (!styleReady) {
