@@ -1588,22 +1588,6 @@
     });
   } catch (e) { console.warn('云端保存状态监听失败', e); }
 
-  /* 划掉说明只出现一次：用户点「×」后本机记住；不点则继续保留，不强制读。 */
-  try {
-    var crossHint = document.getElementById('crossoutHint');
-    var crossDismiss = document.getElementById('crossoutHintDismiss');
-    var CROSS_KEY = 'tdsat_crossout_hint_v1';
-    if (crossHint) {
-      crossHint.hidden = true;   /* 反馈：这行小字挡视线。默认收起，功能本身不变。 */
-      try { if (localStorage.getItem(CROSS_KEY) === '1') crossHint.hidden = true; } catch (e) { }
-      if (crossDismiss) crossDismiss.addEventListener('click', function (e) {
-        e.preventDefault(); e.stopPropagation();
-        crossHint.hidden = true;
-        try { localStorage.setItem(CROSS_KEY, '1'); } catch (e2) { }
-      });
-    }
-  } catch (e) { console.warn('划掉提示初始化失败', e); }
-
   try { sessionStorage.removeItem(LOAD_RETRY_KEY); } catch (e) { }
   A.nav('drill');
 
