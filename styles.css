@@ -948,7 +948,7 @@ html body.exam-page #stage-submit .exam-submit-actions{display:flex!important;ga
 /* 成绩页右上三颗（退出/查看错题/再模考一次）是裸 .btn：40px、9px 圆角，暗色下还是纯白块。统一 36px 胶囊，暗色深底。 */
 html body.exam-page #stage-result .exam-button-row .btn{height:44px!important;min-height:44px!important;padding:0 16px!important;border-radius:999px!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important}
 html[data-theme="dark"] body.exam-page #stage-result .exam-button-row .btn{background:var(--ex-card,#1c1c1e)!important;border-color:rgba(255,255,255,.22)!important;color:#e8ecf4!important}
-html[data-theme="dark"] body.exam-page #stage-result .exam-button-row .btn:hover{background:rgba(255,255,255,.09)!important;border-color:#5b8cff!important}
+html[data-theme="dark"] body.exam-page #stage-result .exam-button-row .btn:hover{background:#26262a!important;border-color:#5b8cff!important}
 
 /* ≤700：答题台两侧留白、题号不贴边、底栏三段对齐 */
 @media (max-width:700px){
@@ -2851,7 +2851,7 @@ body.exam-page.is-mock #introStartCard>#btnStart{
    （#fff/#F7F9FA/#E9EBEC/#D7DDE6）用「:has + [data-theme]」更高特异性整组压回深色。
    模考页（exam stage-answer）维持上游「暗黑保持白纸」的设计，不在本块范围内。 */
 html[data-theme="dark"] body:has(#questionView:not([hidden])){
-  background-color:#050507!important;
+  background-color:#0a0a0c!important;
   background-image:none!important;
   color:var(--ink)!important;
   --bb-ink:#e8e8ea; --bb-sub:#a8a8ad; --bb-faint:#8e8e93;
@@ -2865,19 +2865,19 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])){
   --bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14)}
 /* 上下文条 / 工具条 / 主区 / 底栏：官方块写死白色，逐一压回深色 */
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-context{
-  background:rgba(255,255,255,.04)!important;
+  background:#131316!important;
   border-bottom:1px solid rgba(255,255,255,.10)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(150%)!important;backdrop-filter:blur(20px) saturate(150%)!important}
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-questionbar{
-  background:rgba(255,255,255,.04)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(150%)!important;backdrop-filter:blur(20px) saturate(150%)!important}
+  background:#131316!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-main{
   background:transparent!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-footer{
-  background:rgba(255,255,255,.04)!important;
+  background:#131316!important;
   border-top:1px solid rgba(255,255,255,.10)!important;
-  box-shadow:0 -10px 30px rgba(0,0,0,.35)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(150%)!important;backdrop-filter:blur(20px) saturate(150%)!important}
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-questionbar-inner{
   border-bottom:1px dashed rgba(255,255,255,.16)!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-question{
@@ -2886,18 +2886,18 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-question{
   box-shadow:none!important}
 /* 选项卡：官方 #F7F9FA → 深炭；选中态换暗蓝 */
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice{
-  background:rgba(255,255,255,.06)!important;
+  background:#1c1c1e!important;
   border-color:transparent!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice:hover{
-  background:rgba(255,255,255,.10)!important}
+  background:#232327!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice[aria-pressed="true"],
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice[aria-checked="true"],
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice.is-selected{
-  background:rgba(77,132,255,.14)!important;
-  border-color:rgba(122,162,255,.85)!important;
-  box-shadow:inset 0 0 0 1px rgba(77,132,255,.45),0 8px 28px rgba(77,132,255,.22)!important}
+  background:#12233f!important;
+  border-color:#4d84ff!important;
+  box-shadow:inset 0 0 0 1px #4d84ff!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice .drill-choice-letter{
-  background:rgba(255,255,255,.09)!important;
+  background:#26262a!important;
   border-color:rgba(255,255,255,.25)!important;
   color:#e8e8ea!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-choice[aria-pressed="true"] .drill-choice-letter,
@@ -2910,26 +2910,27 @@ html[data-theme="dark"] .drill-choice-row .crossout-toggle{color:#5c6470!importa
 /* 暗色卷面上 ✕ 原本几乎沉进卡片里（#5c6470 × .45 在 #1c1c1e 上找不着）：
    底色提到 .6，色相跟卡片拉开一点，仍然只在指过来时变亮。 */
 html[data-theme="dark"] body:not(.exam-page) .crossout-toggle{opacity:.6}
-html[data-theme="dark"] .drill-choice-row .crossout-toggle:hover{background:rgba(255,255,255,.10)!important;color:#a8b0bc!important}
-html[data-theme="dark"] .drill-choice-row .crossout-toggle.is-on{background:rgba(255,255,255,.09)!important;color:#c8c8cc!important}
+html[data-theme="dark"] .drill-choice-row .crossout-toggle:hover{background:#232327!important;color:#a8b0bc!important}
+html[data-theme="dark"] .drill-choice-row .crossout-toggle.is-on{background:#26262a!important;color:#c8c8cc!important}
 /* 题号块 / 页码胶囊 / 上一题按钮 / 草稿 / 保存状态：官方白底芯片翻暗色 */
-html[data-theme="dark"] .drill-qnumber{background:rgba(255,255,255,.09)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.22)!important}
-html[data-theme="dark"] .drill-position-button{background:rgba(255,255,255,.06)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.18)!important}
-html[data-theme="dark"] .drill-position-button:hover{background:rgba(255,255,255,.10)!important;border-color:#4d84ff!important}
-html[data-theme="dark"] .drill-page-button{background:rgba(255,255,255,.09)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.20)!important}
-html[data-theme="dark"] .drill-page-button:hover{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.30)!important}
-/* 禁用态仍要读得清：--sub 压在 rgba(255,255,255,.09) 上只有 4.27，补到 5.4+。 */
+html[data-theme="dark"] .drill-qnumber{background:#26262a!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.22)!important}
+html[data-theme="dark"] .drill-position-button{background:#1c1c1e!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.18)!important}
+html[data-theme="dark"] .drill-position-button:hover{background:#232327!important;border-color:#4d84ff!important}
+html[data-theme="dark"] .drill-page-button{background:#26262a!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.20)!important}
+html[data-theme="dark"] .drill-page-button:hover{background:#303036!important;border-color:rgba(255,255,255,.30)!important}
+/* 禁用态仍要读得清：--sub 压在 #26262a 上只有 4.27，补到 5.4+。 */
 html[data-theme="dark"] .drill-page-button:disabled{color:#a1a1a8!important}
 /* 模考答题页有一条 :has() 高优先级规则把颜色钉回 #6b7280；这里用同等特异度 + 主题限定盖住。 */
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:disabled,
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button:disabled .drill-nav-label{color:#a1a1a8!important}
-html[data-theme="dark"] body:has(#questionView:not([hidden])) #btnScratch{background:rgba(255,255,255,.10)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!important}
-html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{background:rgba(255,255,255,.06)!important;color:#a8a8ad!important;border-color:rgba(255,255,255,.10)!important}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) #btnScratch{background:#232327!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!important}
+html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{background:#1c1c1e!important;color:#a8a8ad!important;border-color:rgba(255,255,255,.10)!important}
 
+/*
 /* 只读条暗色版：深琥珀底，链接描边化 */
 html[data-theme="dark"] #drillReadonlyBar{background:#2a2318!important;color:#d4a93f!important;border-color:rgba(212,169,63,.35)!important}
 html[data-theme="dark"] #drillReadonlyBar .drill-ro-link{color:#d4a93f!important;border-color:rgba(212,169,63,.45)!important;background:transparent!important}
-html[data-theme="dark"] #drillReadonlyBar .drill-ro-redo{color:#050507!important;border-color:#d4a93f!important;background:#d4a93f!important}
+html[data-theme="dark"] #drillReadonlyBar .drill-ro-redo{color:#0a0a0c!important;border-color:#d4a93f!important;background:#d4a93f!important}
 
 /* =====================================================================
    2026-12-05 · 暗黑主题补齐（#85 只转了卷面，壳层仍是写死浅底）
@@ -4832,7 +4833,7 @@ html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
   scrollbar-color:#4a4a4f #111113;
   --ink:#e8e8ea; --ink-2:#c8c8cc; --sub:#8e8e93; --faint:#6e6e73;
   --line:rgba(255,255,255,.10); --line-soft:rgba(255,255,255,.06); --line-strong:rgba(255,255,255,.16); --card-line:rgba(255,255,255,.12);
-  --bg:#050507; --paper:#1c1c1e; --wash:#0e0e13;
+  --bg:#0a0a0c; --paper:#1c1c1e; --wash:#131316;
   --blue:#e8e8ea; --blue-strong:#f5f5f7; --link:#8fb5ff; --blue-soft:rgba(40,40,45,.60); --blue-line:rgba(255,255,255,.18);
   --ok:#7ee2a8; --ok-soft:rgba(126,226,168,.12); --ok-line:rgba(126,226,168,.32);
   --warn:#d4a93f; --warn-soft:rgba(212,169,63,.12); --warn-line:rgba(212,169,63,.30);
@@ -4841,30 +4842,30 @@ html[data-theme="dark"] body.drill-page .bb-tool{color:#c9d4e6!important}
   --shadow-1:0 1px 2px rgba(0,0,0,.30);
   --shadow-2:0 6px 18px rgba(0,0,0,.40),0 1px 2px rgba(0,0,0,.20);
   --shadow-3:0 24px 60px rgba(0,0,0,.60);
-  --glass-bg:rgba(14,14,20,.55);
-  --glass-bg-strong:rgba(24,24,32,.72);
-  --glass:rgba(14,14,20,.55);          /* bluebook GLASS 层 --glass 原为浅色，dark 下必须重定义，否则横条/面板叠黑成灰块 */
-  --glass-strong:rgba(24,24,32,.72);
-  --appbar-bg:rgba(6,6,12,.66);      /* 顶栏：源头变量化后 dark 从根上变深（不再靠高特异性补丁） */
+  --glass-bg:rgba(30,30,35,.72);
+  --glass-bg-strong:rgba(40,40,45,.86);
+  --glass:rgba(30,30,35,.72);          /* bluebook GLASS 层 --glass 原为浅色，dark 下必须重定义，否则横条/面板叠黑成灰块 */
+  --glass-strong:rgba(40,40,45,.86);
+  --appbar-bg:rgba(22,22,25,.94);      /* 顶栏：源头变量化后 dark 从根上变深（不再靠高特异性补丁） */
   --glass-border:rgba(255,255,255,.08);
   --glass-hi:inset 0 1px 0 rgba(255,255,255,.06);
 }
 /* 暗黑模式背景铺满：bluebook.css 把 html 写死 #e9edf1!important（浅灰蓝），
    只覆盖 body 不够——内容不满一屏时底部会露出浅色画布。html 底色一并改深，
    body 至少铺满视口高度，杜绝底部浅色断层。 */
-[data-theme="dark"] html{background-color:#050507!important;background-image:none!important}
+[data-theme="dark"] html{background-color:#0a0a0c!important;background-image:none!important}
 [data-theme="dark"] body,[data-theme="dark"] body.drill-page,[data-theme="dark"] body.exam-page{
   min-height:100vh;
-  background-color:#050507!important;
-  background-image:radial-gradient(760px 420px at 88% -8%,rgba(77,132,255,.13),transparent 62%),
-    radial-gradient(640px 380px at 2% 2%,rgba(139,92,246,.09),transparent 60%),
-    linear-gradient(165deg,#0c0c12 0%,#050507 52%,#030305 100%)!important;
+  background-color:#0a0a0c!important;
+  background-image:radial-gradient(720px 400px at 86% -6%,rgba(120,140,180,.12),transparent 62%),
+    radial-gradient(600px 360px at 4% 4%,rgba(80,90,120,.10),transparent 60%),
+    linear-gradient(165deg,#131316 0%,#0a0a0c 50%,#08080a 100%)!important;
   color:var(--ink)!important}
 [data-theme="dark"] ::selection{background:rgba(255,255,255,.22);color:#1d1d1f}
 /* 暗黑下 Directions 弹窗头部同样是玻璃，去深蓝块与深色线 */
 [data-theme="dark"] .bb-modal .bb-modal-head,
 [data-theme="dark"] body .bb-modal .bb-modal-head{
-  background:rgba(18,18,26,.55)!important;
+  background:rgba(40,40,45,.55)!important;
   color:var(--ink)!important;
   box-shadow:none!important;
   border-bottom:0!important}
@@ -4950,9 +4951,9 @@ html[data-theme="dark"] body .entry-tile-grid .entry-tile.on:hover{background:rg
    深底 + 径向渐变）比 bluebook.css 里钉 #fff 的 body 规则特异性更高，卷面实际
    仍是深底；而 --bb-* 是在 :root 里以 var(--ink) 声明、在 :root 就解析成
    dark 的浅银字面值，改 body 上的 --ink 管不到它们。两处都得在这里补。 */
-html[data-theme="dark"]:has(body.exam-page){background-color:#050507!important;background-image:none!important}
+html[data-theme="dark"]:has(body.exam-page){background-color:#0a0a0c!important;background-image:none!important}
 html[data-theme="dark"] body.exam-page{
-  background-color:#050507!important;background-image:none!important;background-size:auto!important;
+  background-color:#0a0a0c!important;background-image:none!important;background-size:auto!important;
   /* 2026-12-05：exam 页不再在暗黑下硬装白纸（用户反馈「两个界面为什么是白色的」）。
      卷面整套 token 换成深色；浅色主题走 var() 回退值，观感零变化。 */
   --bb-ink:#e8ecf3; --bb-sub:#a7b4c6; --bb-muted:#93a1b5; --bb-faint:#6f7d92; 
@@ -4965,7 +4966,7 @@ html[data-theme="dark"] body.exam-page{
   --blue:#4d8dff; --blue-strong:#6ea8ff; --blue-soft:#1b2434; --blue-line:#33405a;
   --glass-bg:rgba(20,22,27,.72); --glass-bg-strong:rgba(20,22,27,.86);
   --appbar-bg:rgba(18,19,23,.72);
-  --ex-card:rgba(255,255,255,.05); --ex-soft:rgba(255,255,255,.08);  --ex-tint:rgba(255,255,255,.04); --ex-line:rgba(255,255,255,.12);
+  --ex-card:#15171c; --ex-soft:#1b1f27;  --ex-tint:#1c2433; --ex-line:#2a3040;
   --ex-ink:#e8ecf3; --ex-sub:#a7b4c6; --ex-muted:#7f8da1;
   /* 官方卷面 token 也得翻：:root 里 --bb-official-ink 钉的是 #1a1a1a，
      深底上「单元 3」「题干」全是 1.0:1 的黑字，这里统一给回深色主题值 */
@@ -5003,18 +5004,18 @@ html[data-theme="dark"] body.exam-page .td-line-toggle[aria-expanded="true"]{
 html[data-theme="dark"] body.site-shell.shell-history,
 html[data-theme="dark"] body.drill-page.shell-drill,
 html[data-theme="dark"] body.drill-page.jy-page{
-  background-color:#050507!important;min-height:100vh}
+  background-color:#0a0a0c!important;min-height:100vh}
 html[data-theme="dark"] html:has(body.shell-history),
 html[data-theme="dark"] html:has(body.shell-drill),
 html[data-theme="dark"] html:has(body.jy-page){
-  background:#050507!important}
+  background:#0a0a0c!important}
 
 /* 空态面板（错题回顾 / 模考记录）在 app.css 里是写死的白卡，dark 下沿用会产生
    白底 + 浅银字（「还没有错题记录」整块看不见）。这两页本来就是深色主题页，
    把卡片改成深面 + 浅字；里面那个蓝色链接单独提亮。 */
 html[data-theme="dark"] .empty-panel,
 html[data-theme="dark"] .hist-empty{
-  background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important;color:#d8d8dc!important}
+  background:#1c1c1e!important;border-color:rgba(255,255,255,.12)!important;color:#d8d8dc!important}
 html[data-theme="dark"] .empty-panel h2,
 html[data-theme="dark"] .empty-panel p,
 html[data-theme="dark"] .hist-empty{
@@ -5055,7 +5056,7 @@ html[data-theme="dark"] .appbar .td-acct-btn{
    GLASS 层把卡片写死浅色，暗黑下叠黑底成灰块；选中态改成深炭底 + 浅银字，
    靠边框与内阴影强化辨识，不破坏整体暗色调。 */
 html[data-theme="dark"] .drill-unit-button.on{
-  background:rgba(255,255,255,.10)!important;
+  background:rgba(48,48,54,.92)!important;
   color:#f5f5f7!important;
   border-color:rgba(255,255,255,.28)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 6px 20px rgba(0,0,0,.40)!important}
@@ -5080,7 +5081,7 @@ html[data-theme="dark"] .exam-page .exam-special-chip:hover{
   box-shadow:0 6px 16px rgba(0,0,0,.35)!important}
 html[data-theme="dark"] .exam-special-chip.on,
 html[data-theme="dark"] .exam-page .exam-special-chip.on{
-  background:rgba(255,255,255,.10)!important;
+  background:rgba(48,48,54,.92)!important;
   border-color:rgba(255,255,255,.30)!important;
   color:#f5f5f7!important}
 html[data-theme="dark"] .exam-special-chip span{color:#e8e8ea!important}
@@ -5136,36 +5137,36 @@ html[data-theme="dark"] body.jy-page .drill-question{
   --bb-ink:#1a1a1a;
   --bb-sub:#39424f;
   --bb-faint:#6b7686;
-  --paper:rgba(255,255,255,.05);
-  --bg:rgba(255,255,255,.05);
-  --wash:rgba(255,255,255,.04);
-  --line:rgba(255,255,255,.12);
-  --line-soft:rgba(255,255,255,.07);
-  --line-strong:rgba(255,255,255,.18);
-  --blue:#4d84ff;
-  --blue-strong:#7aa2ff;
-  --blue-soft:rgba(77,132,255,.14);
-  --blue-line:rgba(122,162,255,.45);
-  --bb-border:rgba(255,255,255,.12);
-  --bb-figure-tint:#1c1c1e;
-  color:#e8e8ea!important}
+  --paper:#fff;
+  --bg:#fff;
+  --wash:#f5f7fa;
+  --line:#dfe6ef;
+  --line-soft:#eef2f7;
+  --line-strong:#c7d2e0;
+  --blue:#1d4ed8;
+  --blue-strong:#1e40af;
+  --blue-soft:#eef4ff;
+  --blue-line:#c7dbff;
+  --bb-border:#e4eaf2;
+  --bb-figure-tint:#f5f7fa;
+  color:#1a1a1a!important}
 html[data-theme="dark"] body.jy-page .drill-question .drill-choice{
-  background:rgba(255,255,255,.055)!important;
-  border-color:rgba(255,255,255,.10)!important;
-  color:#e8e8ea!important}
+  background:#fff!important;
+  border-color:#d7dde6!important;
+  color:#1a1a1a!important}
 html[data-theme="dark"] body.jy-page .drill-question .drill-choice:hover{
-  background:rgba(255,255,255,.10)!important;
-  border-color:rgba(122,162,255,.45)!important}
+  background:#f5f7fa!important;
+  border-color:#b9c6d8!important}
 html[data-theme="dark"] body.jy-page .drill-questionbar{
-  background:rgba(255,255,255,.04)!important;
+  background:#141416!important;
   border-bottom-color:rgba(255,255,255,.10)!important}
 html[data-theme="dark"] body.jy-page .drill-qnumber{
-  background:rgba(255,255,255,.06)!important;
+  background:#1c1c1e!important;
   border-color:rgba(255,255,255,.18)!important;
   color:#f5f5f7!important}
 html[data-theme="dark"] body.jy-page .jy-position{color:#b8b8bd!important}
 html[data-theme="dark"] body.jy-page .drill-footer{
-  background:rgba(255,255,255,.04)!important;
+  background:#141416!important;
   border-top-color:rgba(255,255,255,.10)!important;
   box-shadow:none!important}
 html[data-theme="dark"] body.jy-page .drill-footer-section{color:#b8b8bd!important}
@@ -5227,38 +5228,6 @@ html[data-theme="dark"] .drill-result-row .drill-result-answers>div:last-child{
   background:rgba(52,199,89,.12)!important;
   border-color:rgba(52,199,89,.38)!important}
 
-/* ==================== 错题强红标（2026-12-07 需求：答错的题一眼可见） ==================== */
-html[data-theme="dark"] .drill-result-row.is-wrong,
-html[data-theme="dark"] .rev-item.no{
-  background:rgba(255,80,80,.10)!important;
-  border-color:rgba(255,107,107,.45)!important;
-  border-left:3px solid #ff6b6b!important;
-  box-shadow:0 4px 18px rgba(255,80,80,.10)!important;
-}
-html[data-theme="dark"] .drill-result-row.is-wrong:hover,
-html[data-theme="dark"] .rev-item.no:hover{background:rgba(255,80,80,.16)!important}
-html[data-theme="dark"] .drill-result-row.is-wrong .drill-result-state{
-  color:#ff8b8b!important;
-  background:rgba(255,107,107,.16)!important;
-  border:1px solid rgba(255,107,107,.40)!important;
-  border-radius:999px!important;
-  padding:3px 10px!important;
-  font-weight:700!important;
-}
-html[data-theme="dark"] .drill-result-row.is-wrong .drill-result-num{color:#ffb4b4}
-html[data-theme="dark"] .rev-item.no .badge{
-  background:rgba(255,107,107,.18)!important;
-  border:1px solid rgba(255,107,107,.42)!important;
-  color:#ff8b8b!important;
-  font-weight:700!important;
-}
-html[data-theme="dark"] body.exam-page #stage-review .pill.no{
-  background:rgba(255,80,80,.16)!important;
-  border:1px solid rgba(255,107,107,.45)!important;
-  color:#ff8b8b!important;
-}
-html[data-theme="dark"] body .rev-chip.no{background:rgba(255,80,80,.16)!important;color:#ff8b8b!important}
-
 /* ==================== 暗黑主题：错题卡片标题 ====================
    .wrong-card 本身在暗色下已是深玻璃卡，但 .wrong-card-head b 仍写死
    color:var(--navy)=#0f2744 → 深蓝标题叠深灰卡，错题的「小节 · 第 N 题」
@@ -5297,11 +5266,11 @@ html[data-theme="dark"] .imgimp-x:hover{
    field 默认值——#3b3b3b 灰底 + #858585 亮边 + 等宽 13px，像一块禁用控件。
    改成和账号面板一致的深底、细边、正文字体，placeholder 已有 #a8a8ad。 */
 html[data-theme="dark"] #imgimpText{
-  background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.14)!important;
+  background:#131316!important;border:1px solid rgba(255,255,255,.14)!important;
   color:#f5f5f7!important;border-radius:8px!important;padding:10px 12px!important;
   font:14px/1.6 var(--sans)!important}
 html[data-theme="dark"] #imgimpSearch{
-  background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.14)!important;
+  background:#131316!important;border:1px solid rgba(255,255,255,.14)!important;
   color:#f5f5f7!important;border-radius:8px!important;padding:0 12px!important;
   height:38px!important;font:14px/1.6 var(--sans)!important}
 html[data-theme="dark"] .imgimp-drop{
@@ -5371,7 +5340,7 @@ html[data-theme="dark"] .exam-page .exam-tabs .tab:hover{
   transform:none!important}
 html[data-theme="dark"] .exam-tabs .tab.on,
 html[data-theme="dark"] .exam-page .exam-tabs .tab.on{
-  background:rgba(255,255,255,.10)!important;
+  background:rgba(48,48,54,.92)!important;
   color:#fff!important;
   border-color:rgba(255,255,255,.20)!important}
 
@@ -5758,7 +5727,7 @@ html[data-theme="dark"] .tdf-links a { color:#b7c4da}
 .tdbs-panel{height:118px;margin:16px 0 4px;border:1px solid var(--ex-line,#e8edf5);border-radius:12px;background:var(--ex-card,#fff)}
 /* 2026-12-05：骨架脚本会把整块底色刷成深夜色，但卡片/骨架条/按钮仍是写死的浅色，
    弱网下就是「黑底上浮一块白卡」；这里把骨架内部一并换成暗色令牌。 */
-html[data-theme="dark"] #tdBootSkeleton{background:#050507}
+html[data-theme="dark"] #tdBootSkeleton{background:#0a0a0c}
 html[data-theme="dark"] .tdbs-card{background:#1c1c1e;border-color:rgba(255,255,255,.12);box-shadow:0 14px 44px rgba(0,0,0,.45)}
 html[data-theme="dark"] .tdbs-brand{color:#f5f5f7}
 
@@ -6378,7 +6347,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
   --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
   --rail-active:#eef2f7;--rail-accent:#2f6fed}
-html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#050507;--fig-region:rgba(122,167,240,.20);--fig-accent-soft:rgba(255,143,90,.24);--fig-box-soft:rgba(255,143,90,.16);
+html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#0a0a0c;--fig-region:rgba(122,167,240,.20);--fig-accent-soft:rgba(255,143,90,.24);--fig-box-soft:rgba(255,143,90,.16);
   /* 侧栏默认白底（2026-12-05 Tim 定稿），不再跟暗黑主题一起变黑；
      自定义深色由 theme.js 在根节点写 --rail-* 覆盖。 */
   --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
@@ -6697,14 +6666,14 @@ html[data-theme="dark"] .fb-sub{color:#a1a1a8}
 html[data-theme="dark"] .fb-sub a{color:#8ab4ff}
 html[data-theme="dark"] .fb-x{color:#a1a1a8}
 html[data-theme="dark"] .fb-x:hover{background:#2c2c2e;color:#f5f5f7}
-html[data-theme="dark"] .fb-text{background:#0e0e13;border-color:rgba(255,255,255,.14);color:#e8e8ea}
+html[data-theme="dark"] .fb-text{background:#131316;border-color:rgba(255,255,255,.14);color:#e8e8ea}
 html[data-theme="dark"] .fb-text::placeholder{color:#6e6e73}
-html[data-theme="dark"] .fb-text:focus-visible{background:#0e0e13;border-color:#5b8def;box-shadow:0 0 0 3px rgba(91,141,239,.18)}
-html[data-theme="dark"] .fb-attach{background:#0e0e13;border-color:rgba(255,255,255,.14);color:#c8ccd4}
+html[data-theme="dark"] .fb-text:focus-visible{background:#131316;border-color:#5b8def;box-shadow:0 0 0 3px rgba(91,141,239,.18)}
+html[data-theme="dark"] .fb-attach{background:#131316;border-color:rgba(255,255,255,.14);color:#c8ccd4}
 html[data-theme="dark"] .fb-attach:hover{border-color:#5b8def;color:#8ab4ff}
 html[data-theme="dark"] .fb-send{color:#8ab4ff;border-color:#5b8def}
 html[data-theme="dark"] .fb-send:hover{background:rgba(91,141,239,.12)}
-html[data-theme="dark"] .fb-shot{background:#0e0e13;border-color:rgba(255,255,255,.14)}
+html[data-theme="dark"] .fb-shot{background:#131316;border-color:rgba(255,255,255,.14)}
 html[data-theme="dark"] .fb-shot-x{background:#2c2c2e;border-color:rgba(255,255,255,.16);color:#c8ccd4}
 
 /* 状态记形：已完成打勾、进行中实心小点。11px 的灰字在深底上只有颜色差异时
@@ -6874,7 +6843,7 @@ body.scratch-on .mist-layer{background:transparent}
     min-height:4.2em}
 }
 
-/* 2026-12-06：暗色答题页底部单元名沿用浅色 #6b7686，对 #050507 只有约 4:1，
+/* 2026-12-06：暗色答题页底部单元名沿用浅色 #6b7686，对 #0a0a0c 只有约 4:1，
    axe 在 1440 宽度判 serious。只重设令牌，不再叠加优先级（预算已满）。 */
 html[data-theme="dark"] body.drill-page{--ex-sub:#a7b4c6}
 
@@ -6992,26 +6961,9 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   html body .appbar.side-rail .rail-nav a{min-height:44px}
   html body .appbar .appbar-actions .appbar-fb{width:44px;height:44px;min-width:44px;min-height:44px}
 }
-
-/* ==================== 深黑液态玻璃层（2026-12 爆改，仅 dark） ====================
-   半透明卡（--ex-*/--paper 等 token 已在暗黑里玻璃化）+ backdrop blur + 内侧高光。
-   规则一律不加 important 标记；位置在文件末尾，同特异性时后到先得。 */
-[data-theme="dark"] .appbar,
-[data-theme="dark"] .entry-tile,
-[data-theme="dark"] .exam-panel,
-[data-theme="dark"] .exam-preflight-item,
-[data-theme="dark"] .wrong-card,
-[data-theme="dark"] .drill-resume,
-[data-theme="dark"] .drill-select-inner,
-[data-theme="dark"] .rev-item,
-[data-theme="dark"] .bb-modal,
-[data-theme="dark"] #toast{
-  -webkit-backdrop-filter:blur(22px) saturate(150%);
-  backdrop-filter:blur(22px) saturate(150%);
-  box-shadow:0 18px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);
-}
-[data-theme="dark"] .appbar{box-shadow:0 10px 30px rgba(0,0,0,.35)}
-[data-theme="dark"] .btn:not(.primary):not(.danger){
-  -webkit-backdrop-filter:blur(10px);
-  backdrop-filter:blur(10px);
+/* 2026-12-07 触屏意见箱实测：附图按钮 78×40，账号输入框 43px；都低于 44px。
+   只在触屏媒体下抬到 44px，桌面鼠标布局不受影响。 */
+@media (hover:none),(pointer:coarse){
+  html body .fb-attach{height:44px;min-height:44px}
+  html body .td-acct-input{min-height:44px}
 }
