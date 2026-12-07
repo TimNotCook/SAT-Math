@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
+<html lang="zh-CN" data-lang="zh"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <script>
 /* 静态托管会在任意深层路径返回 404.html；相对链接会从 /SAT-Math/a/b/ 解析，
@@ -25,7 +25,7 @@
 
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=56b8cf30cc25">
+<link rel="manifest" href="manifest.webmanifest?v=fdd583f9916c">
 <title data-i18n-title="Page not found · SAT Math">页面不存在 · SAT Math</title>
 <meta name="description" data-i18n-meta="This address has no page. Return to SAT Math practice, mock tests, or wrong-answer review." content="这个地址没有对应的页面。回到 SAT Math 的题目练习、模考或错题回顾。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -38,6 +38,8 @@
     document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', t === 'dark' ? '#0a0a0c' : '#f5f7fa');
+    /* 语言同样在 head 里定：英文设备不该先按中文渲染一屏、等 body 末尾才改口。 */
+    try { if (localStorage.getItem('tdsat_lang') === 'en') { document.documentElement.lang = 'en'; document.documentElement.setAttribute('data-lang', 'en'); } } catch (e2) { }
   })();
 </script>
 <style>
@@ -107,7 +109,6 @@ footer a{display:inline-flex;align-items:center;justify-content:center;min-width
   var en = false;
   try { en = localStorage.getItem('tdsat_lang') === 'en'; } catch (e) {}
   if (!en) return;
-  document.documentElement.lang = 'en';
   var title = document.querySelector('title');
   var meta = document.querySelector('meta[name="description"]');
   if (title) title.textContent = title.getAttribute('data-i18n-title') || title.textContent;
