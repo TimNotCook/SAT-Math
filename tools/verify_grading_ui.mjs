@@ -126,7 +126,11 @@ for (const c of CASES) {
   }
   await send('Page.navigate', { url: `${BASE}/drill.html?sec=${encodeURIComponent(c.sec)}&i=${pos}` });
   for (let k = 0; k < 80; k++) { await sleep(120); if ((await ev('document.readyState')) === 'complete') break; }
-  await waitFor(`(function(){ return !!document.querySelector('#answerArea .drill-choice, #answerArea .drill-grid-multi input, #answerArea #gridAnswer'); })()`);
+  const answerMounted = await waitFor(`(function(){ return !!document.querySelector('#answerArea .drill-choice, #answerArea .drill-grid-multi input, #answerArea #gridAnswer'); })()`, 60000);
+  if (!answerMounted) { fails.push(`${c.name} 60s 内未渲染答题区`); console.log('FAIL ' + fails[fails.length-1]); continue; }
+  /* 线上题库和字体比本地慢，交卷按钮可能晚于选项出现；先确认它已经在 DOM 里。 */
+  const finishReady = await waitFor(`(function(){var b=document.getElementById('btnFinish');return !!(b && !b.hidden);})()`, 15000);
+  if (!finishReady) { fails.push(`${c.name} 15s 内未出现交卷按钮`); console.log('FAIL ' + fails[fails.length-1]); continue; }
 
   if (c.seedWrong) {
     /* 先故意答错一次并交卷，制造「已入错题本」的前提 */
@@ -135,14 +139,14 @@ for (const c of CASES) {
     await ev(`(function(){ var b=document.querySelector('#answerArea .drill-choice[data-choice="A"]'); if(b) b.click(); })()`);
     await sleep(500);
     await ev(`(function(){ var b=document.getElementById('btnFinish'); if(b) b.click(); })()`);
-    await sleep(400);
-    /* 现在交卷先过检查页，必须再点提交才会生成成绩/错题记录 */
+    const checkReady = await waitFor(`(function(){var b=document.getElementById('btnCheckSubmit');return !!(b && !b.hidden);})()`, 15000);
+    if (!checkReady) { fails.push(`${c.name} 检查页没有提交按钮`); console.log('FAIL ' + fails[fails.length-1]); continue; }
     await ev(`(function(){ var b=document.getElementById('btnCheckSubmit'); if(b) b.click(); })()`);
     await sleep(1200);
     /* 订正必须走用户真实入口：错题本卡片上的「查看本题」。本节交卷后是只读的，
        直接再开 drill.html 会点不动（以前这条用例就是靠数据层漏放行才"过"的）。 */
     await send('Page.navigate', { url: `${BASE}/wrong.html` });
-    await sleep(1400);
+    await waitFor(`(function(){ return !!document.querySelector('.wrong-view-link'); })()`, 20000);
     const fixHref = await ev(`(function(){ var a=document.querySelector('.wrong-view-link'); return a?a.getAttribute('href'):null; })()`);
     if (!fixHref) { fails.push(`${c.name} 错题本没给出订正入口`); console.log('FAIL ' + fails[fails.length-1]); continue; }
     await send('Page.navigate', { url: fixHref.indexOf('http') === 0 ? fixHref : `${BASE}/${fixHref.replace(/^\.?\//, '')}` });
@@ -163,16 +167,18 @@ for (const c of CASES) {
         if(!inp) return 'missing';
         inp.focus(); inp.value=v; inp.dispatchEvent(new Event('input',{bubbles:true}));
         inp.blur(); return 'ok'; })()`);
+  if (act !== 'ok') { fails.push(`${c.name} 作答失败：${act}`); console.log('FAIL ' + fails[fails.length-1]); continue; }
   await sleep(700);
   const fin = await ev(`(function(){ var b=document.getElementById('btnFinish'); if(!b) return 'no-finish'; b.click(); return 'ok'; })()`).catch(function () { return 'nav'; });
-  await sleep(400);
+  const checkReady2 = await waitFor(`(function(){var b=document.getElementById('btnCheckSubmit');return !!(b && !b.hidden);})()`, 15000);
+  if (!checkReady2) { fails.push(`${c.name} 交卷后未出现检查提交按钮（操作=${act}）`); console.log('FAIL ' + fails[fails.length-1]); continue; }
   const submitted = await ev(`(function(){ var b=document.getElementById('btnCheckSubmit'); if(!b) return 'no-check'; b.click(); return 'ok'; })()`).catch(function () { return 'nav'; });
   /* 交卷后跳结果页，等结果计数真的画出来再读；固定 sleep 在题库大、
      首屏慢的时候会把"还没渲染"读成 right=null（历史红就是这个）。 */
   await sleep(400);
   /* resultRight 在初始 HTML 里就存在（只是 resultView 隐藏着），只等它
      会在交卷后立刻读到 0/0/0；必须等结果视图本身显示、标题已写入。 */
-  await waitFor(`(function(){var v=document.getElementById('resultView'),t=document.getElementById('resultTitle');return !!(v && !v.hidden && t && t.textContent.trim());})()`, 15000);
+  await waitFor(`(function(){var v=document.getElementById('resultView'),t=document.getElementById('resultTitle');return !!(v && !v.hidden && t && t.textContent.trim());})()`, 30000);
   await sleep(300);
   const got = await ev(`(function(){
     var r=(document.getElementById('resultRight')||{}).textContent||'?';
@@ -184,7 +190,8 @@ for (const c of CASES) {
   if (c.expect.wrongbook || c.expect.corrected) {
     await send('Page.navigate', { url: `${BASE}/wrong.html` });
     for (let k = 0; k < 80; k++) { await sleep(120); if ((await ev('document.readyState')) === 'complete') break; }
-    await sleep(1200);
+    await waitFor(`(function(){ return !!(document.querySelector('.wrong-card') || document.querySelector('.wrong-empty') || document.querySelector('#wrongList')); })()`, 30000);
+    await sleep(800);
     const wb = await ev(`(function(){
       var cards = Array.prototype.slice.call(document.querySelectorAll('.wrong-card'));
       var hit = cards.filter(function(c){ return /第 12 题/.test(c.textContent) || /L1/.test(c.textContent) && /12/.test(c.textContent); });
