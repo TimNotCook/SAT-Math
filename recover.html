@@ -41,6 +41,10 @@ html[data-theme="dark"] .state.warn{color:#f5c06a}
 html[data-theme="dark"] .state.err{color:#ff9b93}
 html[data-theme="dark"] .ghost{background:#162032;color:#8fb8ff;border:1px solid #2b3a52}
 html[data-theme="dark"] a{color:#8fb8ff!important}
+.aux-legal{margin:24px auto 0;padding:16px 4px 0;border-top:1px solid rgba(127,127,127,.22);font-size:12.5px;line-height:1.8;color:#667085;text-align:center}
+.aux-legal a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.aux-legal p{margin:6px 0 0;color:inherit;font-size:12px}
+html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.14)}
 </style><script src="theme.js?v=b4eb7f9293ed" defer></script><script src="big-store.js?v=b4eb7f9293ed" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head><body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px inherit">← 返回真题练习</a>
@@ -69,6 +73,13 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     <p class="muted" id="undoHint">如果刚才恢复错了，可以回滚到恢复之前的进度；回滚前会先把当前进度另存一份。</p>
     <div id="undoList"></div>
   </div>
+  <footer class="aux-legal" aria-label="站点信息" data-en-aria="Site information">
+    <a href="about.html" data-en="About">关于本站</a>
+    <a href="privacy.html" data-en="Privacy">隐私说明</a>
+    <a href="terms.html" data-en="Terms">使用条款</a>
+    <a href="licenses.html" data-en="Licenses">开源许可</a>
+    <p data-en="SAT Math · Independent practice tool. Not affiliated with or endorsed by College Board, and it does not represent its questions or scoring.">SAT Math · 独立练习工具，与 College Board 无隶属关系，也不代表其命题或评分。</p>
+  </footer>
 </main>
 <script>
 (function(){
@@ -242,7 +253,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
         addSource(k,parse(raw),raw,'local');
       }
       paintPinSource();
-    }catch(e){ document.getElementById('status').innerHTML='<span class="err">'+L('读取本机存储失败：','Could not read this device’s storage: ')+e+'</span>'; return; }
+    }catch(e){ document.getElementById('status').innerHTML='<span class="err">'+L('读取本机存储失败：','Could not read this device’s storage: ')+esc(e)+'</span>'; return; }
     readBigStore().then(function(rows){
       var idb=0; bigRows=rows;
       rows.forEach(function(r){
@@ -254,7 +265,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
       });
       refreshResult(idb);
     }).catch(function(e){
-      document.getElementById('status').innerHTML='<span class="err">'+L('读取 IndexedDB 失败：','Could not read IndexedDB: ')+e+'</span>';
+      document.getElementById('status').innerHTML='<span class="err">'+L('读取 IndexedDB 失败：','Could not read IndexedDB: ')+esc(e)+'</span>';
     });
   }
   /* sources 的渲染只留一份：本机扫描与「从备份文件恢复」都走这里，
@@ -666,7 +677,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
     var fr=new FileReader();
     fr.onload=function(){
       var r=importBackupFile(fr.result);
-      if(!r.ok){ if(st) st.innerHTML='<span class="err">'+r.msg+'</span>'; return; }
+      if(!r.ok){ if(st) st.innerHTML='<span class="err">'+esc(r.msg)+'</span>'; return; }
       if(st) st.innerHTML='<span class="ok">'+L('已从备份读入 '+r.got+' 份记录'+(r.pins?'和 '+r.pins+' 条单题备份':'')+'（跳过 '+r.skipped+' 个非作答项）。确认后点「把找到的作答合并回练习进度」。','Read '+r.got+' record(s)'+(r.pins?' and '+r.pins+' per-answer pin(s)':'')+' from the backup ('+r.skipped+' non-answer entries skipped). Use the merge button above to apply them.')+'</span>';
     };
     fr.onerror=function(){ if(st) st.innerHTML='<span class="err">'+L('读取文件失败，换一个文件再试。','Could not read the file — try another one.')+'</span>'; };
@@ -686,4 +697,5 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
 })();
 </script>
 <script>try{document.getElementById('recoverUrl').textContent=location.origin+location.pathname}catch(e){}</script>
+<script>(function(){if(document.documentElement.getAttribute('data-lang')!=='en')return;document.querySelectorAll('[data-en]').forEach(function(el){el.textContent=el.getAttribute('data-en')});document.querySelectorAll('[data-en-aria]').forEach(function(el){el.setAttribute('aria-label',el.getAttribute('data-en-aria'))})})();</script>
 </body></html>
