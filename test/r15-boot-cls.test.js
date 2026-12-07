@@ -50,6 +50,17 @@ test('首屏骨架必须等样式就绪，且只认真正激活的练习视图',
     '门控期间 innerText 为空，必须用 textContent');
 });
 
+test('骨架的视口宽度必须在写 DOM 之前读取，不能在 innerHTML 后强制同步回流', () => {
+  const js = read('boot-skeleton.js');
+  const readAt = js.indexOf('var mob = window.innerWidth');
+  const writeAt = js.indexOf('el.innerHTML =');
+  assert.ok(readAt >= 0, '骨架需要按视口宽度选择尺寸');
+  assert.ok(writeAt >= 0, '骨架仍然要写入卡片 DOM');
+  assert.ok(readAt < writeAt, '宽度读取不能排在 innerHTML/style 写入之后');
+  const body = js.slice(writeAt, js.indexOf('(function sizeSkeletonCard', writeAt));
+  assert.doesNotMatch(body, /window\.innerWidth/, 'sizeSkeletonCard 内不能再读视口，否则会强制回流');
+});
+
 test('模考撤门控统一走 releaseGate，不直接删 td-preload', () => {
   const js = read('exam.js');
   assert.match(js, /function releaseGate\(\)/);
