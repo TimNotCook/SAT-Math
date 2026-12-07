@@ -200,8 +200,8 @@ const quizIntro = await ev(`(function(){
   return {btn:(b&&b.textContent||'').trim(), vis:!!(b&&b.getClientRects().length),
     ctx:(document.getElementById('contextTitle')||{}).textContent};
 })()`);
-check('单元抽查入口可见（按钮=开始抽测、上下文=单元抽查）',
-  quizIntro?.vis === true && /抽测|Start/i.test(quizIntro?.btn || '') && quizIntro?.ctx === '单元抽查',
+check('单元抽查入口可见（按钮=开始单元抽查、上下文=单元抽查）',
+  quizIntro?.vis === true && /开始单元抽查|Start/i.test(quizIntro?.btn || '') && quizIntro?.ctx === '单元抽查',
   JSON.stringify(quizIntro));
 
 /* 题库没就绪时 Start 是 disabled 的，先等它真的可点再点，别把「还没加载完」判成产品坏。 */

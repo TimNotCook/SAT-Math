@@ -116,6 +116,8 @@ test('模考开场页：模块参数按当前模块显示，不再固定写死�
 test('刷新重进时开始按钮写「继续这卷」，不冒充开新卷', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
   assert.match(js, /resumeStage\s*\?\s*T\('继续这卷'/, '重进态的按钮文案没改');
+  assert.match(js, /T\('开始单元抽查', 'Start unit quiz'\)/, '开始按钮要和标题「开始单元抽查」同词');
+  assert.doesNotMatch(js, /开始抽测/, '开始按钮又退回「开始抽测」');
 });
 
 test('加载骨架的品牌 h1 在应用接管后必须让位，不能盖住顶栏', () => {

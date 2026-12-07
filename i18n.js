@@ -476,7 +476,6 @@
     '登录 WorkBuddy': 'Sign in with WorkBuddy',
     '本单元': 'This unit',
     '开始单元抽查': 'Start unit quiz',
-    '开始抽测': 'Start quiz',
     '限时': 'Time limit',
     '涵盖考点': 'Topics covered',
     '具体知识点': 'Skills',

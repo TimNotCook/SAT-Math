@@ -2443,7 +2443,7 @@
       '.td-acct-btn--wide{width:100%;margin-bottom:10px}',
       '.td-acct-actions--stack{flex-direction:column;gap:8px}',
       /* 主按钮跟站内 #btnStart 同一套语言：白纸底 + 强调蓝描边 + 蓝字（胶囊）。
-         原来这里是一块实心 #2563eb，站里唯一一处实心蓝，跟「开始抽测」并排放着像两个产品；
+         原来这里是一块实心 #2563eb，站里唯一一处实心蓝，跟「开始单元抽查」并排放着像两个产品；
          暗色下实心蓝更跳。改成同一套线框胶囊，暗色走深底浅蓝。 */
       '.td-acct-primary{background:var(--paper,#fff)!important;border:1px solid #2563eb!important;color:#2563eb!important;',
       'border-radius:999px!important;min-height:44px!important;padding:11px 18px!important;font-weight:650!important;',
