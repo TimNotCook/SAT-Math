@@ -1148,7 +1148,7 @@
        带时间的动态串），直接按语言出词。 */
     if (EN_LANG()) {
       var hm = (shown.match(/\d{1,2}:\d{2}/) || [''])[0];
-      var isErr = base.indexOf('存档异常') >= 0;
+      var isErr = base.indexOf('存档异常') >= 0 || base.indexOf('保存失败') >= 0;
       if (narrow) {
         shown = isErr ? 'Save error'
           : (c.kind === 'pending' || c.kind === 'auth') ? 'Local only'
@@ -1169,7 +1169,9 @@
           : c.kind === 'warn' ? ' Retry cloud backup now.' : '';
       var t0 = (c.hint || '').match(/\d{1,2}:\d{2}/);
       title = isError
-        ? 'Local save is in an unusual format; answers still go to the local backup — export a copy first.'
+        ? (base.indexOf('保存失败') >= 0
+          ? 'Answers could not be written to this device — free some space or export a backup.'
+          : 'Local save is in an unusual format; answers still go to the local backup — export a copy first.')
         : 'Answers save to this device as you work — refreshing or leaving will not lose them.';
       if (!isError && c.kind === 'ok') title += ' Last cloud backup: ' + (t0 ? t0[0] : '—') + '.';
       else if (c.kind === 'pending') title += ' No cloud backup yet — it will back up after you sign in.';
@@ -1197,6 +1199,20 @@
        WCAG 2.5.3 label-in-name。 */
     syncGearSaveLabel(c.kind, isError);
     scheduleGearSaveLabel();
+  }
+  /* BigStore 的写盘是异步的：setItem 先成功返回，IndexedDB 事务失败后才知道。
+     所以不能在点击那一刻就宣布「已保存」；失败事件到达时把顶栏改成失败态，
+     下一次真正落盘成功再让刷新逻辑改回来。 */
+  function bigWriteFailed() {
+    try { return !!(window.TD_BIG && TD_BIG.writeState && TD_BIG.writeState('tdsat_app_v1') === 'fail'); } catch (e) { return false; }
+  }
+  function paintStorageWriteFailed() {
+    var narrow = false;
+    try { narrow = window.matchMedia('(max-width:640px)').matches; } catch (e) { }
+    saveBase = narrow ? '保存失败' : '保存失败：本地存储不可写';
+    saveBaseTitle = '答案未能写入本机，请检查浏览器存储空间。';
+    paintSaveState(saveBase, saveBaseTitle, true);
+    if (els.save) els.save.classList.add('is-error');
   }
   function retryCloud() {
     if (saveBusy || !els.save) return;
@@ -1251,14 +1267,14 @@
     /* A.save() 现在返回真实写入结果：配额满/无痕下不能再无条件写「已保存」，
        否则用户刷新后答案没了，还会以为落盘成功。走 saveDrill 复用失败提示。 */
     var ok = saveDrill();
-    var narrow = (function () { try { return window.matchMedia('(max-width:420px)').matches; } catch (e) { return false; } })();
+    if (bigWriteFailed()) ok = false;
+    var narrow = (function () { try { return window.matchMedia('(max-width:640px)').matches; } catch (e) { return false; } })();
     var now = new Date();
     var hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
     saveBase = ok ? ('本机已保存 ' + hm) : (narrow ? '保存失败' : '保存失败：本地存储不可写');
     saveBaseTitle = ok ? ('答案已保存（' + hm + '），刷新或退出不会丢。') : '答案未能写入本机，请检查浏览器存储空间。';
     paintSaveState(saveBase, saveBaseTitle, !ok);
     els.save.classList.toggle('is-error', !ok);
-    els.save.classList.toggle('is-save-error', !ok);
     if (window.TD_SAVE) window.TD_SAVE.autosave();
     if (fixMode && ok && !fixToastShown) {
       fixToastShown = true;
@@ -1266,6 +1282,7 @@
     }
   }
   function refreshSaveStatus() {
+    if (bigWriteFailed()) { paintStorageWriteFailed(); return; }
     if (!window.TD_SAVE) {
       /* TD_SAVE 是后加载的：这里不能直接 return，否则首屏会一直停在 HTML 的
          「自动保存」，用户看不出到底是本机还是云端。先把本机口径画上。 */
@@ -1316,6 +1333,14 @@
   }
   /* progress-save 在开机时就把坏档修好了（那时候顶栏还没画）：修完要重画一次，
      否则页面会一直停在 HTML 里的「自动保存」，用户以为没修。 */
+  try {
+    window.addEventListener('td:storage-write-failed', function (ev) {
+      var k = String((ev && ev.detail && ev.detail.key) || '');
+      /* 草稿/笔迹写失败只影响手写层，不能把「答案已保存」也拉红。 */
+      if (k !== 'tdsat_app_v1' && k !== 'tdsat_progress_save_v1') return;
+      paintStorageWriteFailed();
+    });
+  } catch (e) { }
   window.addEventListener('td:archive-repaired', function (ev) {
     var d = ev && ev.detail;
     if (!d || !d.repaired) return;

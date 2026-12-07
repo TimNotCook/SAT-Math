@@ -254,13 +254,13 @@
       { k: '0', t: '0', c: 'wide' }, { k: '.', t: '.', a: en ? 'Decimal point' : '小数点' },
       { k: '=', t: '=', c: 'eq', a: en ? 'Equals' : '等于' }
     ];
-    return '<div class="bb-calc-local" id="bbCalcLocal" hidden>' +
-      '<div class="bb-calc-local-head"><strong>' + (en ? 'Offline backup calculator' : '离线备用计算器') + '</strong>' +
+    return '<div class="bb-calc-local" id="bbCalcLocal" tabindex="-1" hidden>' +
+      '<div class="bb-calc-local-head"><strong>' + (en ? 'Backup calculator' : '备用计算器') + '</strong>' +
       '<span>' + (en ? 'not official Desmos' : '非官方 Desmos') + '</span>' +
       '<button type="button" class="bb-calc-local-retry" id="bbCalcLocalRetry">' + (en ? 'Try Desmos' : '重试加载 Desmos') + '</button></div>' +
       '<div class="bb-calc-local-expr" id="bbCalcLocalExpr"></div>' +
       '<output class="bb-calc-local-out" id="bbCalcLocalOut" aria-live="polite">0</output>' +
-      '<div class="bb-calc-local-pad" role="group" aria-label="' + (en ? 'Offline calculator keys' : '离线计算器按键') + '">' +
+      '<div class="bb-calc-local-pad" role="group" aria-label="' + (en ? 'Backup calculator keys' : '备用计算器按键') + '">' +
       keys.map(function (x) {
         return '<button type="button" data-ck="' + x.k + '" class="' + (x.c || '') + '"' +
           (x.a ? ' aria-label="' + x.a + '"' : '') + '>' + x.t + '</button>';
@@ -365,9 +365,36 @@
       if (k === '=') { lcEquals(); return; }
       if (k === '+' || k === '-' || k === '*' || k === '/') lcOp(k);
     }
+    /* 备用计算器只有 19 个按钮：桌面用户想算 123×4 得连点，或者 Tab 十几下。
+       面板里直接敲数字和运算符就能算，跟系统计算器一致。焦点在某个按键上时
+       Enter/空格 交给按钮自己，避免一次回车算两遍。 */
+    p.addEventListener('keydown', function (e) {
+      if (local.hidden) return;
+      var t = e.target;
+      if (t && t.tagName && /^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+      var onButton = !!(t && t.closest && t.closest('button'));
+      if (onButton && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) return;
+      var k = '';
+      if (/^[0-9]$/.test(e.key)) k = e.key;
+      else if (e.key === '.' || e.key === ',') k = '.';
+      else if (e.key === '+') k = '+';
+      else if (e.key === '-' || e.key === '\u2212') k = '-';
+      else if (e.key === '*' || e.key === '\u00d7') k = '*';
+      else if (e.key === '/' || e.key === '\u00f7') k = '/';
+      else if (e.key === '=' || e.key === 'Enter') k = '=';
+      else if (e.key === 'Backspace') k = 'back';
+      else if (e.key === 'Delete') k = 'C';
+      else if (e.key === 'n' || e.key === 'N') k = 'sign';
+      if (!k) return;
+      e.preventDefault();
+      lcPress(k);
+    });
     p.querySelector('.bb-calc-local-pad').addEventListener('click', function (e) {
       var b = e.target.closest('[data-ck]');
-      if (b) lcPress(b.dataset.ck);
+      if (!b) return;
+      lcPress(b.dataset.ck);
+      /* 鼠标点完把焦点还给容器：否则焦点停在这个按键上，接着敲键盘时回车会再按一次它 */
+      if (e.detail > 0) { try { local.focus(); } catch (err) { } }
     });
     /* 离线判定不能只看 navigator.onLine：Wi-Fi 连着但没外网时它仍是 true，
        上一版就因此把本地计算器永远挡在门外，只剩一块空白 iframe。
@@ -389,7 +416,12 @@
     }
     /* 打开/切换计算器都走这里：先探活，离线直接给本地四则兜底（模考除外）。
        只有探活通过的那次加载才允许把 iframe 标成 ready。 */
-    function loadDesmos(active, force) {
+    /* 已经确认这个网络加载不了 Desmos（失败态出现过）后，别让用户每开一次计算器
+       都重新失败一次、再点一次「用备用计算器」。只有他主动点重试才重新连。 */
+    var desmosDown = false;
+    function loadDesmos(active, force, manualRetry) {
+      if (manualRetry) desmosDown = false;
+      if (desmosDown && localAllowed()) { showLocalCalc(); return; }
       if (!force && frame.dataset.ready === '1' && frame.src && frame.src !== 'about:blank') {
         hideLocalCalc(); hideCalcLoading(); return;
       }
@@ -414,7 +446,7 @@
     var localRetry = p.querySelector('#bbCalcLocalRetry');
     if (localRetry) localRetry.addEventListener('click', function () {
       var active = p.querySelector('[data-calc].on').dataset.calc;
-      loadDesmos(active, true);
+      loadDesmos(active, true, true);
     });
     function localAllowed() { return !(document.body && document.body.classList.contains('is-mock')); }
     function showLocalCalc() {
@@ -425,6 +457,9 @@
       loading.hidden = true;
       local.hidden = false;
       lcReset();
+      /* 面板打开时焦点原本落在「关闭」上，桌面用户敲完算式按回车会直接关掉计算器。
+         把焦点交给容器本身：回车走键盘计算（=），Tab 再进按键。 */
+      try { local.focus(); } catch (e) { }
     }
     function hideLocalCalc() {
       if (!local) return;
@@ -438,6 +473,7 @@
     var navStartAt = 0;
     var FAST_LOAD_MS = 400;
     function showCalcFailed() {
+      desmosDown = true;
       clearTimeout(calcTimer);
       frame.hidden = false;
       local.hidden = true;
@@ -518,7 +554,7 @@
     });
     retry.addEventListener('click', function () {
       var active = p.querySelector('[data-calc].on').dataset.calc;
-      loadDesmos(active, true);
+      loadDesmos(active, true, true);
     });
     p._showCalcLoading = showCalcLoading;
     p.querySelector('[data-calc-close]').addEventListener('click', function () {
