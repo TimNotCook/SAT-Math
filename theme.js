@@ -15,6 +15,20 @@
   }
   apply(curTheme());  // 首屏尽早设定，避免闪屏
 
+  /* 字号偏好必须全站生效：设置面板在 cloud-account.js 里，但 about/privacy/
+     terms/licenses/404 这些静态页根本不加载它，选了「大」仍会回到标准字号。
+     这里在首屏解析阶段统一读一次，顺便避免 cloud-account 晚到后整页重排。 */
+  function applyFontScale(){
+    var p=null;
+    try{ var raw=localStorage.getItem('tdsat_prefs_v1'); p=raw?JSON.parse(raw):null; }catch(e){ return; }
+    var fs=p&&p.fontScale;
+    if(fs!=='small'&&fs!=='normal'&&fs!=='large') return;
+    root.setAttribute('data-font-scale',fs);
+    if(document.body) document.body.style.zoom={small:0.92,normal:1,large:1.12}[fs];
+  }
+  applyFontScale();
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',applyFontScale);
+
   /* 法律/文档静态页不加载 i18n.js，只有页内中英双语和 html[lang]。
      英文模式下标签标题、搜索/分享描述如果仍是中文，页面信息和分享卡片
      就会和正文语言打架。静态页在 head 里声明 td-title-en / td-desc-en，
