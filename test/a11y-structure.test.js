@@ -69,6 +69,11 @@ test('隐私页保留云端识图与年龄口径', () => {
   assert.match(s, /GDPR/);
   /* 2026-12-06：意见箱恢复附图；文字缓存约 12 小时，附件约 3 小时，文案必须分开写。 */
   assert.match(s, /文字约 12 小时过期，附图约 3 小时过期/);
+  /* Desmos 是第三方 iframe，会带自己的统计/cookie；不能再笼统写“无第三方统计”。 */
+  assert.match(s, /Desmos 计算器是第三方 iframe，可能按 Desmos 隐私政策写入统计或 cookie/);
+  assert.match(s, /Desmos calculator is a third-party iframe and may set its own analytics or cookies/);
+  assert.doesNotMatch(s, /不接入任何第三方统计或广告脚本/);
+  assert.doesNotMatch(s, /No third-party analytics or advertising scripts/);
 });
 
 test('裸链模考默认 is-mock，主按钮不再压描述', () => {
