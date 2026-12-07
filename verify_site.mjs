@@ -9,13 +9,14 @@
  * 退出码：0 全通过；1 有 FAIL。
  */
 import { spawn } from 'child_process';
+import { CHROME, tempProfile, cleanupTempProfile } from './tools/lib/chrome.mjs';
 const BASE = process.argv[2] || 'https://timnotcook.github.io/SAT-Math';
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 9400 + Math.floor(Math.random()*80);
+const PROFILE = tempProfile('verify-site-');
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 const proc = spawn(CHROME,['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
-  `--remote-debugging-port=${PORT}`,`--user-data-dir=/tmp/verify-site-${Date.now()}`,'--no-first-run','about:blank'],{stdio:'ignore'});
-process.on('exit',()=>{try{proc.kill('SIGKILL')}catch(e){}});
+  `--remote-debugging-port=${PORT}`,`--user-data-dir=${PROFILE}`,'--no-first-run','about:blank'],{stdio:'ignore'});
+process.on('exit',()=>{try{proc.kill('SIGKILL')}catch(e){}cleanupTempProfile(PROFILE);});
 
 async function cdp(){
   for(let i=0;i<50;i++){try{if((await fetch(`http://127.0.0.1:${PORT}/json/version`)).ok)break}catch(e){}await sleep(250)}
@@ -35,11 +36,11 @@ async function cdp(){
 // 断言基于当前实际 UI（2026-11-21 实测 DOM），非历史版本假设
 const NO_RES=['firebase-cloud.js'];   // Firebase 模块已摘除：任何页面都不许再加载
 const PAGES=[
-  {name:'单元练习 drill',url:'/drill.html',need:['#appnav','.drill-context','题目练习']},
-  {name:'做题视图 drill',url:'/drill.html?sec=1.1&i=1',need:['#questionView','Mark for Review','Question 1 of','Scratch']},
-  {name:'单元抽查 exam',url:'/exam.html?mode=quiz&unit=1',need:['.appbar','.exam-start-main','单元抽查','#btnStart']},
-  {name:'模考 exam',url:'/exam.html?mode=mock',need:['.appbar','.stage','Start','SAT Math','Back to Practice']   /* 退出入口已统一为「← Back to Practice」（考试中另有 Exit 按钮，起始页不显示） */,absent:['题目练习','单元抽查','错题回顾','题库']},
-  {name:'错题回顾 wrong',url:'/wrong.html',need:['#appnav','图片识别导入']},
+  {name:'单元练习 drill',url:'/drill.html',need:['#appnav','.drill-context','.drill-section-row'],ready:'.drill-section-row'},
+  {name:'做题视图 drill',url:'/drill.html?sec=1.1&i=1',need:['#questionView','Mark for Review','Question 1 of','Scratch'],ready:'#answerArea .drill-choice'},
+  {name:'单元抽查 exam',url:'/exam.html?mode=quiz&unit=1',need:['.appbar','.exam-start-main','Unit quiz','#btnStart'],ready:'#btnStart'},
+  {name:'模考 exam',url:'/exam.html?mode=mock',need:['.appbar','.stage','Start','SAT Math','Back to Practice']   /* 退出入口已统一为「← Back to Practice」（考试中另有 Exit 按钮，起始页不显示） */,ready:'.stage',absent:['题目练习','单元抽查','错题回顾','题库']},
+  {name:'错题回顾 wrong',url:'/wrong.html',need:['#appnav','#btnImgImport'],ready:'#btnImgImport'},
 ];
 const results=[];
 const c=await cdp();
@@ -51,7 +52,14 @@ await c.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.s
 for(const p of PAGES){
   c.logs.length=0;
   await c.send('Page.navigate',{url:BASE+p.url});
-  await sleep(3500);
+  /* 3.5s 固定等待在线上慢时会把「还在加载」误判成 MISS；按页面真实就绪节点等，
+     最多 20s，超时仍然让断言失败，不把慢当成通过。 */
+  for(let i=0;i<80;i++){
+    await sleep(250);
+    const rr=await c.send('Runtime.evaluate',{expression:`document.readyState==='complete' && !!document.querySelector(${JSON.stringify(p.ready)})`,returnByValue:true});
+    if(rr?.result?.value) break;
+  }
+  await sleep(300);
   const r=await c.send('Runtime.evaluate',{expression:`JSON.stringify({
      title:document.title,
      body:(document.body.innerText||'').slice(0,4000),
@@ -84,28 +92,32 @@ for(const p of PAGES){
 }
 // 交互验证：设置面板可开
 await c.send('Page.navigate',{url:BASE+'/wrong.html'});
-// 线上 Pages 偶发慢个一两秒，固定 3s 会让断言偶发报「找不到设置按钮」。等 DOM 真正就绪。
-for(let i=0;i<30;i++){await sleep(500);
-  const r=await c.send('Runtime.evaluate',{expression:"document.readyState==='complete' && !!document.querySelector('.td-set-tab, .td-acct-layer, button')",returnByValue:true});
-  if(r?.result?.value)break;
+/* 线上 Pages 偶发 10s+：先等页面真正就绪，再等设置按钮；固定 sleep 会把慢误判成没有按钮。 */
+let settingsReady=false;
+for(let i=0;i<120;i++){
+  await sleep(250);
+  const r=await c.send('Runtime.evaluate',{expression:"document.readyState==='complete' && !!document.querySelector('button.ctx-settings')",returnByValue:true});
+  if(r?.result?.value){settingsReady=true;break;}
 }
-await sleep(1000);
-const inter=await c.send('Runtime.evaluate',{expression:`(async()=>{
-  let b=null;
-  for(let i=0;i<20;i++){
-    b=[...document.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')==='设置'||x.textContent.trim()==='设置');
-    if(b)break;
-    await new Promise(r=>setTimeout(r,300));
+const clickRes=await c.send('Runtime.evaluate',{expression:`(function(){
+  var b=document.querySelector('button.ctx-settings');
+  if(!b) return JSON.stringify({ok:false,why:document.readyState==='complete'?'no settings button':'page not ready'});
+  b.click();
+  return JSON.stringify({ok:true});
+})()`,returnByValue:true});
+let iR={};try{iR=JSON.parse(clickRes?.result?.value||'{}')}catch(e){}
+if(iR.ok){
+  for(let i=0;i<30;i++){
+    await sleep(200);
+    const r=await c.send('Runtime.evaluate',{expression:`(function(){
+      var panel=document.querySelector('.td-acct-layer');
+      var tabs=[...document.querySelectorAll('.td-set-tab')].map(x=>x.textContent);
+      return JSON.stringify({ok:!!(panel&&panel.getAttribute('data-open')==='1'),tabs:tabs});
+    })()`,returnByValue:true});
+    try{const v=JSON.parse(r?.result?.value||'{}'); if(v.ok||v.tabs?.length){iR=v; if(v.ok)break;}}catch(e){}
   }
-  if(!b)return JSON.stringify({ok:false,why:'no settings button'});
-  b.click();await new Promise(r=>setTimeout(r,300));
-  const panel=document.querySelector('.td-acct-layer');
-  const open=panel&&panel.getAttribute('data-open')==='1';
-  const tabs=[...document.querySelectorAll('.td-set-tab')].map(x=>x.textContent);
-  return JSON.stringify({ok:!!open,tabs});
-})()`,awaitPromise:true,returnByValue:true});
-let iR={};try{iR=JSON.parse(inter.result.value||'{}')}catch(e){}
-results.push({name:'交互：设置面板',pass:!!iR.ok&&(iR.tabs||[]).length>=2,detail:iR});
+}
+results.push({name:'交互：设置面板',pass:!!iR.ok&&(iR.tabs||[]).length>=2,detail:{...iR,settingsReady}});
 
 console.log('\n=== TD SAT Math 线上验收报告 ===');
 console.log('base:',BASE,'time:',new Date().toISOString());
