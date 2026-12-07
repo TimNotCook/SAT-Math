@@ -260,9 +260,12 @@
   /* 卡片标题旁的日期：只到分钟、不带年份和秒。
      「11/28/2026, 7:16:19 PM」在 320 宽会把 PM 挤到第二行，而年份在记录页几乎没人看。 */
   function fmtStamp(t) {
-    if (t == null || t === '' || typeof t === 'object') return '—';
+    /* 0 / false 会被 new Date() 当成 1970-01-01；卡片头会印出「1/1 07:30」
+       这种假时间。缺时间一律「—」，与 fmtDate 的口径一致。 */
+    if (t == null || t === '' || typeof t === 'object' || t === false || t === true) return '—';
     var loc = isEn() ? 'en-US' : 'zh-CN';
     var n = num(t);
+    if (n != null && n <= 0) return '—';
     var d = n != null ? new Date(n) : new Date(t);
     if (isNaN(d.getTime())) return '—';
     return d.toLocaleString(loc, { month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hour12: !isEn() ? false : true });
@@ -329,7 +332,7 @@
     return pct >= 0.85 ? 'good' : pct >= 0.6 ? 'mid' : 'bad';
   }
   function scoreLabel(rec) {
-    if (abandonedRecord(rec)) return '未做完';
+    if (abandonedRecord(rec)) return isEn() ? 'Unfinished' : '未做完';
     var scaled = scaledOf(rec);
     if (modeOf(rec) === 'mock' && scaled != null) return scaled + ' / 800';
     var sc = scoreParts(rec);
@@ -337,12 +340,13 @@
   }
   function titleOf(rec) {
     var mode = modeOf(rec), board = txt(rec.board), section = txt(rec.section), total = scoreParts(rec).total;
+    var en = isEn();
     /* 抽查未做完档案只写 unitId（archiveAbandoned），旧记录写 unit：
        只读 unit 会让标题永远只剩「单元抽查」，看不出是哪个单元。 */
     var unit = txt(rec.unit) || txt(rec.unitId);
-    if (mode === 'jiangyi') return '讲义复习' + (board ? ' · ' + board : '') + (section ? ' · ' + section : '');
+    if (mode === 'jiangyi') return (en ? 'Lecture Review' : '讲义复习') + (board ? ' · ' + board : '') + (section ? ' · ' + section : '');
     if (mode === 'quiz') {
-      if (!unit) return '单元抽查';
+      if (!unit) return en ? 'Unit Quiz' : '单元抽查';
       /* 「U1」是仓库内部单元号，不该出现在学生眼前。用单元名代替，
          和做题页/成绩页的「单元 1 · 代数核心」保持一致；单元号异常时才退回 Unit N。 */
       var names = {
@@ -352,24 +356,29 @@
         4: ['几何与三角', 'Geometry & Trigonometry']
       };
       var nm = names[unit];
-      return '单元抽查' + (nm ? ' · ' + (isEn() ? nm[1] : nm[0])
-        : (isEn() ? ' · Unit ' + unit : ' · ' + unit));
+      return (en ? 'Unit Quiz' : '单元抽查') + (nm ? ' · ' + (en ? nm[1] : nm[0])
+        : (en ? ' · Unit ' + unit : ' · ' + unit));
     }
     /* 未交卷的模考只发到第一模块（22 题），写「全卷 22 题」会误导成整卷只有 22 题。 */
-    if (abandonedRecord(rec)) return '计时模考 · 未交卷';
+    if (abandonedRecord(rec)) return en ? 'Timed practice test · Not submitted' : '计时模考 · 未交卷';
     /* scoreParts 永远返回数字，原来的 `total == null` 兜底是死代码：云端只存
        estimate/report、没有 total/detail 的模考记录会写成「全卷 0 题」。
        官方模考整卷固定 44 题，缺证据时按 44 显示。 */
-    return '计时模考 · 全卷 ' + (total > 0 ? total : 44) + ' 题';
+    return en ? 'Timed practice test · Full test, ' + (total > 0 ? total : 44) + ' questions'
+      : '计时模考 · 全卷 ' + (total > 0 ? total : 44) + ' 题';
   }
 
   /* 副标题只补标题没说的信息：标题里已经有「单元抽查」「官方模考」「讲义」，
      再拼一遍模式名就成了「单元抽查 · 单元抽查」「官方模考 · 模考」。
      日期始终保留；模式名只在标题没提到时才追加。 */
   function subtitleOf(rec) {
-    var date = fmtStamp(rec.date);
-    var modeTxt = MODE_NAME[modeOf(rec)] || txt(rec.mode) || '记录';
-    return titleOf(rec).indexOf(modeTxt) >= 0 ? date : date + ' · ' + modeTxt;
+    var date = fmtStamp(rec.date), mode = modeOf(rec);
+    /* 模考 / 抽查 / 讲义的标题本身已经写明模式，副标题再挂一次
+       「Mock Test / Unit Quiz / 讲义」只会重复；英文下「讲义」还会漏翻。
+       三种已知模式只留日期，未知模式才补模式名。 */
+    if (mode === 'mock' || mode === 'quiz' || mode === 'jiangyi') return date;
+    var modeTxt = isEn() ? (txt(rec.mode) || 'Record') : (MODE_NAME[mode] || txt(rec.mode) || '记录');
+    return date + ' · ' + modeTxt;
   }
 
   function isDetail(d) { return !!d && typeof d === 'object' && !Array.isArray(d); }
@@ -540,7 +549,9 @@
     var answeredN = answeredRaw == null ? 0 : Math.max(0, Math.floor(answeredRaw));
     if (sc.total > 0) answeredN = Math.min(answeredN, sc.total);
     var en = isEn();
-    var html = '<div class="hist-kv"><span>' + (en ? 'Status ' : '状态 ') + '<b>' + (en ? 'Unfinished' : '未做完') + '</b></span>' +
+    /* 卡头已经用「未做完 / Unfinished」标了状态，正文不再重复一遍；
+       展开后先给已答题数，再给中断时间。 */
+    var html = '<div class="hist-kv">' +
       '<span>' + (en ? 'Answered ' : '已答 ') + '<b>' + numTxt(answeredN) + ' / ' + numTxt(sc.total) + '</b></span>' +
       '<span>' + (en ? 'Interrupted ' : '中断时间 ') + '<b>' + fmtDate(rec.date) + '</b></span></div>';
     if (resumable) {
@@ -561,6 +572,7 @@
   function resultBody(rec) {
     var est = asObj(rec && rec.estimate);
     var pathKey = txt(est.path).trim().toLowerCase();
+    var hasElapsed = num(rec && rec.elapsed) > 0;
     /* 旧记录/云端合并可能只有 scaled/raw、没有 path。原逻辑只要 estimate
        有任意键就印「自适应路径 harder」，把「没记录」硬说成走了更难路径。
        只有明确 easy/hard 才显示，未知就少这一格。 */
@@ -570,8 +582,9 @@
       : /^(hard|harder)$/.test(pathKey) ? (isEn() ? 'harder' : '较难') : '';
     var html = '<div class="hist-kv">' +
       '<span>答对 <b>' + numTxt(scoreParts(rec).correct) + ' / ' + numTxt(scoreParts(rec).total) + '</b></span>' +
-      /* 讲义复习没有计时（elapsed 恒为 0），印「用时 0 秒」像没跑起来。 */
-      (modeOf(rec) === 'jiangyi' ? '' : '<span>用时 <b>' + fmtDur(rec.elapsed) + '</b></span>') +
+      /* 讲义复习没有计时；旧抽查记录也可能没有 elapsed。印「用时 — / 0 秒」
+         只会让人以为数据丢了，缺时间就干脆不占这一格。 */
+      (modeOf(rec) === 'jiangyi' || !hasElapsed ? '' : '<span>用时 <b>' + fmtDur(rec.elapsed) + '</b></span>') +
       (modeOf(rec) === 'mock' && Object.keys(est).length ? (function(){var rp=rawParts(rec);return '<span>原始分 <b>' + esc(numTxt(rp.raw)) + ' / ' + rp.max + '</b></span>';})() +
         (pathTxt ? '<span>自适应路径 <b>' + pathTxt + '</b></span>' : '') : '') +
       '</div>';
