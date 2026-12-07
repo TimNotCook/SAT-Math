@@ -26,22 +26,31 @@
     var s = String(x == null ? "" : x).trim();
     return (s && s !== "guest") ? s : "";
   }
-  function sessionMine(key) {
-    var me = identOwner(""), dev = identOwner(""), rec = null;
+  function ownerOf() {
+    var me = identOwner(""), dev = identOwner("");
     try {
       var prof = JSON.parse(localStorage.getItem("tdprofile_v1") || "null");
       me = identOwner(prof && prof.owner);
       dev = identOwner(localStorage.getItem("tdsat_owner_device_v1"));
     } catch (eProf) {}
+    return { me: me, dev: dev };
+  }
+  function recordMine(rec) {
+    if (!rec || typeof rec !== "object") return false;
+    var who = ownerOf();
+    var o = identOwner(rec.o == null ? rec.owner : rec.o);
+    if (o) return o === who.me;
+    return !who.dev || who.dev === who.me;
+  }
+  function sessionMine(key) {
+    var who = ownerOf();
     var scoped = /^tdsat_exam_suite_session_v1(?:@[^@]*)?@o([^@]*)$/.exec(key);
     if (scoped) {
-      try { return identOwner(decodeURIComponent(scoped[1])) === me; } catch (eDec) { return false; }
+      try { return identOwner(decodeURIComponent(scoped[1])) === who.me; } catch (eDec) { return false; }
     }
+    var rec = null;
     try { rec = JSON.parse(localStorage.getItem(key) || "null"); } catch (eRec) { return false; }
-    if (!rec || typeof rec !== "object") return false;
-    var o = identOwner(rec.o == null ? rec.owner : rec.o);
-    if (o) return o === me;
-    return !dev || dev === me;
+    return recordMine(rec);
   }
   var examSaved = false;
   try {
@@ -265,7 +274,13 @@
           var rk = localStorage.key(j) || "";
           if (!recordKey.test(rk)) continue;
           hasNativeRecords = true;
-          if (rk === "tdsat_imported_wrong_v1") hasImported = true; else hasOtherRecords = true;
+          if (rk === "tdsat_imported_wrong_v1") {
+            try {
+              var preRaw = JSON.parse(localStorage.getItem(rk) || "null");
+              var preItems = preRaw && (Array.isArray(preRaw) ? preRaw : preRaw.items);
+              hasImported = (Array.isArray(preItems) ? preItems : []).some(recordMine);
+            } catch (ePre) { hasImported = false; }
+          } else hasOtherRecords = true;
         }
         if (hasImported && !hasOtherRecords) {
           importedOnly = true;
@@ -273,7 +288,7 @@
             var impRaw = JSON.parse(localStorage.getItem("tdsat_imported_wrong_v1") || "null");
             var impItems = impRaw && (Array.isArray(impRaw) ? impRaw : impRaw.items);
             (Array.isArray(impItems) ? impItems : []).forEach((function(it) {
-              if (!it || typeof it !== "object" || Array.isArray(it)) return;
+              if (!recordMine(it)) return;
               var mid = String(it.matchId || it.id || "");
               if (/^JY/i.test(mid)) importedJy = true;
               var um = /^U([1-4])-/i.exec(mid) || /^TD-([1-4])\d?-/i.exec(mid) || /^SP([1-4])-/i.exec(mid);
