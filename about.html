@@ -37,7 +37,7 @@
   html{color-scheme:light dark;-webkit-text-size-adjust:100%}
   body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#f6f8fc;color:#1f2937;
     font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
-  .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;
+  .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);box-sizing:border-box;min-height:44px;display:flex;align-items:center;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;
     font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;
     box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
   .td-skip:focus{transform:none;outline:2px solid #1d4ed8;outline-offset:2px}
@@ -104,7 +104,7 @@ html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style>
 <!--i18n:en-->
 </head>
 <body>
-<a class="td-skip" href="#docMain">跳到主要内容 / Skip to content</a>
+<a class="td-skip" id="tdSkip" href="#docMain">跳到主要内容 / Skip to content</a>
 <main class="doc-page" id="docMain" tabindex="-1">
 <div class="doc-en" lang="en">
 <a class="back back-top" href="drill.html">← Back to practice</a>

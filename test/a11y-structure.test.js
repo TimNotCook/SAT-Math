@@ -291,7 +291,7 @@ test('错题本只给英文题干标 lang=en', () => {
 test('法务页提供键盘跳转主内容链接，且目标真的存在', () => {
   for (const page of ['privacy.html', 'terms.html', 'about.html', 'licenses.html']) {
     const html = read(page);
-    assert.match(html, /<a class="td-skip" href="#docMain">/, `${page} 缺少跳到主内容链接`);
+    assert.match(html, /<a class="td-skip" id="tdSkip" href="#docMain">/, `${page} 缺少跳到主内容链接`);
     assert.match(html, /<main[^>]*\bid="docMain"/, `${page} 的跳过链接没有落点`);
   }
 });
