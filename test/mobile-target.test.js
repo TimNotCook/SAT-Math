@@ -51,6 +51,13 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   const wrong = fs.readFileSync(path.join(ROOT, 'wrong.html'), 'utf8');
   assert.doesNotMatch(wrong, /\.imgimp-(?:finder-bar|actions|grid|check)[^}]*min-height:3[68]px/,
     '图片导入面板的输入/选择/复选命中区又缩回 36/38px');
+  const drillHtml = fs.readFileSync(path.join(ROOT, 'drill.html'), 'utf8');
+  const drillJs = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
+  assert.match(drillHtml, /data-dtab="all"/, '缺全部题目筛选');
+  assert.match(drillHtml, /data-dtab="wrong"/, '缺只看错题筛选');
+  assert.match(drillJs, /setAttribute\('aria-pressed', x === t\)/, '筛选按钮没有同步 aria-pressed');
+  assert.match(drillJs, /function renderResultNoRecord\(sec, en\)\s*\{\s*setResultTab\(\)/, '无记录结果页没有重置筛选');
+  assert.match(drillJs, /function renderResult\(sec\)\s*\{\s*setResultTab\(\)/, '新成绩页没有重置只看错题状态');
   assert.match(wrong, /\.imgimp-x\{[^}]*min-width:44px/, '图片导入关闭按钮又缩成 36px 宽');
   assert.match(wrong, /\.imgimp-finder-bar input\{[^}]*font:16px/, '图片导入搜索框又回到 13.5px');
 });

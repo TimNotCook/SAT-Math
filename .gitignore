@@ -33,3 +33,5 @@ node_modules/
 # verify_cloud_branches 的临时替身页：跑完即删，绝不入库
 /vc-*-*.html
 /vc-*-stub.js
+/.vc-*-*.html
+/.vc-*-stub.js
