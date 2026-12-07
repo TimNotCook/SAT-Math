@@ -255,7 +255,7 @@ check('抽查成绩页 390 宽无横向溢出', (quizRes?.ovf ?? 1) <= 1, `ovf=$
 await goto(`${BASE}/drill.html`);
 await ev(`localStorage.setItem('tdsat_lang','en')`);
 await goto(`${BASE}/drill.html?result=1&sec=1.1`,
-  "document.readyState === 'complete' && (function(){var v=document.getElementById('resultView'),t=document.getElementById('resultTitle');return !!(v && !v.hidden && t && t.textContent.trim());})()",
+  "document.readyState === 'complete' && (function(){var v=document.getElementById('resultView'),t=document.getElementById('resultTitle'),l=document.getElementById('resultLead');return !!(v && !v.hidden && t && t.textContent.trim() && l && l.textContent.indexOf('No record of this practice')>=0);})()",
   600);
 const enEmpty = await ev(`(function(){
   var t=(document.body.innerText||'').replace(/\\s+/g,' ');
