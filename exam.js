@@ -1387,7 +1387,9 @@
           cls = it.isFig ? ' is-figure is-missing' : '';
         }
         const image = it.visual ? ' is-image-option' : '';
-        const aria = it.visual && !it.raw ? ` aria-label="${T('选项', 'Choice')} ${L}"` : '';
+        /* 图形选项的可访问名由 SVG 自己提供，不能被“选项 A”覆盖成四个同音按钮。 */
+        const aria = it.visual && !it.raw && !(it.hit && it.hit.graph)
+          ? ` aria-label="${T('选项', 'Choice')} ${L}"` : '';
         return `<div class="drill-choice-row" data-choice="${L}">` +
           `<button type="button" class="drill-choice${cls}${image}${selected ? ' is-selected' : ''}" data-choice="${L}"${it.raw && !it.visual ? ' lang="en"' : ''}${aria} role="radio" aria-checked="${selected}" ${locked ? 'disabled' : ''}>` +
           `<span class="drill-choice-letter">${L}</span><span class="drill-choice-text">${disp}</span>` +
@@ -2037,17 +2039,27 @@
           dAnswer = safeText(bankQ.value) || (Array.isArray(bankQ.values) ? bankQ.values.join(', ') : '');
       }
       const okFlag = isRightFlag(d.correct);
+      /* 未作答和答错分开：同一页上方的 KV 已经把 Incorrect / Blank 分开数，
+         逐题行却给空白题打红叉、还写「错因」，会被读成「这道我答错了」。 */
+      const dBlank = !okFlag && isBlank(d);
+      const flagTxt = okFlag ? '✓' : (dBlank ? '–' : '✗');
+      const flagLabel = okFlag ? (EN ? 'Correct' : '答对') : (dBlank ? (EN ? 'Not answered' : '未作答') : (EN ? 'Incorrect' : '答错'));
       const dUnitName = unitName(dUnit);
       const meta = (dUnitName ? dUnitName + ' · ' : '') + (dType === 'grid' ? (EN ? 'Grid-in' : '填空') : (EN ? 'Multiple choice' : '选择'));
       const ptsTxt = dPoints == null ? '—' : (EN ? dPoints + ' pt' : dPoints + ' 分');
       /* 题号已经在 Q${dPos} 上报过一次了，知识点名后面再拖「· 第 12 题」只是噪音。 */
       const topicNameHtml = (raw) => esc(String(raw || '—').replace(/\s*·\s*第\s*\d+\s*题$/, ''));
       let causeHtml = '';
-      if (!okFlag && AN && !EN) causeHtml = `<div class="rev-cause">错因 · ${esc(AN.analyze(bankQ, dGiven, (window.TD_TEXT || {})[did]).title)}`;
-      if (!okFlag && dHint && !EN) causeHtml += (causeHtml ? '<br>' : '<div class="rev-cause">') + '提示 · ' + esc(dHint);
+      /* 空白题没有作答，谈不上「错在哪」；只保留一句中性说明，避免把跳过的题
+         诊断成概念错误。 */
+      if (dBlank) causeHtml = `<div class="rev-cause rev-blank-note">${EN ? 'No answer recorded — skipped, or the clock ran out.' : '本题没有留下答案：跳过，或时间用完。'}</div>`;
+      else {
+        if (!okFlag && AN && !EN) causeHtml = `<div class="rev-cause">错因 · ${esc(AN.analyze(bankQ, dGiven, (window.TD_TEXT || {})[did]).title)}`;
+        if (!okFlag && dHint && !EN) causeHtml += (causeHtml ? '<br>' : '<div class="rev-cause">') + '提示 · ' + esc(dHint);
+      }
       if (causeHtml) causeHtml += '</div>';
-      return `<div class="rev-item ${okFlag ? 'ok' : 'no'}">
-      <span class="rev-flag">${okFlag ? '✓' : '✗'}</span>
+      return `<div class="rev-item ${okFlag ? 'ok' : (dBlank ? 'blank' : 'no')}">
+      <span class="rev-flag" role="img" aria-label="${flagLabel}" title="${flagLabel}">${flagTxt}</span>
       <div class="rev-main">
         <div class="rev-line1">
           <b class="rev-q">Q${esc(dPos)}</b>
@@ -2056,7 +2068,7 @@
         </div>
         <div class="rev-line2">${EN ? 'Time ' : '用时 '}${fmt(dSeconds * 1000)}${crossed.length ? (EN ? ' · Crossed out ' : ' · 已划掉 ') + crossed.join(', ') : ''}</div>
         <div class="rev-ans">
-          <span class="rev-chip ${okFlag ? 'ok' : 'no'}"><span class="rev-chip-label">${EN ? 'Your answer' : '你的答案'}</span><i>${esc(tidyNum(dGiven) || '—')}</i></span>
+          <span class="rev-chip ${okFlag ? 'ok' : (dBlank ? 'blank' : 'no')}"><span class="rev-chip-label">${EN ? 'Your answer' : '你的答案'}</span><i>${esc(tidyNum(dGiven) || '—')}</i></span>
           <span class="rev-chip ok"><span class="rev-chip-label">${EN ? 'Correct answer' : '正确答案'}</span><i>${esc(tidyNum(dAnswer) || '—')}</i></span>
         </div>
         ${causeHtml}</div></div>`;

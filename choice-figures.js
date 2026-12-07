@@ -88,7 +88,7 @@
     var crops = (window.TD_CHOICE_CROPS && window.TD_CHOICE_CROPS[q.id]) || null;
     if (window.TD_FIG && typeof window.TD_FIG.choiceGraph === 'function') {
       var svg = window.TD_FIG.choiceGraph(q, letter);
-      if (svg) return { source: 'legacy', kind: 'vector', html: svg, cls: ' is-figure' };
+      if (svg) return { source: 'legacy', kind: 'vector', graph: true, html: svg, cls: ' is-figure' };
     }
     if (crops && crops[letter]) return { source: 'legacy', kind: 'image', html: imageHtml(crops[letter], letter), cls: ' is-figure' };
     return { source: 'legacy', kind: 'missing', html: '<span class="drill-choice-placeholder">图形或公式选项</span>', cls: ' is-figure is-missing' };

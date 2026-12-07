@@ -86,5 +86,7 @@ test('交本节前先把没答的题点出来，别让人一键拿到 0 分满�
   const seg = page.slice(page.indexOf("els.jySubmit.addEventListener"), page.indexOf("els.jySubmit.addEventListener") + 1200);
   assert.ok(/unanswered/.test(seg), '交本节没统计未答题数');
   assert.ok(/window\.confirm\(/.test(seg), '未答时没有二次确认');
-  assert.ok(/没答/.test(seg) && /按错算/.test(seg), '确认文案没说清后果');
+  /* 2026-12-07：文案改成「空白题不得分、不计入错题」——和成绩页 / 记录页 / 错题本
+     同一口径，不再说「按错算」。断言跟着产品口径走，仍然锁「说清后果」。 */
+  assert.ok(/没答/.test(seg) && /不计入错题/.test(seg), '确认文案没说清后果');
 });

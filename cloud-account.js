@@ -1144,7 +1144,9 @@
         return arr;
       }
       if (v && typeof v === 'object') {
-        if (v.o && !mine(v)) return undefined;
+        /* 兼容旧记录用 owner 而不是 o 的写法；容器对象没有归属字段，不能整块删。 */
+        var recOwner = v.o == null ? v.owner : v.o;
+        if (recOwner && !mine(v)) return undefined;
         var out = {};
         Object.keys(v).forEach(function (key) {
           var one = walk(v[key]);
@@ -3925,8 +3927,8 @@
           : (st && st.lastError)
             ? st.lastError
             : hasDir
-              ? (EN_UI ? 'Backing up to: ' + st.dir + ' · credentials are excluded.' : '正在备份到：' + st.dir + ' · 不会写入登录会话或匿名凭据。')
-              : (EN_UI ? 'Optional. On Chrome/Edge, pick a synced folder; answers are written as JSON after changes. Credentials are excluded.' : '可选。Chrome / Edge 选一个同步文件夹，答题后自动写入 JSON；登录会话与匿名凭据不会写入。');
+              ? (EN_UI ? 'Backing up to: ' + st.dir + ' · current account only; credentials excluded.' : '正在备份到：' + st.dir + ' · 只写当前账号，不写登录会话或匿名凭据。')
+              : (EN_UI ? 'Optional. On Chrome/Edge, pick a synced folder; the current account’s answers are written as JSON after changes. Other accounts and credentials are excluded.' : '可选。Chrome / Edge 选一个同步文件夹，答题后只把当前账号的 JSON 写进去；别的账号、登录会话与匿名凭据不会写入。');
       folderChoose.textContent = hasDir
         ? (EN_UI ? 'Change folder' : '更换文件夹')
         : (EN_UI ? 'Choose folder' : '选择文件夹');

@@ -115,12 +115,6 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--sub);
-  padding:3px 9px;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--wash)}
-.tag.ok{color:var(--ok);border-color:var(--ok-line);background:var(--ok-soft)}
-.tag.warn{color:var(--warn);border-color:var(--warn-line);background:var(--warn-soft)}
-.tag.bad{color:var(--bad);border-color:var(--bad-line);background:var(--bad-soft)}
-.tag.legacy{color:var(--sub)}
 .bar{height:5px;background:var(--line-soft);overflow:hidden;border-radius:var(--radius-pill)}
 .bar > i{display:block;height:100%;background:var(--blue);border-radius:var(--radius-pill)}
 .bar.ok > i{background:var(--ok)}
@@ -161,16 +155,6 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .calc{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
 .calc button{padding:10px 0;border:1px solid var(--line);background:var(--paper);font-size:13px;border-radius:var(--radius-sm)}
 .calc button:hover{background:var(--wash)}
-
-/* ---------- report ---------- */
-.prio{display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line-soft);padding:13px 0}
-.prio .rank{width:28px;height:28px;flex:0 0 28px;border:1px solid var(--line);display:grid;
-  place-items:center;font-size:12px;font-weight:700;color:var(--sub);border-radius:var(--radius-sm)}
-.prio.p0 .rank{color:var(--bad);border-color:var(--bad-line);background:var(--bad-soft)}
-.prio.p1 .rank{color:var(--warn);border-color:var(--warn-line);background:var(--warn-soft)}
-.prio.p2 .rank{color:var(--blue);border-color:var(--blue-line);background:var(--blue-soft)}
-.prio h4{font-size:13.5px;margin:0 0 3px}
-.prio p{margin:0;font-size:12.5px;color:var(--sub);line-height:1.65}
 
 /* =========================================================
 
@@ -1434,6 +1418,10 @@ html body .rev-flag{width:24px!important;height:24px!important;border-radius:999
   margin-top:2px!important}
 html body .rev-item.ok .rev-flag{background:var(--ex-tint,#e9f8f0)!important;color:#127a4e!important;border:0!important}
 html body .rev-item.no .rev-flag{background:var(--ex-tint,#fdeef0)!important;color:#bf2f45!important;border:0!important}
+/* 未作答：不打红叉。成绩页上方把 Incorrect / Blank 分开数，逐题行也必须一致，
+   用中性灰的「–」，让「跳过」和「答错」在视觉上可区分。 */
+html body .rev-item.blank .rev-flag{background:var(--ex-tint,#f1f4f9)!important;color:#5b6b84!important;border:0!important}
+html body .rev-blank-note{color:#5b6b84!important}
 html body .rev-line1{display:flex!important;align-items:baseline!important;gap:10px!important;flex-wrap:wrap!important}
 html body .rev-q{font-size:12.5px!important;font-weight:700!important;color:#2563eb!important;
   font-variant-numeric:tabular-nums!important;letter-spacing:.04em!important}
@@ -1475,6 +1463,8 @@ html[data-theme="dark"] body .rev-meta{color:#8b98ad!important}
 html[data-theme="dark"] body .rev-q{color:#7ea6ff!important}
 html[data-theme="dark"] body .rev-cause{color:#c98da0!important}
 html[data-theme="dark"] body .rev-item.no .rev-flag{color:#ff8a8a!important}
+html[data-theme="dark"] body .rev-item.blank .rev-flag{background:rgba(255,255,255,.10)!important;color:#c3cee0!important}
+html[data-theme="dark"] body .rev-blank-note{color:#a9b8cc!important}
 html[data-theme="dark"] body .rev-item.ok .rev-flag{color:#5fd39a!important}
 html[data-theme="dark"] body .rev-chip.no i{color:#ff8a8a!important}
 html[data-theme="dark"] body .rev-chip.ok i{color:#5fd39a!important}
@@ -3539,6 +3529,7 @@ body.drill-page .bb-calc-panel[data-collapsed="1"] .bb-calc-grip{display:none}
 .td-line-toggle[aria-expanded="true"]{color:var(--bb-muted);border-color:var(--bb-border);background:var(--wash)}
 .td-lineanswer{max-width:360px;margin:16px auto 0}
 .td-lineanswer .td-linesvg{display:block;margin:0 auto}
+.td-choicegraph{display:block}
 .td-choicegraph .td-choicesvg{display:block;max-width:220px;width:100%;height:auto;margin:2px auto}
 /* 2026-11-27：四个选项全是坐标系图时按原书版式摆成两列——练习册 P89 / P174 / P175
    都是「A、C 上排，B、D 下排」（左列 A/B、右列 C/D），不是四张图纵向堆叠。

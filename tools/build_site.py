@@ -37,6 +37,8 @@ except Exception:  # 压缩器缺失时退回原样发布
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, '_site')
 
+BUILD_INPUTS = ('data/questions.js', 'data/text.js', 'data/figures.js')
+
 EXTRA_FILES = ('sw.js', 'offline-manifest.json', 'version.json', 'robots.txt', 'sitemap.xml',
                'manifest.webmanifest', '.nojekyll',
                # 标准安全披露入口：不依赖页面 JS，安全研究者可直接读。
@@ -61,7 +63,7 @@ def load_manifest():
 def collect():
     files = list(load_manifest())
     # 整册题库不进离线清单（发布版被拆成分片），但构建期必须拷进来喂 split_bank()。
-    for need in ('data/questions.js', 'data/text.js', 'data/figures.js'):
+    for need in BUILD_INPUTS:
         if need not in files and os.path.isfile(os.path.join(ROOT, need)):
             files.append(need)
     files += [p for p in EXTRA_FILES if os.path.exists(os.path.join(ROOT, p))]
@@ -448,6 +450,44 @@ def advanced_minify(out_root):
         print(r.stdout.strip())
 
 
+def minify_html_whitespace(out_root):
+    """发布页去缩进/注释：只压缩标签外的空白，保留 script/style/pre/textarea 原文。
+
+    浏览器本就把连续空白折叠成一个空格，这里只是把源码里的换行与缩进提前折掉；
+    不改任何标签、属性、文本顺序，也不动内联脚本，避免影响 CSP 哈希与题库模板。
+    """
+    protected = re.compile(r'(<(script|style|pre|textarea)\b[^>]*>)([\s\S]*?)(</\2\s*>)', re.I)
+    saved = 0
+    for name in sorted(os.listdir(out_root)):
+        if not name.endswith('.html'):
+            continue
+        path = os.path.join(out_root, name)
+        if not os.path.isfile(path):
+            continue
+        src = open(path, encoding='utf-8').read()
+        parts = []
+        pos = 0
+        for m in protected.finditer(src):
+            outside = src[pos:m.start()]
+            outside = re.sub(r'<!--[\s\S]*?-->', '', outside)
+            outside = re.sub(r'[ \t\r\n]+', ' ', outside)
+            parts.append(outside)
+            parts.append(m.group(0))
+            pos = m.end()
+        outside = src[pos:]
+        outside = re.sub(r'<!--[\s\S]*?-->', '', outside)
+        outside = re.sub(r'[ \t\r\n]+', ' ', outside)
+        parts.append(outside)
+        out = ''.join(parts).strip()
+        if len(out.encode('utf-8')) < len(src.encode('utf-8')):
+            old = len(src.encode('utf-8'))
+            open(path, 'w', encoding='utf-8').write(out)
+            saved += old - len(out.encode('utf-8'))
+    if saved:
+        print('HTML 空白压缩：省 %d 字节' % saved)
+    return saved
+
+
 def minify_json_assets(out_root):
     """清单/Manifest 只给程序读，发布件去掉缩进；源文件保持可读。"""
     saved = 0
@@ -501,7 +541,11 @@ def main():
             print('FAIL ' + p)
         return 1
     if '--check' in sys.argv:
-        print('发布清单 OK：%d 个文件' % len(files))
+        # collect() 含 3 个构建期整册题库输入；发布时它们被拆成 data/bank/*.js，
+        # _site 里不存在整册文件。--check 报发布件数量，避免“94 个文件”与
+        # 实际 91 个输出对不上。
+        published = [p for p in files if p not in BUILD_INPUTS]
+        print('发布清单 OK：%d 个文件' % len(published))
         return 0
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
@@ -523,6 +567,7 @@ def main():
     print("i18n 词典拆分：%d 字节" % split_i18n(OUT))
     inject_seo(OUT)
     advanced_minify(OUT)
+    minify_html_whitespace(OUT)
     minify_json_assets(OUT)
     minify_crawler_files(OUT)
     harden_csp(OUT)
