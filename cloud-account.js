@@ -4290,6 +4290,12 @@
     b.appendChild(el('p', 'td-acct-note', en
       ? 'Signing in here is optional — practice, mock tests and on-device progress work without an account; image recognition needs a separate WorkBuddy Cloud sign-in.'
       : '登录完全自愿，不登录也能做题、模考和保存本机进度；图片识别需单独登录 WorkBuddy Cloud。'));
+    /* 冒名风险：站名里带 SAT，界面上又有「官方模考」这类内部说法，
+       用户容易以为与 College Board 有关系。关于页必须有一句明确否认，
+       和 about.html / exam.html 的口径一致。 */
+    b.appendChild(el('p', 'td-acct-note td-acct-disclaimer', en
+      ? 'Independent practice tool. Not affiliated with or endorsed by College Board; questions and score estimates are not official.'
+      : '本站是独立练习工具，与 College Board 无隶属关系、未获其背书，题目与估分都不代表官方。'));
     /* 答题页的浮动意见箱在手机上会压住选项，已隐藏；这里是稳定替代入口。
        feedback-box.js 是 lazy 脚本，不能只在点击时调 window.TDFeedback：
        第一次点「意见反馈」时它还没下载，直接调会静默失败（设置关了、意见箱没开）。 */
@@ -4317,12 +4323,6 @@
       });
     };
     b.appendChild(fbBtn);
-    /* 冒名风险：站名里带 SAT，界面上又有「官方模考」这类内部说法，
-       用户容易以为与 College Board 有关系。关于页必须有一句明确否认，
-       和 about.html / exam.html 的口径一致。 */
-    b.appendChild(el('p', 'td-acct-note td-acct-disclaimer', en
-      ? 'Independent practice tool. Not affiliated with or endorsed by College Board; questions and score estimates are not official.'
-      : '本站是独立练习工具，与 College Board 无隶属关系、未获其背书，题目与估分都不代表官方。'));
     /* 做题页是整屏布局，站点页脚不出现；如果「关于」里再没有法务链接，
        用户从练习界面根本到不了隐私说明/使用条款。这里放一组常驻文本链接，
        和站点页脚同一套页面，不依赖当前页有没有 footer。 */
