@@ -409,7 +409,7 @@
     });
   }
   function pinTomb(sid, qid) {
-    var k = PIN_PREFIX + sid + '@@' + qid, pack = PIN_DEAD + '|' + Date.now();
+    var k = PIN_PREFIX + sid + '@@' + qid, pack = '#O' + ownerNow() + '#' + PIN_DEAD + '|' + Date.now();
     pinInit();
     pinCache[k] = pack;
     try { localStorage.setItem(k, pack); } catch (e) { }
@@ -422,9 +422,10 @@
       var ans = (secs[sid] || {}).answers || {};
       Object.keys(ans).forEach(function (qid) {
         var a = ans[qid], v = a && typeof a === 'object' ? a.v : a;
-        if (v == null || !String(v).trim()) return;
+        if (v == null || !String(v).trim() || !ownRecord(a)) return;
         var k = PIN_PREFIX + sid + '@@' + qid;
-        var pack = String(v) + '|' + (Number(a && typeof a === 'object' ? a.ts : 0) || 0);
+        /* 钉子按账号带归属：换号后 B 不能靠 pinMerge 把 A 的答案补回自己的空板块。 */
+        var pack = '#O' + ownerNow() + '#' + String(v) + '|' + (Number(a && typeof a === 'object' ? a.ts : 0) || 0);
         if (pinCache[k] === pack) return;
         pinCache[k] = pack;
         try { localStorage.setItem(k, pack); } catch (e) { }
@@ -450,6 +451,15 @@
       if (sep <= 0) return;
       var sid = body.slice(0, sep), qid = body.slice(sep + 2);
       if (!CATALOG[sid]) return;
+      var owner = '', tagged = false;
+      if (raw.indexOf('#O') === 0) {
+        var oe = raw.indexOf('#', 2);
+        if (oe >= 2) { owner = raw.slice(2, oe); raw = raw.slice(oe + 1); tagged = true; }
+      }
+      /* 没有归属前缀的旧钉子无法判断是谁的：登录账号一律不认，避免 B 在
+         A 用过的设备上把 A 的旧答案补进自己；游客仍可按设备归属使用。 */
+      if (!tagged && ownerNow()) return;
+      if (!ownRecord({ o: owner })) return;
       var bar = raw.lastIndexOf('|');
       var v = bar > 0 ? raw.slice(0, bar) : raw;
       var ts = Number(raw.slice(bar + 1)) || 0;
@@ -525,7 +535,7 @@
         var x = a[q], v;
         if (x && typeof x === 'object' && !Array.isArray(x)) {
           v = x.v == null ? '' : String(x.v);
-          if (v.trim()) m[q] = { v: v, c: !!x.correct };
+          if (v.trim()) m[q] = { v: v, c: !!x.correct, o: String(x.o || '') };
         } else if (typeof x === 'string' || typeof x === 'number') {
           v = String(x);
           if (v.trim()) m[q] = { v: v, c: false };
@@ -850,7 +860,7 @@
       var m = j[id] || {}, st = secIn(D, id, true);
       Object.keys(m).forEach(function (q) {
         var e = m[q];
-        if (!e || !String(e.v == null ? '' : e.v).trim()) return;
+        if (!e || !String(e.v == null ? '' : e.v).trim() || !ownRecord(e)) return;
         var cur = st.answers[q];
         if (cur && String(cur.v == null ? '' : cur.v).trim()) return;
         st.answers[q] = { v: String(e.v), correct: !!e.c, ts: Number(e.t) || Date.now() };
@@ -894,7 +904,9 @@
       if (!a || typeof a !== 'object' || Array.isArray(a)) return;
       var st = secIn(D, sid, true);
       Object.keys(a).forEach(function (q) {
-        var inc = a[q], v = inc;
+        var inc = a[q];
+        if (!ownRecord(inc)) return;
+        var v = inc;
         if (inc && typeof inc === 'object' && !Array.isArray(inc)) v = inc.v;
         if (typeof v === 'number' && isFinite(v)) v = String(v);
         if (typeof v !== 'string' || !v.trim()) return;

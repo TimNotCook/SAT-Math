@@ -82,9 +82,9 @@ test('用户亲手清掉的题：墓碑挡住，不许复活', () => {
 test('答题与清空都同步写钉子（含墓碑）', () => {
   const { A, store } = boot({});
   A.setAnswer(SEC, 'U1-01', 'B');
-  assert.ok(store[PIN + 'U1-01'] && store[PIN + 'U1-01'].indexOf('B|') === 0, '作答没有钉住');
+  assert.ok(store[PIN + 'U1-01'] && store[PIN + 'U1-01'].indexOf('#O') === 0 && store[PIN + 'U1-01'].indexOf('B|') > 0, '作答没有钉住');
   A.setAnswer(SEC, 'U1-01', '');
-  assert.ok(store[PIN + 'U1-01'].indexOf('#DEL#|') === 0, '清空没有写墓碑');
+  assert.ok(store[PIN + 'U1-01'].indexOf('#DEL#|') > 0, '清空没有写墓碑');
   assert.equal(A.countAnswers(A.state), 0);
 });
 

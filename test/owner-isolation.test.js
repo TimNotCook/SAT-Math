@@ -130,6 +130,10 @@ test('错题收集按归属过滤，并给出「另有 N 条别的账号」提�
   assert.ok(app.includes('!ownRecord(it)'), '单元索引/找回没有过滤导入错题');
   assert.ok(read('recover-boot.js').includes('!ownRecord(e)'), '找回页没有按账号过滤答案');
   assert.ok(read('bank-loader.js').includes('recordMine(it)'), '题库预载没有过滤别人的导入错题');
+  /* 日志/影子/单题钉子是启动自动补回的三条路：只修导入和自动找回还不够。 */
+  assert.ok(app.includes('!ownRecord(inc)'), '存档/影子补回没有按账号过滤');
+  assert.ok(app.includes("'#O' + ownerNow() + '#'"), '单题钉子没有写归属');
+  assert.ok(app.includes('!tagged && ownerNow()'), '无归属旧钉子对登录账号没有拒绝');
 });
 
 test('登录认领导入错题，但不认领别人的导入条目', () => {
