@@ -1017,6 +1017,8 @@
     var question = document.getElementById('question');
     if (!stage || stage.hidden || !question) return;
     if (!question.hasAttribute('tabindex')) question.setAttribute('tabindex', '-1');
+    var scroller = document.querySelector('.exam-main');
+    if (scroller) scroller.scrollTop = 0;
     try { question.focus({ preventScroll: true }); }
     catch (e) { try { question.focus(); } catch (e2) { } }
   }
@@ -1571,6 +1573,8 @@
     if (i === S.idx) return;
     accumulateTime(); S.idx = i; persist(); renderQuestion(); renderNavigator();
     window.scrollTo(0, 0);
+    var scroller = document.querySelector('.exam-main');
+    if (scroller) scroller.scrollTop = 0;
   }
   /* Re-read the shared session before every write and replay only the fields
      this tab actually changed on top of it. A stale tab clicking Start can no

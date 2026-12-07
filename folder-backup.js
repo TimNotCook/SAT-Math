@@ -1,6 +1,6 @@
 /* SAT-Math 本机答案 → 文件夹自动备份
    选一次目录（建议 iCloud Drive / Google Drive / OneDrive 的同步目录），
-   之后每次作答变化都写一份 SAT-Math-答案备份.json。
+   之后每次作答变化都写一份按账号命名的 SAT-Math-答案备份@<账号>.json。
    不依赖 Supabase、不占 localStorage 5MB 配额，断网也能落盘。 */
 (function () {
   'use strict';
@@ -23,7 +23,10 @@
      会直接继承 A 的目录，把 B 的备份写进 A 的文件、甚至覆盖掉 A 的那份。
      句柄按账号分开存；旧全局键只在“当前账号就是设备主人”时迁移一次。 */
   var LEGACY_HANDLE_KEY = 'backupDir';
-  var FILE_NAME = 'SAT-Math-答案备份.json';
+  /* 同一个 iCloud/Drive 目录可能被两个账号各选一次；固定文件名会让后选的
+     账号直接覆盖前一个账号的备份。文件名带账号标签，目录句柄又按账号分开，
+     两层都隔离。旧版无标签文件只允许设备主人迁移读取一次。 */
+  var LEGACY_FILE_NAME = 'SAT-Math-答案备份.json';
   /* 只排除凭据与内部状态：登录会话、匿名/游客凭据、云同步缓存、
      设备归属标记、意见箱待发队列、恢复标记、注册闸门和内部快照。
      这些键写进用户选的同步目录，等于把令牌、身份信息或未发出的反馈
@@ -204,15 +207,23 @@
     });
     return out;
   }
-  async function readBackupKeys(handle) {
+  async function readFileKeys(handle, name) {
     try {
-      var fh = await handle.getFileHandle(FILE_NAME);
+      var fh = await handle.getFileHandle(name);
       var file = await fh.getFile();
       if (!file || !file.size) return null;
       var obj = JSON.parse(await file.text());
       var keys = obj && (obj.keys || obj.data);
       return keys && typeof keys === 'object' && !Array.isArray(keys) ? keys : null;
     } catch (e) { return null; }
+  }
+  async function readBackupKeys(handle) {
+    var keys = await readFileKeys(handle, fileName());
+    if (keys) return keys;
+    /* 旧文件没有账号标签。只让「当前账号=设备主人」读取，避免 B 在同一个
+       目录里把 A 的旧文件当成自己的备份。读到后写新文件，旧文件原样保留。 */
+    if (accountTag() === tagOf(ownerDevice() || 'guest')) return readFileKeys(handle, LEGACY_FILE_NAME);
+    return null;
   }
   async function ensureGoodCount() {
     if (lastGoodCount !== null) return;
@@ -397,8 +408,12 @@
     var p = await handle.queryPermission({ mode: 'readwrite' });
     return p === 'granted';
   }
-  function accountTag() { return ownerProfile() || 'guest'; }
+  function tagOf(x) {
+    return String(x == null ? '' : x).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 48) || 'guest';
+  }
+  function accountTag() { return tagOf(ownerProfile() || 'guest'); }
   function handleKey() { return HANDLE_KEY + '@' + accountTag(); }
+  function fileName() { return 'SAT-Math-答案备份@' + accountTag() + '.json'; }
   async function takeLegacyHandle() {
     try {
       var h = await dbGet(LEGACY_HANDLE_KEY);
@@ -437,7 +452,7 @@
         return;
       }
       try { await dbSet(handleKey(), h); } catch (e) { }
-      flash(L('已启用自动备份。之后每次答案变化都会写入：', 'Automatic backup is on. Every answer change will be written to: ') + FILE_NAME, 'ok', 7000);
+      flash(L('已启用自动备份。之后每次答案变化都会写入：', 'Automatic backup is on. Every answer change will be written to: ') + fileName(), 'ok', 7000);
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       console.warn('选择备份文件夹失败', e);
@@ -502,7 +517,7 @@
         note: '由 SAT-Math 自动备份；可在设置 → 练习 → 高级里用“导入本机备份”恢复。答案在本机生成，不经过云端账号。',
         keys: payload.keys
       };
-      var fh = await dirHandle.getFileHandle(FILE_NAME, { create: true });
+      var fh = await dirHandle.getFileHandle(fileName(), { create: true });
       var w = await fh.createWritable();
       await w.write(new Blob([JSON.stringify(body)], { type: 'application/json' }));
       await w.close();
