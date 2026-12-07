@@ -32,6 +32,20 @@
     }
     return out;
   }
+  /* 错因文案里的数字：题库 value 常见 22.333333333333332 这类浮点，
+     直接拼进句子会印出十六位小数。整数原样，非整数最多两位小数。 */
+  function fmtNum(v) {
+    var n = typeof v === 'number' ? v : Number(v);
+    if (typeof v === 'string' && v.trim() === '') return '';
+    if (!isFinite(n)) return String(v == null ? '' : v);
+    if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+    return n.toFixed(2).replace(/\.?0+$/, '');
+  }
+  /* 展示正确答案时优先用题库的精确写法（67/3），没有才退回 value 的格式化值。 */
+  function showValue(q, correct) {
+    var c = String(correct == null ? '' : correct).trim();
+    return c || (q && q.value != null ? fmtNum(q.value) : '');
+  }
   function choiceText(q, L, text) {
     var e = text || (window.TD_TEXT || {})[q.id] || {};
     var v = (e.choices && e.choices[L]) || (q.choices && q.choices[L]);
@@ -152,7 +166,7 @@
      标题的后半截是 topic，不参与匹配。 */
   function enText(title, q, given, text) {
     var t = String(title || '');
-    var correct = String(q.answer == null ? (q.value == null ? '' : q.value) : q.answer).trim();
+    var correct = String(q.answer == null ? (q.value == null ? '' : fmtNum(q.value)) : q.answer).trim();
     var gt = given ? choiceText(q, given, text) : '';
     var ct = correct ? choiceText(q, correct, text) : '';
     var chosen = given + (gt ? ' (' + gt + ')' : '');
@@ -205,7 +219,7 @@
       'This item has a figure; the choices differ in ways you can only see by matching them against the graph, not by reading the text.',
       'Mark intercepts, intersections, and the trend on scratch paper, narrow the choices, then pick — do not go by memory.'];
     if (p('计算或公式应用错误')) return [
-      'Your value (' + given + ') does not match the correct answer (' + (q.value != null ? q.value : correct) + ') — the conditions were translated or the formula applied incorrectly.',
+      'Your value (' + given + ') does not match the correct answer (' + showValue(q, correct) + ') — the conditions were translated or the formula applied incorrectly.',
       TYPE_FIX_EN.concept];
     if (p('数值判断错误')) return [
       'You chose ' + chosen + '; the correct answer is ' + right + '. The conditions were translated or the formula applied incorrectly.',
@@ -272,7 +286,7 @@
       var r = ratioOf(a, b);
       if (b && [2, 10, 100, 0.5, 0.1, 0.01].some(function (k) { return Math.abs(r - k) < 0.03; })) {
         return { type: 'factor', title: '倍数 / 单位换算错误',
-          cause: '你的答案与正确答案约相差 ' + (Math.abs(r) > 1 ? Math.abs(r) : (1 / Math.abs(r)).toFixed(1)) + ' 倍，常见于百分比、缩放或单位换算。',
+          cause: '你的答案与正确答案约相差 ' + (Math.abs(r) > 1 ? fmtNum(Math.abs(r)) : (1 / Math.abs(r)).toFixed(1)) + ' 倍，常见于百分比、缩放或单位换算。',
           fix: compose('factor', section, topic, stem) };
       }
       if (near(a, b, 0.08)) {
@@ -281,7 +295,7 @@
           fix: compose('precision', section, topic, stem) };
       }
       return { type: 'concept', title: '计算或公式应用错误 · ' + topic,
-        cause: '你的数值（' + given + '）与正确答案（' + (q.value != null ? q.value : correct) + '）不一致，条件转化或公式用错。',
+        cause: '你的数值（' + given + '）与正确答案（' + showValue(q, correct) + '）不一致，条件转化或公式用错。',
         fix: compose('concept', section, topic, stem) };
     }
 
@@ -347,7 +361,7 @@
       var rr = ratioOf(g0, c0);
       if (c0 && [2, 10, 100, 0.5, 0.1, 0.01].some(function (k) { return Math.abs(rr - k) < 0.03; })) {
         return { type: 'factor', title: '倍数 / 单位换算错误',
-          cause: '你的答案与正确答案约相差 ' + (Math.abs(rr) > 1 ? Math.abs(rr) : (1 / Math.abs(rr)).toFixed(1)) + ' 倍。',
+          cause: '你的答案与正确答案约相差 ' + (Math.abs(rr) > 1 ? fmtNum(Math.abs(rr)) : (1 / Math.abs(rr)).toFixed(1)) + ' 倍。',
           fix: compose('factor', section, topic, stem) };
       }
       if (near(g0, c0, 0.08)) {

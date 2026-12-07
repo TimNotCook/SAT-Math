@@ -36,3 +36,17 @@ test('错因标题不重复题号尾巴（中英两种 topic 写法）', () => {
     assert.ok(!/Question\s*\d+|第\s*\d+\s*题/.test(r.title), `错因标题残留题号：${r.title}`);
   }
 });
+
+test('填空错因优先展示精确分数，不印十六位浮点', () => {
+  const q = { type: 'grid', answer: '67/3', value: 22.333333333333332, section: '1.1', topic: '1.1 函数图像' };
+  const r = AN.analyze(q, '7');
+  assert.ok(r.cause.includes('67/3'), `错因没带精确答案：${r.cause}`);
+  assert.ok(!/\d+\.\d{6,}/.test(r.cause), `错因印出长浮点：${r.cause}`);
+});
+
+test('倍数归因里的比值最多两位小数', () => {
+  const q = { type: 'grid', answer: '17/4', value: 4.25, section: '1.2', topic: '1.2 一元线性方程' };
+  const r = AN.analyze(q, '8.4');
+  assert.ok(r.cause.includes('倍'), `没走倍数归因：${r.cause}`);
+  assert.ok(!/\d+\.\d{6,}/.test(r.cause), `倍数文案印出长浮点：${r.cause}`);
+});
