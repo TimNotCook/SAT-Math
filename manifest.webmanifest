@@ -31,7 +31,7 @@
       "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]
     },
     {
-      "name": "模考记录",
+      "name": "模考与抽查记录",
       "short_name": "记录",
       "url": "./history.html",
       "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]

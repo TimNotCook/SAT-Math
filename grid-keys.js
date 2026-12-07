@@ -16,16 +16,25 @@
   /* 正负号：首位有 - 就去掉，没有就加在最前。纯文本函数，单测直接调。 */
   function signText(v) {
     v = String(v == null ? '' : v);
-    return v.charAt(0) === '-' ? v.slice(1) : '-' + v;
+    if (v.charAt(0) === '-') return v.slice(1);
+    /* 正值已经占满 6 格时再加负号会变成 7 格，超出输入框上限；
+       这不是“多一个字符”的问题，值是非法答案。 */
+    return v.length >= MAX_LEN ? v : '-' + v;
   }
-  /* 分数线：在光标处插一个 /；已有斜杠或已满格就不动。
+  /* 分数线：在光标处插一个 /；已有斜杠或 5 个答题格已满就不动。
+     SAT 答题卡只有 5 格，负号另占一格：-1234 是 4 格数字 + 负号，
+     中间插 / 得到 -12/34（5 格数字符号 + 负号）仍是合法答案；
+     而 12345 已经是 5 格数字，再插 / 会变成第 6 格，不能放行。
      不在开头插：SAT 填空先写分子，"/12" 这种顺序没有意义。 */
   function slashText(v, pos) {
     v = String(v == null ? '' : v);
-    /* 至少给分母留一格：5 个字符再加斜杠就只剩 0 格，插了也写不完。 */
-    if (v.indexOf('/') >= 0 || v.length >= MAX_LEN - 1) return v;
+    if (v.indexOf('/') >= 0) return v;
+    var body = v.charAt(0) === '-' ? v.slice(1) : v;
+    if (body.length >= MAX_LEN - 1) return v;
     if (pos == null || pos < 0 || pos > v.length) pos = v.length;
     if (pos === 0) return v;
+    /* 在末尾补斜杠时，后面必须还有一格给分母；在中间插则结果自然 ≤ 5 格。 */
+    if (body.length >= MAX_LEN - 2 && pos >= v.length) return v;
     return v.slice(0, pos) + '/' + v.slice(pos);
   }
   function onlySign(v) {

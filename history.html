@@ -8,19 +8,19 @@
 <link rel="preload" as="script" href="bank-loader.js?v=98f72ff9f175">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="SAT Math 模考记录：历次模考与抽查成绩、未做完存档、错题与补强报告。"><meta name="robots" content="noindex, nofollow">
+<meta name="description" content="SAT Math 模考与抽查记录：历次模考与抽查成绩、未做完存档、错题与补强报告。"><meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://timnotcook.github.io/SAT-Math/history.html">
 <link rel="preconnect" href="https://ofsnrzfmjqyrmkvdwnbo.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://www.workbuddy.cn">
-<meta name="theme-color" content="#0a0a0c"><title>SAT Math · 模考记录</title>
+<meta name="theme-color" content="#0a0a0c"><title>SAT Math · 模考与抽查记录</title>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://timnotcook.github.io/SAT-Math/history.html">
 <meta property="og:site_name" content="SAT Math">
-<meta property="og:title" content="SAT Math · 模考记录">
-<meta property="og:description" content="Digital SAT 数学练习、计时模考、错题追踪与讲义复习。">
+<meta property="og:title" content="SAT Math · 模考与抽查记录">
+<meta property="og:description" content="SAT Math 模考与抽查记录：历次模考与抽查成绩、未做完存档、错题与补强报告。">
 <meta property="og:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png?v=20261206">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="SAT Math · 模考记录">
+<meta name="twitter:title" content="SAT Math · 模考与抽查记录">
 <meta name="twitter:image" content="https://timnotcook.github.io/SAT-Math/og/og-cover.png?v=20261206"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="stylesheet" href="styles.css?v=98f72ff9f175" media="print" data-td-async-style><script defer src="styles-loader.js?v=98f72ff9f175"></script><noscript><link rel="stylesheet" href="styles.css?v=98f72ff9f175"></noscript>
 
@@ -73,18 +73,18 @@ html,body{margin:0;padding:0}
       if (l.querySelector('.hist-bar')) return;
       /* 占位会被 i18n 翻成英文；只认中文会让英文用户永远停在 Loading。 */
       var placeholder = (l.textContent || '').replace(/\s+/g, '');
-      if (placeholder.indexOf('正在读取记录') < 0 && placeholder.indexOf('Loadingtesthistory') < 0) return;
+      if (placeholder.indexOf('正在读取记录') < 0 && placeholder.indexOf('Loadingrecords') < 0) return;
       var en = false;
       try { en = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
       l.innerHTML = en
         ? '<div class="hist-empty" role="alert" style="line-height:1.9">' +
-          '<b>Test history could not load</b><br>' +
+          '<b>Test &amp; quiz history could not load</b><br>' +
           'This is usually a dropped connection or an old cached script. ' +
           '<a href="history.html" class="hist-retry">Refresh</a> and try again; ' +
           'if it still fails, force-refresh (Mac: Cmd+Shift+R) to clear the old cache.' +
           '</div>'
         : '<div class="hist-empty" role="alert" style="line-height:1.9">' +
-          '<b>模考记录没有读出来</b><br>' +
+          '<b>模考与抽查记录没有读出来</b><br>' +
           '通常是网络中断，或浏览器缓存了旧版脚本。请先' +
           '<a href="history.html" class="hist-retry">刷新页面</a>重试；' +
           '若仍失败，请强制刷新（Mac：Cmd+Shift+R）清掉旧缓存后再试。' +

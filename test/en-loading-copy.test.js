@@ -29,8 +29,8 @@ test('启动兜底也有英文分支', () => {
 
 test('记录页启动失败提示有英文分支', () => {
   const html = fs.readFileSync(path.join(root, 'history.html'), 'utf8');
-  assert.match(html, /Test history could not load/, '记录页 12 秒兜底没有英文');
+  assert.match(html, /Test &amp; quiz history could not load/, '记录页 12 秒兜底没有英文');
   assert.match(html, /force-refresh \(Mac: Cmd\+Shift\+R\)/, '记录页英文兜底缺少可执行操作');
   /* 英文占位被翻译后，12 秒兜底也必须能认出它，不能只匹配中文。 */
-  assert.match(html, /Loadingtesthistory/, '记录页英文兜底不认识翻译后的 Loading 占位');
+  assert.match(html, /Loadingrecords/, '记录页英文兜底不认识翻译后的 Loading 占位');
 });

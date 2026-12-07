@@ -37,7 +37,7 @@ const PAGES = [
   { file: 'exam.html?mode=mock', label: '模考' },
   { file: 'exam.html?mode=quiz&unit=1', label: '单元抽查' },
   { file: 'wrong.html', label: '错题回顾' },
-  { file: 'history.html', label: '模考记录' },
+  { file: 'history.html', label: '记录' },
   { file: 'jiangyi.html', label: '讲义' },
 ];
 const SIZES = QUICK ? [[390, 844], [1024, 768]] : [[390, 844], [820, 1180], [1024, 768], [1180, 820]];
