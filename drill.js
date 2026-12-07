@@ -32,11 +32,13 @@
       b.innerHTML = enMsg
         ? '<b style="font-size:15px">Question data did not load</b><br>' +
         'Check your connection, then <a href="drill.html" style="color:#1d4ed8;font-weight:700">reload</a>; ' +
-        'force-refresh (Cmd+Shift+R) if it persists.'
+        'force-refresh (Cmd+Shift+R) if it persists. If you are offline, complete the pack on the ' +
+        '<a href="offline.html" style="color:#1d4ed8;font-weight:700">Offline page</a>.'
         : '<b style="font-size:15px">题目数据没有加载成功</b><br>' +
         '通常是网络中断或浏览器缓存了旧资源导致的。请先' +
         '<a href="drill.html" style="color:#1d4ed8;font-weight:700">刷新页面</a>重试；' +
-        '若仍失败，请强制刷新（Mac：Cmd+Shift+R）清掉旧缓存后再试。';
+        '若仍失败，请强制刷新（Mac：Cmd+Shift+R）清掉旧缓存后再试。' +
+        '如果现在没网，可以到<a href="offline.html" style="color:#1d4ed8;font-weight:700">离线页</a>补全离线包。';
       document.body.insertBefore(b, document.body.firstChild);
     } catch (e) {}
   }
@@ -377,14 +379,15 @@
   }
   function missingUnitGroupHtml(u) {
     /* 离线深链只带当前单元的分片，失败时目录壳里会缺这一整个单元。
-       在原单元顺序里留占位分组，别让用户以为 Unit 1 被删了。 */
-    if (navigator.onLine !== false) return '';
+       在原单元顺序里留占位分组，别让用户以为 Unit 1 被删了。
+       不要用 navigator.onLine 做闸门：连着 Wi-Fi 却没有外网时它照样是 true，
+       单元就会从列表里静默消失。缺分片是事实，直接如实说明并给出路。 */
     var en = document.documentElement.getAttribute('data-lang') === 'en';
     var id = typeof u === 'object' ? u.id : u;
     var head = (en ? 'Unit ' : '单元 ') + id + ' · ' + (A.unit(id).cn || '');
     var msg = en
-      ? 'This unit is not saved on this device. Reconnect and open it once.'
-      : '该单元题库还没下载到本机，联网后打开一次即可。';
+      ? 'This unit is not saved on this device yet. Reconnect and open it once, or complete the pack on the <a href="offline.html">Offline page</a>.'
+      : '该单元题库还没下载到本机。联网后打开一次；或到<a href="offline.html">离线页</a>补全离线包。';
     return '<div class="tile-group"><h2 class="drill-group-h">' + esc(head) + '</h2>' +
       '<div class="empty" role="status">' + msg + '</div></div>';
   }
@@ -403,7 +406,7 @@
       }
     }
     else panelHtml = groupTiles(reg, A.UNITS.map(function (u) { return u.id; }));
-    els.boardPanel.innerHTML = panelHtml || emptyNotice(AT('题库暂未加载板块列表，请刷新页面重试。', 'The section list did not load. Refresh the page to try again.'));
+    els.boardPanel.innerHTML = panelHtml || bankFailNotice();
     els.boardNav.querySelectorAll('[data-board]').forEach(function (b) {
       b.addEventListener('click', function () {
         activeBoard = b.dataset.board;
@@ -424,6 +427,24 @@
   function emptyNotice(msg) {
     return '<div class="empty">' + esc(msg) + '</div>';
   }
+  /* 题库没到本机时，别只说「请刷新页面重试」：连着 Wi-Fi 却没外网时
+     navigator.onLine 仍是 true，刷新一万次也是同一句话，用户没有任何出路。
+     这里给两条真能走通的路——刷新一次，或去离线页把离线包补全。 */
+  function bankFailNotice() {
+    var en = false;
+    try { en = document.documentElement.getAttribute('data-lang') === 'en'; } catch (e) {}
+    var offline = false;
+    try { offline = navigator.onLine === false; } catch (e) {}
+    var lead = en
+      ? (offline ? 'You are offline and this section is not saved on this device yet. '
+                 : 'The section list did not load. ')
+      : (offline ? '当前离线，这个板块的题库还没下载到本机。'
+                 : '板块列表没有加载成功。');
+    var tail = en
+      ? 'Refresh once after you are back online, or open the <a href="offline.html">Offline page</a> to complete the offline pack.'
+      : '联网后刷新一次；或者到<a href="offline.html">离线页</a>把离线包补全后再试。';
+    return '<div class="empty" role="status">' + lead + tail + '</div>';
+  }
   function renderSpecialView() {
     var units = specialUnits();
     if (units.indexOf(selectedUnit) < 0) selectedUnit = units[0] || 1;
@@ -433,9 +454,9 @@
     var specialRows = allSpecialSections().filter(function (s) { return A.UNIT_OF(s) === selectedUnit; });
     els.specialList.innerHTML = specialRows.length
       ? rowsHtml(specialRows)
-      : emptyNotice(units.length
-        ? '该单元暂无可选的专项板块。'
-        : '题库暂未加载专项板块，请刷新页面重试。');
+      : (units.length
+        ? emptyNotice('该单元暂无可选的专项板块。')
+        : bankFailNotice());
     var last = A.state.last && A.CATALOG[A.state.last.sec] &&
       (A.isTopicSection(A.state.last.sec) || A.isSpecialSection(A.state.last.sec)) ? A.state.last.sec : null;
     els.specialResumeSlot.innerHTML = last
