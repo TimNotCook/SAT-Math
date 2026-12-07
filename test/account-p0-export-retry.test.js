@@ -11,7 +11,7 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(block, /tdsat_mail_wait_v1/, '没有排除待确认邮箱');
   for (const key of ['tdsat_fb_queue_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_auth_notice_v1',
     'tdsat_ans_journal_v1', 'tdsat_ans_shadow_v1', 'tdsat_cloud_backup_v1', 'tdsat_recovery_v1',
-    'tdsat_boot_retry_v1', 'tdsat_write_probe__', 'tdsat_signup_guard_v1', 'tdsat_signup_human_v1']) {
+    'tdsat_boot_retry_v1', 'tdsat_write_probe__', 'tdsat_signup_guard_v1', 'tdsat_signup_human_v1', 'tdsat_units_hint_v1']) {
     assert.ok(block.includes(key), '设置导出/导入没有排除隐私/内部键 ' + key);
   }
   const rescue = read('recover.html');
@@ -20,7 +20,7 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(rescue, /k==='tdsat_mail_wait_v1'/, '找回页导出仍会打包待确认邮箱');
   for (const key of ['tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1',
     'tdsat_ans_journal_v1', 'tdsat_ans_shadow_v1', 'tdsat_cloud_backup_v1', 'tdsat_recovery_v1',
-    'tdsat_boot_retry_v1', 'tdsat_write_probe__', 'tdsat_signup_guard_v1', 'tdsat_signup_human_v1']) {
+    'tdsat_boot_retry_v1', 'tdsat_write_probe__', 'tdsat_signup_guard_v1', 'tdsat_signup_human_v1', 'tdsat_units_hint_v1']) {
     assert.ok(rescue.includes("k==='" + key + "'") || rescue.includes("k==='" + key + "' ||"), '找回页导出仍会打包身份/待发/内部键 ' + key);
   }
   assert.match(rescue, /\^tdsat_\(anon\|snap\|ans_cloud\)_/, '找回页导出仍会打包匿名凭据/快照/云缓存');
@@ -28,6 +28,8 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(rescue, /tdsat_ans_journal_v1/, '找回页导出仍会打包答案日志');
   assert.match(rescue, /tdsat_cloud_backup_v1/, '找回页导出仍会打包云端上一版');
   assert.match(rescue, /k\.indexOf\('_bad_'\)>=0/, '找回页导出仍会打包坏档留底');
+  assert.match(rescue, /k==='tdsat_units_hint_v1'\) return false/, '找回页导出仍会打包派生单元索引');
+  assert.match(rescue, /派生单元索引不是作答/, '找回页没有说明为什么排除派生索引');
   const folder = read('folder-backup.js');
   assert.match(folder, /function skipKey\(k\)/, '文件夹自动备份没有统一的凭据过滤');
   assert.ok(folder.includes('tdsat_mail_wait_v1: 1'), '文件夹自动备份仍会打包待确认邮箱');
@@ -65,8 +67,15 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /fileName\(\)/, '备份文件没有按账号命名');
   assert.match(folder, /document\.visibilityState === 'hidden'/, '切走前没有强制落盘，最后一题可能丢');
   assert.match(folder, /function pinCount\(keys\)/, '文件夹备份没有把单题钉子当作可用作答');
+  assert.match(folder, /body\.indexOf\('#DEL#'\) !== 0/, '文件夹备份把带归属前缀的墓碑算成了答案');
   assert.match(folder, /var pinN = pinCount\(payload\.keys\)/, '写盘前没有统计单题钉子');
   assert.match(folder, /if \(curCount < lastGoodCount \|\| \(!curCount && !pinN\)\)/, '有钉子时仍被空壳判断拦住');
+  const p0 = folder.indexOf('function pinCount');
+  const p1 = folder.indexOf('\n  }\n', p0) + 5;
+  const pinCount = new Function(folder.slice(p0, p1) + '; return pinCount;')();
+  assert.equal(pinCount({ 'tdpin_@@1.1@@q1': '#O#B|1' }), 1, '新格式钉子没算作答');
+  assert.equal(pinCount({ 'tdpin_@@1.1@@q1': '#O##DEL#|1' }), 0, '带归属前缀的墓碑被算成作答');
+  assert.equal(pinCount({ 'tdpin_@@1.1@@q1': 'B|1' }), 1, '旧格式钉子没算作答');
   assert.doesNotMatch(folder, /data: payload\.data/, '文件夹备份仍在写无法导入的 data 结构');
   for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1', 'tdsat_ans_shadow_v1', 'tdsat_units_hint_v1']) {
     assert.ok(folder.includes(key + ': 1'), '文件夹备份没有排除内部/凭据键 ' + key);
@@ -85,6 +94,7 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   const cloudFn = new Function(settings.slice(settings.indexOf('var BACKUP_SKIP'), settings.indexOf('function exportLocalBackup')) + '; return backupBlocked;')();
   assert.equal(cloudFn('tdpin_@@x'), false, '设置备份把单题钉子当内部键丢掉了');
   assert.equal(cloudFn('tdsat_app_v1'), false, '设置备份误伤正常作答键');
+  assert.equal(cloudFn('tdsat_units_hint_v1'), true, '设置备份仍会带出派生单元索引');
   for (const key of ['tdsat_app_v1_recover_backup_x', 'tdsat_app_v1_pre_rollback_x', 'tdsat_app_v1_bad_x', 'tdsat_progress_save_v1_bad_x']) {
     assert.equal(cloudFn(key), true, '设置备份实际仍会导出内部副本 ' + key);
   }

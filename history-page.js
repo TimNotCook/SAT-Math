@@ -410,7 +410,9 @@
     var blank = blankFilterOf(detail);
     return asArr(detail).filter(function (d) { return isDetail(d) && !isRight(d.correct) && blank(d); }).length;
   }
-  function wrongRows(detail) {
+  /* 第二个参数是整条记录：底部「还有 N 条」要带上本次的单元，
+     不然从 U1 的记录跳到错题本还是「全部错题」。 */
+  function wrongRows(detail, rec) {
     /* detail 条目也可能是 5 / 'junk'（云端合并、半截导入）：truthy 但不是对象，
        只判 `d && !isRight` 会把它渲染成一条 id/答案全是「—」的幽灵错题行。 */
     var wrong = wrongOf(detail);
@@ -461,7 +463,7 @@
         '<span class="hist-wrong-stem" title="' + esc(fullStem) + '">' + esc(stem) + '</span>' +
         '<span class="hist-wrong-ans">' + ans + '</span></div>';
     }).join('') + (more > 0
-      ? '<a class="hist-more" href="wrong.html">' + (isEn() ? '+ ' + more + ' more in Wrong Answers' : '还有 ' + more + ' 条，去错题回顾看') + '</a>'
+      ? '<a class="hist-more" href="wrong.html' + (modeOf(rec) !== 'mock' && num(rec.unit) >= 1 && num(rec.unit) <= 4 ? '?unit=' + num(rec.unit) : '') + '">' + (isEn() ? '+ ' + more + ' more in Wrong Answers' : '还有 ' + more + ' 条，去错题回顾看') + '</a>'
       : '') + '</div>';
   }
   /* 「Missed 1 of 1 here, about 1s each.」里的「每题 1 秒」对判断毫无帮助，
@@ -627,7 +629,7 @@
     if (modeOf(rec) === 'jiangyi' && Array.isArray(rec.detail) && rec.detail.length && txt(rec.board) && txt(rec.section)) {
       html += '<a class="hist-more" href="jiangyi.html?b=' + encodeURIComponent(txt(rec.board)) + '&s=' + encodeURIComponent(txt(rec.section)) + '&i=1">' + (isEn() ? 'Review this section →' : '回看本节 →') + '</a>';
     }
-    html += '<div class="hist-sec">错题（' + wrongOf(rec.detail).length + '）</div>' + wrongRows(rec.detail);
+    html += '<div class="hist-sec">错题（' + wrongOf(rec.detail).length + '）</div>' + wrongRows(rec.detail, rec);
     html += '<div class="hist-sec">应该补哪块</div>' + prioRows(rec.report);
     return html;
   }
