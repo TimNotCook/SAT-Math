@@ -39,6 +39,8 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /#mwAns label\{min-height:44px/, '手工错题的选项标签又缩回 20px');
   assert.match(css, /body\.shell-wrong \.link-btn\{min-width:44px/, '手工错题取消键又缩回 30px 宽');
   assert.match(css, /#mwMask \[role="dialog"\]\{max-height:calc\(100vh - 28px\);overflow-y:auto\}/, '手工错题弹窗在矮屏没有滚动兜底');
+  assert.match(css, /@media \(max-width:300px\)\{[\s\S]*?#stage-directions \.exam-directions-bar \.btn\{[^}]*flex:1 1 auto[^}]*height:44px/, '280 宽 Directions 底栏主按钮又被固定 148px 宽挤到换行');
+  assert.match(css, /html\[data-theme="dark"\] #stage-directions \.exam-directions-bar\{[^}]*background:rgba\(12,12,14,\.97\)/, '深色 Directions 底栏又变回半透明，正文会透出来');
   assert.match(css, /@media \(max-width:300px\)\{\.drill-questionbar-left\{gap:6px\}/, '280 宽题号栏又被标记按钮撑出 6px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.exam-page \.exam-special-chip\{min-height:44px\}/, '平板抽查专项开关又缩回 34px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{\s*html body \.btn:not\(\.sm\)\{line-height:26px\}/, '触屏常规按钮又缩回 40px（讲义返回键）');
