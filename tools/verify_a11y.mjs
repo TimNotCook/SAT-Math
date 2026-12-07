@@ -14,6 +14,8 @@
  *   nav-655   655px 视口下同样成立（β 的 P2-8 三档之一）
  *   scratch   ？mode=mock 的答题页里 #btnScratch 的 title/文案不含中文（模考层纯英文）
  *   quiz      ？mode=quiz 仍保留中文 title/文案（练习层中文功能层，防回归）
+ *   reflow-*  320px 下八个主要页面无横向滚动条（WCAG 1.4.10 回流）
+ *   focus-*   公式参考/题号盘/草稿/设置四个浮层 Esc 关闭后焦点回到触发按钮（WCAG 2.4.3）
  * 产出：<out>/nav-390.png、dom-scratch.png、dom-nav.png、quiz-scratch.png
  */
 import { spawn } from 'child_process';
@@ -274,6 +276,72 @@ check('settings-280', '六个设置页签完整存在', set280.count === 6 && se
 check('settings-280', '页签没有被横向裁切', set280.open && set280.clipped.length === 0,
   'clipped=' + JSON.stringify(set280.clipped) + ' scroll=' + set280.tabScroll + '/' + set280.tabClient);
 await shot('settings-280');
+
+/* ---------- 6. 320 整页回流：任何页面都不许出现横向滚动条（WCAG 1.4.10） ---------- */
+await viewport(320, 740);
+const reflowPages = [
+  ['index', `${BASE}/index.html`],
+  ['drill', `${BASE}/drill.html?unit=1&sec=1.1&i=1`],
+  ['exam', `${BASE}/exam.html?mode=quiz`],
+  ['jiangyi', `${BASE}/jiangyi.html`],
+  ['history', `${BASE}/history.html`],
+  ['wrong', `${BASE}/wrong.html`],
+  ['about', `${BASE}/about.html`],
+  ['privacy', `${BASE}/privacy.html`],
+];
+const reflowBad = [];
+for (const [name, url] of reflowPages) {
+  await goto(url);
+  await sleep(700);
+  const rf = await ev(`(()=>{const d=document.documentElement;
+    return {sw:d.scrollWidth, cw:d.clientWidth}})()`);
+  const ok = rf.sw <= rf.cw + 1;
+  if (!ok) reflowBad.push(`${name} ${rf.sw}/${rf.cw}`);
+  check(`reflow-${name}`, '320 宽无横向溢出', ok, `${rf.sw}/${rf.cw}`);
+}
+await shot('reflow-320');
+
+/* ---------- 7. 浮层 Esc 关闭后焦点回到触发按钮（WCAG 2.4.3 / 2.1.2） ----------
+   焦点陷阱早就有，但没有守卫盯着「关完把焦点放回原处」：以前用鼠标关掉设置、
+   键盘用户再按 Tab 会从 body 开头重走一遍整页。这里四个浮层逐个实测真鼠标点击
+   → Esc → activeElement 必须还是那个触发按钮。 */
+await viewport(1280, 900);
+const centerOf = sel => ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;
+  const r=e.getBoundingClientRect();if(!r.width||!r.height)return null;
+  return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`);
+async function realClick(sel) {
+  const p = await centerOf(sel); if (!p) return false;
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: 1 });
+  return true;
+}
+async function pressEsc() {
+  const k = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 };
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', ...k });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', ...k });
+}
+await goto(`${BASE}/drill.html?unit=1&sec=1.1&i=1`);
+await sleep(1100);
+for (const [name, trigger, openSel] of [
+  ['reference', '#btnReference', '.bb-modal-layer:not([hidden])'],
+  ['nav', '#btnQuestionNav', '#questionNav:not([hidden])'],
+  ['scratch', '#btnScratch', 'body.scratch-on'],
+  ['settings', 'button.td-acct-btn', '.td-acct-layer[data-open="1"]'],
+]) {
+  const clicked = await realClick(trigger);
+  await sleep(650);
+  const opened = clicked && await ev(`!!document.querySelector(${JSON.stringify(openSel)})`);
+  await pressEsc();
+  await sleep(450);
+  const st = await ev(`(()=>{const a=document.activeElement;
+    return {stillOpen:!!document.querySelector(${JSON.stringify(openSel)}),
+      back: a === document.querySelector(${JSON.stringify(trigger)}),
+      active: a ? (a.id || String(a.className || '').slice(0, 24) || a.tagName) : 'null'}})()`);
+  check(`focus-${name}`, 'Esc 关掉浮层', !!opened && !st.stillOpen, opened ? (!st.stillOpen ? 'closed' : 'STILL OPEN') : 'trigger not clickable');
+  check(`focus-${name}`, '关闭后焦点回到触发按钮', st.back, st.active);
+}
+await shot('focus-return');
 
 /* ---------- 汇总 ---------- */
 let pass = 0;
