@@ -258,3 +258,8 @@ test('模考页有常驻 h1，英文读屏标题不夹中文', () => {
   assert.match(h, /<h1 class="td-sr-only" id="srModeTitle">SAT Math · 模考<\/h1>/, '答题态隐藏了首屏 h1 后整页没有一级标题');
   assert.match(read('i18n.js'), /'SAT Math · 模考': 'SAT Math · Mock Test'/, '英文模式读屏标题仍是中文');
 });
+
+test('错题筛选结果数会向读屏播报', () => {
+  const h = read('wrong.html');
+  assert.match(h, /id="resultCount"[^>]*role="status"[^>]*aria-live="polite"/, '筛选后结果数变化没有 live region');
+});
