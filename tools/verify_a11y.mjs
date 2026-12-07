@@ -90,13 +90,16 @@ async function startMock() {
       await sleep(150);
     }
     await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
-    await sleep(800);
-    /* 开始模考后先落在 Directions，还要再点一次「开始答题」才真进卷面；
-       以前漏这一步，nav-390/655 量到的是隐藏容器里的按钮（全是 0x0 误报）。 */
-    await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
-    await sleep(900);
-    const on = await ev(`!!(document.getElementById('stage-answer') && !document.getElementById('stage-answer').hidden)`);
-    if (on) return true;
+    /* 开始模考后先落在 Directions，还要再点一次「开始答题」才真进卷面。
+       线上慢网下 Directions 可能在 800ms 后才渲染，旧代码点空就误判 Start 失效；
+       这里轮询，看到 Directions 再点，最多等 16s。 */
+    for (let wait = 0; wait < 80; wait++) {
+      const st = await ev(`(()=>{const s=document.getElementById('stage-answer'),d=document.getElementById('btnDirContinue');
+        return {on:!!(s&&!s.hidden),dir:!!(d&&!d.hidden)}})()`);
+      if (st && st.on) return true;
+      if (st && st.dir) await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
+      await sleep(200);
+    }
     await openExam('mock');
   }
   return false;
