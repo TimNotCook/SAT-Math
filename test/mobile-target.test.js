@@ -31,6 +31,8 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-acct-input\{min-height:44px/, '触屏账号输入框又缩回 43px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.fb-text,html body \.td-acct-input\{font-size:16px\}/, '触屏输入框 14px 会让 iOS Safari 聚焦时缩放');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.exam-page \.exam-special-chip\{min-height:44px\}/, '平板抽查专项开关又缩回 34px');
+  assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{\s*html body \.btn:not\(\.sm\)\{line-height:26px\}/, '触屏常规按钮又缩回 40px（讲义返回键）');
+  assert.match(css, /\.fb-sub a::before\{content:"";position:absolute;inset:-15px -8px\}/, '意见箱「隐私说明」命中区又缩回 14px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.mock-directions \.btn\.sm\{min-height:44px\}/, '平板考试说明按钮又缩回 39px');
   assert.match(css, /:has\(#saveStatus\.is-error\) \.drill-context-right \.ctx-settings::after\{background:#dc2626\}/, '手机设置键上的写入异常红点丢了');
   const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
