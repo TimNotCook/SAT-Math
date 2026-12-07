@@ -35,10 +35,11 @@ test('没有浮层时快捷键照常可用', () => {
   assert.strictEqual(makeGuard(fakeDoc()), false);
 });
 
-test('浮层选择器覆盖设置/意见箱/公式/计算器/图片导入/草稿遮罩', () => {
+test('浮层选择器覆盖题号导航/设置/意见箱/公式/计算器/图片导入/草稿遮罩', () => {
   makeGuard(fakeDoc());
   const selector = fakeDoc.lastSelector;
   for (const token of [
+    '#questionNav:not([hidden])',
     '#fbPanel[data-open="1"]',
     '.td-acct-layer[data-open="1"]',
     '.bb-modal-layer:not([hidden])',
@@ -48,6 +49,10 @@ test('浮层选择器覆盖设置/意见箱/公式/计算器/图片导入/草稿
   ]) {
     assert.ok(selector.includes(token), '浮层选择器漏了 ' + token);
   }
+});
+
+test('题号导航打开时，划掉快捷键被拦住', () => {
+  assert.strictEqual(makeGuard(fakeDoc({ found: {} })), true);
 });
 
 test('浮层查询本身出错时不让整页键盘失效', () => {
