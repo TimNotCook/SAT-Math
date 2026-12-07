@@ -32,7 +32,9 @@ test('dark 顶栏只染非侧栏；侧栏白底走 --rail-* 令牌（模考白�
 });
 
 test('dark 做题页整页转黑：题内表格 tint 锁深色（含 :root 展开值）', () => {
-  assert.match(css, /--bb-figure-tint:#1c1c1e; --bb-border:rgba\(255,255,255,\.14\);?\}/);
+  /* 2026-12-07：暗色块里新增了 --drill-save-*，两个 token 不再相邻；
+     仍然必须同处一个 dark 块，别用宽松的全文搜索放过。 */
+  assert.match(css, /--bb-figure-tint:#1c1c1e;[^}]*--bb-border:rgba\(255,255,255,\.14\);?/);
   assert.match(css, /html\[data-theme="dark"\] body:has\(#questionView:not\(\[hidden\]\)\)/);
   assert.match(css, /background:rgba\(255,255,255,\.04\)!important/);
 });
