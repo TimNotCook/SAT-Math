@@ -47,6 +47,13 @@
     try { return (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : ''; }
     catch (e) { return ''; }
   }
+  /* 会话也有主人：同一台设备换账号后，不能把上一个账号没做完的卷恢复给下一个人。
+     归属模块缺失时放行（旧页面/测试桩），不能因为缺依赖把所有卷判成别人的。 */
+  function mineSession(s) {
+    try {
+      return !(window.TD_OWNER && typeof window.TD_OWNER.mine === 'function') || window.TD_OWNER.mine(s);
+    } catch (e) { return true; }
+  }
   /* 模考与单元抽查以前共用同一个会话键：先做一半模考、再点开抽查，抽查一开考就把
      模考卷覆盖掉，换回来时上一次的作答凭空消失（审计 02-009）。
      现在按模式分键，两边各自恢复各自的卷；旧版单键只作为迁移来源读取一次。 */
@@ -82,10 +89,14 @@
   /* clamp 只能兜住溢出，不能把 unit=99 静默变成「最后一个单元」；
      非法单元一律回到 Unit 1，避免分享链接/旧书签把人带错单元。 */
   if (QP.get('unit') != null && !/^[1-4]$/.test(QP.get('unit'))) QUIZ_UNIT = 1;
-  /* 会话键必须按「模式 + 抽查单元」隔离：只按模式分键，Unit 1 的卷仍会被
-     Unit 2 开考覆盖（同一个 quiz 桶）。旧版单键只作为一次性迁移来源。 */
-  const KEY_SESSION = KEY_SESSION_BASE + '@' + String(MODE).trim().toLowerCase()
+  /* 会话键必须按「模式 + 抽查单元 + 账号」隔离：只按模式分键，Unit 1 的卷仍会被
+     Unit 2 开考覆盖（同一个 quiz 桶）；没有账号后缀，换账号后还能恢复别人的卷。
+     未登录仍用旧键，保持老数据与测试桩兼容；登录账号各用各的 @o<uid> 键。 */
+  const KEY_SESSION_SCOPE = KEY_SESSION_BASE + '@' + String(MODE).trim().toLowerCase()
     + (MODE === 'quiz' ? '@u' + QUIZ_UNIT : '');
+  const SESSION_OWNER = ownerNow();
+  const KEY_SESSION = KEY_SESSION_SCOPE + (SESSION_OWNER && SESSION_OWNER !== 'guest'
+    ? '@o' + encodeURIComponent(SESSION_OWNER) : '');
 
   const MODE_NAME = { mock: 'SAT Math 模考', quiz: '单元抽查' };
   const OFFICIAL = MODE === 'mock';               // only the official mock may use Desmos
@@ -746,6 +757,7 @@
         localStorage.setItem(KEY_LIVE, JSON.stringify({
           startedAt: S.startedAt, mode: MODE, unitId: rec.unitId,
           finished: false, answered: rec.answered, total: rec.total, ts: Date.now(),
+          o: ownerNow(),
         }));
       } catch (eLive) {}
     } catch (e) { console.warn('未做完存档失败', e); }
@@ -773,16 +785,27 @@
     /* 旧版把两种模式存在一个键里：只有模式对得上才迁移到本模式的新键，
        另一个模式的卷原样留在旧键里等它自己来接手，绝不覆盖。 */
     let saved = load(KEY_SESSION);
+    /* 旧版登录用户还没有账号后缀：只把「属于当前账号」的旧卷迁到自己的键。
+       别人的旧卷原样留着，等它自己的账号回来接手；绝不能迁移后覆盖。 */
+    if (!saved && KEY_SESSION_SCOPE !== KEY_SESSION) {
+      const oldMode = load(KEY_SESSION_SCOPE);
+      if (oldMode && mineSession(oldMode) && save(KEY_SESSION, oldMode)) {
+        saved = oldMode;
+        try { localStorage.removeItem(KEY_SESSION_SCOPE); } catch (eMig) { }
+      }
+    }
     if (!saved) {
       const legacy = load(KEY_SESSION_LEGACY);
       const legacyMode = String(legacy && legacy.mode || '').trim().toLowerCase();
       const legacyUnit = legacyMode === 'quiz' ? Number(legacy && legacy.unitId) : null;
       const sameScope = legacyMode === String(MODE).trim().toLowerCase()
         && (MODE !== 'quiz' || legacyUnit === QUIZ_UNIT);
-      if (legacy && sameScope) {
+      if (legacy && sameScope && mineSession(legacy)) {
         saved = legacy;
-        save(KEY_SESSION, legacy);
-        try { localStorage.removeItem(KEY_SESSION_LEGACY); } catch (eMig) { }
+        /* 写新键失败就保留旧键，宁可下次再迁一次，也不能先删唯一一份。 */
+        if (save(KEY_SESSION, legacy)) {
+          try { localStorage.removeItem(KEY_SESSION_LEGACY); } catch (eMig) { }
+        }
       }
     }
     /* 存档卷面在 IndexedDB；进入 repairSaved 前必须先有全册，否则所有题号
@@ -2395,7 +2418,14 @@
     /* 存档在 BigStore 的 IndexedDB 里，HTML 解析阶段读不到；本脚本已等 shim
        就绪，若存在存档先补题干，避免成绩页/复查页在缺 text.js 时渲染空白。 */
     var saved = null;
-    try { saved = load(KEY_SESSION) || load(KEY_SESSION_LEGACY); } catch (eBoot) { saved = null; }
+    try {
+      saved = load(KEY_SESSION);
+      /* 旧模式的卷只在归属对得上时才算本账号的，别让别人的卷触发题干加载。 */
+      if (!saved && KEY_SESSION_SCOPE !== KEY_SESSION) {
+        var oldScope = load(KEY_SESSION_SCOPE);
+        if (oldScope && mineSession(oldScope)) saved = oldScope;
+      }
+    } catch (eBoot) { saved = null; }
     if (saved && window.TD_LOAD_TEXT && !window.TD_TEXT) window.TD_LOAD_TEXT().then(run);
     else run();
   }

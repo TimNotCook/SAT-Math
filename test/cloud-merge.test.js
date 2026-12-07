@@ -125,6 +125,34 @@ test('本机会话更新时保留本机整份（不被旧云端会话覆盖）',
   assert.deepStrictEqual(JSON.parse(out.tdsat_exam_suite_session_v1), localSess);
 });
 
+test('云同步只收当前账号的会话，别人的卷不跟着上传', () => {
+  const mine = 'tdsat_exam_suite_session_v1@mock@ouid-A';
+  const other = 'tdsat_exam_suite_session_v1@mock@ouid-B';
+  const seed = {
+    tdprofile_v1: JSON.stringify({ owner: 'uid-A' }),
+    tdsat_owner_stamped_v1: '1',
+    tdsat_owner_device_v1: 'uid-A',
+    tdsat_exam_suite_session_v1: JSON.stringify({ startedAt: 1 }),
+  };
+  seed[mine] = JSON.stringify({ startedAt: 2, o: 'uid-A' });
+  seed[other] = JSON.stringify({ startedAt: 3, o: 'uid-B' });
+  const { M } = boot(seed);
+  const snap = M.snapshot();
+  assert.ok(mine in snap, '当前账号自己的卷没进快照');
+  assert.equal(other in snap, false, '别人账号的卷被并进了当前账号的云档');
+});
+
+test('按账号分键的模考会话也整份取新，不把两张卷拼起来', () => {
+  const key = 'tdsat_exam_suite_session_v1@mock@ouid-A';
+  const localSess = { startedAt: 1000, stage: 'answer', paper: [{ id: 'A' }], answers: { A: { v: 'x' } } };
+  const cloudSess = { startedAt: 2000, stage: 'result', paper: [{ id: 'C' }, { id: 'D' }], answers: { C: { v: 'y' } }, finished: true };
+  const seed = {}; seed[key] = JSON.stringify(localSess);
+  const cloud = {}; cloud[key] = JSON.stringify(cloudSess);
+  const { M } = boot(seed);
+  const out = M.mergeLocalWithCloud(cloud);
+  assert.deepStrictEqual(JSON.parse(out[key]), cloudSess, '账号会话键被逐字段拼成了不存在的卷');
+});
+
 test('练习进度按小节合并：两台设备各做的节都要留下', () => {
   /* 旧实现把 tdsat_progress_save_v1 当「一锅端」整份取 savedAt 更新的那份：
      A 设备做了 1.1、B 设备后做了 2.1，B 一保存云端就只剩 2.1，A 的题凭空消失。 */
