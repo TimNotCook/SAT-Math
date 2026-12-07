@@ -267,7 +267,7 @@
   /* 打印兜底：页面里给 body/选项铺深底的规则带 :has(#id) 且是 !important，
      CSS 同层压不稳（实测选项会变成深底深字，比不改更糟）。内联 !important
      是无敌层，所以整页白纸化、隐藏导航与工具条全部在这里做，打完原样还原。 */
-  var PRINT_HIDE = '.appbar,.drill-context,.drill-questionbar,.drill-footer,#fbPanel,#crossoutHint,#offlineChip,.td-acct-btn,.appbar-exit,.crossout-toggle';
+  var PRINT_HIDE = '.appbar,.drill-context,.drill-questionbar,.drill-footer,#fbPanel,#offlineChip,.td-acct-btn,.appbar-exit,.crossout-toggle';
   var PRINT_PAPER = '.drill-question,.drill-choice,.drill-choice-row,.wrong-card,.drill-card,article.drill-question,.empty-panel,.drill-section-row';
   var touched = [];
   function mark(el) {
