@@ -46,12 +46,12 @@ test('缺失或不合法的时间仍是破折号', () => {
   assert.equal(fmtDur('abc'), '—');
 });
 
-test('讲义复习记录不印「用时 0 秒」——它本来就没有计时', () => {
-  assert.ok(/modeOf\(rec\) === 'jiangyi' \? '' : '<span>用时/.test(src), '讲义记录仍会印用时');
+test('讲义复习和缺失用时的记录不印「用时 —」', () => {
+  assert.ok(/modeOf\(rec\) === 'jiangyi' \|\| !hasElapsed \? '' : '<span>用时/.test(src), '缺时间的记录仍会印用时破折号');
 });
 
 test('中文界面异常单元号不再硬拼英文 Unit', () => {
-  assert.ok(src.includes(": (isEn() ? ' · Unit ' + unit : ' · ' + unit)"));
+  assert.ok(src.includes(": (en ? ' · Unit ' + unit : ' · ' + unit)"));
 });
 
 
