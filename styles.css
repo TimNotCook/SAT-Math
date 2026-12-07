@@ -575,9 +575,9 @@ body.shell-drill .hero-tiles h1{font-size:32px!important;font-weight:800!importa
 
 /* ---- 三个入口等宽磁贴 ---- */
 .entry-tile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 26px}
-@media(max-width:1200px){
-  .entry-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+/* 2026-12-08：入口永远一行三格。原来 1200 以下改两列，三个入口就留一块
+   孤儿磁贴在第二行——横屏手机、平板、窄桌面都中招。构建期 csso 会按断点
+   重排媒体块，两列规则被挪到末尾还会压过 ≤999 的三格规则，索性不写两列。 */
 @media(max-width:480px){
   /* 2026-12-02：手机上前三个入口原来各占一整行、每张 80px 只放四个字，
      首屏像三块空地。改成一行三列的小入口，把纵向空间还给下面的单元列表。 */
