@@ -18,7 +18,11 @@
 
   var DB_NAME = 'tdsat_folder_db';
   var STORE = 'kv';
-  var HANDLE_KEY = 'backupDir';
+  var HANDLE_KEY = 'tdBackupDir';
+  /* 旧版把目录句柄存在一个全局键里，A 选过 iCloud 后，B 登录同一浏览器
+     会直接继承 A 的目录，把 B 的备份写进 A 的文件、甚至覆盖掉 A 的那份。
+     句柄按账号分开存；旧全局键只在“当前账号就是设备主人”时迁移一次。 */
+  var LEGACY_HANDLE_KEY = 'backupDir';
   var FILE_NAME = 'SAT-Math-答案备份.json';
   /* 只排除凭据与内部状态：登录会话、匿名/游客凭据、云同步缓存、
      设备归属标记、意见箱待发队列、恢复标记、注册闸门和内部快照。
@@ -389,6 +393,20 @@
     var p = await handle.queryPermission({ mode: 'readwrite' });
     return p === 'granted';
   }
+  function accountTag() { return ownerProfile() || 'guest'; }
+  function handleKey() { return HANDLE_KEY + '@' + accountTag(); }
+  async function takeLegacyHandle() {
+    try {
+      var h = await dbGet(LEGACY_HANDLE_KEY);
+      if (!h) return null;
+      var me = ownerProfile();
+      var dev = ownerDevice();
+      if (!me || me !== dev) return null;
+      await dbSet(handleKey(), h);
+      await dbDel(LEGACY_HANDLE_KEY);
+      return h;
+    } catch (e) { return null; }
+  }
   async function pickDir() {
     if (!supported()) {
       lastError = L('当前浏览器不支持文件夹自动备份。请用 Chrome / Edge 打开本站；Safari 可先用“导出本机备份”。', 'This browser does not support automatic folder backup. Open the site in Chrome or Edge; on Safari, use “Export local backup” first.');
@@ -410,11 +428,11 @@
         /* 没写成功就不算启用：别把坏目录留在 IndexedDB 里，
            否则下次打开页面又会自动重试同一个失败目录。 */
         dirHandle = null;
-        await dbDel(HANDLE_KEY);
+        await dbDel(handleKey());
         flash(lastError || L('备份没有写成功，请重试。', 'Backup could not be written; please try again.'), 'warn', 9000);
         return;
       }
-      try { await dbSet(HANDLE_KEY, h); } catch (e) { }
+      try { await dbSet(handleKey(), h); } catch (e) { }
       flash(L('已启用自动备份。之后每次答案变化都会写入：', 'Automatic backup is on. Every answer change will be written to: ') + FILE_NAME, 'ok', 7000);
     } catch (e) {
       if (e && e.name === 'AbortError') return;
@@ -521,7 +539,8 @@
     if (!supported()) return;
 
     try {
-      var h = await dbGet(HANDLE_KEY);
+      var h = await dbGet(handleKey());
+      if (!h) h = await takeLegacyHandle();
       if (h) {
         dirHandle = h;
         lastGoodCount = null;
@@ -533,6 +552,19 @@
         }
       }
     } catch (e) { }
+    var boundOwner = ownerProfile();
+    /* 登录/切号不一定重载页面；在重载前的窗口里立刻停掉上一账号的目录，
+       避免 B 的答案被写进 A 的文件夹。 */
+    window.addEventListener('td:auth-changed', function () {
+      if (ownerProfile() === boundOwner) return;
+      boundOwner = ownerProfile();
+      dirHandle = null;
+      lastSig = '';
+      lastGoodCount = null;
+      lastGoodKeys = null;
+      lastError = '';
+      hideChip();
+    });
     setInterval(tick, 6000);
     /* 任何业务浮层打开时，先把备份错误 chip 收掉，避免 toast 压到设置/意见箱上。 */
     window.addEventListener('td:one-layer', hideChip);
@@ -561,7 +593,7 @@
     lastError = '';
     retryAt = 0;
     failStreak = 0;
-    await dbDel(HANDLE_KEY);
+    await dbDel(handleKey());
     hideChip();
     flash(L('已关闭文件夹自动备份。', 'Folder auto-backup is off.'), '', 5000);
   }
