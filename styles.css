@@ -543,6 +543,7 @@ body.exam-page.is-mock .td-acct-btn.floating-settings.mock-corner{background:var
 .hist-prio-row b{color:var(--ink)}
 .hist-prio-row small{display:block;margin-top:3px;color:var(--sub);line-height:1.6}
 .hist-empty{padding:28px;text-align:center;color:var(--sub);font-size:13.5px;border:1px dashed var(--line-strong);border-radius:var(--radius)}
+.hist-note{margin:12px 2px 0;color:var(--sub);font-size:12.5px;line-height:1.6}
 .hist-continue{margin-top:12px}
 @media(max-width:640px){
 
