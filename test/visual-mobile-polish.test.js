@@ -314,6 +314,12 @@ test('账户错误条使用 balance，320 长错误不再只剩「改密码。�
 test('模考记录空态说明使用 balance，320 不再只剩「这里。」三个字', () => {
   const css = norm(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'));
   assert.ok(css.includes('html body .hist-empty .he-d{text-wrap:balance}'));
+  /* 这页不只放模考：单元抽查的成绩、错题也在同一条时间线里。标题只写「模考记录」，
+     和空态「还没有模考或抽查记录」自相矛盾。 */
+  const histHtml = readFileSync(resolve(ROOT, 'history.html'), 'utf8');
+  assert.match(histHtml, /<h1>模考与抽查记录<\/h1>/, '标题仍只写「模考记录」，列表却混排单元抽查');
+  const i18n = readFileSync(resolve(ROOT, 'i18n.js'), 'utf8');
+  assert.match(i18n, /'模考与抽查记录': 'Test & Quiz History'/, '新标题没有英文映射，英文界面会露中文');
 });
 
 test('账号模块的验证码健康探测不再调用未定义的 relayBase', () => {
@@ -446,6 +452,25 @@ test('复查/交卷入口收进题目菜单底部，答题工具条不再挂 Rev
   assert.match(html, /<footer class="drill-nav-footer">[\s\S]*?id="btnReview"/, '复查按钮必须在题目菜单 footer 内');
   assert.match(app, /#btnSubmit\{display:none!important\}/, '交卷按钮不挂答题工具条');
   assert.match(app, /\.drill-nav-footer/, '题目菜单底部保留复查入口槽位');
+  /* 题号多到超出面板 max-height 时，footer 会被 overflow 裁掉一截：
+     320×568 实测按钮下沿 544 > 面板底 534，半个「Review & Submit」看不见。
+     底部留白抽成变量，footer 吸底并吃掉这圈留白，滚题号时按钮始终完整。 */
+  assert.match(app, /\.drill-nav-panel\{--qnav-pad-b:26px;[^}]*padding:24px 26px var\(--qnav-pad-b\)/,
+    '题号面板底部留白没抽成 --qnav-pad-b，吸底操作条贴不到底边');
+  const qnavFoot = app.match(/\.drill-nav-panel \.drill-nav-footer\{([^}]*)\}/);
+  assert.ok(qnavFoot, '缺少题号面板操作条的吸底规则');
+  assert.match(qnavFoot[1], /position:sticky/, '操作条没有吸底，题号超出时下沿会被面板裁掉');
+  assert.match(qnavFoot[1], /bottom:calc\(-1 \* var\(--qnav-pad-b\)\)/, '吸底偏移没吃掉底部留白，按钮会悬空');
+  assert.match(qnavFoot[1], /margin-bottom:calc\(-1 \* var\(--qnav-pad-b\)\)/, '缺负外边距，面板会凭空高出一截');
+  assert.match(qnavFoot[1], /background:inherit/, '吸底条没遮住滚上来的题号，数字会压在按钮上');
+  assert.match(qnavFoot[1], /z-index:2/, '吸底条被题号盖住，点不到');
+  assert.match(app, /\.drill-nav-panel\{--qnav-pad-b:22px;padding:20px 16px var\(--qnav-pad-b\)\}/,
+    '窄屏面板改成 20/16/22 内边距时没同步 --qnav-pad-b');
+  /* 复查页正文已经把 22 个题号全铺出来了，右上角再挂一颗「题目菜单」只是把同一份网格
+     再弹一层；删掉它，少一个按钮、少一层重复。 */
+  assert.ok(html.indexOf('btnReviewNav') < 0, '复查页又挂了一个和页内题号网格重复的「题目菜单」按钮');
+  assert.match(html, /id="revBody"/, '复查页内嵌题号网格被误删');
+  assert.ok(examjs.indexOf('btnReviewNav') < 0, 'exam.js 仍绑定已删按钮，初始化会抛 TypeError');
 });
 
 test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着', () => {
