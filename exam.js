@@ -342,7 +342,8 @@
       paper: [], answers: {}, idx: 0, module: 1, path: null,
       m1Size: 0, m2Options: null, durationSec: 0, startedAt: 0, endsAt: 0, moduleEndsAt: 0,
       finished: false, locked: false, auto: false, endReason: '', result: null,
-      plan: null, quizMeta: null, cfg: { tmode: cfg.tmode, perQ: cfg.perQ, total: cfg.total, count: cfg.count, order: cfg.order }
+      plan: null, quizMeta: null, cfg: { tmode: cfg.tmode, perQ: cfg.perQ, total: cfg.total, count: cfg.count, order: cfg.order },
+      o: ownerNow()
     };
     const pb = paperBank(), opts = paperOpts();
     if (MODE === 'mock') {
@@ -733,6 +734,7 @@
          parseSession 再把 U3 的存档判成 unit 不匹配并作废。 */
         unitId: MODE === 'quiz' ? QUIZ_UNIT : null,
         module: S.module || 1, answered: answeredCount(), total: S.paper ? S.paper.length : 0,
+        o: ownerNow(),
       };
       /* 旧版/云端把 mode 写成 'QUIZ'：严格比较会为同一卷再压一条「未做完」。 */
       const sameMode = x => String(x && x.mode || '').trim().toLowerCase() === String(rec.mode || '').trim().toLowerCase();

@@ -121,8 +121,10 @@
         var k = localStorage.key(i) || '';
         if (k === SESSION || k.indexOf(SESSION + '@') === 0) sid += k + '=' + String(localStorage.getItem(k) || '') + '\u0001';
       }
+      var who = '';
+      try { who = window.TD_OWNER && window.TD_OWNER.current ? String(window.TD_OWNER.current() || '') : ''; } catch (eWho) { who = ''; }
       var raw = String(localStorage.getItem(RESULTS) || '') + '\u0001' +
-                String(localStorage.getItem(ABANDONED) || '') + '\u0001' + sid;
+                String(localStorage.getItem(ABANDONED) || '') + '\u0001' + who + '\u0001' + sid;
       var h = 0;
       for (var i = 0; i < raw.length; i++) h = (h * 31 + raw.charCodeAt(i)) | 0;
       return raw.length + ':' + h;
@@ -204,6 +206,14 @@
       return v && typeof v === 'object' && v.startedAt ? v : null;
     } catch (e) { return null; }
   }
+  /* 记录与会话都按账号归属过滤：同一台设备换过账号时，上一个账号的
+     模考成绩、未做完卷不能出现在当前账号的记录页里。没有归属模块时
+     一律放行（测试桩/旧页面），不能因为缺依赖把全部记录藏掉。 */
+  function ownerMine(rec) {
+    try {
+      return !(window.TD_OWNER && typeof window.TD_OWNER.mine === 'function') || window.TD_OWNER.mine(rec);
+    } catch (e) { return true; }
+  }
   function readSession(rec) {
     var wantMode = rec ? modeOf(rec) : '';
     var wantUnit = rec ? num(rec.unitId) : null;
@@ -224,6 +234,7 @@
       var s = null;
       try { s = JSON.parse(localStorage.getItem(keys[j])) || null; } catch (e2) { s = null; }
       if (!s || typeof s !== 'object' || Array.isArray(s)) continue;
+      if (!ownerMine(s)) continue;
       if (rec) {
         if (modeOf(s) !== wantMode) continue;
         if (wantMode === 'quiz' && wantUnit != null && num(s.unitId) !== wantUnit) continue;
@@ -234,7 +245,7 @@
     if (exact) return exact;
     if (best) return best;
     var live = liveCard();
-    if (live && (!rec || (wantStamp == null || num(live.startedAt) === wantStamp))) return live;
+    if (live && ownerMine(live) && (!rec || (wantStamp == null || num(live.startedAt) === wantStamp))) return live;
     return null;
   }
   function fmtDate(t) {
@@ -624,7 +635,9 @@
        只判 `r && !r.void` 会被渲染成一条日期/分数全是「—」的幽灵记录。
        只认普通对象，数组记录也丢掉。 */
     var isRec = function (r) { return !!r && typeof r === 'object' && !Array.isArray(r); };
-    var rawResults = (load(RESULTS) || []).filter(isRec);
+    var allResults = (load(RESULTS) || []).filter(isRec);
+    var rawResults = allResults.filter(ownerMine);
+    var hiddenOthers = allResults.length - rawResults.length;
     var results = rawResults.filter(function (r) { return !voidFlag(r); }).sort(byDateDesc);
     /* 作废前留档（exam.js salvageSession）写进 RESULTS 并打 void:true。
        只把它们从成绩列表过滤会变成「存了但永远看不到」；它们不是成绩，
@@ -635,7 +648,9 @@
        已经 finished 且 startedAt 对得上，这条「未做完」其实是刚交的卷。
        不隐藏就会同时出现成绩条和「继续这卷」，看起来像整卷被重复记录。 */
     var finishedNow = sess && finishedFlag(sess.finished);
-    var abandonedRaw = (load(ABANDONED) || []).filter(function (r) { return isRec(r) && unfinishedFlag(r.finished); });
+    var abandonedAll = (load(ABANDONED) || []).filter(function (r) { return isRec(r) && unfinishedFlag(r.finished); });
+    var abandonedRaw = abandonedAll.filter(ownerMine);
+    hiddenOthers += abandonedAll.length - abandonedRaw.length;
     var abandoned = abandonedRaw.filter(function (r) {
       return !(finishedNow && sameStamp(r.startedAt, sess.startedAt) && modeOf(r) === modeOf(sess));
     });
@@ -646,16 +661,28 @@
     }
     abandoned = abandoned.concat(salvaged).sort(byDateDesc);
     if (!results.length && !abandoned.length) {
+      var en = isEn();
+      var emptyTitle = hiddenOthers
+        ? (en ? 'Records from other accounts are hidden' : '其他账号的记录已隐藏')
+        : (en ? 'No test history yet' : '还没有模考或抽查记录');
+      var emptyDesc = hiddenOthers
+        ? (en ? 'This device has test history from another signed-in account. Sign in with that account to see it.' : '这台设备上有其他登录账号做过的记录，只会显示当前账号自己的。切回原账号才能看到那些记录。')
+        : (en ? 'Finish a mock test or unit quiz, and the score, mistakes and focus report will appear here.' : '做完一次模考或抽查，交卷后成绩、错题和补强报告都会出现在这里。');
       box.innerHTML = '<div class="hist-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><circle cx="54" cy="44" r="25" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M54 30v15l10 6" stroke="#8fb3e8" stroke-width="2" stroke-linecap="round"/><path d="M38 19l-6-6M70 19l6-6" stroke="#cfe0f8" stroke-width="2" stroke-linecap="round"/></svg>' +
-        '<div class="he-t">还没有模考或抽查记录</div>' +
-        '<p class="he-d">做完一次模考或抽查，交卷后成绩、错题和补强报告都会出现在这里。</p>' +
-        '<a class="btn primary" href="exam.html?mode=mock">去做一次模考</a>' +
+        '<div class="he-t">' + emptyTitle + '</div>' +
+        '<p class="he-d">' + emptyDesc + '</p>' +
+        '<a class="btn primary" href="exam.html?mode=mock">' + (en ? 'Take a mock test' : '去做一次模考') + '</a>' +
         '</div>';
       return;
     }
     /* 未做完的排在最上面，之后按时间倒序混排已交卷记录 */
     var items = abandoned.concat(results);
     box.innerHTML = items.map(rowHtml).join('');
+    if (hiddenOthers) {
+      box.insertAdjacentHTML('beforeend', '<p class="hist-note" role="status">' +
+        (isEn() ? hiddenOthers + ' record' + (hiddenOthers === 1 ? '' : 's') + ' from other signed-in accounts on this device ' + (hiddenOthers === 1 ? 'is hidden.' : 'are hidden.')
+                : '另有 ' + hiddenOthers + ' 条其他登录账号的记录，已按账号隐藏。') + '</p>');
+    }
     var setBar = function (bar, open) {
       bar.classList.toggle('open', open);
       var head = bar.querySelector('.hist-bar-head');
