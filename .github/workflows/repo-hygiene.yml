@@ -18,12 +18,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: 仓库里不许有 docs/（内部资料，已迁出）
+      - name: 仓库里不许有 docs/（内部资料，已迁出；仅放行用户反馈归档）
         run: |
           if [ -d docs ]; then
-            echo "::error::docs/ 又回来了：内部资料只许放本机，不进仓库"
-            git ls-files docs | head -20
-            exit 1
+            extra=$(git ls-files docs | grep -v '^docs/feedback/' || true)
+            if [ -n "$extra" ]; then
+              echo "::error::docs/ 又回来了：内部资料只许放本机，不进仓库"
+              echo "$extra" | head -20
+              exit 1
+            fi
           fi
 
       - name: 不许有直推 main 的机器人工作流
