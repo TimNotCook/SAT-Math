@@ -88,7 +88,7 @@
           '<a href="about.html">' + T('关于本站', 'About') + '</a>' +
           '<a href="privacy.html">' + T('隐私说明', 'Privacy') + '</a>' +
           '<a href="terms.html">' + T('使用条款', 'Terms') + '</a>' +
-          '<a href="licenses.html">' + T('开源许可', 'Licenses') + '</a>' +
+          '<a href="licenses.html">' + T('许可与声明', 'Licenses') + '</a>' +
           '<span class="tdf-br" aria-hidden="true"></span>' +
           '<a href="https://github.com/TimNotCook/SAT-Math" target="_blank" rel="noopener noreferrer">GitHub</a>' +
           /* 用真链接而不是按钮：法务/静态页不加载 feedback-box.js，按钮会变成死控件；

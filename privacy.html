@@ -11,7 +11,7 @@
 
 
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=fdd583f9916c">
+<link rel="manifest" href="manifest.webmanifest?v=4833aaf862c2">
 <title>隐私说明 · Privacy Notice · SAT Math</title><meta name="td-title-en" content="Privacy Notice · SAT Math">
 <meta name="description" content="SAT Math 收集哪些数据、为什么收集、存在哪里、保留多久、怎么删除。"><meta name="td-desc-en" content="SAT Math privacy notice: what data is collected, why, where it is stored, how long it is kept, and how to delete it.">
 <meta property="og:type" content="website">
@@ -141,6 +141,8 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <ul>
 <li>SAT Math's own pages load no third-party analytics or advertising scripts, and we do not profile you. The optional Desmos calculator is a third-party iframe: when you open it, Desmos may load its own analytics and set its own cookies or local storage under the <a href="https://www.desmos.com/privacy" target="_blank" rel="noopener noreferrer">Desmos privacy policy</a>. We do not receive that data.</li>
 <li>We do not read your contacts, location, or photo library. Images you import are used only to extract the stem and answer choices: recognition sends them to WorkBuddy Cloud for that single request; image import needs a WorkBuddy Cloud sign-in and a connection, and text import remains available without either. We do not keep images long-term.</li>
+<li>We never sell or rent any data.</li>
+<li>We do not set advertising or analytics cookies, and we do not run cross-site tracking on our pages. Preferences and the sign-in session are kept in browser localStorage/IndexedDB.</li>
 </ul>
 <h2>What we do receive</h2>
 <table>
@@ -160,16 +162,17 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <p>The feedback box needs no sign-in; you can send <b>text and one image</b>. Both go to a public channel on ntfy.sh that is not end-to-end encrypted; anyone who knows the channel name can in principle read them, so never include your email, phone number, real name, school, or other personal information. Text expires in about 12 hours, an attached image in about 3 hours, and our server keeps no copy. If sending fails, the text stays in a local outbox on this device only (localStorage); it is never uploaded in your account profile or cloud sync, and retries next time. It is deleted once delivered or when you clear browser data. The current page path (without query string) is attached only to locate the screen.</p>
 <p>An attached image is re-encoded in your browser before sending, so EXIF data (including location) is stripped. If you do not want an image public, do not attach it. For longer discussions, use <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> (publicly visible); if you do not want them public, do not post. Screenshots are retained under GitHub rules and can be deleted on request in the issue; we keep no copy. Both feedback text and GitHub screenshots are used only to locate and fix problems.</p>
 <h2>Basis and retention</h2>
-<p>We process data on the basis of your use of the service and your consent: on-device data is used to complete practice, and cloud data is used for cross-device sync and recovery. Account profiles are kept while your account exists; if you ask us to delete them, we delete the cloud profile and deactivate the account within 7 business days.</p>
+<p>We process on-device data to provide the practice you request. Cloud sync and recovery are based on your consent, which you can withdraw by signing out or asking us to delete the cloud profile. Account profiles are kept while your account exists; if you ask us to delete them, we delete the cloud profile and deactivate the account within 7 business days. An anonymous device profile is kept to preserve a recoverable cloud copy while you are signed out. Signing in links it to your account; if you never sign in, you can still ask us to delete the anonymous profile through the private report, with enough information to identify it.</p>
 <h2>Your rights</h2>
 <ul>
 <li>Practice, mock tests and on-device progress work without signing in; image recognition requires a separate WorkBuddy Cloud account and a connection, and if you are signed out or offline you can use text import instead. An anonymous device profile is created automatically to keep a cloud copy, with a system-generated placeholder email that is never used to send mail; you can switch to your own account later.</li>
 <li>Clear on-device space at any time under Settings → Practice, or sign out to stop syncing.</li>
 <li>Request an export or deletion of your cloud profile through <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub private report</a> (visible to maintainers only).</li>
+<li>Where applicable, you may also request restriction of processing or portability, and lodge a complaint with your local data-protection authority.</li>
 </ul>
 <h2>Controller, security and cross-border transfer</h2>
 <p>The data controller is the maintainer of the SAT Math project. You can reach the controller through the <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub private report</a> to exercise your rights to access, correct or delete data, withdraw consent, or object to processing; we act after verifying your identity.</p>
-<p>We use HTTPS in transit, account isolation and least-privilege database access. Cloud data is stored in Sydney, Australia (ap-southeast-2), so access from other regions may involve a cross-border transfer. We do not sell data or use it for advertising profiles.</p>
+<p>We use HTTPS in transit, account isolation and least-privilege database access. Cloud data is stored in Sydney, Australia (ap-southeast-2), so access from other regions may involve a cross-border transfer. We do not sell data or use it for advertising profiles. Where your law requires a transfer mechanism for cloud sync, contact us through the private report and we will provide the applicable safeguard information. Nothing in this notice limits rights you have under mandatory law.</p>
 
 <h2>Third parties</h2>
 <p>The main site is hosted on GitHub Pages (GitHub, Inc.), with Firebase Hosting (Google LLC) as an optional mirror and disaster-recovery site; accounts and profiles are stored in Supabase (ap-southeast-2, Sydney); feedback text is relayed through ntfy.sh; the sign-up captcha is generated on your device and never uploaded, and only prevents bulk sign-ups; sign-in and reset emails and codes are delivered by Supabase or a self-hosted SMTP relay, and when the email-code channel is unavailable the interface prompts you to use a password or email link; the optional calculator embeds Desmos in an iframe. Question images are recognized by the WorkBuddy Cloud vision model, and the image is uploaded to that service for this recognition only; image import requires a separate WorkBuddy Cloud sign-in and a connection, text import works without either, and we do not keep images long-term. These providers process transport and log data under their own privacy policies.</p>
@@ -190,6 +193,8 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <ul>
     <li>SAT Math 自己的页面不接入第三方统计或广告脚本，不做用户画像。可选的 Desmos 计算器是第三方 iframe：打开它时，Desmos 可能按自己的<a href="https://www.desmos.com/privacy" target="_blank" rel="noopener noreferrer">隐私政策</a>加载统计脚本、写入 cookie 或本地存储；本站收不到这些数据。</li>
     <li>不读取通讯录、定位、相册；你主动导入的题目图片只用于识别题干与选项：识别会上传到 WorkBuddy Cloud，只用于这一次请求；图片识别需要单独登录 WorkBuddy Cloud 并保持联网，不登录或离线时仍可用文字导入；本站不长期保存图片。</li>
+    <li>不出售、不出租任何数据。</li>
+    <li>本站不设置广告/统计 Cookie，也不在自有页面做跨站追踪；偏好与登录会话保存在浏览器 localStorage/IndexedDB。</li>
   </ul>
 
   <h2>我们会拿到什么</h2>
@@ -212,18 +217,19 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <p>附图上送前会先在你本机重编码，EXIF（含拍摄地点）不会跟着走。不愿公开的图不要附。需要长文讨论或贴代码时，仍可用 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>（公开可见）；不愿公开就不要发。截图按 GitHub 的规则保留，可在 issue 中要求删除；本站不另存副本。上述意见箱文字与 GitHub 截图都只用于定位和修复问题。</p>
 
   <h2>依据与保留</h2>
-  <p>处理数据的依据是你的使用行为与同意：本机数据用于完成练习，云端数据用于跨设备同步与找回。账号档案在你账号存续期间保留；你要求删除时，我们会在 7 个工作日内删除云端档案并停用账号。</p>
+  <p>本机数据用于提供你请求的练习；云端同步与找回基于你的同意，你可以通过退出登录或要求删除云端档案来撤回同意。账号档案在你账号存续期间保留；你要求删除时，我们会在 7 个工作日内删除云端档案并停用账号。未登录时创建的匿名设备档案用于云端留底；登录后会并入你的账号，若你始终不登录，也可以通过 GitHub 私有报告要求删除该匿名档案，并提供足以定位该档案的信息。</p>
 
   <h2>你的权利</h2>
   <ul>
     <li>做题、模考和保存本机进度不需要登录；图片识别需要单独登录 WorkBuddy Cloud 账号并保持联网，不登录或离线时可用文字导入。未登录时会自动建一个匿名设备档案用于云端留底，邮箱是系统生成的占位地址，不对外发信；登录后可换成自己的账号。</li>
     <li>随时在「设置 → 练习」清理本机空间，或退出登录停止同步。</li>
     <li>通过 <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub 私有报告</a>（仅维护者可见）要求导出或删除你的云端档案。</li>
+    <li>在适用法律允许的范围内，你还可以要求限制处理、数据可携带，或向所在地数据保护机构投诉。</li>
   </ul>
 
   <h2>控制者、安全与跨境</h2>
   <p>数据控制者是 SAT Math 项目维护者。你可以通过 <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub 私有报告</a> 联系数据控制者，行使访问、更正、删除、撤回同意或反对处理的权利；我们会在核实身份后处理。</p>
-  <p>我们采取 HTTPS 传输、账号隔离与最小权限的数据库访问策略；云端数据存储在澳大利亚悉尼（ap-southeast-2），从其他地区访问可能构成跨境传输。我们不会出售数据，也不会把数据用于广告画像。</p>
+  <p>我们采取 HTTPS 传输、账号隔离与最小权限的数据库访问策略；云端数据存储在澳大利亚悉尼（ap-southeast-2），从其他地区访问可能构成跨境传输。我们不会出售数据，也不会把数据用于广告画像。若你所在地法律要求云端同步具备跨境传输机制，可通过 GitHub 私有报告联系我们，我们会提供适用的保障信息。本说明不限制你依据强制性法律享有的权利。</p>
 
   <h2>第三方</h2>
   <p>主站托管于 GitHub Pages（GitHub, Inc.），Firebase Hosting（Google LLC）作为可选镜像/灾备；账号与档案存储于 Supabase（ap-southeast-2）；意见箱文字经 ntfy.sh 中转；注册时的图形验证码在本机生成、不上传，只用于防批量注册；登录/重置邮件及验证码由 Supabase 或自建 SMTP 中继投递，邮件验证码通道不可用时界面会提示改用密码或邮箱链接；可选计算器以 iframe 嵌入 Desmos。题目图片识别调用 WorkBuddy Cloud 视觉模型，图片会上传到该服务，仅用于本次识别；图片识别需要单独登录 WorkBuddy Cloud 并保持联网，不登录或离线时可用文字导入；本站不长期保存图片。上述服务商按其自身隐私政策处理传输与日志数据。</p>
@@ -237,6 +243,6 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <a class="back" href="drill.html">← 返回练习</a>
 </div>
 </main>
-<script defer src="theme.js?v=fdd583f9916c"></script><script defer src="site-chrome.js?v=fdd583f9916c"></script>
+<script defer src="theme.js?v=4833aaf862c2"></script><script defer src="site-chrome.js?v=4833aaf862c2"></script>
 </body>
 </html>
