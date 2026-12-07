@@ -256,7 +256,8 @@
     ];
     return '<div class="bb-calc-local" id="bbCalcLocal" hidden>' +
       '<div class="bb-calc-local-head"><strong>' + (en ? 'Offline backup calculator' : '离线备用计算器') + '</strong>' +
-      '<span>' + (en ? 'not official Desmos' : '非官方 Desmos') + '</span></div>' +
+      '<span>' + (en ? 'not official Desmos' : '非官方 Desmos') + '</span>' +
+      '<button type="button" class="bb-calc-local-retry" id="bbCalcLocalRetry">' + (en ? 'Try Desmos' : '重试加载 Desmos') + '</button></div>' +
       '<div class="bb-calc-local-expr" id="bbCalcLocalExpr"></div>' +
       '<output class="bb-calc-local-out" id="bbCalcLocalOut" aria-live="polite">0</output>' +
       '<div class="bb-calc-local-pad" role="group" aria-label="' + (en ? 'Offline calculator keys' : '离线计算器按键') + '">' +
@@ -357,13 +358,55 @@
         if (lc.cur === '-') lc.cur = '0';
         lc.expr = ''; lcRender(); return;
       }
-      if (k === 'sign') { lc.cur = lcFmt(-Number(lc.cur)); lc.fresh = true; lcRender(); return; }
+      /* 只翻符号，不算「新的一次输入」：5 ± 3 应该接着变 -53，而不是被 3 顶掉。
+         刚出结果时 lc.fresh 本来就是 true，符号键不需要碰它。 */
+      if (k === 'sign') { lc.cur = lcFmt(-Number(lc.cur)); lcRender(); return; }
       if (k === '=') { lcEquals(); return; }
       if (k === '+' || k === '-' || k === '*' || k === '/') lcOp(k);
     }
     p.querySelector('.bb-calc-local-pad').addEventListener('click', function (e) {
       var b = e.target.closest('[data-ck]');
       if (b) lcPress(b.dataset.ck);
+    });
+    /* 离线判定不能只看 navigator.onLine：Wi-Fi 连着但没外网时它仍是 true，
+       上一版就因此把本地计算器永远挡在门外，只剩一块空白 iframe。
+       探活必须绕过 Service Worker：sw.js 只拦截 GET，所以用 HEAD。
+       收到任何 HTTP 响应（200/304/404/405 都算）说明网络通；网络错误或超时才算离线。
+       不能用 GET version.json —— 离线时 SW 会把缓存的旧版本当 200 回给你。 */
+    function probeOnline(timeoutMs, cb) {
+      if (navigator.onLine === false) { try { cb(false); } catch (e) { } return; }
+      var done = false, ctl = null, timer = 0;
+      function finish(v) { if (done) return; done = true; clearTimeout(timer); try { cb(!!v); } catch (e) { } }
+      timer = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) { } finish(false); }, timeoutMs);
+      try { if (typeof AbortController !== 'undefined') ctl = new AbortController(); } catch (e) { ctl = null; }
+      var opts = { method: 'HEAD', cache: 'no-store' };
+      if (ctl) opts.signal = ctl.signal;
+      try {
+        fetch('version.json', opts).then(function (r) { finish(!!r && r.status > 0); })
+          .catch(function () { finish(false); });
+      } catch (e) { finish(false); }
+    }
+    /* 打开/切换计算器都走这里：先探活，离线直接给本地四则兜底（模考除外）。
+       只有探活通过的那次加载才允许把 iframe 标成 ready。 */
+    function loadDesmos(active, force) {
+      if (!force && frame.dataset.ready === '1' && frame.src && frame.src !== 'about:blank') {
+        hideLocalCalc(); hideCalcLoading(); return;
+      }
+      hideLocalCalc();
+      frame.dataset.ready = '';
+      frame.dataset.pending = '';
+      showCalcLoading();
+      probeOnline(4000, function (ok) {
+        if (!ok) { frame.src = 'about:blank'; showCalcOffline(); return; }
+        frame.dataset.pending = '1';
+        frame.src = DESMOS[active] + (DESMOS[active].indexOf('?') >= 0 ? '&' : '?') + '_r=' + Date.now();
+      });
+    }
+    p._loadDesmos = loadDesmos;
+    var localRetry = p.querySelector('#bbCalcLocalRetry');
+    if (localRetry) localRetry.addEventListener('click', function () {
+      var active = p.querySelector('[data-calc].on').dataset.calc;
+      loadDesmos(active, true);
     });
     function localAllowed() { return !(document.body && document.body.classList.contains('is-mock')); }
     function showLocalCalc() {
@@ -432,15 +475,16 @@
     p._setCalcCollapsed = setCalcCollapsed;
     frame.addEventListener('load', function () {
       if (!frame.src || frame.src === 'about:blank') return;
+      /* 断网时 iframe 的错误页也会触发 load：只有探活通过、由我们主动发起的
+         那次加载才算法成功，否则空白面板会被标成 ready、提示也永久藏掉。 */
+      if (frame.dataset.pending !== '1') return;
+      frame.dataset.pending = '';
       frame.dataset.ready = '1';
       hideCalcLoading();
     });
     retry.addEventListener('click', function () {
       var active = p.querySelector('[data-calc].on').dataset.calc;
-      frame.dataset.ready = '';
-      if (navigator.onLine === false) { frame.src = 'about:blank'; showCalcOffline(); return; }
-      showCalcLoading();
-      frame.src = DESMOS[active] + '&_r=' + Date.now();
+      loadDesmos(active, true);
     });
     p._showCalcLoading = showCalcLoading;
     p.querySelector('[data-calc-close]').addEventListener('click', function () {
@@ -458,10 +502,7 @@
         });
         p.dataset.mode = b.dataset.calc;
         syncCalcWidth();
-        frame.dataset.ready = '';
-        if (navigator.onLine === false) { frame.src = 'about:blank'; showCalcOffline(); return; }
-        showCalcLoading();
-        frame.src = DESMOS[b.dataset.calc];
+        loadDesmos(b.dataset.calc, true);
       });
     });
     // Bluebook lets the calculator be dragged anywhere on the screen.
@@ -536,18 +577,9 @@
     syncExpanded('bbCalcPanel', true);
     document.body.classList.add('bb-calc-open');
     syncCalcWidth();
-    var frame = p.querySelector('#bbDesmosFrame');
     var active = p.querySelector('[data-calc].on').dataset.calc;
     p.dataset.mode = active;
-    if (navigator.onLine === false) {
-      frame.src = 'about:blank';
-      frame.dataset.ready = '';
-      p._showCalcOffline();
-    } else {
-      p._hideLocalCalc();
-      if (frame.dataset.ready !== '1') p._showCalcLoading();
-      if (!frame.src || frame.src === 'about:blank') frame.src = DESMOS[active];
-    }
+    if (p._loadDesmos) p._loadDesmos(active, false);
     var closeBtn = p.querySelector('[data-calc-close]');
     if (closeBtn) { try { closeBtn.focus(); } catch (e) { } }
   }
