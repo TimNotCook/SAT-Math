@@ -796,6 +796,9 @@ body.drill-page.shell-drill,body.site-shell.shell-history,body.drill-page.jy-pag
 
 /* 讲义四个板块排成两列，卡片内部版式由文末 E 组统一定义 */
 body.jy-page #jyBoardCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* JY4 的「教材原题」组卡只有一个；手机端 .entry-tile-grid 是三列入口格，
+   89px 宽会把「Unit 4・教材原题（练习册 P200–207）」拆成五行。单卡铺满整行。 */
+body.jy-page .jy-group-grid .entry-tile{grid-column:1/-1}
 
 body.shell-history .hist-empty{border-radius:14px;color:var(--ex-sub,#5b6678)}
 

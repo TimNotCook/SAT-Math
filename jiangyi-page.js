@@ -99,7 +99,7 @@
     var g = J.groupStats(id);
     if (g && g.total) {
       els.jyGroupList.hidden = false;
-      els.jyGroupList.innerHTML = '<div class="entry-tile-grid">' +
+      els.jyGroupList.innerHTML = '<div class="entry-tile-grid jy-group-grid">' +
         '<button type="button" class="entry-tile" data-group="' + g.key + '">' +
         '<b>' + esc(g.label) + '</b>' + JY_ARROW + '</button></div>';
       els.jyGroupList.querySelector('[data-group]').addEventListener('click', function () {
