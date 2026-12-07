@@ -222,9 +222,10 @@ def compact_data_js(out_root):
 # 目录首屏也必须看见 retired / mergedInto / origin，否则 retired 题会被当成活题，
 # 在单元目录里多出 2.6 / 2.7 这类空壳板块（2.6 甚至标题只剩编号）。
 CATALOG_KEYS = ('id', 'unit', 'no', 'section', 'retired', 'mergedInto', 'origin')
-# 退役/归并题只需要旧 id、节、别名与裁定标记，供 bank-loader/app-core 做旧节/旧错题迁移；
-# 题干、选项、答案、提示永远不进抽题池，发布件不必背整道题。源题库保留全文。
-RETIRED_KEYS = CATALOG_KEYS + ('alias',)
+# 退役/归并题不需要整道题进抽题池，但历史成绩单还要显示当时选了什么、
+# 正确答案和知识点；只保留 id/节/别名/答案/类型/topic，不保留题干和选项。
+# 这样旧记录不会变成「题目暂缺 / 正确 —」，发布件也只多几 KB。
+RETIRED_KEYS = CATALOG_KEYS + ('alias', 'answer', 'value', 'type', 'topic')
 
 
 def split_bank(out_root):

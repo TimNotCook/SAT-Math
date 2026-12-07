@@ -33,6 +33,14 @@ test('记录页渲染有多路兜底，且不会因容器缺失抛错', () => {
   assert.ok(s.includes("window.addEventListener('load', render)"), '缺 load 兜底启动');
 });
 
+test('历史记录里的退役题仍能从全量题库取回题干和答案', () => {
+  const s = read('history-page.js');
+  assert.match(s, /Array\.isArray\(b\.all\) && b\.all\.length \? b\.all : BANK/,
+    'byId 只查活题池，旧成绩单会显示「题目暂缺 / 正确 —」');
+  assert.match(s, /if \(!q && full !== BANK\)/, '全量题库找不到时没有回退当前池');
+});
+
+
 test('记录页：finished 是字符串 "false"/"true" 时仍按布尔处理', () => {
   const s = read('history-page.js');
   assert.ok(s.includes('function finishedFlag(v)'), '缺 finished 真值归一');
