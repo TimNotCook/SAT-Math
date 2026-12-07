@@ -65,8 +65,15 @@ test('04-005 本机备份排除匿名凭据与云答案缓存', () => {
   assert.match(folder, /fileName\(\)/, '备份文件没有按账号命名');
   assert.match(folder, /document\.visibilityState === 'hidden'/, '切走前没有强制落盘，最后一题可能丢');
   assert.match(folder, /function pinCount\(keys\)/, '文件夹备份没有把单题钉子当作可用作答');
+  assert.match(folder, /body\.indexOf\('#DEL#'\) !== 0/, '文件夹备份把带归属前缀的墓碑算成了答案');
   assert.match(folder, /var pinN = pinCount\(payload\.keys\)/, '写盘前没有统计单题钉子');
   assert.match(folder, /if \(curCount < lastGoodCount \|\| \(!curCount && !pinN\)\)/, '有钉子时仍被空壳判断拦住');
+  const p0 = folder.indexOf('function pinCount');
+  const p1 = folder.indexOf('\n  }\n', p0) + 5;
+  const pinCount = new Function(folder.slice(p0, p1) + '; return pinCount;')();
+  assert.equal(pinCount({ 'tdpin_@@1.1@@q1': '#O#B|1' }), 1, '新格式钉子没算作答');
+  assert.equal(pinCount({ 'tdpin_@@1.1@@q1': '#O##DEL#|1' }), 0, '带归属前缀的墓碑被算成作答');
+  assert.equal(pinCount({ 'tdpin_@@1.1@@q1': 'B|1' }), 1, '旧格式钉子没算作答');
   assert.doesNotMatch(folder, /data: payload\.data/, '文件夹备份仍在写无法导入的 data 结构');
   for (const key of ['tdsat_cloud_backup_v1', 'tdsat_signup_human_v1', 'tdsat_guest_owner_v1', 'tdsat_owner_device_v1', 'tdsat_owner_stamped_v1', 'tdsat_fb_queue_v1', 'tdsat_auth_notice_v1', 'tdsat_ans_shadow_v1', 'tdsat_units_hint_v1']) {
     assert.ok(folder.includes(key + ': 1'), '文件夹备份没有排除内部/凭据键 ' + key);

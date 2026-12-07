@@ -175,6 +175,13 @@ test('找回页导入单题钉子：导入只收集，恢复时才按时间戳�
   const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
   assert.match(s, /PIN_PREFIX='tdpin_@@'/, '找回页没有识别单题钉子前缀');
   assert.match(s, /function pinOf\(k,raw\)/, '找回页没有解析单题钉子');
+  assert.match(s, /function pinDead\(raw\)/, '找回页没有识别带归属前缀的钉子墓碑');
+  const d0 = s.indexOf('function pinDead');
+  const d1 = s.indexOf('\n  }\n', d0) + 5;
+  const pinDead = new Function(s.slice(d0, d1) + '; return pinDead;')();
+  assert.equal(pinDead('#O##DEL#|1'), true, '空归属墓碑没识别');
+  assert.equal(pinDead('#OB##DEL#|1'), true, '带归属墓碑没识别');
+  assert.equal(pinDead('#O#B|1'), false, '正常钉子被当成墓碑');
   assert.match(s, /if\(k\.indexOf\(PIN_PREFIX\)===0\)\{ addPin\(k,raw,false\); continue; \}/,
     '本机扫描必须认出单题钉子，否则只有钉子的设备仍显示“没有找到记录”');
   const imp = s.slice(s.indexOf('function importBackupFile'), s.indexOf('function exportAll'));

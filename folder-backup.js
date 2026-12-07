@@ -134,7 +134,15 @@
     Object.keys(keys).forEach(function (k) {
       if (k.indexOf('tdpin_@@') !== 0) return;
       var v = keys[k];
-      if (typeof v === 'string' && v.indexOf('#DEL#|') !== 0) n++;
+      if (typeof v !== 'string') return;
+      /* 新钉子带账号归属：#O<owner>#<答案>|<ts>。墓碑也可能是
+         #O<owner>#DEL#|<ts>，不能按“开头是不是 #DEL#”漏判。 */
+      var body = v;
+      if (body.indexOf('#O') === 0) {
+        var e = body.indexOf('#', 2);
+        if (e >= 2) body = body.slice(e + 1);
+      }
+      if (body.indexOf('#DEL#') !== 0) n++;
     });
     return n;
   }
