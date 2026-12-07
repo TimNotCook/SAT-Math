@@ -21,6 +21,11 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /\.appbar \.td-acct-btn\.ctx-settings\{[^}]*height:44px!important/, '侧栏底部设置键又缩回 39px');
   assert.match(css, /\.drill-context-right \.td-acct-btn\.ctx-settings\{height:44px!important/, '平板做题顶栏设置键又缩回 35px');
   assert.match(css, /\.side-rail-toggle\{[^}]*width:44px;height:44px/, '侧栏收起键命中区又缩回 28px');
+  assert.match(css, /html body\.exam-page\.is-directions \.exam-mobile-exit\{[^}]*display:inline-flex!important/s,
+    '模考 Directions 的退出入口又被藏回窄屏规则里');
+  assert.match(css, /html body\.exam-page\.is-directions \.floating-settings\{display:none!important\}/,
+    '模考 Directions 的浮动设置齿轮会压住顶栏标题');
+
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.drill-question-tools \.drill-fb-btn\{height:44px;min-height:44px\}/, '触屏平板意见箱入口又低于 44px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?#saveStatus\{min-height:44px\}/, '触屏平板保存状态又低于 44px');
   assert.match(css, /body\.drill-page:has\(#questionView:not\(\[hidden\]\)\):has\(#saveStatus\[data-cloud="ok"\]\) \.drill-context-right \.ctx-settings::after\{background:#16a34a\}/, '手机隐藏保存状态后，设置键上的已上云绿点丢了');
@@ -30,6 +35,13 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.fb-attach\{height:44px/, '触屏意见箱附图按钮又缩回 40px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-acct-input\{min-height:44px/, '触屏账号输入框又缩回 43px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.fb-text,html body \.td-acct-input\{font-size:16px\}/, '触屏输入框 14px 会让 iOS Safari 聚焦时缩放');
+  assert.match(css, /#mwSec,#mwQ,#mwVal\{min-height:44px/, '手工错题的下拉/答案框又缩回 35px');
+  assert.match(css, /#mwAns label\{min-height:44px/, '手工错题的选项标签又缩回 20px');
+  assert.match(css, /body\.shell-wrong \.link-btn\{min-width:44px/, '手工错题取消键又缩回 30px 宽');
+  assert.match(css, /#mwMask \[role="dialog"\]\{max-height:calc\(100vh - 28px\);overflow-y:auto\}/, '手工错题弹窗在矮屏没有滚动兜底');
+  assert.match(css, /@media \(max-width:300px\)\{[\s\S]*?#stage-directions \.exam-directions-bar \.btn\{[^}]*flex:1 1 auto[^}]*height:44px/, '280 宽 Directions 底栏主按钮又被固定 148px 宽挤到换行');
+  assert.match(css, /html\[data-theme="dark"\] #stage-directions \.exam-directions-bar\{[^}]*background:rgba\(12,12,14,\.97\)/, '深色 Directions 底栏又变回半透明，正文会透出来');
+  assert.match(css, /@media \(max-width:300px\)\{\.drill-questionbar-left\{gap:6px\}/, '280 宽题号栏又被标记按钮撑出 6px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.exam-page \.exam-special-chip\{min-height:44px\}/, '平板抽查专项开关又缩回 34px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{\s*html body \.btn:not\(\.sm\)\{line-height:26px\}/, '触屏常规按钮又缩回 40px（讲义返回键）');
   assert.match(css, /\.fb-sub a::before\{content:"";position:absolute;inset:-15px -8px\}/, '意见箱「隐私说明」命中区又缩回 14px');
@@ -41,6 +53,11 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(drill, /answers backed up to cloud[\s\S]*?答案已上云/, '设置键可访问名没有把云端保存状态带给读屏用户');
   const acct = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
   assert.match(acct, /\.td-set-switch\{position:relative;width:44px;height:44px;/, '设置开关又缩回 22px 高');
+  assert.match(acct, /@media \(hover:none\),\(pointer:coarse\)\{\.td-set-seg button\{min-height:44px;min-width:44px/, '设置页分段键又缩回 32px');
+  assert.match(acct, /\.td-acct-mini\{min-height:44px\}/, '设置页次要按钮又缩回 32px');
+  assert.match(acct, /\.td-acct-legallinks a\{min-height:44px;min-width:44px\}/, '设置页关于链接又缩回 32px');
+  assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-tint-dot\{min-width:44px;min-height:44px/, '侧栏色块又缩回 24px');
+  assert.match(css, /\.td-tint-pick\{width:44px;height:44px\}/, '自定义取色器又缩回 26px');
   assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');
   /* 法务页/关于页的内联 CSS 曾把共享的 44px 页脚链接压回 36×40，手机点不中。 */
   for (const f of ['about.html', 'privacy.html', 'terms.html', 'licenses.html']) {
@@ -51,6 +68,9 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   const wrong = fs.readFileSync(path.join(ROOT, 'wrong.html'), 'utf8');
   assert.doesNotMatch(wrong, /\.imgimp-(?:finder-bar|actions|grid|check)[^}]*min-height:3[68]px/,
     '图片导入面板的输入/选择/复选命中区又缩回 36/38px');
+  assert.match(wrong, /\.imgimp-note a::before\{content:"";position:absolute;inset:-15px -8px\}/,
+    '图片导入面板「隐私说明」命中区又缩回 14px');
+
   const drillHtml = fs.readFileSync(path.join(ROOT, 'drill.html'), 'utf8');
   const drillJs = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
   assert.match(drillHtml, /data-dtab="all"/, '缺全部题目筛选');

@@ -100,10 +100,10 @@
             'Independent practice tool. Not affiliated with or endorsed by College Board, and it does not represent its questions or scoring.') +
         '</div>' +
       '</div>';
-    document.body.appendChild(f);
-    /* 页脚在短页上会先落在首屏底部；随后题库/讲义列表重画，把它推下去就是一次
-       CLS。先藏着，等 load 后布局稳定再显示，位置一次到位。 */
+    /* 先藏再挂：如果先 append 再设 visibility，浏览器会先按可见页脚排一次版，
+       紧接着又因为隐藏重排；移动端这一进一出就是一段可观测的长任务。 */
     f.style.visibility = 'hidden';
+    document.body.appendChild(f);
     var revealed = false, settleTimer = null;
     function reveal() {
       if (revealed) return;
@@ -201,6 +201,17 @@
     }
     return null;
   }
+  /* 只按 hidden 状态挑 main，不读 getBoundingClientRect：
+     读尺寸会强制整页同步排版，页脚刚挂上时这一下就是 200ms+ 的长任务。
+     跳转点击时再算真实可见尺寸，目标仍然准确。 */
+  function likelyMain() {
+    var mains = document.querySelectorAll('main');
+    for (var i = 0; i < mains.length; i++) {
+      var m = mains[i];
+      if (!m.hidden && !m.closest('[hidden]')) return m;
+    }
+    return null;
+  }
   function ensureSkip() {
     var a = document.getElementById('tdSkip');
     if (!a) {
@@ -220,7 +231,7 @@
       });
       document.body.insertBefore(a, document.body.firstChild);
     }
-    var main = visibleMain();
+    var main = likelyMain();
     if (!main) { a.hidden = true; return; }
     a.hidden = false;
     if (!main.id) main.id = 'td-skip-target-' + (++skipSeq);

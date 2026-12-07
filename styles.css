@@ -235,7 +235,6 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 html[data-lang="en"] .cause-box .fix::before{content:"How to improve: "}
 .wrong-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;font-size:12px;color:var(--sub);flex-wrap:wrap}
 .wrong-ignore-note{margin:0 0 18px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--wash);font-size:12px;line-height:1.6;color:var(--sub)}
-.wrong-ignore-note[hidden]{display:none}
 .wrong-ignore-others{color:var(--warn)}
 .wrong-ignore-sep{margin:0 6px}
 .wrong-ignore-restore{border:0;background:none;padding:0;font:inherit;color:var(--link,var(--blue-strong));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -257,7 +256,6 @@ html[data-lang="en"] .cause-box .fix::before{content:"How to improve: "}
 .draft-shot{display:block;width:100%;margin:10px 0 8px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--ex-card,#fff);overflow:hidden;cursor:zoom-in;line-height:0}
 .draft-shot img{display:block;width:100%;max-height:150px;object-fit:contain;object-position:top center}
 .draft-shot canvas{display:block;margin:0 auto}
-.draft-shot img[hidden]{display:none}
 .draft-review.expanded .draft-shot{cursor:zoom-out}
 .draft-review.expanded .draft-shot img{max-height:min(70vh,620px)}
 .draft-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -334,7 +332,6 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
   transition:color .15s var(--ease),background-color .15s var(--ease),border-color .15s var(--ease)}
 .appbar-exit::before{content:"←";font-size:14px;line-height:1}
 .appbar-exit:hover{color:var(--navy);background:var(--wash);border-color:var(--blue);text-decoration:none}
-.appbar-exit[hidden]{display:none!important}
 @media(max-width:860px){.appbar-exit{padding:6px 10px;font-size:12px}}
 
 /* 顶栏意见箱：一个 32px 的小入口，不占浮层；手机上放大到 44px 好点。 */
@@ -1321,8 +1318,8 @@ html body.exam-page .quiz-card-facts .quiz-fact{flex:0 0 auto!important;width:au
 @media(max-width:360px){
   /* 320 实测「questions / module」比 100px 的格宽多 3px；9.5px + 收紧字距
      刚好放得下，不再右缘裁切。 */
-  html body.exam-page.is-mock .quiz-card-facts .quiz-fact{font-size:10px!important}
-  html body.exam-page.is-mock .quiz-card-facts .quiz-fact span{font-size:10px!important;letter-spacing:-.01em!important}
+  html body.exam-page.is-mock .quiz-card-facts .quiz-fact{font-size:clamp(8.5px,3.1vw,10px)!important}
+  html body.exam-page.is-mock .quiz-card-facts .quiz-fact span{font-size:clamp(8.5px,3.1vw,10px)!important;letter-spacing:-.01em!important}
   /* 320 卡内只剩 214px，「Math · Practice Test」24px 要 233px，会在 Practice 后断行。
      21px 只需 204px，整句一行，也不再压住下面的副标题。 */
   html body.exam-page.is-mock #mockCardTitle{font-size:21px!important;line-height:1.25!important}
@@ -2420,9 +2417,9 @@ html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
 }
 
 /* 手机 2 列时卡内只剩 140px，15.5px 的「1.5 线性不等式与图像」被挤成
-   「1.5 线性不等 / 式与图像」，第二行只剩三个字。压到 13px 后十个字刚好一行。 */
+   「1.5 线性不等 / 式与图像」，第二行只剩三个字。压到 12px 后十个字刚好一行。 */
 @media(max-width:640px){
-  html body .tile-grid>.tile-section.drill-section-row .tile-name{font-size:12.5px!important;line-height:1.4!important;padding-right:0!important;text-wrap:pretty}
+  html body .tile-grid>.tile-section.drill-section-row .tile-name{font-size:12px!important;line-height:1.4!important;padding-right:0!important;text-wrap:pretty}
 }
 
 /* ===== 审美收尾 11：错题导入条不再是一张空白卡；找回提示不再压住导航 ===== */
@@ -3146,10 +3143,22 @@ html body.exam-page:has(#stage-answer:not([hidden])) #btnSubmit:not([hidden]){
 @media (max-width:760px){
   html body:has(#questionView:not([hidden])) .floating-settings,
   html body.jy-page:has(#jyQuiz:not([hidden])) .floating-settings,
-  html body.exam-page:has(#stage-answer:not([hidden])) .floating-settings,
-  /* 模考 Directions：320/375 顶栏 "Sec 2 · M1: Math" 的右端正好被 44px 齿轮盖住，
-     读屏和肉眼都只剩 "Sec 2 · M1: M"。说明页也收掉浮钮，设置从练习列表进入。 */
-  html body.exam-page.is-directions .floating-settings{display:none!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .floating-settings{display:none!important}
+}
+
+/* 模考 Directions 是开考前唯一没有侧栏/工具条的界面：
+   1) 齿轮若掉到 floating 兜底，会被桌面「停靠侧栏底部」规则挪到左上角，
+      184px 宽的热区正好压住 SAT 标题；说明页全程不出现站点设置。
+   2) 这个界面原来也没有任何可见返回入口，用户只能靠浏览器后退。
+      把「← 退出」在所有宽度放出来，保持 44px 热区，且不改变顶栏高度。 */
+html body.exam-page.is-directions .floating-settings{display:none!important}
+html body.exam-page.is-directions .exam-mobile-exit{
+  display:inline-flex!important;align-items:center;flex:0 0 auto;
+  min-height:44px;padding:0 8px;border-radius:8px;
+  color:var(--ex-sub,#5b6678);font-weight:600;text-decoration:none;white-space:nowrap;
+}
+html body.exam-page.is-directions .exam-mobile-exit:hover{
+  color:var(--ex-ink,#12233f);background:var(--ex-soft,rgba(15,23,42,.06));
 }
 
 /* 320 讲义正文顶栏：两行布局把“选择小节/作答自动保存”推到第二行，
@@ -3226,15 +3235,6 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-page .appbar-inner, .exam-page .appbar-inner{max-width:1240px;height:60px;min-height:60px;padding:0 28px;gap:28px;flex-wrap:nowrap}
 .drill-page .brand, .exam-page .brand{flex:0 0 auto}
 
-
-/* 05-007：触屏上隐藏滚动条会让右侧入口彻底不可发现。粗指针设备保留
-   4px 细滚动条，并给容器一条右侧渐隐提示（纯 CSS，不依赖 JS）。 */
-@media (hover:none),(pointer:coarse){
-
-
-
-
-}
 .drill-context-inner{height:66px;max-width:1240px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .drill-context-left{min-width:0;display:flex;align-items:center;gap:20px}
 .drill-context select:hover{border-color:rgba(255,255,255,.65)}
@@ -3278,7 +3278,6 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-page-button:hover{border-color:var(--bb-accent);background:var(--bb-hover)}
 .drill-page-button:disabled svg{opacity:.6}
 .drill-nav-layer{position:fixed;inset:0;z-index:var(--z-float,60);display:grid;place-items:center;padding:24px}
-.drill-nav-layer[hidden]{display:none!important}
 .drill-nav-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
 .drill-nav-header h2{font-size:17px;font-weight:700}
 .drill-nav-close{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub)}
@@ -3291,12 +3290,10 @@ body.drill-nav-open{overflow:hidden}
 .drill-page button:focus-visible, .drill-page a:focus-visible, .drill-page input:focus-visible, .drill-page select:focus-visible{outline:2px solid var(--bb-accent);outline-offset:2px}
 .exam-page .stage{display:none}
 .exam-page .stage.active{display:block}
-.exam-page .stage[hidden]{display:none!important}
 .exam-page .appbar{border-bottom-color:var(--bb-line)}
 .exam-context{overflow:hidden}
 .exam-context-inner{max-width:1240px;margin:0 auto;padding-left:28px;padding-right:28px;gap:16px}
 .exam-context-left{min-width:0;display:flex;align-items:center;gap:16px}
-.exam-clock-group[hidden]{display:none!important}
 .exam-clock.warn{border-color:var(--bb-mark);background:rgba(153,99,19,.28)}
 .exam-stage-main{width:min(1080px,calc(100% - 48px));margin:0 auto;padding:44px 0 80px}
 .exam-main{padding-top:40px}
@@ -3360,7 +3357,6 @@ body.drill-nav-open{overflow:hidden}
 .protected .editable{-webkit-user-select:text!important;user-select:text!important}
 .exam-page button:focus-visible, .exam-page a:focus-visible, .exam-page input:focus-visible{outline:2px solid var(--bb-accent);outline-offset:2px}
 .drill-select{width:min(860px,calc(100% - 48px));margin:0 auto;padding:52px 0 96px}
-.drill-select[hidden], #questionView[hidden], #resultView[hidden]{display:none!important}
 .drill-crumb{display:flex;align-items:center;gap:10px;margin:0 0 26px;color:var(--sub);font-size:12.5px}
 .drill-crumb a{color:var(--bb-accent);text-decoration:none}
 .drill-crumb a:hover{text-decoration:underline}
@@ -3384,7 +3380,6 @@ body.drill-nav-open{overflow:hidden}
 }
 .drill-result h1{margin:0 0 10px;font-size:clamp(28px,3vw,36px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .drill-result-notice{display:flex;align-items:center;gap:12px;margin:0 0 28px;padding:14px 18px;border:1px solid var(--warn-line);border-left:3px solid var(--warn);border-radius:var(--radius-sm);background:var(--warn-soft);color:var(--ink);font-size:13px;box-shadow:var(--shadow-1)}
-.drill-result-notice[hidden]{display:none!important}
 .drill-result-notice svg{flex:none;color:var(--warn)}
 .drill-result-notice span{flex:1}
 .drill-result-notice-link{flex:none;color:var(--blue-strong);font-size:13px;font-weight:700;white-space:nowrap}
@@ -3442,11 +3437,9 @@ body.bb-calc-open .exam-main{max-width:min(720px,calc(100% - 480px));margin:0 au
 .exam-hide-timer:disabled{opacity:.45;cursor:not-allowed}
 .exam-tool-link{min-height:42px;padding:0 10px;border:0;background:transparent;color:var(--bb-sub);font-size:13px;cursor:pointer}
 .exam-tool-link:hover{color:var(--bb-accent)}
-.exam-tool-link[hidden]{display:none!important}
 .exam-spr-link{padding:0;border:0;background:transparent;color:var(--bb-accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 body.clock-hidden #clockText{letter-spacing:.12em}
 .bb-modal-layer{position:fixed;inset:0;z-index:var(--z-modal,70);display:grid;place-items:center;padding:24px}
-.bb-modal-layer[hidden]{display:none!important}
 .bb-modal-head h2{margin:0;font-size:15px;font-weight:700}
 .bb-title-short{display:none}
 .bb-modal-close{height:44px;padding:0 12px;border:1px solid rgba(255,255,255,.45);border-radius:var(--radius-sm);background:transparent;color:var(--paper);font-size:12.5px;cursor:pointer}
@@ -3487,7 +3480,6 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
   .bb-ref-triangles{gap:14px}
   .bb-ref-triangles .bb-fig{width:108px;height:82px}
 }
-.bb-calc-panel[hidden]{display:none!important}
 .bb-calc-head b{font-size:13px;font-weight:700;white-space:nowrap}
 .bb-calc-tabs{display:flex;gap:2px;flex:1}
 .bb-calc-tabs button{height:30px;padding:0 9px;border:0;border-radius:var(--radius-sm);background:transparent;font-size:12px;cursor:pointer}
@@ -3502,12 +3494,10 @@ body.scratch-on,body.bb-calc-open{overflow:hidden}
 .bb-calc-body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;background:var(--paper);z-index:2;pointer-events:none}
 /* Desmos iframe 慢的时候不能只剩一块白板：给加载中/失败两种明确状态。 */
 .bb-calc-loading{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:var(--paper);color:#5b6b82;font-size:13px;line-height:1.5;text-align:center}
-.bb-calc-loading[hidden]{display:none!important}
 .bb-calc-spinner{width:22px;height:22px;border:2px solid var(--ex-line,#dbe6f5);border-top-color:#2563eb;border-radius:50%;animation:bbCalcSpin .8s linear infinite}
 .bb-calc-loading.is-error .bb-calc-loading-text{max-width:230px;color:#475569}
 .bb-calc-retry{margin-top:2px;padding:7px 14px;border:1px solid var(--ex-line,#c7d7ee);border-radius:8px;background:var(--ex-card,#fff);color:#1d4ed8;font-size:13px;font-weight:600;cursor:pointer}
 .bb-calc-retry:hover{background:var(--ex-tint,#f4f8ff);border-color:#9fbde9}
-.bb-calc-retry[hidden]{display:none!important}
 @keyframes bbCalcSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bb-calc-spinner{animation:none;border-top-color:var(--ex-line,#dbe6f5)}}
 .td-figure{margin:20px auto 18px;max-width:420px;text-align:center}
@@ -3830,7 +3820,6 @@ body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools #
 body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools{display:flex!important}
 body:has(#questionView:not([hidden])) #btnScratch{border:1px solid var(--line)!important;background:var(--ex-card,#fff)!important;color:var(--ex-ink,#2b3442)!important;border-radius:6px!important;padding:0 12px;height:34px!important;font-size:13px!important}
 body:has(#questionView:not([hidden])) #btnScratch span{display:inline}
-body:has(#questionView:not([hidden])) #btnCalculator[hidden]{display:none!important}
 body:has(#questionView:not([hidden])) #btnCalculator:not([hidden]){display:inline-flex!important;align-items:center;gap:6px;border:0!important;background:transparent!important;color:var(--ex-ink,#2b3442)!important;padding:4px 10px!important;font:13px var(--bb-official-ui)!important}
 body:has(#questionView:not([hidden])) #btnCalculator:not([hidden]) span{display:inline}
 body:has(#questionView:not([hidden])) #btnCalculator:not([hidden]):hover{color:#0057b8!important}
@@ -5583,10 +5572,8 @@ body.drill-page .bb-calc-panel{
   font-size:12.5px!important;font-weight:650!important;border-radius:8px!important}
 #questionNav #btnFinish:hover{background:var(--ex-tint,#f3f7fc)!important;border-color:#aebfd6!important}
 #questionNav .drill-nav-footer{display:flex!important;justify-content:flex-end!important;margin-top:14px!important;padding-top:12px!important}
-#questionNav #btnFinish[hidden]{display:none!important}
 #btnCalculator.is-disabled{opacity:1!important;cursor:not-allowed!important;color:#93a3b8!important;filter:none!important}
 #btnCalculator.is-disabled:hover{background:transparent!important;color:inherit!important}
-#questionNav .drill-nav-footer[hidden]{display:none!important}
 body:has(#questionView.q-readonly) #btnFinish{display:none!important}
 body:has(#questionView.q-readonly) #questionNav .drill-nav-footer{display:none!important}
 
@@ -6140,6 +6127,9 @@ html body.exam-page.is-directions .exam-context::after{display:none!important}
   position:fixed;left:0;right:0;bottom:0;z-index:var(--z-rail,40);display:flex;align-items:center;
   justify-content:space-between;gap:16px;padding:14px 32px;background:var(--ex-card,#fff);border-top:1px solid var(--ex-line,#d7dbe0)}
 #stage-directions .exam-directions-hint{font-size:14px;color:var(--ex-sub,#6b7280)}
+/* 深色下 --ex-card 是 5% 白玻璃，固定底栏会把滚到下面的正文透出来；
+   开考前说明页的底栏必须是可读表面，不是第二层正文。 */
+html[data-theme="dark"] #stage-directions .exam-directions-bar{background:rgba(12,12,14,.97);-webkit-backdrop-filter:blur(18px) saturate(120%);backdrop-filter:blur(18px) saturate(120%)}
 #stage-directions .exam-directions-bar .btn{min-width:148px;height:46px;font-size:16px;border-radius:24px}
 @media(max-width:640px){
   #stage-directions .exam-directions{padding:26px 20px 130px}
@@ -6148,6 +6138,14 @@ html body.exam-page.is-directions .exam-context::after{display:none!important}
   #stage-directions .exam-directions-sheet p,
   #stage-directions .exam-directions-sheet li{font-size:16px}
   #stage-directions .exam-directions-bar{padding:10px 16px}
+}
+/* 280/300 折叠屏：底栏「Clock not started」+ 148px 主按钮放不进一行，
+   提示会被挤成两行、盖住正文。收窄提示并把主按钮拉满剩余宽度，
+   保持 44px 触控高度，也避免中文「计时尚未开始」再换行。 */
+@media (max-width:300px){
+  #stage-directions .exam-directions-bar{padding:8px 12px;gap:8px}
+  #stage-directions .exam-directions-hint{flex:0 0 auto;font-size:12px;line-height:1.2;white-space:nowrap}
+  #stage-directions .exam-directions-bar .btn{min-width:0;flex:1 1 auto;height:44px;padding:0 10px;font-size:15px}
 }
 
 /* ===== 2026-12-04 最终收口：一套布局，照 1600×1248 实拍量（别再左一条右一条） =====
@@ -7043,12 +7041,27 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
    规则不加 important 标记；特异性已高于逐题行的常规样式。 */
 .drill-result.only-wrong .drill-result-row.is-right,
 .drill-result.only-wrong .drill-result-row.is-blank{display:none}
-#resultTabs[hidden]{display:none}
 
-/* ==================== 触屏按钮 44px 兜底（2026-12-07） ====================
+/* ==================== 触屏按钮 44px 兜底（2026-12-07） =============
    文件后段的玻璃皮肤把 .btn 的最小高度清零，靠 8px 上下内边距只剩 40.27px；
    讲义页「返回讲义板块」因此点不实。桌面保持紧凑，触屏用 26px 行高
    （26 + 8×2 + 1×2 边框）回到 44px；不新增 important，也不改小号按钮。 */
 @media (hover:none),(pointer:coarse){
   html body .btn:not(.sm){line-height:26px}
+  /* 设置 → 外观里的侧栏色块和取色器只有 24/26px，触屏上点偏就会选错颜色。
+     色块本身就是视觉主体，直接给 44px，六个一行仍放得下；自定义另起一行。 */
+  .td-tint-dot{min-width:44px;min-height:44px;border-radius:12px}
+  .td-tint-pick{width:44px;height:44px}
+  .td-tint-pickwrap{min-height:44px}
 }
+/* 2026-12-07 触屏表单复测：手工错题下拉/答案框 35/33px、取消按钮 30px 宽，
+   手指命中区仍偏小。图片搜索框已由 #648 统一到 44px，这里不再重复。
+   只补命中尺寸和弹窗滚动，不改字号、间距和桌面鼠标布局。 */
+@media (hover:none),(pointer:coarse){
+  #mwSec,#mwQ,#mwVal{min-height:44px;box-sizing:border-box}
+  #mwAns label{min-height:44px;box-sizing:border-box}
+  body.shell-wrong .link-btn{min-width:44px;justify-content:center;padding-left:8px;padding-right:8px}
+}
+#mwMask [role="dialog"]{max-height:calc(100vh - 28px);overflow-y:auto}
+/* 280px 折叠屏：题号栏「1 + 标记」差 6px，只收这一处间距。 */
+@media (max-width:300px){.drill-questionbar-left{gap:6px}}

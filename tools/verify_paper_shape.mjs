@@ -32,7 +32,9 @@ const after=await ev(`(function(){var s=null;try{s=JSON.parse(localStorage.getIt
  var t=String(document.body.innerText||'').replace(/\\s+/g,' ').trim();
  return {module:s&&s.module, n:n.length, bad:bad, chars:t.length};})()`);
 const bad=errs.filter(x=>!/ResizeObserver|favicon/i.test(x));
-console.log(`点 Start 后：module=${after.module} 卷面 ${after.n} 题 · 非模块一 ${after.bad} 题 · ${after.chars} 字`);
+const aliasCount=Number(await ev('(window.TD_ALIAS?Object.keys(TD_ALIAS).length:0)'))||0;
+if (!aliasCount) bad.push('TD_ALIAS 未加载：组卷 alias 去重会静默失效');
+console.log(`点 Start 后：module=${after.module} 卷面 ${after.n} 题 · 非模块一 ${after.bad} 题 · ${after.chars} 字 · alias ${aliasCount} 条`);
 if (bad.length) { console.log('❌ 异常：'); bad.slice(0,4).forEach(x=>console.log('  '+x)); }
 else if (after.module !== 1 || after.n !== 22 || after.bad > 0) console.log('❌ 44 题 module=1 的存档被恢复，模块二 timed out 时崩/重复拼卷');
 else console.log('✅ 44 题 module=1 的脏存档判过期，重开一份 22 题模块一卷，0 异常');

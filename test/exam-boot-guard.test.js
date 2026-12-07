@@ -30,4 +30,12 @@ test('exam.html 保留题库加载失败兜底', () => {
   /* 弱网下页面还在 loading 时不能自动 reload 掐断下载；必须先等 load。 */
   assert.match(html, /document\.readyState !== 'complete'/, '缺少「页面还在加载就不要 reload」的保护');
   assert.match(html, /bootWait/, '缺少加载宽限计数，弱网会被误判成故障');
+  /* alias 是组卷去重的数据源；它没在 exam-core 前加载时 dedupeAliasCopies
+     会读到空对象并静默失效，卷面继续出现同题干正副本。 */
+  const aliases = html.match(/<script[^>]+src="data\/aliases\.js[^"]*"/);
+  const core = html.match(/<script[^>]+src="exam-core\.js[^"]*"/);
+  assert.ok(aliases, '模考页没有加载 data/aliases.js，组卷去重会静默失效');
+  assert.ok(core, '模考页没有加载 exam-core.js');
+  assert.ok(html.indexOf(aliases[0]) < html.indexOf(core[0]),
+    'aliases.js 必须在 exam-core.js 之前加载，否则组卷时 TD_ALIAS 还是 undefined');
 });
