@@ -46,6 +46,7 @@
  "fonts/OFL.txt",
  "fonts/SpaceGrotesk-VF.woff2",
  "grade-core.js",
+ "grid-keys.js",
  "history-page.js",
  "history.html",
  "i18n-en.js",

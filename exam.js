@@ -1428,6 +1428,7 @@
           : '<p class="drill-input-note">每空可输入整数、小数或分数，例如 12、4.5 或 3/4。</p>') +
         '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
       const boxes = Array.from(area.querySelectorAll('.drill-grid-multi input'));
+      boxes.forEach(n => window.TDGridKeys && window.TDGridKeys.attach(n));
       const gridWarnM = $('gridWarn');
       const capBox = capGridText;
       const commitMulti = () => {
@@ -1468,6 +1469,7 @@
           : '<p class="drill-input-note">可输入整数、小数或分数，例如 12、4.5 或 3/4。</p>') +
         '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
       const gridInput = $('gridAnswer'), gridWarn = $('gridWarn');
+      if (gridInput && window.TDGridKeys) window.TDGridKeys.attach(gridInput);
       /* 直接限制：负号不计入长度，正文最多 5 个字符；非法字符当场剔除 */
       const capGrid = capGridText;
       const refreshGridFeedback = () => {

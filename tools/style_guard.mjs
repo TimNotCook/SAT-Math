@@ -139,6 +139,21 @@ function checkStructure(css) {
   }
 }
 
+/* 字体简写体检：CSS 的 font 简写里 font-family 不能写 inherit。
+   `font:600 12px/1.5 inherit` 整条声明非法，浏览器直接丢弃，字号字重全回退。
+   合法写法是拆成 font-size/font-weight/line-height/font-family 四条，或单写 `font:inherit`。 */
+function checkFontShorthand(css) {
+  if (!css) return;
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const bad = [];
+  for (const m of stripped.matchAll(/font\s*:\s*([^;}]+)/g)) {
+    const val = m[1].replace(/!important/gi, '').trim();
+    if (val === 'inherit') continue;
+    if (/\binherit\b/i.test(val)) bad.push(val.slice(0, 60));
+  }
+  if (bad.length) errors.push(`font 简写里出现 inherit（整条声明会被浏览器丢弃）：${bad.join(' | ')}`);
+}
+
 /* 选择器结构体检：2026-12 第六轮审计在 styles.css 里留下过四种「浏览器整条丢弃」
    的损坏：hhtml、..class、单点选择器、以及一条只有选择器没有声明块的悬空行——
    悬空行还会把紧跟其后的 @media 一起吞掉。这里按顶层 prelude 扫描，
@@ -276,6 +291,7 @@ checkLinks();
 checkBudget(css);
 checkStructure(css);
 checkSelectorStructure(css);
+checkFontShorthand(css);
 checkBreakpoints(css);
 checkSectionTopLevel(css);
 
@@ -300,7 +316,7 @@ if (process.argv.includes('--json')) {
     for (const e of errors) console.error('  ✗ ' + e);
     console.error(`FAIL 样式守卫发现 ${errors.length} 个问题`);
   } else {
-    console.log('PASS 单一入口、单一链接、括号配平、选择器结构、!important 未超预算、断点全在白名单');
+    console.log('PASS 单一入口、单一链接、括号配平、选择器结构、字体简写合法、!important 未超预算、断点全在白名单');
   }
 }
 process.exit(errors.length ? 1 : 0);

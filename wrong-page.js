@@ -687,9 +687,9 @@ function importedGroupHtml(){
      +'<h2 id="mwTitle" style="margin:0 0 4px;font-size:16px">'+TT('手工记一道错题','Log a mistake by hand')+'</h2>'
      +'<p style="margin:0 0 12px;font-size:12px;color:var(--sub,#64748b)">'+TT('不用拍照、不用上传：告诉我是哪道题、你当时选了什么，就记进错题本。','No photo, no upload: just tell me which question and what you picked.')+'</p>'
      +'<label for="mwSec" style="display:block;font-size:12px;margin:0 0 3px">'+TT('板块','Section')+'</label>'
-     +'<select id="mwSec" style="width:100%;padding:8px;border:1px solid var(--line,#dfe7f2);border-radius:9px;font:13px inherit;background:var(--paper,#fff);color:inherit"></select>'
+     +'<select id="mwSec" style="width:100%;padding:8px;border:1px solid var(--line,#dfe7f2);border-radius:9px;font-family:inherit;background:var(--paper,#fff);color:inherit"></select>'
      +'<label for="mwQ" style="display:block;font-size:12px;margin:10px 0 3px">'+TT('题号','Question')+'</label>'
-     +'<select id="mwQ" style="width:100%;padding:8px;border:1px solid var(--line,#dfe7f2);border-radius:9px;font:13px inherit;background:var(--paper,#fff);color:inherit"></select>'
+     +'<select id="mwQ" style="width:100%;padding:8px;border:1px solid var(--line,#dfe7f2);border-radius:9px;font-family:inherit;background:var(--paper,#fff);color:inherit"></select>'
      +'<div id="mwAns" style="margin-top:10px;font-size:12px"></div>'
      +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
      +'<button type="button" class="link-btn" data-mw-close="1">'+TT('取消','Cancel')+'</button>'
@@ -729,7 +729,7 @@ function importedGroupHtml(){
     }else{
       ansBox.removeAttribute('role');ansBox.removeAttribute('aria-label');
       ansBox.innerHTML='<div style="margin-bottom:4px">'+TT('你的答案','Your answer')+'（'+esc(TT('填当初写错的那个值','the wrong value you wrote'))+'）</div>'
-        +'<input id="mwVal" type="text" inputmode="text" autocomplete="off" aria-label="'+esc(TT('当初写错的答案','The answer you wrote'))+'" style="width:150px;padding:7px 9px;border:1px solid var(--line,#dfe7f2);border-radius:8px;font:13px inherit;background:var(--paper,#fff);color:inherit">';
+        +'<input id="mwVal" type="text" inputmode="text" autocomplete="off" aria-label="'+esc(TT('当初写错的答案','The answer you wrote'))+'" style="width:150px;padding:7px 9px;border:1px solid var(--line,#dfe7f2);border-radius:8px;font-family:inherit;background:var(--paper,#fff);color:inherit">';
     }
   }
   /* 本来没有错题时，错题页连目录壳都不下（省 72KB），这里 A.SECS 是空的。

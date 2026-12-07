@@ -963,6 +963,8 @@
             ' autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6">';
         }).join('') + '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
       var multi = Array.prototype.slice.call(els.answers.querySelectorAll('.drill-grid-multi input'));
+      /* 手机数字键盘没有负号和斜杠：每个空都补两个键（见 grid-keys.js）。 */
+      multi.forEach(function (n) { if (window.TDGridKeys) window.TDGridKeys.attach(n); });
       var warnM = $('gridWarn');
       var capBox = function (v) {
         var neg = v.charAt(0) === '-' ? '-' : '';
@@ -993,6 +995,7 @@
       '<input id="gridAnswer" type="text" value="' + esc(current) + '" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6">' +
       '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
     var gridInput = $('gridAnswer'), gridWarn = $('gridWarn');
+    if (gridInput && window.TDGridKeys) window.TDGridKeys.attach(gridInput);
     /* 直接限制：负号不计入长度，正文最多 5 个字符；非法字符当场剔除 */
     function capGrid(v) {
       var neg = v.charAt(0) === '-' ? '-' : '';
