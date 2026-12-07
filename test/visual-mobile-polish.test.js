@@ -276,6 +276,12 @@ test('320 图片识别登录状态用 balance，避免「别）」孤字成行',
   const ui = readFileSync(resolve(ROOT, 'app-ui.js'), 'utf8');
   assert.match(ui, /bb-title-short/);
   assert.match(app, /@media\(max-width:360px\)\{[\s\S]*?\.bb-title-full,\.bb-ref-en\{display:none\}[\s\S]*?\.bb-ref-triangles \.bb-fig\{width:108px;height:82px\}/);
+  /* 中文标签在 120px 标签列里会被逐字拆开（「直角三 / 角形」「长 / 方体」）；
+     keep-all 让中文整词换行，英文仍在空格处断。 */
+  assert.match(app, /\.bb-formula-label\{[^}]*word-break:keep-all/);
+  /* 320–400 弹窗内容宽 238–284，两个 132px 三角形加 40px 间距放不下，
+     第二个图右缘被裁。改成容器分宽 + 最大 132，间距 16。 */
+  assert.match(app, /@media\(max-width:400px\)\{[\s\S]*?\.bb-ref-triangles>div\{flex:1 1 0;[\s\S]*?max-width:132px[\s\S]*?\.bb-ref-triangles \.bb-fig\{width:100%;max-width:132px;height:auto\}/);
   assert.match(app, /#imgimpText \{[^}]*background:var\(--paper\);[^}]*border:1px solid var\(--line\);[^}]*border-radius:8px;/);
   assert.match(app, /@media\(max-width:900px\)\{[\s\S]*?\.exam-context-tool\{[^}]*width:auto!important;min-width:44px!important;height:44px!important/);
   assert.match(app, /#btnQuestionNav\{[^}]*max-width:42vw/);
