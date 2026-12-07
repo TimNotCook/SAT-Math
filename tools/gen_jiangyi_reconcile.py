@@ -114,7 +114,7 @@ def main():
     lines.append("\n## Unit 4：教材原题子组（JY4 · 练习册 P200–207，不计入官方 52 道）\n")
     lines.append("官方 4.1–4.5 的题数按答案页算：%s = **%d 道**（已录 %d）。" %
                  (" + ".join("%s=%d" % (s, KEY[s]["maxNo"]) for s in u4_secs), u4_need, u4_have))
-    lines.append("另有 **%d 道**精编原题（%s）已从真题侧的隐藏板块整体撤出，改挂「讲义复习 Unit4・教材原题」子组，"
+    lines.append("另有 **%d 道**精编原题（%s）已从题目侧的隐藏板块整体撤出，改挂「讲义复习 Unit4・教材原题」子组，"
                  "**不计入上面这个 %d**、也不并进 4.1 / 4.2 的官方题数。\n" %
                  (len(legacy_u4), "、".join(legacy_u4), u4_need))
     lines.append("| U4 编号 | 处理 | 归并到（canonical） |")

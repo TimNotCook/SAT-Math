@@ -545,7 +545,7 @@
           var px = cx.getImageData(0, 0, cw, ch).data;
           var i, x, y;
 
-          /* 双栏页（PDF 论文/真题书排版）先竖着切一刀：两栏的文字在同一个横向行里，
+          /* 双栏页（PDF 论文/题目书排版）先竖着切一刀：两栏的文字在同一个横向行里，
              按横向空白带切根本切不开，OCR 会把左右两栏交错读成一句（实测"Line r ... The graph of 4x..."）。
              找"整列都是空白"的竖直缝，位置在中间区域、左右两边都还有字，才认定是两栏。 */
           if (depth < 1) {
@@ -1088,7 +1088,7 @@
           (st ? '<small>' + esc(st.slice(0, 60)) + '</small>' : '') + '</button>';
       }).join('') + '</div>';
   }
-  /* 真题卷里的题（SP2-xxx / R03-xxx 等）不在 CATALOG 里，写不进错题本；
+  /* 题目卷里的题（SP2-xxx / R03-xxx 等）不在 CATALOG 里，写不进错题本；
      同一道题在 CATALOG 里另有一份（题干一模一样）。按题干建索引，指回那份可写的。 */
   var aliasMap = null;
   function ensureAlias() {
@@ -1149,7 +1149,7 @@
       if (Math.abs(b.num - a.num) > 0.02) return b.num - a.num;
       return b.cover - a.cover;
     });
-    /* 同一道题可能以真题卷 id 和单元 id 各存一份，映射后要按 id 去重 */
+    /* 同一道题可能以题目卷 id 和单元 id 各存一份，映射后要按 id 去重 */
     var seen = {}, list = [];
     for (var ri = 0; ri < rows.length && list.length < 8; ri++) {
       if (seen[rows[ri].id]) continue;

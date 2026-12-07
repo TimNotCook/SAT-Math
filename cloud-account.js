@@ -4173,7 +4173,7 @@
     b.appendChild(el('div', 'td-acct-who', 'SAT Math'));
     b.appendChild(el('p', 'td-acct-note', en
       ? 'Practice · Unit Quiz · Wrong Answers · Mock Test'
-      : '真题练习 · 单元抽查 · 错题回顾 · 模考'));
+      : '题目练习 · 单元抽查 · 错题回顾 · 模考'));
     b.appendChild(el('p', 'td-acct-note', en
       ? 'Each signed-in user gets a separate study profile; progress saves and follows automatically.'
       : '登录后每位用户都有独立的学习档案，进度自动保存、自动跟随。'));
@@ -4290,7 +4290,7 @@
       return cs.display !== 'none' && cs.visibility !== 'hidden';
     }
     function host() {
-      /* 模考开场/成绩页：页头右侧那排（返回真题练习左边）是唯一在首屏稳定可见的容器。
+      /* 模考开场/成绩页：页头右侧那排（返回题目练习左边）是唯一在首屏稳定可见的容器。
          先认它，避免 exam-context-tools 在开场被 CSS 藏掉时把齿轮挂成 0×0。 */
       var mockHead = document.querySelector('.mock-head-actions');
       if (vis(mockHead)) return { node: mockHead, cls: 'mock-head-settings', first: true };
@@ -4320,7 +4320,7 @@
       // 侧栏在 stage-answer 起就被 app.css 的 :has 规则藏掉，这里必须有自己的落点。
       var examTools = document.querySelector('.exam-toolbar-actions');
       if (vis(examTools)) return { node: examTools, cls: 'ctx-settings', first: true };
-      // 真题结果页：底部的「返回板块列表 / 继续练习 / 查看错题」那一排。
+      // 题目结果页：底部的「返回板块列表 / 继续练习 / 查看错题」那一排。
       var resultActions = document.querySelector('.drill-result-actions');
       if (vis(resultActions)) return { node: resultActions, cls: 'ctx-settings', first: false };
       return null;

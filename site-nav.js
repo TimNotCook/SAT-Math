@@ -12,7 +12,7 @@
 
   /* short 只在 ≤520 的顶部横条里用：五个中文四字标签在一行放不下。 */
   var ITEMS = [
-    { id: 'drill', label: '真题练习', short: '真题', href: 'drill.html', group: '练习' },
+    { id: 'drill', label: '题目练习', short: '题目', href: 'drill.html', group: '练习' },
     { id: 'quiz', label: '单元抽查', short: '抽查', href: 'exam.html?mode=quiz&unit=1', group: '练习' },
     { id: 'wrong', label: '错题回顾', short: '错题', href: 'wrong.html', group: '练习' },
     { id: 'mock', label: '模考', short: '模考', href: 'exam.html?mode=mock', group: '测试' },

@@ -33,7 +33,7 @@ const REPO = resolve(import.meta.dirname, '..');
 const ROOT = existsSync(join(REPO, '_site', 'index.html')) ? join(REPO, '_site') : REPO;
 const QUICK = process.argv.includes('--quick');
 const PAGES = [
-  { file: 'drill.html', label: '真题练习' },
+  { file: 'drill.html', label: '题目练习' },
   { file: 'exam.html?mode=mock', label: '模考' },
   { file: 'exam.html?mode=quiz&unit=1', label: '单元抽查' },
   { file: 'wrong.html', label: '错题回顾' },

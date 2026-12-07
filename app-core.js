@@ -120,7 +120,7 @@
     /* retired / mergedInto：已被裁定去重（旧录副本 / 书内重复印），不进任何板块 */
     if (q.retired || q.mergedInto) return;
     /* Unit 4 的 9 道精编原题已移交讲义复习 JY4「教材原题」子组（练习册 P200–207），
-       真题练习侧不再注册 L4，也不并进 4.1 / 4.2 的官方题数。其余 L1–L3 保留。 */
+       题目练习侧不再注册 L4，也不并进 4.1 / 4.2 的官方题数。其余 L1–L3 保留。 */
     if (q.origin === 'legacy' && q.unit === 4) return;
     var id = q.origin === 'legacy' ? 'L' + q.unit : q.section;
     if (!id) return;
@@ -205,7 +205,7 @@
     if (!SECTION_CN[s]) SECTION_CN[s] = isLegacy(s) ? '精编原题组' : s;
   });
   var UNITS = BANK.units.slice();
-  /* L4 已整体移交讲义复习（JY4 教材原子组），真题练习不再有隐藏板块或重题标记：
+  /* L4 已整体移交讲义复习（JY4 教材原子组），题目练习不再有隐藏板块或重题标记：
      这里既没有 HIDDEN_SECS，也不再改写任何题的 dup 字段。 */
   function unitSections(u) {
     return SECS.filter(function (s) {
