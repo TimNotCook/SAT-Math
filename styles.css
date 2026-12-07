@@ -1321,8 +1321,8 @@ html body.exam-page .quiz-card-facts .quiz-fact{flex:0 0 auto!important;width:au
 @media(max-width:360px){
   /* 320 实测「questions / module」比 100px 的格宽多 3px；9.5px + 收紧字距
      刚好放得下，不再右缘裁切。 */
-  html body.exam-page.is-mock .quiz-card-facts .quiz-fact{font-size:10px!important}
-  html body.exam-page.is-mock .quiz-card-facts .quiz-fact span{font-size:10px!important;letter-spacing:-.01em!important}
+  html body.exam-page.is-mock .quiz-card-facts .quiz-fact{font-size:clamp(8.5px,3.1vw,10px)!important}
+  html body.exam-page.is-mock .quiz-card-facts .quiz-fact span{font-size:clamp(8.5px,3.1vw,10px)!important;letter-spacing:-.01em!important}
   /* 320 卡内只剩 214px，「Math · Practice Test」24px 要 233px，会在 Practice 后断行。
      21px 只需 204px，整句一行，也不再压住下面的副标题。 */
   html body.exam-page.is-mock #mockCardTitle{font-size:21px!important;line-height:1.25!important}
@@ -2420,9 +2420,9 @@ html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
 }
 
 /* 手机 2 列时卡内只剩 140px，15.5px 的「1.5 线性不等式与图像」被挤成
-   「1.5 线性不等 / 式与图像」，第二行只剩三个字。压到 13px 后十个字刚好一行。 */
+   「1.5 线性不等 / 式与图像」，第二行只剩三个字。压到 12px 后十个字刚好一行。 */
 @media(max-width:640px){
-  html body .tile-grid>.tile-section.drill-section-row .tile-name{font-size:12.5px!important;line-height:1.4!important;padding-right:0!important;text-wrap:pretty}
+  html body .tile-grid>.tile-section.drill-section-row .tile-name{font-size:12px!important;line-height:1.4!important;padding-right:0!important;text-wrap:pretty}
 }
 
 /* ===== 审美收尾 11：错题导入条不再是一张空白卡；找回提示不再压住导航 ===== */
@@ -3238,15 +3238,6 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-page .appbar-inner, .exam-page .appbar-inner{max-width:1240px;height:60px;min-height:60px;padding:0 28px;gap:28px;flex-wrap:nowrap}
 .drill-page .brand, .exam-page .brand{flex:0 0 auto}
 
-
-/* 05-007：触屏上隐藏滚动条会让右侧入口彻底不可发现。粗指针设备保留
-   4px 细滚动条，并给容器一条右侧渐隐提示（纯 CSS，不依赖 JS）。 */
-@media (hover:none),(pointer:coarse){
-
-
-
-
-}
 .drill-context-inner{height:66px;max-width:1240px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .drill-context-left{min-width:0;display:flex;align-items:center;gap:20px}
 .drill-context select:hover{border-color:rgba(255,255,255,.65)}
@@ -7057,10 +7048,21 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
 .drill-result.only-wrong .drill-result-row.is-blank{display:none}
 #resultTabs[hidden]{display:none}
 
-/* ==================== 触屏按钮 44px 兜底（2026-12-07） ====================
+/* ==================== 触屏按钮 44px 兜底（2026-12-07） =============
    文件后段的玻璃皮肤把 .btn 的最小高度清零，靠 8px 上下内边距只剩 40.27px；
    讲义页「返回讲义板块」因此点不实。桌面保持紧凑，触屏用 26px 行高
    （26 + 8×2 + 1×2 边框）回到 44px；不新增 important，也不改小号按钮。 */
 @media (hover:none),(pointer:coarse){
   html body .btn:not(.sm){line-height:26px}
 }
+/* 2026-12-07 触屏表单复测：手工错题下拉/答案框 35/33px、取消按钮 30px 宽，
+   手指命中区仍偏小。图片搜索框已由 #648 统一到 44px，这里不再重复。
+   只补命中尺寸和弹窗滚动，不改字号、间距和桌面鼠标布局。 */
+@media (hover:none),(pointer:coarse){
+  #mwSec,#mwQ,#mwVal{min-height:44px;box-sizing:border-box}
+  #mwAns label{min-height:44px;box-sizing:border-box}
+  body.shell-wrong .link-btn{min-width:44px;justify-content:center;padding-left:8px;padding-right:8px}
+}
+#mwMask [role="dialog"]{max-height:calc(100vh - 28px);overflow-y:auto}
+/* 280px 折叠屏：题号栏「1 + 标记」差 6px，只收这一处间距。 */
+@media (max-width:300px){.drill-questionbar-left{gap:6px}}
