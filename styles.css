@@ -79,6 +79,9 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 
 .bankpill{font-size:12px;color:var(--sub);white-space:nowrap;background:var(--wash);
   border:1px solid var(--line);padding:5px 11px;border-radius:var(--radius-pill);font-variant-numeric:tabular-nums}
+/* 761–900 设置齿轮被钉到右上角（44px），题量胶囊在 space-between 下也贴右缘，
+   两者实测重叠 28px；这一段收起胶囊，601–760 与桌面端仍显示。 */
+@media(min-width:761px) and (max-width:900px){.bankpill{display:none}}
 .more{font-size:12.5px;color:var(--sub)}
 
 /* ---------- layout / current position ---------- */
@@ -96,10 +99,6 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .panel h2{font-size:17px;margin:0 0 8px}
 .panel .sub{color:var(--sub);font-size:13px;margin:0 0 16px}
 .grid{display:grid;gap:16px}
-
-.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
-
-@media(max-width:900px){.g3{grid-template-columns:1fr}}
 
 /* ---------- buttons ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 16px;
@@ -3343,10 +3342,6 @@ body.drill-nav-open{overflow:hidden}
 .rev-summary .s b{display:block;margin-bottom:3px;color:var(--bb-ink);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
 .rev-summary .s span{color:var(--bb-sub);font-size:12px}
 .exam-table-wrap{overflow:auto;border:1px solid var(--bb-line);border-radius:var(--radius-lg);box-shadow:var(--shadow-1)}
-
-.pill{display:inline-block;padding:3px 10px;border:1px solid var(--line);border-radius:var(--radius-pill);font-size:11px;font-weight:600;background:var(--wash)}
-.pill.wait{border-color:var(--blue-line);color:var(--blue);background:var(--blue-soft)}
-.pill.no{border-color:var(--bad-line);color:var(--bad);background:var(--bad-soft)}
 
 .gridmini{width:110px;height:36px;padding:0 9px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);font-size:13px;background:var(--paper)}
 /* 两个按钮原来被 space-between 甩到两端，中间空出 400px；并排靠右才像一组操作 */
