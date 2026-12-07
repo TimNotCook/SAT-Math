@@ -246,3 +246,9 @@ test('错题页单元卡与筛选 chip 向读屏暴露选中状态', () => {
   assert.match(s, /class="filter-btn'\+\(on\?' on':''\)\+'" data-unit="'\+u\.id\+'" aria-pressed="/,
     '单元筛选 chip 必须暴露 aria-pressed');
 });
+
+test('找回页暗色表头与分隔线对比度足够', () => {
+  const h = read('recover.html');
+  assert.ok(h.includes('html[data-theme="dark"] th{color:#aab6c6}'), '暗色表头仍是浅色主题的 #667085');
+  assert.ok(h.includes('html[data-theme="dark"] td,html[data-theme="dark"] th{border-bottom-color:#2a3445}'), '暗色表格分隔线会刺眼');
+});
