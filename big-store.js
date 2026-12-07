@@ -102,8 +102,12 @@
      内存里还读得到，用户毫无察觉，一刷新就整份消失。这里把失败留成可查的状态
      并广播事件，界面能据此提示"这次没存上"，而不是让数据静默蒸发。 */
   var writeFail = 0, lastWriteError = '';
+  /* 每个键最近一次成功/失败的时间：界面据此判断「刚才那笔到底落盘没有」，
+     而不是只看全局失败计数（一次草稿失败不该让答案状态变红）。 */
+  var failAt = Object.create(null), okAt = Object.create(null);
   function noteWriteFailure(k, e) {
     writeFail++;
+    failAt[String(k)] = Date.now();
     lastWriteError = String((e && (e.name || e.message)) || e || 'write failed');
     try {
       global.TD_BIG.writeFailures = writeFail;
@@ -126,6 +130,7 @@
         if (isRegenerable(k)) return Promise.resolve();
         try {
           if (v == null) real.removeItem(k); else real.setItem(k, v);
+          okAt[k] = Date.now();
           delete pending[k];
         } catch (e) { noteWriteFailure(k, e); }
       }
@@ -133,7 +138,10 @@
     }
     var prev = queues[k] || Promise.resolve();
     queues[k] = prev.then(function () {
-      return v == null ? deleteOne(k) : putOne(k, v);
+      return (v == null ? deleteOne(k) : putOne(k, v)).then(function (r) {
+        okAt[k] = Date.now();
+        return r;
+      });
     }).catch(function (e) {
       /* IDB 写失败（配额/被系统回收/事务中止）时，答案类能塞回原生就塞；
          草稿/笔迹不回退，宁可这块草稿不跨刷新，也不能挤掉答题记录。 */
@@ -770,6 +778,11 @@
     /* 写盘失败记账：0 表示到目前为止每次写入都真的落盘了。 */
     writeFailures: 0,
     lastWriteError: '',
+    /* 某键当前是否处于「最近一次写入失败且之后没有成功过」。 */
+    writeState: function (k) {
+      k = String(k || '');
+      return (failAt[k] || 0) > (okAt[k] || 0) ? 'fail' : 'ok';
+    },
     isBig: isBig,
     enabled: function () { return enabled; },
     getItem: shim.getItem,
