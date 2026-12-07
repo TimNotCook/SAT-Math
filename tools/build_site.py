@@ -37,6 +37,8 @@ except Exception:  # 压缩器缺失时退回原样发布
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, '_site')
 
+BUILD_INPUTS = ('data/questions.js', 'data/text.js', 'data/figures.js')
+
 EXTRA_FILES = ('sw.js', 'offline-manifest.json', 'version.json', 'robots.txt', 'sitemap.xml',
                'manifest.webmanifest', '.nojekyll',
                # 标准安全披露入口：不依赖页面 JS，安全研究者可直接读。
@@ -61,7 +63,7 @@ def load_manifest():
 def collect():
     files = list(load_manifest())
     # 整册题库不进离线清单（发布版被拆成分片），但构建期必须拷进来喂 split_bank()。
-    for need in ('data/questions.js', 'data/text.js', 'data/figures.js'):
+    for need in BUILD_INPUTS:
         if need not in files and os.path.isfile(os.path.join(ROOT, need)):
             files.append(need)
     files += [p for p in EXTRA_FILES if os.path.exists(os.path.join(ROOT, p))]
@@ -501,7 +503,11 @@ def main():
             print('FAIL ' + p)
         return 1
     if '--check' in sys.argv:
-        print('发布清单 OK：%d 个文件' % len(files))
+        # collect() 含 3 个构建期整册题库输入；发布时它们被拆成 data/bank/*.js，
+        # _site 里不存在整册文件。--check 报发布件数量，避免“94 个文件”与
+        # 实际 91 个输出对不上。
+        published = [p for p in files if p not in BUILD_INPUTS]
+        print('发布清单 OK：%d 个文件' % len(published))
         return 0
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
