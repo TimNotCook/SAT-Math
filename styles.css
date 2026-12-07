@@ -4407,7 +4407,7 @@ body.drill-page:has(#questionView:not([hidden])){
 body.drill-page:has(#questionView:not([hidden])) #questionView{
   display:flex!important; flex-direction:column!important; flex:1 1 auto!important; min-height:0!important}
 body.drill-page:has(#questionView:not([hidden])) .drill-main{
-  flex:1 0 auto!important; min-height:0!important; padding-bottom:28px!important}
+  flex:1 1 auto!important; min-height:0!important; padding-bottom:28px!important}
 body.drill-page:has(#questionView:not([hidden])) .drill-footer{flex:0 0 auto!important}
 
 body.exam-page:has(#stage-answer:not([hidden])){
@@ -4415,7 +4415,7 @@ body.exam-page:has(#stage-answer:not([hidden])){
 body.exam-page:has(#stage-answer:not([hidden])) #stage-answer{
   display:flex!important; flex-direction:column!important; flex:1 1 auto!important; min-height:0!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
-  flex:1 0 auto!important; min-height:0!important}
+  flex:1 1 auto!important; min-height:0!important}
 body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{flex:0 0 auto!important}
 
 /* INTRO BALANCE — 2026-11-25 模考开始页：内容只有 440 高而窗口 960，底部空 520px
@@ -6734,6 +6734,32 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
 body:has(#questionView:not([hidden])) .drill-choice-row .drill-choice,
 body.exam-page:not(.is-mock):has(#stage-answer:not([hidden])) .drill-choice-row .drill-choice{
   padding-right:46px!important;
+}
+
+/* 2026-12-07 390×844 真机：底栏改 static 后，长题会把「下一题」推到屏幕外，冒烟/用户都找不到。
+   答题页改成应用壳：body 锁一屏，题号条与底栏固定，只有题目主区滚动。
+   底栏始终可见，选项在它上方滚，不会被盖住。 */
+body:has(#questionView:not([hidden])),
+body.exam-page:has(#stage-answer:not([hidden])){
+  height:100dvh;
+  overflow:hidden;
+}
+body:has(#questionView:not([hidden])) #questionView,
+body.exam-page:has(#stage-answer:not([hidden])) #stage-answer{
+  overflow:hidden;
+}
+body:has(#questionView:not([hidden])) .drill-context,
+body:has(#questionView:not([hidden])) .drill-questionbar,
+body:has(#questionView:not([hidden])) .drill-footer,
+body.exam-page:has(#stage-answer:not([hidden])) .exam-context,
+body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar,
+body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
+  flex-shrink:0;
+}
+body:has(#questionView:not([hidden])) .drill-main,
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
+  overflow-y:auto;
+  overscroll-behavior:contain;
 }
 
 /* ===================== exam-footer.css ===================== */

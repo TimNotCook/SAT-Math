@@ -127,10 +127,18 @@ const ANSWER_MEASURE = `(() => {
     footerPos: getComputedStyle(f).position,
     footerTop: Math.round(fr.top),
     overflow: document.documentElement.scrollWidth - innerWidth,
-    overlap: choices.some((e) => {
-      const r = e.getBoundingClientRect();
-      return r.bottom > fr.top + 1 && r.top < fr.bottom;
-    }),
+    overlap: (() => {
+      /* 2026-12-07：答题页改成应用壳后，footer 是主区后面的兄弟节点，主区自己
+         滚动。选项矩形可以超出主区底边，但会被 overflow 裁掉，并不会被 footer
+         视觉覆盖。只有 footer 顶边进入主区底边以内，才算真的压住。 */
+      const main = f.previousElementSibling;
+      const mr = main ? main.getBoundingClientRect() : null;
+      if (mr && fr.top >= mr.bottom - 1) return false;
+      return choices.some((e) => {
+        const r = e.getBoundingClientRect();
+        return r.bottom > fr.top + 1 && r.top < fr.bottom;
+      });
+    })(),
     crossoutOverlap: choices.some((e) => {
       const row = e.closest('.drill-choice-row');
       const t = row && row.querySelector('.drill-choice-text');
