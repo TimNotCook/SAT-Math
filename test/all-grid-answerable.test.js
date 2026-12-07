@@ -21,6 +21,12 @@ function loadWorld(files) {
   W.window = W;
   const sandbox = { window: W, console, document: { createElement: () => ({}) } };
   for (const f of files) vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox);
+  /* 发布版由 bank-loader 剔除 retired/merged；测试直接读源题库，也模拟同一口径。 */
+  const B = W.TD_BANK;
+  if (B && Array.isArray(B.questions)) {
+    B.all = B.questions.slice();
+    B.questions = B.questions.filter((q) => !q.retired && !q.mergedInto);
+  }
   return W;
 }
 
@@ -48,7 +54,7 @@ function forms(raw) {
 }
 
 test('每道填空题都有 ≤5 格能写、且判对的答案', () => {
-  const W = loadWorld(['data/questions.js', 'data/text.js', 'grade-core.js', 'data/bank-active.js']);
+  const W = loadWorld(['data/questions.js', 'data/text.js', 'grade-core.js']);
   const G = W.TDGrade;
   const grid = W.TD_BANK.questions.filter((q) => q.type !== 'mcq');
   assert.ok(grid.length > 400, '题库填空题数量异常：' + grid.length);
@@ -72,7 +78,7 @@ test('每道填空题都有 ≤5 格能写、且判对的答案', () => {
 });
 
 test('判分对错两个方向都成立：改一位就判错', () => {
-  const W = loadWorld(['data/questions.js', 'data/text.js', 'grade-core.js', 'data/bank-active.js']);
+  const W = loadWorld(['data/questions.js', 'data/text.js', 'grade-core.js']);
   const G = W.TDGrade;
   const grid = W.TD_BANK.questions.filter((q) => q.type !== 'mcq');
   const wrongPass = [];
