@@ -1060,6 +1060,13 @@ html body.exam-page .mock-card-copy{display:flex!important;flex-direction:column
 html body.exam-page .mock-card-copy #btnStart{align-self:flex-start!important}
 html body.exam-page .mock-main-card{min-height:0!important}
 *:focus-visible{outline:2px solid #7fa8ff!important;outline-offset:2px!important}
+/* 焦点承接点不是控件：h1/main/article 上的 tabindex="-1" 只服务读屏跳转。
+   上面那条 !important 蓝框会把它们整块框出来——实测成绩页标题 277px 宽、
+   检查页标题 760px 宽、文档页 main 880px 宽都会被描一圈，看着像没写完的选区。
+   键盘用户 Tab 不到这些元素（tabindex=-1），所以这里连同 :focus-visible 一起压掉，
+   读屏定位与「焦点进到标题」的断言都不受影响。 */
+html body h1[tabindex="-1"]:focus,html body h2[tabindex="-1"]:focus,html body main[tabindex="-1"]:focus,html body article[tabindex="-1"]:focus,html body section[tabindex="-1"]:focus,
+html body h1[tabindex="-1"]:focus-visible,html body h2[tabindex="-1"]:focus-visible,html body main[tabindex="-1"]:focus-visible,html body article[tabindex="-1"]:focus-visible,html body section[tabindex="-1"]:focus-visible{outline:none!important}
 html body.exam-page #introParams span{padding-right:0!important;border-right:0!important}
 html body.exam-page #introParams{align-self:stretch!important;justify-self:stretch!important;height:100%!important}
 html body.exam-page #btnStart{box-shadow:0 1px 3px rgba(37,99,235,.16)!important}
@@ -3318,8 +3325,8 @@ body.drill-nav-open{overflow:hidden}
 .exam-page .stage{display:none}
 .exam-page .stage.active{display:block}
 /* 切阶段后把焦点送到新标题，读屏会先读出「Directions / Finish Module 1?」。
-   标题不是可操作控件，焦点环会把版式框出一道蓝边；读屏定位不受影响。 */
-.exam-page .stage h1[tabindex="-1"]:focus{outline:none}
+   标题不是可操作控件，焦点环会把版式框出一道蓝边（压这条的通用规则写在
+   `*:focus-visible` 之后并带 !important；原来这条没有 !important，压不住）。 */
 .exam-page .appbar{border-bottom-color:var(--bb-line)}
 .exam-context{overflow:hidden}
 .exam-context-inner{max-width:1240px;margin:0 auto;padding-left:28px;padding-right:28px;gap:16px}
@@ -5546,8 +5553,10 @@ html[data-theme="dark"] body.site-shell.shell-history .hist-list>.hist-empty .bt
 
 /* 键盘焦点环在暗黑下被换成浅银/浅蓝（适合深色页面），但 exam 页是白纸，
    浅色 ring 在白底上等于没有（实测 outline 是 rgb(127,168,255)）。
-   白纸卷面里按 Bluebook 的深蓝给 ring，顺便覆盖侧栏与开场页按钮。 */
-html[data-theme="dark"] body.exam-page :focus-visible{
+   白纸卷面里按 Bluebook 的深蓝给 ring，顺便覆盖侧栏与开场页按钮。
+   注意：这条是给「控件」用的，别把承接焦点的标题/正文容器也框进去——
+   tabindex="-1" 的元素不是控件，成绩页标题会被框成 277×48 的蓝方块。 */
+html[data-theme="dark"] body.exam-page :not([tabindex="-1"]):focus-visible{
   outline:2px solid #1d4ed8!important;outline-offset:2px}
 /* 开场页主按钮（Start）另有高特异性暗色规则把 ring 换成浅银，白纸里同样看不见 */
 html[data-theme="dark"] body.exam-page .btn.primary:focus-visible,
@@ -7191,7 +7200,7 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
 }
 
 /* ==================== 深黑液态玻璃层（2026-12 爆改，仅 dark） ====================
-   半透明卡（--ex-*/--paper 等 token 已在暗黑里玻璃化）+ backdrop blur + 内侧高光。
+   半透明卡（--ex-* / --paper 等 token 已在暗黑里玻璃化）+ backdrop blur + 内侧高光。
    规则一律不加 important 标记；位置在文件末尾，同特异性时后到先得。 */
 [data-theme="dark"] .appbar,
 [data-theme="dark"] .entry-tile,

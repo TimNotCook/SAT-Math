@@ -319,8 +319,19 @@ test('模考切阶段与题号盘跳题后焦点有落点', () => {
     '从题号盘选题后焦点仍在已隐藏的格子里');
   assert.match(read('exam.html'), /<h1 id="dirTitle" tabindex="-1">Directions<\/h1>/,
     '点 Start 后 Directions 标题没接住焦点');
-  assert.match(read('styles.css'), /\.exam-page \.stage h1\[tabindex="-1"\]:focus\{outline:none\}/,
-    '标题焦点环会把版式框出蓝边');
+  const css = read('styles.css');
+  const ruleAt = css.indexOf('html body h1[tabindex="-1"]:focus,');
+  const rule = ruleAt >= 0 ? css.slice(ruleAt, ruleAt + 700) : '';
+  assert.ok(ruleAt >= 0, '标题/正文容器这类焦点承接点没有统一的去焦点环规则');
+  ['h1', 'main', 'article', 'section'].forEach((tag) => {
+    assert.match(rule, new RegExp('html body ' + tag + '\\[tabindex="-1"\\]:focus'),
+      tag + '[tabindex="-1"] 仍在被全局焦点环描边');
+  });
+  assert.match(rule, /outline:none!important/, '去焦点环规则没有 !important，压不住全局 *:focus-visible 的蓝框');
+  assert.match(rule, /html body h1\[tabindex="-1"\]:focus-visible,/,
+    '只写了 :focus，程序化聚焦走了 :focus-visible 时仍会被描蓝边');
+  assert.doesNotMatch(css, /\.exam-page \.stage h1\[tabindex="-1"\]:focus\{outline:none\}/,
+    '旧的单页规则没有 !important，压不住全局蓝框（已用通用规则替代，别回流）');
 });
 /* axe 2026-12-07：深色结果页「正确答案」标签叠在绿色答案框上，
    --sub #8e8e93 实测 4.39:1。这里按 axe 量到的合成底色 #1c2e24 复核，

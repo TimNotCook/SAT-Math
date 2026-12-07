@@ -596,12 +596,67 @@ def minify_crawler_files(out_root):
     return saved
 
 
+def check_css_comments():
+    """发布前拦一道：注释里出现游离的 */ 或嵌套 /* 会让整段规则被浏览器丢弃。
+
+    真实事故：styles.css 一句注释把 `--ex-*` 与 `--paper` 之间误写成斜杠星号，
+    注释提前结束，后面暗色「液态玻璃」规则整段判非法、线上从未生效。
+    构建期拦截比事后找像素差异便宜得多。
+    """
+    import re
+    bad = []
+
+    def scan(label, css):
+        inside = False
+        line = 1
+        i = 0
+        while i < len(css) - 1:
+            two = css[i:i + 2]
+            if not inside and two == '/*':
+                inside = True
+                i += 2
+                continue
+            if inside and two == '*/':
+                inside = False
+                i += 2
+                continue
+            if not inside and two == '*/':
+                bad.append('%s:%d 注释外出现 */（前面注释被提前截断）' % (label, line))
+                i += 2
+                continue
+            if inside and two == '/*':
+                bad.append('%s:%d 注释内又开 /*（CSS 注释不能嵌套）' % (label, line))
+                i += 2
+                continue
+            if css[i] == '\n':
+                line += 1
+            i += 1
+        if inside:
+            bad.append('%s:%d 注释没有闭合' % (label, line))
+
+    with open(os.path.join(ROOT, 'styles.css'), encoding='utf-8') as fh:
+        scan('styles.css', fh.read())
+    for name in sorted(os.listdir(ROOT)):
+        if not name.endswith('.html'):
+            continue
+        with open(os.path.join(ROOT, name), encoding='utf-8') as fh:
+            html = fh.read()
+        for m in re.finditer(r'<style[^>]*>([\s\S]*?)</style>', html):
+            scan(name, m.group(1))
+    for issue in bad:
+        print('FAIL ' + issue)
+    print('CSS 注释闸门：%s' % ('%d 处问题' % len(bad) if bad else '样式表与全部页面内联样式结构完整 PASS'))
+    return 1 if bad else 0
+
+
 def main():
     files = collect()
     problems = check(files)
     if problems:
         for p in problems:
             print('FAIL ' + p)
+        return 1
+    if check_css_comments():
         return 1
     if '--check' in sys.argv:
         # collect() 含 3 个构建期整册题库输入；发布时它们被拆成 data/bank/*.js，
