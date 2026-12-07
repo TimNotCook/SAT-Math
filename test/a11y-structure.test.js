@@ -252,3 +252,9 @@ test('找回页暗色表头与分隔线对比度足够', () => {
   assert.ok(h.includes('html[data-theme="dark"] th{color:#aab6c6}'), '暗色表头仍是浅色主题的 #667085');
   assert.ok(h.includes('html[data-theme="dark"] td,html[data-theme="dark"] th{border-bottom-color:#2a3445}'), '暗色表格分隔线会刺眼');
 });
+
+test('模考页有常驻 h1，英文读屏标题不夹中文', () => {
+  const h = read('exam.html');
+  assert.match(h, /<h1 class="td-sr-only" id="srModeTitle">SAT Math · 模考<\/h1>/, '答题态隐藏了首屏 h1 后整页没有一级标题');
+  assert.match(read('i18n.js'), /'SAT Math · 模考': 'SAT Math · Mock Test'/, '英文模式读屏标题仍是中文');
+});
