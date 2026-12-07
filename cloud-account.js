@@ -1116,12 +1116,15 @@
   /* 快照、匿名凭据、云缓存和恢复/回滚/坏档留底都是内部副本，不是作答；
      和文件夹自动备份用同一条命名规则，避免三个导出入口各漏一批。 */
   var BACKUP_SKIP_RE = /^tdsat_(snap|anon|ans_cloud)|_(bad|recover_backup|pre_rollback)_/;
+  /* 草稿/笔迹不是答案；它们有自己的云端同步，不该把换机包撑大或跨账号带走。 */
+  var DRAFT_RE = /^tdsat_(draft_v1_|draft_vec_v1_|draft_index_v1|draft_vec_index_v1|scratch_)/;
   function backupBlocked(k){
     if (!k) return true;
     /* 单题钉子是作答本身，不是内部状态：主状态写盘失败时只剩它，
        备份若把它按“非 tdsat_ 前缀”一起丢掉，换机就正好丢最后一笔。 */
     if (k.indexOf('tdpin_@@') === 0) return false;
     if (k.indexOf('tdsat_') !== 0) return true;
+    if (DRAFT_RE.test(k)) return true;
     if (BACKUP_SKIP[k]) return true;
     return BACKUP_SKIP_RE.test(k);
   }
