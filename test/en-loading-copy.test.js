@@ -16,8 +16,21 @@ test('记录页和讲义页的加载占位在英文界面不留中文', () => {
   }
 });
 
+test('启动兜底也有英文分支', () => {
+  const drill = fs.readFileSync(path.join(root, 'drill.html'), 'utf8');
+  for (const s of ['L(\'重新加载\', \'Reload\')', 'L(\'清缓存重试\', \'Clear cache & retry\')',
+                   'Script failed to load:', 'Slow connection — the question bank is still loading…',
+                   'z-index:calc(var(--z-boot,100) + 1)', "sk.style.setProperty('display', 'none', 'important')"]) {
+    assert.ok(drill.includes(s), '做题页启动兜底缺英文：' + s);
+  }
+  const wrong = fs.readFileSync(path.join(root, 'wrong.html'), 'utf8');
+  assert.match(wrong, /The import script did not load/, '错题页导入脚本失败缺英文');
+});
+
 test('记录页启动失败提示有英文分支', () => {
   const html = fs.readFileSync(path.join(root, 'history.html'), 'utf8');
   assert.match(html, /Test history could not load/, '记录页 12 秒兜底没有英文');
   assert.match(html, /force-refresh \(Mac: Cmd\+Shift\+R\)/, '记录页英文兜底缺少可执行操作');
+  /* 英文占位被翻译后，12 秒兜底也必须能认出它，不能只匹配中文。 */
+  assert.match(html, /Loadingtesthistory/, '记录页英文兜底不认识翻译后的 Loading 占位');
 });

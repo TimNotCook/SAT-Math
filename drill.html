@@ -43,6 +43,10 @@
   (function () {
     var T0 = new Date().getTime(), done = false, bar = null, stage = 0, pending = null, guard = null;
     var VIEWS = ['selectView', 'specialView', 'questionView', 'resultView'];
+    /* 启动兜底在 i18n 之前执行，此时 documentElement.lang 还没切；直接读语言偏好。 */
+    function L(zh, en) {
+      try { return localStorage.getItem('tdsat_lang') === 'en' ? en : zh; } catch (e) { return zh; }
+    }
     function isReady() {
       for (var i = 0; i < VIEWS.length; i++) {
         var el = document.getElementById(VIEWS[i]);
@@ -74,8 +78,13 @@
       bar = document.createElement('div');
       bar.setAttribute('role', 'alert');
       var dark = document.documentElement.getAttribute('data-theme') !== 'light';
-      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:var(--z-toast,80);max-width:560px;margin:0 auto;' +
-        'padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,.18);' +
+      /* 错误条和首屏骨架是替代关系，不是叠层：错误条必须盖住/撤掉骨架，
+         否则 skeleton 的 z-index:100 加 td-preload 的 visibility:hidden
+         会把唯一能点的 Reload 藏在后面。 */
+      var sk = document.getElementById('tdBootSkeleton');
+      if (sk && sk.style && sk.style.setProperty) sk.style.setProperty('display', 'none', 'important');
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:calc(var(--z-boot,100) + 1);max-width:560px;margin:0 auto;' +
+        'padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,.18);visibility:visible!important;' +
         'font:13px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         (kind === 'err'
           ? (dark ? 'background:#2a1417;color:#ffb4b4;border:1px solid #5a2028;' : 'background:#fef2f2;color:#7f1d1d;border:1px solid #fecaca;')
@@ -94,12 +103,12 @@
       row.style.cssText = 'margin-top:8px;display:flex;gap:14px;align-items:center;flex-wrap:wrap';
       var a1 = document.createElement('button');
       a1.type = 'button';
-      a1.textContent = '重新加载';
+      a1.textContent = L('重新加载', 'Reload');
       a1.style.cssText = 'font:inherit;font-weight:700;padding:6px 14px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#9db8ff' : '#1d4ed8') + ';cursor:pointer';
       a1.onclick = function () { location.reload(); };
       var a2 = document.createElement('button');
       a2.type = 'button';
-      a2.textContent = '清缓存重试';
+      a2.textContent = L('清缓存重试', 'Clear cache & retry');
       a2.style.cssText = 'font:inherit;padding:6px 14px;border-radius:999px;border:1px solid ' + (dark ? 'rgba(255,255,255,.18)' : 'rgba(15,23,42,.18)') + ';background:' + (dark ? '#1c1c1e' : '#fff') + ';color:' + (dark ? '#e5e5ea' : '#334155') + ';cursor:pointer';
       a2.onclick = hardReload;
       row.appendChild(a1);
@@ -114,16 +123,16 @@
       if (done) return;
       var tgt = ev.target;
       if (tgt && tgt.tagName === 'SCRIPT') {
-        paint('err', '脚本没加载下来：' + String(tgt.src || '').split('/').pop(), '多半是网络抖动，重试通常就过了');
+        paint('err', L('脚本没加载下来：', 'Script failed to load: ') + String(tgt.src || '').split('/').pop(), L('多半是网络抖动，重试通常就过了', 'Usually a network hiccup; retrying normally fixes it.'));
         return;
       }
       if (ev.message) {
-        paint('err', '页面启动出错：' + ev.message, (String(ev.filename || '').split('/').pop() || 'inline') + ':' + ev.lineno);
+        paint('err', L('页面启动出错：', 'Page failed to start: ') + ev.message, (String(ev.filename || '').split('/').pop() || 'inline') + ':' + ev.lineno);
       }
     }, true);
     window.addEventListener('unhandledrejection', function (ev) {
       var r = ev.reason || {};
-      paint('err', '页面启动出错：' + (r.message || String(r)), '');
+      paint('err', L('页面启动出错：', 'Page failed to start: ') + (r.message || String(r)), '');
     });
     guard = setInterval(function () {
       if (done) return;
@@ -134,8 +143,8 @@
         return;
       }
       var s = Math.round((new Date().getTime() - T0) / 1000);
-      if (s >= 8 && stage < 1) { stage = 1; paint('slow', '网络较慢，题库还在加载…已等 ' + s + ' 秒', '加载过的页面可以离线打开；卡住就点下面的按钮'); }
-      else if (s >= 22 && stage < 2) { stage = 2; paint('slow', '还在加载…已等 ' + s + ' 秒', '多半是网络或代理拖慢了，建议切网络后清缓存重试'); }
+      if (s >= 8 && stage < 1) { stage = 1; paint('slow', L('网络较慢，题库还在加载…已等 ', 'Slow connection — the question bank is still loading… ') + s + L(' 秒', 's'), L('加载过的页面可以离线打开；卡住就点下面的按钮', 'Pages you have opened work offline; if it is stuck, use the buttons below.')); }
+      else if (s >= 22 && stage < 2) { stage = 2; paint('slow', L('还在加载…已等 ', 'Still loading… ') + s + L(' 秒', 's'), L('多半是网络或代理拖慢了，建议切网络后清缓存重试', 'A slow network or proxy is likely; switch networks, then clear cache and retry.')); }
     }, 700);
   })();
   </script>
