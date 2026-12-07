@@ -296,6 +296,7 @@
 
     /* 模考 */
     'SAT Math 模考': 'SAT Math Mock Test',
+    'SAT Math · 模考': 'SAT Math · Mock Test',
     '成绩报告': 'Score report',
     '查看成绩报告': 'View score report',
     '查看错题': 'View wrong answers',
