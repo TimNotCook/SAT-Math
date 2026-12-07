@@ -115,6 +115,30 @@ test('错题收集按归属过滤，并给出「另有 N 条别的账号」提�
   assert.ok(src.includes('lastOthers'), '没有记录被过滤掉的条数');
   assert.ok(src.includes('来自其他登录账号'), '过滤后必须让用户看得见，不能静默藏数据');
   assert.ok(src.includes("loadArr('tdsat_exam_suite_results_v1')"), '模考存档来源仍在收集范围内');
+  /* 抽查组卷与成绩弱项报告也会读本机历史错题：只修记录页不够，
+     换号后 B 的抽查卷仍会优先抽到 A 的错题。 */
+  const exam = read('exam.js');
+  assert.ok(exam.includes('mineRecord(a)'), '抽查历史错题没有按账号过滤');
+  assert.ok(exam.includes('mineRecord(r)'), '成绩弱项报告没有按账号过滤');
+  assert.ok(exam.includes('mineRecord(w)'), '旧版错题台账没有按账号过滤');
+  assert.ok(read('wrong-page.js').includes('o:ownerNow()'), '新导入错题没有写归属');
+});
+
+test('登录认领导入错题，但不认领别人的导入条目', () => {
+  const store = {
+    tdprofile_v1: JSON.stringify({ owner: 'uid-B' }),
+    tdsat_imported_wrong_v1: JSON.stringify({ items: [
+      { stem: 'mine', given: 'A' },
+      { stem: 'guest', given: 'B', o: 'guest' },
+      { stem: 'other', given: 'C', o: 'uid-A' },
+    ] }),
+  };
+  const O = bootOwner(store);
+  assert.strictEqual(O.adopt('uid-B'), 2, '应认领两条无主/guest 的导入');
+  const items = JSON.parse(store.tdsat_imported_wrong_v1).items;
+  assert.strictEqual(items[0].o, 'uid-B');
+  assert.strictEqual(items[1].o, 'uid-B');
+  assert.strictEqual(items[2].o, 'uid-A', '别人的导入条目不能被认领');
 });
 
 test('登录成功后触发认领（否则自己的题会被算成别人的）', () => {

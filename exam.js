@@ -49,7 +49,7 @@
   }
   /* 会话也有主人：同一台设备换账号后，不能把上一个账号没做完的卷恢复给下一个人。
      归属模块缺失时放行（旧页面/测试桩），不能因为缺依赖把所有卷判成别人的。 */
-  function mineSession(s) {
+  function mineRecord(s) {
     try {
       return !(window.TD_OWNER && typeof window.TD_OWNER.mine === 'function') || window.TD_OWNER.mine(s);
     } catch (e) { return true; }
@@ -260,16 +260,21 @@
     try { d = JSON.parse(localStorage.getItem(IMPORT_KEY)) || {}; } catch (e) { return []; }
     const ids = [];
     (Array.isArray(d.items) ? d.items : []).forEach(it => {
-      const id = it && (it.matchId || it.id);
+      if (!it || typeof it !== 'object' || !mineRecord(it)) return;
+      const id = it.matchId || it.id;
       const q = id && byId(String(id));
       if (q && q.unit === unitId && ids.indexOf(q.id) < 0) ids.push(q.id);
     });
     return ids;
   }
   function oldState() {
-    const s = asObj(load(KEY_OLD));
+    const s = asObj(load(KEY_OLD)), rawWrong = asObj(s.wrong), wrong = {};
+    Object.keys(rawWrong).forEach(id => {
+      const w = rawWrong[id];
+      if (w && typeof w === 'object' && !Array.isArray(w) && mineRecord(w)) wrong[id] = w;
+    });
     return { settings: Object.assign({ tmode: 'official', perQ: 95, total: 35, count: 22, order: 'mixed' }, asObj(s.settings)),
-             wrong: asObj(s.wrong), done: asObj(s.done), history: asArr(s.history) };
+             wrong: wrong, done: asObj(s.done), history: asArr(s.history) };
   }
   /* Practice answers live in tdsat_app_v1, one independent section each.
      wrong.html counts a question as a mistake when ANY section holds an answer
@@ -288,7 +293,7 @@
       if (!answers || typeof answers !== 'object') return;
       Object.keys(answers).forEach(id => {
         const a = answers[id];
-        if (!a || !byId(id)) return;                 // only bank questions can enter the quiz pool
+        if (!a || !byId(id) || !mineRecord(a)) return;  // 只收本账号的作答，换号后别人的错题不能进抽查卷
         if (isRightFlag(a.correct) && !seenCorrected[id]) { seenCorrected[id] = true; correctedIds.push(id); }
         if (isWrongFlag(a.correct)) {
           if (!seenWrong[id]) { seenWrong[id] = true; wrongIds.push(id); }
@@ -304,7 +309,7 @@
   function mergedState() {
     const base = oldState(), w = {};
     Object.keys(base.wrong).forEach(id => { w[id] = Object.assign({}, base.wrong[id]); });
-    asArr(load(KEY_RESULTS)).forEach(r => { if (!r || isTrueFlag(r.void)) return; asArr(r.detail).forEach(d => {
+    asArr(load(KEY_RESULTS)).forEach(r => { if (!r || isTrueFlag(r.void) || !mineRecord(r)) return; asArr(r.detail).forEach(d => {
       if (!d || typeof d !== 'object' || isRightFlag(d.correct)) return;   // 旧/云端合并来的 detail 里可能有 null、数字
       const did = safeText(d.id); if (!did) return;             // 对象 id 会变成 "[object Object]" 这个假题号
       const x = w[did] || (w[did] = { count: 0 });
@@ -789,7 +794,7 @@
        别人的旧卷原样留着，等它自己的账号回来接手；绝不能迁移后覆盖。 */
     if (!saved && KEY_SESSION_SCOPE !== KEY_SESSION) {
       const oldMode = load(KEY_SESSION_SCOPE);
-      if (oldMode && mineSession(oldMode) && save(KEY_SESSION, oldMode)) {
+      if (oldMode && mineRecord(oldMode) && save(KEY_SESSION, oldMode)) {
         saved = oldMode;
         try { localStorage.removeItem(KEY_SESSION_SCOPE); } catch (eMig) { }
       }
@@ -800,7 +805,7 @@
       const legacyUnit = legacyMode === 'quiz' ? Number(legacy && legacy.unitId) : null;
       const sameScope = legacyMode === String(MODE).trim().toLowerCase()
         && (MODE !== 'quiz' || legacyUnit === QUIZ_UNIT);
-      if (legacy && sameScope && mineSession(legacy)) {
+      if (legacy && sameScope && mineRecord(legacy)) {
         saved = legacy;
         /* 写新键失败就保留旧键，宁可下次再迁一次，也不能先删唯一一份。 */
         if (save(KEY_SESSION, legacy)) {
@@ -2427,7 +2432,7 @@
       /* 旧模式的卷只在归属对得上时才算本账号的，别让别人的卷触发题干加载。 */
       if (!saved && KEY_SESSION_SCOPE !== KEY_SESSION) {
         var oldScope = load(KEY_SESSION_SCOPE);
-        if (oldScope && mineSession(oldScope)) saved = oldScope;
+        if (oldScope && mineRecord(oldScope)) saved = oldScope;
       }
     } catch (eBoot) { saved = null; }
     if (saved && window.TD_LOAD_TEXT && !window.TD_TEXT) window.TD_LOAD_TEXT().then(run);
