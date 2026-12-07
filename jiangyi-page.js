@@ -191,7 +191,7 @@
             /* 选项本身是一张表（原书四张两列表）：渲染真表格，不用扫描裁图；出错退回文字，绝不空屏 */
             body = '<span class="drill-choice-text">' + fmt(text) + '</span>';
             if (cts && cts[i]) {
-              try { body = '<span class="drill-choice-text drill-choice-table">' + tableHtml(cts[i]) + '</span>'; }
+              try { body = '<span class="drill-choice-text drill-choice-table">' + choiceTableHtml(cts[i]) + '</span>'; }
               catch (e) { body = '<span class="drill-choice-text">' + fmt(text) + '</span>'; }
             }
           }
@@ -247,6 +247,18 @@
         return '<' + (i ? 'td' : 'th') + '>' + esc(cell) + '</' + (i ? 'td' : 'th') + '>';
       }).join('') + '</tr>';
     }).join('') + '</table>';
+  }
+  /* 选项本身是表时不能把 <table> 塞进 <button>（HTML 内容模型不允许，
+     Safari/读屏对按钮里的表结构处理不一致）。用 display:table 的 span 复刻
+     x/y 两列表，既保持视觉和读屏行列语义，又是合法的 phrasing content。 */
+  function choiceTableHtml(t) {
+    var rows = Array.isArray(t) ? t : [t.head || []].concat(t.rows || []);
+    return '<span class="jy-choice-table" role="table">' + rows.map(function (row, i) {
+      return '<span class="jy-choice-row" role="row">' + row.map(function (cell) {
+        return '<span class="jy-choice-cell" role="' + (i ? 'cell' : 'columnheader') + '">' +
+          esc(cell) + '</span>';
+      }).join('') + '</span>';
+    }).join('') + '</span>';
   }
   function fmt(t) {
     return esc(t).replace(/\n/g, '<br>');

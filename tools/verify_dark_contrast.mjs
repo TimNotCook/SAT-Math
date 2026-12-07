@@ -97,7 +97,13 @@ const BG_LUM = `(()=>{const m=getComputedStyle(document.body).backgroundColor.ma
  const f=v=>{v=v/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
  return +((.2126*f(r)+.7152*f(g)+.0722*f(b)).toFixed(3))})()`;
 
-const PAGES = ['/index.html', '/drill.html', '/wrong.html', '/history.html', '/jiangyi.html', '/exam.html?mode=quiz&unit=1', '/exam.html?mode=mock',
+const PAGES = ['/index.html', '/drill.html', '/wrong.html', '/history.html', '/jiangyi.html',
+  /* 讲义板块页是深色外壳，题卡却是 Bluebook 白纸；只扫板块页会把
+     “白卡上的浅色选项”漏掉。带查询参数直接进题，覆盖文字选项、
+     表格选项、矢量图选项三种卡内内容。 */
+  '/jiangyi.html?b=JY1&s=1.1&i=1', '/jiangyi.html?b=JY1&s=1.5&i=3',
+  '/jiangyi.html?b=JY1&s=1.1&i=5',
+  '/exam.html?mode=quiz&unit=1', '/exam.html?mode=mock',
   '/privacy.html', '/terms.html', '/about.html', '/licenses.html'];
 const MOCK_KEY = 'tdsat_exam_suite_session_v1@mock';
 // key 里不能带日期时间这类每次渲染都变的文本，否则 light/dark 对不上，差分失效
