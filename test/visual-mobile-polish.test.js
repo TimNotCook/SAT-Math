@@ -64,7 +64,7 @@ test('320 做题页 Mark for Review 完整可见，不再剩一个空按钮', ()
 
 test('手机模考卡三个数字等分成一行，320 不再把「of 2 modules」拆两行', () => {
   assert.match(app, /html body\.exam-page\.is-mock \.quiz-card-facts \.quiz-fact\{flex:1 1 0!important;width:auto!important;white-space:nowrap!important/);
-  assert.match(app, /html body\.exam-page\.is-mock \.quiz-card-facts \.quiz-fact\{font-size:10px!important\}/);
+  assert.match(app, /html body\.exam-page\.is-mock \.quiz-card-facts \.quiz-fact\{font-size:clamp\(8\.5px,3\.1vw,10px\)!important\}/);
 });
 
 test('320 模考卡标题 21px 单行，不在 Practice 后断开', () => {
