@@ -52,7 +52,8 @@ test('dark 模考 answer 页保持 Bluebook 白纸与单层描边按钮', () => 
 test('dark 讲义页题卡白纸锁浅、上下工具条深底浅字', () => {
   assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-question\{/);
   assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-question \.drill-choice\{/);
-  assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-footer\{\s*background:rgba\(255,255,255,\.04\)!important/);
+  /* 2026-12-07：底栏会压在白色题卡上，必须用实底；4% 白会让浅色按钮落在近白底上。 */
+  assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-footer\{\s*(?:\/\*[\s\S]*?\*\/\s*)?background:#0b0b0d!important/);
   assert.match(css, /html\[data-theme="dark"\] body\.jy-page \.drill-footer \.btn\.primary\{/);
 });
 

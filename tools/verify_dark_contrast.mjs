@@ -117,8 +117,16 @@ async function collect(theme) {
   for (const p of PAGES) {
     await nav(p);
     if (p.startsWith('/exam.html')) white[p] = await ev(BG_LUM);
-    const list = JSON.parse((await ev(SCAN)) || '[]');
+    let list = JSON.parse((await ev(SCAN)) || '[]');
     for (const x of list) map.set(KEY(p, x), x);
+    /* JY 底栏是 sticky，375×812 首屏时「交本节」刚好在视口下沿之外；
+       滚到底再扫一次，才能覆盖「底栏透出白纸题卡」这类回归。 */
+    if (p.startsWith('/jiangyi.html?')) {
+      await ev('window.scrollTo(0, document.documentElement.scrollHeight)');
+      await sleep(250);
+      list = JSON.parse((await ev(SCAN)) || '[]');
+      for (const x of list) map.set(KEY(p + '|bottom', x), x);
+    }
   }
   // 模考答题页与成绩页各扫一次
   await nav('/exam.html?mode=mock');
