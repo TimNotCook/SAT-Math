@@ -79,3 +79,13 @@ test('讲义四图选项：每个 SVG 的可访问名不同且带数学信息', 
   assert.strictEqual(new Set(dot).size, 4, '四个点图选项的可访问名重复');
   assert.match(dot[0], /dot plot of \d+ values/i, '点图名没有数据');
 });
+
+test('讲义暗色底栏：必须是实底，不能透出白纸题卡', () => {
+  const css = read('styles.css');
+  const start = css.indexOf('html[data-theme="dark"] body.jy-page .drill-footer{');
+  assert.ok(start >= 0, '找不到讲义暗色底栏规则');
+  const block = css.slice(start, css.indexOf('html[data-theme="dark"] body.jy-page .drill-footer-section', start));
+  assert.match(block, /background:\s*#0b0b0d!important/i, '讲义暗色底栏仍用半透明底');
+  assert.doesNotMatch(block, /background:\s*rgba\(255,\s*255,\s*255,\s*\.04\)/i,
+    '讲义底栏又变回 4% 白，会透出下面的白纸题卡');
+});

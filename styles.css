@@ -5200,7 +5200,10 @@ html[data-theme="dark"] body.jy-page .drill-qnumber{
   color:#f5f5f7!important}
 html[data-theme="dark"] body.jy-page .jy-position{color:#b8b8bd!important}
 html[data-theme="dark"] body.jy-page .drill-footer{
-  background:rgba(255,255,255,.04)!important;
+  /* 讲义底部操作条是 sticky，会压在白色题卡上。旧值 4% 半透明白会把下面的
+     白卡透上来，浅色「上一题 / 交本节」落在近白底上（实测约 1.2:1）。
+     这里必须用不透明深底，不能只调文字颜色。 */
+  background:#0b0b0d!important;
   border-top-color:rgba(255,255,255,.10)!important;
   box-shadow:none!important}
 html[data-theme="dark"] body.jy-page .drill-footer-section{color:#b8b8bd!important}
