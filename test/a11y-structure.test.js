@@ -307,3 +307,36 @@ test('手机隐藏保存文字后，读屏仍能听到保存/云端状态', () =
   assert.match(shell, /var saveA11yNode = \$\('saveStatusA11y'\)/, 'bluebook 顶栏重建没摘读屏状态节点');
   assert.match(shell, /right\.appendChild\(saveA11yNode\)/, 'bluebook 顶栏重建后没挂回读屏状态节点');
 });
+
+test('模考切阶段与题号盘跳题后焦点有落点', () => {
+  const exam = read('exam.js');
+  assert.match(exam, /function focusAnswer\(\)/, '缺少答题态焦点落点函数');
+  assert.match(exam, /fromStage = !!\(active && active\.closest && active\.closest\('\.stage'\)\)/,
+    '没区分用户触发的阶段切换与首屏恢复，可能抢焦点');
+  assert.match(exam, /if \(fromStage && name === 'answer'\) setTimeout\(focusAnswer, 0\)/,
+    '点「继续」后焦点仍在已隐藏的按钮里');
+  assert.match(exam, /setTimeout\(focusAnswer, 0\)/,
+    '从题号盘选题后焦点仍在已隐藏的格子里');
+  assert.match(read('exam.html'), /<h1 id="dirTitle" tabindex="-1">Directions<\/h1>/,
+    '点 Start 后 Directions 标题没接住焦点');
+  assert.match(read('styles.css'), /\.exam-page \.stage h1\[tabindex="-1"\]:focus\{outline:none\}/,
+    '标题焦点环会把版式框出蓝边');
+});
+/* axe 2026-12-07：深色结果页「正确答案」标签叠在绿色答案框上，
+   --sub #8e8e93 实测 4.39:1。这里按 axe 量到的合成底色 #1c2e24 复核，
+   防止以后又把标签改回全局次级灰。 */
+test('dark 结果页答案字段标签在绿色框上达到 WCAG AA 4.5:1', () => {
+  const css = read('styles.css');
+  const m = css.match(/html\[data-theme="dark"\] \.drill-result-row \.drill-result-answers>div>span\{[^}]*color:(#[0-9a-fA-F]{6})!important/);
+  assert.ok(m, '结果答案字段标签没有单独的深色高对比颜色');
+  const rgb = [1, 3, 5].map(i => parseInt(m[1].slice(i, i + 2), 16));
+  const lum = c => {
+    const v = c.map(x => x / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  };
+  const [a, b] = [lum(rgb), lum([0x1c, 0x2e, 0x24])].sort((x, y) => y - x);
+  const ratio = (a + 0.05) / (b + 0.05);
+  assert.ok(ratio >= 4.5, `答案字段标签对比度 ${ratio.toFixed(2)}:1，低于 4.5:1`);
+  assert.match(css, /html\[data-theme="dark"\] \.drill-result-row \.drill-result-answers \.td-num\{[^}]*color:#a1a1a6!important/,
+    '分数答案的分子/分母还有一层 .td-num，漏掉仍会低于 4.5:1');
+});

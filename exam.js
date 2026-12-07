@@ -979,11 +979,30 @@
       }
     }
   }
+  /* showStage 只把焦点交给带 tabindex 的标题（复查/交卷/成绩/Directions）。
+     答题页故意不抢焦点，但「继续」和题号盘跳题后，被点的按钮已随旧层隐藏，
+     焦点会掉回 body；这两个入口统一点回题干，键盘用户不用从头 Tab。 */
+  function focusAnswer() {
+    var stage = document.getElementById('stage-answer');
+    var question = document.getElementById('question');
+    if (!stage || stage.hidden || !question) return;
+    if (!question.hasAttribute('tabindex')) question.setAttribute('tabindex', '-1');
+    try { question.focus({ preventScroll: true }); }
+    catch (e) { try { question.focus(); } catch (e2) { } }
+  }
   function setStage(name) {
+    /* 初次载入/恢复会话时 activeElement 是 body，不该抢焦点；
+       只有从旧 stage 里的控件切过来（点「继续」等）才把焦点送到题干。 */
+    var fromStage = false;
+    try {
+      var active = document.activeElement;
+      fromStage = !!(active && active.closest && active.closest('.stage'));
+    } catch (e) { }
     S.stage = name;
     showStage(name);
     applyQuizCopy();
     persist();
+    if (fromStage && name === 'answer') setTimeout(focusAnswer, 0);
   }
 
   /* =====================================================================
@@ -2115,6 +2134,9 @@
     closeNavigator(false);
     if (S.stage !== 'answer') setStage('answer');
     goTo(target);
+    /* 题号盘关闭后焦点原本留在已隐藏的格子上，直接掉回 body。
+       跳到哪题，就把读屏/键盘焦点放到哪题的题干上。 */
+    setTimeout(focusAnswer, 0);
   });
   /* 题号盘是 aria-modal 浮层，Tab 必须留在盘内，不能在背景按钮里转。 */
   function navFocusables() {
