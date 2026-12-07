@@ -2183,7 +2183,6 @@
   $('btnPrev').addEventListener('click', () => goTo(S.idx - 1));
   $('btnNext').addEventListener('click', () => goTo(S.idx + 1));
   $('btnQuestionNav').addEventListener('click', openNavigator);
-  $('btnReviewNav').addEventListener('click', openNavigator);
   var btnMore = $('btnMore');
   if (btnMore) btnMore.addEventListener('click', openNavigator);
   $('questionNav').addEventListener('click', event => {
@@ -2286,7 +2285,6 @@
   }
   /* 题号盘不再挂四色图例：已答＝实心蓝、当前＝蓝框、标记＝底部色条，视觉自解释。
      图例本身是「人人都懂的说明文字」，也是弹层里第二层噪音。 */
-  if (!OFFICIAL) $('btnReviewNav').textContent = UI_EN ? 'Open question menu' : '打开题目导航';
   /* app-ui.js 未加载成功时（弱网/首屏被截断）不能让整个初始化中断：
      紧跟着的答题区/计时绑定都在这个块里，一抛错整页按钮就全死。 */
   if (window.TD_UI && typeof window.TD_UI.bindTools === 'function') {

@@ -75,6 +75,7 @@
     '刷新或短暂退出不会丢答案；回来点「继续这卷」接着做。':
       'Refreshing or stepping away will not lose your answers; choose “Resume” when you come back.',
     '模考记录': 'Test History',
+    '模考与抽查记录': 'Test & Quiz History',
     '讲义复习': 'Lecture Review',
     '教材板块': 'Textbook',
     '精编原题组': 'Curated Set',
@@ -1253,6 +1254,7 @@
     /* 状态与常用短语 */
     '单元练习': 'Unit Practice',
     '模考记录': 'Test History',
+    '模考与抽查记录': 'Test & Quiz History',
     '模考': 'Mock Test',
     '未开始': 'Not started',
     '进行中': 'In progress',
