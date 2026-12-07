@@ -52,6 +52,7 @@ test('讲义结果页：结果/题答对/错题/答案标签按界面语言出',
 
 test('题库胶囊：整条按语言重写，且不依赖 HTML 里的额外节点', () => {
   const s = read('exam.js');
+  assert.match(read('exam.html'), /id="bankPill"/, 'exam.html 缺题库胶囊宿主，paintBankPill 会静默空转');
   assert.ok(s.includes('function paintBankPill()'), 'exam.js 缺 paintBankPill');
   /* 补丁机制会把 exam.html 来回覆盖成旧结构，所以胶囊必须自建 innerHTML 才自愈；
      只要出现对 bankQW / bankPillUnit 的外部依赖，就说明又退回了「靠 HTML 结构」的写法。 */
