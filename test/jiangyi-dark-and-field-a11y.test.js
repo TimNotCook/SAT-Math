@@ -37,8 +37,8 @@ test('表格选项：button 里不再出现 <table>，改用 role=table 的 span
   assert.ok(start >= 0, '找不到 choiceTableHtml');
   const block = js.slice(start, js.indexOf('function fmt(', start));
   assert.doesNotMatch(block, /<table/i, 'choiceTableHtml 仍生成 table');
-  assert.match(block, /class="jy-choice-table" role="table"/, '表格选项缺少 role=table');
-  assert.match(block, /class="jy-choice-row" role="row"/, '表格选项缺少行语义');
+  assert.match(block, /class="td-choice-table" role="table"/, '表格选项缺少 role=table');
+  assert.match(block, /class="td-choice-tr" role="row"/, '表格选项缺少行语义');
   assert.match(js, /choiceTableHtml\(cts\[i\]\)/, '选项渲染没有走 span 表格');
 });
 

@@ -1109,7 +1109,9 @@
     tdsat_ans_shadow_v1:1, tdsat_cloud_backup_v1:1, tdsat_guest_owner_v1:1,
     tdsat_owner_device_v1:1, tdsat_owner_stamped_v1:1, tdsat_recovery_v1:1,
     tdsat_boot_retry_v1:1, tdsat_write_probe__:1, tdsat_signup_guard_v1:1,
-    tdsat_signup_human_v1:1, tdsat_auth_notice_v1:1, tdsat_fb_queue_v1:1
+    tdsat_signup_human_v1:1, tdsat_auth_notice_v1:1, tdsat_fb_queue_v1:1,
+    /* 派生单元索引不是作答：只会在导入后给出过期提示，不该跟着换机包走。 */
+    tdsat_units_hint_v1:1
   };
   /* 快照、匿名凭据、云缓存和恢复/回滚/坏档留底都是内部副本，不是作答；
      和文件夹自动备份用同一条命名规则，避免三个导出入口各漏一批。 */

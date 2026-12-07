@@ -2317,7 +2317,12 @@
     document.querySelectorAll('[data-rtab]').forEach(x => x.classList.toggle('on', x === t));
     renderResultList();
   }));
-  $('btnResHome').addEventListener('click', () => { location.href = 'wrong.html'; });
+  /* 抽查成绩页的「查看错题」要带上本单元：不带就被错题本默认成「全部错题」，
+     刚做完 U1 却先看到 U4 和模考的历史错题。模考跨单元，仍去全部。 */
+  $('btnResHome').addEventListener('click', () => {
+    const u = Number(S && S.unitId);
+    location.href = 'wrong.html' + (S && S.mode === 'quiz' && u >= 1 && u <= 4 ? '?unit=' + u : '');
+  });
   /* 同一个按钮在模考/抽查成绩页都用；静态文案「再模考一次」会让抽查用户困惑，
      按当前模式给准确的重测名称。 */
   const resAgain = $('btnResAgain');

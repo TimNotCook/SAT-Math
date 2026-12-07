@@ -854,8 +854,9 @@
       }).join('');
       return '<tr' + cls + '>' + cells + '</tr>';
     }).join('');
-    var table = '<table class="td-data-table"' + (stack ? ' data-stack="1"' : '') + '>' + head +
-      '<tbody>' + rows + '</tbody></table>';
+    var tableName = 'data table' + (o.head && o.head.length ? ': ' + o.head.join(', ') : '');
+    var table = '<table class="td-data-table" aria-label="' + esc(tableName) + '"' +
+      (stack ? ' data-stack="1"' : '') + '>' + head + '<tbody>' + rows + '</tbody></table>';
     var cap = o.caption ? '<div class="td-data-cap">' + esc(o.caption) + '</div>' : '';
     return '<div class="td-figure td-figure--table">' + cap + table + '</div>';
   }
@@ -922,15 +923,121 @@
   /* ---------------- figure block entry ---------------- */
   /* 图形只有「geometry figure」这一个英文通用名，读屏器听不出坐标图/表格
      里有什么。题库里已有 figure_desc 的题，把描述作为 SVG 的可访问名；
-     中文描述标 zh-CN，英文描述标 en，避免整页 zh-CN 把描述读错。 */
+     没有人工描述的矢量图（表格 / 坐标图 / 三角形 / 平行线 / 原始 SVG）
+     则从 spec 的显式字段自动生成英文描述，避免 234 张图都只报通用名。 */
+  function autoFigureDesc(spec) {
+    if (!spec || !spec.type) return '';
+    function list(a) {
+      return (a || []).map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); })
+        .filter(Boolean);
+    }
+    function side(a) { return list(a).join(', '); }
+    function axis(a, fallback) {
+      a = a || {};
+      var name = String(a.label || fallback || '').replace(/\s+/g, ' ').trim();
+      var range = (a.min != null && a.max != null) ? ' from ' + a.min + ' to ' + a.max : '';
+      return (name || fallback || 'axis') + range;
+    }
+    function seriesDesc(se) {
+      se = se || {};
+      if (se.kind === 'line') {
+        var pts = se.points || [];
+        if (pts.length > 1) {
+          var p1 = pts[0], p2 = pts[pts.length - 1];
+          var dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+          if (Math.abs(dx) < 1e-9) return 'vertical line x = ' + p1[0];
+          var m = Math.round((dy / dx) * 100) / 100;
+          var b = Math.round((p1[1] - m * p1[0]) * 100) / 100;
+          return 'line with slope ' + m + ' and y-intercept ' + b;
+        }
+        return 'line graph';
+      }
+      if (se.kind === 'exp') return (Number(se.b) < 1 ? 'decreasing' : 'increasing') + ' exponential curve';
+      if (se.kind === 'points') return 'scatter plot with ' + ((se.points || []).length) + ' points';
+      if (se.kind === 'bar') return 'bar chart with ' + ((se.bars || []).length) + ' bars';
+      if (se.kind === 'hist') return 'histogram with ' + ((se.bars || []).length) + ' bars';
+      if (se.kind === 'box') return 'box plot';
+      if (se.kind === 'region') return 'shaded region';
+      return '';
+    }
+    function chartDesc(o) {
+      var bits = ['coordinate graph with horizontal axis ' + axis(o.x, 'x') +
+        ' and vertical axis ' + axis(o.y, 'y')];
+      var sd = (o.series || []).map(seriesDesc).filter(Boolean);
+      if (sd.length) bits.push('It shows ' + sd.join('; '));
+      if ((o.marks || []).length) bits.push((o.marks || []).length + ' marked point(s)');
+      return bits.join('. ') + '.';
+    }
+    if (spec.type === 'chart') return chartDesc(spec);
+    if (spec.type === 'pairchart') {
+      var panels = spec.panels || [];
+      if (panels.length) {
+        return 'two side-by-side charts. ' + panels.map(function (p, i) {
+          return 'Chart ' + (i + 1) + ': ' + chartDesc(p);
+        }).join(' ');
+      }
+      return 'two side-by-side charts.';
+    }
+    if (spec.type === 'triangle' || spec.type === 'rightTriangle') {
+      var labels = side(spec.labels);
+      var angles = list(Object.keys(spec.angles || {}).sort().map(function (k) { return spec.angles[k]; }));
+      var sides = list(Object.keys(spec.sides || {}).sort().map(function (k) { return spec.sides[k]; }));
+      var bits = ['triangle' + (labels ? ' with vertices ' + labels : '')];
+      if (angles.length) bits.push('angle measures ' + angles.join(', '));
+      if (sides.length) bits.push('side lengths ' + sides.join(', '));
+      if (spec.right && spec.right.length) bits.push('right angle marked');
+      return bits.join('; ') + '.';
+    }
+    if (spec.type === 'parallelLines') {
+      var lineLabels = [spec.topLabel, spec.bottomLabel, spec.transLabel].filter(Boolean);
+      var angleVals = [];
+      Object.keys(spec).forEach(function (k) {
+        if (/^(top|bot)(UL|UR|LL|LR)$/.test(k) && spec[k]) angleVals.push(String(spec[k]));
+      });
+      return 'two parallel lines' + (lineLabels.length ? ' labeled ' + lineLabels.join(', ') : '') +
+        ' cut by a transversal' + (angleVals.length ? '; angle labels ' + angleVals.join(', ') : '') + '.';
+    }
+    if (spec.type === 'crossingLines') {
+      return 'two intersecting lines' +
+        (spec.topLabel || spec.bottomLabel ? '; vertical angles labeled ' +
+          [spec.topLabel, spec.bottomLabel].filter(Boolean).join(' and ') : '') + '.';
+    }
+    if (spec.type === 'circle') {
+      return 'circle with center O' + (spec.radius ? '; radius ' + spec.radius : '') +
+        (spec.centerAngle && spec.centerAngle.label ? '; central angle ' + spec.centerAngle.label : '') +
+        (spec.chord ? '; chord ' + spec.chord : '') + '.';
+    }
+    if (spec.type === 'rect') {
+      return 'rectangle' + (spec.w ? '; width label ' + spec.w : '') +
+        (spec.h ? '; height label ' + spec.h : '') + (spec.diagonal ? '; diagonal drawn' : '') + '.';
+    }
+    if (spec.type === 'rawSvg') {
+      var texts = [];
+      String(spec.svg || '').replace(/<text[^>]*>([\s\S]*?)<\/text>/g, function (_, t) {
+        var x = String(t).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+        if (x && texts.indexOf(x) < 0 && texts.length < 10) texts.push(x);
+      });
+      return 'geometry diagram' + (texts.length ? ' with labels ' + texts.join(', ') : '') + '.';
+    }
+    return 'geometry diagram.';
+  }
+
   function applyFigureDesc(html, q) {
     var t = (window.TD_TEXT || {})[q && q.id] || {};
     var desc = String(t.figure_desc || '').replace(/\s+/g, ' ').trim();
+    if (!desc) {
+      var spec = (window.TD_FIG_SPECS && window.TD_FIG_SPECS[q && q.id]) || null;
+      desc = autoFigureDesc(spec);
+    }
     if (!desc) return html;
     var lang = /[\u3400-\u9fff]/.test(desc) ? 'zh-CN' : 'en';
-    return html
-      .replace('aria-label="geometry figure"', 'aria-label="' + esc(desc) + '"')
-      .replace('<svg ', '<svg lang="' + lang + '" ');
+    if (html.indexOf('aria-label=') >= 0) {
+      html = html.replace(/aria-label="geometry figure"/g, 'aria-label="' + esc(desc) + '"');
+    } else {
+      html = html.replace(/<svg /g, '<svg aria-label="' + esc(desc) + '" ');
+    }
+    return html.replace(/<svg /g, '<svg lang="' + lang + '" ');
   }
 
   function showFigure(q) {
@@ -1250,21 +1357,32 @@
   }
 
   /* 横排表：第一行 = 变量名 + 一排自变量值，第二行 = 函数名 + 一排函数值 */
+  /* 选项是表格时，绝不能把 <table> 塞进 <button>：HTML 的内容模型不允许，
+     Safari 会把表格 foster-parent 到按钮外，读屏和键盘焦点也会错位。
+     用 span + role=table/row/columnheader/cell 表达同一张表，display:table
+     负责视觉；按钮里始终只有 phrasing content。 */
   function tableHtmlH(h1, h2, xs, ys) {
-    var html = '<table class="td-choice-table td-choice-table--h"><thead><tr><th>' + fmtMath(h1) + '</th>';
-    xs.forEach(function (v) { html += '<th>' + fmtMath(v) + '</th>'; });
-    html += '</tr></thead><tbody><tr><td class="td-choice-table-hlab">' + fmtMath(h2) + '</td>';
-    ys.forEach(function (v) { html += '<td>' + fmtMath(v) + '</td>'; });
-    return html + '</tr></tbody></table>';
+    var html = '<span class="td-choice-table td-choice-table--h" role="table">' +
+      '<span class="td-choice-tr" role="row">' +
+      '<span class="td-choice-th" role="columnheader">' + fmtMath(h1) + '</span>';
+    xs.forEach(function (v) { html += '<span class="td-choice-th" role="columnheader">' + fmtMath(v) + '</span>'; });
+    html += '</span><span class="td-choice-tr" role="row">' +
+      '<span class="td-choice-td td-choice-table-hlab" role="rowheader">' + fmtMath(h2) + '</span>';
+    ys.forEach(function (v) { html += '<span class="td-choice-td" role="cell">' + fmtMath(v) + '</span>'; });
+    return html + '</span></span>';
   }
 
   function tableHtml(h1, h2, rows) {
-    var html = '<table class="td-choice-table"><thead><tr><th>' + fmtMath(h1) + '</th><th>' + fmtMath(h2) +
-      '</th></tr></thead><tbody>';
+    var html = '<span class="td-choice-table" role="table">' +
+      '<span class="td-choice-tr" role="row">' +
+      '<span class="td-choice-th" role="columnheader">' + fmtMath(h1) + '</span>' +
+      '<span class="td-choice-th" role="columnheader">' + fmtMath(h2) + '</span></span>';
     rows.forEach(function (r) {
-      html += '<tr><td>' + fmtMath(r[0]) + '</td><td>' + fmtMath(r[1]) + '</td></tr>';
+      html += '<span class="td-choice-tr" role="row">' +
+        '<span class="td-choice-td" role="cell">' + fmtMath(r[0]) + '</span>' +
+        '<span class="td-choice-td" role="cell">' + fmtMath(r[1]) + '</span></span>';
     });
-    return html + '</tbody></table>';
+    return html + '</span>';
   }
 
   window.TD_FIG = { showFigure: showFigure, lineAnswer: lineAnswer, hasLine: hasLine, fmtMath: fmtMath, stemHTML: stemHTML, fmtChoice: fmtChoice, choiceGraph: choiceGraph, chart: chart, get TD_CHOICE_TABLE_STACK() { return window.TD_CHOICE_TABLE_STACK; } };

@@ -33,25 +33,25 @@ const BY_ID = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
 const TABLES = ['TD-11-22', 'TD-15-06', 'TD-33-13', 'SP1-047', 'SP1-130', 'SP1-131'];
 const SYSTEMS = ['U1-09'];
 
-test('表格选项渲染成 <table>，表头与行数与题干一致', () => {
+test('表格选项渲染成合法的 span 表格，表头与行数与题干一致', () => {
   for (const id of TABLES) {
     const ch = TEXT[id].choices;
     for (const L of ['A', 'B', 'C', 'D']) {
       const html = FIG.fmtChoice(ch[L], id);
       assert.match(html, /class="td-choice-table(?!--h)/, `${id} ${L} 应是表格`);
-      const rows = (html.match(/<tr>/g) || []).length;
+      const rows = (html.match(/class="td-choice-tr"/g) || []).length;
       // 横排（TD-11-22 / TD-33-13，原书印成两行）是 2 行；其余是表头 1 行 + 数据 3 行
       const transposed = /td-choice-table--h/.test(html);
       assert.equal(rows, transposed ? 2 : 4, `${id} ${L} 行数不对（实际 ${rows}）`);
-      if (transposed) assert.match(html, /<thead><tr><th>x<\/th><th>/, `${id} ${L} 横排表头应以 x 开头`);
-      else assert.match(html, /<thead><tr><th>(x)<\/th><th>(y|q\(x\))/, `${id} ${L} 表头不对`);
+      if (transposed) assert.match(html, /class="td-choice-th"[^>]*>x<\/span><span class="td-choice-th"/, `${id} ${L} 横排表头应以 x 开头`);
+      else assert.match(html, /class="td-choice-th"[^>]*>x<\/span><span class="td-choice-th"[^>]*>(y|q\(x\))/, `${id} ${L} 表头不对`);
     }
   }
 });
 
 test('TD-33-13 的表头用 q(x) 而不是 y', () => {
   const html = FIG.fmtChoice(TEXT['TD-33-13'].choices.A);
-  assert.match(html, /<th>q\(x\)<\/th>/);
+  assert.match(html, /class="td-choice-th"[^>]*>q\(x\)<\/span>/);
 });
 
 test('联立方程组选项渲染成两条方程的竖排', () => {
@@ -91,18 +91,18 @@ test('每一道题干里问 "which table / which of the following tables" 的题
 test('原书横排的选项表按横排还原（TD-11-22 / TD-33-13）', () => {
   const h1 = FIG.fmtChoice(TEXT['TD-11-22'].choices.A, 'TD-11-22');
   assert.match(h1, /td-choice-table--h/);
-  const cells1 = [...h1.matchAll(/<t[hd][^>]*>([^<]*)<\/t[hd]>/g)].map((m) => m[1]);
+  const cells1 = [...h1.matchAll(/class="td-choice-t[hd][^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
   assert.equal(cells1.join('|'), 'x|0|5|10|y|14|21|28', 'TD-11-22 A 应排成 x 0 5 10 上 / y 14 21 28 下');
 
   const h2 = FIG.fmtChoice(TEXT['TD-33-13'].choices.D, 'TD-33-13');
-  const cells2 = [...h2.matchAll(/<t[hd][^>]*>([^<]*)<\/t[hd]>/g)].map((m) => m[1]);
+  const cells2 = [...h2.matchAll(/class="td-choice-t[hd][^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
   assert.equal(cells2.join('|'), 'x|-1|0|1|q(x)|-63|3|63');
 });
 
 test('原书竖排的选项表保持竖排（TD-15-06 不能被白名单带走）', () => {
   const html = FIG.fmtChoice(TEXT['TD-15-06'].choices.A, 'TD-15-06');
   assert.ok(!/td-choice-table--h/.test(html));
-  const cells = [...html.matchAll(/<t[hd][^>]*>([^<]*)<\/t[hd]>/g)].map((m) => m[1]);
+  const cells = [...html.matchAll(/class="td-choice-t[hd][^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
   assert.equal(cells.join('|'), 'x|y|-9|27|-10|51|-12|-4');
 });
 
@@ -138,9 +138,9 @@ test('频率表选项按原书真的是「Value | Frequency」四行表（TD-25-
   for (const [id, e] of Object.entries(expect)) {
     for (const L of ['A', 'B', 'C', 'D']) {
       const html = FIG.fmtChoice(TEXT[id].choices[L], id);
-      assert.match(html, /<table class="td-choice-table">/, `${id} ${L} 应是竖排两列表格`);
-      assert.ok(html.includes('<th>Value</th><th>Frequency</th>'), `${id} ${L} 表头应是 Value｜Frequency`);
-      const cells = [...html.matchAll(/<tr><td>(\d+)<\/td><td>(\d+)<\/td><\/tr>/g)].map((m) => [m[1], m[2]]);
+      assert.match(html, /class="td-choice-table" role="table"/, `${id} ${L} 应是竖排两列表格`);
+      assert.ok(/class="td-choice-th"[^>]*>Value<\/span><span class="td-choice-th"[^>]*>Frequency<\/span>/.test(html), `${id} ${L} 表头应是 Value｜Frequency`);
+      const cells = [...html.matchAll(/<span class="td-choice-tr" role="row"><span class="td-choice-td" role="cell">(\d+)<\/span><span class="td-choice-td" role="cell">(\d+)<\/span><\/span>/g)].map((m) => [m[1], m[2]]);
       assert.equal(cells.length, 4, `${id} ${L} 应四行`);
       assert.deepEqual(cells.map((c) => c[0]), e.values, `${id} ${L} 左列 Value 顺序`);
       assert.deepEqual(cells.map((c) => c[1]), e[L], `${id} ${L} 频数列`);
