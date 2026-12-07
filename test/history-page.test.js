@@ -31,7 +31,12 @@ test('记录页渲染有多路兜底，且不会因容器缺失抛错', () => {
   assert.ok(s.includes('if (q.unit && !textLoaded(q.unit)) ensureUnit(q.unit);'), '已找到 q 时未检查完整题干');
   assert.ok(s.includes("document.addEventListener('DOMContentLoaded', render)"), '缺 DOMContentLoaded 启动');
   assert.ok(s.includes("window.addEventListener('load', render)"), '缺 load 兜底启动');
+  /* 旧成绩单里的退役题：BANK.questions 已没有它，必须回全量题库取答案/知识点。 */
+  assert.match(s, /Array\.isArray\(b\.all\) && b\.all\.length \? b\.all : BANK/,
+    'byId 只查活题池，旧成绩单会显示「题目暂缺 / 正确 —」');
+  assert.match(s, /if \(!q && full !== BANK\)/, '全量题库找不到时没有回退当前池');
 });
+
 
 test('记录页：finished 是字符串 "false"/"true" 时仍按布尔处理', () => {
   const s = read('history-page.js');

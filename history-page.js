@@ -81,8 +81,17 @@
     return m ? Number(m[1]) : 0;
   }
   function byId(id, unitHint) {
-    var q = BANK.find(function (x) { return x.id === id && x.stem; })
-      || BANK.find(function (x) { return x.id === id; });
+    /* 记录是历史：题可能已经被裁定 retired / mergedInto，BANK.questions 里
+       已经没有它，但 BANK.all 仍保留源题。只用活题池会让旧成绩单显示
+       「题目暂缺 / 正确 —」，看起来像记录损坏。先查全量，找不到再走当前池。 */
+    var b = window.TD_BANK || {};
+    var full = Array.isArray(b.all) && b.all.length ? b.all : BANK;
+    var q = full.find(function (x) { return x.id === id && x.stem; })
+      || full.find(function (x) { return x.id === id; });
+    if (!q && full !== BANK) {
+      q = BANK.find(function (x) { return x.id === id && x.stem; })
+        || BANK.find(function (x) { return x.id === id; });
+    }
     if (q) {
       /* 题干可能在 BANK 里是短版，t 分片才是完整版；已找到 q 也要确保 t 到齐。 */
       if (q.unit && !textLoaded(q.unit)) ensureUnit(q.unit);
@@ -377,7 +386,14 @@
       /* q.stem 是题库里的短版；t 分片里才有完整题干（例如 2.5 的数据集
          只写在 TD_TEXT 里）。记录页现在会随 u 一起加载 t，优先读它。 */
       var qt = (window.TD_TEXT && window.TD_TEXT[did]) || {};
-      var stemRaw = (txt(qt.stem) || txt(q.stem) || txt(d.topic) || (isEn() ? 'Question unavailable' : '题目暂缺')).replace(/\s+/g, ' ').trim();
+      var archived = !!(q && (q.retired || q.mergedInto));
+      /* 发布版不把退役题的整道题干带进抽题池，但 topic/answer 仍保留。
+         旧成绩单至少显示知识点和正确答案，不能一律写成「题目暂缺 / 正确 —」。 */
+      var stemRaw = (txt(qt.stem) || txt(q.stem) || txt(d.topic) || txt(q.topic) ||
+        (isEn() ? 'Question unavailable' : '题目暂缺')).replace(/\s+/g, ' ').trim();
+      if (archived && !txt(qt.stem) && !txt(q.stem)) {
+        stemRaw += isEn() ? ' · archived' : ' · 旧题已归档';
+      }
       var fullStem = isEn() ? enSource(stemRaw) : stemRaw;
       /* 题目本体没懒加载到、topic 又没进词典时，宁可给英文占位，也不要在
          英文记录页里夹一行中文主题。 */

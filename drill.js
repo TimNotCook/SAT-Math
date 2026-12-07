@@ -1025,6 +1025,34 @@
   var saveBase = '本机自动保存';
   var saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
   var saveBusy = false;
+  var gearKind = 'pending', gearError = false, gearTimer = null, gearTries = 0;
+  function syncGearSaveLabel(kind, isError) {
+    gearKind = kind;
+    gearError = isError;
+    var gear = document.querySelector('.drill-context-right .td-acct-btn.ctx-settings');
+    if (!gear) return false;
+    var en = EN_LANG();
+    var cloudText = isError ? (en ? 'local save error' : '本机存档异常')
+      : kind === 'ok' ? (en ? 'answers backed up to cloud' : '答案已上云')
+        : kind === 'pending' ? (en ? 'answers local only' : '答案仅本机')
+          : kind === 'auth' ? (en ? 'cloud sign-in needed' : '云端需登录')
+            : kind === 'warn' ? (en ? 'cloud sync failed' : '云端同步失败')
+              : (en ? 'offline, local only' : '离线仅本机');
+    var label = (en ? 'Settings' : '设置') + (en ? ': ' : '：') + cloudText;
+    gear.setAttribute('aria-label', label);
+    gear.title = label;
+    return true;
+  }
+  function scheduleGearSaveLabel() {
+    gearTries = 0;
+    if (gearTimer) { clearTimeout(gearTimer); gearTimer = null; }
+    function tick() {
+      if (syncGearSaveLabel(gearKind, gearError) || gearTries++ >= 30) { gearTimer = null; return; }
+      gearTimer = setTimeout(tick, 100);
+    }
+    tick();
+  }
+  try { window.addEventListener('td:settings-host', scheduleGearSaveLabel); } catch (e) { }
   function paintSaveState(base, title, isError) {
     if (!els.save) return;
     var c = isError ? { kind: 'local', hint: '' } : cloudInfo();
@@ -1105,6 +1133,12 @@
     if (els.saveA11y) {
       els.saveA11y.textContent = narrow ? (els.save.getAttribute('aria-label') || (shown + suffix)) : '';
     }
+    /* 手机 390 把保存状态文字藏起来，只剩设置键上的颜色点。颜色本身不能
+       作为唯一的信息载体；把同一状态并进设置键的可访问名，读屏用户也能知道
+       答案到底在不在云端。可见文案「设置 / Settings」仍在最前面，满足
+       WCAG 2.5.3 label-in-name。 */
+    syncGearSaveLabel(c.kind, isError);
+    scheduleGearSaveLabel();
   }
   function retryCloud() {
     if (saveBusy || !els.save) return;
