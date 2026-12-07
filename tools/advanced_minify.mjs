@@ -18,7 +18,7 @@ try {
   terser = await import('terser');
   csso = await import('csso');
 } catch (e) {
-  console.log('SKIP 进阶压缩：未安装 terser/csso（npm install --no-save terser@5.36.0 csso@5.0.5）');
+  console.log('SKIP 进阶压缩：未安装 terser/csso（npm install --no-save terser@5.51.4 csso@5.0.5）');
   process.exit(0);
 }
 
