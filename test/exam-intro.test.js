@@ -58,8 +58,8 @@ test('模考页：核心脚本没加载完时要有可见兜底，而不是死�
   assert.ok(html.includes("btn.textContent = 'Reload'"), '按钮必须变成 Reload');
   const js = read('exam.js');
   assert.match(js, /function prefetchBankForStart\(\)/, '缺少开场题库预取函数');
-  assert.match(js, /if \(!OFFICIAL \|\| startClicked \|\| resumeStage\) return;/, '预取必须跳过已开考/恢复态');
-  assert.match(js, /if \(S && Array\.isArray\(S\.paper\) && S\.paper\.length\) return;/, '已有卷面时不应再拉全册');
+  assert.match(js, /if \(!OFFICIAL \|\| startClicked \|\| resumeStage \|\| \(S && S\.paper && S\.paper\.length\) \|\| !navigator\.onLine\) return;/, '预取必须跳过已开考/恢复态/已有卷面/离线');
+  assert.match(js, /if \(conn\.saveData \|\| \/2g\$\/\.test\(conn\.effectiveType \|\| ''\)\) return;/, '省流量/2G 不得预取 900KB 全册');
   assert.match(js, /requestIdleCallback\(prefetchBankForStart, \{ timeout: 3200 \}\)/, '预取必须走 idle，不能抢首屏带宽');
   assert.match(js, /if \(typeof window\.TD_LOAD_FULL_BANK !== 'function'\) return;/, '题库加载器未就位时不得抛错');
 });

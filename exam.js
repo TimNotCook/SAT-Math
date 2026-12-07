@@ -2487,9 +2487,11 @@
      放在 idle 里，避免和首屏 CSS/字体抢第一波带宽。 */
   function prefetchBankForStart() {
     try {
-      if (!OFFICIAL || startClicked || resumeStage) return;
-      if (S && Array.isArray(S.paper) && S.paper.length) return;
-      if (navigator.onLine === false) return;
+      if (!OFFICIAL || startClicked || resumeStage || (S && S.paper && S.paper.length) || !navigator.onLine) return;
+      /* 900KB 全册只在“点了 Start 很可能要做”的时候提前拉；省流量模式
+         和 2G/慢 2G 不预取，避免打开说明页就吃掉用户流量、拖慢首屏。 */
+      var conn = navigator.connection || {};
+      if (conn.saveData || /2g$/.test(conn.effectiveType || '')) return;
       if (typeof window.TD_LOAD_FULL_BANK !== 'function') return;
       window.TD_LOAD_FULL_BANK().catch(function () {});
     } catch (ePre) { }
