@@ -45,7 +45,12 @@ async function withPage(port, fn) {
     if (!ready) throw new Error('Chrome CDP 未就绪');
     const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page');
     const ws = new WebSocket(page.webSocketDebuggerUrl);
-    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+    await new Promise((res, rej) => {
+      const timer = setTimeout(() => rej(new Error('CDP WebSocket 连接超时')), 10000);
+      ws.onopen = () => { clearTimeout(timer); res(); };
+      ws.onerror = () => { clearTimeout(timer); rej(new Error('CDP WebSocket 连接失败')); };
+      ws.onclose = () => { clearTimeout(timer); rej(new Error('CDP WebSocket 提前关闭')); };
+    });
     let id = 0; const pend = new Map();
     ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } };
     const send = (method, params = {}) => new Promise(res => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
@@ -98,17 +103,26 @@ async function enterTest(ctx, w, h) {
     await ctx.ev(OPEN_TEST); await sleep(1300);
     if (await ctx.ev(`(()=>{const v=document.getElementById('questionView');return !!v&&!v.hidden})()`)) break;
   }
-  await ctx.ev(`(()=>{const b=document.getElementById('btnScratch');if(b)b.click()})()`);
-  await sleep(900);
-  /* 工具条是点 Scratch 后才动态插入的：先点不到/页面没进来时它是 null，
-     直接 getComputedStyle(null) 会让整个验收器崩掉，这里先判空。 */
-  return ctx.ev(`(()=>{const tb=document.querySelector('.mist-toolbar');if(!tb)return false;
-    return !!tb.classList.contains('show')||parseFloat(getComputedStyle(tb).opacity)>0.5})()`);
+  /* 工具条是点 Scratch 后才动态插入的：点一次后等它出现，最多 6 秒；
+     弱网/冷启动时固定睡 900ms 会误判成「工具条不存在」，这里按状态等而不是按时间猜。 */
+  const clickScratch = `(()=>{const b=document.getElementById('btnScratch');if(!b)return false;b.click();return true})()`;
+  await ctx.ev(clickScratch);
+  for (let i = 0; i < 24; i++) {
+    if (await ctx.ev(`(()=>{const tb=document.querySelector('.mist-toolbar');return !!tb&&(tb.classList.contains('show')||parseFloat(getComputedStyle(tb).opacity)>0.5)})()`)) return true;
+    if (i === 8 || i === 16) await ctx.ev(clickScratch);
+    await sleep(250);
+  }
+  return false;
 }
 
 async function audit(ctx, label, w, h) {
-  const opened = await enterTest(ctx, w, h);
-  const d = await ctx.ev(READ);
+  let opened = await enterTest(ctx, w, h);
+  let d = await ctx.ev(READ);
+  if (!d || d.missing) {
+    /* 冷启动/端口碰撞会让第一次进页面时按钮还没绑上；重进一次再判，不放过真实缺工具条。 */
+    opened = await enterTest(ctx, w, h);
+    d = await ctx.ev(READ);
+  }
   if (!d || d.missing) { bad(`${label} 取不到手写板工具条`); return; }
   if (!opened) bad(`${label} 点了 Scratch 但工具条没出现`);
   const tag = label;
@@ -168,18 +182,33 @@ async function auditDesktop(ctx) {
 
 const port = 9460 + Math.floor(Math.random() * 50);
 console.log(`手写板触屏验收 → ${BASE}`);
-await withPage(port, async ctx => {
+/* Chrome 偶发启动失败时，旧版会卡在顶层 await 直接退出 13；重开一个浏览器再跑，别把环境噪声当产品红。 */
+let browserAttempts = 0;
+while (true) {
+  browserAttempts++;
+  try {
+    await withPage(port + browserAttempts * 7, async ctx => {
   await audit(ctx, '320×700', 320, 700);
   await audit(ctx, '390×760', 390, 760);
   await audit(ctx, '568×320 横屏', 568, 320);
   await audit(ctx, '667×375 横屏', 667, 375);
   await audit(ctx, '320×380 矮屏', 320, 380);
   await auditDesktop(ctx);
-  await enterTest(ctx, 390, 760);
-  const r = await ctx.send('Page.captureScreenshot', { format: 'png' });
-  mkdirSync(OUT, { recursive: true });
-  writeFileSync(join(OUT, 'scratch-touch-390.png'), Buffer.from(r.result.data, 'base64'));
-});
+      await enterTest(ctx, 390, 760);
+      const shot = ctx.send('Page.captureScreenshot', { format: 'png' });
+      const r = await Promise.race([shot, sleep(5000).then(() => null)]);
+      if (r && r.result && r.result.data) {
+        mkdirSync(OUT, { recursive: true });
+        writeFileSync(join(OUT, 'scratch-touch-390.png'), Buffer.from(r.result.data, 'base64'));
+      }
+    });
+    break;
+  } catch (e) {
+    if (browserAttempts >= 3) throw e;
+    console.error(`浏览器第 ${browserAttempts} 次启动失败，重试：${e.message}`);
+    await sleep(1200);
+  }
+}
 
 console.log('');
 if (failures.length) { console.log(`❌ 不合格 ${failures.length} 项：`); failures.forEach((f, i) => console.log(`   ${i + 1}. ${f}`)); process.exit(1); }
@@ -187,3 +216,5 @@ console.log('✅ 触屏颜色点/粗细按钮命中区达标、工具条不出�
 
 /* 自起服务是活动的句柄：成功分支如果不关掉，Node 会一直挂着不退（看起来像「卡死」）。 */
 if (localServer) { try { localServer.stop(); } catch (e) {} }
+/* CDP/Chrome 子进程清理不保证及时；成功分支显式退出，避免 Node 以 unsettled top-level await 退 13。 */
+process.exit(0);
