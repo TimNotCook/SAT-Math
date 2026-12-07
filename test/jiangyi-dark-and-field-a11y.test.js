@@ -89,3 +89,29 @@ test('讲义暗色底栏：必须是实底，不能透出白纸题卡', () => {
   assert.doesNotMatch(block, /background:\s*rgba\(255,\s*255,\s*255,\s*\.04\)/i,
     '讲义底栏又变回 4% 白，会透出下面的白纸题卡');
 });
+
+test('讲义整题矢量图：所有 SVG 都有可访问名，不能裸着 role=img', () => {
+  const vm = require('node:vm');
+  const sandbox = { window: {} };
+  vm.runInNewContext(read('data/jiangyi_figures.js'), sandbox);
+  const F = sandbox.window.JY_FIG;
+  const ids = Object.keys(F.specs);
+  assert.ok(ids.length > 40, '讲义矢量图规格数量异常');
+  const generic = [];
+  const missing = [];
+  ids.forEach(id => {
+    const svg = F.render(id);
+    const m = svg.match(/aria-label="([^"]+)"/);
+    if (!m || !m[1].trim()) missing.push(id);
+    else if (/^(graph|coordinate graph|diagram)$/.test(m[1].trim())) generic.push(id);
+  });
+  assert.deepStrictEqual(missing, [], '讲义整题 SVG 仍有裸图：' + missing.join(', '));
+  assert.deepStrictEqual(generic, [], '讲义整题 SVG 仍只有泛称描述：' + generic.join(', '));
+
+  const quad = F.render('JY1-040').match(/aria-label="([^"]+)"/)[1];
+  assert.match(quad, /four graphs labeled A, C, B, D/i, '四图合图没有说明面板');
+  assert.match(quad, /shaded (above|below)/i, '四图合图没有阴影方向');
+
+  const raw = F.render('JY4-055').match(/aria-label="([^"]+)"/)[1];
+  assert.match(raw, /diagram with labels:/i, 'rawSvg 没有提取图内文字');
+});
