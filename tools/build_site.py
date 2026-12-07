@@ -479,6 +479,10 @@ def minify_html_whitespace(out_root):
         outside = re.sub(r'[ \t\r\n]+', ' ', outside)
         parts.append(outside)
         out = ''.join(parts).strip()
+        # 块级标签之间的空白不会形成可见内容，折成单空格后再去掉，省字节且不改布局。
+        block = (r'div|section|main|header|footer|nav|ul|ol|li|p|h[1-6]|table|thead|tbody|'
+                 r'tr|td|th|form|figure|figcaption|article|aside|details|summary|dialog|head|body|html')
+        out = re.sub(r'(</(?:' + block + r')>) (<(?:' + block + r')(?:\s|>))', r'\1\2', out, flags=re.I)
         if len(out.encode('utf-8')) < len(src.encode('utf-8')):
             old = len(src.encode('utf-8'))
             open(path, 'w', encoding='utf-8').write(out)
@@ -524,7 +528,10 @@ def minify_crawler_files(out_root):
     sitemap = os.path.join(out_root, 'sitemap.xml')
     if os.path.isfile(sitemap):
         old = os.path.getsize(sitemap)
-        out = re.sub(r'>\s+<', '><', open(sitemap, encoding='utf-8').read()).strip()
+        text = open(sitemap, encoding='utf-8').read()
+        # Google/Bing 均忽略 changefreq/priority；URL 不变，去掉这两类冗余节点。
+        text = re.sub(r'<(?:changefreq|priority)>[^<]*</(?:changefreq|priority)>', '', text)
+        out = re.sub(r'>\s+<', '><', text).strip()
         if len(out.encode('utf-8')) < old:
             open(sitemap, 'w', encoding='utf-8').write(out)
             saved += old - os.path.getsize(sitemap)

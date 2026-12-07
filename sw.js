@@ -6,7 +6,7 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-var VERSION = 'satmath-edbb16cf4217';
+var VERSION = 'satmath-99538ad1cc97';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -46,7 +46,7 @@ var CORE_ASSETS = [
   'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
   'data/jiangyi.js', 'data/jiangyi_figures.js',
   'styles.css', 'notice.json', 'icons/favicon-32.png', 'icons/icon-192.png',
-  'icons/icon-512.png', 'icons/apple-touch-icon.png', 'fonts/SpaceGrotesk-VF.woff2', 'fonts/OFL.txt'
+  'icons/icon-512.png', 'fonts/SpaceGrotesk-VF.woff2', 'fonts/OFL.txt'
 ];
 var CORE_MARK = '__offline-core__';
 

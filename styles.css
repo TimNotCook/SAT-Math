@@ -4738,8 +4738,8 @@ a:hover{color:var(--blue)}
 .wrong-page .page-head{border-bottom:0!important}
 .wrong-toolbar{border-top:0!important;border-bottom:0!important}
 
-/* ---------- number typography: Space Grotesk（仅落地页/结果页数字，做题页保持官方字体） ---------- */
-.drill-result-score strong,.drill-result-tallies dd,.unit-stat b,.score-num,.drill-result-num{
+/* ---------- number typography: Space Grotesk（只给分数/统计数字，题号标签用正文字体） ---------- */
+.drill-result-score strong,.drill-result-tallies dd,.unit-stat b,.score-num{
   font-family:var(--font-display)!important;
   font-variant-numeric:tabular-nums;
   letter-spacing:.01em}
