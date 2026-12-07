@@ -159,5 +159,7 @@ test('意见箱只看邮箱/手机号，不会把普通题目数字当成隐私'
   assert.equal(typeof looks, 'function', '没有暴露隐私识别函数');
   assert.equal(looks('联系我 test@example.com'), true, '邮箱没识别出来');
   assert.equal(looks('电话 138 0013 8000'), true, '手机号没识别出来');
+  assert.equal(looks('邮箱 ｔｅｓｔ＠ｅｘａｍｐｌｅ．ｃｏｍ'), true, '全角邮箱没识别出来');
+  assert.equal(looks('电话 ＋８６ １３８ ００１３ ８０００'), true, '全角手机号没识别出来');
   assert.equal(looks('答案是 176，不是 184'), false, '普通数学数字被误伤');
 });
