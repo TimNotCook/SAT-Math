@@ -1810,6 +1810,17 @@
     if (MODE === 'quiz' && total > 30) total = detail0.length ? Math.min(30, detail0.length) : 30;
     const rCorrect = countNum(r.correct);
     const correct = rCorrect != null ? Math.max(0, Math.min(total, rCorrect)) : detail0.filter(d => isRightFlag(d.correct)).length;
+    /* 2026-12-07：「未作答」不是「答错」。中途交卷时没碰过的题在 detail 里同样是
+       correct=false、given 为空，旧口径 total-correct 把它们一起印成「错题数」，
+       只答 1 题的卷面会报「错题 19」，和逐题结果里的「未作答」自相矛盾。
+       这里按作答值拆成「答错 / 未答」；老存档没有 given 字段或明细不全时退回旧口径。 */
+    const hasGivenField = detail0.some(d => Object.prototype.hasOwnProperty.call(d, 'given'));
+    const detailUsable = hasGivenField && detail0.length >= total;
+    const blankRow = d => detailUsable && !String(d.given == null ? '' : d.given).trim();
+    const blankCount = detail0.filter(d => !isRightFlag(d.correct) && blankRow(d)).length;
+    const wrongCount = detail0.filter(d => !isRightFlag(d.correct) && !blankRow(d)).length;
+    const wrongCell = blankCount > 0 ? `${wrongCount} / ${blankCount}` : `${detailUsable ? wrongCount : Math.max(0, total - correct)}`;
+    const wrongLabel = blankCount > 0 ? (EN ? 'Incorrect / Blank' : '答错 / 未答') : null;
     const rElapsed = safeNum(r.elapsed);
     const elapsed = rElapsed != null && rElapsed > 0 ? rElapsed : 0;
     const rDuration = safeNum(r.durationSec);
@@ -1911,13 +1922,13 @@
       [KV[3], fmt(elapsed * 1000)],
       [KV[4], fmt(avg * 1000)],
       [KV[5], fmt(slow * 1000)],
-      [KV[6], `${total - correct}`],
+      [wrongLabel || KV[6], wrongCell],
       [KV[7], `${fmt(durationSec * 1000)} / ${fmt(elapsed * 1000)}`]
     ] : [
       [KV[0], `${correct} / ${total}`],
       [KV[3], fmt(elapsed * 1000)],
       [KV[4], fmt(avg * 1000)],
-      [KV[6], `${total - correct}`]
+      [wrongLabel || KV[6], wrongCell]
     ];
     $('resKV').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
     $('resBasis').textContent = isMock
@@ -2002,7 +2013,12 @@
   }
 
   function renderResultList() {
-    const r = S.result, allD = asArr(r.detail).filter(isRec), list = resultTab === 'wrong' ? allD.filter(d => !isRightFlag(d.correct)) : allD;
+    const r = S.result, allD = asArr(r.detail).filter(isRec);
+    /* 「只看错题」不夹带未作答：没碰过的题 correct=false 但 given 为空，
+       混进来会显示「你的答案 —」，让人以为答错了一道空题。 */
+    const hasGiven = allD.some(d => Object.prototype.hasOwnProperty.call(d, 'given'));
+    const isBlank = d => hasGiven && !String(d.given == null ? '' : d.given).trim();
+    const list = resultTab === 'wrong' ? allD.filter(d => !isRightFlag(d.correct) && !isBlank(d)) : allD;
     const EN = document.documentElement.getAttribute('data-lang') === 'en';
     const AN = window.TD_ANALYSIS;
     $('resList').innerHTML = list.map(d => {
