@@ -39,7 +39,8 @@
 
   /* --- geometry --- */
   --radius:8px; --radius-sm:6px; --radius-lg:14px; --radius-pill:999px;
-  --sp3:16px; --sp4:24px; --sp5:32px; 
+  /* 2026-12-07: --sp1 / --sp2 在样式表合并时被漏掉，图片导入面板的 gap/padding/margin 全部失效（元素贴在一起）。恢复旧 app.css 的 8/12 阶梯。 */
+  --sp1:8px; --sp2:12px; --sp3:16px; --sp4:24px; --sp5:32px;
   --ease:cubic-bezier(.2,.7,.3,1);
   /* legacy aliases kept so existing rules keep working */
 }
@@ -4511,7 +4512,7 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
 /* 2026-12-03：题干首行是裸公式时（"ax + by = b"），原先跟正文同字号同字重、
    行距只有 6px，读起来像两句口播。首行单独成块后给它一个居中的排版位：
    大一号、上下留白、衬线体，和正文明显分层。 */
-.drill-stem .stem-eq-group{display:block;margin:0 0 18px;font-family:var(--serif,Georgia,serif);font-size:20px;line-height:1.5;letter-spacing:.01em;color:var(--bb-official-ink);font-weight:400}
+.drill-stem .stem-eq-group{display:flex;flex-direction:column;gap:.18em;margin:0 0 18px;font-family:var(--serif,Georgia,serif);font-size:20px;line-height:1.5;letter-spacing:.01em;color:var(--bb-official-ink);font-weight:400}
 .drill-stem .stem-eq{display:block;margin:0;font:inherit;letter-spacing:inherit;color:inherit}
 @media(max-width:640px){.drill-stem .stem-eq-group{font-size:18px;margin-bottom:14px}}
 
