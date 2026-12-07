@@ -5753,12 +5753,8 @@ body.site-shell>.td-site-foot{margin-top:auto}
      整体推到右边、右侧被裁掉一截（wrong/history 页实测）。页脚贴着正文走。 */
   .td-site-foot { margin-left:0}
 }
-@media (prefers-color-scheme: dark) {
-  .td-site-foot { background:#0e1626; border-top-color:#222d44; color:#9aa7bd}
-  .tdf-brand { color:#dfe6f3}
-  .tdf-links a { color:#b7c4da}
-  .tdf-legal { color:var(--sub)}
-}
+/* 主题始终由 theme.js 写到 data-theme；不要再用 prefers-color-scheme 覆盖页脚，
+   否则系统深色 + 站点浅色会得到一块黑页脚。 */
 html[data-theme="dark"] .td-site-foot { background:#0e1626; border-top-color:#222d44; color:#9aa7bd}
 html[data-theme="dark"] .tdf-brand { color:#dfe6f3}
 html[data-theme="dark"] .tdf-links a { color:#b7c4da}
