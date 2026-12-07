@@ -446,6 +446,20 @@ test('复查/交卷入口收进题目菜单底部，答题工具条不再挂 Rev
   assert.match(html, /<footer class="drill-nav-footer">[\s\S]*?id="btnReview"/, '复查按钮必须在题目菜单 footer 内');
   assert.match(app, /#btnSubmit\{display:none!important\}/, '交卷按钮不挂答题工具条');
   assert.match(app, /\.drill-nav-footer/, '题目菜单底部保留复查入口槽位');
+  /* 题号多到超出面板 max-height 时，footer 会被 overflow 裁掉一截：
+     320×568 实测按钮下沿 544 > 面板底 534，半个「Review & Submit」看不见。
+     底部留白抽成变量，footer 吸底并吃掉这圈留白，滚题号时按钮始终完整。 */
+  assert.match(app, /\.drill-nav-panel\{--qnav-pad-b:26px;[^}]*padding:24px 26px var\(--qnav-pad-b\)/,
+    '题号面板底部留白没抽成 --qnav-pad-b，吸底操作条贴不到底边');
+  const qnavFoot = app.match(/\.drill-nav-panel \.drill-nav-footer\{([^}]*)\}/);
+  assert.ok(qnavFoot, '缺少题号面板操作条的吸底规则');
+  assert.match(qnavFoot[1], /position:sticky/, '操作条没有吸底，题号超出时下沿会被面板裁掉');
+  assert.match(qnavFoot[1], /bottom:calc\(-1 \* var\(--qnav-pad-b\)\)/, '吸底偏移没吃掉底部留白，按钮会悬空');
+  assert.match(qnavFoot[1], /margin-bottom:calc\(-1 \* var\(--qnav-pad-b\)\)/, '缺负外边距，面板会凭空高出一截');
+  assert.match(qnavFoot[1], /background:inherit/, '吸底条没遮住滚上来的题号，数字会压在按钮上');
+  assert.match(qnavFoot[1], /z-index:2/, '吸底条被题号盖住，点不到');
+  assert.match(app, /\.drill-nav-panel\{--qnav-pad-b:22px;padding:20px 16px var\(--qnav-pad-b\)\}/,
+    '窄屏面板改成 20/16/22 内边距时没同步 --qnav-pad-b');
 });
 
 test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着', () => {
