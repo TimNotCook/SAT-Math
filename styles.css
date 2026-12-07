@@ -6961,9 +6961,12 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
   html body .appbar.side-rail .rail-nav a{min-height:44px}
   html body .appbar .appbar-actions .appbar-fb{width:44px;height:44px;min-width:44px;min-height:44px}
 }
-/* 2026-12-07 触屏意见箱实测：附图按钮 78×40，账号输入框 43px；都低于 44px。
+/* 2026-12-07 触屏实测：意见箱附图按钮 78×40、账号输入框 43px；
+   抽查专项开关 34px、模考说明小按钮 39px，都低于 44px。
    只在触屏媒体下抬到 44px，桌面鼠标布局不受影响。 */
 @media (hover:none),(pointer:coarse){
   html body .fb-attach{height:44px;min-height:44px}
   html body .td-acct-input{min-height:44px}
+  html body.exam-page .exam-special-chip{min-height:44px}
+  html body .mock-directions .btn.sm{min-height:44px}
 }
