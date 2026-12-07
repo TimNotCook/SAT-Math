@@ -80,6 +80,14 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(drillJs, /function renderResult\(sec\)\s*\{\s*setResultTab\(\)/, '新成绩页没有重置只看错题状态');
   assert.match(wrong, /\.imgimp-x\{[^}]*min-width:44px/, '图片导入关闭按钮又缩成 36px 宽');
   assert.match(wrong, /\.imgimp-finder-bar input\{[^}]*font:16px/, '图片导入搜索框又回到 13.5px');
+  assert.match(css, /@media \(any-pointer:coarse\),\(max-width:520px\)\{[\s\S]*?\.bb-calc-tabs button\{[^}]*min-height:44px/, '计算器绘图/科学切换又缩回 30px');
+  assert.match(css, /@media \(any-pointer:coarse\),\(max-width:520px\)\{[\s\S]*?\.bb-calc-close\{[^}]*min-height:44px/, '计算器关闭键又缩回 30px');
+  assert.match(css, /@media \(any-pointer:coarse\),\(max-width:520px\)\{[\s\S]*?\.bb-calc-retry\{[^}]*min-height:44px/, '计算器重试键又缩回 30px');
+  const calcUi = fs.readFileSync(path.join(ROOT, 'app-ui.js'), 'utf8');
+  assert.match(calcUi, /data-calc="graphing" class="on" aria-pressed="true"/, '计算器默认模式没有 aria-pressed=true');
+  assert.match(calcUi, /x\.setAttribute\('aria-pressed', on \? 'true' : 'false'\)/, '计算器切换模式没有同步 aria-pressed');
+  assert.match(css, /html\[data-theme="dark"\] \.bb-calc-panel\{[\s\S]*?--ex-card:rgba\(28,28,30,\.96\)/, '暗色计算器又回退成白底标题栏');
+  assert.match(css, /html\[data-theme="dark"\] \.bb-calc-panel\{[\s\S]*?--glass-bg:rgba\(20,20,24,\.96\)/, '暗色计算器面板又变成半透明玻璃底');
 });
 
 test('触屏把答题页工具/空态按钮抬到 44px 并让翻页键容下中文', () => {

@@ -2836,7 +2836,7 @@ body.exam-page.is-mock #introStartCard>#quizCardFacts{
   width:100%;max-width:100%;margin:0}
 body.exam-page.is-mock #introStartCard>#btnStart{
   grid-area:auto!important;position:static!important;align-self:flex-start;justify-self:start;
-  position:static;margin:4px 0 0;width:auto;max-width:100%}
+  margin:4px 0 0;width:auto;max-width:100%}
 @media (max-width:560px){
   body.exam-page.is-mock #introStartCard{padding:24px 18px;gap:12px}
   body.exam-page.is-mock #introStartCard>#btnStart{width:100%}
@@ -7065,3 +7065,26 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
 #mwMask [role="dialog"]{max-height:calc(100vh - 28px);overflow-y:auto}
 /* 280px 折叠屏：题号栏「1 + 标记」差 6px，只收这一处间距。 */
 @media (max-width:300px){.drill-questionbar-left{gap:6px}}
+
+/* 2026-12-07 计算器面板触控复测：绘图/科学切换只有 42×30，关闭 46×30，
+   加载失败后的「重试」也只有约 30 高。计算器是考场主工具，手指点偏会把
+   绘图切成科学或点不中关闭；触屏统一抬到 44，桌面鼠标布局不变。
+   只加 min-height/min-width，不覆盖现有视觉高度与字号。 */
+@media (any-pointer:coarse),(max-width:520px){
+  .bb-calc-tabs button{min-width:44px;min-height:44px;padding:0 10px}
+  .bb-calc-close{min-width:44px;min-height:44px}
+  .bb-calc-retry{min-height:44px;padding:0 16px}
+}
+
+/* 2026-12-07 暗色计算器标题栏实测是白底 + 浅灰字：
+   .bb-calc-head 用 var(--ex-card,#fff)，但做题页没有定义 --ex-card，
+   暗色下 fallback 成白底，而 --ink 是浅色，模式和关闭按钮几乎看不见。
+   面板本身也沿用 55% 玻璃底，全屏时题目字会从按钮底下透出来。
+   只给面板局部补变量，不动现有声明，也不改浅色主题。 */
+html[data-theme="dark"] .bb-calc-panel{
+  --ex-card:rgba(28,28,30,.96);
+  --ex-line:rgba(255,255,255,.14);
+  --line:rgba(255,255,255,.12);
+  --glass-bg:rgba(20,20,24,.96);
+  --blue-soft:rgba(255,255,255,.14);
+  --blue-strong:#fff}
