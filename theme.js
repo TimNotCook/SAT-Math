@@ -87,16 +87,17 @@
       var x=lum(a),y=lum(b);
       return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
     }
-    function atLeast(cur,candidates,min){
+    function atLeast(cur,min){
       if(ratio(cur,t)>=min)return cur;
-      for(var i=0;i<candidates.length;i++)if(ratio(candidates[i],t)>=min)return candidates[i];
+      /* 自定义色千变万化，兜底只留纯黑/纯白：无论底色落在哪一档，
+         总有一个达到 WCAG；不再为极端色额外维护一串中间色。 */
       return ratio('#ffffff',t)>=ratio('#000000',t)?'#ffffff':'#000000';
     }
-    p.ink=atLeast(p.ink,['#ffffff','#e8eef8','#c3cee0','#1f2937','#0f172a','#000000'],4.5);
-    p.strong=atLeast(p.strong,['#ffffff','#0f172a','#000000'],4.5);
-    p.muted=atLeast(p.muted,['#ffffff','#c3cee0','#344054','#0f172a','#000000'],4.5);
-    p.icon=atLeast(p.icon,['#ffffff','#c3cee0','#344054','#0f172a','#000000'],3);
-    p.accent=atLeast(p.accent,['#8ab4ff','#ffffff','#1d4ed8','#0f172a','#000000'],3);
+    p.ink=atLeast(p.ink,4.5);
+    p.strong=atLeast(p.strong,4.5);
+    p.muted=atLeast(p.muted,4.5);
+    p.icon=atLeast(p.icon,3);
+    p.accent=atLeast(p.accent,3);
     /* 选中/悬停是半透明叠层，会改变实际底色；像 #3355ff 这类饱和深蓝，
        白字在原色上 5.4:1，再叠 12% 白就掉到 4.4:1。叠层后不达标时改用
        轻微压暗，文字对比反而更稳，选中块也仍然分得出来。 */
