@@ -994,8 +994,27 @@
     document.body.appendChild(h);
     return h;
   }
-  function mountNotice(d) {
+  function mountNotice(d, inline) {
     try {
+      /* 找回成功的绿条必须占正文的一行，不能压在页面标题上：它出现时用户刚丢过
+         答案，第一眼要看到「错题回顾」和自己的记录，而不是一条盖住标题的横幅。
+         其它提示（配额满、缺文件）仍走固定栈，避免打断正在答题的视口。 */
+      if (inline) {
+        var main = document.querySelector('main') || document.querySelector('.wrap');
+        if (main && main.parentNode) {
+          d.style.position = 'relative';
+          d.style.left = 'auto';
+          d.style.right = 'auto';
+          d.style.top = 'auto';
+          d.style.margin = '12px auto 0';
+          d.style.width = 'calc(100% - 24px)';
+          d.style.maxWidth = 'calc(100vw - 24px)';
+          d.style.boxSizing = 'border-box';
+          d.style.pointerEvents = 'auto';
+          main.parentNode.insertBefore(d, main);
+          return d;
+        }
+      }
       var h = noticeHost();
       d.style.position = 'static';
       d.style.left = 'auto';
@@ -1058,7 +1077,7 @@
       d.innerHTML = '<span>' + L('已找回 ', 'Restored ') + n + L(' 条作答，', ' answers. ') + tail + '</span>' +
         '<button type="button" aria-label="' + L('关闭提示', 'Dismiss') + '">×</button>';
       d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
-      mountNotice(d);
+      mountNotice(d, true);
       setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 12000);
     } catch (e) { /* 提示失败不影响找回 */ }
   }

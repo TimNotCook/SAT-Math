@@ -152,7 +152,8 @@
       if (document.getElementById('tdRecovered')) return;
       var d = document.createElement('div');
       d.id = 'tdRecovered';
-      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:var(--z-banner,90);background:#14532d;color:#fff;' +
+      d.style.cssText = 'position:relative;left:auto;right:auto;top:auto;z-index:var(--z-banner,90);background:#14532d;color:#fff;' +
+        'margin:12px auto 0;width:calc(100% - 24px);max-width:calc(100vw - 24px);box-sizing:border-box;' +
         'padding:10px 14px;border-radius:10px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;' +
         'box-shadow:0 6px 24px rgba(0,0,0,.22)';
       var offline = false;
@@ -164,7 +165,14 @@
       btn.setAttribute('aria-label', '关闭提示');
       btn.addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       d.appendChild(btn);
-      document.body.appendChild(d);
+      /* 这条横幅是「答案刚回来」的确认，不应盖住页面标题。放进正文流里，
+         让标题和记录整体下移一行；找不到 main 时才退回 body 顶部。 */
+      var main = null;
+      try {
+        if (typeof document.querySelector === 'function') main = document.querySelector('main') || document.querySelector('.wrap');
+      } catch (e) { }
+      if (main && main.parentNode && main.parentNode.insertBefore) main.parentNode.insertBefore(d, main);
+      else document.body.appendChild(d);
       setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 12000);
     } catch (e) { }
   }
