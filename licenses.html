@@ -38,6 +38,12 @@
     font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;
     box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
   .td-skip:focus{transform:none;outline:2px solid #1d4ed8;outline-offset:2px}
+  /* 法务页不加载主样式表，浏览器默认 focus ring 是 #101010：落在深色底 #0a0a0c
+     上只有 1.04:1，键盘用户看不出焦点在哪；浅色下 17.7:1 但样式各页不一致。 */
+  a:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+  html[data-theme="dark"] a:focus-visible{outline-color:#7fa8ff}
+  /* 尊重系统「减少动态效果」：跳过链接原本 0.15s 滑出 */
+  @media (prefers-reduced-motion:reduce){.td-skip{transition:none}}
   /* 跳转后焦点落到正文容器；main 不是控件，1px 黑框会把整页内容框成一张卡 */
   #docMain[tabindex="-1"]:focus{outline:none}
   .td-site-foot{margin-top:auto;border-top:1px solid #e5e9f1;background:#fbfcfe;color:#55637a;
