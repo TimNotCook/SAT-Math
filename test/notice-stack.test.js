@@ -108,3 +108,13 @@ test('提示栈避开顶栏与侧栏，不再盖住设置入口', () => {
   assert.match(core, /max-height:calc\(100vh - var\(--td-notice-top,12px\) - 12px\)/,
     '提示栈最大高度没跟着顶部偏移收，窄屏会伸出视口');
 });
+
+test('找回横幅走正文流，不再用固定偏移压住页面标题', () => {
+  const core = fs.readFileSync(path.join(ROOT, 'app-core.js'), 'utf8');
+  const boot = fs.readFileSync(path.join(ROOT, 'recover-boot.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  assert.match(core, /mountNotice\(d,\s*true\)/, 'app-core 的找回横幅仍在固定提示栈里');
+  assert.match(core, /if \(inline\)[\s\S]{0,700}insertBefore\(d,\s*main\)/, '找回横幅没有插进正文流');
+  assert.match(boot, /main\.parentNode\.insertBefore\(d,\s*main\)/, 'recover-boot 的横幅仍直接挂 body');
+  assert.doesNotMatch(css, /#tdRecovered\{top:84px!important/, '旧的 84px 固定偏移又回来了');
+});
