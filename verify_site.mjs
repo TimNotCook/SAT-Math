@@ -39,7 +39,7 @@ const PAGES=[
   {name:'单元练习 drill',url:'/drill.html',need:['#appnav','.drill-context','.drill-section-row'],ready:'.drill-section-row'},
   {name:'做题视图 drill',url:'/drill.html?sec=1.1&i=1',need:['#questionView','Mark for Review','Question 1 of','Scratch'],ready:'#answerArea .drill-choice'},
   {name:'单元抽查 exam',url:'/exam.html?mode=quiz&unit=1',need:['.appbar','.exam-start-main','Unit quiz','#btnStart'],ready:'#btnStart'},
-  {name:'模考 exam',url:'/exam.html?mode=mock',need:['.appbar','.stage','Start','SAT Math','Back to Practice']   /* 退出入口已统一为「← Back to Practice」（考试中另有 Exit 按钮，起始页不显示） */,ready:'.stage',absent:['题目练习','单元抽查','错题回顾','题库']},
+  {name:'模考 exam',url:'/exam.html?mode=mock',need:['.appbar','.stage','Start','SAT Math','Back to Practice']   /* 退出入口已统一为「← Back to Practice」（考试中另有 Exit 按钮，起始页不显示） */,ready:'body.app-ready #backPractice',absent:['题目练习','单元抽查','错题回顾','题库']},
   {name:'错题回顾 wrong',url:'/wrong.html',need:['#appnav','#btnImgImport'],ready:'#btnImgImport'},
 ];
 const results=[];
