@@ -36,9 +36,9 @@ PAGE_ALTS = {
 }
 DEFAULT_ALT = 'SAT Math 题目练习界面预览'
 REQUIRED = [
-    ('property', 'og:type'), ('property', 'og:site_name'), ('property', 'og:locale'),
+    ('property', 'og:type'), ('property', 'og:site_name'),
     ('property', 'og:title'), ('property', 'og:description'), ('property', 'og:url'),
-    ('property', 'og:image'), ('property', 'og:image:type'), ('property', 'og:image:alt'),
+    ('property', 'og:image'), ('property', 'og:image:alt'),
     ('name', 'twitter:card'), ('name', 'twitter:title'),
     ('name', 'twitter:description'), ('name', 'twitter:image'),
 ]
@@ -84,6 +84,13 @@ def _inject_page(name, html):
     canonical = BASE + ('drill.html' if name == 'index.html' else name)
     if name in NO_SOCIAL:
         head = re.sub(r'<meta[^>]+(?:property|name)=["\'](?:og|twitter):[^"\']+["\'][^>]*>', '', head, flags=re.I)
+        # 错误页/找回页/离线页不是可安装应用，去掉苹果主屏图标引用，少一次无意义请求。
+        head = re.sub(r'<link[^>]+rel=["\']apple-touch-icon["\'][^>]*>', '', head, flags=re.I)
+    else:
+        # og:locale 与 og:image:type 不是社交卡片必填项；浏览器/平台会按 URL 与
+        # 响应类型推断。删掉这两组重复元信息，保持卡片能力不变并减少发布字节。
+        for key in ('og:locale', 'og:image:type'):
+            head = re.sub(r'<meta[^>]+(?:property|name)=["\']' + key + r'["\'][^>]*>', '', head, flags=re.I)
     if not _canonical(head):
         tag = '<link rel="canonical" href="%s">' % canonical
         head = head.replace('</title>', '</title>' + tag, 1) if '</title>' in head else head + tag
@@ -100,12 +107,10 @@ def _inject_page(name, html):
     if name not in NO_SOCIAL:
         add('og:type', 'website')
         add('og:site_name', 'SAT Math')
-        add('og:locale', 'zh_CN')
         add('og:title', title)
         add('og:description', desc)
         add('og:url', canonical)
         add('og:image', IMAGE)
-        add('og:image:type', 'image/png')
         add('og:image:alt', alt)
         add('twitter:card', 'summary_large_image', 'name')
         add('twitter:title', title, 'name')
