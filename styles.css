@@ -1252,14 +1252,14 @@ html body .btn.primary:focus-visible,html body.exam-page #btnStart:focus-visible
 html body.exam-page .quiz-tab .qt-dot{display:none!important}
 html body.exam-page .quiz-tab{justify-content:center!important;gap:0!important}
 html body.exam-page .quiz-tab .qt-name{font-size:clamp(12px,3.5vw,13.5px)!important;font-weight:600!important;color:var(--ex-ink,#3c4a5e)!important}
-/* 280 英文：「Problem Solving & Data Analysis」在 2 列里要 3 行；44px 只放得下
-   两行，选中项会被 ellipsis 截成「Problem Solving & Dat…」。只在这个极窄宽度
-   给英文两列页签加高到 58px，第三行放出来，中文仍保持 44px。高度走令牌，
-   不新增强制声明，避免样式守卫预算继续膨胀。 */
+/* 280 英文：「Problem Solving & Data Analysis」在 2 列里要 4 行；44px 只放得下
+   两行，第三行仍会被 ellipsis 截成「Data…」。只在这个极窄宽度给英文两列页签
+   加高到 74px、放开 4 行，中文仍保持 44px。高度走令牌，不新增强制声明，
+   避免样式守卫预算继续膨胀。 */
 @media(max-width:300px){
-  html[lang="en"] body.exam-page .quiz-tabs{--quiz-tab-h:58px;grid-auto-rows:58px}
-  html[lang="en"] body.exam-page .quiz-tab{min-height:58px}
-  html[lang="en"] body.exam-page .quiz-tab .qt-name{-webkit-line-clamp:3}
+  html[lang="en"] body.exam-page .quiz-tabs{--quiz-tab-h:74px;grid-auto-rows:74px}
+  html[lang="en"] body.exam-page .quiz-tab{min-height:74px}
+  html[lang="en"] body.exam-page .quiz-tab .qt-name{-webkit-line-clamp:4}
 }
 @media(max-width:360px){html body.exam-page .quiz-tab{padding:0 6px}}
 html body.exam-page .quiz-tab.on .qt-name{font-weight:700!important;color:#1d4ed8!important}
@@ -6536,17 +6536,8 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
   .side-rail .rail-nav a .nav-short{display:inline;white-space:nowrap}
   .side-rail .rail-nav a{padding:8px 8px}
 }
-/* 320：品牌 30 + 五个导航 + 齿轮只剩 188px，42px 的胶囊会把「记录」
-   单独挤到第二行，顶栏凭空长高。340 以下把左右内边距收 4px、间距归零，
-   五个两字标签刚好一行放下；文字仍保留完整可读尺寸。 */
-@media (max-width:430px){
-  /* 430 以下五个标签挤在 36px 方块里，英文短词（Misses / History）直接被裁掉尾巴。
-     收成纯线稿图标：可访问名仍在 a[aria-label]，视觉上一行 5 颗 44px 触控区。 */
-  /* 只对英文界面生效：中文短标签是两字（真题/抽查/错题/模考/记录），36px 放得下。 */
-  html[lang="en"] .side-rail .rail-nav a .nav-short{display:none}
-  html[lang="en"] .side-rail .rail-nav a .nav-ico{display:inline-flex;align-items:center}
-  html[lang="en"] .side-rail .rail-nav a{padding:8px 0;min-width:44px;justify-content:center}
-}
+/* 340 以下把左右内边距收 4px、间距归零，五个两字标签刚好一行放下；
+   文字仍保留完整可读尺寸。 */
 @media (max-width:340px){
   /* 280 极窄：基础 .rail-nav 的 2px gap 若因构建期 @media 合并排到后面，
      五项 42px 会被挤到 222px，压住设置齿轮。这里提一级特异性，锁死 0 gap。 */
@@ -6616,11 +6607,22 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
   html[data-font-scale="large"] body .appbar .appbar-inner{padding-left:4px;padding-right:4px;gap:2px;
     --td-mobile-appbar-pad:4px;--td-mobile-appbar-gap:2px}
 }
-/* 280 分屏 + 大字号：三张模式卡各只剩约 74px，四个汉字在 12.5px 下被挤成两行；
-   只在这一档收 padding、把字号压回 12px 并禁止换行，三项仍一行。 */
+/* 280 英文大字号：11px 的 History 比中文两字宽 8px，五项在 220px 导航盒里
+   把末项挤出 6px，正好压到右侧齿轮下面（2026-12-07 280×844 实测）。
+   只在这一档收掉英文项的左右内边距；44px 的 min-width 仍保留，触控区不缩水。
+   同一档里三张模式卡各只剩约 74px，四个汉字在 12.5px 下被挤成两行，
+   因此把 padding 收到 6px、字号压回 12px；中文禁止换行，英文允许两行。 */
 @media (max-width:310px){
+  html[data-font-scale="large"][lang="en"] body .appbar.side-rail .appbar-inner{
+    padding-left:2px;padding-right:2px;--td-mobile-appbar-pad:2px}
+  html[data-font-scale="large"][lang="en"] body .appbar.side-rail .rail-nav a{
+    padding-left:0;padding-right:0}
   html[data-font-scale="large"] body.shell-drill .entry-tile-grid .entry-tile{padding:0 6px!important}
   html[data-font-scale="large"] body.shell-drill .entry-tile-grid .entry-tile b{font-size:12px!important;white-space:nowrap}
+  /* 英文单词比四个汉字长，280 三列里再压也放不下一行；允许两行，
+     44px 高度仍装得下，避免「Lecture Revie…」被裁掉。 */
+  html[data-font-scale="large"][lang="en"] body.shell-drill .entry-tile-grid .entry-tile b{
+    white-space:normal;line-height:1.25}
   /* 280 分屏 + 大字号：模考卡两列只剩约 88px，「questions / module」
      和「minutes / module」会叠在一起；这一档改单列，两个数字块上下排。 */
   html[data-font-scale="large"] body.exam-page .quiz-card-facts{grid-template-columns:minmax(0,1fr)!important}

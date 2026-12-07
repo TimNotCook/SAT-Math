@@ -384,6 +384,35 @@ if (await openExam('mock') && await startMock()) {
   await shot('stage-focus');
 }
 
+/* ---------- 隐藏计时：切换按钮要有状态语义，文案不许半路跳语言 ----------
+   原来点「隐藏」后按钮直接变成英文 Show：中文界面的学生得猜这按钮在说什么，
+   读屏也不知道现在是开还是关（没有 aria-pressed）。
+   用练习层（中文界面）测——模考层本来就全英文，抓不到「中文界面对话框里蹦英文」。 */
+try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'all' }); } catch (e) {}
+await openExam('quiz');
+await sleep(600);
+await ev(`(()=>{const s=document.getElementById('btnStart');if(s&&!s.disabled){s.click();return 'start'}
+  const c=document.getElementById('btnDirContinue');if(c){c.click();return 'dir'}return 'none'})()`);
+await sleep(1500);
+const timerState = () => ev(`(()=>{const b=document.getElementById('btnHideTimer');
+  const g=document.querySelector('.exam-clock-group');
+  return {prs:b&&b.getAttribute('aria-pressed'),txt:((b&&b.textContent)||'').trim(),
+    off:document.body.classList.contains('clock-hidden'),groupVisible:!!(g&&!g.hidden),
+    lang:document.documentElement.lang||''}})()`);
+const t0 = await timerState();
+check('timer', '练习层按钮初始态：中文「隐藏」且 aria-pressed=false', t0.txt === '隐藏' && t0.prs === 'false', JSON.stringify(t0));
+await ev(`document.getElementById('btnHideTimer').click()`);
+await sleep(400);
+const offS = await timerState();
+check('timer', '点隐藏后 aria-pressed=true 且真的藏起来', offS.prs === 'true' && offS.off, JSON.stringify(offS));
+check('timer', '隐藏后文案是中文「显示」，不是英文 Show', offS.txt === '显示', offS.txt);
+await ev(`document.getElementById('btnHideTimer').click()`);
+await sleep(400);
+const onS = await timerState();
+check('timer', '再点恢复显示且 aria-pressed=false', onS.prs === 'false' && !onS.off, JSON.stringify(onS));
+check('timer', '恢复后文案是中文「隐藏」', onS.txt === '隐藏', onS.txt);
+await shot('timer-toggle');
+
 /* ---------- 汇总 ---------- */
 let pass = 0;
 for (const r of results) {
