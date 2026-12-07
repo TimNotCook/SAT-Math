@@ -491,3 +491,12 @@ test('361–420 顶栏让出品牌位，五项导航保持 44px 触控区且不�
   assert.match(app, /@media\(min-width:481px\) and \(max-width:1199px\)\{[\s\S]*?html body \.tile-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}/);
   assert.match(app, /@media\(max-width:480px\)\{[\s\S]*?html body \.tile-grid\{grid-template-columns:1fr!important\}/);
 });
+
+test('窄屏错题页筛选与导入按钮保持 44px 触控目标', () => {
+  assert.match(app, /body\.shell-wrong \.filter-btn\{min-height:44px!important\}/);
+  assert.match(app, /body\.shell-wrong \.wrong-toolbar \.btn\{height:44px!important;min-height:44px!important\}/);
+  assert.match(app, /body\.shell-wrong \.empty-panel\.wrong-empty \.empty-actions \.btn\{min-height:44px!important\}/);
+});
+test('窄屏错题页文字操作也保持 44px 触控高度', () => {
+  assert.match(app, /body\.shell-wrong \.link-btn\{min-height:44px;display:inline-flex;align-items:center\}/);
+});
