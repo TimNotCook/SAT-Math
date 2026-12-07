@@ -18,6 +18,9 @@
 *{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;background:#f5f7fb;color:#16243a;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 .wrap{max-width:760px;margin:0 auto}.card{background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 8px 30px rgba(15,39,68,.06)}
 h1{font-size:22px;margin:0 0 8px}p{color:#5b6b80;margin:8px 0}.muted{font-size:13px;color:#667085}
+/* 当前地址是整段不可断的 URL；280 宽实测 #noteLine 的 scrollWidth 218 / clientWidth 206，
+   长 token 会探出正文列。只在 URL 上允许任意断点，正文中文仍按词换行。 */
+#recoverUrl{word-break:break-all;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #eef2f8;text-align:left}th{color:#667085;font-weight:500;white-space:nowrap}td:nth-child(2),th:nth-child(2){white-space:nowrap}th:nth-child(2){width:48px}
 @media(max-width:360px){table{table-layout:fixed}td,th{overflow-wrap:anywhere}th:nth-child(2),td:nth-child(2){width:44px}}
 .big{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:600 15px/1.4 system-ui,-apple-system,"PingFang SC",sans-serif;cursor:pointer;margin:8px 8px 0 0}

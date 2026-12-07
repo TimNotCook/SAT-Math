@@ -7076,6 +7076,14 @@ html[data-theme="dark"] body.exam-page:not(.is-mock){
   --set-pill-hover-border:rgba(255,255,255,.22);
 }
 
+/* 模考开场页法务行：基础版式必须放在全局样式表、窄屏查询之前。
+   2026-12-08 实测：这三行原先写在 exam.html 的页内 <style> 里，加载顺序排在
+   styles.css 之后，display:inline-flex 把 ≤480 的 display:flex 覆盖掉了；
+   320 宽时五个 44px 命中区挤成一行，容器多出 4px（scrollWidth 247 / clientWidth 243）。 */
+.mock-legal{margin:18px 0 0;font-size:12px;line-height:1.6;color:var(--sub,#667085)}
+.mock-legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.mock-legal-links{display:inline-flex;flex-wrap:wrap;column-gap:.65em;row-gap:2px}
+
 /* 320 窄屏收口：法务行与条款页的行内链接只有 14–17px 高，手指点不中；
    链接改成 44px 高的独立命中区，文字仍按原基线居中，不靠负 margin 叠到下一行。 */
 @media (max-width:480px){
@@ -7090,6 +7098,10 @@ html[data-theme="dark"] body.exam-page:not(.is-mock){
   .drill-question-tools .drill-fb-btn{height:44px;min-height:44px}
   #saveStatus{min-height:44px}
   .mock-legal a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px;margin:0 -4px}
+  /* 讲义正文顶栏的「← 选择小节」只有 21px 高（390 实测 52×21），
+     手指点在字缝里会落空。视觉保持一行，只把命中区向外扩到 44px。 */
+  .drill-context-link{position:relative}
+  .drill-context-link::before{content:"";position:absolute;inset:-11px -8px}
 }
 
 
