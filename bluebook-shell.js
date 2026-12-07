@@ -98,10 +98,14 @@
          这里把整格清空会把它一起丢掉：用户再也看不到「作答自动保存」，
          aria-live 的播报也一起消失（2026-11-26 抽查发现）。先摘下来再挂回去。 */
       var saveNode = $('saveStatus');
+      /* #saveStatusA11y 存的是同一份保存状态的读屏播报；连同 #saveStatus 一起摘挂，
+         否则清空 right 后手机读屏又听不到任何保存结果。 */
+      var saveA11yNode = $('saveStatusA11y');
       right.className = 'drill-context-right bb-tools';
       right.innerHTML = '';
       right.appendChild(tools);
       if (saveNode) right.appendChild(saveNode);
+      if (saveA11yNode) right.appendChild(saveA11yNode);
       // 退出 = back to the section list (no site nav in test mode)
       exitBtn.addEventListener('click', function () {
         var p = new URLSearchParams(location.search);

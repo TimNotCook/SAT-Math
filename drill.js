@@ -70,7 +70,7 @@
     resultNotice: $('resultNotice'), resultNoticeText: $('resultNoticeText'),
     resultList: $('resultList'), resultPracticeLink: $('resultPracticeLink'),
     resumeSlot: $('resumeSlot'),
-    currentSection: $('currentSection'), save: $('saveStatus'),
+    currentSection: $('currentSection'), save: $('saveStatus'), saveA11y: $('saveStatusA11y'),
     number: $('qNumber'), mark: $('btnMark'), markLabel: $('markLabel'),
     question: $('question'), stem: $('qStem'), answers: $('answerArea'),
     footerSection: $('footerSection'), position: $('questionPosition'),
@@ -1100,6 +1100,11 @@
       shown + suffix + (EN_LANG() ? '. ' : '。') +
       title + (EN_LANG() || !c.hint ? '' : ' ' + c.hint) + action);
     els.save.setAttribute('data-cloud', c.kind);
+    /* 手机顶栏把 #saveStatus 隐藏成 display:none，读屏用户就完全听不到保存结果。
+       单独放一个视觉隐藏的 polite 状态区；桌面重复播报反而吵，因此只在窄屏写入。 */
+    if (els.saveA11y) {
+      els.saveA11y.textContent = narrow ? (els.save.getAttribute('aria-label') || (shown + suffix)) : '';
+    }
   }
   function retryCloud() {
     if (saveBusy || !els.save) return;
