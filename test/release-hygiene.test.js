@@ -96,6 +96,19 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
   assert.ok(nCases <= baseline.cases, `静态断言型用例从 ${baseline.cases} 涨到 ${nCases}；请改写为行为断言`);
 });
 
+/* ===== 法务页样式自包含：法律页不引主样式表，主表也不再背它们的死规则 ===== */
+test('法务页 CSS 与主样式表分开，主表不再残留 .doc-page 规则', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  assert.ok(!/\.doc-page\b/.test(css), 'styles.css 又混进了法务页专属 .doc-page 规则');
+  for (const page of ['about.html', 'privacy.html', 'terms.html', 'licenses.html']) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.ok(!/<link[^>]+styles\.css/.test(html), `${page} 不应加载全站 styles.css，法务页样式必须自包含`);
+    assert.match(html, /<main class="doc-page"/, `${page} 的法务页容器丢了`);
+  }
+  /* 页脚移动端换行规则来自 .tdf-br，不能跟着法务页块一起删掉 */
+  assert.match(css, /@media\(max-width:640px\)\{\.tdf-br\{display:block/, '页脚移动端换行规则丢失');
+});
+
 /* ===== 样式守卫：单一入口 / 单一链接 / !important 预算 / 断点白名单 ===== */
 test('每页只引一个 styles.css，不再回退成多样式表', () => {
   for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))) {
