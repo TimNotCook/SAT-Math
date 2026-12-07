@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
+const vm = require('node:vm');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -46,11 +47,18 @@ test('手工补录选题号只用题库里真实存在的题', () => {
   assert.match(panel, /t\.choices/);
 });
 
-test('手工补录只按 hint 载入部分单元时仍拉全册，不拿目录壳当题', () => {
+test('目录壳不能被当成可补录的完整题目', () => {
   const wp = read('wrong-page.js');
-  const panel = wp.slice(wp.indexOf('function manualPanel()'), wp.indexOf('function render(){'));
-  assert.match(panel, /window\.__TD_CATALOG_FULL === true/,
-    '只看到部分 A.SECS 就以为全册已到，会列出没有题干/选项的目录壳');
-  assert.match(panel, /__TD_CATALOG_FULL=true/, '全册加载成功后要记住，别每次重拉');
-  assert.match(panel, /catalogHasRealQuestions/, '目录壳没有 answer/type，不能只看 SECS 非空');
+  const m = wp.match(/function catalogHasRealQuestions\(\)\{[\s\S]*?\n  \}/);
+  assert.ok(m, '找不到 catalogHasRealQuestions');
+  const run = (A) => {
+    const ctx = { A };
+    vm.runInNewContext(m[0] + '\nthis.result=catalogHasRealQuestions();', ctx);
+    return ctx.result;
+  };
+  assert.equal(run({ SECS: ['1.1'], CATALOG: { '1.1': [{ id: 'U1-01', section: '1.1' }] } }), false,
+    '目录壳只有 id/section，没有 answer/type，不能画成完整题');
+  assert.equal(run({ SECS: ['1.1'], CATALOG: { '1.1': [{ id: 'U1-01', answer: 'A', type: 'mcq' }] } }), true,
+    '有 answer/type 的完整题才允许补录');
+  assert.equal(run({ SECS: [], CATALOG: {} }), false, '一个板块都没有时不能直接画空目录');
 });
