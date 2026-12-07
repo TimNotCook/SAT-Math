@@ -104,7 +104,7 @@
   /* 同名记录归并表（data/aliases.js）：retired / mergedInto 的题的旧 id 指向 canonical。
      旧板块 URL 与旧保存进度都靠它解析（裁定见 docs/transcribe/bank-rulings.json）。 */
   var ALIAS = window.TD_ALIAS || {};
-  /* 生效池（BANK.questions）已由 data/bank-active.js 摘掉 retired / mergedInto；
+  /* 生效池（BANK.questions）由 bank-loader 的 pruneRetired() 摘掉 retired / mergedInto；
      别名与旧节反推必须看全量 BANK.all，否则推不出旧板块 → 新板块的映射。 */
   var ALLQ = BANK.all || BANK.questions || [];
   var BY_ID = {};

@@ -20,6 +20,7 @@
   }
   var bank = window.TD_BANK;
   var metaOk = !!(bank && bank.units && bank.units.length);
+  function prune() { if (window.TD_PRUNE_BANK) window.TD_PRUNE_BANK(); }
   var needBank = window.__TD_BANK_NEED || [];
   var fullBank = window.__TD_BANK_FULL || [];
   var needText = window.__TD_TEXT_NEED || [];
@@ -41,15 +42,18 @@
       retry('data/questions.js');
       retry('data/text.js');
       retry('data/figures.js');
+      prune();
       return;
     }
     retry('data/bank/meta.js');
     missing(needBank, fullBank, 'u');
     missing(needText, fullText, 't');
     missing(needFig, fullFig, 'f');
+    prune();
     return;
   }
   missing(needBank, fullBank, 'u');
   missing(needText, fullText, 't');
   missing(needFig, fullFig, 'f');
+  prune();
 })();

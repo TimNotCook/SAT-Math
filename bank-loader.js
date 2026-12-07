@@ -145,6 +145,7 @@
         var id = arr[k] && arr[k].id;
         if (id && seen[id]) arr.splice(k, 1); else if (id) seen[id] = 1;
       }
+      pruneRetired();
       return true;
     }));
     window.__TD_FULL_BANK_PROMISE = p.catch((function(err) {
@@ -154,6 +155,31 @@
     return window.__TD_FULL_BANK_PROMISE;
   }
   window.TD_LOAD_FULL_BANK = loadFullBank;
+  /* 发布分片保留了 retired / mergedInto 记录（旧节迁移与别名还要用），
+     但抽题池只能有活题：去重后再按裁定剔除。BANK.all 保留全量副本，
+     app-core 靠它反推旧节；BANK.questions 只留能练的题。 */
+  function pruneRetired() {
+    var B = window.TD_BANK;
+    if (!B || !Array.isArray(B.questions)) return;
+    var arr = B.questions;
+    if (!Array.isArray(B.all) || B.all === arr) B.all = arr.slice();
+    else {
+      var seen = {}, i;
+      for (i = 0; i < B.all.length; i++) if (B.all[i] && B.all[i].id) seen[B.all[i].id] = 1;
+      for (i = 0; i < arr.length; i++) {
+        var q = arr[i];
+        if (!q || !q.id || seen[q.id]) continue;
+        B.all.push(q);
+        seen[q.id] = 1;
+      }
+    }
+    var active = [];
+    for (var k = 0; k < arr.length; k++) {
+      if (arr[k] && !arr[k].retired && !arr[k].mergedInto) active.push(arr[k]);
+    }
+    B.questions = active;
+  }
+  window.TD_PRUNE_BANK = pruneRetired;
   function hintFromAppState() {
     var raw, st, sec;
     try {
