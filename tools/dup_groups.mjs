@@ -11,7 +11,7 @@ import path from 'path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 global.window = {};
-for (const f of ['data/questions.js', 'data/jiangyi.js']) {
+for (const f of ['data/questions.js', 'data/text.js', 'data/jiangyi.js']) {
   const p = path.join(ROOT, f);
   if (fs.existsSync(p)) eval(fs.readFileSync(p, 'utf8'));
 }
@@ -39,15 +39,37 @@ function rank(id) {
 }
 
 const items = [];
-for (const q of TD) items.push({ id: q.id, stem: (TD_TEXT[q.id] || {}).stem || q.stem, paper: q.paper || '', source: q.source || '' });
-for (const q of JY) items.push({ id: q.id, stem: q.stem, paper: '讲义复习 · ' + (q.section || ''), source: '讲义 p' + q.page + ' #' + q.no });
+for (const q of TD) items.push({ id: q.id, raw: q.stem, stem: (TD_TEXT[q.id] || {}).stem || q.stem, paper: q.paper || '', source: q.source || '' });
+for (const q of JY) items.push({ id: q.id, raw: q.stem, stem: q.stem, paper: '讲义复习 · ' + (q.section || ''), source: '讲义 p' + q.page + ' #' + q.no });
 
+/* 题干有两层：题库里的 raw stem 与展示层 TEXT.stem。OCR 修字会让同一道题
+   在两层出现不同空格/括号（例如 U1-02 与 TD-11-05）；只认其中一层会漏合并，
+   只认展示层又会把旧 alias 拆掉。这里用并查集把「raw 相同」和「展示相同」
+   两种关系都并起来，再交给 dup-splits 做人工拆分。 */
+const parent = new Map(items.map(it => [it.id, it.id]));
+function find(id) {
+  let root = id;
+  while (parent.get(root) !== root) root = parent.get(root);
+  while (parent.get(id) !== id) { const next = parent.get(id); parent.set(id, root); id = next; }
+  return root;
+}
+function union(a, b) {
+  const ra = find(a), rb = find(b);
+  if (ra !== rb) parent.set(ra, rb);
+}
+const byStem = new Map();
+for (const it of items) {
+  for (const stem of new Set([it.stem, it.raw].filter(Boolean).map(norm))) {
+    if (!byStem.has(stem)) byStem.set(stem, []);
+    byStem.get(stem).push(it.id);
+  }
+}
+for (const ids of byStem.values()) for (let i = 1; i < ids.length; i++) union(ids[0], ids[i]);
 const groups = new Map();
 for (const it of items) {
-  if (!it.stem) continue;
-  const k = norm(it.stem);
-  if (!groups.has(k)) groups.set(k, []);
-  groups.get(k).push(it);
+  const root = find(it.id);
+  if (!groups.has(root)) groups.set(root, []);
+  groups.get(root).push(it);
 }
 const dup0 = [...groups.values()].filter(g => g.length > 1)
   .map(g => {
@@ -77,9 +99,10 @@ const dup = dup0.flatMap(splitGroup).filter(g => g.members.length > 1)
 
 /* Unit 4 的 9 道精编原题已从题目侧撤出，改挂讲义复习 JY4「教材原题」子组（练习册 P200–207）。
    它们与 TD 教材 4.1 / 4.2 是同一批原题，canonical 一律回 TD（教材板块才是正式家），
-   U4 副本标 dup、错题本归并。口径：8 道标 dup；U4-01 于 2026-11-26 一并归并（见文末 U4-01 行）。
+   U4 副本标 dup、错题本归并。口径：9 道标 dup；U4-01 于 2026-11-26 一并归并。
    （实测 U4-01 与 TD-41-01 也是同题 P200 #1、答案同为 D，已在 docs/VERIFY-2026-11-25.md 挂待裁决。）*/
 const JY4_DUP = {
+  'U4-01': 'TD-41-01',
   'U4-02': 'TD-41-02', 'U4-03': 'TD-41-03', 'U4-04': 'TD-41-05', 'U4-05': 'TD-41-06',
   'U4-06': 'TD-42-03', 'U4-07': 'TD-42-04', 'U4-08': 'TD-42-09', 'U4-09': 'TD-42-10'
 };
@@ -92,7 +115,10 @@ alias['JY4-047'] = 'TD-41-01';
 
 /* JY4 教材原题：显式覆盖自动判定（自动判定会把 TD 反向指到 U4） */
 for (const [from, to] of Object.entries(JY4_DUP)) {
-  for (const k of Object.keys(alias)) if (alias[k] === from) delete alias[k];
+  /* 同组里可能还有 JY4-055 这类副本也指向 U4-xx；不能直接删掉，
+     要把它们一起改指 TD，否则副本会在错题本里重新分家。 */
+  delete alias[to];
+  for (const k of Object.keys(alias)) if (alias[k] === from && k !== to) alias[k] = to;
   alias[from] = to;
 }
 /* TD-4[12]-xx 的正式家是教材侧：不许被反向指到 JY4-* 副本 */
