@@ -4363,6 +4363,7 @@ body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button.drill-next-bu
 
 /* 开始页：存档作废 / Module 自动切换的说明条 + 未交卷留档面板（新增控件，不改旧规则） */
 .exam-intro-note{margin:10px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--bb-sub);font-size:13px;line-height:1.6}
+.exam-intro-note a{font-weight:600;text-decoration:underline;text-underline-offset:2px}
 
 /* =====================================================================
    NARROW HEADER — 2026-11-24 实测修正（390 / 655 两档）
@@ -5991,6 +5992,7 @@ html[data-theme="dark"] .fb-backdrop{background:rgba(0,0,0,.55)}
 .fb-status { margin-top:10px; font-size:12.5px; min-height:18px}
 .fb-status[data-kind="ok"] { color:var(--ex-ink,#15803d)}
 .fb-status[data-kind="err"] { color:#b42318}
+.fb-status[data-kind="warn"] { color:#a15c00}
 .fb-status[data-kind="busy"] { color:#6b7c93}
 
 @media (max-width: 480px) {

@@ -151,3 +151,13 @@ test('旧队列清洗后写回本机，base64 附件不再永久占容', () => {
   assert.equal(persisted[0].imageName, undefined);
   assert.equal(persisted[0].text, '旧反馈');
 });
+
+test('意见箱只看邮箱/手机号，不会把普通题目数字当成隐私', () => {
+  const { document, window } = runFeedback();
+  for (const fn of document.listeners['DOMContentLoaded'] || []) fn();
+  const looks = window.TDFeedback._looksPrivate;
+  assert.equal(typeof looks, 'function', '没有暴露隐私识别函数');
+  assert.equal(looks('联系我 test@example.com'), true, '邮箱没识别出来');
+  assert.equal(looks('电话 138 0013 8000'), true, '手机号没识别出来');
+  assert.equal(looks('答案是 176，不是 184'), false, '普通数学数字被误伤');
+});
