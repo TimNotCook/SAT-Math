@@ -314,6 +314,12 @@ test('账户错误条使用 balance，320 长错误不再只剩「改密码。�
 test('模考记录空态说明使用 balance，320 不再只剩「这里。」三个字', () => {
   const css = norm(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'));
   assert.ok(css.includes('html body .hist-empty .he-d{text-wrap:balance}'));
+  /* 这页不只放模考：单元抽查的成绩、错题也在同一条时间线里。标题只写「模考记录」，
+     和空态「还没有模考或抽查记录」自相矛盾。 */
+  const histHtml = readFileSync(resolve(ROOT, 'history.html'), 'utf8');
+  assert.match(histHtml, /<h1>模考与抽查记录<\/h1>/, '标题仍只写「模考记录」，列表却混排单元抽查');
+  const i18n = readFileSync(resolve(ROOT, 'i18n.js'), 'utf8');
+  assert.match(i18n, /'模考与抽查记录': 'Test & Quiz History'/, '新标题没有英文映射，英文界面会露中文');
 });
 
 test('账号模块的验证码健康探测不再调用未定义的 relayBase', () => {
@@ -460,6 +466,11 @@ test('复查/交卷入口收进题目菜单底部，答题工具条不再挂 Rev
   assert.match(qnavFoot[1], /z-index:2/, '吸底条被题号盖住，点不到');
   assert.match(app, /\.drill-nav-panel\{--qnav-pad-b:22px;padding:20px 16px var\(--qnav-pad-b\)\}/,
     '窄屏面板改成 20/16/22 内边距时没同步 --qnav-pad-b');
+  /* 复查页正文已经把 22 个题号全铺出来了，右上角再挂一颗「题目菜单」只是把同一份网格
+     再弹一层；删掉它，少一个按钮、少一层重复。 */
+  assert.ok(html.indexOf('btnReviewNav') < 0, '复查页又挂了一个和页内题号网格重复的「题目菜单」按钮');
+  assert.match(html, /id="revBody"/, '复查页内嵌题号网格被误删');
+  assert.ok(examjs.indexOf('btnReviewNav') < 0, 'exam.js 仍绑定已删按钮，初始化会抛 TypeError');
 });
 
 test('模考开场补「开始前 30 秒」，桌面下半屏不再整块空着', () => {
