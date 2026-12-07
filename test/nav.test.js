@@ -117,3 +117,38 @@ test('云账号模块在全站所有数据页装载（记录页漏装会导致�
     assert.match(s, /data-td-after="idle"[^>]*src="cloud-account\.js/, f + ' 的账号脚本没有延迟标记');
   });
 });
+
+test('讲义页顶部父级只做视觉高亮，不把「真题练习」标成 aria-current 页面', () => {
+  const host = {
+    dataset: {}, childElementCount: 0, _html: '',
+    classList: { add() {}, toggle() {} },
+    setAttribute() {},
+    querySelectorAll() { return []; },
+    querySelector() { return null; },
+    get innerHTML() { return this._html; },
+    set innerHTML(v) { this._html = v; this.childElementCount = 1; }
+  };
+  const sandbox = {
+    location: { pathname: '/jiangyi.html', search: '' },
+    document: {
+      getElementById(id) { return id === 'appnav' ? host : null; },
+      documentElement: { getAttribute() { return 'zh-CN'; } },
+      body: { classList: { add() {}, toggle() {}, contains() { return false; } } }
+    },
+    localStorage: { getItem() { return null; }, setItem() {} },
+    URLSearchParams,
+    navigator: { language: 'zh' },
+    console
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(read('site-nav.js'), sandbox);
+
+  const drillLink = host._html.match(/<a [^>]*href="drill\.html"[^>]*>/g)
+    .find(tag => tag.includes('class="on"'));
+  assert.ok(drillLink, '讲义页仍应高亮父级「真题练习」');
+  assert.ok(!drillLink.includes('aria-current="page"'),
+    '讲义页不是 drill 页，父级不能对读屏自称 current page');
+  assert.ok(!host._html.includes('aria-current="page"'),
+    '讲义页的 current page 只能由页内「讲义复习」tab 承担');
+});

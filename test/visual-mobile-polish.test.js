@@ -72,6 +72,8 @@ test('320 模考卡标题 21px 单行，不在 Practice 后断开', () => {
   /* 抽查卡最长单元名在 320 下 26px 会断成「…数据 / 分析」，随宽度缩到一行。 */
   assert.match(app, /html body \.quiz-unit-name,html body #quizUnitName\{font-size:clamp\(22px,7vw,26px\)!important/,
     '抽查单元名必须随窄屏缩字号，320 不把「分析」挤到第二行');
+  assert.match(app, /html\[data-lang="en"\] body \.quiz-unit-name,html\[data-lang="en"\] body #quizUnitName\{font-size:clamp\(20px,5\.8vw,26px\)!important;line-height:1\.15!important\}/,
+    '英文抽查标题在 320/390 被 26px 撑成两行，未按语言降字号');
 });
 
 test('320 讲义一列卡的长板块名允许两行，不再截成省略号', () => {

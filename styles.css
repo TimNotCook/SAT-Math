@@ -1398,6 +1398,9 @@ html body .empty-panel h2,html body .hist-empty .he-t{font-size:20px!important;f
 /* 3) 单元名、题目名：行高收紧、字重到位，别像正文一样软 */
 html body .quiz-unit-name,html body #quizUnitName{font-size:clamp(22px,7vw,26px)!important;font-weight:700!important;
   letter-spacing:-.02em!important;color:var(--ex-ink,#12233f)!important;margin-top:6px!important}
+/* 英文单元名比中文长：320/390 仍按 26px 会把 Geometry & Trigonometry 撑成两行，
+   抽查卡首屏被推高约 45px。英文单独随宽度收字号并压行高，360 起一行，320 两行也紧凑。 */
+html[data-lang="en"] body .quiz-unit-name,html[data-lang="en"] body #quizUnitName{font-size:clamp(20px,5.8vw,26px)!important;line-height:1.15!important}
 html body .exam-card-title,html body #mockCardTitle{font-size:24px!important;
   font-weight:700!important;letter-spacing:-.02em!important}
 html body .quiz-card-facts .quiz-fact b{font-size:30px!important;font-weight:800!important;color:var(--ex-ink,#12233f)!important;
@@ -6956,4 +6959,21 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
    只给链接补上下内边距把命中区撑到 44px，字标位置与顶栏高度不变。 */
 @media (min-width:641px) and (hover:none), (min-width:641px) and (pointer:coarse){
   html body .appbar .appbar-inner .brand{min-height:44px;box-sizing:border-box;padding-top:9px;padding-bottom:9px}
+  /* 触屏横屏/平板侧栏：导航项 36px、意见箱 32px，手指目标同样偏小。 */
+  html body .appbar.side-rail .rail-nav a{min-height:44px}
+  html body .appbar .appbar-actions .appbar-fb{width:44px;height:44px;min-width:44px;min-height:44px}
+}
+/* 2026-12-07 触屏实测：意见箱附图按钮 78×40、账号输入框 43px；
+   抽查专项开关 34px、模考说明小按钮 39px，都低于 44px。
+   只在触屏媒体下抬到 44px，桌面鼠标布局不受影响。 */
+@media (hover:none),(pointer:coarse){
+  html body .fb-attach{height:44px;min-height:44px}
+  html body .td-acct-input{min-height:44px}
+  html body.exam-page .exam-special-chip{min-height:44px}
+  html body .mock-directions .btn.sm{min-height:44px}
+}
+/* 2026-12-07 iOS 触屏实测：意见箱 textarea 与账号输入框 14px，聚焦时 Safari
+   会整页放大。触屏统一 16px，避免输入时视口被顶飞；桌面鼠标仍保持紧凑字号。 */
+@media (hover:none),(pointer:coarse){
+  html body .fb-text,html body .td-acct-input{font-size:16px}
 }
