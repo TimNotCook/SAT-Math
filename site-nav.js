@@ -38,16 +38,23 @@
   };
 
 
-  /* 当前页 → 高亮项。只认文件名，不认“谁调用了我”。 */
-  function current() {
+  /* 真实页面 id。aria-current 只能用这个；jiangyi 不是 drill 页。 */
+  function pageId() {
     var file = String(location.pathname).split('/').pop() || 'drill.html';
     var mode = new URLSearchParams(location.search).get('mode') || '';
     if (/^exam\.html?$/.test(file)) return mode === 'quiz' ? 'quiz' : 'mock';
-    var map = { 'drill.html': 'drill', 'jiangyi.html': 'drill', 'wrong.html': 'wrong', 'history.html': 'history' };
+    var map = { 'drill.html': 'drill', 'jiangyi.html': 'jiangyi', 'wrong.html': 'wrong', 'history.html': 'history' };
     return map[file] || '';
   }
 
+  /* 视觉高亮项。讲义复习是 drill landing 的第三 tab，父级仍显示「真题练习」。 */
+  function current() {
+    var id = pageId();
+    return id === 'jiangyi' ? 'drill' : id;
+  }
+
   function paint(host, active) {
+    var actualPage = pageId();
     host.classList.add('appbar', 'side-rail');
     host.setAttribute('role', 'banner');
     host.innerHTML = '<div class="appbar-inner">' +
@@ -61,6 +68,7 @@
       '<nav class="rail-nav" aria-label="' + T('主要功能', 'Main') + '">' +
       ITEMS.map(function (n, i) {
         var on = n.id === active;
+        var isPage = on && n.id === actualPage;
         var head = (i === 0 || ITEMS[i - 1].group !== n.group)
           ? '<div class="rail-group" aria-hidden="true">' + T(n.group, n.group === '练习' ? 'Practice' : 'Tests') + '</div>' : '';
         var full = T(n.label, ({ drill: 'Practice', quiz: 'Unit Quiz', wrong: 'Mistakes', mock: 'Mock Test', history: 'History' })[n.id]);
@@ -72,7 +80,7 @@
         /* title 只在收起成图标条时才给：展开态本来就看得到全称，再挂 title
            会在 macOS 上弹出一颗白底原生提示，压在导航字上，像两行字叠着。
            展开/收起由下面的 apply() 逐个补/撤 title。 */
-        return head + '<a href="' + n.href + '"' + (on ? ' class="on" aria-current="page"' : '') + ' aria-label="' + aria + '">' +
+        return head + '<a href="' + n.href + '"' + (on ? ' class="on"' + (isPage ? ' aria-current="page"' : '') : '') + ' aria-label="' + aria + '">' +
           '<span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
           'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ICON[n.id] || '') + '</svg></span>' +
           /* 短标签纯视觉，读屏会念成「单元抽查抽查」，隐藏。 */
