@@ -369,26 +369,27 @@ async function main() {
       const tag = `${where} · ${page.label}`;
       errors.length = 0;
       await c.send('Page.navigate', { url: `http://127.0.0.1:${webPort}/${page.file}${page.file.includes('?') ? '&' : '?'}_smoke=${Date.now()}` });
-      /* 顶栏是静态 DOM + CSS，不需要等题库脚本；1.5s 足够样式到位，
-         4s×12 次会撞 CI 的 240s 总预算。 */
-      await sleep(1500);
+      /* 顶栏是静态 DOM + CSS，不需要等题库脚本；4s×12 次会撞 CI 的 240s
+         总预算，所以先只等 0.6s，再按真实就绪信号轮询（正常机器上提前结束）。 */
       /* 两个晚到的东西会让固定等待量出假的「点不到自己」：
          1. styles.css 是 media=print 异步切换，没切到 all 之前跳过链接还在
-            translateY(-180%) 之外的原位，会盖住头三个导航项（元素命中是
+            translateY(-180%) 之外的原位，会盖住头几个导航项（元素命中是
             a.td-skip）；
          2. 模考页的顶栏要等 i18n 文案到位才解除 visibility:hidden（防中文
             闪一帧），隐藏时 rect 仍有值、中心点落在 body 上。
-         CI 的冷缓存机器上两者都常常超过 1.5s。等真实就绪再判定，
-         而不是把「还在等样式/文案」当成缺陷。 */
-      for (let i = 0; i < 50; i++) {
+         慢机器上两者都可能超过 1s。做法：先按老节奏量一次，只有「尚未就绪」
+         才再等 2.5s 重量一次——正常机器无额外开销，CI 的 240s 预算不会被吃穿。 */
+      await sleep(600);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt) await sleep(2500);
         const ready = await c.send('Runtime.evaluate', {
           returnByValue: true,
           expression: `window.__TD_STYLES_READY === true && (
             !(document.body.classList.contains('exam-page') && document.body.classList.contains('is-mock'))
-            || (document.documentElement.getAttribute('data-i18n-ready') === '1' && document.body.classList.contains('intro-ready'))`
+            || (document.documentElement.getAttribute('data-i18n-ready') === '1' && document.body.classList.contains('intro-ready')) )`
         });
         if (ready.result?.result?.value) break;
-        await sleep(100);
+        if (attempt === 1) bad(tag, '样式/文案 3s 内仍没就绪，无法判定顶栏点击');
       }
       const res = await c.send('Runtime.evaluate', {
         returnByValue: true,
