@@ -345,7 +345,7 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 .appbar-fb:hover{color:var(--navy);background:var(--wash);border-color:var(--blue)}
 .appbar-fb svg{display:block;width:16px;height:16px}
 @media(max-width:860px){.appbar-fb{width:44px;height:44px}}
-@media(max-width:520px){.drill-fb-btn span{display:none}.drill-fb-btn{width:44px!important;min-width:44px!important;padding:0!important;justify-content:center!important}}
+@media(max-width:520px){.drill-fb-btn span{display:none}.drill-fb-btn{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;justify-content:center!important}}
 /* 320px 顶栏没有多余空间：入口让给页脚和做题工具条，别把导航挤出屏幕。 */
 @media(max-width:360px){.appbar-fb{display:none}}
 
