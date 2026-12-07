@@ -137,6 +137,12 @@ test('错题收集按归属过滤，并给出「另有 N 条别的账号」提�
   assert.ok(read('wrong-page.js').includes('ownMine(legacyWrong[id])'), '旧版错题台账没有按账号过滤');
   assert.ok(read('jiangyi-core.js').includes('o: ownerNow()'), '讲义成绩没有写归属');
   assert.ok(read('jiangyi-core.js').includes('ownerMine(r)'), '讲义完成状态会读别人的成绩');
+  /* 换号时本机基线还是上一账号：不能把整份本机快照并进新账号，
+     否则 A 的作答会跟着 B 的首次登录/首次建档上传。 */
+  const cloud = read('cloud-account.js');
+  assert.ok(cloud.includes("var carryLocal = fresh && (!baseRec || !baseRec.owner || baseRec.owner === 'guest')"), '换号时仍会整份并入上一账号进度');
+  assert.ok(cloud.includes('var target = (carryLocal && Object.keys(snapshot()'), '已有云档仍会整份并入上一账号进度');
+  assert.ok(cloud.includes('else if (fresh && carryLocal)'), '空云档仍会整份认领上一账号进度');
 });
 
 test('登录认领导入错题，但不认领别人的导入条目', () => {

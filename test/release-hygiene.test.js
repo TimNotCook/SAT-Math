@@ -118,6 +118,26 @@ test('法务页只保留一个内联 style 块', () => {
   }
 });
 
+test('反馈公开归档不含本机路径/凭据，且隐私与条款明确披露归档', () => {
+  const dir = path.join(ROOT, 'docs', 'feedback');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
+  assert.ok(files.length > 0, '反馈归档不应为空');
+  for (const f of files) {
+    const s = fs.readFileSync(path.join(dir, f), 'utf8');
+    assert.doesNotMatch(s, /\/home\/|~\/|\bghp_[A-Za-z0-9]{20,}\b|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIVATE KEY/,
+      `${f} 含本机路径或凭据`);
+  }
+  const privacy = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  const terms = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
+  const feedback = fs.readFileSync(path.join(ROOT, 'feedback-box.js'), 'utf8');
+  for (const [name, s] of [['privacy.html', privacy], ['terms.html', terms]]) {
+    assert.match(s, /docs\/feedback/, `${name} 没有披露公开归档位置`);
+    assert.match(s, /public archive|公开归档/, `${name} 没有披露反馈可能被公开归档`);
+    assert.doesNotMatch(s, /server keeps no copy|本站服务器不另存副本/, `${name} 仍保留与公开归档矛盾的“不另存副本”表述`);
+  }
+  assert.match(feedback, /public archive|公开归档/, '意见箱提交处没有披露归档');
+});
+
 /* ===== 样式守卫：单一入口 / 单一链接 / !important 预算 / 断点白名单 ===== */
 test('每页只引一个 styles.css，不再回退成多样式表', () => {
   for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))) {
@@ -207,6 +227,13 @@ test('账号面板接入单层广播：开一个必须关另一个', () => {
   const wp = fs.readFileSync(path.join(ROOT, 'wrong-page.js'), 'utf8');
   assert.match(wp, /announce\('manual'\)/);
   assert.match(wp, /td:one-layer/);
+});
+
+test('公式/说明层也响应反向浮层：打开草稿/题号盘/意见箱时不会两层叠着', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'app-ui.js'), 'utf8');
+  for (const id of ['nav', 'scratch', 'fb', 'account', 'imgimport', 'manual']) {
+    assert.match(s, new RegExp("onOther\\('" + id + "', *closeModal\\)"), '公式/说明层没有响应 ' + id + ' 的打开');
+  }
 });
 
 test('法务页中英文日期一致，数据地区写的是真实区域', () => {

@@ -1123,6 +1123,51 @@
     if (BACKUP_SKIP[k]) return true;
     return BACKUP_SKIP_RE.test(k);
   }
+  /* 导出只带当前账号自己的作答。共享设备上 A 退出、B 登录后，
+     整份 localStorage 里仍留着 A 的错题/成绩/导入题；原实现会把它们
+     一起写进 B 下载的 JSON。这里按记录自带的 o 过滤，旧的无主记录
+     仍按设备归属判断（TD_OWNER.mine 的同一口径），不改变单人设备的结果。 */
+  function ownedBackupValue(k, raw) {
+    var C = '';
+    try { C = (window.TD_OWNER && TD_OWNER.current) ? String(TD_OWNER.current() || '') : ''; } catch (e) { C = ''; }
+    function mine(x) {
+      try { return !(window.TD_OWNER && typeof TD_OWNER.mine === 'function') || TD_OWNER.mine(x); }
+      catch (e) { return true; }
+    }
+    function walk(v) {
+      if (Array.isArray(v)) {
+        var arr = [];
+        for (var i = 0; i < v.length; i++) {
+          var one = walk(v[i]);
+          if (one !== undefined) arr.push(one);
+        }
+        return arr;
+      }
+      if (v && typeof v === 'object') {
+        if (v.o && !mine(v)) return undefined;
+        var out = {};
+        Object.keys(v).forEach(function (key) {
+          var one = walk(v[key]);
+          if (one !== undefined) out[key] = one;
+        });
+        return out;
+      }
+      return v;
+    }
+    /* 单题钉子是字符串，记录前缀里的账号；没有前缀的旧钉子留给设备归属。 */
+    if (k.indexOf('tdpin_@@') === 0) {
+      var m = /^#O([^#]*)#/.exec(String(raw || ''));
+      if (m && C && m[1] && m[1] !== C) return undefined;
+      return raw;
+    }
+    /* 按账号分键的模考/抽查/讲义会话：别人的整份会话连题目和答案都不要带。 */
+    if (/^tdsat_exam_suite_session_v1(?:@|$)/.test(k) && foreignScopedSession(k)) return undefined;
+    var parsed;
+    try { parsed = JSON.parse(raw); } catch (e) { return raw; }
+    var filtered = walk(parsed);
+    if (filtered === undefined) return undefined;
+    try { return JSON.stringify(filtered); } catch (e) { return raw; }
+  }
   /* 一键导出本机全部作答，不进云端也能落盘。用于本机 5MB 配额紧张或云端被
      代理拦截时先保住数据；导出的 JSON 可以原样导回，不依赖登录。 */
   function exportLocalBackup() {
@@ -1133,7 +1178,10 @@
         /* 04-005：导出是给用户换机/排障用的进度备份，不能把可登录凭据一起打包。
            会话、匿名账号钥匙、云答案缓存一律不带出门；需要迁移钥匙时单独提示用户
            在本机查看，不写进普通备份文件。 */
-        if (!backupBlocked(k)) out.keys[k] = localStorage.getItem(k);
+        if (!backupBlocked(k)) {
+          var own = ownedBackupValue(k, localStorage.getItem(k));
+          if (own !== undefined) out.keys[k] = own;
+        }
       }
       var blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
       var a = document.createElement('a');
@@ -1444,9 +1492,14 @@
         }
       }
       var fresh = !prof.owner || prof.owner === 'guest';
+      /* 只有「本机基线也是无主/游客」时，才把整份本机进度带进新账号。
+         上一账号退出后 prof.owner 会变成 guest，但 baseRec 仍记着 A；这时若
+         仍然 mergeLocalWithCloud / silentPush 整份本机，就会把 A 的作答并进
+         B 的档案。游客期间的新增由 guestAdd 单独带走，不需要也不允许整份并。 */
+      var carryLocal = fresh && (!baseRec || !baseRec.owner || baseRec.owner === 'guest');
       if (cloudPayload && Object.keys(cloudPayload).length) {
         // 该账号已有档案 → 切过去。首次登录且本机有"无主"进度时先并入，避免丢题。
-        var target = (fresh && Object.keys(snapshot() || {}).length)
+        var target = (carryLocal && Object.keys(snapshot() || {}).length)
           ? mergeLocalWithCloud(cloudPayload) : cloudPayload;
         if (guestAdd) target = mergeIntoPayload(target, guestAdd);
         // canon()/mergeLocalWithCloud() 每次返回新对象，引用比较永远为真；
@@ -1489,8 +1542,8 @@
         renderBody();
         reloadSoon('正在打开你的学习档案…');
         return;
-      } else if (fresh) {
-        // 首次在这台设备使用该账号 → 把已有做题记录归到它名下
+      } else if (fresh && carryLocal) {
+        // 首次在这台设备使用该账号 → 把已有「无主/游客」记录归到它名下
         var ok2 = await silentPush();
         if (!stillIn()) return;
         prof.owner = uid; saveProf();
@@ -3826,7 +3879,7 @@
 
     /* 04-013：导出的 JSON 必须有导出与导回入口；换机/清缓存后不靠客服。
        之前只画了「导入」，exportLocalBackup 成了只能从控制台摸到的死代码。 */
-    var rExp = row(EN_UI ? 'Export local backup' : '导出本机备份', EN_UI ? 'Download this browser\'s answers as a SAT-Math JSON. Sign-in sessions and anonymous credentials are never included.' : '把这台浏览器里的作答下载成 SAT-Math JSON。登录会话与匿名凭据不会写进文件。');
+    var rExp = row(EN_UI ? 'Export local backup' : '导出本机备份', EN_UI ? 'Download the current account\'s answers from this browser as a SAT-Math JSON. Other accounts, sign-in sessions and anonymous credentials are never included.' : '把这台浏览器里「当前账号」的作答下载成 SAT-Math JSON。别的账号、登录会话与匿名凭据不会写进文件。');
     var expBtn = el('button', 'td-acct-btn2', EN_UI ? 'Download backup' : '下载备份');
     expBtn.type = 'button';
     expBtn.setAttribute('data-neutral', '1');

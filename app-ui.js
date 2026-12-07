@@ -499,4 +499,13 @@
   onOther('ref', closeModal);
   onOther('dir', closeModal);
   onOther('calc', closeCalculator);
+  /* 反方向也要关：浮层先开着公式/说明时，再打开题号盘、草稿、
+     意见箱、账号、图片导入或错题讲解，旧实现只有它们来关别人，
+     自己却不听事件，结果两层一起留在屏幕上。 */
+  onOther('nav', closeModal);
+  onOther('scratch', closeModal);
+  onOther('fb', closeModal);
+  onOther('account', closeModal);
+  onOther('imgimport', closeModal);
+  onOther('manual', closeModal);
 })();
