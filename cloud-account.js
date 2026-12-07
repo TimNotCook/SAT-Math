@@ -4317,6 +4317,12 @@
       });
     };
     b.appendChild(fbBtn);
+    /* 冒名风险：站名里带 SAT，界面上又有「官方模考」这类内部说法，
+       用户容易以为与 College Board 有关系。关于页必须有一句明确否认，
+       和 about.html / exam.html 的口径一致。 */
+    b.appendChild(el('p', 'td-acct-note td-acct-disclaimer', en
+      ? 'Independent practice tool. Not affiliated with or endorsed by College Board; questions and score estimates are not official.'
+      : '本站是独立练习工具，与 College Board 无隶属关系、未获其背书，题目与估分都不代表官方。'));
     /* 做题页是整屏布局，站点页脚不出现；如果「关于」里再没有法务链接，
        用户从练习界面根本到不了隐私说明/使用条款。这里放一组常驻文本链接，
        和站点页脚同一套页面，不依赖当前页有没有 footer。 */

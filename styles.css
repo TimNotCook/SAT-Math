@@ -7200,7 +7200,7 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
 }
 
 /* ==================== 深黑液态玻璃层（2026-12 爆改，仅 dark） ====================
-   半透明卡（--ex-*/--paper 等 token 已在暗黑里玻璃化）+ backdrop blur + 内侧高光。
+   半透明卡（--ex-* / --paper 等 token 已在暗黑里玻璃化）+ backdrop blur + 内侧高光。
    规则一律不加 important 标记；位置在文件末尾，同特异性时后到先得。 */
 [data-theme="dark"] .appbar,
 [data-theme="dark"] .entry-tile,
