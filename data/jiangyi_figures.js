@@ -21,6 +21,9 @@
     if (!isFinite(n)) return String(v);
     return String(Math.round(n * 100) / 100).replace(/^-0$/, '0');
   }
+  function unit(n, one, many) {
+    return n + ' ' + (n === 1 ? one : many);
+  }
   /* 选项图的可访问名：不把 SVG 里的坐标文字原样丢给读屏（四个选项会变成
      “A x y 1 1”），而是说清斜率和截距 / 渐近线 / 点图数据，让四个选项可区分。 */
   function panelLabel(p) {
@@ -54,12 +57,66 @@
       if (c.kind === 'poly') return 'graph: polynomial curve';
       return 'graph: curve';
     }
-    if (p.type === 'scatter') return 'scatter plot';
-    if (p.type === 'hist') return 'histogram';
-    if (p.type === 'boxplot') return 'box plot';
-    if (p.type === 'geo') return 'geometric figure';
-    if (p.type === 'quadrants') return 'quadrant diagram';
-    return 'graph';
+    if (p.type === 'scatter') {
+      var st = joinText(p.title);
+      return 'scatter plot' + (st ? ' titled ' + st : '') +
+        ' with ' + unit((p.dots || []).length, 'point', 'points') + (p.line ? ' and a line of best fit' : '');
+    }
+    if (p.type === 'hist') {
+      var ht = joinText(p.title), hb = (p.bars || []).length;
+      if (p.panels) p.panels.forEach(function (panel) { hb += (panel.bars || []).length; });
+      return 'histogram' + (ht ? ' titled ' + ht : '') + ' with ' + unit(hb, 'bar', 'bars');
+    }
+    if (p.type === 'boxplot') {
+      var bt = joinText(p.title);
+      return 'box plot' + (bt ? ' titled ' + bt : '') + ' with ' + unit((p.rows || []).length, 'group', 'groups');
+    }
+    if (p.type === 'geo') return geoLabel(p);
+    if (p.type === 'quadrants') return 'quadrant diagram with x and y axes and regions I, II, III and IV';
+    return 'coordinate graph with x and y axes';
+  }
+
+  function joinText(v) {
+    if (v === undefined || v === null) return '';
+    return (Array.isArray(v) ? v : [v]).map(function (x) { return String(x); }).join(' ').trim();
+  }
+
+  /* 整张图的可访问名。选项图此前只给 renderPanel 传了 panelLabel，整题图
+     render() 却裸着，56 张讲义 SVG 全是 role="img" 没有 aria-label；读屏只报
+     “图片”，学生不知道图里是直线、散点还是几何图形。这里按 spec 现算。 */
+  function geoLabel(o) {
+    var out = 'geometric figure', labels = [];
+    if (o.segs && o.segs.length) out += ', ' + unit(o.segs.length, 'line segment', 'line segments');
+    if (o.arcs && o.arcs.length) out += ', ' + unit(o.arcs.length, 'arc', 'arcs');
+    if (o.dots && o.dots.length) out += ', ' + unit(o.dots.length, 'marked point', 'marked points');
+    (o.labels || []).forEach(function (t) {
+      var v = t && String(t.t || '').trim();
+      if (v && labels.indexOf(v) === -1) labels.push(v);
+    });
+    if (labels.length) out += ', labels ' + labels.slice(0, 10).join(', ');
+    return out;
+  }
+  function rawSvgLabel(svg) {
+    var labels = [], re = /<text\b[^>]*>([\s\S]*?)<\/text>/gi, m;
+    while ((m = re.exec(String(svg || '')))) {
+      var t = m[1].replace(/<[^>]*>/g, ' ').replace(/&[^;]+;/g, ' ').replace(/\s+/g, ' ').trim();
+      if (t && labels.indexOf(t) === -1) labels.push(t);
+    }
+    return labels.length ? 'diagram with labels: ' + labels.slice(0, 12).join(', ') : 'diagram';
+  }
+  function figureLabel(s) {
+    if (!s || typeof s !== 'object') return 'graph';
+    if (s.type === 'geo') return geoLabel(s);
+    if (s.type === 'rawSvg') return rawSvgLabel(s.svg);
+    if (s.type === 'quad') {
+      var keys = s.order || Object.keys(s.panels || {});
+      var parts = keys.map(function (k) {
+        var p = (s.panels || {})[k];
+        return k + ': ' + panelLabel(p);
+      });
+      return 'four graphs labeled ' + keys.join(', ') + '. ' + parts.join('; ');
+    }
+    return panelLabel(s);
   }
 
   // 用半平面裁多边形：保留 y-mx-b <= 0（below）或 >= 0（above）的部分
@@ -423,17 +480,17 @@
   }
 
   function wrap(body, label) {
-    return '<svg viewBox="0 0 ' + body.w + ' ' + body.h + '" width="100%" preserveAspectRatio="xMidYMid meet" role="img"' +
+    return '<svg viewBox="0 0 ' + body.w + ' ' + body.h + '" width="100%" preserveAspectRatio="xMidYMid meet" role="img" lang="en"' +
       (label ? ' aria-label="' + esc(label) + '"' : '') +
       ' style="max-width:' + body.w + 'px">' + body.body + '</svg>';
   }
 
   // 自写整段 SVG 的 spec：直接解析 viewBox 宽高，套统一外框（宽度自适应 100%）。
-  function rawWrap(svg) {
+  function rawWrap(svg, label) {
     var str = String(svg || ''), m = /viewBox=['"]0 0 (\d+) (\d+)['"]/.exec(str);
     if (!m) return str;
     var body = str.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-    return wrap({ w: Number(m[1]), h: Number(m[2]), body: body });
+    return wrap({ w: Number(m[1]), h: Number(m[2]), body: body }, label || rawSvgLabel(str));
   }
 
   function quad(o) {
@@ -971,14 +1028,14 @@
     render: function (id) {
       var s = specs[id];
       if (!s) return '';
-      if (s.type === 'quadrants') return wrap(quadrants(s));
-      if (s.type === 'geo') return wrap(geo(s));
-      if (s.type === 'rawSvg') return rawWrap(s.svg);
-      if (s.type === 'scatter') return wrap(scatter(s));
-      if (s.type === 'hist') return wrap(hist(s));
-      if (s.type === 'dotplot') return wrap(dotplot(s));
-      if (s.type === 'boxplot') return wrap(boxplot(s));
-      return wrap(s.type === 'quad' ? quad(s) : plane(s));
+      if (s.type === 'quadrants') return wrap(quadrants(s), figureLabel(s));
+      if (s.type === 'geo') return wrap(geo(s), figureLabel(s));
+      if (s.type === 'rawSvg') return rawWrap(s.svg, figureLabel(s));
+      if (s.type === 'scatter') return wrap(scatter(s), figureLabel(s));
+      if (s.type === 'hist') return wrap(hist(s), figureLabel(s));
+      if (s.type === 'dotplot') return wrap(dotplot(s), figureLabel(s));
+      if (s.type === 'boxplot') return wrap(boxplot(s), figureLabel(s));
+      return wrap(s.type === 'quad' ? quad(s) : plane(s), figureLabel(s));
     },
     // 单格渲染：把 spec 里的某一个面板单独画出来（renderPanel('JY1-040','A')）。
     // 选项图要「一个选项一张图」时走这里——不用另造字段，也不用再往 specs 里塞第二套 id；
@@ -993,7 +1050,7 @@
       else if (p.type === 'hist') body = hist(p);
       else if (p.type === 'boxplot') body = boxplot(p);
       else if (p.type === 'geo') body = geo(p);
-      else if (p.type === 'rawSvg') return rawWrap(p.svg);
+      else if (p.type === 'rawSvg') return rawWrap(p.svg, rawSvgLabel(p.svg));
       else body = plane(p);
       return wrap(body, panelLabel(p));
     }

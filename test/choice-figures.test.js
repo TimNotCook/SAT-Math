@@ -23,7 +23,7 @@ test('choiceFigures.vector：JY1-040 的四个面板各自渲染', () => {
     assert.strictEqual(hit.kind, 'vector');
     assert.strictEqual(hit.graph, true);
     assert.match(hit.html, /^<span class="td-choicegraph td-choicegraph--field"><svg /);
-    assert.match(hit.html, /role="img" aria-label="graph: /);
+    assert.match(hit.html, /role="img"[^>]*\baria-label="graph: /);
   });
 });
 
