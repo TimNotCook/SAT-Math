@@ -63,6 +63,8 @@ function checkAllPagesTight() {
     assert.ok(s.includes(HOST), `${f} 未放行当前 Supabase 项目`);
     assert.ok(!s.match(/supabase\.in|\*\.supabase\.co/), `${f} 仍保留旧通配域`);
     assert.ok(s.includes("frame-ancestors 'self'"), `${f} 缺 frame-ancestors`);
+    /* 本地 OCR/WebAssembly 已移除；生产头不要再为不存在的 wasm 进程放宽脚本执行。 */
+    assert.ok(!s.includes('wasm-unsafe-eval'), `${f} 又放行了 wasm-unsafe-eval`);
   }
   /* 旧版 username→email 映射表已废弃，不得在 schema 里重建匿名可读策略。 */
   const schema = fs.readFileSync(path.join(ROOT, 'supabase', 'schema.sql'), 'utf8');

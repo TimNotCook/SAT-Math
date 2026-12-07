@@ -24,6 +24,7 @@
   var APP = 'tdsat_app_v1';
   var RESULTS = 'tdsat_exam_suite_results_v1';
   var JY = 'tdsat_jiangyi_v1';
+  var IMPORT = 'tdsat_imported_wrong_v1';
 
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
@@ -104,6 +105,13 @@
       Object.keys(jy.answers).forEach(function (qid) { claim(jy.answers[qid]); });
     }
     if (jy && n) write(JY, JSON.stringify(jy));
+    /* 导入错题也是本机记录：登录时把无主/guest 的条目认领给当前账号，
+       否则升级后自己的导入会因设备归属变化而消失。 */
+    var imp = parse(IMPORT), ni = 0;
+    if (imp && Array.isArray(imp.items)) {
+      imp.items.forEach(function (it) { var before = n; claim(it); if (n > before) ni++; });
+      if (ni) write(IMPORT, JSON.stringify(imp));
+    }
     write(DEV, uid);
     return n;
   }

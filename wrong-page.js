@@ -186,7 +186,7 @@ function importData(data){
     seen[key]=true;
     var rec={key:key,id:it.id,stem:it.stem,choices:it.choices,type:it.type,answer:it.answer,
       value:it.value,source:it.source,topic:it.topic,given:it.given,
-      matchId:m?m.q.id:null,matchSec:m?m.sec:null,importedAt:now};
+      matchId:m?m.q.id:null,matchSec:m?m.sec:null,importedAt:now,o:ownerNow()};
     if(m){
       var st0=A.secState(m.sec,false),cur=st0?st0.answers[m.q.id]:null;
       if(cur){
@@ -304,6 +304,7 @@ function add(map,q,given,source,date){
  /* 归属判定：错题本只收这个账号自己做的；租户/换账号留下的别人的记录
     不进卡片（也不静默消失，顶部会写明「另有 N 条来自其他账号」）。 */
  var lastOthers=0;
+ function ownerNow(){try{return (window.TD_OWNER&&TD_OWNER.current)?String(TD_OWNER.current()||''):'';}catch(e){return'';}}
  function ownOf(a){return (window.TD_OWNER&&TD_OWNER.of)?TD_OWNER.of(a):'';}
  function ownMine(a){return (window.TD_OWNER&&TD_OWNER.mine)?TD_OWNER.mine(a):true;}
  function collect(){
@@ -431,7 +432,7 @@ function importedGroupHtml(){
   /* 导入仓库也是云端合并/旧版 JSON 的产物：items 里混进数字/字符串/数组时，
      只判 `it &&` 会把它们画成一张「题干暂缺」的幽灵导入卡，标题数量也会虚高。
      只认普通对象。 */
-  var list=asArr(readImport().items).filter(function(it){return it&&typeof it==='object'&&!Array.isArray(it)&&(!it.matchId||isTrueFlag(it.readOnly));});
+  var list=asArr(readImport().items).filter(function(it){return it&&typeof it==='object'&&!Array.isArray(it)&&ownMine(it)&&(!it.matchId||isTrueFlag(it.readOnly));});
   if(!list.length)return '';
   var nRO=list.filter(function(it){return isTrueFlag(it.readOnly) && bankFor(plainText(it.matchId));}).length;
   return'<section class="wrong-unit" id="importedNewGroup"><h2>'+TT('导入错题 · 独立记录','Imported · kept separate')+'<span>'+TT(list.length+' 道 · 其中 '+nRO+' 道已匹配题库（只读）', list.length+' · '+nRO+' matched to the bank, read-only')+'</span></h2>'+list.map(function(it,i){
