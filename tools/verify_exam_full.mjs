@@ -105,11 +105,30 @@ const submitConfirm = async () => {
 };
 
 /* 一题一题按题库答案作答；correctCount 控制每模块前 N 题对、其余错 */
-const runScenario = async (label, firstNRight) => {
+const runScenario = async (label, firstNRight, kbProbe) => {
   await startExam();
   const bank = await bankMap();
   let s = await session();
   if (!s || !s.paper || !s.paper.length) throw new Error('session not started');
+
+  /* 键盘可达性：方向键在单选组内移动并选中；重画后焦点必须还在选项上。
+     只测第一题（题干为选择题时），不额外多跑一遍整卷。 */
+  if (kbProbe) {
+    const hasA = await ev(`!!document.querySelector('.drill-choice[data-choice="A"]')`);
+    if (hasA) {
+      await ev(`document.querySelector('.drill-choice[data-choice="A"]').focus()`);
+      const kd = { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40, nativeVirtualKeyCode: 40 };
+      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...kd });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...kd });
+      await sleep(400);
+      const kb = await ev(`(function(){var a=document.querySelector('.drill-choice[data-choice="B"]');
+        var f=document.activeElement;
+        return {sel:!!(a&&a.getAttribute('aria-checked')==='true'),focus:f&&f.getAttribute&&f.getAttribute('data-choice')};})()`);
+      check('[A] 方向键切换选项且焦点留在选项上', kb.sel && kb.focus === 'B', JSON.stringify(kb));
+    } else {
+      check('[A] 首题为填空，跳过方向键探测', true, 'grid');
+    }
+  }
 
   const answer = async (inst, right) => {
     const q = bank[inst.id];
@@ -158,7 +177,7 @@ const scoreOf = (text) => {
 };
 
 /* ---------- 场景 A：44/44 ---------- */
-const A = await runScenario('A', 99);
+const A = await runScenario('A', 99, true);
 const aScore = scoreOf(A.view.text);
 check('[A] 交卷后停在成绩页', A.view.shown, A.view.shown ? 'stage-result' : 'not shown');
 check('[A] 分数 800/800', aScore === 800, 'score=' + aScore);
