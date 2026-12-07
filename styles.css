@@ -3738,7 +3738,6 @@ html[data-theme="dark"] body .drill-nav-panel{background:#1b1f27!important;borde
 .exam-special-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;font-weight:800;color:var(--blue-strong);letter-spacing:.08em;text-transform:uppercase}
 .exam-special-chips{display:flex;flex-wrap:wrap;gap:8px}
 body, body.drill-page, body.exam-page{background-color:var(--bg)!important;background-image:none!important;background-size:32px 32px;background-position:center top;background-attachment:scroll!important;color:var(--ink)!important}
-body::before, body::after{display:none!important}
 body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){background-color:var(--ex-card,#fff)!important}
 .drill-select, .exam-start-main, .wrong-page{color:var(--ink)!important}
 .brand, .brand:hover, .brand b, .brand:hover b, .drill-page .brand, .exam-page .brand, .drill-page .brand:hover, .exam-page .brand:hover, .drill-page .brand b, .exam-page .brand b{color:var(--ink)!important;text-decoration:none!important}
