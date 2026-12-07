@@ -94,16 +94,16 @@ const FREEZE = `(() => {
 // ---------- 截图矩阵 ----------
 // 每题：id、url、theme、可选 preActions（导航后执行的点击序列）
 const SHOTS = [
-  { id: 'light-drill-landing',   url: '/drill.html', theme: 'light' },
-  { id: 'light-drill-question',  url: '/drill.html?sec=1.1&i=1', theme: 'light' },
-  { id: 'light-exam-mock-intro', url: '/exam.html?mode=mock', theme: 'light' },
-  { id: 'light-exam-quiz-answer', url: '/exam.html?mode=quiz&unit=1', theme: 'light', clicks: ['#btnStart'] },
-  { id: 'light-wrong',           url: '/wrong.html', theme: 'light' },
-  { id: 'dark-drill-landing',    url: '/drill.html', theme: 'dark' },
-  { id: 'dark-drill-question',   url: '/drill.html?sec=1.1&i=1', theme: 'dark' },
-  { id: 'dark-exam-mock-intro',  url: '/exam.html?mode=mock', theme: 'dark' },
-  { id: 'dark-exam-quiz-answer', url: '/exam.html?mode=quiz&unit=1', theme: 'dark', clicks: ['#btnStart'] },
-  { id: 'dark-wrong',            url: '/wrong.html', theme: 'dark' },
+  { id: 'light-drill-landing',   url: '/drill.html', theme: 'light', ready: '.drill-section-row' },
+  { id: 'light-drill-question',  url: '/drill.html?sec=1.1&i=1', theme: 'light', ready: '#answerArea .drill-choice' },
+  { id: 'light-exam-mock-intro', url: '/exam.html?mode=mock', theme: 'light', ready: 'body.app-ready #backPractice' },
+  { id: 'light-exam-quiz-answer', url: '/exam.html?mode=quiz&unit=1', theme: 'light', ready: '#btnStart', clicks: ['#btnStart'], afterReady: '#answerArea' },
+  { id: 'light-wrong',           url: '/wrong.html', theme: 'light', ready: '#btnImgImport' },
+  { id: 'dark-drill-landing',    url: '/drill.html', theme: 'dark', ready: '.drill-section-row' },
+  { id: 'dark-drill-question',   url: '/drill.html?sec=1.1&i=1', theme: 'dark', ready: '#answerArea .drill-choice' },
+  { id: 'dark-exam-mock-intro',  url: '/exam.html?mode=mock', theme: 'dark', ready: 'body.app-ready #backPractice' },
+  { id: 'dark-exam-quiz-answer', url: '/exam.html?mode=quiz&unit=1', theme: 'dark', ready: '#btnStart', clicks: ['#btnStart'], afterReady: '#answerArea' },
+  { id: 'dark-wrong',            url: '/wrong.html', theme: 'dark', ready: '#btnImgImport' },
 ];
 
 mkdirSync(OUT, { recursive: true });
@@ -123,13 +123,34 @@ for (const shot of SHOTS) {
   injectedScriptId = r.identifier;
 
   await c.send('Page.navigate', { url: BASE + shot.url });
-  await sleep(1400); // 等首屏渲染 + 数据加载
+  /* 固定 sleep 在线上冷启动时会把骨架屏当成品截进基线。按页面真实内容节点等，
+     最多 20s；超时记录错误，不用「看起来有一屏」冒充渲染完成。 */
+  const readySel = shot.ready || 'body';
+  let ready = false;
+  for (let i = 0; i < 80; i++) {
+    const rr = await c.send('Runtime.evaluate', {
+      expression: `document.readyState === 'complete' && !!document.querySelector(${JSON.stringify(readySel)})`,
+      returnByValue: true,
+    });
+    if (rr?.result?.value) { ready = true; break; }
+    await sleep(250);
+  }
+  if (!ready) c.errors.push(`ready timeout: ${readySel}`);
+  await sleep(250);
 
   // 交互态：依次点击
   for (const sel of (shot.clicks || [])) {
     const clicked = await c.send('Runtime.evaluate', { expression: `(function(){var b=document.querySelector(${JSON.stringify(sel)});if(b){b.click();return true}return false})()`, returnByValue: true });
-    await sleep(1200); // 等点击后的视图切换与过渡收尾
     if (!clicked.result?.value) c.errors.push(`selector not found: ${sel}`);
+    const afterSel = shot.afterReady || '';
+    if (afterSel) {
+      for (let i = 0; i < 40; i++) {
+        const rr = await c.send('Runtime.evaluate', { expression: `!!document.querySelector(${JSON.stringify(afterSel)})`, returnByValue: true });
+        if (rr?.result?.value) break;
+        await sleep(250);
+      }
+    }
+    await sleep(1200); // 等点击后的视图切换与过渡收尾
   }
 
   await c.send('Runtime.evaluate', { expression: FREEZE, awaitPromise: true, returnByValue: true });
