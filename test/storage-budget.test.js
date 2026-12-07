@@ -14,6 +14,8 @@ const ROOT = path.join(__dirname, '..');
 const GUARD = fs.readFileSync(path.join(ROOT, 'storage-guard.js'), 'utf8');
 const EXAM = fs.readFileSync(path.join(ROOT, 'exam.js'), 'utf8');
 const CORE = fs.readFileSync(path.join(ROOT, 'app-core.js'), 'utf8');
+const BIG = fs.readFileSync(path.join(ROOT, 'big-store.js'), 'utf8');
+const DRILL = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
 
 function storageMock(seed) {
   const map = new Map(Object.entries(seed || {}));
@@ -95,4 +97,25 @@ test('五个做题/记录页面都先加载 storage-guard', () => {
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.match(html, /storage-guard\.js\?v=/, f + ' 没引 storage-guard');
   }
+});
+
+
+/* 2026-12-08 复现：屏蔽 IndexedDB + localStorage 后答一题，顶栏仍写「本机已保存」，
+   同一屏的红色提示却说「这次改动没能存到本机」。BigStore 的 setItem 先同步返回、
+   IndexedDB 异步失败，页面只看 save() 返回值就会永远以为写成功。刷新即丢。 */
+test('BigStore 记录每个键最近一次成功/失败时间', () => {
+  assert.match(BIG, /var failAt = Object\.create\(null\), okAt = Object\.create\(null\)/);
+  assert.match(BIG, /failAt\[String\(k\)\] = Date\.now\(\)/);
+  assert.match(BIG, /okAt\[k\] = Date\.now\(\)/);
+  assert.match(BIG, /writeState: function \(k\)/);
+  assert.match(BIG, /\(failAt\[k\] \|\| 0\) > \(okAt\[k\] \|\| 0\) \? 'fail' : 'ok'/);
+});
+
+test('练习页在异步写失败后改口，不宣布已保存；英文同样报失败', () => {
+  assert.match(DRILL, /addEventListener\('td:storage-write-failed'/);
+  assert.match(DRILL, /TD_BIG\.writeState\('tdsat_app_v1'\)/);
+  assert.match(DRILL, /function paintStorageWriteFailed/);
+  assert.match(DRILL, /if \(bigWriteFailed\(\)\) ok = false;/);
+  assert.match(DRILL, /k !== 'tdsat_app_v1' && k !== 'tdsat_progress_save_v1'/);
+  assert.match(DRILL, /var isErr = base\.indexOf\('存档异常'\) >= 0 \|\| base\.indexOf\('保存失败'\) >= 0;/);
 });
