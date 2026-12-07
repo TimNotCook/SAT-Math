@@ -41,6 +41,7 @@ test('浮层选择器覆盖设置/意见箱/公式/计算器/图片导入/草稿
   for (const token of [
     '#fbPanel[data-open="1"]',
     '.td-acct-layer[data-open="1"]',
+    '#questionNav:not([hidden])',
     '.bb-modal-layer:not([hidden])',
     '.bb-calc-panel:not([hidden])',
     '#imgImportPanel:not([hidden])',

@@ -1407,7 +1407,7 @@
     if (event.shiftKey && (!inside || active === first)) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && (!inside || active === last)) { event.preventDefault(); first.focus(); }
   }
-  /* 设置/意见箱/公式/计算器/图片导入/草稿板打开时，页面被遮罩挡住，
+  /* 设置/意见箱/题号盘/公式/计算器/图片导入/草稿板打开时，页面被遮罩挡住，
      但 Shift+1..4 仍会落到这里的全局 keydown：用户看不见题目，却能
      把某个选项悄悄划掉并写进 localStorage。任何浮层在场就先关掉快捷键，
      关闭浮层后按键才重新生效。 */
@@ -1416,6 +1416,7 @@
       if (document.body.classList.contains('scratch-on')) return true;
       return !!document.querySelector(
         '#fbPanel[data-open="1"],.td-acct-layer[data-open="1"],' +
+        '#questionNav:not([hidden]),' +
         '.bb-modal-layer:not([hidden]),.bb-calc-panel:not([hidden]),' +
         '#imgImportPanel:not([hidden]),#mwMask:not([hidden])'
       );
