@@ -38,6 +38,16 @@ test('设置弹层窄屏 tab 单行横向滚动且不强行等分', () => {
     '「自定义」标签仍无条件拼当前 hex');
   assert.doesNotMatch(src, /'自定义'\) \+ ' ' \+ \(curTint \|\| '#ffffff'\)/,
     '旧的无条件 hex 文案回流');
+  /* 设置关闭键与意见箱 .fb-x 是同一角色：44px 圆形触控面 + 悬停底色。
+     以前是 0 圆角透明按钮，弹层一打开焦点自动落在它身上，蓝色焦点框成了大方块。 */
+  const xRule = src.match(/\.td-acct-x\{([^}]*)\}/);
+  assert.ok(xRule, '缺少 .td-acct-x 规则');
+  assert.match(xRule[1], /border-radius:50%/, '设置关闭键没有圆形触控面，自动聚焦时焦点框是个方块');
+  assert.match(src, /\.td-acct-x:hover\{background:var\(--wash/, '关闭键悬停没有底色，看不出是可以点的按钮');
+  assert.match(src, /html\[data-theme="dark"\] \.td-acct-x:hover\{background:rgba\(255,255,255,\.09\)/,
+    '暗色悬停用了比卡片更深的 --wash，会像挖了个洞');
+  const cssSrc = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  assert.match(cssSrc, /\.fb-x \{[^}]*border-radius:50%/, '意见箱关闭键不再是圆形，两个弹层的关闭键外形会不一致');
 });
 
 test('280 极窄屏 tab 三列两行，六个页签都不被裁切', () => {

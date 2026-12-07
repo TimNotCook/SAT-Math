@@ -228,7 +228,7 @@ html[data-lang="en"] .cause-box .fix::before{content:"How to improve: "}
 .draft-review{margin-top:15px;padding:13px 15px;border:1px solid var(--line);background:var(--wash);border-radius:12px}
 /* 没存到草稿的旧错题：只露一条窄行，别让整页都是空盒子 */
 .draft-add-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px;padding:9px 12px;border:1px dashed var(--line);border-radius:10px;font-size:12px;color:var(--sub)}
-.link-btn{padding:2px 0;border:0;background:none;color:var(--blue-strong,#1d4ed8);font:600 12px/1.5 inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.link-btn{padding:2px 0;border:0;background:none;color:var(--blue-strong,#1d4ed8);font-size:12px;font-weight:600;line-height:1.5;font-family:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .draft-review-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
 .draft-review-head b{font-size:13px;color:var(--ink)}
 .draft-review.is-pending{border-color:var(--ex-line,#ecd9b3);background:var(--ex-tint,#fffdf8)}
@@ -6085,7 +6085,7 @@ html[data-theme="dark"] .fb-backdrop{background:rgba(0,0,0,.55)}
 .fb-attach {
   flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 13px;
   border:1px solid var(--ex-line,#e2e8f0); border-radius:20px; background:var(--ex-tint,#fbfcfe);
-  color:#41536b; font:600 13px/1 inherit; cursor:pointer}
+  color:#41536b; font-size:13px; font-weight:600; line-height:1; font-family:inherit; cursor:pointer}
 .fb-attach svg { width:16px; height:16px; flex:0 0 auto}
 .fb-attach:hover { border-color:#9db8e8; color:#1d4ed8}
 .fb-sub a { white-space:nowrap}
@@ -6097,11 +6097,11 @@ html[data-theme="dark"] .fb-backdrop{background:rgba(0,0,0,.55)}
   position:absolute; top:-7px; right:-7px; width:24px; height:24px; padding:0;
   display:flex; align-items:center; justify-content:center;
   border:1px solid var(--ex-line,#e2e8f0); border-radius:50%; background:var(--ex-card,#fff);
-  color:#5b6b82; font:400 12px/1 inherit; cursor:pointer}
+  color:#5b6b82; font-size:12px; font-weight:400; line-height:1; font-family:inherit; cursor:pointer}
 .fb-shot-x:hover { color:#b42318; border-color:#e6b3ae}
 .fb-send {
   flex:0 0 auto; height:44px; padding:0 22px; border:1px solid #1d4ed8; border-radius:999px;
-  background:transparent; color:#1d4ed8; font:600 14px/1 inherit; cursor:pointer}
+  background:transparent; color:#1d4ed8; font-size:14px; font-weight:600; line-height:1; font-family:inherit; cursor:pointer}
 .fb-send:hover { background:rgba(29, 78, 216, .06)}
 .fb-send:disabled { opacity:.4; cursor:default}
 .fb-status { margin-top:10px; font-size:12.5px; min-height:18px}
@@ -7184,6 +7184,11 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
    会整页放大。触屏统一 16px，避免输入时视口被顶飞；桌面鼠标仍保持紧凑字号。 */
 @media (hover:none),(pointer:coarse){
   html body .fb-text,html body .td-acct-input{font-size:16px}
+  /* 2026-12-08 同类问题还在三处：讲义填空 15px、错题手工弹窗 13.3px、
+     图片识别搜索框（浅色）吃浏览器默认 13.3px。Safari 聚焦即整页放大，
+     输入完页面还停在放大态。统一到 16px，只动触屏。 */
+  html body .jy-grid input,html body .jy-grid-multi input{font-size:16px}
+  html body #imgimpSearch,html body #mwSec,html body #mwQ,html body #mwVal{font-size:16px}
 }
 
 /* ==================== 深黑液态玻璃层（2026-12 爆改，仅 dark） ====================
@@ -7263,3 +7268,28 @@ html[data-theme="dark"] .bb-calc-panel{
   --glass-bg:rgba(20,20,24,.96);
   --blue-soft:rgba(255,255,255,.14);
   --blue-strong:#fff}
+
+/* 2026-12-08 填空补键（grid-keys.js）：手机数字键盘没有负号和斜杠，
+   SAT 填空常要 -3/4、-0.5，没有这两个键学生根本打不出答案。
+   只包一层横向 flex，不改输入框本身的高度、边框与主题变量。 */
+.td-grid-input-row{display:flex;align-items:center;gap:8px;min-width:0}
+.td-grid-input-row>input{flex:1 1 auto;min-width:0;width:auto}
+.td-grid-sym-keys{display:flex;gap:6px;flex:0 0 auto;align-self:stretch}
+.td-grid-sym-key{display:grid;place-items:center;min-width:40px;min-height:44px;padding:0 10px;
+  border:1px solid var(--bb-line,#cbd5e1);border-radius:10px;
+  background:var(--ex-card,#fff);color:var(--bb-ink,#111827);
+  font:600 18px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  cursor:pointer;touch-action:manipulation}
+.td-grid-sym-key:hover{border-color:var(--bb-accent,#2563eb);color:var(--bb-accent,#2563eb)}
+.td-grid-sym-key:active{transform:translateY(1px)}
+.td-grid-sym-key:focus-visible{outline:2px solid var(--bb-accent,#2563eb);outline-offset:2px}
+html[data-theme="dark"] .td-grid-sym-key{background:#191a1f;border-color:#34363f;color:#e8eaef}
+html[data-theme="dark"] .td-grid-sym-key:hover{border-color:#6f9dff;color:#9dc0ff}
+/* 回看/锁定态不再给输入工具；桌面有实体键盘，不占版面。 */
+.td-grid-input-row:has(input:disabled) .td-grid-sym-keys,
+.td-grid-input-row:has(input[readonly]) .td-grid-sym-keys{display:none}
+@media (hover:hover) and (pointer:fine){.td-grid-sym-keys{display:none}}
+/* 讲义页输入框与「确定」同排：补键改排到输入框下方，别把输入框挤窄。 */
+.td-grid-input-col{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 auto}
+.td-grid-input-col>input{width:auto;min-width:0}
+.td-grid-input-col .td-grid-sym-keys{align-self:flex-start}
