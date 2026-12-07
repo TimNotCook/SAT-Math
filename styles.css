@@ -6570,10 +6570,28 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:340px){
   html[data-font-scale="large"] .side-rail .rail-nav a{padding-left:2px;padding-right:2px}
 }
-/* 320 + 英文 + 大字号：导航需要 196px，但品牌图标占掉 44px，最后一项永远被裁。
-   这个极限组合下让出品牌位，五个标签全部可读；普通字号保留品牌。 */
-@media (max-width:340px){
-  html[lang="en"][data-font-scale="large"] .side-rail .side-rail-head{display:none!important}
+/* 大字号把 body 整体 zoom 1.12 后，44px 的导航项物理宽变成 49px：
+   375 宽五项要 245px、实际只有 216px，「记录」中心点直接落在齿轮上；
+   390/430 也差 14–19px。把大字号下的最小宽收到 39 CSS px（物理约 43.7px，
+   仍满足 44px 触控），并让 520 以下的大字号顶栏让出品牌位、收到 4px 侧边距，
+   375/390/430 五项都能一行排下；390 的页签仍单行。 */
+@media (max-width:899px){
+  html[data-font-scale="large"] body .appbar.side-rail .rail-nav a{min-width:39px}
+}
+@media (max-width:520px){
+  html[data-font-scale="large"] .side-rail .side-rail-head{display:none!important}
+  html[data-font-scale="large"] body .appbar .appbar-inner{padding-left:4px;padding-right:4px;gap:2px;
+    --td-mobile-appbar-pad:4px;--td-mobile-appbar-gap:2px}
+}
+/* 280 分屏 + 大字号：三张模式卡各只剩约 74px，四个汉字在 12.5px 下被挤成两行；
+   只在这一档收 padding、把字号压回 12px 并禁止换行，三项仍一行。 */
+@media (max-width:310px){
+  html[data-font-scale="large"] body.shell-drill .entry-tile-grid .entry-tile{padding:0 6px!important}
+  html[data-font-scale="large"] body.shell-drill .entry-tile-grid .entry-tile b{font-size:12px!important;white-space:nowrap}
+  /* 280 分屏 + 大字号：模考卡两列只剩约 88px，「questions / module」
+     和「minutes / module」会叠在一起；这一档改单列，两个数字块上下排。 */
+  html[data-font-scale="large"] body.exam-page .quiz-card-facts{grid-template-columns:minmax(0,1fr)!important}
+  html[data-font-scale="large"] body.exam-page .quiz-card-facts .quiz-fact{white-space:normal!important}
 }
 
 /* 侧栏是导航，不是文内链接：全局 a:hover 的下划线落在 13.5px 导航字上像一条廉价下画线，
@@ -6675,10 +6693,12 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button .drill-n
 .td-tint-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
 .td-tint-set{flex-direction:column;align-items:flex-start;gap:10px}
 .td-tint-set>div:first-child{width:100%}
-.td-tint-dot{width:24px;height:24px;padding:0;border-radius:8px;cursor:pointer;flex:none;
-  border:1px solid rgba(16,24,40,.14);background:var(--ex-card,#fff);position:relative}
-.td-tint-dot[data-default="1"]{background:#fff;border:1px solid rgba(16,24,40,.18)}
-.td-tint-dot[data-active="1"]{box-shadow:0 0 0 2px var(--ex-line,#fff),0 0 0 4px var(--blue,#2563eb)}
+.td-tint-dot{width:44px;height:44px;padding:0;border:0;border-radius:12px;cursor:pointer;flex:none;
+  background:transparent;position:relative}
+.td-tint-dot::before{content:"";position:absolute;inset:10px;border-radius:8px;box-sizing:border-box;
+  border:1px solid rgba(16,24,40,.14);background:var(--tint,#fff)}
+.td-tint-dot[data-default="1"]::before{background:#fff;border-color:rgba(16,24,40,.18)}
+.td-tint-dot[data-active="1"]::before{box-shadow:0 0 0 2px var(--ex-line,#fff),0 0 0 4px var(--blue,#2563eb)}
 .td-tint-pickwrap{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;color:var(--sub,#51648a);cursor:pointer}
 .td-tint-pickwrap span{white-space:nowrap;flex:none}
 .td-tint-pickwrap[data-active="1"] span{color:var(--blue,#2563eb);font-weight:600}
@@ -7048,11 +7068,12 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
    （26 + 8×2 + 1×2 边框）回到 44px；不新增 important，也不改小号按钮。 */
 @media (hover:none),(pointer:coarse){
   html body .btn:not(.sm){line-height:26px}
-  /* 设置 → 外观里的侧栏色块和取色器只有 24/26px，触屏上点偏就会选错颜色。
-     色块本身就是视觉主体，直接给 44px，六个一行仍放得下；自定义另起一行。 */
-  .td-tint-dot{min-width:44px;min-height:44px;border-radius:12px}
+  /* 设置 → 外观里的取色器只有 26px，触屏上点偏就会选错颜色；自定义 label 也补到
+     44px 高。主题/字号分段按钮同样只有 32px 高，统一抬到 44px。色块本身已是
+     44px 命中区，不再重复声明。 */
   .td-tint-pick{width:44px;height:44px}
   .td-tint-pickwrap{min-height:44px}
+  html body .td-set-seg button{min-height:44px}
 }
 /* 2026-12-07 触屏表单复测：手工错题下拉/答案框 35/33px、取消按钮 30px 宽，
    手指命中区仍偏小。图片搜索框已由 #648 统一到 44px，这里不再重复。

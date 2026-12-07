@@ -2338,6 +2338,13 @@
          不拆成三行（会把底部按钮切掉）：把面板两侧留白从 20/22 收到 10/16，
          每列多出约 12px，三列两行仍能读出每个词。 */
       '@media(max-width:340px){.td-acct-layer{padding:10px}.td-acct-panel{padding:16px;max-height:calc(100dvh - 20px)}html[lang="en"] .td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 3px}}',
+      /* 大字号用 body zoom 放大页面，100dvh 的 max-height 也会被一起放大：
+         390×844 上面板实测 843px，标题顶到 y=1、底部按钮贴屏；320×700 更直接顶出屏幕。
+         给大字号的面板留 120px 的视口余量，让它在缩放后仍能完整居中并内部滚动。 */
+      '@media(max-width:900px){html[data-font-scale="large"] .td-acct-panel{max-height:calc(100dvh - 120px)}}',
+      /* 大字号下六个中文页签在 320 的 266px 内容区里放不下，单行滚动会把「关于」藏掉；
+         改成三列两行，六个页签全部完整可见。390 单行仍放得下，不折行。 */
+      '@media(max-width:360px){html[data-font-scale="large"] .td-set-tabs{flex-wrap:wrap;overflow:visible}html[data-font-scale="large"] .td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 2px}}',
       /* 面板最宽 430px，扣掉 padding 后内容只有约 306px；原来到 360px 才堆叠，
          手机（390/414）和窄面板里说明文字被两个按钮挤成三四字一行。改成 560px 前就堆叠：
          说明占满整行，按钮换到下一行按自然宽度排。 */
@@ -2365,7 +2372,8 @@
       '.td-set-label{font-size:13.5px;font-weight:600;color:var(--ink,#12233f)}',
       '.td-set-desc{font-size:12px;color:var(--sub,#51648a);margin-top:2px;line-height:1.5}',
       '.td-set-seg{display:flex;gap:0;border:1px solid var(--line,#d2e0f1);border-radius:6px;overflow:hidden;flex:none}',
-      '.td-set-seg button{font:inherit;font-size:12px;font-weight:600;padding:6px 11px;cursor:pointer;',
+      '.td-set-seg button{font:inherit;font-size:12px;font-weight:600;padding:6px 11px;min-height:44px;min-width:44px;',
+      'display:inline-flex;align-items:center;justify-content:center;cursor:pointer;',
       'border:0;background:transparent;color:var(--sub,#51648a)}',
       /* 选中态原来是整块实心强调色，跟站里其它分段控件（白底 + 强调字）两套语言，
          一屏里「浅色 / 暗黑」「小 / 标准 / 大」像两颗按钮。改成浅底 + 强调字 + 细边。 */
@@ -3551,8 +3559,8 @@
       dot.title = pair[1];
       dot.setAttribute('aria-label', (tintEN ? 'Sidebar color: ' : '侧栏颜色：') + (tintEN ? trText(pair[1]) : pair[1]));
       dot.setAttribute('aria-pressed', pair[0] === curTint ? 'true' : 'false');
-      if (!pair[0]) { dot.setAttribute('data-default', '1'); dot.style.background = '#ffffff'; }
-      else dot.style.background = pair[0];
+      if (!pair[0]) { dot.setAttribute('data-default', '1'); dot.style.setProperty('--tint', '#ffffff'); }
+      else dot.style.setProperty('--tint', pair[0]);
       if (pair[0] === curTint) dot.setAttribute('data-active', '1');
       dot.onclick = function () {
         if (window.TDSetRailTint) window.TDSetRailTint(pair[0]);

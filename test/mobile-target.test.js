@@ -56,9 +56,29 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(acct, /@media \(hover:none\),\(pointer:coarse\)\{\.td-set-seg button\{min-height:44px;min-width:44px/, '设置页分段键又缩回 32px');
   assert.match(acct, /\.td-acct-mini\{min-height:44px\}/, '设置页次要按钮又缩回 32px');
   assert.match(acct, /\.td-acct-legallinks a\{min-height:44px;min-width:44px\}/, '设置页关于链接又缩回 32px');
-  assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-tint-dot\{min-width:44px;min-height:44px/, '侧栏色块又缩回 24px');
   assert.match(css, /\.td-tint-pick\{width:44px;height:44px\}/, '自定义取色器又缩回 26px');
   assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');
+  assert.match(acct, /\.td-set-seg button\{font:inherit;font-size:12px;font-weight:600;padding:6px 11px;min-height:44px;min-width:44px/, '主题/字号分段按钮又低于 44px');
+  assert.match(css, /\.td-tint-dot\{width:44px;height:44px;/, '侧栏色块命中区又缩回 24px');
+  assert.match(css, /\.td-tint-dot::before\{[^}]*inset:10px/, '侧栏色块视觉尺寸漂移（应保持 24px 色块 + 44px 命中区）');
+  assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-tint-pick\{width:44px;height:44px\}/, '触屏自定义取色器又缩回 26px');
+  assert.match(acct, /dot\.style\.setProperty\('--tint', '#ffffff'\)/, '默认色块没有通过 --tint 交给视觉层渲染');
+  /* 大字号用 body zoom 1.12；44px 导航项物理宽 49px，390 五项会压到齿轮。
+     39 CSS px ≈ 43.7 物理 px，仍满足触控，同时让第三项到第五项全部露出。 */
+  assert.match(css, /html\[data-font-scale="large"\] body \.appbar\.side-rail \.rail-nav a\{min-width:39px\}/,
+    '大字号顶栏又把五项挤到齿轮下面');
+  assert.match(css, /@media \(max-width:520px\)\{\s*html\[data-font-scale="large"\] \.side-rail \.side-rail-head\{display:none!important\}/,
+    '大字号 320–520 又让品牌位占掉「记录」的空间');
+  assert.match(acct, /html\[data-font-scale="large"\] \.td-acct-panel\{max-height:calc\(100dvh - 120px\)\}/,
+    '大字号设置面板又高过视口，标题/底部被裁');
+  assert.match(acct, /html\[data-font-scale="large"\] \.td-set-tabs\{flex-wrap:wrap;overflow:visible\}/,
+    '320 大字号六个设置页签又只能横向滚动，「关于」被藏');
+  assert.match(acct, /html\[data-font-scale="large"\] \.td-set-tab\{flex:0 0 calc\(33\.333% - 2px\);padding:7px 2px\}/,
+    '大字号设置页签没有改成三列两行');
+  assert.match(css, /html\[data-font-scale="large"\] body\.shell-drill \.entry-tile-grid \.entry-tile\{padding:0 6px!important\}/,
+    '280 大字号三张模式卡又换行');
+  assert.match(css, /html\[data-font-scale="large"\] body\.exam-page \.quiz-card-facts\{grid-template-columns:minmax\(0,1fr\)!important\}/,
+    '280 大字号模考数字块又挤成重叠两列');
   /* 法务页/关于页的内联 CSS 曾把共享的 44px 页脚链接压回 36×40，手机点不中。 */
   for (const f of ['about.html', 'privacy.html', 'terms.html', 'licenses.html']) {
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
