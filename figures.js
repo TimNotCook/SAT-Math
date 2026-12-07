@@ -292,24 +292,6 @@
     return rest ? head + fmtMath(rest) : head;
   }
 
-  /* EXACT whitelist. The user's rule: only geometry-figure / table / chart
-     questions may show the source image; every other question shows NO image
-     at all. Broad keywords like "graph", "xy-plane", "coordinate" are NOT
-     enough — 57 pure algebra questions say "in the xy-plane" and must not get
-     a watermarked full-page scan. */
-  var CHART_STEM = /(?:scatterplot|scatter plot|histogram|dot plot|box[- ]plot|bar graph|bar chart|the table (?:below|above|shows|gives)|the following table|the table shows|the table gives|frequency distribution|the graph (?:below|above|shows)|the graph of .{0,60} is shown)/i;
-  var GEOM_STEM = /(?:figure|diagram|not drawn to scale|in the (?:triangle|circle|figure|diagram) shown|the (?:triangle|circle|figure|diagram) (?:shown|below|above))/i;
-  function needsFigure(q) {
-    var t = (window.TD_TEXT || {})[q.id] || {};
-    if (t.figure && t.figure.length) return true;   // answer choices ARE figures
-    /* A registered standalone crop is an explicit, unambiguous declaration
-       that this question has a diagram (used by the imported Topic drills,
-       whose stems say "line k is shown" rather than "the graph below shows"). */
-    var crops = window.TD_FIG_CROPS || {};
-    if (crops[q && q.id]) return true;
-    var stem = String(t.stem || q.stem || '');
-    return CHART_STEM.test(stem) || GEOM_STEM.test(stem);
-  }
   // point on a circle, screen degrees (0=east, 90=south, 180=west, 270=north)
   function pt(cx, cy, r, deg) {
     var a = deg * Math.PI / 180;
@@ -948,8 +930,7 @@
     var lang = /[\u3400-\u9fff]/.test(desc) ? 'zh-CN' : 'en';
     return html
       .replace('aria-label="geometry figure"', 'aria-label="' + esc(desc) + '"')
-      .replace('<svg ', '<svg lang="' + lang + '" ')
-      .replace('alt="题目配图"', 'alt="' + esc(desc) + '"');
+      .replace('<svg ', '<svg lang="' + lang + '" ');
   }
 
   function showFigure(q) {
@@ -960,15 +941,7 @@
       var svg = genFigure(spec);
       if (svg) return applyFigureDesc(svg, q);
     }
-    // 2) Otherwise ONLY a pre-cropped, watermark-free standalone diagram may
-    //    be shown. The full-page source scan is NEVER embedded: it contains
-    //    the stem, the choices, the "Note:" caption and the watermark.
-    if (!needsFigure(q)) return '';
-    var crops = window.TD_FIG_CROPS || {};
-    var src = crops[q.id];
-    if (!src) return '';
-    return applyFigureDesc('<div class="td-figure td-figure--crop"><img src="' + src +
-      '" alt="题目配图" loading="lazy" decoding="async" data-fig-fallback="figure"></div>', q);
+    return '';
   }
 
   /* =====================================================================

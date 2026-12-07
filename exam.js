@@ -79,6 +79,9 @@
     if (sk) sk.textContent = 'Skip to content';
   }
   let QUIZ_UNIT = clamp(parseInt(QP.get('unit'), 10) || 1, 1, 4);
+  /* clamp 只能兜住溢出，不能把 unit=99 静默变成「最后一个单元」；
+     非法单元一律回到 Unit 1，避免分享链接/旧书签把人带错单元。 */
+  if (QP.get('unit') != null && !/^[1-4]$/.test(QP.get('unit'))) QUIZ_UNIT = 1;
   /* 会话键必须按「模式 + 抽查单元」隔离：只按模式分键，Unit 1 的卷仍会被
      Unit 2 开考覆盖（同一个 quiz 桶）。旧版单键只作为一次性迁移来源。 */
   const KEY_SESSION = KEY_SESSION_BASE + '@' + String(MODE).trim().toLowerCase()

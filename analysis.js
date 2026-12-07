@@ -291,8 +291,7 @@
 
     /* 图像 / 图表题：题库注册了几何图或裁剪图的题，选项差异要对照图判断，
        先于数值与方程比对拦截（q.image 只是占位路径，不能作为图题依据） */
-    var regFig = (window.TD_FIG_SPECS && window.TD_FIG_SPECS[q.id]) ||
-                 (window.TD_FIG_CROPS && window.TD_FIG_CROPS[q.id]);
+    var regFig = window.TD_FIG_SPECS && window.TD_FIG_SPECS[q.id];
     if (regFig) {
       return { type: 'graph', title: '图像对应关系判断错误',
         cause: '这题配有图形 / 图表，选项之间的差异要对照图才能看出来，光看文字比对不出。',
