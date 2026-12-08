@@ -6,7 +6,7 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-var VERSION = 'satmath-948b702b19c0';
+var VERSION = 'satmath-0105a7e89b50';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -29,7 +29,7 @@ var CORE_PAGES = [
 /* 首屏离线必需件：题库和做题脚本必须在安装阶段就落地。
    只缓存 HTML 会出现在线能打开、断网却报脚本没下来的假离线。 */
 var CORE_ASSETS = [
-  'i18n.js', 'boot-skeleton.js', 'theme.js', 'styles-loader.js', 'big-store.js',
+  'i18n.js', 'boot-skeleton.js', 'error-journal.js', 'theme.js', 'styles-loader.js', 'big-store.js',
   'app-core.js', 'app-ui.js', 'drill.js', 'grade-core.js', 'grid-keys.js', 'storage-guard.js',
   'bank-loader.js', 'bank-fallback.js', 'progress-save.js', 'figures.js',
   'choice-figures.js', 'crossout.js', 'cloud-config.js', 'draft-cloud.js',
