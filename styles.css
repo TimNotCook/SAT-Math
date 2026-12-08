@@ -683,6 +683,11 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{margin-block:0!importan
    dense 回填会把下一组的大块（如 2.1）插到上一组的空档，看起来像「Unit 1 里混进 2.1」 */
 #boardPanel{display:block!important}
 .tile-group{display:block;margin-bottom:18px}
+/* 首屏只排版当前视口内的分组。练习首页有十几个单元分组，整页卡片本来都要
+   在第一帧里算样式和布局；content-visibility 把屏外分组交给滚动时再排，
+   显著降低 styleLayout，同时用 contain-intrinsic-size 估计高度，滚动条不跳。
+   首组仍然正常排版，避免一进页面就看不到最近练的单元。 */
+.tile-group + .tile-group{content-visibility:auto;contain-intrinsic-size:auto 420px}
 .tile-group .drill-group-h{margin:0 0 10px!important}
 
 /* ============================================================
@@ -7350,3 +7355,8 @@ body .side-rail .brand-mark{
   background-position:center;
   background-size:cover;
   color:transparent}
+
+/* 打印/导出时 content-visibility 不能把屏外单元裁掉；纸面要完整题库。 */
+@media print{
+  .tile-group + .tile-group{content-visibility:visible;contain-intrinsic-size:auto}
+}
