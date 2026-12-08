@@ -1049,6 +1049,10 @@
       'SAT Math mistakes: review, redo and import missed questions; progress stays on this device.',
     'SAT Math 单元抽查与计时模考：按单元抽测、计时模拟，含参考公式表、答题导航与成绩报告。':
       'SAT Math unit quizzes and timed mock tests: per-unit quizzes, timed simulation, reference sheet, question navigator and score reports.',
+    'SAT Math 单元抽查与计时模考：按单元抽查、计时模拟，含参考公式表、答题导航与成绩报告。':
+      'SAT Math unit quizzes and timed mock tests: per-unit quizzes, timed simulation, reference sheet, question navigator and score reports.',
+    'SAT Math：SAT 数学练习（单元练习 / 专项训练）、讲义复习、单元抽查、计时模考与错题回顾。':
+      'SAT Math practice: unit drills and targeted practice, lecture review, unit quizzes, timed mock tests and wrong-answer review.',
     '讲义复习：按原书小节顺序练习讲义题目，题卡标注 讲义 p{页} #{页内题号}，与题目板块完全分开。':
       'Notes review: work through the lecture questions in book order; cards show the lecture page and question number and stay separate from practice sections.',
     'Digital SAT 数学练习、计时模考、错题追踪与讲义复习。':
