@@ -372,6 +372,19 @@
     try { return JSON.parse(localStorage.getItem(ANON_STATE) || '{}') || {}; } catch (e) { return {}; }
   }
 
+  /* 和 drill.js 的 blockingLayerOpen 同一份清单：全站只认这几个「真浮层」，
+     宁可漏判也不要多判——把普通卡片当成浮层会让告知永远弹不出来。 */
+  function anonNoticeOverlayOpen() {
+    try {
+      if (document.body && document.body.classList.contains('scratch-on')) return true;
+      return !!document.querySelector(
+        '#questionNav:not([hidden]),#fbPanel[data-open="1"],' +
+        '.td-acct-layer[data-open="1"],.bb-modal-layer:not([hidden]),' +
+        '.bb-calc-panel:not([hidden]),#imgImportPanel:not([hidden]),#mwMask:not([hidden])'
+      );
+    } catch (e) { return false; }
+  }
+
   /* 建匿名账号时的一次性站内告知。
      为什么要有：建号是「用户没点任何按钮」发生的（答题后自动），只在设置页写一行
      不算告知；隐私说明第 226/230 条也承诺了这件事，界面得对得上。
@@ -382,6 +395,17 @@
       if (localStorage.getItem(ANON_NOTICE_KEY) === '1') return;
       if (!document || !document.body || !document.createElement) return;
       if (document.getElementById('tdsatAnonNotice')) return;
+      /* 叠层只留一层（2026-12-08）：建号可能正好发生在用户开着设置/意见箱/草稿纸时，
+         这时再叠一张底部卡片就是两层交互浮层压在一起。等现有浮层关掉再弹，
+         最多等 60 秒；等不到就不弹（旗标不写，下次开页面会补一次告知）。 */
+      if (anonNoticeOverlayOpen()) {
+        var wait = Number(anonNotice.__wait || 0);
+        if (wait >= 40) return;
+        anonNotice.__wait = wait + 1;
+        try { setTimeout(function () { try { anonNotice(); } catch (e) { } }, 1500); } catch (eWait) { }
+        return;
+      }
+      anonNotice.__wait = 0;
       var en = false;
       try {
         if (window.TDI18n && typeof TDI18n.get === 'function') en = TDI18n.get() === 'en';
@@ -391,7 +415,17 @@
       box.id = 'tdsatAnonNotice';
       box.setAttribute('role', 'status');
       box.setAttribute('aria-live', 'polite');
-      box.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:var(--z-toast,80);' +
+      /* 答题页底部有 70px 的固定操作栏（上一题/下一题/题号），卡片直接压上去
+         会挡住导航。按底栏实际高度把卡片往上抬，没有底栏就保持 16px。 */
+      var lift = 16;
+      try {
+        var foot = document.querySelector('.drill-footer');
+        if (foot) {
+          var fr = foot.getBoundingClientRect();
+          if (fr.height > 0 && fr.top < window.innerHeight) lift = Math.max(16, Math.round(window.innerHeight - fr.top) + 10);
+        }
+      } catch (eLift) { }
+      box.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:' + lift + 'px;z-index:var(--z-toast,80);' +
         'width:min(430px,calc(100vw - 24px));max-width:430px;box-sizing:border-box;padding:12px 14px;border-radius:14px;text-align:left;' +
         'background:rgba(15,23,42,.985);border:1px solid rgba(255,255,255,.14);color:#fff;font:500 13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
         'box-shadow:0 8px 24px rgba(0,0,0,.28)';
