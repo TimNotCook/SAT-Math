@@ -133,6 +133,9 @@ for (const page of ['offline.html', 'recover.html']) {
       ch: el ? el.clientHeight : 0,
       sh: el ? el.scrollHeight : 0,
       btn: !!btn,
+      btnTag: btn ? btn.tagName : '',
+      btnRole: btn ? btn.getAttribute('role') : '',
+      btnTab: btn ? btn.getAttribute('tabindex') : '',
       expanded: btn ? btn.getAttribute('aria-expanded') : null,
       overflowX: document.documentElement.scrollWidth > innerWidth + 1
     };
@@ -143,6 +146,11 @@ for (const page of ['offline.html', 'recover.html']) {
     else bad(`${tag} 字号偏好未生效（${m.scale || '未设置'}）`);
     if (m.btn) ok(`${tag} 被裁题干有展开按钮（${m.cw}/${m.sw} · ${m.ch}/${m.sh}）`);
     else bad(`${tag} 被裁题干没有展开按钮`);
+    if (m.btnTag === 'SPAN' && m.btnRole === 'button' && m.btnTab === '0') {
+      ok(`${tag} 题干展开是 span + role=button（WebKit clamp 兼容）`);
+    } else {
+      bad(`${tag} 题干展开必须用 span[role=button]（当前 ${m.btnTag || '无'}）`);
+    }
     if (m.expanded != null) ok(`${tag} 展开状态有 aria-expanded=${m.expanded}`);
     else bad(`${tag} 展开按钮缺少 aria-expanded`);
     if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
