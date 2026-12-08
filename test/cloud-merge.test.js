@@ -489,3 +489,29 @@ test('登出前先与云端合并再推送，不拿旧本机冲掉另一台设�
   assert.match(SRC, /outMerged[\s\S]{0,2000}?saveBase\(snapshot\(\), prof\.owner\)/,
     '登出合流后没有固定游客增量基线，游客记录仍可能被并错账号');
 });
+
+test('云恢复不把本机正在做的题顶回云端旧位置', () => {
+  const local = JSON.stringify({
+    sections: { '1.1': { answers: { 'U1-01': { v: 'A', correct: true, ts: 100 } } } },
+    last: { sec: '1.1', qid: 'U1-02', ts: 200 },
+  });
+  const { M } = boot({ tdsat_app_v1: local });
+  const cloud = { tdsat_app_v1: JSON.stringify({
+    sections: { '1.1': { answers: { 'U1-01': { v: 'A', correct: true, ts: 100 } } } },
+    last: { sec: '2.5', qid: 'JY2-054', ts: 999 },
+  }) };
+  const out = JSON.parse(M.mergeLocalWithCloud(cloud).tdsat_app_v1);
+  assert.deepStrictEqual(out.last, { sec: '1.1', qid: 'U1-02', ts: 200 });
+  assert.deepStrictEqual(out.sections['1.1'].answers['U1-01'], { v: 'A', correct: true, ts: 100 });
+});
+
+test('空设备没有本机 last 时，恢复云端当前题', () => {
+  const { M } = boot({});
+  const cloud = { tdsat_app_v1: JSON.stringify({
+    sections: { '2.5': { answers: { 'JY2-054': { v: 'D', correct: true, ts: 900 } } } },
+    last: { sec: '2.5', qid: 'JY2-054', ts: 900 },
+  }) };
+  const out = JSON.parse(M.mergeLocalWithCloud(cloud).tdsat_app_v1);
+  assert.deepStrictEqual(out.last, { sec: '2.5', qid: 'JY2-054', ts: 900 });
+  assert.deepStrictEqual(out.sections['2.5'].answers['JY2-054'], { v: 'D', correct: true, ts: 900 });
+});
