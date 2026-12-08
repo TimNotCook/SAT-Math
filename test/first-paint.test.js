@@ -18,8 +18,8 @@ test('样式表先以 media=print 异步加载，再由 styles-loader 启用，n
   for (const f of ALL_PAGES) {
     const html = read(f);
     if (!html.includes('styles.css')) continue; // 404/离线页按设计内联样式
-    assert.match(html, /<link rel="stylesheet" href="styles\.css\?v=[^"]+" media="print" data-td-async-style>/,
-      `${f} 的样式表不再是异步加载，首屏可能被 CSS 阻塞`);
+    assert.match(html, /<link rel="stylesheet" fetchpriority="high" href="styles\.css\?v=[^"]+" media="print" data-td-async-style>/,
+      `${f} 的主样式不是高优先级异步加载，首屏可能被 CSS 优先级拖慢`);
     assert.match(html, /<script defer src="styles-loader\.js\?v=[^"]+"><\/script>/,
       `${f} 缺少 styles-loader，media=print 将永远不会切到 all`);
     assert.match(html, /<noscript><link rel="stylesheet" href="styles\.css\?v=[^"]+"><\/noscript>/,
