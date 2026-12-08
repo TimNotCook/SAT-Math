@@ -31,7 +31,7 @@ PAGE_TITLES = {'index.html': 'SAT Math · 练习入口'}
 PAGE_ALTS = {
     '404.html': 'SAT Math 页面不存在提示',
     'offline.html': 'SAT Math 离线可用性说明',
-    'recover.html': 'SAT Math 找回作答说明',
+    'recover.html': 'SAT Math 找回我的作答说明',
     'reset.html': 'SAT Math 重置本机说明',
 }
 DEFAULT_ALT = 'SAT Math 题目练习界面预览'
