@@ -29,7 +29,6 @@
 '隐私说明 · Privacy Notice · SAT Math': 'Privacy Notice · SAT Math',
     '使用条款 · Terms of Use · SAT Math': 'Terms of Use · SAT Math',
     '离线可用性 · SAT Math': 'Offline availability · SAT Math',
-    '找回作答 · SAT Math': 'Recover answers · SAT Math',
     '重置本机 · SAT Math': 'Reset this device · SAT Math',
     '题目练习': 'Practice',
     '真题练习': 'Practice',
@@ -44,7 +43,6 @@
     '专项复习': 'Targeted Review',
     '单元抽查': 'Unit Quiz',
     '错题回顾': 'Wrong Answers',
-    '错题记录只增不改：导入仅追加记录，不修改、不删除任何已有错题与作答。': 'Wrong answers only grow: imports only append records; nothing you already answered is modified or deleted.',
     '模考': 'Mock Test',
     /* 模考/抽查首屏（2026-12-05：英文模式下这页曾整段留中文，中英混排最难读） */
     '数学': 'Mathematics',
@@ -111,9 +109,6 @@
     '查看错题回顾': 'View Wrong Answers',
     '板块结果': 'Section result',
     '查看本题': 'View question',
-    '前往': 'Go',
-    '敲几个词或数字，比如 4x 或 slope': 'Search keywords, e.g. 4x',
-    '两种用法：': 'Two ways: ',
     '贴图': 'paste an image',
 'WorkBuddy Cloud：检测中…': 'WorkBuddy Cloud: checking…',
     'WorkBuddy Cloud：未登录（图片识别需登录）': 'WorkBuddy Cloud: signed out (image import needs sign-in)',
@@ -160,7 +155,6 @@
     '格式无效：可写小数（如 0.75）或分数（如 3/4）': 'Invalid format. Enter a decimal (e.g., 0.75) or a fraction (e.g., 3/4).',
     '题干文字暂缺。': 'Question text is missing.',
     '查看图形答案 · Show graph answer': 'Show graph answer',
-    '已保存到此设备': 'Saved on this device',
     '保存失败：本地存储不可写': 'Save failed — local storage is not writable',
     '昵称未能保存：': 'Couldn’t save nickname',
     '旧卷留档写入失败：本地存储不可写，原会话已保留；清出空间后刷新可重试': 'Couldn’t archive the old paper — local storage is full. The session is kept; free up space and refresh to retry.',
@@ -217,8 +211,6 @@
     '中文': 'Chinese',
     'English': 'English',
     '离线': 'Offline',
-    '账号进度暂未同步；答案已在本机保存，备份到网盘后不受影响。': 'Account progress isn’t synced yet; your answers are saved on this device and stay safe after backing up to the cloud.',
-    '更新到最新版': 'Update to the latest version',
     '主题': 'Theme',
     '浅色': 'Light',
     '暗黑': 'Dark',
@@ -347,7 +339,6 @@
     '倒数关系混淆': 'Reciprocal mix-up',
     '选项判断错误 · ': 'Choice error · ',
     '还没有错题记录': 'No wrong answers yet',
-    '题库暂无错题，仅显示导入错题': 'No wrong answers in the bank — showing imported ones only',
 '下面是你导入的错题；做练习题或抽查答错的题也会记到这里。': 'Below are the questions you imported. Misses from practice or quizzes land here too.',
     '道题': 'questions',
     '完成题目练习、单元抽查或模考后，错题会自动汇总到这里。': 'Wrong answers from Practice, Unit Quiz, and Mock Test collect here automatically.',
@@ -472,7 +463,6 @@
     '四个子板块': 'Four areas',
 '代数': 'Algebra',
     '几何': 'Geometry',
-    '单元抽查 · U1': 'Unit Quiz · U1',
     '识别失败可重试：': 'Recognition failed, you can retry:',
     '点击选择截图，或拖入 / 粘贴': 'Click to choose a screenshot, or drop / paste',
     '图认不出？把题干文字贴进来。': 'Can\'t read it? Paste the question text.',
@@ -610,7 +600,6 @@
       'Phone numbers cannot receive verification email; sign up with an email address.',
     '邮箱格式不正确，请检查后再发送确认邮件。':
       'That email looks wrong. Check it and try sending again.',
-'注册完直接登录。': 'You are signed in right after signing up.',
     '注册后请去邮箱点验证链接；没收到就翻一下垃圾箱。': 'Open the verification link in your inbox; check spam if it does not arrive.',
     '注册即表示同意': 'By creating an account you agree to the',
     '使用条款': 'Terms of Use',
@@ -1044,8 +1033,6 @@
      英文模式如果只翻标题，description / og:* 仍是中文，分享出去的卡片和
      书签详情就是一句中文；这里把站内这几个固定描述按原文映射成英文。 */
   var META_EN = {
-    'SAT Math：SAT 数学练习（单元练习 / 专项训练）、讲义复习、单元抽查、计时模考与错题回顾。':
-      'SAT Math: digital SAT math practice (unit drills and targeted sets), notes review, unit quizzes, timed mock tests, and mistake review.',
     'SAT Math 题目练习：单元练习与专项训练，按单元与板块刷题，内置参考公式表、题目导航，做题进度保存在本机。':
       'SAT Math practice: unit drills and targeted practice by unit and section, with a built-in reference sheet, question navigator and progress saved on this device.',
     'SAT Math 模考与抽查记录：历次模考与抽查成绩、未做完存档、错题与补强报告。':
