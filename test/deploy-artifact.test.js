@@ -100,7 +100,13 @@ test('SEO 注入器给发布件补齐 canonical、分享卡片和 JSON-LD', () =
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sat-seo-'));
   const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
   assert.ok(pages.length >= 14, '页面数量异常：' + pages.length);
-  for (const f of pages) fs.copyFileSync(path.join(ROOT, f), path.join(tmp, f));
+  for (const f of pages) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    /* 源码只留 title/description/canonical；分享卡统一由 seo_meta.py 注入，
+       免得十四份文件各自漂移（history 的 og:title 就曾和页面标题对不上）。 */
+    assert.doesNotMatch(src, /<meta[^>]+(?:property|name)=["'](?:og|twitter):/i, f + ' 源码里不该手写 og/twitter 标签');
+    fs.copyFileSync(path.join(ROOT, f), path.join(tmp, f));
+  }
   execFileSync('python3', ['tools/seo_meta.py', tmp], { cwd: ROOT, encoding: 'utf8' });
   const privatePages = new Set(['404.html', 'history.html', 'offline.html', 'recover.html', 'reset.html', 'wrong.html']);
   for (const f of pages) {
@@ -111,7 +117,7 @@ test('SEO 注入器给发布件补齐 canonical、分享卡片和 JSON-LD', () =
       assert.doesNotMatch(html, /name=["']twitter:card["']/i, f + ' 私页不应带 twitter:card');
       continue;
     }
-    assert.match(html, /og:image:alt/i, f + ' 缺 og:image:alt');
+    assert.match(html, /property=["']og:image:alt["'][^>]+content=["']SAT Math 站封面["']/i, f + ' 缺 og:image:alt 或 alt 与封面内容不符');
     assert.match(html, /name=["']twitter:card["']/i, f + ' 缺 twitter:card');
   }
   const index = fs.readFileSync(path.join(tmp, 'index.html'), 'utf8');
