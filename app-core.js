@@ -1117,10 +1117,16 @@
       d.setAttribute('role', 'status');
       d.setAttribute('aria-live', 'polite');
       d.style.cssText = 'font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+      /* 只有真的登录了云端账号才会推送进度（supa-cloud.pushProgress 无 uid 直接拒绝）。
+         未登录时别写「正在同步云端」：那是把本机保存说成了上传，用户有权知道数据没出设备。 */
+      var signedIn = false;
+      try { signedIn = !!(window.TDSUPA && window.TDSUPA.user && window.TDSUPA.user()); } catch (e) { }
       var offline = false;
       try { offline = navigator.onLine === false; } catch (e) {}
-      var tail = offline ? L('已保存在本机，联网后同步云端。', 'Saved on this device; it will sync when online.') : L('正在同步云端。', 'Syncing to the cloud.');
-      d.innerHTML = '<span>' + L('已找回 ', 'Restored ') + n + L(' 条作答，', ' answers. ') + tail + '</span>' +
+      var tail = (offline && signedIn)
+        ? L('已保存在本机，联网后同步云端。', 'Saved on this device; it will sync when online.')
+        : (signedIn ? L('正在同步云端。', 'Syncing to the cloud.') : L('已保存在本机。登录后可跨设备同步。', 'Saved on this device. Sign in to sync across devices.'));
+      d.innerHTML = '<span>' + L('已找回 ', 'Restored ') + n + (n === 1 ? L(' 条作答，', ' answer. ') : L(' 条作答，', ' answers. ')) + tail + '</span>' +
         '<button type="button" aria-label="' + L('关闭提示', 'Dismiss') + '">×</button>';
       d.querySelector('button').addEventListener('click', function () { d.parentNode && d.parentNode.removeChild(d); });
       mountNotice(d, true);
