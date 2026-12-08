@@ -23,8 +23,11 @@ test('练习页保存失败时提示一次，不把 A.save() 当永远成功', (
   assert.match(JS, /function saveDrill\(\) \{[\s\S]*?var ok = A\.save\(\);[\s\S]*?进度保存失败/, 'A.save() 失败仍静默，刷新后作答丢失');
 });
 
-test('交卷标记写盘失败时不跳成绩页，留在本题等重试', () => {
-  assert.match(JS, /if \(!saveDrill\(\)\) \{[\s\S]*?st\.submitted = false;[\s\S]*?return;[\s\S]*?location\.href = resultUrl\(section\);/, '交卷写盘失败仍跳到读旧盘的成绩页，页面会显示这一节没交');
+test('交卷标记写盘失败时不跳成绩页，写成后等大仓库落盘再跳', () => {
+  assert.match(JS, /if \(!saveDrill\(\)\) \{[\s\S]*?st\.submitted = false;[\s\S]*?return;[\s\S]*?gotoAfterFlush\(resultUrl\(section\)\)/, '交卷写盘失败仍跳到读旧盘的成绩页，页面会显示这一节没交');
+  /* 跳转前必须等 IndexedDB 队列落盘：一卸载事务就被掐，成绩页读回旧状态再存一遍，
+     这一节会被写回「没交卷、可改答案」。 */
+  assert.match(JS, /function gotoAfterFlush\(url\) \{[\s\S]*?location\.href = url;[\s\S]*?TD_BIG\.flush\(\)/, '交卷/重做没有等落盘就跳转，返回键后仍可能变回可编辑');
 });
 
 test('练习页保存状态必须反映 saveDrill 真实结果', () => {

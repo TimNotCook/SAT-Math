@@ -469,6 +469,8 @@
       var has = cur && String((cur && cur.v == null ? '' : cur.v) || '').trim();
       var curTs = Number(cur && cur.ts) || 0;
       if (has && curTs >= ts) return;
+      /* 重新作答之后，旧的单题钉子同样不能再补回来（和日志/存档同一条线）。 */
+      if (st.redoAt && !(ts > Number(st.redoAt))) return;
       var q = null;
       try { q = (CATALOG[sid] || []).find(function (x) { return x.id === qid; }); } catch (e) { q = null; }
       st.answers[qid] = { v: String(v), correct: q ? gradeOf(q, v) : false, ts: ts || Date.now() };
@@ -863,6 +865,9 @@
         if (!e || !String(e.v == null ? '' : e.v).trim() || !ownRecord(e)) return;
         var cur = st.answers[q];
         if (cur && String(cur.v == null ? '' : cur.v).trim()) return;
+        /* 「重新作答」是用户明确清空：比 redoAt 更早的旧作答不许再补回来，
+           否则点完重做刷新一次，答案又原样长回去。 */
+        if (st.redoAt && !(Number(e.t) > Number(st.redoAt))) return;
         st.answers[q] = { v: String(e.v), correct: !!e.c, ts: Number(e.t) || Date.now() };
         if (e.src) st.answers[q].importSrc = String(e.src);
         if (e.o) st.answers[q].o = String(e.o);
@@ -913,6 +918,7 @@
         var cur = st.answers[q];
         if (cur && String(cur.v == null ? '' : cur.v).trim()) return;
         var t = inc && typeof inc === 'object' ? Number(inc.ts) : 0;
+        if (st.redoAt && !(t > Number(st.redoAt))) return;
         st.answers[q] = { v: v, correct: !!(inc && typeof inc === 'object' && inc.correct), ts: t || Date.now() };
         var isrc = inc && typeof inc === 'object' ? (inc.src || inc.importSrc) : null;
         if (isrc) st.answers[q].importSrc = String(isrc);
