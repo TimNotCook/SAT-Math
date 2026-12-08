@@ -70,6 +70,8 @@
     '教材板块': 'Textbook',
     '精编原题组': 'Curated Set',
     '3.6 专项复习': '3.6 Targeted Review',
+    '单元精编原题组': 'Unit problem set',
+    '讲义 / 自测卷': 'lecture / self-test',
     '单元精编原题组 · 讲义 / 自测卷': 'Unit problem set · lecture / self-test',
     '退出本模块，返回上一个页面': 'Leave this module and go back',
     '退出': 'Exit',
@@ -970,6 +972,14 @@
     return s.split(' · ').map(function (part) {
       var k = part.trim();
       if (Object.prototype.hasOwnProperty.call(EN, k)) return EN[k].trim();
+      /* 单元板块在数据层叫「L1 单元精编原题组」，多一层 L 编号前缀，
+         整串查不到字典，于是英文界面里单位下拉还留着中文。拆掉前缀翻后半截。 */
+      var unit = /^(L\d+)\s+(.+)$/.exec(k);
+      if (unit) {
+        var rest = unit[2];
+        var tr = Object.prototype.hasOwnProperty.call(EN, rest) ? EN[rest].trim() : phraseReplace(rest);
+        if (!/[\u4e00-\u9fff]/.test(tr)) return unit[1] + ' ' + tr;
+      }
       var pk = phraseReplace(k);
       return /[\u4e00-\u9fff]/.test(pk) ? part : pk;
     }).join(' · ');
