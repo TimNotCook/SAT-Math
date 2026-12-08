@@ -18,9 +18,9 @@ test('静态自检：资源引用 / 版本令牌 / 题库一致性', () => {
   assert.match(r.stdout, /PASS\s+静态自检全绿/);
   /* 旧 favicon.ico 已无页面/清单引用，统一由带 type/sizes 的 PNG 提供；
      这里只校验 PNG 存在且签名正确，防止再次把根回退文件当唯一图标。 */
-  const icon = resolve(ROOT, 'icons/favicon-sigma-32.png');
-  assert.ok(existsSync(icon), '缺少 icons/favicon-sigma-32.png');
-  assert.deepEqual([...readFileSync(icon).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'favicon-sigma-32.png 不是合法 PNG');
+  const icon = resolve(ROOT, 'icons/favicon-sigma-32-v2.png');
+  assert.ok(existsSync(icon), '缺少 icons/favicon-sigma-32-v2.png');
+  assert.deepEqual([...readFileSync(icon).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'favicon-sigma-32-v2.png 不是合法 PNG');
   /* 侧栏品牌必须继续用 Σ 图标，不能退回“蓝色方块 + 字母 S”。 */
   const brand = resolve(ROOT, 'icons/brand-sigma-64.png');
   assert.ok(existsSync(brand), '缺少 icons/brand-sigma-64.png');
@@ -32,7 +32,7 @@ test('静态自检：资源引用 / 版本令牌 / 题库一致性', () => {
   /* iPhone 加到主屏时只认 apple-touch-icon；缺了就是一张截图当图标。 */
   for (const f of readdirSync(resolve(ROOT)).filter((x) => x.endsWith('.html'))) {
     const s = readFileSync(resolve(ROOT, f), 'utf8');
-    assert.match(s, /rel="apple-touch-icon" href="icons\/apple-180\.png"/, f + ' 缺 apple-touch-icon');
+    assert.match(s, /rel="apple-touch-icon"[^>]*href="icons\/apple-180-v2\.png"/, f + ' 缺 apple-touch-icon');
   }
 });
 
