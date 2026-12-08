@@ -1219,11 +1219,94 @@
     if (!obj || (obj.app && obj.app !== 'SAT-Math') || !hasBag) {
       return { ok: false, msg: '这不是 SAT-Math 的本机备份文件' };
     }
+    /* 04-014：导入是「补齐」，不是「覆盖」。旧实现逐键 setItem，把本机更新的
+       作答/成绩/讲义整份换成备份里的旧版本——换机或排障时反而静默丢掉新进度。
+       作答类三键改为合并：已有的答案一条不改，只补本机缺的题；成绩按内容去重
+       后追加；讲义的交卷标记只补缺。正在作答的会话如果本机已有一份，就不动它，
+       免得导入把用户当前这张卷子顶掉。 */
+    var MERGE_KEYS = { 'tdsat_app_v1': 1, 'tdsat_exam_suite_results_v1': 1, 'tdsat_jiangyi_v1': 1 };
+    function nonEmpty(v) { return v != null && /[A-Za-z0-9]/.test(String(v)); }
+    function plainObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+    function copyObj(o) { var out = {}; if (plainObj(o)) Object.keys(o).forEach(function (k) { out[k] = o[k]; }); return out; }
+    function mergeAnswers(cur, inc) {
+      var out = copyObj(cur);
+      Object.keys(plainObj(inc) ? inc : {}).forEach(function (q) {
+        var keep = out[q];
+        if (!keep || !nonEmpty(keep && keep.v)) out[q] = inc[q];
+      });
+      return out;
+    }
+    function mergeApp(cur, inc) {
+      var out = copyObj(cur);
+      var cs = plainObj(cur.sections) ? cur.sections : {};
+      var is = plainObj(inc.sections) ? inc.sections : {};
+      var secs = copyObj(cs);
+      Object.keys(is).forEach(function (id) {
+        var a = plainObj(secs[id]) ? secs[id] : {};
+        var b = plainObj(is[id]) ? is[id] : {};
+        var one = copyObj(a);
+        one.answers = mergeAnswers(a.answers, b.answers);
+        one.marks = copyObj(b.marks);
+        Object.keys(plainObj(a.marks) ? a.marks : {}).forEach(function (q) { one.marks[q] = a.marks[q]; });
+        one.wrongLog = copyObj(b.wrongLog);
+        Object.keys(plainObj(a.wrongLog) ? a.wrongLog : {}).forEach(function (q) { one.wrongLog[q] = a.wrongLog[q]; });
+        one.completed = !!a.completed || !!b.completed;
+        if (one.cursor == null) one.cursor = b.cursor;
+        secs[id] = one;
+      });
+      out.sections = secs;
+      return out;
+    }
+    function mergeJiangyi(cur, inc) {
+      var out = copyObj(cur);
+      out.answers = mergeAnswers(cur.answers, inc.answers);
+      out.submitted = copyObj(inc.submitted);
+      Object.keys(plainObj(cur.submitted) ? cur.submitted : {}).forEach(function (s) { out.submitted[s] = cur.submitted[s]; });
+      return out;
+    }
+    function mergeResults(cur, inc) {
+      var out = Array.isArray(cur) ? cur.slice() : [];
+      var seen = {};
+      out.forEach(function (r) {
+        if (!r || typeof r !== 'object') return;
+        seen[[r.date, r.mode, r.board, r.section, r.unit, r.total, r.correct, r.answered].join('|')] = 1;
+      });
+      (Array.isArray(inc) ? inc : []).forEach(function (r) {
+        if (!r || typeof r !== 'object') return;
+        var sig = [r.date, r.mode, r.board, r.section, r.unit, r.total, r.correct, r.answered].join('|');
+        if (seen[sig]) return;
+        seen[sig] = 1; out.push(r);
+      });
+      out.sort(function (x, y) { return (Number(x && x.date) || 0) - (Number(y && y.date) || 0); });
+      return out;
+    }
     var okN = 0, failed = 0, skipped = 0;
     Object.keys(bag).forEach(function (k) {
       if (backupBlocked(k)) { skipped++; return; }
       var v = bag[k];
       if (typeof v !== 'string') { skipped++; return; }
+      /* 正在作答的会话：本机已有一份就保留本机那份，别让旧备份顶掉当前卷子。 */
+      if (k.indexOf('tdsat_exam_suite_session') === 0) {
+        var hasLive = false;
+        try { hasLive = !!localStorage.getItem(k); } catch (eL) { hasLive = false; }
+        if (hasLive) { skipped++; return; }
+      }
+      if (MERGE_KEYS[k]) {
+        var curRaw = null;
+        try { curRaw = localStorage.getItem(k); } catch (eC) { curRaw = null; }
+        if (curRaw) {
+          var curObj = null, incObj = null;
+          try { curObj = JSON.parse(curRaw); } catch (eP1) { curObj = null; }
+          try { incObj = JSON.parse(v); } catch (eP2) { incObj = null; }
+          /* 任一份读不懂就不动本机：宁可少导一个键，也不拿坏数据覆盖好数据。 */
+          if (!curObj || !incObj) { skipped++; return; }
+          try {
+            v = JSON.stringify(k === 'tdsat_app_v1' ? mergeApp(curObj, incObj)
+              : k === 'tdsat_jiangyi_v1' ? mergeJiangyi(curObj, incObj)
+                : mergeResults(curObj, incObj));
+          } catch (eM) { skipped++; return; }
+        }
+      }
       try { localStorage.setItem(k, v); okN++; } catch (e) { failed++; }
     });
     return { ok: failed === 0, imported: okN, failed: failed, skipped: skipped };
