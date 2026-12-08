@@ -3972,8 +3972,15 @@
     }
     cloudBtn.onclick = function () {
       if (!cloudApi || !cloudApi.setCloudOff) { paintCloud(); return; }
-      var nowOff = cloudApi.setCloudOff(!cloudApi.cloudOff());
+      var wantOff = !cloudApi.cloudOff();
+      var nowOff = cloudApi.setCloudOff(wantOff);
       paintCloud();
+      if (nowOff !== wantOff) {
+        setStatus(EN_UI
+          ? 'Setting not saved: device storage is not writable. Free up space and try again.'
+          : '设置没保存：本机存储不可写，请清出空间后再试。', 'warn');
+        return;
+      }
       setStatus(nowOff
         ? (EN_UI ? 'Automatic cloud backup is off — answers stay on this device' : '已关闭云端自动留底，作答只留在这台设备')
         : (EN_UI ? 'Automatic cloud backup is on again' : '已重新打开云端自动留底'), nowOff ? 'plain' : 'ok');

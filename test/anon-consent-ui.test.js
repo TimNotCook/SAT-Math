@@ -38,7 +38,7 @@ function makeDoc(opts) {
   return { doc, body };
 }
 
-function boot(seed, opts) {
+function boot(seed, opts = {}) {
   const store = Object.assign({}, seed || {});
   const calls = { signUp: 0, signIn: 0 };
   const { doc, body } = makeDoc(opts);
@@ -69,7 +69,7 @@ function boot(seed, opts) {
   sandbox.window.TDSync = { notify() {} };
   vm.createContext(sandbox);
   vm.runInContext(SRC, sandbox);
-  return { A: sandbox.window.TD_ANSWER_CLOUD, store, body, calls };
+  return { A: sandbox.window.TD_ANSWER_CLOUD, store, body, doc, calls };
 }
 
 const noticeOf = (body) => body.children.find((c) => c.id === 'tdsatAnonNotice') || null;

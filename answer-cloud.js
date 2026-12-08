@@ -202,6 +202,12 @@
        dirty 置 true，传完后必须再排一次，不能被本次成功覆盖掉（04-009）。 */
     dirty = false;
     busy = true;
+    /* 用户关掉自动留底后，未登录/匿名会话一律不再上传；真账号同步不受影响。
+       三条自动触发（online/pagehide/visibility）都走这里，不能只在 noteSave 拦。 */
+    if (reason !== 'manual' && cloudOff() && !realSession()) {
+      busy = false;
+      return Promise.resolve({ ok: false, off: true });
+    }
     return ensureUser().then(function (u) {
       if (!u || !u.id) { busy = false; mark(false, 0, 'needLogin'); armDirtyRetry(); return { ok: false, needLogin: true }; }
       /* 用户刚点「只留本机」时，可能已有一次 12 秒防抖备份排在队列里；
@@ -252,6 +258,11 @@
 
   function noteSave() {
     dirty = true;
+    if (cloudOff() && !realSession()) {
+      dirty = false;
+      if (timer) { clearTimeout(timer); timer = null; }
+      return;
+    }
     if (timer) clearTimeout(timer);
     timer = setTimeout(function () {
       timer = null;
@@ -355,15 +366,48 @@
     var em = anonEmail();
     return !!em && !!u && String(u.email || '').toLowerCase() === em;
   }
+  function authRecord() {
+    try { return JSON.parse(localStorage.getItem('tdsat_auth_v1') || 'null'); } catch (e) { return null; }
+  }
+  /* 当前会话是不是「程序自动建的匿名档案」。不能只看 ANON_KEY：用户后来用真账号
+     登录，旧匿名凭据仍留在本机；拿它当依据会把真账号的同步也误停。 */
+  function anonOnlySession() {
+    try {
+      var acc = JSON.parse(localStorage.getItem(ANON_KEY) || 'null');
+      var a = authRecord();
+      var email = String((a && a.user && a.user.email) || '').toLowerCase();
+      return !!(acc && acc.email && email && email === String(acc.email).toLowerCase());
+    } catch (e) { return false; }
+  }
+  /* 真账号（邮箱注册/验证码登录）：关闭自动留底不得影响它。 */
+  function realSession() {
+    return hasSession() && !anonOnlySession();
+  }
   function setCloudOff(on) {
+    var persisted = false;
     try {
       if (on) localStorage.setItem(CLOUD_OFF_KEY, '1');
       else localStorage.removeItem(CLOUD_OFF_KEY);
-    } catch (e) { }
-    /* 重新打开时补一次建号/补一次差量，不用等下一次保存或下次开页面。 */
-    try {
-      if (!on) { if (!anonState().ok) kickAnon(); noteSave(); }
-    } catch (e) { }
+      persisted = cloudOff() === on;
+    } catch (e) { persisted = false; }
+    /* 本机存储写不进时不能假装关掉了：匿名会话照旧、上传也照旧。 */
+    if (!persisted) return cloudOff();
+    if (on) {
+      /* 关掉时把已排的自动上传取消，避免关完又补传一包。已在途的请求无法撤回，
+         但会在上传前再查一次开关。 */
+      dirty = false;
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (dirtyRetry) { clearTimeout(dirtyRetry); dirtyRetry = null; }
+      /* 只关 answer-cloud 不够：cloud-account 的档案同步走的是同一条匿名会话。
+         退出匿名账号是最干净的停法；凭据留本机，重开还能登录回去。 */
+      try {
+        var S = window.TDSUPA || window.TDSupa;
+        if (anonOnlySession() && S && S.signOut) S.signOut();
+      } catch (eO) { }
+    } else {
+      /* 重新打开：补一次建号/差量上传，不用等下一次保存或下次开页面。 */
+      try { if (!anonState().ok) kickAnon(); noteSave(); } catch (e) { }
+    }
     return cloudOff();
   }
   /* 建号只在“有作答”时发生；失败由 anonBoot 内部按 ANON_RETRY 退避。 */
@@ -477,9 +521,14 @@
         try { box.remove(); } catch (eR) { if (box.parentNode) box.parentNode.removeChild(box); }
       };
       offBtn.onclick = function () {
-        setCloudOff(true);
+        var offNow = setCloudOff(true);
+        if (!offNow) {
+          msg.textContent = en
+            ? 'Couldn’t save this setting: device storage is not writable. Cloud backup is still on; free up space and try again.'
+            : '设置没保存：本机存储不可写。云端自动留底仍是开着的，请清出空间后再试。';
+          return;
+        }
         /* 已经建出来的匿名档案不再续传；本机答案一条不动，需要删档案走隐私说明里的入口。 */
-        try { if (window.TDSync && TDSync.notify) TDSync.notify('tdsat_app_v1'); } catch (eT) { }
         try {
           msg.textContent = en
             ? 'Automatic cloud backup is off. Your answers stay on this device; you can turn it back on in Settings → Practice.'

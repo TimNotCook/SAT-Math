@@ -8,14 +8,14 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'answer-cloud.js'), 'utf8');
 
-function boot(seed, answers) {
+function boot(seed, answers, opts = {}) {
   const store = Object.assign({}, seed || {});
-  const calls = { signUp: 0, signIn: 0, notify: 0 };
+  const calls = { signUp: 0, signIn: 0, signOut: 0, notify: 0, upload: 0 };
   const sandbox = {
     console,
     localStorage: {
       getItem: k => (k in store ? store[k] : null),
-      setItem: (k, v) => { store[k] = String(v); },
+      setItem: (k, v) => { if (opts.writeFail) throw new Error('quota'); store[k] = String(v); },
       removeItem: k => { delete store[k]; },
     },
     document: { createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, addEventListener() {} },
@@ -33,7 +33,27 @@ function boot(seed, answers) {
   sandbox.window.TDSupa = {
     signUpPassword: () => { calls.signUp += 1; return Promise.resolve({}); },
     signInPassword: () => { calls.signIn += 1; return Promise.resolve({}); },
+    signOut: () => { calls.signOut += 1; delete store['tdsat_auth_v1']; return Promise.resolve(true); },
   };
+  if (opts.cloud) {
+    sandbox.window.TD_CLOUD_CONFIG = { endpoint: 'https://cloud.example', publishableKey: 'pk' };
+    sandbox.window.WorkBuddyCloud = {
+      createWorkBuddyCloud: () => ({
+        auth: {
+          getSession: () => Promise.resolve({ data: { session: { user: opts.user } } }),
+          onAuthStateChange: () => {},
+        },
+        storage: {
+          userPath: (uid, name) => 'users/' + uid + '/satmath/answers/' + name,
+          from: () => ({
+            upload: () => { calls.upload += 1; return Promise.resolve({}); },
+            list: () => Promise.resolve({ data: [] }),
+            remove: () => Promise.resolve({}),
+          }),
+        },
+      }),
+    };
+  }
   sandbox.window.TDSync = { notify: () => { calls.notify += 1; } };
   vm.createContext(sandbox);
   vm.runInContext(SRC, sandbox);
@@ -111,6 +131,61 @@ test('关掉自动留底后，排队中的匿名自动备份也要放弃', () =>
   assert.ok(src.indexOf("reason !== 'manual' && cloudOff() && isAnonUser(u)") >= 0,
     '备份入口没有复核开关，关闭前排队的一次自动上传仍会发出');
   assert.ok(src.indexOf('function isAnonUser(u)') >= 0, '缺匿名账号身份判断');
-  assert.ok(src.indexOf("if (!on) { if (!anonState().ok) kickAnon(); noteSave(); }") >= 0,
+  assert.ok(src.indexOf('if (!anonState().ok) kickAnon(); noteSave();') >= 0,
     '重新打开后没有补一次建号/差量上传');
+});
+
+test('关闭自动留底：匿名会话不再上传，返回 off', async () => {
+  const user = { id: 'anon-1', email: 'anon.x@example.com' };
+  const { A, calls } = boot({
+    tdsat_cloud_off_v1: '1',
+    tdsat_auth_v1: JSON.stringify({ access: 'x', expiresAt: Date.now() + 3600000, user }),
+    tdsat_anon_acct_v1: JSON.stringify({ email: user.email, pass: 'p' }),
+  }, 2, { cloud: true, user });
+  const r = await A.backupNow('auto');
+  assert.equal(r.off, true, '匿名会话关掉开关后 backupNow 仍在上传');
+  assert.equal(calls.upload, 0, '关掉自动留底后仍发生了云上传');
+});
+
+test('关闭自动留底：真账号登录后的同步不被误停', async () => {
+  const user = { id: 'real-1', email: 'tim@example.com' };
+  const { A, calls } = boot({
+    tdsat_cloud_off_v1: '1',
+    tdsat_auth_v1: JSON.stringify({ access: 'x', expiresAt: Date.now() + 3600000, user }),
+    tdsat_anon_acct_v1: JSON.stringify({ email: 'anon.x@example.com', pass: 'p' }),
+  }, 2, { cloud: true, user });
+  const r = await A.backupNow('auto');
+  assert.equal(r.ok, true, '真账号被匿名开关误伤');
+  assert.ok(calls.upload >= 1, '真账号关掉匿名留底后无法备份');
+});
+
+test('关闭自动留底：匿名会话要退出，档案同步也不能继续', () => {
+  const user = { id: 'anon-1', email: 'anon.x@example.com' };
+  const { A, calls } = boot({
+    tdsat_auth_v1: JSON.stringify({ access: 'x', expiresAt: Date.now() + 3600000, user }),
+    tdsat_anon_acct_v1: JSON.stringify({ email: user.email, pass: 'p' }),
+  }, 2);
+  A.setCloudOff(true);
+  assert.equal(calls.signOut, 1, '匿名会话没退出，cloud-account 仍会继续同步档案');
+});
+
+test('关闭自动留底：真账号会话不能被误退出', () => {
+  const user = { id: 'real-1', email: 'tim@example.com' };
+  const { A, calls } = boot({
+    tdsat_auth_v1: JSON.stringify({ access: 'x', expiresAt: Date.now() + 3600000, user }),
+    tdsat_anon_acct_v1: JSON.stringify({ email: 'anon.x@example.com', pass: 'p' }),
+  }, 2);
+  A.setCloudOff(true);
+  assert.equal(calls.signOut, 0, '真账号被匿名开关误退出');
+});
+
+test('本机存储写不进：开关不能假装关掉，也不退出匿名会话', () => {
+  const user = { id: 'anon-1', email: 'anon.x@example.com' };
+  const { A, calls } = boot({
+    tdsat_auth_v1: JSON.stringify({ access: 'x', expiresAt: Date.now() + 3600000, user }),
+    tdsat_anon_acct_v1: JSON.stringify({ email: user.email, pass: 'p' }),
+  }, 2, { writeFail: true });
+  assert.equal(A.setCloudOff(true), false, '存储写不进却返回已关闭');
+  assert.equal(A.cloudOff(), false, '存储写不进却读到了关闭状态');
+  assert.equal(calls.signOut, 0, '开关没落下却先把匿名会话退了');
 });
