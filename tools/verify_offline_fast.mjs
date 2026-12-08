@@ -99,6 +99,23 @@ try {
   /* #139 删掉 4 个空壳脚本后核心包从 45 降到 41；门槛跟着真实清单走，别把「缓存成功」误判成失败。 */
   check('首次联网后 SW 接管并缓存核心包', warm && warm.controlled && warm.entries >= 40, JSON.stringify(warm));
 
+  /* 装包（install）只预缓存 CORE 清单，题库切片要用户点「补全离线包」才会下来——
+     2026-12-08 CI 就是在这里假红的：缓存 85 项但 hasU1=false，断网重载自然等不到题。
+     真正的用户路径是先补全再断网，所以这里照离线页发同一条 warm-offline，
+     等到 u1 切片真的进缓存再往下测。 */
+  await ev(`(function(){ var sw=navigator.serviceWorker.controller;
+    if (sw) sw.postMessage({type:'warm-offline'}); return !!sw; })()`);
+  const packFull = await waitFor(`(async function(){ var ks=await caches.keys();
+    var has=false, n=0;
+    for (var k of ks){ if(/engine/.test(k)) continue; var c=await caches.open(k); var rs=await c.keys();
+      n+=rs.length; rs.forEach(function(r){ if(/data\\/bank\\/u1\\.js/.test(r.url)) has=true; }); }
+    return has && n >= 40; })()`, 90000);
+  const packDiag = await ev(`(async function(){ var ks=await caches.keys(); var n=0,has=false;
+    for (var k of ks){ if(/engine/.test(k)) continue; var c=await caches.open(k); var rs=await c.keys();
+      n+=rs.length; rs.forEach(function(r){ if(/data\\/bank\\/u1\\.js/.test(r.url)) has=true; }); }
+    return JSON.stringify({entries:n,hasU1:has}); })()`).catch(() => 'diag-fail');
+  check('补全离线包后题库切片进缓存', packFull, packDiag);
+
   /* 断网。旧实现里 navigation 还等 2.8s，资源 fetch 没有超时，会一直卡住。 */
   await send('Network.emulateNetworkConditions', {
     offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1, connectionType: 'none'
