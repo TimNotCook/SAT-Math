@@ -333,6 +333,11 @@
     if (!boardId || !section) {
       jyToast(TT('先选一个小节再交', 'Pick a section before submitting')); if (boardId) openBoard(boardId); return;
     }
+    /* 已交过的小节再点直接退回；没有这道闸，多点一下就是一条重复成绩。 */
+    if (J.submittedOf && J.submittedOf(section)) {
+      jyToast(TT('本节已交卷，答案只读回看', 'This section is submitted — review is read-only.'));
+      return;
+    }
     var qs = J.questionsOf(boardId, section);
     var total = qs.length, unanswered = 0;
     qs.forEach(function (q) {
