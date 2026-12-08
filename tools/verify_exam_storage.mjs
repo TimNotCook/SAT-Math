@@ -69,7 +69,15 @@ await send('Page.addScriptToEvaluateOnNewDocument', {
 
 async function enterAndAnswer() {
   await send('Page.navigate', { url: BASE + '/exam.html?mode=quiz&unit=1' });
-  if (!await waitFor(`document.getElementById('btnStart') && !document.getElementById('btnStart').disabled`)) return 'no-start';
+  if (!await waitFor(`document.getElementById('btnStart') && !document.getElementById('btnStart').disabled`, 25000)) {
+    /* 2026-12-08 CI 两次都在这里红、本地 0.3s 就绪：失败信息只有 "no-start"
+       没法定位。把页面状态一起带出来，下次红就能直接看出是「题库没装载」
+       还是「按钮 disabled」还是「整页没 boot」。 */
+    const diag = await ev(`JSON.stringify({ready:document.body.className.slice(0,90),
+      bank:window.TD_BANK&&TD_BANK.questions?TD_BANK.questions.length:'none',
+      btn:!!document.getElementById('btnStart'),dis:document.getElementById('btnStart')&&document.getElementById('btnStart').disabled})`);
+    return 'no-start ' + (diag || 'no-diag');
+  }
   await ev(`document.getElementById('btnStart').click()`);
   if (!await waitFor(`document.getElementById('btnDirContinue') && !document.getElementById('btnDirContinue').disabled`)) return 'no-directions';
   await ev(`document.getElementById('btnDirContinue').click()`);
