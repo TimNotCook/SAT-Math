@@ -38,9 +38,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* 每个验收器自己会杀掉主进程，但 Chrome 的 helper 子进程常常活下来；
    跑一整轮下来能在机器上留下上百个 headless 进程，把下一次启动拖到超时——
-   那看起来像"页面坏了"，实际是上一次的垃圾没清。串行跑时这里兜底扫一遍。 */
+   那看起来像"页面坏了"，实际是上一次的垃圾没清。串行跑时这里兜底扫一遍。
+   只杀临时 profile 的 Chrome，避免误伤用户自己的浏览器。 */
 const sweepChrome = () => {
-  try { execSync('pkill -f "headless=new" || true', { stdio: 'ignore' }); } catch {}
+  try {
+    const out = execSync('ps -eo pid=,args=', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    for (const line of out.split('\n')) {
+      const m = line.trim().match(/^(\d+)\s+(.*)$/);
+      if (!m) continue;
+      const pid = Number(m[1]);
+      const cmd = m[2];
+      if (pid === process.pid) continue;
+      if (/--user-data-dir=\S*(?:\/tmp\/|\/var\/folders\/)/.test(cmd) &&
+          /(chrome|chromium|headless)/i.test(cmd)) {
+        try { process.kill(pid, 'SIGKILL'); } catch {}
+      }
+    }
+  } catch {}
 };
 
 let BASE = argVal('--base', '');
