@@ -6,7 +6,7 @@
 <link rel="icon" href="icons/favicon-sigma-32.png">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
 
-<link rel="manifest" href="manifest.webmanifest?v=09b4df40">
+<link rel="manifest" href="manifest.webmanifest?v=00292625">
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
@@ -50,7 +50,7 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
 .aux-legal a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .aux-legal p{margin:6px 0 0;color:inherit;font-size:12px}
 html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.14)}
-</style><script src="theme.js?v=09b4df40" defer></script><script src="big-store.js?v=09b4df40" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}
+</style><script src="theme.js?v=00292625" defer></script><script src="big-store.js?v=00292625" defer></script><style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}
   /* 这三页（404/离线/找回）是自包含页面，不加载主样式表，浏览器默认 1px 近黑
      焦点框落在暗色底 #0a0a0c 上只有 1.03:1，键盘用户 Tab 过去完全看不见。 */
   :focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
@@ -95,10 +95,8 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
 <script>
 (function(){
   'use strict';
-  var EN = false, IDB;
+  var EN = false;
   try { EN = document.documentElement.getAttribute('data-lang') === 'en'; } catch (e) { }
-  /* 隐私模式/禁用存储时，window.indexedDB 的 getter 本身就会抛；只探测一次。 */
-  try { IDB = window.indexedDB; } catch (e) { }
   function L(zh, en) { return EN ? en : zh; }
   function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   if (EN) {
@@ -217,10 +215,10 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
   }
   function readBigStore(){
     return new Promise(function(resolve){
-      if(!IDB){ resolve([]); return; }
+      if(!window.indexedDB){ resolve([]); return; }
       var done=false, timer=setTimeout(function(){ if(!done){done=true;resolve([]);} },2500);
       var req;
-      try{ req=IDB.open('tdsat_big_v1',1); }catch(e){ clearTimeout(timer); resolve([]); return; }
+      try{ req=indexedDB.open('tdsat_big_v1',1); }catch(e){ clearTimeout(timer); resolve([]); return; }
       req.onupgradeneeded=function(){ var d=req.result; if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv',{keyPath:'k'}); };
       req.onerror=function(){ if(!done){done=true;clearTimeout(timer);resolve([]);} };
       req.onsuccess=function(){
@@ -244,9 +242,9 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
        再开一条裸 IDB 连接就是第二套写入口，会绕过队列和多标签广播。 */
     if(window.TD_BIG && TD_BIG.enabled && TD_BIG.enabled()) return Promise.resolve(true);
     return new Promise(function(resolve){
-      if(!IDB){ resolve(false); return; }
+      if(!window.indexedDB){ resolve(false); return; }
       var req;
-      try{ req=IDB.open('tdsat_big_v1',1); }catch(e){ resolve(false); return; }
+      try{ req=indexedDB.open('tdsat_big_v1',1); }catch(e){ resolve(false); return; }
       req.onupgradeneeded=function(){ var d=req.result; if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv',{keyPath:'k'}); };
       req.onerror=function(){ resolve(false); };
       req.onsuccess=function(){
@@ -346,12 +344,12 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
      原生层那份（其实是空的），IndexedDB 里的正文会留下来——必须在 IndexedDB 里直删。 */
   function deleteBigStore(k){
     try{ localStorage.removeItem(k); }catch(e){}
-    if(!IDB) return Promise.resolve(false);
+    if(!window.indexedDB) return Promise.resolve(false);
     return new Promise(function(resolve){
       var done=false;
       var timer=setTimeout(function(){ if(!done){ done=true; resolve(false); } },2000);
       var req;
-      try{ req=IDB.open('tdsat_big_v1',1); }catch(e){ clearTimeout(timer); return resolve(false); }
+      try{ req=indexedDB.open('tdsat_big_v1',1); }catch(e){ clearTimeout(timer); return resolve(false); }
       req.onerror=function(){ if(!done){ done=true; clearTimeout(timer); resolve(false); } };
       req.onsuccess=function(){
         var db=req.result;
