@@ -314,13 +314,21 @@
        记录页会印「答对 0 / 999」；有逐题明细就按明细条数，没明细按 30 封顶。 */
     if (mode === 'quiz' && total > 30) total = detail.length ? Math.min(30, detail.length) : 30;
     var counted = detail.length ? detail.filter(function (d) { return isRight(d.correct); }).length : null;
-    var correct = countNum(rec && rec.correct);
+    /* detail 条数超过卷长上限（旧版/云端合并/手工导入）时，total 已经封顶，
+       counted 也必须跟着封顶；否则 correct 缺失会直接采用 counted，
+       记录页就出现「答对 45 / 44」和 102% 这种不可能的成绩。 */
+    if (counted != null && counted > total) counted = Math.min(counted, total);
+    var rawCorrect = countNum(rec && rec.correct);
+    var correct = rawCorrect;
     /* correct 缺失、负数或大于 total 都是坏值：有逐题明细就按明细数，没有就夹到 0..total。
        否则记录页会显示 150% 这种不可能的成绩，还把它标成绿色。 */
     if (correct == null || correct < 0 || correct > total) {
       correct = counted != null ? counted : (correct == null ? 0 : Math.max(0, Math.min(total, correct)));
     }
-    return { total: total, correct: correct };
+    /* 既没有逐题明细，也没有一对可用的 total/correct，就不能把「没记录」
+       伪装成 0 分：标题仍可按模考 44 题兜底，但分数条与展开体应显示未知。 */
+    var hasScore = detail.length > 0 || (countNum(rec && rec.total) > 0 && rawCorrect != null);
+    return { total: total, correct: correct, hasScore: hasScore };
   }
 
   /* 分数越高越绿、越低越红、中间橙；未做完灰。
@@ -339,6 +347,7 @@
       return scaled >= 700 ? 'good' : scaled >= 550 ? 'mid' : 'bad';
     }
     var sc = scoreParts(rec), total = sc.total, correct = sc.correct;
+    if (!sc.hasScore) return 'void';
     var pct = total ? correct / total : 0;
     return pct >= 0.85 ? 'good' : pct >= 0.6 ? 'mid' : 'bad';
   }
@@ -347,6 +356,7 @@
     var scaled = scaledOf(rec);
     if (modeOf(rec) === 'mock' && scaled != null) return scaled + ' / 800';
     var sc = scoreParts(rec);
+    if (!sc.hasScore) return '—';
     return Math.round(sc.total ? sc.correct / sc.total * 100 : 0) + '%';
   }
   function titleOf(rec) {
@@ -426,19 +436,33 @@
       var sc = scoreParts(rec);
       /* 汇总本身说「全对」（correct 已达 total）时不和成绩单打架，沿用「全部答对」；
          汇总说没全对，却因为数不到 detail 而宣布全对，才是那条自相矛盾的文案。 */
-      var summaryAllRight = sc.total > 0 && sc.correct >= sc.total;
+      var summaryAllRight = sc.hasScore && sc.total > 0 && sc.correct >= sc.total;
       if (!summaryAllRight) {
         return '<div class="hist-empty">' + (isEn()
-          ? (sc.total > 0
+          ? (sc.hasScore
             ? 'This record only kept the summary (' + numTxt(sc.correct) + ' / ' + numTxt(sc.total) + ' correct); per-question detail was not saved.'
-            : 'No per-question detail was saved for this record.')
-          : (sc.total > 0
+            : 'No per-question score or detail was saved for this record.')
+          : (sc.hasScore
             ? '这条记录只保留了汇总成绩（答对 ' + numTxt(sc.correct) + ' / ' + numTxt(sc.total) + '），没有逐题明细。'
-            : '这条记录没有保存逐题明细。')) + '</div>';
+            : '这条记录没有保存答对题数和逐题明细。')) + '</div>';
       }
     }
     if (!wrong.length) {
       var nBlank = blankCountOf(detail);
+      var scAll = scoreParts(rec);
+      /* 卷长封顶后，detail 里的空题数也可能超过总题数；夹到 0..total，
+         免得「44 题卷」数出 45 题未作答。 */
+      if (scAll.hasScore && scAll.total > 0) nBlank = Math.min(nBlank, scAll.total);
+      /* detail 只覆盖了整卷的一部分（旧版/云端合并/手工导入）时，不能因为
+         看见的几行全对就宣布整卷全对：同屏的汇总可能还写着 25 / 30。 */
+      var missingWrong = scAll.hasScore && scAll.total > 0 && (scAll.total - scAll.correct) > nBlank;
+      if (missingWrong) {
+        return '<div class="hist-empty">' + (isEn()
+          ? 'No wrong answers in the saved detail; the summary says ' + numTxt(scAll.correct) + ' / ' + numTxt(scAll.total) +
+            ' correct, and ' + (scAll.total - scAll.correct - nBlank) + ' row(s) were not saved.'
+          : '已保存的逐题明细里没有错题；汇总成绩是答对 ' + numTxt(scAll.correct) + ' / ' + numTxt(scAll.total) +
+            '，还有 ' + (scAll.total - scAll.correct - nBlank) + ' 题明细没有保存。') + '</div>';
+      }
       return '<div class="hist-empty">' + (nBlank
         ? (isEn() ? 'No wrong answers this time (' + nBlank + ' blank).' : '本次没有答错的题（' + nBlank + ' 题未作答）。')
         : (isEn() ? 'All correct this time.' : '本次全部答对。')) + '</div>';
@@ -662,14 +686,24 @@
        用「较易/较难」；英文界面仍用官方 Bluebook 的 easier/harder。 */
     var pathTxt = /^(easy|easier)$/.test(pathKey) ? (isEn() ? 'easier' : '较易')
       : /^(hard|harder)$/.test(pathKey) ? (isEn() ? 'harder' : '较难') : '';
-    var html = '<div class="hist-kv">' +
-      '<span>答对 <b>' + numTxt(scoreParts(rec).correct) + ' / ' + numTxt(scoreParts(rec).total) + '</b></span>' +
-      /* 讲义复习没有计时；旧抽查记录也可能没有 elapsed。印「用时 — / 0 秒」
-         只会让人以为数据丢了，缺时间就干脆不占这一格。 */
-      (modeOf(rec) === 'jiangyi' || !hasElapsed ? '' : '<span>用时 <b>' + fmtDur(rec.elapsed) + '</b></span>') +
-      (modeOf(rec) === 'mock' && Object.keys(est).length ? (function(){var rp=rawParts(rec);return '<span>原始分 <b>' + esc(numTxt(rp.raw)) + ' / ' + rp.max + '</b></span>';})() +
-        (pathTxt ? '<span>自适应路径 <b>' + pathTxt + '</b></span>' : '') : '') +
-      '</div>';
+    var sp = scoreParts(rec);
+    var kv = '';
+    /* 只有换算分、没有 total/correct/detail 的旧记录：印「答对 0 / 0」
+       会让一张 530 / 800 的成绩单看起来像零分零题。没有证据就不占这一格。 */
+    if (sp.hasScore) kv += '<span>答对 <b>' + numTxt(sp.correct) + ' / ' + numTxt(sp.total) + '</b></span>';
+    /* 讲义复习没有计时；旧抽查记录也可能没有 elapsed。印「用时 — / 0 秒」
+       只会让人以为数据丢了，缺时间就干脆不占这一格。 */
+    var elapsedCell = modeOf(rec) === 'jiangyi' || !hasElapsed ? '' : '<span>用时 <b>' + fmtDur(rec.elapsed) + '</b></span>';
+    if (elapsedCell) kv += elapsedCell;
+    if (modeOf(rec) === 'mock' && Object.keys(est).length) {
+      var rp = rawParts(rec);
+      /* raw 缺失时：有 total/correct 的旧记录仍印「— / 44」提示原始分缺失；
+         只有 scaled、连汇总都没有的记录整格不印，免得和 530 打架。 */
+      if (rp.raw != null) kv += '<span>原始分 <b>' + esc(numTxt(rp.raw)) + ' / ' + rp.max + '</b></span>';
+      else if (sp.hasScore) kv += '<span>原始分 <b>— / ' + rp.max + '</b></span>';
+      if (pathTxt) kv += '<span>自适应路径 <b>' + pathTxt + '</b></span>';
+    }
+    var html = kv ? '<div class="hist-kv">' + kv + '</div>' : '';
     /* 讲义记录以前只能看分数没法回题：小节卡和深链都能进只读回看后，
        这里补一个入口，记录页就能直接回到本节逐题（无 detail 的老记录不给，
        免得点了只弹「逐题记录没找到」）。 */
