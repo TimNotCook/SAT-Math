@@ -3444,6 +3444,11 @@
       var vInput = el('input', 'td-acct-input td-acct-verify-input');
       vInput.type = 'text';
       vInput.placeholder = trText('4 位码');
+      /* 图形码输入框没有 <label> 可包（左边是 canvas），placeholder 又不能
+         当读屏名称；补一个明确的 aria-label，并把下方防刷说明挂成描述。 */
+      vInput.setAttribute('aria-label', trText('人机验证码'));
+      vInput.setAttribute('aria-describedby', 'td-acct-verify-hint');
+      vInput.setAttribute('aria-required', 'true');
       vInput.maxLength = 6;
       vInput.autocomplete = 'off';
       vInput.autocapitalize = 'characters';
@@ -3459,7 +3464,9 @@
       vRow.appendChild(vInput);
       vWrap.appendChild(vRow);
       var vFoot = el('div', 'td-acct-verify-foot');
-      vFoot.appendChild(el('span', 'td-acct-verify-hint', trText('挡住批量注册用，填错会换一张')));
+      var vHint = el('span', 'td-acct-verify-hint', trText('挡住批量注册用，填错会换一张'));
+      vHint.id = 'td-acct-verify-hint';
+      vFoot.appendChild(vHint);
       var vSwap = el('button', 'td-acct-linkbtn', trText('换一张'));
       vSwap.type = 'button';
       vSwap.onclick = function () { refreshChallenge(); vInput.focus(); };
