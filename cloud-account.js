@@ -1247,6 +1247,12 @@
     if (!obj || (appTag && appTag !== 'satmath') || !hasBag) {
       return { ok: false, msg: '这不是 SAT-Math 的本机备份文件' };
     }
+    /* 空壳备份不能报“已恢复”：{app, keys:{}} 或 {localStorage:{}} 会通过上面的
+       结构校验，却一个键也写不进去；旧逻辑返回 ok:true、imported:0，界面照样
+       显示“已导入 0 个键，正在刷新”，用户以为数据回来了，实际没有。 */
+    if (!Object.keys(bag).length) {
+      return { ok: false, msg: '备份里没有可导入的数据' };
+    }
     /* 04-014：导入是「补齐」，不是「覆盖」。旧实现逐键 setItem，把本机更新的
        作答/成绩/讲义整份换成备份里的旧版本——换机或排障时反而静默丢掉新进度。
        作答类三键改为合并：已有的答案一条不改，只补本机缺的题；成绩按内容去重
