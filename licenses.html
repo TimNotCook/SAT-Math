@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"><script>try{var t=localStorage.getItem('tdsat_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}try{var s=localStorage.tdsat_prefs_v1||'',m=s.match(/"fontScale":"(large|small)"/);if(m)document.documentElement.dataset.fontScale=m[1]}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -10,7 +10,7 @@
 
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=53f485584a9f">
+<link rel="manifest" href="manifest.webmanifest?v=fdd64ecfe58a">
 <title>第三方许可与声明 · Licenses &amp; notices · SAT Math</title><meta name="td-title-en" content="Third-party licenses &amp; notices · SAT Math">
 <meta name="description" content="SAT Math 使用的第三方字体、图标、开源组件与专有服务的许可和声明。"><meta name="td-desc-en" content="Licenses and notices for third-party fonts, icons, open-source components and proprietary services used by SAT Math.">
 <meta property="og:type" content="website">
@@ -28,7 +28,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
 
-<style>
+<style>html[data-font-scale="large"] body{zoom:1.12}html[data-font-scale="small"] body{zoom:.92}
 
   *{box-sizing:border-box}
   html{color-scheme:light dark;-webkit-text-size-adjust:100%}
@@ -175,6 +175,6 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   <a class="back" href="drill.html">← 返回练习</a>
 </div>
 </main>
-<script defer src="theme.js?v=53f485584a9f"></script><script defer src="site-chrome.js?v=53f485584a9f"></script>
+<script defer src="theme.js?v=fdd64ecfe58a"></script><script defer src="site-chrome.js?v=fdd64ecfe58a"></script>
 </body>
 </html>
