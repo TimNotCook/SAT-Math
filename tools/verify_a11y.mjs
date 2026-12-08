@@ -98,6 +98,7 @@ async function openExam(mode) {
 async function startQuiz() {
   /* 抽查（?mode=quiz）没有 Directions 一步；但恢复会话时 btnStart 会短暂禁用，
      点早了就停在开场页（timer 段实测 groupVisible=false 就是这么来的）。按状态等。 */
+  await waitFor(`document.documentElement.dataset.i18nReady === '1'`, 15000);
   for (let attempt = 0; attempt < 3; attempt++) {
     for (let w = 0; w < 40; w++) {
       if (await ev(`!!(document.getElementById('btnStart') && !document.getElementById('btnStart').disabled)`)) break;
@@ -114,16 +115,14 @@ async function startQuiz() {
 }
 async function startMock() {
   for (let attempt = 0; attempt < 3; attempt++) {
-    /* 会话存在 IndexedDB 里，按钮要等恢复完才解禁；点早了就是空点。 */
-    for (let w = 0; w < 40; w++) {
-      if (await ev(`!!(document.getElementById('btnStart') && !document.getElementById('btnStart').disabled)`)) break;
-      await sleep(150);
-    }
+    /* 会话存在 IndexedDB 里，按钮要等恢复完才解禁；跑在 i18n 之前还会被
+       “Preparing your test…”遮罩盖住，点早了就是空点。 */
+    await waitFor(`document.documentElement.dataset.i18nReady === '1'`, 15000);
+    await waitFor(`!!(document.getElementById('btnStart') && !document.getElementById('btnStart').disabled)`, 15000);
     await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
     /* 开始模考后先落在 Directions，还要再点一次「开始答题」才真进卷面。
-       线上慢网下 Directions 可能在 800ms 后才渲染，旧代码点空就误判 Start 失效；
-       这里轮询，看到 Directions 再点，最多等 16s。 */
-    for (let wait = 0; wait < 80; wait++) {
+       慢载时 Directions 与题库都要排队；15s 只够正常网，改成 30s 有界等待。 */
+    for (let wait = 0; wait < 150; wait++) {
       const st = await ev(`(()=>{const s=document.getElementById('stage-answer'),d=document.getElementById('btnDirContinue');
         return {on:!!(s&&!s.hidden),dir:!!(d&&!d.hidden)}})()`);
       if (st && st.on) return true;
@@ -229,21 +228,23 @@ await shot('dom-scratch');
 await ev(`(()=>{const p=document.getElementById('__domproof');if(p)p.remove()})()`);
 
 /* ---------- 3. 抽查层：草稿是「开」的，必须真能用（不是禁用壳） ---------- */
+/* 先清掉上一段模考的本地会话，避免慢载时把「恢复模考」当成抽查页。 */
+try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'local_storage,indexeddb' }); } catch (e) {}
 await openExam('quiz');
-await sleep(600);
 /* 新 profile 首访落在 intro 阶段，此时 #btnScratch 是故意 hidden 的（答题才显示草稿）。
-   线上验收（--base）时就量到隐藏按钮 → 三项假失败。先点开始进卷面再测。 */
+   慢载时还要等题库/i18n 落位；只量到按钮存在就取样，会拿到英文标题和隐藏态。 */
 let quizReady = false;
 for (let attempt = 0; attempt < 3 && !quizReady; attempt++) {
+  await waitFor(`!!(document.getElementById('btnStart') && !document.getElementById('btnStart').disabled)`, 15000);
   await ev(`(()=>{const s=document.getElementById('btnStart');if(s&&!s.disabled){s.click();return 'start'}
     const c=document.getElementById('btnDirContinue');if(c){c.click();return 'dir'}return 'none'})()`);
-  for (let wait = 0; wait < 40; wait++) {
-    quizReady = await ev(`!!(document.getElementById('btnScratch') && !document.getElementById('btnScratch').hidden && document.getElementById('stage-answer') && !document.getElementById('stage-answer').hidden)`);
-    if (quizReady) break;
-    await sleep(150);
-  }
+  quizReady = await waitFor(`(()=>{const b=document.getElementById('btnScratch'), a=document.getElementById('stage-answer');
+    return !!(b && !b.hidden && a && !a.hidden && document.documentElement.lang === 'zh-CN'
+      && document.documentElement.dataset.i18nReady === '1'
+      && (b.title || '').indexOf('草稿') >= 0);})()`, 30000);
   if (!quizReady) await openExam('quiz');
 }
+await sleep(300);
 const quizBtn = await ev(`(()=>{const b=document.getElementById('btnScratch');
   return b?{title:b.getAttribute('title'),label:(b.querySelector('span')||{}).textContent,hidden:b.hidden}:{missing:true}})()`);
 check('quiz', '抽查层草稿按钮存在且可见', !quizBtn.missing && !quizBtn.hidden, quizBtn.missing ? 'missing' : ('hidden=' + quizBtn.hidden));
@@ -271,13 +272,13 @@ await ev(`(()=>{const p=document.getElementById('__domproof');if(p)p.remove()})(
 /* ---------- 4. 320 公式参考：不许横向裁切，说明页不许齿轮压住顶栏 ---------- */
 await viewport(320, 740);
 await openExam('mock');
+await waitFor(`document.documentElement.dataset.i18nReady === '1'`, 15000);
+await waitFor(`!!(document.getElementById('btnStart') && !document.getElementById('btnStart').disabled)`, 15000);
 await ev(`document.getElementById('btnStart') && document.getElementById('btnStart').click()`);
-/* 线上点开始要先组卷再进 Directions（实测 ~4s，本地 ~0.2s）。800ms 时还停在
-   开场页，齿轮本来就该是 flex，量到就是假失败；等 body.is-directions 出现再读。 */
-for (let wait = 0; wait < 50; wait++) {
-  if (await ev(`document.body.classList.contains('is-directions')`)) break;
-  await sleep(300);
-}
+/* 线上点开始要先组卷再进 Directions；慢载时 15s 不够，且按钮未解禁会空点。
+   先等按钮可用，再等 body.is-directions；仍未出现就让检查失败。 */
+await waitFor(`document.body.classList.contains('is-directions')`, 30000);
+await sleep(300);
 const dirGear = await ev(`(()=>{const g=document.querySelector('button.td-acct-btn');return g?getComputedStyle(g).display:'missing'})()`);
 check('ref-320', '模考 Directions 收掉设置浮钮（不压 Sec/M1 文本）', dirGear === 'none', dirGear);
 await ev(`document.getElementById('btnDirContinue') && document.getElementById('btnDirContinue').click()`);
@@ -431,13 +432,15 @@ const stageFocus = () => ev(`(()=>{const e=document.activeElement;if(!e)return '
   return e.tagName + ':' + (e.id || '') + ':' + (e.textContent || '').trim().slice(0, 8)})()`);
 if (await openExam('mock') && await startMock()) {
   await ev(`document.getElementById('btnMore') && document.getElementById('btnMore').click()`);
-  await sleep(700);
+  await waitFor(`!!(document.getElementById('btnReview') && document.getElementById('btnReview').getClientRects().length)`, 10000);
   await ev(`document.getElementById('btnReview') && document.getElementById('btnReview').click()`);
-  await sleep(1000);
+  await waitFor(`!!(document.getElementById('revTitle') && document.getElementById('revTitle').getClientRects().length)`, 15000);
+  await sleep(250);
   let a = await stageFocus();
   check('stage', 'Check your work 标题接住焦点', /^H1:revTitle:/.test(a), a);
   await ev(`document.getElementById('btnGoSubmit') && document.getElementById('btnGoSubmit').click()`);
-  await sleep(900);
+  await waitFor(`!!(document.getElementById('subTitle') && document.getElementById('subTitle').getClientRects().length)`, 15000);
+  await sleep(250);
   a = await stageFocus();
   check('stage', 'Submit 确认层标题接住焦点', /^H1:subTitle:/.test(a), a);
   await ev(`document.getElementById('btnSubBack') && document.getElementById('btnSubBack').click()`);
@@ -449,7 +452,7 @@ if (await openExam('mock') && await startMock()) {
    原来点「隐藏」后按钮直接变成英文 Show：中文界面的学生得猜这按钮在说什么，
    读屏也不知道现在是开还是关（没有 aria-pressed）。
    用练习层（中文界面）测——模考层本来就全英文，抓不到「中文界面对话框里蹦英文」。 */
-try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'all' }); } catch (e) {}
+try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'local_storage,indexeddb' }); } catch (e) {}
 await openExam('quiz');
 await sleep(600);
 await ev(`(()=>{const s=document.getElementById('btnStart');if(s&&!s.disabled){s.click();return 'start'}
@@ -478,7 +481,7 @@ await shot('timer-toggle');
    样式原来只写了 html body.exam-page:has(#stage-answer...)，抽查（?mode=quiz）也是
    exam-page，于是抽查答题态的 ✕ 一起被藏了（390 实测 display:none、0x0）：学生抽
    查时想用排除法找不到入口，只剩没人知道的 Shift+1..4。收窄到 .is-mock 后，这里钉两侧。 */
-try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'all' }); } catch (e) {}
+try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'local_storage,indexeddb' }); } catch (e) {}
 await openExam('quiz');
 await startQuiz();
 const crossState = () => ev(`(()=>{const t=document.querySelector('.crossout-toggle');
@@ -496,7 +499,7 @@ const cq2 = (await ev(`(()=>{const c=document.querySelector('.drill-choice'),t=d
 check('crossout', '点 ✕ 后带删除线且 aria-pressed=true', cq2.crossed === true && cq2.prs === 'true', JSON.stringify(cq2));
 await ev(`document.querySelector('.crossout-toggle').click()`);
 await sleep(300);
-try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'all' }); } catch (e) {}
+try { await send('Storage.clearDataForOrigin', { origin: new URL(BASE).origin, storageTypes: 'local_storage,indexeddb' }); } catch (e) {}
 if (await openExam('mock') && await startMock()) {
   const cm = (await crossState()) || { missing: true };
   check('crossout', '官考答题态仍然没有 ✕（还原官方）', cm.disp === 'none', JSON.stringify(cm));
