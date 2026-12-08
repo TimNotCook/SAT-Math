@@ -774,7 +774,20 @@
     /* 未做完的排在最上面，之后按时间倒序混排已交卷记录 */
     var items = abandoned.concat(results);
     box.innerHTML = items.map(rowHtml).join('');
+    /* 初次同步测量时卡片刚插进 DOM，浏览器可能还没算出 clamp 盒子的高度，
+       scrollHeight/clientHeight 都是 0，长中文题干会被判成「没裁」；
+       等一帧布局落定再量，默认展开的记录卡才能拿到展开按钮。 */
     upgradeClippedStems(box);
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () {
+        if (box.isConnected) upgradeClippedStems(box);
+      });
+    }
+    /* 样式表/字体可能比 defer 脚本晚落定；一帧不够时再补一次，
+       只针对仍然挂着展开按钮的记录卡，避免默认展开的长题干永远没有入口。 */
+    setTimeout(function () {
+      if (box.isConnected) upgradeClippedStems(box);
+    }, 300);
     if (hiddenOthers) {
       box.insertAdjacentHTML('beforeend', '<p class="hist-note" role="status">' +
         (isEn() ? hiddenOthers + ' record' + (hiddenOthers === 1 ? '' : 's') + ' from other signed-in accounts on this device ' + (hiddenOthers === 1 ? 'is hidden.' : 'are hidden.')
@@ -812,7 +825,11 @@
     btn.setAttribute('aria-expanded', open ? 'false' : 'true');
   });
   document.addEventListener('DOMContentLoaded', render);
-  window.addEventListener('load', render);
+  window.addEventListener('load', function () {
+    render();
+    var box = $('histList');
+    if (box) upgradeClippedStems(box);
+  });
   /* 旋屏/改窗口宽度后两行 clamp 的容量变了：原本放得下的题干可能被裁，
      重新量一遍，不让后半句在没有提示的情况下消失。 */
   var resizeTimer = 0;
@@ -824,13 +841,13 @@
     }, 200);
   }
   window.addEventListener('resize', remeasureStems);
-  /* 设置里的字号偏好改的是 body zoom：它不触发 resize，但会改变题干可用宽度。
-     只在窗口 resize 时量，用户把字号调大后原本完整的题干会被裁掉且没有展开
-     按钮。监听 html[data-font-scale]，等样式落定后按 resize 同一条路径补量。 */
+  /* 设置里的字号偏好改的是 body zoom，紧凑模式会改行高与可用宽度：两者都
+     不触发 resize，但会改变两行 clamp 的容量。监听根元素属性，等布局落定后
+     按 resize 同一条路径补量，避免后半句被裁掉却没有展开按钮。 */
   try {
     if (typeof MutationObserver === 'function') {
       new MutationObserver(remeasureStems).observe(document.documentElement, {
-        attributes: true, attributeFilter: ['data-font-scale']
+        attributes: true, attributeFilter: ['data-font-scale', 'data-compact']
       });
     }
   } catch (e) { }
