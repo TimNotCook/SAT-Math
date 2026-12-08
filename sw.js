@@ -45,7 +45,7 @@ var CORE_ASSETS = [
   'data/aliases.js', 'data/bank/meta.js',
   'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
   'data/jiangyi.js', 'data/jiangyi_figures.js',
-  'styles.css', 'notice.json', 'icons/favicon-sigma-32-v2.png', 'icons/brand-sigma-64.png', 'icons/apple-180-v2.png',
+  'styles.css', 'notice.json', 'favicon.ico', 'icons/favicon-sigma-32-v2.png', 'icons/brand-sigma-64.png', 'icons/apple-180-v2.png',
   'icons/icon-sigma-512.webp', 'icons/icon-sigma-maskable-512.webp', 'fonts/SpaceGrotesk-VF.woff2', 'fonts/OFL.txt'
 ];
 var CORE_MARK = '__offline-core__';
