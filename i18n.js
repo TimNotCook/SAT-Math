@@ -543,6 +543,7 @@
     '确认新密码': 'Confirm new password',
     '注册并登录': 'Create account and sign in',
     '人机验证': 'Human check',
+    '人机验证码': 'Human verification code',
     '用指纹 / 面容 / PIN 确认是本人': 'Confirm it is you with fingerprint / face / PIN',
     '这次点击不是真人操作，注册已拦截。': 'That click did not come from a person; sign-up blocked.',
     '验证码像是脚本填的，请自己看着图片敲一遍。': 'The code looks script-filled; please type it yourself.',

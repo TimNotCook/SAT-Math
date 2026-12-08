@@ -130,6 +130,20 @@ test('设置面板与意见箱的移动端触控目标不小于 44px', () => {
   assert.match(read('styles.css'), /\.fb-x \{[^}]*width:44px[^}]*height:44px/);
 });
 
+test('注册图形验证码输入框有可访问名、说明与必填语义', () => {
+  const acct = read('cloud-account.js');
+  assert.match(acct, /vInput\.setAttribute\('aria-label', trText\('人机验证码'\)\)/,
+    '图形码输入框又只剩 placeholder，读屏读不到字段用途');
+  assert.match(acct, /vInput\.setAttribute\('aria-describedby', 'td-acct-verify-hint'\)/,
+    '图形码输入框没有关联防刷说明');
+  assert.match(acct, /vInput\.setAttribute\('aria-required', 'true'\)/,
+    '注册必填的图形码没有暴露 aria-required');
+  assert.match(acct, /vHint\.id = 'td-acct-verify-hint'/,
+    'aria-describedby 指向的说明节点没有 id');
+  assert.match(read('i18n.js'), /'人机验证码': 'Human verification code'/,
+    '英文模式下图形码输入框会退回中文可访问名');
+});
+
 test('tdCloudFail 红条死脚本与死样式已清干净', () => {
   for (const f of ['index.html', 'drill.html', 'exam.html', 'history.html', 'jiangyi.html', 'wrong.html']) {
     assert.doesNotMatch(read(f), /tdCloudFail/, `${f} 还在轮询已删除的红条`);
