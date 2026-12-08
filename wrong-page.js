@@ -402,7 +402,10 @@ function add(map,q,given,source,date){
  function answerLabel(x,right){var q=x.q,v;
    /* 0 是合法 grid 答案：q.answer||'' 会把数字 0 吞成空串，正确答案变成「未作答」。 */
    if(right){var raw=q.answer==null?q.value:q.answer;v=raw==null?'':String(raw);}else v=x.given;
-   if(!v)return TT('未作答','Unanswered');if(q.type==='mcq'){var t=choiceText(q,v);return v+(t?' · '+t:'');}return v;}
+   if(!v)return TT('未作答','Unanswered');if(q.type==='mcq'){var t=choiceText(q,v);return v+(t?' · '+t:'');}
+   /* 双空题答案是答案页原文（「第一空 250，第二空 123.5」），英文界面会露出中文，
+      交给 i18n 的答案标签替换统一处理。 */
+   if(right&&window.TDI18n&&window.TDI18n.ans)return window.TDI18n.ans(v);return v;}
   /* 只读查看（2026-12 恢复）：错题卡「查看本题」跳进本题的只读视图——
      能看题干、选项、自己的答案，作答区全部禁用，改不了任何东西。 */
   function drillLink(q) {

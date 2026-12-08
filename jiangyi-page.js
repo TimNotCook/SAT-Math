@@ -4,7 +4,7 @@
   var J = window.TD_JY, A = window.TD_APP;
   var els = {};
   ['jyBoards', 'jyBoardCards', 'jyDataNotice', 'jySections', 'jyCrumb', 'jyBoardTitle', 'jyBoardLead',
-    'jySectionList', 'jyGroupList', 'jyQuiz', 'jyCurrent', 'jyBackList', 'jyNumber', 'jyPosition',
+    'jySectionList', 'jyGroupList', 'jyQuiz', 'jyCurrent', 'jyBackList', 'jyNumber', 'jyPosition', 'jySaveStatus',
     'jyStem', 'jyFigure', 'jyAnswerArea', 'jyFooterSection', 'jyPrev', 'jyNext', 'jySubmit',
     'jyResult', 'jyResultTitle', 'jyResultAccuracy', 'jyResultFraction', 'jyResultWrong', 'jyResultBack']
     .forEach(function (id) { els[id] = document.getElementById(id); });
@@ -54,6 +54,13 @@
   /* 讲义结果页一直是中文硬编码：英文界面答完一节，结果页会突然整页中文
      （结果/题答对/错题/你的答案）。这里统一按界面语言出。 */
   function TT(zh, en) { return isEn() ? en : zh; }
+  /* 双空填空题的正确答案是照抄答案页原文（「第一空 250，第二空 123.5」），
+     英文界面直接印出来就是一行中文。词典里只有「第一空/第二空」两个词条，
+     整串查不到，所以这里按词替换一次，并把全角逗号收成英文逗号。 */
+  function ansTxt(s) {
+    var I = window.TDI18n;
+    return (I && I.ans) ? I.ans(s) : String(s == null ? '' : s);
+  }
   /* 四个板块的一句话范围：首屏只有四个名字时，用户不知道「高等数学」里有什么。 */
   var JY_BLURB = {
     JY1: '线性方程、函数图像、不等式与绝对值',
@@ -171,6 +178,8 @@
     var q = qs[index]; if (!q) return;
     var b = J.board(boardId);
     var secLabel = section === J.TB_GROUP.key ? J.TB_GROUP.label : section + ' ' + ((J.declared(b.unit, section) || {}).cn || '');
+    /* 只读回看时后端仍在「作答自动保存」是假的承诺：这一页任何改动都不落盘。 */
+    if (els.jySaveStatus) els.jySaveStatus.textContent = reviewRec ? TT('只读回看 · 答案已锁定', 'Read-only · answers locked') : TT('作答自动保存', 'Answers save automatically');
     els.jyCurrent.textContent = 'U' + b.unit + ' ' + b.en + ' · ' + (section === J.TB_GROUP.key ? '教材原题' : section) + (reviewRec ? TT(' · 已交卷回看', ' · submitted (read-only)') : '');
     /* 来源只留页脚这一条：官方讲义写「1.1 · p7 #1」，教材原题写「练习册 P200 #2」 */
     els.jyFooterSection.textContent = q.group === 'textbook' ? J.sourceLabel(q) : secLabel + ' · p' + q.page + ' #' + q.no;
@@ -263,11 +272,20 @@
     if (reviewRec) {
       els.jyAnswerArea.querySelectorAll('input').forEach(function (n) { n.readOnly = true; });
       var setBtn = document.getElementById('jyGridSet'); if (setBtn) setBtn.remove();
+      /* 选项在只读页仍要能被看见（用户要对照自己的答案），但不该被读屏器当成
+         可再选的单选：标 aria-disabled，点它只给一句锁定提示。 */
+      els.jyAnswerArea.querySelectorAll('[data-choice]').forEach(function (n) { n.setAttribute('aria-disabled', 'true'); });
       var g = String((rv && rv.given) || '').trim();
+      /* 老记录 detail 没有 answer（submitSection 补 answer 之前存的）：以前这里
+         只印「正确答案 —」，明明题库里有答案。按 rv.answer → 题库 answer/values 兜底。 */
+      var corr = String((rv && rv.answer) || '').trim();
+      if (!corr) corr = String(q.answer != null && String(q.answer).trim() ? q.answer : '').trim();
+      if (!corr && q.type === 'grid') corr = String(q.value != null ? q.value : (Array.isArray(q.values) ? q.values.join(', ') : '')).trim();
       var note = document.createElement('p');
       note.className = 'jy-empty';
-      note.textContent = TT('已交卷 · 只读回看：你的答案 ' + (g || '未填') + ' · 正确答案 ' + ((rv && rv.answer) || '—') + ' · ' + (rv && rv.correct ? '正确' : (g ? '答错' : '未作答，不计错')),
-        'Submitted · read-only: your answer ' + (g || 'blank') + ' · correct answer ' + ((rv && rv.answer) || '—') + ' · ' + (rv && rv.correct ? 'correct' : (g ? 'wrong' : 'blank, not counted')));
+      corr = ansTxt(corr);
+      note.textContent = TT('已交卷 · 只读回看：你的答案 ' + (g || '未填') + ' · 正确答案 ' + (corr || '—') + ' · ' + (rv && rv.correct ? '正确' : (g ? '答错' : '未作答，不计错')),
+        'Submitted · read-only: your answer ' + (g || 'blank') + ' · correct answer ' + (corr || '—') + ' · ' + (rv && rv.correct ? 'correct' : (g ? 'wrong' : 'blank, not counted')));
       els.jyAnswerArea.appendChild(note);
     }
     els.jySubmit.hidden = !!reviewRec;
@@ -349,7 +367,7 @@
       ? '<h2 class="drill-group-h">' + TT('错题（' + wrong.length + '）', 'Missed (' + wrong.length + ')') + '</h2>' + wrong.map(function (d) {
           var q = J.BY_ID[d.id];
           return '<div class="jy-result-row"><span class="s">' + esc(J.sourceLabel(q)) + '</span>' +
-            '<span>' + TT('你的答案 ', 'Your answer ') + '<b>' + esc(d.given || TT('未答', 'blank')) + '</b>' + TT(' · 正确答案 ', ' · Correct answer ') + '<b>' + esc(q.answer) + '</b></span></div>';
+            '<span>' + TT('你的答案 ', 'Your answer ') + '<b>' + esc(d.given || TT('未答', 'blank')) + '</b>' + TT(' · 正确答案 ', ' · Correct answer ') + '<b>' + esc(ansTxt(q.answer)) + '</b></span></div>';
         }).join('')
       : '<p class="jy-empty">' + (blankN ? TT('本节没有答错的题。', 'No wrong answers in this section.') : TT('本节全对。', 'All correct in this section.')) + '</p>')
       + (blankN ? '<p class="jy-empty">' + TT('另有 ' + blankN + ' 题未作答，不计入错题。', blankN + ' left blank — not counted as mistakes.') + '</p>' : '');
