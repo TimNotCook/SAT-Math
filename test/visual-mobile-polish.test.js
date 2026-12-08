@@ -529,6 +529,22 @@ test('320 侧栏顶栏五个短标签保持一行，不把「记录」挤到第�
   assert.match(app, /@media \(max-width:340px\)\{[\s\S]*?\.side-rail \.rail-nav a\{padding:8px 4px\}/);
 });
 
+test('320–360 顶栏收品牌位换回意见箱入口，五项 44px 导航不被挤掉', () => {
+  /* 品牌位只占宽度，不提供额外导航；361–420 已经收起，320–360 也应收起，
+     否则同一台手机上 360→361 只差 1px，意见箱会突然出现。 */
+  assert.match(app, /@media \(max-width:360px\)\{[\s\S]*?body \.appbar\.side-rail \.side-rail-head\{display:none(?:!important)?\}/,
+    '320–360 仍留着品牌位，意见箱没有宽度可放');
+  assert.match(app, /@media \(max-width:360px\)\{[\s\S]*?\.appbar-fb\{display:inline-flex(?:!important)?\}/,
+    '320–360 又把意见箱入口藏回设置里');
+  assert.doesNotMatch(app, /@media\(max-width:360px\)\{\.appbar-fb\{display:none\}\}/,
+    '旧的 320 隐藏规则还在，会覆盖恢复后的入口');
+  assert.match(app, /@media \(max-width:360px\)\{[\s\S]*?body \.appbar\.side-rail \.appbar-actions\{gap:4px(?:!important)?\}/,
+    '两颗右侧按钮间距没收，320 会横向溢出');
+  const narrow = app.slice(app.indexOf('@media (max-width:310px)'));
+  assert.match(narrow, /\.appbar-fb\{display:none\}/,
+    '280–310 又硬塞意见箱，会把「记录」压到齿轮下面');
+});
+
 test('361–420 顶栏让出品牌位，五项导航保持 44px 触控区且不被齿轮压住', () => {
   assert.match(app, /@media \(min-width:361px\) and \(max-width:420px\)\{[\s\S]*?body \.appbar\.side-rail \.side-rail-head\{display:none\}/);
   assert.match(app, /@media\(min-width:361px\) and \(max-width:375px\)\{[\s\S]*?body \.appbar\.side-rail \.rail-nav\{gap:0\}/);
