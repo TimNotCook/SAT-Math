@@ -216,9 +216,11 @@
         'padding:6px 10px 6px 12px;background:#fff8ea;color:#7a4d00;border:1px solid #f0dcb6;border-radius:10px;' +
         'font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
       bar.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' +
-        '<span class="drill-ro-label">只读回顾 · 已锁定</span>' +
-        '<span class="drill-ro-actions"><a id="drillRoResult" class="drill-ro-link" href="' + resultUrl(section) + '">查看结果</a>' +
-        '<button type="button" id="btnRedoSection" class="drill-ro-redo">重新作答</button></span>';
+        /* 英文模式曾只靠 i18n 词块把「已锁定」换成 Locked，剩下「只读回顾 · Locked」
+           中英混排；这里按当前语言直接出整句，并把三条串写进 i18n 字典兜住已渲染文本。 */
+        '<span class="drill-ro-label">' + (EN_LANG() ? 'Review only · Locked' : '只读回顾 · 已锁定') + '</span>' +
+        '<span class="drill-ro-actions"><a id="drillRoResult" class="drill-ro-link" href="' + resultUrl(section) + '">' + (EN_LANG() ? 'View results' : '查看结果') + '</a>' +
+        '<button type="button" id="btnRedoSection" class="drill-ro-redo">' + (EN_LANG() ? 'Start over' : '重新作答') + '</button></span>';
       view.insertBefore(bar, view.firstChild);
     }
     var roResult = bar.querySelector('#drillRoResult');
