@@ -640,7 +640,17 @@
       html += '<a class="hist-more" href="jiangyi.html?b=' + encodeURIComponent(txt(rec.board)) + '&s=' + encodeURIComponent(txt(rec.section)) + '&i=1">' + (isEn() ? 'Review this section →' : '回看本节 →') + '</a>';
     }
     html += '<div class="hist-sec">错题（' + wrongOf(rec.detail).length + '）</div>' + wrongRows(rec.detail, rec);
-    html += '<div class="hist-sec">应该补哪块</div>' + prioRows(rec.report);
+    var prioHtml = prioRows(rec.report);
+    /* 讲义复习不产生 report.priority，这块原来永远印「暂无补强建议」，可同一张
+       卡上面刚列着错题，前后矛盾。讲义题没有知识点标签（只有页码），不编造
+       「该补哪块」，只把真实情况写清楚并指向上面的错题回看入口。 */
+    if (modeOf(rec) === 'jiangyi' && !asArr(asObj(rec.report).priority).filter(isDetail).length) {
+      var nWrong = wrongOf(rec.detail).length;
+      if (nWrong) prioHtml = '<div class="hist-empty">' + (isEn()
+        ? (nWrong + (nWrong > 1 ? ' questions' : ' question') + ' wrong in this section. Open it above and redo with the lecture notes.')
+        : ('本节错了 ' + nWrong + ' 题，点上面的错题回讲义原题，对着一节内容再做一遍。')) + '</div>';
+    }
+    html += '<div class="hist-sec">应该补哪块</div>' + prioHtml;
     return html;
   }
 
