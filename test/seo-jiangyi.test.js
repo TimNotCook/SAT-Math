@@ -22,9 +22,17 @@ function runCanonicalScript(search) {
   return { canonical: node.href, og: og.content };
 }
 
-test('讲义裸入口静态 canonical / og:url 指向实际落点', () => {
+test('讲义裸入口 canonical 指向实际落点，og:url 由构建期注入同一地址', () => {
   assert.ok(HTML.indexOf('<link rel="canonical" href="https://timnotcook.github.io/SAT-Math/drill.html?board=jiangyi">') >= 0);
-  assert.ok(HTML.indexOf('<meta property="og:url" content="https://timnotcook.github.io/SAT-Math/drill.html?board=jiangyi">') >= 0);
+  /* 源码不再手写分享卡；分享卡的 og:url 必须由 seo_meta.py 按 canonical 注入，
+     否则深链脚本找不到这个 meta，页面一打开就少一个可分享地址。 */
+  const os = require('node:os');
+  const { execFileSync } = require('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sat-jy-seo-'));
+  fs.copyFileSync(path.join(ROOT, 'jiangyi.html'), path.join(tmp, 'jiangyi.html'));
+  execFileSync('python3', ['tools/seo_meta.py', tmp], { cwd: ROOT, encoding: 'utf8' });
+  const built = fs.readFileSync(path.join(tmp, 'jiangyi.html'), 'utf8');
+  assert.ok(built.indexOf('<meta property="og:url" content="https://timnotcook.github.io/SAT-Math/drill.html?board=jiangyi">') >= 0);
 });
 
 test('讲义深链会把 canonical / og:url 改成带 b 的自指地址', () => {

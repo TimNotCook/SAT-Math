@@ -28,13 +28,10 @@ TOOL_PAGES = {'404.html', 'offline.html', 'recover.html', 'reset.html'}
 # 私页/non-index 页面不对外分享：保留 canonical/title/description，省掉无用的社交卡片。
 NO_SOCIAL = TOOL_PAGES | {'history.html', 'wrong.html'}
 PAGE_TITLES = {'index.html': 'SAT Math · 练习入口'}
-PAGE_ALTS = {
-    '404.html': 'SAT Math 页面不存在提示',
-    'offline.html': 'SAT Math 离线可用性说明',
-    'recover.html': 'SAT Math 找回我的作答说明',
-    'reset.html': 'SAT Math 重置本机说明',
-}
-DEFAULT_ALT = 'SAT Math 题目练习界面预览'
+# 分享图是 1200×630 的「SAT Math / Digital SAT 数学 · 计时模考 · 错题复盘」封面，
+# 不是某一页的界面截图；alt 描述图片本身。工具页/私页按 NO_SOCIAL 不注入分享卡，
+# 所以不需要按页准备 alt 的映射表。
+DEFAULT_ALT = 'SAT Math 站封面'
 REQUIRED = [
     ('property', 'og:type'), ('property', 'og:site_name'),
     ('property', 'og:title'), ('property', 'og:description'), ('property', 'og:url'),
@@ -81,7 +78,10 @@ def _inject_page(name, html):
         head = re.sub(r'(<meta[^>]+(?:property|name)=["\'](?:og:title|twitter:title)["\'][^>]+content=["\'])[^"\']*(["\'])',
                       r'\g<1>' + title + r'\2', head, flags=re.I)
 
-    canonical = BASE + ('drill.html' if name == 'index.html' else name)
+    # og:url 必须跟着页面真实的 canonical 走。index 与 jiangyi 的 canonical 不是
+    # 文件名本身（前者指向 drill，后者裸入口指向 drill?board=jiangyi）；只按文件名
+    # 拼会把分享地址指到另一个页面。
+    canonical = _canonical(head) or (BASE + ('drill.html' if name == 'index.html' else name))
     if name in NO_SOCIAL:
         head = re.sub(r'<meta[^>]+(?:property|name)=["\'](?:og|twitter):[^"\']+["\'][^>]*>', '', head, flags=re.I)
         # 错误页/找回页/离线页不是可安装应用，去掉苹果主屏图标引用，少一次无意义请求。
@@ -98,7 +98,7 @@ def _inject_page(name, html):
     # 分享图按内容哈希换 URL：图片更新后社交平台不会继续拿旧卡片。
     head = re.sub(r'https://[^"\']*/og/og-cover\.png\?v=[^"\']+', IMAGE, head)
 
-    alt = PAGE_ALTS.get(name, DEFAULT_ALT)
+    alt = DEFAULT_ALT
     missing = []
     def add(key, value, attr='property'):
         if not _has(head, key):
