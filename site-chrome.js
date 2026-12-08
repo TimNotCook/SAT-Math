@@ -89,8 +89,6 @@
           '<a href="privacy.html">' + T('隐私说明', 'Privacy') + '</a>' +
           '<a href="terms.html">' + T('使用条款', 'Terms') + '</a>' +
           '<a href="licenses.html">' + T('许可与声明', 'Licenses') + '</a>' +
-          '<span class="tdf-br" aria-hidden="true"></span>' +
-          '<a href="https://github.com/TimNotCook/SAT-Math" target="_blank" rel="noopener noreferrer">GitHub</a>' +
           /* 用真链接而不是按钮：法务/静态页不加载 feedback-box.js，按钮会变成死控件；
              装了反馈脚本的页面由 feedback-box.js 拦截点击改成站内面板，没装则正常去 Issues。 */
           '<a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer" data-td-feedback-open="1">' + T('反馈', 'Feedback') + '</a>' +
