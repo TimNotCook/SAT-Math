@@ -3298,6 +3298,10 @@ html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-foote
   position:fixed!important;left:var(--rail-w,0px);right:0;bottom:0;z-index:var(--z-footer,15)}
 html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-main{
   padding-bottom:160px!important}
+html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
+  position:fixed!important;left:0;right:0;bottom:0;z-index:var(--z-footer,15)}
+html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
+  padding-bottom:180px!important}
 .drill-choice.is-figure .drill-choice-letter{border-style:dashed}
 .drill-choice.is-figure.is-selected .drill-choice-letter, .drill-choice.is-figure[aria-pressed="true"] .drill-choice-letter, .drill-choice.is-figure[aria-checked="true"] .drill-choice-letter{border-style:solid}
 .drill-choice-placeholder{color:var(--bb-faint);font-style:italic}
