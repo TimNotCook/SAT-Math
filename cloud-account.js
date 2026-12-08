@@ -2606,6 +2606,12 @@
       'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-main{padding-top:14px!important;padding-bottom:96px!important}',
       'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-stem{margin-bottom:16px!important}',
       'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-choices{gap:6px!important}',
+      /* 讲义做题页(#jyQuiz)是另一套容器：上面三条只挂 #questionView，
+         实测开了紧凑模式讲义页间距与页高一字不差（题干 26px、上边距 20px、
+         页高 1275px 均不变），开关承诺的「一屏更多题」在讲义里落空。 */
+      'html[data-compact="1"] body:has(#jyQuiz:not([hidden])) .drill-main{padding-top:14px!important;padding-bottom:72px!important}',
+      'html[data-compact="1"] body:has(#jyQuiz:not([hidden])) .drill-stem{margin-bottom:16px!important}',
+      'html[data-compact="1"] body:has(#jyQuiz:not([hidden])) .drill-question{padding-top:18px!important;padding-bottom:18px!important}',
       /* 齿轮图标要显示出来：bluebook.css 有 .td-acct-icon-btn svg{display:none!important}
          的旧规则，把设置按钮的图标在所有页面都藏掉了，只剩一行小字「设置」，
          新用户根本找不到入口。这里只在设置按钮上把图标放回来。 */
