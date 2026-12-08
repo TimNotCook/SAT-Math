@@ -47,6 +47,32 @@
     return correct;
   }
 
+  /* 输入框里的字只有点「确定」/回车才落盘，但状态条写的是「作答自动保存」：
+     点「下一题」直接重渲染，屏幕上的答案无声消失，交卷时还被算成未作答。
+     切题、交卷、失焦、页面隐藏时都先把当前可见输入值写回存储。 */
+  function usableAnswer(v) {
+    /* 只打了负号/小数点/斜杠就切题的人不该被记成答错：这些不是答案，是打到一半。 */
+    return /[0-9]/.test(String(v == null ? '' : v));
+  }
+  function syncVisibleAnswer() {
+    if (!J || reviewRec) return;
+    var cur = qs[index]; if (!cur || cur.type !== 'grid') return;
+    var boxes = els.jyAnswerArea.querySelectorAll('.jyGridInput');
+    var old = J.answerOf(cur.id);
+    var oldV = old && old.v != null ? String(old.v) : '';
+    if (boxes.length) {
+      var vals = [].slice.call(boxes).map(function (n) { return n.value.trim(); });
+      if (!usableAnswer(vals.join(''))) return;
+      var joined = vals.join(', ');
+      if (joined !== oldV) commitAnswer(cur, joined);
+      return;
+    }
+    var one = document.getElementById('jyGridInput');
+    if (!one) return;
+    var v = one.value.trim();
+    if (usableAnswer(v) && v !== oldV) commitAnswer(cur, v);
+  }
+
   /* ---------- 四个子板块 ---------- */
   var JY_ARROW = '<svg class="entry-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
   /* 界面当前语言：英文模式下卡片别拼出「0/6 节」这种中英混排。 */
@@ -257,6 +283,7 @@
       document.getElementById('jyGridSet').addEventListener('click', function () { commitMulti(); renderQ(); });
       boxes.forEach(function (n) {
         n.addEventListener('keydown', function (e) { if (e.key === 'Enter') { commitMulti(); renderQ(); } });
+        n.addEventListener('blur', syncVisibleAnswer);
       });
     } else {
       els.jyAnswerArea.innerHTML = '<div class="jy-grid"><input id="jyGridInput" type="text" inputmode="decimal" ' +
@@ -267,6 +294,7 @@
       function commit() { commitAnswer(q, input.value); }
       document.getElementById('jyGridSet').addEventListener('click', function () { commit(); renderQ(); });
       input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { commit(); renderQ(); } });
+      input.addEventListener('blur', syncVisibleAnswer);
     }
     /* 只读回看：输入框锁死、确定按钮拿掉，题下补一行「你的答案 / 正确答案 / 对错」。 */
     if (reviewRec) {
@@ -319,8 +347,8 @@
     return esc(t).replace(/\n/g, '<br>');
   }
 
-  els.jyPrev.addEventListener('click', function () { if (index > 0) { index--; renderQ(); } });
-  els.jyNext.addEventListener('click', function () { if (index < qs.length - 1) { index++; renderQ(); } });
+  els.jyPrev.addEventListener('click', function () { if (index > 0) { syncVisibleAnswer(); index--; renderQ(); } });
+  els.jyNext.addEventListener('click', function () { if (index < qs.length - 1) { syncVisibleAnswer(); index++; renderQ(); } });
   els.jyBackList.addEventListener('click', function (e) { e.preventDefault(); openBoard(boardId); });
   els.jySubmit.addEventListener('click', function () {
     if (!J) { J = window.TD_JY; if (!J) { jyToast('讲义数据还在加载，稍等一下'); return; } }
@@ -338,6 +366,7 @@
       jyToast(TT('本节已交卷，答案只读回看', 'This section is submitted — review is read-only.'));
       return;
     }
+    syncVisibleAnswer();
     var qs = J.questionsOf(boardId, section);
     var total = qs.length, unanswered = 0;
     qs.forEach(function (q) {
@@ -421,4 +450,7 @@
     } catch (e) {}
   });
   boot();
+  window.addEventListener('pagehide', syncVisibleAnswer);
+  window.addEventListener('beforeunload', syncVisibleAnswer);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') syncVisibleAnswer(); });
 })();
