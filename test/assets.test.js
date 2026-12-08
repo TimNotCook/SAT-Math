@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -26,6 +26,11 @@ test('静态自检：资源引用 / 版本令牌 / 题库一致性', () => {
   assert.ok(existsSync(brand), '缺少 icons/brand-sigma-64.png');
   assert.deepEqual([...readFileSync(brand).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'brand-sigma-64.png 不是合法 PNG');
   assert.match(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'), /body \.side-rail \.brand-mark[\s\S]*?icons\/brand-sigma-64\.png/, '侧栏品牌没有使用 Σ 图标');
+  /* iPhone 加到主屏时只认 apple-touch-icon；缺了就是一张截图当图标。 */
+  for (const f of readdirSync(resolve(ROOT)).filter((x) => x.endsWith('.html'))) {
+    const s = readFileSync(resolve(ROOT, f), 'utf8');
+    assert.match(s, /rel="apple-touch-icon" href="icons\/apple-180\.png"/, f + ' 缺 apple-touch-icon');
+  }
 });
 
 test('sitemap 只列能直接打开的公开页，不列跳转/私页', () => {
