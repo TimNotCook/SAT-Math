@@ -47,10 +47,12 @@ const goto = async url => { await send('Page.navigate', { url }); for (let i = 0
 
 async function measure(page, scale, w, h) {
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
-  await goto(`${BASE}/${page}`);
+  /* 先在轻量页写下偏好，再直接打开目标页：测的是「已有小/大字号偏好时首屏」，
+     不依赖 Page.reload({ignoreCache:true})（线上 recover 用 ignoreCache 重载时
+     Chromium 会卡在 readyState=interactive，是测试器自身的假挂起）。 */
+  await goto(`${BASE}/404.html`);
   await ev(`localStorage.setItem('tdsat_prefs_v1', JSON.stringify({fontScale:${JSON.stringify(scale)}}))`);
-  await send('Page.reload', { ignoreCache: true });
-  for (let i = 0; i < 100; i++) { await sleep(100); if (await ev('document.readyState') === 'complete') break; }
+  await goto(`${BASE}/${page}`);
   await sleep(350);
   return ev(`(()=>{const b=document.body;const f=document.querySelector('.drill-footer')||document.querySelector('.aux-legal');const r=f&&f.getBoundingClientRect();
     return {innerH:innerHeight, bodyH:Math.round(b.getBoundingClientRect().height), scrollH:document.documentElement.scrollHeight,
