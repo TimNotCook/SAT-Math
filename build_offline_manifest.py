@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 ROOT_GLOBS = ('.html', '.css', '.js')
 RUNTIME_DIRS = ('data', 'fonts', 'vendor', 'images', 'icons')
-EXTRA = ('manifest.webmanifest', 'version.json')
+EXTRA = ('manifest.webmanifest', 'version.json', 'favicon.ico')
 # 根目录里明显不属于运行时的东西；题库 JSON 是给工具/导入用的，页面实际读 data/*.js。
 ROOT_SKIP = {
     'package.json', 'package-lock.json', 'sw.js', 'offline-manifest.json',

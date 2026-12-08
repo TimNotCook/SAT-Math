@@ -2389,7 +2389,14 @@
   });
   document.querySelectorAll('[data-rtab]').forEach(t => t.addEventListener('click', () => {
     resultTab = t.dataset.rtab;
-    document.querySelectorAll('[data-rtab]').forEach(x => x.classList.toggle('on', x === t));
+    /* 两个筛选按钮原来只有 .on 换颜色：读屏听到的是两颗没有任何状态的普通
+       按钮，不知道当前在看「全部」还是「只看错题」。按开关语义补 aria-pressed，
+       点一下和刷新后都由 DOM 属性表达当前筛选。 */
+    document.querySelectorAll('[data-rtab]').forEach(x => {
+      const on = x === t;
+      x.classList.toggle('on', on);
+      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     renderResultList();
   }));
   /* 抽查成绩页的「查看错题」要带上本单元：不带就被错题本默认成「全部错题」，
