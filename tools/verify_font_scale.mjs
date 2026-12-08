@@ -80,12 +80,16 @@ for (const [w, h] of [[390, 760], [320, 568]]) {
   if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
 }
 
-/* 2) 两个自包含短页：整页背景必须铺满，不能只画到内容高度 */
+/* 2) 两个自包含短页：普通/小/大字号都必须让 body 背景铺满视口，不能只画到内容高度。
+   普通字号之前实测只有 680/700px；大字号虽然内容会滚动，但 body 仍不能比视口矮。 */
 for (const page of ['offline.html', 'recover.html']) {
-  const m = await measure(page, 'small', 390, 760);
-  if (!m) { bad(`${page} 小字号读不到布局`); continue; }
-  if (m.bodyH >= m.innerH - 1) ok(`${page} 小字号 body 贴底 ${m.bodyH}/${m.innerH}`); else bad(`${page} 小字号 body 悬空 ${m.bodyH}/${m.innerH}`);
-  if (!m.overflowX) ok(`${page} 小字号无横向溢出`); else bad(`${page} 横向溢出`);
+  for (const scale of ['normal', 'small', 'large']) {
+    const tag = `${page} ${scale} 字号`;
+    const m = await measure(page, scale, 390, 760);
+    if (!m) { bad(`${tag} 读不到布局`); continue; }
+    if (m.bodyH >= m.innerH - 1) ok(`${tag} body 贴底 ${m.bodyH}/${m.innerH}`); else bad(`${tag} body 悬空 ${m.bodyH}/${m.innerH}`);
+    if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
+  }
 }
 
 /* 3) 大字号答题页：底栏仍要完整留在视口内，不能被放大顶出去 */
