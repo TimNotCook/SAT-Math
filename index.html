@@ -25,6 +25,17 @@
    预取 drill.html 文档本体（不执行脚本、不带 as 走最低优先级），30ms 后的
    location.replace 可直接命中预取结果，少一趟完整文档往返。 */
 document.addEventListener('DOMContentLoaded', function () {
+  /* 英文设备上这一屏也是英文：跳转被拦截/慢网时用户停在这里，不能只翻标题。 */
+  try {
+    if (localStorage.getItem('tdsat_lang') === 'en') {
+      var p = document.querySelector('.td-enter p');
+      if (p) {
+        var a = p.querySelector('a');
+        p.firstChild.nodeValue = 'Opening practice… ';
+        if (a) a.textContent = 'Enter manually';
+      }
+    }
+  } catch (e) {}
   setTimeout(function () {
     location.replace('drill.html' + location.search + location.hash);
   }, 30);
