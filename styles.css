@@ -7340,3 +7340,13 @@ html[data-theme="dark"] .td-grid-sym-key:hover{border-color:#6f9dff;color:#9dc0f
 .td-grid-input-col{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 auto}
 .td-grid-input-col>input{width:auto;min-width:0}
 .td-grid-input-col .td-grid-sym-keys{align-self:flex-start}
+
+/* 品牌位：侧栏与移动顶栏统一使用 Σ 品牌图标，不再用字母 S 色块。 */
+body .appbar .appbar-inner .brand-mark,
+body .side-rail .brand-mark{
+  background-color:transparent;
+  background-image:url("icons/brand-sigma-64.png");
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:cover;
+  color:transparent}

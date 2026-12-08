@@ -21,6 +21,11 @@ test('静态自检：资源引用 / 版本令牌 / 题库一致性', () => {
   const icon = resolve(ROOT, 'icons/favicon-sigma-32.png');
   assert.ok(existsSync(icon), '缺少 icons/favicon-sigma-32.png');
   assert.deepEqual([...readFileSync(icon).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'favicon-sigma-32.png 不是合法 PNG');
+  /* 侧栏品牌必须继续用 Σ 图标，不能退回“蓝色方块 + 字母 S”。 */
+  const brand = resolve(ROOT, 'icons/brand-sigma-64.png');
+  assert.ok(existsSync(brand), '缺少 icons/brand-sigma-64.png');
+  assert.deepEqual([...readFileSync(brand).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'brand-sigma-64.png 不是合法 PNG');
+  assert.match(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'), /body \.side-rail \.brand-mark[\s\S]*?icons\/brand-sigma-64\.png/, '侧栏品牌没有使用 Σ 图标');
 });
 
 test('sitemap 只列能直接打开的公开页，不列跳转/私页', () => {
