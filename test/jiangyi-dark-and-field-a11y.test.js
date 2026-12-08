@@ -57,6 +57,18 @@ test('讲义四图选项：每个 SVG 的可访问名不同且带数学信息', 
   vm.runInNewContext(read('data/jiangyi_figures.js'), sandbox);
   const F = sandbox.window.JY_FIG;
   assert.ok(F && F.renderPanel, 'JY_FIG.renderPanel 没有导出');
+  /* 生产题库里没有四联点图题了；保留一份本地夹具，继续守住点图选项的可访问名。 */
+  F.specs['JY2-054'] = { type: 'dotplot', w: 400, h: 130, x: { min: 0, max: 9 }, ticks: [], rows: [],
+    panels: {
+      A: { type: 'dotplot', w: 400, h: 130, x: { min: 0, max: 9 }, ticks: [0,1,2,3,4,5,6,7,8,9], rowH: 96,
+        rows: [{ dots: [{ x: 4, n: 1 }, { x: 5, n: 1 }, { x: 6, n: 2 }, { x: 7, n: 2 }, { x: 8, n: 3 }] }] },
+      B: { type: 'dotplot', w: 400, h: 130, x: { min: 0, max: 9 }, ticks: [0,1,2,3,4,5,6,7,8,9], rowH: 96,
+        rows: [{ dots: [{ x: 3, n: 1 }, { x: 4, n: 4 }, { x: 5, n: 4 }] }] },
+      C: { type: 'dotplot', w: 400, h: 130, x: { min: 0, max: 9 }, ticks: [0,1,2,3,4,5,6,7,8,9], rowH: 96,
+        rows: [{ dots: [{ x: 2, n: 2 }, { x: 3, n: 2 }, { x: 4, n: 2 }, { x: 5, n: 3 }] }] },
+      D: { type: 'dotplot', w: 400, h: 130, x: { min: 0, max: 9 }, ticks: [0,1,2,3,4,5,6,7,8,9], rowH: 96,
+        rows: [{ dots: [{ x: 1, n: 2 }, { x: 3, n: 2 }, { x: 4, n: 1 }, { x: 5, n: 2 }, { x: 8, n: 2 }] }] }
+    } };
   const labels = id => ['A', 'B', 'C', 'D'].map(letter => {
     const svg = F.renderPanel(id, letter);
     const m = svg.match(/aria-label="([^"]+)"/);

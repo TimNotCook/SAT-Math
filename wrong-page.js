@@ -80,8 +80,24 @@ var esc=A.esc,T=window.TD_TEXT;
     so 错题回顾 shows the same visual as 单元练习 / 单元抽查 / 模考.
     Uses the shared window.TD_FIG.showFigure — never throws if absent. */
  function figHtml(q){
+   /* 讲义题（JY1-…）的矢量 spec 不在 TD_FIG 里，先走 JY_FIG；
+      否则错题回顾里带图的讲义题只剩空白。 */
+   var jk=q&&(q.figure||(window.JY_FIG&&window.JY_FIG.specs[q.id]?q.id:''));
+   if(jk&&window.JY_FIG){
+     try{var j=window.JY_FIG.render(jk);
+       if(j)return '<div class="td-figure wrong-figure">'+j+'</div>';}catch(e){}
+   }
    if(!q||!window.TD_FIG)return '';
    try{var f=window.TD_FIG.showFigure(q);return f||'';}catch(e){return '';}
+ }
+ /* 讲义图 spec 只在错题本里真有 JY 题时补拉（44KB）：放这里而不是
+    bank-loader 的全局清单里，避免每页都多带一份。 */
+ function ensureJyFig(){
+   if(window.JY_FIG||!window.__TD_JY_NEED)return;
+   var v=window.__TD_BANK_V||'',s=document.createElement('script');
+   s.src='data/jiangyi_figures.js'+(v?'?v='+v:'');
+   s.onload=function(){try{all=collect();render();}catch(e){}};
+   (document.head||document.documentElement).appendChild(s);
  }
  A.nav('wrong');
  var activeUnit=parseInt(A.URL.get('unit')||'0',10); if(activeUnit<1||activeUnit>4)activeUnit=0;
@@ -1011,6 +1027,7 @@ function importedGroupHtml(){
  });
  document.addEventListener('click',function(e){var b=e.target.closest('[data-unit]');if(!b)return;
    activeUnit=+b.dataset.unit;var p=activeUnit?'?unit='+activeUnit:'';history.replaceState(null,'','wrong.html'+p);render();});
+ ensureJyFig();
  render();
 /* 后台上传完成：把这道题从「待上传」换成「云端已保存」，用户不用刷新 */
 window.addEventListener('td-draft-cloud',function(e){
