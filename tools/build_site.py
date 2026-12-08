@@ -40,7 +40,7 @@ OUT = os.path.join(ROOT, '_site')
 BUILD_INPUTS = ('data/questions.js', 'data/text.js', 'data/figures.js')
 
 EXTRA_FILES = ('sw.js', 'offline-manifest.json', 'version.json', 'robots.txt', 'sitemap.xml',
-               'manifest.webmanifest', '.nojekyll',
+               'manifest.webmanifest', '.nojekyll', 'favicon.ico',
                # 标准安全披露入口：不依赖页面 JS，安全研究者可直接读。
                '.well-known/security.txt',
                # GitHub Pages 的发布工件不对外提供点目录，/…/.well-known/security.txt 实测 404；
