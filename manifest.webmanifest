@@ -7,34 +7,65 @@
   "start_url": "./drill.html?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "browser"],
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
   "orientation": "any",
   "background_color": "#0a0a0c",
   "theme_color": "#0a0a0c",
-  "categories": ["education", "productivity"],
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-sigma-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-sigma-maskable-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
     {
       "name": "继续练习",
       "short_name": "练习",
       "url": "./drill.html",
-      "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]
+      "icons": [
+        {
+          "src": "icons/icon-sigma-512.webp",
+          "sizes": "512x512"
+        }
+      ]
     },
     {
       "name": "错题回顾",
       "short_name": "错题",
       "url": "./wrong.html",
-      "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]
+      "icons": [
+        {
+          "src": "icons/icon-sigma-512.webp",
+          "sizes": "512x512"
+        }
+      ]
     },
     {
       "name": "模考与抽查记录",
       "short_name": "记录",
       "url": "./history.html",
-      "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]
+      "icons": [
+        {
+          "src": "icons/icon-sigma-512.webp",
+          "sizes": "512x512"
+        }
+      ]
     }
   ]
 }
