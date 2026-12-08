@@ -29,7 +29,7 @@ var CORE_PAGES = [
 /* 首屏离线必需件：题库和做题脚本必须在安装阶段就落地。
    只缓存 HTML 会出现在线能打开、断网却报脚本没下来的假离线。 */
 var CORE_ASSETS = [
-  'i18n.js', 'boot-skeleton.js', 'theme.js', 'styles-loader.js', 'big-store.js',
+  'i18n.js', 'boot-skeleton.js', 'error-journal.js', 'theme.js', 'styles-loader.js', 'big-store.js',
   'app-core.js', 'app-ui.js', 'drill.js', 'grade-core.js', 'grid-keys.js', 'storage-guard.js',
   'bank-loader.js', 'bank-fallback.js', 'progress-save.js', 'figures.js',
   'choice-figures.js', 'crossout.js', 'cloud-config.js', 'draft-cloud.js',
