@@ -68,14 +68,53 @@ const goto = async (url, extra = 1200) => {
   for (let i = 0; i < 80; i++) { await sleep(150); if ((await ev('document.readyState')) === 'complete') break; }
   await sleep(extra);
 };
-const session = () => ev(`new Promise(function(res){
+const session = async () => {
+  /* 匿名账号创建后会话键带 @o<uid> 后缀；必须读页面当前真正在用的那一把。 */
+  const key = await ev(`(window.__TD_EXAM__&&window.__TD_EXAM__.key)||'tdsat_exam_suite_session_v1@mock'`);
+  return ev(`new Promise(function(res){
   var q=indexedDB.open('tdsat_big_v1'); q.onsuccess=function(){var db=q.result;
-    var g=db.transaction('kv','readonly').objectStore('kv').get('tdsat_exam_suite_session_v1@mock');
+    var g=db.transaction('kv','readonly').objectStore('kv').get(${JSON.stringify(key)});
     g.onsuccess=function(){var r=g.result;var o=null;try{o=typeof r.v==='string'?JSON.parse(r.v):r.v;}catch(e){}
       res(o);db.close();};};})`);
+};
 
+const currentIndex = () => ev(`(function(){var e=window.__TD_EXAM__;var s=e&&e.state;return s?s.idx:null;})()`);
+const currentQuestionId = () => ev(`(function(){var e=window.__TD_EXAM__;var s=e&&e.state;var p=s&&s.paper;return p&&p[s.idx]?p[s.idx].id:null;})()`);
+async function waitSession(pred, timeout=15000) {
+  for (let i=0;i<Math.ceil(timeout/200);i++) {
+    const s=await session();
+    if (s && pred(s)) return s;
+    await sleep(200);
+  }
+  return null;
+}
+async function waitDom(expr, timeout=15000) {
+  for (let i=0;i<Math.ceil(timeout/200);i++) {
+    if (await ev(expr)) return true;
+    await sleep(200);
+  }
+  return false;
+}
+
+const clearExamSession = () => ev(`new Promise(function(res){
+  try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('tdsat_exam_suite_session_v1')===0)localStorage.removeItem(k);});}catch(e){}
+  var q=indexedDB.open('tdsat_big_v1');
+  q.onsuccess=function(){var db=q.result;
+    try{var tx=db.transaction('kv','readwrite');var os=tx.objectStore('kv');
+      if(os.getAllKeys){var gk=os.getAllKeys();gk.onsuccess=function(){gk.result.forEach(function(k){if(String(k).indexOf('tdsat_exam_suite_session_v1')===0)os.delete(k);});};}
+      else{os.delete('tdsat_exam_suite_session_v1@mock');}
+      tx.oncomplete=function(){db.close();res(true);};tx.onerror=function(){db.close();res(false);};}
+    catch(e){db.close();res(false);}
+  };
+  q.onerror=function(){res(false);};
+})()`);
 const startExam = async () => {
   await goto(`${BASE}/exam.html?mode=mock`, 800);
+  /* 两个场景共用同一套流程：先删掉上一场的存档，再冷启动，避免点到“继续/成绩页”。 */
+  await clearExamSession();
+  await send('Page.reload');
+  for (let i = 0; i < 80; i++) { await sleep(150); if ((await ev('document.readyState')) === 'complete') break; }
+  await sleep(800);
   for (let i = 0; i < 100; i++) {
     const ready = await ev(`(function(){var b=document.getElementById('btnStart');return !!(b&&b.offsetParent!==null&&!b.disabled&&window.__TD_EXAM__);})()`).catch(() => false);
     if (ready) break;
@@ -85,7 +124,10 @@ const startExam = async () => {
   for (let i = 0; i < 80; i++) {
     const st = await ev(`(function(){var b=document.getElementById('btnDirContinue');
       if(b&&b.offsetParent!==null){b.click();return 'dir';}
-      return document.querySelector('#stage-answer:not([hidden]) .drill-choice')?'ready':'wait';})()`).catch(() => 'wait');
+      var st=document.querySelector('#stage-answer:not([hidden])');
+      var c=st&&st.querySelector('.drill-choice');
+      var g=st&&(st.querySelector('#gridAnswer')||st.querySelector('#gridAnswer0'));
+      return ((c&&c.offsetParent!==null)||(g&&g.offsetParent!==null))?'ready':'wait';})()`).catch(() => 'wait');
     if (st === 'ready') break;
     await sleep(200);
   }
@@ -96,7 +138,25 @@ const bankMap = () => ev(`(function(){var o={};TD_BANK.questions.forEach(functio
 
 const clickChoice = (L) => ev(`(function(){var b=document.querySelector('.drill-choice[data-choice="${L}"]');if(!b)return false;b.click();return true;})()`);
 const fillGrid = (i, v) => ev(`(function(){var el=document.getElementById('${i >= 0 ? 'gridAnswer' : 'gridAnswer'}');if(!el)return false;el.value=${JSON.stringify(v)};el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return el.value;})()`);
-const next = () => ev(`(function(){var b=document.getElementById('btnNext');if(b&&!b.disabled&&b.offsetParent!==null){b.click();return true;}return false;})()`);
+const next = async () => {
+  const before = await currentIndex();
+  let ok = false;
+  for (let i=0;i<30;i++) {
+    ok = await ev(`(function(){var b=document.getElementById('btnNext');if(b&&!b.disabled&&b.offsetParent!==null){b.click();return true;}return false;})()`);
+    if (ok) break;
+    await sleep(150);
+  }
+  if (!ok) {
+    const st = await ev(`(function(){var b=document.getElementById('btnNext');return {found:!!b,hidden:b?b.offsetParent===null:null,disabled:b?b.disabled:null,idx:(window.__TD_EXAM__&&window.__TD_EXAM__.state||{}).idx}})()`);
+    throw new Error('next button not clickable ' + JSON.stringify(st));
+  }
+  for (let i=0;i<30;i++) {
+    const now = await currentIndex();
+    if (now !== before) return true;
+    await sleep(150);
+  }
+  throw new Error('next did not advance from idx ' + before);
+};
 const submitConfirm = async () => {
   await ev(`document.getElementById('btnSubmit').click()`);
   for (let i = 0; i < 40; i++) { const ok = await ev(`(function(){var b=document.getElementById('btnSubConfirm');return !!(b&&b.offsetParent!==null);})()`); if (ok) break; await sleep(200); }
@@ -108,8 +168,14 @@ const submitConfirm = async () => {
 const runScenario = async (label, firstNRight, kbProbe) => {
   await startExam();
   const bank = await bankMap();
-  let s = await session();
-  if (!s || !s.paper || !s.paper.length) throw new Error('session not started');
+  let s = await waitSession(x => x && x.paper && x.paper.length, 12000);
+  if (!s) {
+    const st = await ev(`(function(){var e=window.__TD_EXAM__;var s=e&&e.state;return s?{stage:s.stage,paper:s.paper&&s.paper.length,idx:s.idx}:null})()`);
+    throw new Error('session not started ' + JSON.stringify(st));
+  }
+  /* 卷面顺序以页面此刻真正挂载的 S 为准；IndexedDB 里的快照可能晚一拍。 */
+  const live = await ev(`window.__TD_EXAM__ && window.__TD_EXAM__.state`);
+  if (!live || !live.paper || !live.paper.length) throw new Error('live paper empty');
 
   /* 键盘可达性：方向键在单选组内移动并选中；重画后焦点必须还在选项上。
      只测第一题（题干为选择题时），不额外多跑一遍整卷。 */
@@ -133,10 +199,27 @@ const runScenario = async (label, firstNRight, kbProbe) => {
   const answer = async (inst, right) => {
     const q = bank[inst.id];
     if (!q) throw new Error('no bank item ' + inst.id);
+    /* 上一题的下一题重绘是异步的；不等当前 id 落位就点选项，慢一点就抓空。 */
+    let cur = null;
+    for (let w=0; w<25; w++) {
+      cur = await ev(`(function(){var e=window.__TD_EXAM__;var s=e&&e.state;var p=s&&s.paper;return p&&p[s.idx]?p[s.idx].id:null})()`);
+      if (cur === inst.id) break;
+      await sleep(200);
+    }
+    if (cur !== inst.id) {
+      const st = await ev(`(function(){var e=window.__TD_EXAM__;var s=e&&e.state;return s?{idx:s.idx,id:s.paper&&s.paper[s.idx]&&s.paper[s.idx].id,module:s.module}:null})()`);
+      throw new Error('question not current ' + inst.id + ' got ' + cur + ' state ' + JSON.stringify(st));
+    }
     if ((q.t || '').toLowerCase().startsWith('mcq')) {
       let L = String(q.a).trim().toUpperCase();
       if (!right) L = L === 'A' ? 'B' : 'A';
-      if (!(await clickChoice(L))) throw new Error('choice missing ' + inst.id);
+      let clicked = false;
+      for (let w=0; w<15; w++) {
+        clicked = await clickChoice(L);
+        if (clicked) break;
+        await sleep(150);
+      }
+      if (!clicked) throw new Error('choice missing ' + inst.id + ' (' + L + ')');
     } else {
       const vs = q.vs && q.vs.length > 1 ? q.vs : [q.a != null ? q.a : q.v];
       for (let i = 0; i < vs.length; i++) {
@@ -148,27 +231,39 @@ const runScenario = async (label, firstNRight, kbProbe) => {
     await sleep(160);
   };
 
-  for (let i = 0; i < s.m1Size; i++) {
-    await answer(s.paper[i], i < firstNRight);
-    if (i < s.m1Size - 1) { await next(); await sleep(260); }
+  for (let i = 0; i < live.m1Size; i++) {
+    await answer({ id: await currentQuestionId() }, i < firstNRight);
+    if (i < live.m1Size - 1) { await next(); await sleep(260); }
   }
   await submitConfirm();
-  s = await session();
-  if (!s || s.module !== 2) throw new Error('did not enter M2');
-  const i2 = s.paper.findIndex((x) => x.module === 2);
-  const m2n = s.paper.filter((x) => x.module === 2).length;
+  s = await waitSession(x => x.module === 2, 20000);
+  if (!s) throw new Error('did not enter M2');
+  const live2 = await ev(`window.__TD_EXAM__ && window.__TD_EXAM__.state`);
+  if (!live2) throw new Error('live state missing after M1');
+  const m2n = live2.paper.filter((x) => x.module === 2).length;
   for (let k = 0; k < m2n; k++) {
-    await answer(s.paper[i2 + k], k < firstNRight);
+    await answer({ id: await currentQuestionId() }, k < firstNRight);
     if (k < m2n - 1) { await next(); await sleep(260); }
   }
+  /* 交卷前给落盘留一点余量；真正的断言在成绩页出现之后。 */
+  await waitSession(x => Object.keys(x.answers || {}).filter(k => String((x.answers[k] || {}).v || '').trim() !== '').length === 44, 3000);
   await submitConfirm();
-  await sleep(900);
+  await waitDom(`!!(document.getElementById('stage-result') && !document.getElementById('stage-result').hidden)`, 20000);
+  /* 成绩页先画出来，落盘可能还差最后几笔；等到 finished 且 44 条作答再验数据。 */
+  s = await waitSession(x => {
+    if (!x || !x.finished) return false;
+    return Object.keys(x.answers || {}).filter(k => String((x.answers[k] || {}).v || '').trim() !== '').length === 44;
+  }, 20000);
+  if (!s) s = await session();
 
   const view = await ev(`(function(){var st=document.getElementById('stage-result');
     return {shown:!!(st&&!st.hidden), text:(st||{}).innerText||''};})()`);
-  s = await session();
   const answered = s ? Object.keys(s.answers || {}).filter((k) => String((s.answers[k] || {}).v || '').trim() !== '').length : 0;
-  return { view, s, answered };
+  const missing = s ? Object.keys(s.answers || {}).filter((k) => String((s.answers[k] || {}).v || '').trim() === '').map((k) => {
+    const p = (s.paper || []).find((x) => x.uid === k) || {};
+    return k + ':' + (p.id || '?') + ':' + ((bank[p.id] || {}).t || '?');
+  }) : [];
+  return { view, s, answered, missing };
 };
 
 const scoreOf = (text) => {
@@ -194,7 +289,7 @@ const expectB = await ev(`(function(){var c=window.TD_EXAM_CORE.estimateScore('m
 check('[B] 半对半错走 easier 路径', /easier/i.test(B.view.text), 'path');
 check('[B] raw 22/44', /22\s*\/\s*44/.test(B.view.text), 'raw');
 check('[B] 换算分与核心库一致', bScore != null && bScore === expectB, 'ui=' + bScore + ' core=' + expectB);
-check('[B] 会话 finished 且 44 条作答', !!(B.s && B.s.finished) && B.answered === 44, 'finished=' + (B.s && B.s.finished) + ' answered=' + B.answered);
+check('[B] 会话 finished 且 44 条作答', !!(B.s && B.s.finished) && B.answered === 44, 'finished=' + (B.s && B.s.finished) + ' answered=' + B.answered + ' missing=' + JSON.stringify(B.missing));
 
 check('全程无 JS 异常 / 控制台错误', errors.length === 0, errors.slice(0, 3).join(' | '));
 
