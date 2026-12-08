@@ -161,19 +161,32 @@
         'box-shadow:0 6px 24px rgba(0,0,0,.22)';
       var offline = false;
       try { offline = navigator.onLine === false; } catch (e) {}
-      /* 见 app-core.showRecovered：未登录时没有云端写入，不能宣称「正在同步」。 */
-      var signedIn = false;
-      try { signedIn = !!(global.TDSUPA && global.TDSUPA.user && global.TDSUPA.user()); } catch (e) { }
+      /* 见 app-core.showRecovered：未登录默认会建匿名云档案并备份，关闭留底才只存本机。
+         这里跑得早，直接用存储判断，避免云端模块还没就绪时误判。 */
+      var signedIn = false, cloudOff = false;
+      try {
+        signedIn = !!(global.localStorage && localStorage.getItem('tdsat_auth_v1'));
+        cloudOff = !!(global.localStorage && localStorage.getItem('tdsat_cloud_off_v1') === '1');
+      } catch (e) { }
       var en = false;
       try {
         en = (document.documentElement && /^en\b/.test(document.documentElement.lang || '')) ||
           (global.location && /[?&]mode=mock(?:&|$)/.test(global.location.search)) ||
           (global.localStorage && localStorage.getItem('tdsat_lang') === 'en');
       } catch (e) { }
-      var tailEn = (offline && signedIn) ? 'Saved on this device; it will sync when online.'
-        : (signedIn ? 'Syncing to the cloud.' : 'Saved on this device. Sign in to sync across devices.');
-      var tailZh = (offline && signedIn) ? '已保存在本机，联网后同步云端。'
-        : (signedIn ? '正在同步云端。' : '已保存在本机。登录后可跨设备同步。');
+      var tailEn, tailZh;
+      if (signedIn) {
+        tailEn = offline ? 'Saved on this device; it will sync when online.' : 'Syncing to the cloud.';
+        tailZh = offline ? '已保存在本机，联网后同步云端。' : '正在同步云端。';
+      } else if (cloudOff) {
+        tailEn = 'Saved on this device only (cloud backup is off).';
+        tailZh = '已保存在本机（云端自动留底已关闭）。';
+      } else {
+        tailEn = offline ? 'Saved on this device; it will auto-back up to your cloud profile when online.'
+          : 'Saved on this device; answers are auto-backed up to your cloud profile (turn this off in Settings).';
+        tailZh = offline ? '已保存在本机；联网后会自动备份到云端设备档案。'
+          : '已保存在本机；作答会自动备份到云端设备档案（可在设置关闭）。';
+      }
       d.textContent = en
         ? ('Restored ' + n + (n === 1 ? ' answer. ' : ' answers. ') + tailEn)
         : ('已找回 ' + n + ' 条作答，' + tailZh);
