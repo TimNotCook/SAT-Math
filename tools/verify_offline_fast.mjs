@@ -108,7 +108,18 @@ try {
   const rendered = await waitFor(`(function(){ var q=document.querySelector('#answerArea .drill-choice');
     return !!q && document.getElementById('questionView').hidden === false; })()`, 10000);
   const ms = Date.now() - t0;
-  check('离线重载 3 秒内渲染出题目', rendered && ms < 3000, `rendered=${rendered} ${ms}ms`);
+  /* 2026-12-08 CI 在 _site 上仍红：rendered=false 10s，本地 4/4。失败信息只说
+     「没渲染」，看不出到底是没拿到 HTML、没拿到题库切片，还是题库到了但没画。
+     把标题 / 正文开头 / 缓存里有没有 u1 切片一起带出来。 */
+  const diag = rendered ? '' : await ev(`(async function(){
+    var ks=await caches.keys(), n=0, bank=false;
+    for (var k of ks){ var c=await caches.open(k); var rs=await c.keys();
+      if(/engine/.test(k)) continue; n+=rs.length;
+      rs.forEach(function(r){ if(/data\\/bank\\/u1\\.js/.test(r.url)) bank=true; }); }
+    return JSON.stringify({title:document.title,body:(document.body&&document.body.innerText||'').replace(/\\s+/g,' ').slice(0,70),
+      caches:ks.length, entries:n, hasU1:bank});
+  })()`).catch(() => 'diag-fail');
+  check('离线重载 3 秒内渲染出题目', rendered && ms < 3000, `rendered=${rendered} ${ms}ms ${diag}`);
 
   const t1 = Date.now();
   await send('Page.navigate', { url: `${BASE}/wrong.html` }).catch(() => {});
