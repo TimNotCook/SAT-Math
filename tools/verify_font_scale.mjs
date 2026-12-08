@@ -53,6 +53,11 @@ async function measure(page, scale, w, h) {
   await goto(`${BASE}/404.html`);
   await ev(`localStorage.setItem('tdsat_prefs_v1', JSON.stringify({fontScale:${JSON.stringify(scale)}}))`);
   await goto(`${BASE}/${page}`);
+  /* 首屏数据加载完成后 footer 才出现；等它真实有高度再量，避免线上首屏抖动把验收判红。 */
+  for (let i = 0; i < 40; i++) {
+    if (await ev(`(()=>{const f=document.querySelector('.drill-footer')||document.querySelector('.aux-legal');return !!f&&f.getBoundingClientRect().height>0})()`)) break;
+    await sleep(100);
+  }
   await sleep(350);
   return ev(`(()=>{const b=document.body;const f=document.querySelector('.drill-footer')||document.querySelector('.aux-legal');const r=f&&f.getBoundingClientRect();
     return {innerH:innerHeight, bodyH:Math.round(b.getBoundingClientRect().height), scrollH:document.documentElement.scrollHeight,
