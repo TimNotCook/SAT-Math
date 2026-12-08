@@ -1710,7 +1710,7 @@ html body #toast{width:max-content;max-width:min(560px,calc(100vw - 32px))}
   html body.exam-page #stage-result .exam-button-row .btn{min-height:44px!important}
 }
 
-/* .btn.sm 在触屏上实测 39px（mock 开始页「Open full Directions」、错题卡「回到本题重练」），
+/* .btn.sm 在触屏上实测 39px（mock 开始页「Open full Directions」、错题卡「查看本题」），
    padding 被 bluebook.css 压到 4px。触屏抬到 44 并居中，鼠标端保留小尺寸。 */
 @media (hover:none),(pointer:coarse){
   html body .btn.sm{min-height:44px!important;display:inline-flex!important;
@@ -5503,7 +5503,7 @@ html[data-theme="dark"] .hist-score.mid{color:var(--warn)!important}
 
 /* ==================== 暗黑主题：普通 .btn 次要按钮 ====================
    bluebook 的 .btn 底是 rgba(255,255,255,.55)，文字 var(--ink)=#e8e8ea。
-   暗黑下这是中灰底 + 浅银字（≈1.7:1），错题卡「回到本题重练」、各类
+   暗黑下这是中灰底 + 浅银字（≈1.7:1），错题卡「查看本题」、各类
    取消/次要操作都会消失。主按钮已有浅银渐变反白规则，这里只补非主按钮。
    danger 保留红字，ghost 保留透明。 */
 html[data-theme="dark"] .btn:not(.primary):not(.danger):not(.ghost){

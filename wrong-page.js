@@ -83,6 +83,7 @@ var esc=A.esc,T=window.TD_TEXT;
    /* 讲义题（JY1-…）的矢量 spec 不在 TD_FIG 里，先走 JY_FIG；
       否则错题回顾里带图的讲义题只剩空白。 */
    var jk=q&&(q.figure||(window.JY_FIG&&window.JY_FIG.specs[q.id]?q.id:''));
+   if(jyFigFail&&jk&&!window.JY_FIG)return '<div class="td-figure wrong-figure">'+TT('图加载失败','Figure failed')+' <button type="button" class="link-btn" data-jyfig-retry="1">'+TT('重试','Retry')+'</button></div>';
    if(jk&&window.JY_FIG){
      try{var j=window.JY_FIG.render(jk);
        if(j)return '<div class="td-figure wrong-figure">'+j+'</div>';}catch(e){}
@@ -96,9 +97,15 @@ var esc=A.esc,T=window.TD_TEXT;
    if(window.JY_FIG||!window.__TD_JY_NEED)return;
    var v=window.__TD_BANK_V||'',s=document.createElement('script');
    s.src='data/jiangyi_figures.js'+(v?'?v='+v:'');
-   s.onload=function(){try{all=collect();render();}catch(e){}};
+   s.onload=function(){jyFigFail=false;try{all=collect();render();}catch(e){}};
+   s.onerror=function(){jyFigFail=true;try{all=collect();render();}catch(e){}};
    (document.head||document.documentElement).appendChild(s);
  }
+ var jyFigFail=false;
+ document.addEventListener('click',function(e){
+   var b=e.target.closest('[data-jyfig-retry]');if(!b)return;
+   b.disabled=1;ensureJyFig();
+ });
  A.nav('wrong');
  var activeUnit=parseInt(A.URL.get('unit')||'0',10); if(activeUnit<1||activeUnit>4)activeUnit=0;
  function load(k){try{return JSON.parse(localStorage.getItem(k))||[];}catch(e){return[];}}
