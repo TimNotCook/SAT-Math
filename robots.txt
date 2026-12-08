@@ -1,12 +1,8 @@
 User-agent: *
-Allow: /
-# 私页在 GitHub Pages 项目路径与自定义域根路径下都要屏蔽；
-# 用通配前缀一条覆盖两种部署，避免同一规则写两遍。
 Disallow: /*wrong.html
 Disallow: /*history.html
 Disallow: /*offline.html
 Disallow: /*recover.html
 Disallow: /*reset.html
 Disallow: /*404.html
-
 Sitemap: https://timnotcook.github.io/SAT-Math/sitemap.xml
