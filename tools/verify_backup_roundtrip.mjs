@@ -61,7 +61,10 @@ const send = (method, params = {}) => new Promise((r) => {
   const i = ++mid; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params }));
   setTimeout(() => { if (pending.has(i)) { pending.delete(i); r({}); } }, 25000);
 });
-const ev = async (x) => (await send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true })).result?.value;
+const ev = async (x) => {
+  const r = await send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true });
+  return r?.result?.value;
+};
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -83,6 +86,14 @@ const appState = () => ev(`new Promise(function(res){
     g.onsuccess=function(){var r=g.result;var o=null;try{o=typeof r==='string'?JSON.parse(r):(r&&r.v?JSON.parse(r.v):r.v);}catch(e){}
       var n=0,qids=[];if(o&&o.sections){Object.keys(o.sections).forEach(function(k){var a=o.sections[k].answers||{};Object.keys(a).forEach(function(id){n++;qids.push(id);});});}
       res({n:n,qids:qids});db.close();};};})`);
+const waitFor = async (expr, timeout = 30000) => {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (await ev(expr)) return true;
+    await sleep(300);
+  }
+  return false;
+};
 
 /* 可信鼠标点击：只点当前视口内、elementFromPoint 确认命中的元素。 */
 const trustedClickText = async (text) => {
@@ -102,9 +113,11 @@ const trustedClickText = async (text) => {
 };
 /* 打开设置 → 练习页签。页签偶尔会重建面板，这里重试到「下载备份」按钮真的在 DOM 里。 */
 const openPracticePanel = async () => {
-  for (let i = 0; i < 4; i++) {
-    if (await ev(`!!document.querySelector('.td-acct-panel')`) === false) {
-      await ev(`document.querySelector('.td-acct-icon-btn').click()`); await sleep(500);
+  for (let i = 0; i < 6; i++) {
+    if (!await waitFor(`!!document.querySelector('.td-acct-panel')`, 10000)) {
+      if (!await waitFor(`!!document.querySelector('.td-acct-icon-btn')`, 10000)) { await sleep(700); continue; }
+      await ev(`document.querySelector('.td-acct-icon-btn').click()`);
+      if (!await waitFor(`!!document.querySelector('.td-acct-panel')`, 10000)) { await sleep(700); continue; }
     }
     await ev(`(function(){var t=document.querySelector('[data-tab="practice"]');if(t)t.click();})()`);
     await sleep(700);
@@ -129,11 +142,16 @@ const pickFile = async (file) => {
 
 /* ---- 1. 真答一题 ---- */
 await goto(`${BASE}/drill.html`, 2000);
+await waitFor(`!!document.querySelector('a.tile-section')`, 30000);
 await ev(`(function(){var a=document.querySelector('a.tile-section');if(a)a.click();})()`);
-await sleep(2800);
+await waitFor(`!!document.querySelector('.drill-choice')`, 30000);
 await ev(`(function(){var c=document.querySelector('.drill-choice');if(c)c.click();})()`);
-await sleep(1800);
-const seeded = await appState();
+let seeded = null;
+for (let i = 0; i < 30; i++) {
+  seeded = await appState();
+  if (seeded && seeded.n >= 1) break;
+  await sleep(500);
+}
 check('练习作答落库', seeded && seeded.n >= 1, JSON.stringify(seeded));
 
 /* ---- 2. 造「含凭据」设备并导出 ---- */
