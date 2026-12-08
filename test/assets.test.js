@@ -25,7 +25,10 @@ test('静态自检：资源引用 / 版本令牌 / 题库一致性', () => {
   const brand = resolve(ROOT, 'icons/brand-sigma-64.png');
   assert.ok(existsSync(brand), '缺少 icons/brand-sigma-64.png');
   assert.deepEqual([...readFileSync(brand).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'brand-sigma-64.png 不是合法 PNG');
-  assert.match(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'), /body \.side-rail \.brand-mark[\s\S]*?icons\/brand-sigma-64\.png/, '侧栏品牌没有使用 Σ 图标');
+  const nav = readFileSync(resolve(ROOT, 'site-nav.js'), 'utf8');
+  assert.match(nav, /<img class="brand-mark"[^>]*src="icons\/brand-sigma-64\.png"/, '侧栏品牌没有直接引用 Σ 图标');
+  assert.doesNotMatch(nav, /class="brand-mark"[^>]*>S</, '侧栏品牌仍回退为字母 S');
+  assert.doesNotMatch(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'), /\.brand-mark[^}]*background:#2f6fed/, '品牌位仍有蓝底 S 样式');
   /* iPhone 加到主屏时只认 apple-touch-icon；缺了就是一张截图当图标。 */
   for (const f of readdirSync(resolve(ROOT)).filter((x) => x.endsWith('.html'))) {
     const s = readFileSync(resolve(ROOT, f), 'utf8');

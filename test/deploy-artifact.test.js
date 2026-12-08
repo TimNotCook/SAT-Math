@@ -119,6 +119,7 @@ test('SEO 注入器给发布件补齐 canonical、分享卡片和 JSON-LD', () =
     }
     assert.match(html, /property=["']og:image:alt["'][^>]+content=["']SAT Math 站封面["']/i, f + ' 缺 og:image:alt 或 alt 与封面内容不符');
     assert.match(html, /name=["']twitter:card["']/i, f + ' 缺 twitter:card');
+    assert.match(html, /name=["']twitter:image:alt["']/i, f + ' 缺 twitter:image:alt');
   }
   const index = fs.readFileSync(path.join(tmp, 'index.html'), 'utf8');
   assert.match(index, /<title>SAT Math · 练习入口<\/title>/, 'index 标题没有唯一化');

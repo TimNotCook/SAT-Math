@@ -38,6 +38,7 @@ REQUIRED = [
     ('property', 'og:image'), ('property', 'og:image:alt'),
     ('name', 'twitter:card'), ('name', 'twitter:title'),
     ('name', 'twitter:description'), ('name', 'twitter:image'),
+    ('name', 'twitter:image:alt'),
 ]
 
 
@@ -116,6 +117,7 @@ def _inject_page(name, html):
         add('twitter:title', title, 'name')
         add('twitter:description', desc, 'name')
         add('twitter:image', IMAGE, 'name')
+        add('twitter:image:alt', alt, 'name')
     if missing:
         head = head.rstrip() + ''.join(missing)
 

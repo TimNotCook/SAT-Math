@@ -59,7 +59,7 @@
     host.setAttribute('role', 'banner');
     host.innerHTML = '<div class="appbar-inner">' +
       '<div class="side-rail-head">' +
-        '<a class="brand" href="drill.html"><span class="brand-mark" aria-hidden="true">S</span><b aria-hidden="true">SAT Math</b><span class="td-sr-only">SAT Math</span></a>' +
+        '<a class="brand" href="drill.html"><img class="brand-mark" src="icons/brand-sigma-64.png" width="20" height="20" alt="" aria-hidden="true" decoding="async"><b aria-hidden="true">SAT Math</b><span class="td-sr-only">SAT Math</span></a>' +
         '<button class="side-rail-toggle" type="button" aria-label="' + T('收起侧栏', 'Collapse sidebar') + '">' +
           '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" ' +
           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' +
