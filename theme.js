@@ -18,13 +18,25 @@
   /* 字号偏好必须全站生效：设置面板在 cloud-account.js 里，但 about/privacy/
      terms/licenses/404 这些静态页根本不加载它，选了「大」仍会回到标准字号。
      这里在首屏解析阶段统一读一次，顺便避免 cloud-account 晚到后整页重排。 */
+  var ZOOMS={small:0.92,normal:1,large:1.12};
+  /* body{zoom:z} 连视口高度一起缩：z<1 时整页只剩 z 屏高，短页底栏会悬在
+     离底 8% 的空中（760 高视口实测悬空 61px）。height:calc(100vh/z) 把内容区
+     补满一屏；内容更长的页面照常滚动，不会被裁掉。 */
+  function setFontZoom(fs){
+    var z=ZOOMS[fs]||1, b=document.body;
+    if(!b) return;
+    b.style.zoom=String(z);
+    if(z<1) b.style.height='calc(100vh / '+z+')';
+    else b.style.removeProperty('height');
+  }
+  window.TDApplyFontZoom=setFontZoom;
   function applyFontScale(){
     var p=null;
     try{ var raw=localStorage.getItem('tdsat_prefs_v1'); p=raw?JSON.parse(raw):null; }catch(e){ return; }
     var fs=p&&p.fontScale;
     if(fs!=='small'&&fs!=='normal'&&fs!=='large') return;
     root.setAttribute('data-font-scale',fs);
-    if(document.body) document.body.style.zoom={small:0.92,normal:1,large:1.12}[fs];
+    setFontZoom(fs);
   }
   applyFontScale();
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',applyFontScale);
