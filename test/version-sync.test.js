@@ -23,9 +23,9 @@ test('bump_assets.py --check：各页 ?v= 同值且对齐内容哈希', () => {
       filter: (src) => !/(^|[\\/])(\.git|node_modules|_site|docs|shots-live[^\\/]*)([\\/]|$)/.test(src),
     });
     const out = execFileSync('python3', ['bump_assets.py', tmp], { cwd: tmp, encoding: 'utf8' });
-    assert.match(out, /asset version: [0-9a-f]{12}/);
+    assert.match(out, /asset version: [0-9a-f]{8}/);
     const check = execFileSync('python3', ['bump_assets.py', '--check', tmp], { cwd: tmp, encoding: 'utf8' });
-    assert.match(check, /asset version: [0-9a-f]{12}/);
+    assert.match(check, /asset version: [0-9a-f]{8}/);
     assert.match(check, /PASS 各页资源版本一致：/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

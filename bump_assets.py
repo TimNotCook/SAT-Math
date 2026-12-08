@@ -153,7 +153,7 @@ def digest():
             if f == 'sw.js':
                 data = re.sub(rb"(var VERSION = ')[^']*(';)", rb'\1\2', data)
             h.update(data)
-    return h.hexdigest()[:12]
+    return h.hexdigest()[:8]
 
 
 def stamp_sw(v):
