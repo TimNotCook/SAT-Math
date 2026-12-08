@@ -25,7 +25,7 @@
 
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=e1ce25ffcc49">
+<link rel="manifest" href="manifest.webmanifest?v=4cd6d6552169">
 <title data-i18n-title="Page not found · SAT Math">页面不存在 · SAT Math</title>
 <meta name="description" data-i18n-meta="This address has no page. Return to SAT Math practice, mock tests, or wrong-answer review." content="这个地址没有对应的页面。回到 SAT Math 的题目练习、模考或错题回顾。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -40,11 +40,18 @@
     if (m) m.setAttribute('content', t === 'dark' ? '#0a0a0c' : '#f5f7fa');
     /* 语言同样在 head 里定：英文设备不该先按中文渲染一屏、等 body 末尾才改口。 */
     try { if (localStorage.getItem('tdsat_lang') === 'en') { document.documentElement.lang = 'en'; document.documentElement.setAttribute('data-lang', 'en'); } } catch (e2) { }
+    /* 字号偏好也要跟全站一致：404 不引 theme.js，就在这里读一次。 */
+    try {
+      var fp = JSON.parse(localStorage.getItem('tdsat_prefs_v1') || '{}');
+      if (fp.fontScale === 'large' || fp.fontScale === 'small') document.documentElement.setAttribute('data-font-scale', fp.fontScale);
+    } catch (e3) { }
   })();
 </script>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
+  html[data-font-scale="large"] body { zoom: 1.12; }
+  html[data-font-scale="small"] body { zoom: .92; }
   body {
     margin: 0; min-height: 100vh; display: flex; flex-direction: column;
     background: #f5f7fb; color: #12233f;
