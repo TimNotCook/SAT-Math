@@ -722,6 +722,10 @@
        「该补哪块」，只把真实情况写清楚并指向上面的错题回看入口。 */
     var hasPrio = asArr(asObj(rec.report).priority).filter(isDetail).length > 0;
     var nBlankHere = blankCountOf(rec.detail);
+    if (sp.total > 0) nBlankHere = Math.min(nBlankHere, sp.total);
+    /* detail 只覆盖一部分、又没有 report 时，「暂无补强建议」会和上面的
+       「还有 5 题明细没有保存」打架。只按已保存的证据说话。 */
+    var missingDetail = sp.hasScore && sp.total > 0 ? Math.max(0, sp.total - sp.correct - nBlankHere) : 0;
     if (modeOf(rec) === 'jiangyi' && !hasPrio) {
       var nWrong = wrongOf(rec.detail).length;
       if (nWrong) prioHtml = '<div class="hist-empty">' + (isEn()
@@ -729,11 +733,24 @@
           (nBlankHere ? ', ' + nBlankHere + ' blank' : '') + '. Open it above and redo with the lecture notes.')
         : ('本节错了 ' + nWrong + ' 题' + (nBlankHere ? '、' + nBlankHere + ' 题未作答' : '') +
           '，点上面的错题回讲义原题，对着一节内容再做一遍。')) + '</div>';
+    } else if (!hasPrio && !hasDetailRows) {
+      /* 没有逐题明细，连哪题错都不知道，不能印「暂无补强建议」让人以为没弱点。
+         31/44 的汇总成绩和 530 / 800 的换算分都只是分数，不是错题证据。 */
+      prioHtml = '<div class="hist-empty">' + (isEn()
+        ? 'No per-question detail was saved, so weak areas cannot be identified.'
+        : '这条记录没有保存逐题明细，无法判断该补哪块。') + '</div>';
+    } else if (!hasPrio && missingDetail > 0) {
+      prioHtml = '<div class="hist-empty">' + (isEn()
+        ? ('The saved detail is incomplete; ' + missingDetail + ' row(s) were not saved, so weak areas cannot be fully identified.')
+        : ('已保存的明细不全，还有 ' + missingDetail + ' 题明细没有保存，无法完整判断该补哪块。')) + '</div>';
     } else if (!hasPrio && nBlankHere) {
       /* 20 题只答 1 题：补强建议印「暂无」而上方写着 19 题按错误计分，前后打架。 */
       prioHtml = '<div class="hist-empty">' + (isEn()
         ? (nBlankHere + ' blanks counted as wrong — finish the set before focusing on weak spots.')
         : ('还有 ' + nBlankHere + ' 题未作答，按错误计入成绩；先把这卷做完，再看补强建议。')) + '</div>';
+    } else if (!hasPrio && hasDetailRows) {
+      prioHtml = '<div class="hist-empty">' + (isEn()
+        ? 'No focused review suggestions yet.' : '暂无补强建议。') + '</div>';
     }
     html += '<div class="hist-sec">应该补哪块</div>' + prioHtml;
     return html;
