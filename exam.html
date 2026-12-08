@@ -420,22 +420,22 @@ html.td-style-failed #quizUnitName{color:#12233f}
 <script src="bank-loader.js?v=2e520c67"></script>
   
   
-  <script type="text/plain" data-td-app src="app-ui.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app src="grid-keys.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app src="figures.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app src="choice-figures.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app src="crossout.js?v=2e520c67" defer></script>
+  <script type="text/plain" data-td-app src="app-ui.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app src="grid-keys.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app src="figures.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app src="choice-figures.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app src="crossout.js?v=2e520c67"></script>
 
   <script src="grade-core.js?v=2e520c67" defer></script>
   
-  <script type="text/plain" data-td-app src="storage-guard.js?v=2e520c67" defer></script><script type="text/plain" data-td-app src="data/aliases.js?v=2e520c67" defer></script><script type="text/plain" data-td-app src="exam-core.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app src="analysis.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app src="cloud-config.js?v=2e520c67" defer></script><script type="text/plain" data-td-app src="draft-cloud.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app data-td-lazy src="scratch-pad.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app src="recover-boot.js?v=2e520c67" defer></script>
-<script type="text/plain" data-td-app src="exam.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app src="supa-cloud.js?v=2e520c67" defer></script>
-  <script type="text/plain" data-td-app data-td-after="idle" src="cloud-account.js?v=2e520c67" defer></script><script type="text/plain" data-td-app src="answer-cloud.js?v=2e520c67" defer></script>
+  <script type="text/plain" data-td-app src="storage-guard.js?v=2e520c67"></script><script type="text/plain" data-td-app src="data/aliases.js?v=2e520c67"></script><script type="text/plain" data-td-app src="exam-core.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app src="analysis.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app src="cloud-config.js?v=2e520c67"></script><script type="text/plain" data-td-app src="draft-cloud.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app data-td-lazy src="scratch-pad.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app src="recover-boot.js?v=2e520c67"></script>
+<script type="text/plain" data-td-app src="exam.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app src="supa-cloud.js?v=2e520c67"></script>
+  <script type="text/plain" data-td-app data-td-after="idle" src="cloud-account.js?v=2e520c67"></script><script type="text/plain" data-td-app src="answer-cloud.js?v=2e520c67"></script>
   <script>/* 保险：核心脚本（grade-core / exam-core / exam.js）任一没跑完，页面会变成「Start 点不动」的死页；
      题库（拆片后 data/bank/*.js）在弱网下单独失败时更糟：exam.js 里 TD_BANK 为空直接崩，
      Start 照样能点、点了毫无反应，用户只看到一张「正常」的开场页。
@@ -518,7 +518,7 @@ html.td-style-failed #quizUnitName{color:#12233f}
   }
   </script>
 <script type="text/plain" data-td-app data-td-lazy src="folder-backup.js?v=2e520c67"></script>
-<script type="text/plain" data-td-app data-td-lazy defer src="feedback-box.js?v=2e520c67"></script><script defer src="site-chrome.js?v=2e520c67"></script>
+<script type="text/plain" data-td-app data-td-lazy src="feedback-box.js?v=2e520c67"></script><script defer src="site-chrome.js?v=2e520c67"></script>
 <script>/* 离线首开：核心脚本或题库分片没进缓存时，exam.js 可能根本没跑起来。
    静态页这边也留一条 5 秒兜底，避免永远停在“正在准备本单元”。 */
 setTimeout(function(){try{

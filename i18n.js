@@ -445,7 +445,6 @@
     '应该补哪块': 'What to work on',
     '全部错题': 'All wrong answers',
     '复盘': 'Review',
-    '回到本题重练': 'Redo this question',
     '图片识别导入': 'Import from image',
     '登录 WorkBuddy': 'Sign in with WorkBuddy',
     '本单元': 'This unit',

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* tools/verify_wrong_link.mjs — 错题回顾「回到本题重练」闭环（只动浏览器 localStorage）
+/* tools/verify_wrong_link.mjs — 错题回顾「查看本题」闭环（只动浏览器 localStorage）
  *
- * 链路：做题页答错 → 交卷记错题 → 错题页卡片 → 点「回到本题重练」→ 落回原题号、
+ * 链路：做题页答错 → 交卷记错题 → 错题页卡片 → 点「查看本题」→ 落回原题号、
  * 保留原答案。任何一环断掉，学生都只能看到「有 1 道错题」却点不回去。
  *
  * 用法：
@@ -114,7 +114,7 @@ const back = await ev(`(function(){
     selected: sel?sel.getAttribute('data-choice'):null,
     choices:document.querySelectorAll('.drill-choice').length};
 })()`);
-check('「回到本题重练」落到第 1 题',
+check('「查看本题」落到第 1 题',
   /i=2/.test(back?.search || '') === false && /i=1/.test(back?.search || '') && (back?.choices || 0) >= 4,
   JSON.stringify(back));
 check('原答案 A 仍被保留（可直接改选）', back?.selected === 'A', JSON.stringify(back));
