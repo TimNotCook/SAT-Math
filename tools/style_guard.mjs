@@ -195,6 +195,42 @@ function checkSelectorStructure(css) {
   for (const it of issues) errors.push(it);
 }
 
+/* 自绘控件的对勾体检（2026-12-08 实证缺陷）：
+   <input type="checkbox"> 是替换元素，浏览器不渲染它的 ::before/::after。
+   抽查开场页曾用 `:checked::after` 画对勾，勾上以后只剩一块纯蓝方块 ——
+   用户看不出选没选中，还像「半选/禁用」。全站只有这一处自绘复选框，
+   改成内联 SVG 背景图。这里把两类复发都钉死在构建期：
+   1) 任何 checkbox/radio 选择器带 ::before/::after —— 直接红，从机制上禁止；
+   2) 这一处的勾必须真是 SVG 背景图，且手机 24px 方块上要跟着放大到 14px。 */
+function checkCustomControls(css) {
+  if (!css) return;
+  /* 这里不能抹掉引号里的内容：选择器要匹配 input[type="checkbox"]，
+    声明要匹配 url("data:image/svg+xml...")，抹了就全部对不上。 */
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  const bad = [];
+  for (const m of body.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim();
+    if (/input\s*\[\s*type\s*=\s*["']?(?:checkbox|radio)/i.test(sel) && /::(?:before|after)/i.test(sel)) {
+      bad.push(sel.replace(/\s+/g, ' ').slice(0, 90));
+    }
+  }
+  for (const s of bad) errors.push(`自绘控件用伪元素画内容（input 是替换元素，不会渲染）：${s}`);
+
+  const checked = body.match(/\.exam-special-chip input\[type="checkbox"\]:checked\{([^}]*)\}/);
+  if (!checked) {
+    errors.push('找不到 .exam-special-chip 的 :checked 规则：自绘复选框的对勾丢了。');
+  } else if (!/background-image:url\("data:image\/svg\+xml/.test(checked[1]) || !/background-size:11px 11px/.test(checked[1])) {
+    errors.push('自绘复选框 :checked 缺内联 SVG 对勾（18px 方块应为 background-size:11px 11px）：勾不可见。');
+  }
+  const anchor = css.indexOf('手机上的专项开关');
+  if (anchor < 0) {
+    errors.push('手机端自绘复选框的媒体查询丢了（24px 点击面 + 14px 对勾）。');
+  } else if (!/\.exam-special-chip input\[type="checkbox"\]:checked\{background-size:14px 14px/.test(body.slice(anchor, anchor + 900))) {
+    errors.push('手机 24px 方块上的对勾没放大到 14px：勾会显得又小又偏。');
+  }
+  stats.controlIssues = bad.length;
+}
+
 function checkBudget(css) {
   if (!css) return;
   const segs = splitSegments(css);
@@ -291,6 +327,7 @@ checkLinks();
 checkBudget(css);
 checkStructure(css);
 checkSelectorStructure(css);
+checkCustomControls(css);
 checkFontShorthand(css);
 checkBreakpoints(css);
 checkSectionTopLevel(css);
@@ -316,7 +353,7 @@ if (process.argv.includes('--json')) {
     for (const e of errors) console.error('  ✗ ' + e);
     console.error(`FAIL 样式守卫发现 ${errors.length} 个问题`);
   } else {
-    console.log('PASS 单一入口、单一链接、括号配平、选择器结构、字体简写合法、!important 未超预算、断点全在白名单');
+    console.log('PASS 单一入口、单一链接、括号配平、选择器结构、字体简写合法、!important 未超预算、断点全在白名单、自绘控件对勾可见');
   }
 }
 process.exit(errors.length ? 1 : 0);
