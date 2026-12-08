@@ -3291,6 +3291,13 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-main{width:min(860px,calc(100% - 48px));min-height:calc(100dvh - 260px);margin:0 auto;padding:40px 0 112px}
 /* 2026-12-02：手机顶部留白收紧，题干更早出现，减少「上面一大块空」的观感。 */
 @media (max-width:640px){.drill-main{width:calc(100% - 32px);padding:20px 0 88px}}
+/* 大字号：body zoom 1.12 会把 static 底栏推出视口（320 连「下一题」都看不到，
+   1440 底栏也落到 900 以下）。固定底栏贴住视口底部，桌面从侧栏右侧开始；
+   主区补足底部空间，保证最后一项能滚到按钮上方。 */
+html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-footer{
+  position:fixed!important;left:var(--rail-w,0px);right:0;bottom:0;z-index:var(--z-footer,15)}
+html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-main{
+  padding-bottom:160px!important}
 .drill-choice.is-figure .drill-choice-letter{border-style:dashed}
 .drill-choice.is-figure.is-selected .drill-choice-letter, .drill-choice.is-figure[aria-pressed="true"] .drill-choice-letter, .drill-choice.is-figure[aria-checked="true"] .drill-choice-letter{border-style:solid}
 .drill-choice-placeholder{color:var(--bb-faint);font-style:italic}
