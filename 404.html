@@ -25,7 +25,7 @@
 
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=ecc6d54c">
+<link rel="manifest" href="manifest.webmanifest?v=dab453a8">
 <title data-i18n-title="Page not found · SAT Math">页面不存在 · SAT Math</title>
 <meta name="description" data-i18n-meta="This address has no page. Return to SAT Math practice, mock tests, or wrong-answer review." content="这个地址没有对应的页面。回到 SAT Math 的题目练习、模考或错题回顾。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-sigma-32-v2.png">
@@ -40,7 +40,14 @@
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', t === 'dark' ? '#0a0a0c' : '#f5f7fa');
     /* 语言同样在 head 里定：英文设备不该先按中文渲染一屏、等 body 末尾才改口。 */
-    try { if (localStorage.getItem('tdsat_lang') === 'en') { document.documentElement.lang = 'en'; document.documentElement.setAttribute('data-lang', 'en'); } } catch (e2) { }
+    try {
+      if (localStorage.getItem('tdsat_lang') === 'en') {
+        document.documentElement.lang = 'en';
+        document.documentElement.setAttribute('data-lang', 'en');
+        var ml = document.querySelector('link[rel="manifest"]');
+        if (ml) ml.setAttribute('href', (ml.getAttribute('href') || '').replace('manifest.webmanifest', 'manifest-en.webmanifest'));
+      }
+    } catch (e2) { }
   })();
 </script>
 <script>try{var f=JSON.parse(localStorage.tdsat_prefs_v1||0);if(f.fontScale=='large'||f.fontScale=='small')document.documentElement.dataset.fontScale=f.fontScale}catch(_){}</script>

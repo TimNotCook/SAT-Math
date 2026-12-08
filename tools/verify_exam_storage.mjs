@@ -57,7 +57,10 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
 
 await send('Page.enable');
 await send('Runtime.enable');
-await send('Page.navigate', { url: BASE + '/index.html' });
+/* 不要在 index.html 上等 localStorage：它 30ms 后会 location.replace 到
+   drill.html，CI 慢机上新导航会和这跳抢跑，导致后面 exam.html 实际停在
+   drill 页（上一轮就是这种 no-start）。about 是纯静态页，没有跳转。 */
+await send('Page.navigate', { url: BASE + '/about.html' });
 await waitFor(`typeof localStorage !== 'undefined'`);
 await ev(`localStorage.setItem('tdsat_lang','zh')`);
 await send('Page.addScriptToEvaluateOnNewDocument', {
