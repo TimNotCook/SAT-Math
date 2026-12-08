@@ -26,17 +26,6 @@
     /* 媒体切换不产生 DOM mutation，广播给骨架判断正文就绪。 */
     try { document.dispatchEvent(new Event('td:style-ready')); } catch (e) { }
   }
-  /* 一次网络抖动不该让整站永久失样式：带新 query 重取同一份 CSS（只补一次）。
-     失败先放行可读内容，重试成功后 markReady 会撤掉兜底色，用户不必手动刷新。 */
-  function retry(link) {
-    try {
-      var n = link.getAttribute('data-r'), h = link.getAttribute('href');
-      if (n || !h) return;
-      link.setAttribute('data-r', '1');
-      link.setAttribute('href', h + (h.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now());
-      bind(link);
-    } catch (e) { }
-  }
   function fail(link) {
     signal('failed');
     show(link);
@@ -50,7 +39,18 @@
       body.style.color = dark ? '#e8e8ee' : '#111';
     } catch (e) {}
     try { cls.remove('td-preload'); } catch (e) {}
-    retry(link);
+    /* 一次网络抖动不该让整站永久失样式：带新 query 重取同一份 CSS（只补一次）。
+       失败先放行可读内容，重试成功后 markReady 会撤掉兜底色，用户不必手动刷新。 */
+    try {
+      if (!link._r) {
+        var h = link.getAttribute('href');
+        if (h) {
+          link._r = 1;
+          link.setAttribute('href', h + (h.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now());
+          bind(link);
+        }
+      }
+    } catch (e) { }
   }
   function sheetReady(link) {
     try { return !!(link.sheet && link.sheet.cssRules && link.sheet.cssRules.length > 0); } catch (e) { return false; }
