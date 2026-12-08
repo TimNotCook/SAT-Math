@@ -7350,3 +7350,9 @@ html[data-theme="dark"] .td-grid-sym-key:hover{border-color:#6f9dff;color:#9dc0f
 @media print{
   .tile-group + .tile-group{content-visibility:visible;contain-intrinsic-size:auto}
 }
+
+/* 记录页截断题干：桌面 hover 有 title，手机没有；点题干原地展开全文。 */
+.hist-stem-expand{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;border-radius:4px}
+.hist-stem-expand::after{content:" ▾";color:var(--sub);font-size:11px;white-space:nowrap}
+.hist-stem-expand[aria-expanded="true"]{white-space:normal;display:block;overflow:visible;text-overflow:clip;-webkit-line-clamp:unset}
+.hist-stem-expand[aria-expanded="true"]::after{content:" ▴"}
