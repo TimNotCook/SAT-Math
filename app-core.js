@@ -12,6 +12,29 @@
     return zh;
   }
 
+  /* 刷新前先把 big-store 的 IndexedDB 队列落盘。
+     大键 setItem 是异步写：写完立刻 reload 会把还没提交的事务掐掉，
+     刷新回来还是旧数据（错题 hint / 作答状态都会这样无声回退）。
+     没有 big-store 或 flush 卡住时兜底放行，绝不把用户困在页面上。 */
+  function reloadAfterFlush(delay) {
+    var fired = false;
+    var go = function () {
+      if (fired) return;
+      fired = true;
+      try { location.reload(); } catch (e) { }
+    };
+    setTimeout(function () {
+      var wait = null;
+      try { wait = (typeof window !== 'undefined' && window.TD_BIG && TD_BIG.flush) ? TD_BIG.flush() : null; } catch (e) { wait = null; }
+      if (wait && typeof wait.then === 'function') {
+        wait.then(go, go);
+        setTimeout(go, 1800);
+      } else {
+        go();
+      }
+    }, delay || 0);
+  }
+
   /* 图形加载失败回退：CSP 的 script-src-attr 'none' 禁止 onerror 内联属性。
      这里用捕获阶段监听 error（error 不冒泡），把破图换成人能读的占位。
      vm 单元测试没有 document，先判环境，别让装配冒烟被浏览器 API 拖死。 */
@@ -78,11 +101,11 @@
               var ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
               if (ctl && ctl.postMessage) {
                 ctl.postMessage({ type: 'fresh-nav' });
-                setTimeout(function () { location.reload(); }, 120);
+                reloadAfterFlush(120);
                 return;
               }
             } catch (eMsg) { }
-            location.reload();
+            reloadAfterFlush();
           })
           .catch(function () { busy = false; });
       }
@@ -643,7 +666,9 @@
         var RELOAD_KEY = 'tdsat_bank_hint_reload';
         if (sessionStorage.getItem(RELOAD_KEY) !== '1') {
           sessionStorage.setItem(RELOAD_KEY, '1');
-          location.reload();
+          /* hint 是大键（走 IDB 异步队列）：先落盘再重载，否则 bank-loader
+             读到的还是旧 hint，错题页缺单元，而本页已经刷新过一次不再重试。 */
+          reloadAfterFlush();
         }
       }
     } catch (e) { }

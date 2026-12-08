@@ -912,9 +912,32 @@
     return out;
   }
 
+  /* 刷新前先把 big-store 的 IndexedDB 队列落盘，再刷新。
+     档案合并、导入备份、登录会话都是大键：setItem 返回时事务还没提交，
+     立刻 reload 会把队列一起掐掉——刷新回来档案还是旧的，用户看到
+     「已恢复」却什么都没恢复。最多等 1.8s 兜底；没有 big-store
+     （IDB 被禁、隐私模式）时直接刷。 */
+  function reloadWhenDiskSettled(msg, delay) {
+    if (msg) setStatus(msg, 'ok');
+    var fired = false;
+    var go = function () {
+      if (fired) return;
+      fired = true;
+      try { location.reload(); } catch (e) { }
+    };
+    setTimeout(function () {
+      var wait = null;
+      try { wait = window.TD_BIG && TD_BIG.flush ? TD_BIG.flush() : null; } catch (e) { wait = null; }
+      if (wait && typeof wait.then === 'function') {
+        wait.then(go, go);
+        setTimeout(go, 1800);
+      } else {
+        go();
+      }
+    }, delay == null ? 450 : delay);
+  }
   function reloadSoon(msg) {
-    setStatus(msg || '正在打开你的学习档案…', 'ok');
-    setTimeout(function () { location.reload(); }, 550);
+    reloadWhenDiskSettled(msg || '正在打开你的学习档案…', 450);
   }
 
   /* ---------- 自动保存引擎（用户全程无感） ---------- */
@@ -1241,8 +1264,10 @@
       fr.onload = function () {
         var r = importLocalBackupText(fr.result);
         if (!r.ok) { setStatus(r.msg || (en ? 'Import failed: ' + r.failed + ' keys could not be written' : '导入失败：' + r.failed + ' 个键写不进去'), 'warn'); return; }
-        setStatus(trTpl('已导入 {n} 个键（跳过 {skipped} 个凭据/损坏项），正在刷新…', { n: r.imported, skipped: r.skipped }), 'ok');
-        setTimeout(function () { try { location.reload(); } catch (e) { } }, 1000);
+        /* 导入写的是整份备份（含 tdsat_app_v1 这类大键），落盘要走 IDB 队列。
+           原先固定 1s 后刷新，弱机/大备份下队列没提交完就被 reload 掐掉，
+           刷新回来还是导入前的进度。reloadSoon 会先 flush 再刷。 */
+        reloadSoon(trTpl('已导入 {n} 个键（跳过 {skipped} 个凭据/损坏项），正在刷新…', { n: r.imported, skipped: r.skipped }));
       };
       fr.onerror = function () { setStatus('读取备份文件失败', 'warn'); };
       fr.readAsText(f);
@@ -4185,7 +4210,7 @@
         rt.disabled = true; rt.textContent = en ? 'Retrying…' : '正在重试…';
         Promise.resolve(window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonBoot ? TD_ANSWER_CLOUD.anonBoot() : { ok: false })
           .then(function (r) {
-            if (r && r.ok) { rt.textContent = en ? 'Done' : '已开通'; try { location.reload(); } catch (e) { } }
+            if (r && r.ok) { rt.textContent = en ? 'Done' : '已开通'; reloadWhenDiskSettled(null, 0); }
             else { rt.disabled = false; rt.textContent = (en ? 'Still failing: ' : '仍失败：') + ((r && r.err) || '?'); }
           }, function () { rt.disabled = false; rt.textContent = en ? 'Still failing' : '仍失败'; });
       };
@@ -4309,7 +4334,7 @@
         var S = window.TDSUPA;
         var px = (S && S.signInPassword) ? Promise.resolve(S.signInPassword(anon.email, (acc2 && acc2.pass) || ''))
           : Promise.reject(new Error('登录模块未加载'));
-        px.then(function () { kL.textContent = en ? 'Signed in' : '已登录'; try { location.reload(); } catch (e) { } },
+        px.then(function () { kL.textContent = en ? 'Signed in' : '已登录'; /* 会话也是大键：落盘后再刷，别让用户刷回来又变回未登录。 */ reloadWhenDiskSettled(null, 0); },
           function () { kL.disabled = false; kL.textContent = en ? 'Sign-in failed' : '登录失败'; });
       };
       rK.appendChild(kC); rK.appendChild(kL); advBody.appendChild(rK);

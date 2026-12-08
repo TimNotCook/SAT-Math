@@ -175,6 +175,10 @@ test('04-013 备份有导入入口，且导入跳过凭据键', () => {
   assert.match(s, /pickLocalBackup/, '没有选择文件入口');
   assert.match(s, /tdsat_anon_|tdsat_auth_v1/, '导入没有排除凭据键');
   assert.match(s, /导入本机备份/, '设置面板没有导入入口');
+  const at = s.indexOf('function pickLocalBackup');
+  const imp = s.slice(at, at + 3000);
+  assert.match(imp, /reloadSoon\(/, '导入完成后没有走「落盘再刷新」');
+  assert.doesNotMatch(imp, /setTimeout\(function \(\) \{ try \{ location\.reload/, '导入后仍定时直接刷新，IDB 事务会被掐掉');
 });
 
 test('04-011 清 hash 不再用整页 replace 冲掉未落盘会话', () => {

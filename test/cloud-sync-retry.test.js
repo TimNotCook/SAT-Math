@@ -9,6 +9,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const SUPA = fs.readFileSync(path.join(ROOT, 'supa-cloud.js'), 'utf8');
 const ACCOUNT = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');
+const APP_CORE = fs.readFileSync(path.join(ROOT, 'app-core.js'), 'utf8');
 
 test('401 会先换票再重试一次 REST 请求', () => {
   assert.match(SUPA, /async function restAuthed\(/, '缺少统一换票重试封装');
@@ -26,6 +27,10 @@ test('多标签续期失败时先复用别人刚写的新会话，不直接退�
 
 test('保存失败后有原因、按钮和指数退避自动重试', () => {
   assert.match(ACCOUNT, /__tdCloudLastError/, '失败原因没有留下诊断信息');
+  /* 刷新前必须先等 big-store 落盘：大键走 IDB 异步队列，写完立刻 reload
+     会把未提交事务掐掉，恢复/导入/登录刷新回来还是旧的。 */
+  assert.match(ACCOUNT, /function reloadWhenDiskSettled[\s\S]{0,400}?TD_BIG\.flush/, '账号页刷新前没有等 IDB 落盘');
+  assert.match(APP_CORE, /function reloadAfterFlush[\s\S]{0,400}?TD_BIG\.flush/, '答题页 hint/版本刷新前没有等 IDB 落盘');
   assert.doesNotMatch(ACCOUNT, /id = 'tdCloudFail'/, '又出现底部通栏红条（第二层浮层）');
   assert.match(ACCOUNT, /function scheduleCloudRetry\(/, '失败后没有自动重试');
   assert.match(ACCOUNT, /Math\.min\(cloudRetryDelay \* 2, 60000\)/, '没有指数退避上限');
