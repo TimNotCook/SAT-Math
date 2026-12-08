@@ -105,3 +105,12 @@ test('建号成功只告知一次（notice 一次性旗标）', () => {
   assert.ok(src.indexOf('function anonNotice()') >= 0, '缺告知组件');
   assert.ok(src.indexOf('cloudOff: cloudOff') >= 0 && src.indexOf('setCloudOff: setCloudOff') >= 0, '开关没有对外暴露');
 });
+
+test('关掉自动留底后，排队中的匿名自动备份也要放弃', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'answer-cloud.js'), 'utf8');
+  assert.ok(src.indexOf("reason !== 'manual' && cloudOff() && isAnonUser(u)") >= 0,
+    '备份入口没有复核开关，关闭前排队的一次自动上传仍会发出');
+  assert.ok(src.indexOf('function isAnonUser(u)') >= 0, '缺匿名账号身份判断');
+  assert.ok(src.indexOf("if (!on) { if (!anonState().ok) kickAnon(); noteSave(); }") >= 0,
+    '重新打开后没有补一次建号/差量上传');
+});

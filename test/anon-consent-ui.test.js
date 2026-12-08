@@ -134,7 +134,6 @@ test('隐私说明写的就是界面这套行为：告知 + 可关闭', () => {
   assert.ok(en, '英文隐私说明没写告知与开关');
 });
 
-/* 叠层只留一层：建号可能撞上用户正开着设置/意见箱，这时不能把告知卡再压上去。 */
 test('已有交互浮层时先不弹告知，等浮层后面再说', async () => {
   const { A, body } = boot({}, { overlay: true });
   await A.anonBoot();
@@ -143,4 +142,14 @@ test('已有交互浮层时先不弹告知，等浮层后面再说', async () =>
   const second = boot({}, { overlay: false });
   await second.A.anonBoot();
   assert.ok(noticeOf(second.body), '浮层关掉后告知没补上');
+});
+
+test('匿名告知不会叠在设置等全屏浮层上面', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  assert.ok(css.includes('body:has(.td-acct-layer[data-open="1"]) #tdsatAnonNotice'),
+    '设置面板打开时匿名告知仍可见，形成两层交互浮层');
+  assert.ok(css.includes('body:has(#fbPanel[data-open="1"]) #tdsatAnonNotice'),
+    '意见箱打开时匿名告知仍可见');
+  assert.ok(css.includes('body:has(#questionNav:not([hidden])) #tdsatAnonNotice'),
+    '题号浮层打开时匿名告知仍可见');
 });
