@@ -86,7 +86,9 @@ def _inject_page(name, html):
     if name in NO_SOCIAL:
         head = re.sub(r'<meta[^>]+(?:property|name)=["\'](?:og|twitter):[^"\']+["\'][^>]*>', '', head, flags=re.I)
         # 错误页/找回页/离线页不是可安装应用，去掉苹果主屏图标引用，少一次无意义请求。
-        head = re.sub(r'<link[^>]+rel=["\']apple-touch-icon["\'][^>]*>', '', head, flags=re.I)
+        # history/wrong 虽然不参与索引，但仍是正常练习流程页，保留主屏图标。
+        if name in TOOL_PAGES:
+            head = re.sub(r'<link[^>]+rel=["\']apple-touch-icon["\'][^>]*>', '', head, flags=re.I)
     else:
         # og:locale 与 og:image:type 不是社交卡片必填项；浏览器/平台会按 URL 与
         # 响应类型推断。删掉这两组重复元信息，保持卡片能力不变并减少发布字节。
@@ -180,6 +182,10 @@ def check(root):
                     problems.append('%s 缺 %s' % (name, key))
         elif _has(head, 'og:image') or _has(head, 'twitter:card'):
             problems.append('%s 私页不应带社交卡片' % name)
+        # history/wrong 是可安装的练习流程页，发布件必须保留 apple-touch-icon；
+        # 只有 404/recover/offline/reset 这类非应用页才允许没有。
+        if name not in TOOL_PAGES and not re.search(r'<link[^>]+rel=["\']apple-touch-icon["\']', head, re.I):
+            problems.append(name + ' 缺 apple-touch-icon')
         if name == 'drill.html':
             m = re.search(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>([\s\S]*?)</script>', html, re.I)
             if not m:
