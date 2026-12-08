@@ -1047,8 +1047,6 @@
       'SAT Math records: scores from past mock tests and unit quizzes, unfinished sessions, mistakes and focus reports.',
     'SAT Math 错题回顾：集中查看、重做与导入错题，做题进度保存在本机。':
       'SAT Math mistakes: review, redo and import missed questions; progress stays on this device.',
-    'SAT Math 单元抽查与计时模考：按单元抽测、计时模拟，含参考公式表、答题导航与成绩报告。':
-      'SAT Math unit quizzes and timed mock tests: per-unit quizzes, timed simulation, reference sheet, question navigator and score reports.',
     'SAT Math 单元抽查与计时模考：按单元抽查、计时模拟，含参考公式表、答题导航与成绩报告。':
       'SAT Math unit quizzes and timed mock tests: per-unit quizzes, timed simulation, reference sheet, question navigator and score reports.',
     'SAT Math：SAT 数学练习（单元练习 / 专项训练）、讲义复习、单元抽查、计时模考与错题回顾。':
