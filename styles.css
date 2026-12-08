@@ -3431,8 +3431,9 @@ body.drill-nav-open{overflow:hidden}
 .drill-result-state{display:inline-flex;align-items:center;gap:6px;color:var(--sub);font-size:12.5px;font-weight:600}
 .drill-result-state svg{flex:none}
 .drill-result-jump{display:inline-flex;align-items:center;min-height:32px;padding:0 2px;margin-left:auto;color:var(--bb-accent);font-size:12.5px;font-weight:600;white-space:nowrap}
-.drill-result-stem{margin:0 0 14px;color:var(--ink);font-family:var(--serif);font-size:14px;line-height:1.5;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.drill-result-row:hover .drill-result-stem{-webkit-line-clamp:unset;overflow:visible}
+.drill-result-stem{margin:0 0 14px;color:var(--ink);font-family:var(--serif);font-size:14px;line-height:1.5;white-space:pre-wrap}
+/* 结果页是复盘页，不是摘要卡：题干最多两行会在手机和键盘用户面前直接切掉后半句，
+   而 hover 只对鼠标有效。保留完整题干，长一点也比读不到题强。 */
 .drill-result-answers{display:grid}
 .drill-result-answers>div{display:flex;flex-direction:column;gap:4px}
 .drill-result-answers span{color:var(--sub);font-size:11px;font-weight:600;letter-spacing:.03em}
