@@ -184,6 +184,46 @@
     try { var st = A.secState(sec, false) || {}; return isTrueFlag(st.submitted); } catch (e) { return false; }
   }
   function isReadonly() { return secSubmitted(section) && !fixMode; }
+  /* 别的标签页里已经交卷，本页内存还是旧的：
+     只查内存的话，交卷前就开着的旧标签能把答案改在已交卷的板块上（成绩能被改高）。
+     每次落笔前问一次磁盘，最多 1.2 秒一次，发现已交卷就整页重载成只读视图。 */
+  var lockCheckAt = 0, lockCheckP = null;
+  function diskSubmitted(sec) {
+    try {
+      if (!window.TD_BIG || typeof TD_BIG.getItem !== 'function') return Promise.resolve(false);
+      return TD_BIG.getItem('tdsat_app_v1').then(function (raw) {
+        var st = raw ? JSON.parse(raw) : null;
+        var s = st && st.sections && st.sections[sec];
+        return !!(s && isTrueFlag(s.submitted));
+      }).catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+  function lockedElsewhere() {
+    /* 内存里已经判成只读（多半是别的标签刚交卷、广播把状态带过来了）：
+       把人点不动的 UI 也立刻补上，别留一个「没反应」的作答区。 */
+    if (isReadonly()) {
+      try { setReadonlyChrome(true); applyReadonlyAnswers(); } catch (eUI) { }
+      return Promise.resolve(true);
+    }
+    var now = Date.now();
+    if (lockCheckP) {
+      if (now - lockCheckAt < 1200) return lockCheckP;
+      /* 已经确认锁死过一次就不再反复问盘，直接按锁住处理。 */
+      if (lockCheckP.__locked) return Promise.resolve(true);
+    }
+    lockCheckAt = now;
+    lockCheckP = diskSubmitted(section).then(function (sub) {
+      if (sub) {
+        lockCheckP.__locked = true;
+        try { setReadonlyChrome(true); applyReadonlyAnswers(); } catch (eUI2) { }
+        try { toast(document.documentElement.getAttribute('data-lang') === 'en' ? 'This section was submitted in another tab. Reloading…' : '这一节已在另一个标签页交卷，正在刷新…'); } catch (eT) { }
+        setTimeout(function () { location.reload(); }, 60);
+        return true;
+      }
+      return false;
+    });
+    return lockCheckP;
+  }
   function redoSection() {
     if (!section) return;
     var en = document.documentElement.getAttribute('data-lang') === 'en';
@@ -983,9 +1023,10 @@
         var body = neg ? v.slice(1) : v;
         return neg + body.replace(/[^0-9./]/g, '').slice(0, 5);
       };
-      var commitMulti = function () {
+      var commitMulti = async function () {
         var v = multi.map(function (n) { return n.value.trim(); })
           .filter(function (x) { return x !== ''; }).join(', ');
+        if (await lockedElsewhere()) return;
         A.setAnswer(section, q.id, v, fixMode ? { fix: 1 } : null);
         var bad = multi.some(function (n) { var s = n.value.trim(); return s && !/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s); });
         warnM.hidden = !bad;
@@ -1024,10 +1065,11 @@
       gridWarn.textContent = warn;
       gridInput.classList.toggle('is-invalid', !!warn);
     }
-    gridInput.addEventListener('input', function (event) {
+    gridInput.addEventListener('input', async function (event) {
       var raw = event.target.value;
       var v = capGrid(raw);
       if (v !== raw) event.target.value = v;
+      if (await lockedElsewhere()) return;
       A.setAnswer(section, q.id, v.trim(), fixMode ? { fix: 1 } : null);
       refreshGridFeedback();
       /* 5 格截断/剔字不能静默：输入框里看到的是自己打的，存进去的却少了几个字符，
@@ -1042,8 +1084,8 @@
     refreshGridFeedback();
     appendLineToggle(els.answers, q);
   }
-  function toggleChoice(letter) {
-    if (isReadonly()) return; /* 交卷锁定：只读模式不改答案 */
+  async function toggleChoice(letter) {
+    if (await lockedElsewhere()) return; /* 交卷锁定：只读模式 / 别的标签已交卷都不改答案 */
     var q = currentQuestion(), st = stateFor(section, false);
     var answer = st.answers[q.id], current = answer ? answer.v : '';
     A.setAnswer(section, q.id, current === letter ? '' : letter, fixMode ? { fix: 1 } : null);
@@ -1659,6 +1701,27 @@
      bfcache 恢复时必须回到落地页并重新渲染（刷新板块统计）；
      旧映射把 board=special 指到从未渲染过的 specialView，导致返回键后出现
      "专项训练空列表"的空骨架页（2026-11-23 修复）。 */
+  /* 别处交卷后，大仓库会广播这次写盘并触发一个 storage 事件：
+     立刻把本页刷成只读，不用等人点选项才发现。 */
+  window.addEventListener('storage', function (event) {
+    var key = event && (event.key || '');
+    if (!key || key !== 'tdsat_app_v1' || !section) return;
+    if (secSubmitted(section) || (event.newValue && event.newValue.indexOf('"submitted"') === -1)) return;
+    try {
+      var st = event.newValue ? JSON.parse(event.newValue) : null;
+      var s2 = st && st.sections && st.sections[section];
+      if (s2 && isTrueFlag(s2.submitted) && !fixMode) location.reload();
+    } catch (eS) { }
+  });
+  /* 切回这个标签页时先自查一次：另一个标签已经交卷就刷成只读，别等人点了才反应。 */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !section || !A.CATALOG[section]) return;
+    lockedElsewhere();
+  });
+  window.addEventListener('focus', function () {
+    if (!section || !A.CATALOG[section]) return;
+    lockedElsewhere();
+  });
   window.addEventListener('pageshow', function (event) {
     if (!event.persisted) return;
     var p = new URLSearchParams(location.search);
