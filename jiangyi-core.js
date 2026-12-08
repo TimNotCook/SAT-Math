@@ -271,6 +271,9 @@
   function submitSection(boardId, section) {
     var b = board(boardId), qs = questionsOf(boardId, section);
     if (!b || !qs.length) return null;
+    /* 交卷必须幂等：连点三下「交本节」实测写出三条一模一样的成绩，记录页和
+       错题本立刻重复计数。已交过的小节直接拒绝再写，页面另有拦截，这里兜底。*/
+    if (submittedOf(section)) return null;
     var answered = 0, correct = 0;
     var detail = qs.map(function (q, i) {
       var a = S.answers[q.id] || {};
