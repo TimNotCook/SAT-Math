@@ -47,6 +47,29 @@ test('离线/找回页有 main 地标', () => {
   assert.doesNotMatch(read('recover.html'), /<div class="wrap" role="main">/);
 });
 
+test('设置项重绘后键盘焦点回到原控件', () => {
+  const acct = read('cloud-account.js');
+  assert.match(acct, /function renderBodyKeepFocus\(\)\s*\{/, '缺少重绘保焦点的辅助函数');
+  assert.match(acct, /function captureBodyFocus\(\)/, '没有记录当前焦点路径');
+  assert.match(acct, /function restoreBodyFocus\(path\)/, '没有按路径还原焦点');
+  assert.match(acct, /prefs\.fontScale = pair\[0\]; savePrefs\(\); renderBodyKeepFocus\(\)/, '改字号后焦点会掉回页面开头');
+  assert.match(acct, /prefs\.compact = !prefs\.compact; savePrefs\(\); renderBodyKeepFocus\(\)/, '切紧凑模式后焦点会丢');
+  assert.match(acct, /window\.TDI18n\.set\(pair\[0\]\);/, '语言切换调用被改坏');
+  assert.doesNotMatch(acct, /window\.TDI18n\.set\(pair\[0\]\);[\s\S]{0,80}renderBody\(\);/, '切语言后仍走无焦点保护的 renderBody');
+});
+
+test('设置里的主题/字号/语言三组选择器暴露选中态与分组名', () => {
+  const acct = read('cloud-account.js');
+  assert.match(acct, /seg0\.setAttribute\('role', 'group'\)/, '主题选择器没有分组语义');
+  assert.match(acct, /seg0\.setAttribute\('aria-label', trText\('主题'\)\)/, '主题分组没有可读名称');
+  assert.match(acct, /btn\.setAttribute\('aria-pressed', curT===pair\[0\]/, '主题按钮的选中态只靠底色，读屏读不出');
+  assert.match(acct, /seg\.setAttribute\('aria-label', trText\('字号'\)\)/, '字号分组没有可读名称');
+  assert.match(acct, /btn\.setAttribute\('aria-pressed', prefs\.fontScale === pair\[0\]/, '字号按钮没有暴露 aria-pressed');
+  assert.match(acct, /seg\.setAttribute\('aria-label', trText\('语言'\)\)/, '语言分组没有可读名称');
+  assert.match(acct, /btn\.setAttribute\('aria-pressed', cur === pair\[0\]/, '语言按钮没有暴露 aria-pressed');
+  assert.match(acct, /tintRow\.setAttribute\('aria-label', trText\('侧栏颜色'\)\)/, '侧栏颜色分组没有可读名称');
+});
+
 test('404 顶栏是 banner 地标', () => {
   assert.match(read('404.html'), /<div class="nf-bar" role="banner">/);
 });
