@@ -180,9 +180,13 @@
 
   function open() {
     return new Promise(function (resolve) {
-      if (!global.indexedDB) { resolve(false); return; }
+      /* 隐私模式下访问 window.indexedDB 本身就可能抛 SecurityError；
+         Promise executor 里的异常会变成 rejection，调用方没 catch 就是全局未处理。 */
+      var idb;
+      try { idb = global.indexedDB; } catch (e) { }
+      if (!idb) { resolve(false); return; }
       var req;
-      try { req = global.indexedDB.open(DB_NAME, VERSION); } catch (e) { resolve(false); return; }
+      try { req = idb.open(DB_NAME, VERSION); } catch (e) { resolve(false); return; }
       req.onupgradeneeded = function () {
         var d = req.result;
         if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'k' });
