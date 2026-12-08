@@ -71,6 +71,7 @@ jobs:
           timeout -k 5 240 node tools/ux_smoke.mjs --quick
           timeout -k 5 180 node tools/verify_a11y.mjs
           timeout -k 5 180 node tools/verify_calc_small.mjs
+          timeout -k 5 180 node tools/verify_font_scale.mjs
           timeout -k 5 180 node tools/verify_exam_resume.mjs
           timeout -k 5 180 node tools/verify_exam_storage.mjs
           timeout -k 5 120 node tools/verify_duration_nan.mjs

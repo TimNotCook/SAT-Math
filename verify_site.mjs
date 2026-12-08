@@ -10,27 +10,55 @@
  */
 import { spawn } from 'child_process';
 import { CHROME, tempProfile, cleanupTempProfile } from './tools/lib/chrome.mjs';
+import { waitForCdp } from './tools/lib/cdp-wait.mjs';
 const BASE = process.argv[2] || 'https://timnotcook.github.io/SAT-Math';
-const PORT = 9400 + Math.floor(Math.random()*80);
-const PROFILE = tempProfile('verify-site-');
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
-const proc = spawn(CHROME,['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
-  `--remote-debugging-port=${PORT}`,`--user-data-dir=${PROFILE}`,'--no-first-run','about:blank'],{stdio:'ignore'});
-process.on('exit',()=>{try{proc.kill('SIGKILL')}catch(e){}cleanupTempProfile(PROFILE);});
+const live = [];
+process.on('exit',()=>{
+  for(const x of live){try{x.proc.kill('SIGKILL')}catch(e){}try{cleanupTempProfile(x.profile)}catch(e){}}
+});
 
 async function cdp(){
-  for(let i=0;i<50;i++){try{if((await fetch(`http://127.0.0.1:${PORT}/json/version`)).ok)break}catch(e){}await sleep(250)}
-  const t=await(await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-  const ws=new WebSocket(t.find(x=>x.type==='page').webSocketDebuggerUrl);
-  await new Promise(r=>ws.addEventListener('open',r));
-  let id=0;const w=new Map();const logs=[];
-  ws.addEventListener('message',ev=>{const m=JSON.parse(ev.data);
-    if(m.id&&w.has(m.id)){w.get(m.id)(m.result);w.delete(m.id)}
-    if(m.method==='Runtime.exceptionThrown')logs.push(m.params.exceptionDetails.text||'exception');
-    if(m.method==='Log.entryAdded'&&m.params.entry.level==='error')logs.push(m.params.entry.text);
-  });
-  const send=(method,params={})=>new Promise(r=>{const i=++id;w.set(i,r);ws.send(JSON.stringify({id:i,method,params}));setTimeout(()=>{if(w.has(i)){w.delete(i);r({})}},30000)});
-  return {send,logs,ws};
+  let lastErr = null;
+  /* 2026-12-08 canary 47996354532：Chrome 没就绪，脚本只等了 12.5s 就拿一个
+     拒绝连接的端口去 fetch，CI 假红。改为有界等待 30s + 换端口/新 profile 重试一次，
+     并把 Chrome stderr 带进错误，区分「启动失败」和「页面坏了」。 */
+  for(let attempt=1; attempt<=2; attempt++){
+    const port = 9400 + Math.floor(Math.random()*80);
+    const profile = tempProfile('verify-site-');
+    let stderr = '';
+    const proc = spawn(CHROME,['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
+      `--remote-debugging-port=${port}`,`--user-data-dir=${profile}`,'--no-first-run','about:blank'],
+      {stdio:['ignore','ignore','pipe']});
+    proc.stderr.on('data', b => { stderr = (stderr + String(b)).slice(-2000); });
+    const entry = {proc, profile}; live.push(entry);
+    try {
+      await waitForCdp(port, {timeoutMs: 30000});
+      const t = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      const target = t.find(x=>x.type==='page');
+      if(!target || !target.webSocketDebuggerUrl) throw new Error('Chrome 启动后没有可连的 page target');
+      const ws = new WebSocket(target.webSocketDebuggerUrl);
+      await Promise.race([
+        new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',()=>j(new Error('WebSocket 打开失败')),{once:true})}),
+        sleep(15000).then(()=>{throw new Error('WebSocket 15s 内未打开')}),
+      ]);
+      let id=0;const w=new Map();const logs=[];
+      ws.addEventListener('message',ev=>{const m=JSON.parse(ev.data);
+        if(m.id&&w.has(m.id)){w.get(m.id)(m.result);w.delete(m.id)}
+        if(m.method==='Runtime.exceptionThrown')logs.push(m.params.exceptionDetails.text||'exception');
+        if(m.method==='Log.entryAdded'&&m.params.entry.level==='error')logs.push(m.params.entry.text);
+      });
+      const send=(method,params={})=>new Promise(r=>{const i=++id;w.set(i,r);ws.send(JSON.stringify({id:i,method,params}));setTimeout(()=>{if(w.has(i)){w.delete(i);r({})}},30000)});
+      return {send,logs,ws};
+    } catch(e) {
+      try{proc.kill('SIGKILL')}catch(_){}
+      try{cleanupTempProfile(profile)}catch(_){}
+      const ix = live.indexOf(entry); if(ix>=0) live.splice(ix,1);
+      lastErr = new Error(`第 ${attempt} 次启动 Chrome 失败：${e && e.message || e}${stderr.trim()?'\nChrome stderr:\n'+stderr.trim():''}`);
+      if(attempt<2) await sleep(400);
+    }
+  }
+  throw lastErr;
 }
 
 // 断言基于当前实际 UI（2026-11-21 实测 DOM），非历史版本假设
@@ -131,5 +159,5 @@ for(const r of results){
   if(!r.pass)fail++;
 }
 console.log(`\n=== ${results.length-fail} PASS / ${fail} FAIL ===`);
-try{c.ws.close()}catch(e){};try{proc.kill('SIGKILL')}catch(e){}
+try{c.ws.close()}catch(e){};
 process.exit(fail?1:0);

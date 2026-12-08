@@ -50,6 +50,9 @@ export const DESKTOP_POINTER_ARGS = [
 ];
 export const HEADLESS_ARGS = ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', ...DESKTOP_POINTER_ARGS];
 
+/* CDP 就绪等待放在独立文件里，单测不需要解析 Chrome 可执行路径。 */
+export { waitForCdp } from './cdp-wait.mjs';
+
 /* ---------- 临时浏览器 profile：必须自清理 ----------
  *
  * 事故：11 个回归脚本各自 `--user-data-dir=/tmp/<prefix>-${Date.now()}`，
