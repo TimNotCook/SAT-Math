@@ -3631,16 +3631,19 @@
     // 主题（从右下角浮动球收进设置）：读写 theme.js 暴露的单一数据源
     var r0 = row('主题', '淡奶白或暗黑，立即生效并保存。');
     var seg0 = el('div', 'td-set-seg');
+    seg0.setAttribute('role', 'group');
+    seg0.setAttribute('aria-label', trText('主题'));
     var getTheme = (window.TDGetTheme || function(){ return 'dark'; });
     var curT = getTheme();
     [['light','浅色'],['dark','暗黑']].forEach(function(pair){
       var btn = el('button','',pair[1]);
       btn.type='button';
       if (curT===pair[0]) btn.setAttribute('data-active','1');
+      btn.setAttribute('aria-pressed', curT===pair[0] ? 'true' : 'false');
       btn.onclick=function(){
         if (window.TDSetTheme) window.TDSetTheme(pair[0]);
         else { try{localStorage.setItem('tdsat_theme',pair[0])}catch(e){console.warn('保存主题失败',e)} document.documentElement.setAttribute('data-theme',pair[0]); try{onLocalWrite('tdsat_theme')}catch(e){console.warn('同步主题未生效',e)} }
-        renderBody();
+        renderBodyKeepFocus();
       };
       seg0.appendChild(btn);
     });
@@ -3649,6 +3652,8 @@
     var rTint = row('侧栏颜色', '默认白底；换色只影响左侧导航，文字和选中态会自动配深浅。只保存在这台设备。');
     rTint.classList.add('td-tint-set');
     var tintRow = el('div', 'td-tint-row');
+    tintRow.setAttribute('role', 'group');
+    tintRow.setAttribute('aria-label', trText('侧栏颜色'));
     var curTint = (window.TDGetRailTint ? window.TDGetRailTint() : '');
     var tintEN = false;
     try { tintEN = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
@@ -3665,7 +3670,7 @@
       if (pair[0] === curTint) dot.setAttribute('data-active', '1');
       dot.onclick = function () {
         if (window.TDSetRailTint) window.TDSetRailTint(pair[0]);
-        renderBody();
+        renderBodyKeepFocus();
       };
       tintRow.appendChild(dot);
     });
@@ -3681,7 +3686,7 @@
     pick.addEventListener('input', function () {
       if (window.TDSetRailTint) window.TDSetRailTint(pick.value);
     });
-    pick.addEventListener('change', function () { renderBody(); });
+    pick.addEventListener('change', function () { renderBodyKeepFocus(); });
     pickWrap.appendChild(pick);
     pickWrap.appendChild(el('span', '', (tintEN ? 'Custom' : '自定义') + (customTint ? ' ' + curTint : '')));
     tintRow.appendChild(pickWrap);
@@ -3689,11 +3694,14 @@
 
     var r1 = row('字号', '调整全站文字大小，立即生效并保存。');
     var seg = el('div', 'td-set-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', trText('字号'));
     [['small', '小'], ['normal', '标准'], ['large', '大']].forEach(function (pair) {
       var btn = el('button', '', pair[1]);
       btn.type = 'button';
       if (prefs.fontScale === pair[0]) btn.setAttribute('data-active', '1');
-      btn.onclick = function () { prefs.fontScale = pair[0]; savePrefs(); renderBody(); };
+      btn.setAttribute('aria-pressed', prefs.fontScale === pair[0] ? 'true' : 'false');
+      btn.onclick = function () { prefs.fontScale = pair[0]; savePrefs(); renderBodyKeepFocus(); };
       seg.appendChild(btn);
     });
     r1.appendChild(seg); b.appendChild(r1);
@@ -3707,7 +3715,7 @@
        只有 data-on 属性对外不可见。 */
     sw.setAttribute('role', 'switch');
     sw.setAttribute('aria-checked', prefs.compact ? 'true' : 'false');
-    sw.onclick = function () { prefs.compact = !prefs.compact; savePrefs(); renderBody(); };
+    sw.onclick = function () { prefs.compact = !prefs.compact; savePrefs(); renderBodyKeepFocus(); };
     r2.appendChild(sw); b.appendChild(r2);
 
   }
@@ -3716,16 +3724,19 @@
     var b = ui.body;
     var r = row('语言');
     var seg = el('div', 'td-set-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', trText('语言'));
     var get = (window.TDI18n && window.TDI18n.get) ? window.TDI18n.get : function () { return 'zh'; };
     var cur = get();
     [['zh', '中文'], ['en', 'English']].forEach(function (pair) {
       var btn = el('button', '', pair[1]);
       btn.type = 'button';
       if (cur === pair[0]) btn.setAttribute('data-active', '1');
+      btn.setAttribute('aria-pressed', cur === pair[0] ? 'true' : 'false');
       btn.onclick = function () {
         if (window.TDI18n && window.TDI18n.set) window.TDI18n.set(pair[0]);
         else { try { localStorage.setItem('tdsat_lang', pair[0]); } catch (e) { console.warn('保存语言失败', e); } }
-        renderBody();
+        renderBodyKeepFocus();
       };
       seg.appendChild(btn);
     });
@@ -3746,7 +3757,7 @@
       prefs.calcUnit = !prefs.calcUnit;
       savePrefs();
       try { window.dispatchEvent(new CustomEvent('td:prefs')); } catch (e) { console.warn('通知计算器设置失败', e); }
-      renderBody();
+      renderBodyKeepFocus();
     };
     r0.appendChild(sw); b.appendChild(r0);
 
@@ -4349,6 +4360,41 @@
     gh.rel = 'noopener noreferrer';
     legal.appendChild(gh);
     b.appendChild(legal);
+  }
+
+  /* 设置项切换后会 renderBody() 重建面板；如果不把焦点搬回去，
+     键盘/读屏用户每次改主题或字号都会掉到页面开头，得重新 Tab 十几下。 */
+  function captureBodyFocus() {
+    try {
+      var a = document.activeElement;
+      if (!ui || !ui.body || !a || !ui.body.contains(a)) return null;
+      var path = [], n = a;
+      while (n && n !== ui.body) {
+        var p = n.parentNode;
+        if (!p) return null;
+        path.unshift(Array.prototype.indexOf.call(p.children, n));
+        n = p;
+      }
+      return n === ui.body ? path : null;
+    } catch (e) { return null; }
+  }
+  function restoreBodyFocus(path) {
+    if (!path || !ui || !ui.body) return;
+    try {
+      var n = ui.body;
+      for (var i = 0; i < path.length; i++) {
+        n = n.children[path[i]];
+        if (!n) return;
+      }
+      if (n && typeof n.focus === 'function') {
+        try { n.focus({ preventScroll: true }); } catch (e) { n.focus(); }
+      }
+    } catch (e) { }
+  }
+  function renderBodyKeepFocus() {
+    var path = captureBodyFocus();
+    renderBody();
+    restoreBodyFocus(path);
   }
 
   function renderBody() {
