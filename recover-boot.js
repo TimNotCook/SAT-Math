@@ -161,15 +161,22 @@
         'box-shadow:0 6px 24px rgba(0,0,0,.22)';
       var offline = false;
       try { offline = navigator.onLine === false; } catch (e) {}
+      /* 见 app-core.showRecovered：未登录时没有云端写入，不能宣称「正在同步」。 */
+      var signedIn = false;
+      try { signedIn = !!(global.TDSUPA && global.TDSUPA.user && global.TDSUPA.user()); } catch (e) { }
       var en = false;
       try {
         en = (document.documentElement && /^en\b/.test(document.documentElement.lang || '')) ||
           (global.location && /[?&]mode=mock(?:&|$)/.test(global.location.search)) ||
           (global.localStorage && localStorage.getItem('tdsat_lang') === 'en');
       } catch (e) { }
+      var tailEn = (offline && signedIn) ? 'Saved on this device; it will sync when online.'
+        : (signedIn ? 'Syncing to the cloud.' : 'Saved on this device. Sign in to sync across devices.');
+      var tailZh = (offline && signedIn) ? '已保存在本机，联网后同步云端。'
+        : (signedIn ? '正在同步云端。' : '已保存在本机。登录后可跨设备同步。');
       d.textContent = en
-        ? ('Restored ' + n + (n === 1 ? ' answer. ' : ' answers. ') + (offline ? 'Saved on this device; it will sync when online.' : 'Syncing to the cloud.'))
-        : ('已找回 ' + n + ' 条作答，' + (offline ? '已保存在本机，联网后同步云端。' : '正在同步云端。'));
+        ? ('Restored ' + n + (n === 1 ? ' answer. ' : ' answers. ') + tailEn)
+        : ('已找回 ' + n + ' 条作答，' + tailZh);
       var btn = document.createElement('button');
       btn.type = 'button'; btn.textContent = '×';
       btn.style.cssText = 'float:right;background:none;border:0;color:#fff;font:inherit;cursor:pointer';
