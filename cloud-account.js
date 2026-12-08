@@ -1216,7 +1216,12 @@
       take(obj.localStorage);
       take(obj.keys);
     }
-    if (!obj || (obj.app && obj.app !== 'SAT-Math') || !hasBag) {
+    /* 本站自己有两个导出入口：「下载备份」写 app='SAT-Math'，同面板云备份行的
+       「导出文件」写 app='SAT Math'（带空格）。这里以前只认前者，用户用「导出文件」
+       备份、再拿到「选择备份文件」恢复，会被判「这不是 SAT-Math 的本机备份文件」——
+       自己的备份救不回自己。两种写法都认；其他 app 仍然拒收。 */
+    var appTag = obj && obj.app ? String(obj.app).replace(/[-\s]/g, '').toLowerCase() : '';
+    if (!obj || (appTag && appTag !== 'satmath') || !hasBag) {
       return { ok: false, msg: '这不是 SAT-Math 的本机备份文件' };
     }
     /* 04-014：导入是「补齐」，不是「覆盖」。旧实现逐键 setItem，把本机更新的
