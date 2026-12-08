@@ -22,6 +22,7 @@ test('核心界面词都有英文：导航、按钮、设置、模考', () => {
     '未作答': 'Unanswered',
     '交卷': 'Submit',
     '图片识别导入': 'Import from image',
+    '题目配图': 'Figure for the question',
     '用文字导入': 'Import from text',
     '在题库里找': 'Find in the bank',
     '重试失败项': 'Retry failed items',
