@@ -449,7 +449,7 @@
       if (isEn() && /[\u4e00-\u9fff]/.test(fullStem)) fullStem = 'Question unavailable';
       /* 截断必须带省略号，title 保留全文；直接 slice 会在单词中间断掉（6 mont）。
          90 字在 390 宽会被两行 clamp 二次裁掉，连省略号都看不到，收到 75 字并退到词边界。 */
-      var limit = 75, cut = fullStem.slice(0, limit);
+      var limit = 75, over = fullStem.length > limit, cut = fullStem.slice(0, limit);
       if (fullStem.length > limit) {
         var wordCut = cut.replace(/\s+\S*$/, '');
         cut = (wordCut || cut) + '…';
@@ -471,8 +471,12 @@
       var givenTxt = txt(d.given);
       if (!/[A-Za-z0-9]/.test(givenTxt)) givenTxt = '';
       var ans = '你的答案 <b>' + esc(givenTxt || '—') + '</b> · 正确 <i>' + esc(corr || '—') + '</i>';
-      return '<div class="hist-wrong-row">' +
-        '<span class="hist-wrong-stem" title="' + esc(fullStem) + '">' + esc(stem) + '</span>' +
+      /* 桌面能 hover 看 title，手机没有 hover：被截断的题干必须能在原地展开，
+         否则 75 字后的条件和数字在记录页永远看不到。 */
+      var stemTag = over
+        ? '<button type="button" class="hist-wrong-stem hist-stem-expand" aria-expanded="false" title="' + esc(fullStem) + '" data-short="' + esc(stem) + '" data-full="' + esc(fullStem) + '">' + esc(stem) + '</button>'
+        : '<span class="hist-wrong-stem" title="' + esc(fullStem) + '">' + esc(stem) + '</span>';
+      return '<div class="hist-wrong-row">' + stemTag +
         '<span class="hist-wrong-ans">' + ans + '</span></div>';
     }).join('') + (more > 0
       ? '<a class="hist-more" href="wrong.html' + (modeOf(rec) !== 'mock' && num(rec.unit) >= 1 && num(rec.unit) <= 4 ? '?unit=' + num(rec.unit) : '') + '">' + (isEn() ? '+ ' + more + ' more in Wrong Answers' : '还有 ' + more + ' 条，去错题回顾看') + '</a>'
@@ -776,6 +780,15 @@
   /* 三路启动：defer 执行时 DOM 通常已就绪，直接渲染；万一 readyState 判断
      或时序意外，DOMContentLoaded / load 再各兜一次（render 自带指纹去重）。 */
   render();
+  /* 题干展开用事件委托：记录渲染会重画，不把监听器绑在会消失的节点上。 */
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest && e.target.closest('.hist-stem-expand');
+    if (!btn) return;
+    var open = btn.getAttribute('aria-expanded') === 'true';
+    var full = btn.getAttribute('data-full'), short = btn.getAttribute('data-short');
+    if (full && short) btn.textContent = open ? short : full;
+    btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+  });
   document.addEventListener('DOMContentLoaded', render);
   window.addEventListener('load', render);
   /* 语言切换只替换现有文本节点，已经画好的「用时 16 小时 40 分」「题目暂缺」

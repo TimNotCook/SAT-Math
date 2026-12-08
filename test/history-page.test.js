@@ -30,6 +30,10 @@ test('记录页渲染有多路兜底，且不会因容器缺失抛错', () => {
   assert.ok(s.includes("loadScript('data/bank/t' + u + '.js'"), 'ensureUnit 未补载 t 分片');
   assert.ok(s.includes('if (q.unit && !textLoaded(q.unit)) ensureUnit(q.unit);'), '已找到 q 时未检查完整题干');
   assert.ok(s.includes("document.addEventListener('DOMContentLoaded', render)"), '缺 DOMContentLoaded 启动');
+  /* 手机上 title 提示不可用，截断题干必须能点开看全文。 */
+  assert.ok(s.includes('hist-stem-expand'), '截断题干缺少手机端原地展开入口');
+  assert.match(s, /aria-expanded', open \? 'false' : 'true'/, '题干展开没有同步 aria-expanded');
+  assert.ok(s.includes('data-full') && s.includes('data-short'), '题干展开没有保存全文/摘要，展开后仍只有省略句');
   assert.ok(s.includes("window.addEventListener('load', render)"), '缺 load 兜底启动');
   /* 旧成绩单里的退役题：BANK.questions 已没有它，必须回全量题库取答案/知识点。 */
   assert.match(s, /Array\.isArray\(b\.all\) && b\.all\.length \? b\.all : BANK/,
