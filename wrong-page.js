@@ -333,6 +333,12 @@ function add(map,q,given,source,date){
        /* 空作答不是错题；对象 given 会被 String() 变成 [object Object] 后再
           降级成空值，凭空多一张「你的答案 未作答」的幽灵卡。 */
        if(!dGiven)return;
+       /* 讲义交卷是「把本节答案抄一份进成绩仓库」：同一道题会在下面的
+          JY 状态分支再记一次，一张卡瞬间变成「2 次记录」，用户只交了一次。
+          答案值相同就当成同一次作答，跳过成绩仓库这条；改过答案再交卷时
+          值不同，仍按两次分别记账。 */
+       if(md==='jiangyi'){var jyA=window.TD_JY&&window.TD_JY.state&&window.TD_JY.state.answers?window.TD_JY.state.answers[d.id]:null;
+         if(jyA&&String(jyA.v==null?'':jyA.v).trim()===dGiven)return;}
        if(!isRight(d.correct)&&stillWrong(q,dGiven))add(map,q,dGiven,name,r.date||0);});});
    var legacy=load('tdsat_state_v1')||{},legacyWrong=legacy.wrong||{},legacySeen={};
    Object.keys(legacyWrong).forEach(function(id){
