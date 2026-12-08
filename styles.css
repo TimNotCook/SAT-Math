@@ -6809,6 +6809,17 @@ body:has(#questionNav:not([hidden])) #toast,
 body:has(.bb-modal-layer:not([hidden])) #toast,
 body:has(.bb-calc-panel:not([hidden])) #toast,
 body:has(#imgImportPanel:not([hidden])) #toast{display:none}
+/* 匿名备份告知也带按钮，属于交互浮层：设置/反馈/题号等任何一层打开时先收起，
+   关掉面板后自动回到视野，保证同一时刻只有一层可操作。 */
+body:has(.td-acct-layer[data-open="1"]) #tdsatAnonNotice,
+body.drill-nav-open #tdsatAnonNotice,
+body.scratch-on #tdsatAnonNotice,
+body:has(#mwMask) #tdsatAnonNotice,
+body:has(#fbPanel[data-open="1"]) #tdsatAnonNotice,
+body:has(#questionNav:not([hidden])) #tdsatAnonNotice,
+body:has(.bb-modal-layer:not([hidden])) #tdsatAnonNotice,
+body:has(.bb-calc-panel:not([hidden])) #tdsatAnonNotice,
+body:has(#imgImportPanel:not([hidden])) #tdsatAnonNotice{display:none}
 /* 齿轮是入口，不是第二层：任何全屏浮层打开时收起，避免按钮压在遮罩上。 */
 body:has(.td-acct-layer[data-open="1"]) .td-acct-btn.floating-settings,
 body:has(#fbPanel[data-open="1"]) .td-acct-btn.floating-settings,
