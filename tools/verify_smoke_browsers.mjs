@@ -125,14 +125,17 @@ async function smoke(engineName, base) {
      判据用「UI 就绪」而不是「所有字节到齐」。 */
   /* 1) 首页：能出 H1，且没有脚本异常 */
   try {
+    /* index.html 是**跳转桩**（canonical 指 drill.html），用户看到的是跳过去那一页。
+       所以先等它真的跳走，再在落点判 H1；死等桩页的 H1 会在真站上 30s 假红。 */
     await page.goto(base + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForFunction(() => !/index\.html$/.test(location.pathname), null, { timeout: 25000 }).catch(() => {});
     await waitFn(page, () => {
       const h = document.querySelector('h1');
       return !!h && (h.textContent || '').trim().length > 0;
     }, 30000);
     await page.waitForTimeout(1200);
     const h1 = await page.evaluate(() => (document.querySelector('h1') || {}).textContent.trim());
-    record(engineName, 'index 首页出标题', true, h1);
+    record(engineName, 'index 首页跳到可用页并出标题', true, h1 + ' @ ' + new URL(page.url()).pathname.split('/').pop());
     await page.screenshot({ path: join(dir, 'index.png') });
   } catch (e) { record(engineName, 'index 首页出标题', false, e.message); }
 
@@ -170,31 +173,34 @@ async function smoke(engineName, base) {
     record(engineName, 'drill 无 4xx 资源', httpBad.length === 0, httpBad.join(' | '));
   } catch (e) { record(engineName, 'drill 答题主流程', false, e.message); }
 
-  /* 3) 模考：入口按钮就绪 → 进考场 → 有选项 */
+  /* 3) 模考：入口按钮就绪 → 进考场 → 有选项
+     用独立 context：上一段答题留下的记录会让模考先弹「继续上次」，
+     那是用户路径分叉，不是引擎差异，混在一起测会把两者都测糊。 */
   try {
-    pageErrors.length = 0;
-    await page.goto(base + '/exam.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await waitFn(page, () => {
+    const ectx = await browser.newContext({ viewport: MOBILE, hasTouch: true, locale: 'zh-CN' });
+    const ep = await ectx.newPage();
+    const eErrors = [];
+    ep.on('pageerror', (e) => eErrors.push(String(e.message || e).slice(0, 100)));
+    ep.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/i.test(m.text())) eErrors.push('console: ' + m.text().slice(0, 90)); });
+    await ep.goto(base + '/exam.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await waitFn(ep, () => {
       const b = document.getElementById('btnStart');
       return !!b && !b.disabled;
     }, 45000);
     record(engineName, 'exam 入口可开始', true, '');
-    await page.click('#btnStart');
-    await page.waitForTimeout(800);
-    /* Directions 闸门不是每次都会出现（有时直接进第 1 题）：等 8s，
-       出现就点，不出现就当它已经自动过了——但不能只 isVisible() 一瞬就判死。 */
-    const gate = page.locator('#btnDirContinue');
-    const gateUp = await gate.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
-    if (gateUp) {
-      /* Firefox 点 Start 会真的进全屏，窗口尺寸瞬间变化，真实点击偶发被
-         hit-test 判成「点不到」；退回脚本点击，语义相同但不依赖命中测试。 */
+    await ep.click('#btnStart');
+    await ep.waitForTimeout(900);
+    /* Directions 闸门不总出现（有时直接进第 1 题）；真点击失败退回脚本点击。 */
+    const gate = ep.locator('#btnDirContinue');
+    if (await gate.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false)) {
       await gate.click({ timeout: 10000 }).catch(() => gate.evaluate((el) => el.click()).catch(() => {}));
     }
-    await waitFn(page, () => document.querySelectorAll('#stage-answer .drill-choice').length >= 4, 45000);
-    const nn = await page.evaluate(() => document.querySelectorAll('#stage-answer .drill-choice').length);
+    await waitFn(ep, () => document.querySelectorAll('#stage-answer .drill-choice').length >= 4, 45000);
+    const nn = await ep.evaluate(() => document.querySelectorAll('#stage-answer .drill-choice').length);
     record(engineName, 'exam 进考场有选项', nn >= 4, 'choices=' + nn);
-    await page.screenshot({ path: join(dir, 'exam.png') });
-    record(engineName, 'exam 无脚本异常', pageErrors.length === 0, pageErrors.join(' | '));
+    await ep.screenshot({ path: join(dir, 'exam.png') });
+    record(engineName, 'exam 无脚本异常', eErrors.length === 0, eErrors.join(' | '));
+    await ectx.close();
   } catch (e) { record(engineName, 'exam 模考主流程', false, e.message); }
 
   /* 4) 静态法务页：双语块只显示一种语言，不出现两层叠字 */
