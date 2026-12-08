@@ -34,7 +34,17 @@ test('记录页渲染有多路兜底，且不会因容器缺失抛错', () => {
   assert.ok(s.includes('hist-stem-expand'), '截断题干缺少手机端原地展开入口');
   assert.match(s, /aria-expanded', open \? 'false' : 'true'/, '题干展开没有同步 aria-expanded');
   assert.ok(s.includes('data-full') && s.includes('data-short'), '题干展开没有保存全文/摘要，展开后仍只有省略句');
-  assert.ok(s.includes("window.addEventListener('load', render)"), '缺 load 兜底启动');
+  /* body zoom 改了可容纳宽度，但不一定触发 resize；只在渲染时量一次，
+     切完字号后后半句仍可能被 clamp 裁掉而没有展开按钮。 */
+  assert.ok(s.includes('new MutationObserver'), '缺偏好属性变化后的重新测量');
+  assert.ok(s.includes("attributeFilter: ['data-font-scale', 'data-compact']"),
+    '监听范围没有覆盖字号与紧凑模式');
+  assert.match(s, /window\.requestAnimationFrame\(function \(\) \{[\s\S]*?upgradeClippedStems\(box\)/,
+    '初次渲染后没有在一帧后复测');
+  assert.match(s, /setTimeout\(function \(\) \{\s*if \(box\.isConnected\) upgradeClippedStems\(box\);\s*\}, 300\)/,
+    '样式表/字体落定后的 300ms 复测缺失');
+  assert.ok(s.includes("window.addEventListener('load', render)") ||
+    s.includes("window.addEventListener('load', function ()"), '缺 load 兜底启动');
   /* 旧成绩单里的退役题：BANK.questions 已没有它，必须回全量题库取答案/知识点。 */
   assert.match(s, /Array\.isArray\(b\.all\) && b\.all\.length \? b\.all : BANK/,
     'byId 只查活题池，旧成绩单会显示「题目暂缺 / 正确 —」');
