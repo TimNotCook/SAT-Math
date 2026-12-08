@@ -222,7 +222,8 @@
     var root = document.documentElement;
     // 全站大量尺寸用 px 写死，改 html font-size 无效；用 body zoom 才能真正放大/缩小。
     var zooms = { small: 0.92, normal: 1, large: 1.12 };
-    if (document.body) document.body.style.zoom = zooms[prefs.fontScale] || 1;
+    if (window.TDApplyFontZoom) window.TDApplyFontZoom(prefs.fontScale || 'normal');
+    else if (document.body) document.body.style.zoom = zooms[prefs.fontScale] || 1;
     root.setAttribute('data-compact', prefs.compact ? '1' : '0');
     root.setAttribute('data-font-scale', prefs.fontScale || 'normal');
   }
