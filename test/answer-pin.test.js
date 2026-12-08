@@ -79,6 +79,24 @@ test('用户亲手清掉的题：墓碑挡住，不许复活', () => {
   assert.equal(A.countAnswers(A.state), 0, '墓碑被当成答案补回来了');
 });
 
+test('重新作答之后，旧钉子不许把清掉的答案复活', () => {
+  /* redoAt 是「用户亲手清空」的时间线：比它旧的钉子/日志/存档都只能算历史，
+     补回来就会让「重新作答」看起来什么都没清。 */
+  const { A, store } = boot({
+    tdsat_app_v1: JSON.stringify({ sections: { [SEC]: { answers: {}, marks: {}, cursor: 0, redoAt: 2000 } }, last: null }),
+    [PIN + 'U1-01']: 'A|1500',
+    [PIN + 'U1-02']: 'B|2500',
+  });
+  const left = A.state.sections[SEC].answers || {};
+  assert.equal(left['U1-01'], undefined, '重做前的老答案被钉子补回来了');
+  assert.equal(left['U1-02'] && left['U1-02'].v, 'B', '重做之后的新答案应该照常补回');
+  const core = fs.readFileSync(path.join(ROOT, 'app-core.js'), 'utf8');
+  assert.match(core, /function repairFromJournal[\s\S]*?if \(st\.redoAt && !\(Number\(e\.t\) > Number\(st\.redoAt\)\)\) return;/, '日志补答没认重做时间线');
+  assert.match(core, /function recoverFromArchive[\s\S]*?if \(st\.redoAt && !\(t > Number\(st\.redoAt\)\)\) return;/, '存档补答没认重做时间线');
+  const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
+  assert.match(drill, /st\.answers = \{\};[\s\S]*?st\.redoAt = Date\.now\(\);/, '重新作答没有留清空时间点');
+});
+
 test('答题与清空都同步写钉子（含墓碑）', () => {
   const { A, store } = boot({});
   A.setAnswer(SEC, 'U1-01', 'B');

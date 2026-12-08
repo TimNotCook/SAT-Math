@@ -195,6 +195,8 @@
     st.answers = {};
     st.marks = {};
     st.submitted = false;
+    /* 清空时间点：日志/存档的「只补不减」恢复要认这条线，别把刚清掉的答案补回来。 */
+    st.redoAt = Date.now();
     delete st.submittedAt;
     st.cursor = 0;
     if (!saveDrill()) {
@@ -202,7 +204,7 @@
       return;
     }
     if (window.TD_SAVE) window.TD_SAVE.manualSave();
-    location.href = A.secUrl(section, 1) + '&fresh=' + Date.now();
+    gotoAfterFlush(A.secUrl(section, 1) + '&fresh=' + Date.now());
   }
 
   function setReadonlyChrome(on) {
@@ -678,6 +680,14 @@
     applyQuestion(section, target, true, true);
     showView('question');
   }
+  /* 写盘队列没落地就跳走，等于把这一笔赌在浏览器肯不肯给事务收尾上：
+     成绩页读回旧状态，再把旧状态存一遍，交卷/重做都会静默失效。统一走这里。 */
+  function gotoAfterFlush(url) {
+    var go = function () { location.href = url; };
+    if (window.TD_BIG && typeof TD_BIG.flush === 'function') {
+      TD_BIG.flush().then(go).catch(go);
+    } else { go(); }
+  }
   function submitSection() {
     if (!section) return;
     var st = A.secState(section, true);
@@ -694,7 +704,7 @@
       return;
     }
     if (window.TD_SAVE) window.TD_SAVE.manualSave();
-    location.href = resultUrl(section);
+    gotoAfterFlush(resultUrl(section));
   }
   function renderResume() {
     var last = A.state.last && A.CATALOG[A.state.last.sec] ? A.state.last.sec : null;
