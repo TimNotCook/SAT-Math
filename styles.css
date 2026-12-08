@@ -5896,8 +5896,9 @@ body.shell-drill #btnAppExit{display:none}
     padding:0 12px;gap:6px}
   body .appbar .appbar-inner .brand{display:flex;align-items:center;justify-content:center;flex:0 0 44px;min-width:44px;min-height:44px;padding:0}
   body .appbar .appbar-inner .brand b{display:none}
-  body .appbar .appbar-inner .brand-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;
-    background:#2f6fed;color:#fff;font-size:13px;font-weight:700;letter-spacing:0}
+  body .appbar .appbar-inner .brand-mark{display:block;width:22px;height:22px;border-radius:6px;
+    background:#fff url(icons/brand-sigma-64.png) center/contain no-repeat;color:transparent;font-size:0;
+    box-shadow:0 1px 3px rgba(15,42,82,.14)}
 
 
 
@@ -6508,8 +6509,9 @@ html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b324
   .side-rail-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;padding:0 2px 12px;margin-bottom:2px;border-bottom:1px solid var(--rail-line)}
   .side-rail .brand{padding:0 2px;min-width:0}
   .side-rail .brand{display:flex;align-items:center;gap:9px;color:var(--rail-strong)}
-  .side-rail .brand-mark{display:grid;place-items:center;width:20px;height:20px;flex:0 0 20px;border-radius:5px;
-    background:#2f6fed;color:#fff;font-size:13px;font-weight:700;letter-spacing:0}
+  .side-rail .brand-mark{display:block;width:20px;height:20px;flex:0 0 20px;border-radius:5px;
+    background:#fff url(icons/brand-sigma-64.png) center/contain no-repeat;color:transparent;font-size:0;
+    box-shadow:0 1px 3px rgba(15,42,82,.14)}
   .side-rail .brand b{font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--rail-strong)!important}
   /* 28px 图标在触屏/手抖时难点中；按钮本体给到 44px，图标仍居中 16px。 */
   .side-rail-toggle{display:inline-grid;place-items:center;width:44px;height:44px;flex:0 0 44px;padding:0;

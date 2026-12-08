@@ -18,9 +18,9 @@ test('静态自检：资源引用 / 版本令牌 / 题库一致性', () => {
   assert.match(r.stdout, /PASS\s+静态自检全绿/);
   /* 旧 favicon.ico 已无页面/清单引用，统一由带 type/sizes 的 PNG 提供；
      这里只校验 PNG 存在且签名正确，防止再次把根回退文件当唯一图标。 */
-  const icon = resolve(ROOT, 'icons/favicon-32.png');
-  assert.ok(existsSync(icon), '缺少 icons/favicon-32.png');
-  assert.deepEqual([...readFileSync(icon).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'favicon-32.png 不是合法 PNG');
+  const icon = resolve(ROOT, 'icons/favicon-sigma-32.png');
+  assert.ok(existsSync(icon), '缺少 icons/favicon-sigma-32.png');
+  assert.deepEqual([...readFileSync(icon).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'favicon-sigma-32.png 不是合法 PNG');
 });
 
 test('sitemap 只列能直接打开的公开页，不列跳转/私页', () => {
