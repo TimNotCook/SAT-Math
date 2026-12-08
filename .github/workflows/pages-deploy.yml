@@ -74,6 +74,9 @@ jobs:
           timeout -k 5 180 node tools/verify_font_scale.mjs
           timeout -k 5 180 node tools/verify_exam_resume.mjs
           timeout -k 5 180 node tools/verify_exam_storage.mjs
+          # 离线包是产品功能（飞机/地铁上做题），但这条回归一直没进 PR 门：
+          # 2026-12-08 实测它能过（4/4），可 sw.js / offline-manifest 一改坏就没人拦。
+          timeout -k 5 200 node tools/verify_offline_fast.mjs
           timeout -k 5 120 node tools/verify_duration_nan.mjs
           timeout -k 5 180 node tools/verify_dark_contrast.mjs
           timeout -k 5 180 node tools/layout_gate.mjs --site _site
