@@ -59,6 +59,14 @@
     /* 只打了负号/小数点/斜杠就切题的人不该被记成答错：这些不是答案，是打到一半。 */
     return /[0-9]/.test(String(v == null ? '' : v));
   }
+  /* 双空题：一空有数字、另一空是空的，不算作答（和模考页的「两空都填完才算作答」同一句口径）。
+     半截答案既不该被记成答错，也不该把之前填好的完整答案覆盖掉。 */
+  function multiMissing(vals) {
+    if (!vals || vals.length < 2) return false;
+    var any = false, empty = false;
+    vals.forEach(function (x) { if (usableAnswer(x)) any = true; else empty = true; });
+    return any && empty;
+  }
   function syncVisibleAnswer() {
     if (!J || reviewRec) return;
     var cur = qs[index]; if (!cur || cur.type !== 'grid') return;
@@ -67,6 +75,7 @@
     var oldV = old && old.v != null ? String(old.v) : '';
     if (boxes.length) {
       var vals = [].slice.call(boxes).map(function (n) { return n.value.trim(); });
+      if (multiMissing(vals)) { jyToast(TT('还有一空没填；两空都填完才算作答', 'One box is still empty; both boxes are required.')); return; }
       if (!usableAnswer(vals.join(''))) return;
       var joined = vals.join(', ');
       if (joined !== oldV) commitAnswer(cur, joined);
@@ -282,21 +291,28 @@
       var boxes = els.jyAnswerArea.querySelectorAll('.jyGridInput');
       boxes.forEach(function (n) { if (window.TDGridKeys) window.TDGridKeys.attach(n, { stack: true }); });
       function commitMulti() {
-        var v = [].slice.call(boxes).map(function (n) { return n.value.trim(); }).join(', ');
+        var vals = [].slice.call(boxes).map(function (n) { return n.value.trim(); });
+        /* 只填了一空：不算作答。旧行为把 "12.5, " 写进存档，交卷时按非空值判错，
+           用户只得到「答错了」，看不出是漏填。模考页早就提示，这里补齐同一句。 */
+        if (multiMissing(vals)) { jyToast(TT('还有一空没填；两空都填完才算作答', 'One box is still empty; both boxes are required.')); return false; }
+        var v = vals.join(', ');
         /* 只点了「确定」什么都没填：不算作答。以前这里把 ", " 写进存档，
            交卷时被当成答错，直接违背「空白题不计入错题」的承诺。 */
         if (!usableAnswer(v)) {
           var had = J.answerOf(q.id);
           if (!had || !String(had.v == null ? '' : had.v).trim()) {
             jyToast(TT('先填答案，再点确定', 'Enter an answer first'));
-            return;
+            return false;
           }
         }
         commitAnswer(q, v);
+        return true;
       }
-      document.getElementById('jyGridSet').addEventListener('click', function () { commitMulti(); renderQ(); });
+      /* 没通过校验就不重渲染：重渲染会把用户刚打的半截数字一起清掉，
+         人会以为「我输入的数字被吃了」。留在框里，改完再点一次即可。 */
+      document.getElementById('jyGridSet').addEventListener('click', function () { if (commitMulti()) renderQ(); });
       boxes.forEach(function (n) {
-        n.addEventListener('keydown', function (e) { if (e.key === 'Enter') { commitMulti(); renderQ(); } });
+        n.addEventListener('keydown', function (e) { if (e.key === 'Enter') { if (commitMulti()) renderQ(); } });
         n.addEventListener('blur', syncVisibleAnswer);
       });
     } else {
@@ -310,13 +326,14 @@
           var had = J.answerOf(q.id);
           if (!had || !String(had.v == null ? '' : had.v).trim()) {
             jyToast(TT('先填答案，再点确定', 'Enter an answer first'));
-            return;
+            return false;
           }
         }
         commitAnswer(q, input.value);
+        return true;
       }
-      document.getElementById('jyGridSet').addEventListener('click', function () { commit(); renderQ(); });
-      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { commit(); renderQ(); } });
+      document.getElementById('jyGridSet').addEventListener('click', function () { if (commit()) renderQ(); });
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { if (commit()) renderQ(); } });
       input.addEventListener('blur', syncVisibleAnswer);
     }
     /* 只读回看：输入框锁死、确定按钮拿掉，题下补一行「你的答案 / 正确答案 / 对错」。 */
