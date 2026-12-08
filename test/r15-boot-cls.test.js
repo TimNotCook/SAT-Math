@@ -46,9 +46,12 @@ test('样式晚到会撤掉 4 秒兜底的白底黑字，主题不被永久锁�
   const listeners = {};
   const classes = new Set();
   const rootStyle = {}, bodyStyle = {};
+  const attrs = { href: 'styles.css?v=abc' };
   const link = {
     sheet: null,
     media: 'print',
+    getAttribute: k => attrs[k] || null,
+    setAttribute: (k, v) => { attrs[k] = v; },
     addEventListener: (type, fn) => { listeners[type] = fn; }
   };
   const fakeWindow = {
@@ -80,6 +83,7 @@ test('样式晚到会撤掉 4 秒兜底的白底黑字，主题不被永久锁�
   listeners.error();
   assert.strictEqual(fakeWindow.__TD_STYLES_READY, 'failed');
   assert.ok(classes.has('td-style-failed'));
+  assert.match(attrs.href, /[?&]r=\d+/, 'CSS 失败后必须带新 query 补取一次，不能永久停在无样式');
   assert.strictEqual(rootStyle.background, '#fff');
   assert.strictEqual(bodyStyle.color, '#111');
 
