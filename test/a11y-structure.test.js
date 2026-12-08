@@ -81,6 +81,13 @@ test('浅色辅助文字达到 4.5:1', () => {
   assert.match(read('404.html'), /\.nf-code \{[^}]*color: #667085/);
   assert.match(read('offline.html'), /\.muted\{[^}]*color:#667085/);
   assert.match(read('recover.html'), /\.muted\{[^}]*color:#667085/);
+  /* 焦点框也是「非文字对比度」：写死 #7fa8ff 在白卡上只有 2.35:1，浅色主题
+     下 Tab 到选项/翻页键等于看不见。浅色用 #1d4ed8（6.7:1），深色才用浅蓝。 */
+  const css = read('styles.css');
+  assert.match(css, /:root\{--focus-ring:#1d4ed8\}/, '全局焦点框没有浅色高对比色');
+  assert.match(css, /html\[data-theme="dark"\]\{--focus-ring:#7fa8ff\}/, '深色主题没有换回浅蓝焦点框');
+  assert.match(css, /\*:focus-visible\{outline:2px solid var\(--focus-ring,#1d4ed8\)!important/, '全局焦点框没走 --focus-ring 变量');
+  assert.ok(!/\*:focus-visible\{outline:2px solid #7fa8ff/.test(css), '#7fa8ff 仍是所有主题的焦点框色（浅色下 2.35:1）');
 });
 
 

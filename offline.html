@@ -44,7 +44,12 @@ html[data-theme="dark"] a{color:#8fb8ff!important}
 .aux-legal p{margin:6px 0 0;color:inherit;font-size:12px}
 html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.14)}
 </style>
-<style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style></head>
+<style>html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}
+  /* 这三页（404/离线/找回）是自包含页面，不加载主样式表，浏览器默认 1px 近黑
+     焦点框落在暗色底 #0a0a0c 上只有 1.03:1，键盘用户 Tab 过去完全看不见。 */
+  :focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+  html[data-theme="dark"] :focus-visible { outline-color: #7fa8ff; }
+</style></head>
 <body>
 <main class="wrap">
   <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px/1.4 system-ui,-apple-system,'PingFang SC',sans-serif">← 返回题目练习</a>
