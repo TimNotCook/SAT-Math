@@ -438,3 +438,64 @@ test('源页面的中文可访问名在英文下不再念中文', () => {
   }
   assert.deepEqual(badFallback, [], `data-en-* 兜底值无效：\n${badFallback.join('\n')}`);
 });
+
+test('PWA 清单跟随界面语言：英文用英文 manifest，切回中文恢复原链接', () => {
+  let lang = 'en';
+  const attrs = { href: 'manifest.webmanifest?v=abc123' };
+  const link = {
+    getAttribute: (k) => attrs[k],
+    setAttribute: (k, v) => { attrs[k] = v; }
+  };
+  const listeners = {};
+  const document = {
+    documentElement: {
+      setAttribute() {},
+      style: { setProperty() {} }
+    },
+    body: null,
+    querySelector: (sel) => sel === 'link[rel="manifest"]' ? link : null,
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+  const sandbox = {
+    document,
+    window: { addEventListener: (name, fn) => { (listeners[name] || (listeners[name] = [])).push(fn); } },
+    localStorage: {
+      getItem: (k) => k === 'tdsat_lang' ? lang : null,
+      setItem() {}, removeItem() {}
+    },
+    navigator: { onLine: true },
+    location: { protocol: 'http:', hostname: 'localhost', pathname: '/' },
+    setTimeout() {},
+    console
+  };
+  vm.runInNewContext(read('theme.js'), sandbox);
+  assert.strictEqual(attrs.href, 'manifest-en.webmanifest?v=abc123', '英文界面仍挂中文 PWA 清单');
+  lang = 'zh-CN';
+  (listeners['td-lang-change'] || []).forEach((fn) => fn());
+  assert.strictEqual(attrs.href, 'manifest.webmanifest?v=abc123', '切回中文后 PWA 清单没有恢复');
+});
+
+test('模考 ?mode=mock 即使本机存的是中文，也用英文 PWA 清单', () => {
+  let lang = 'zh';
+  const attrs = { href: 'manifest.webmanifest?v=abc123' };
+  const link = { getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } };
+  const document = {
+    documentElement: { setAttribute() {}, style: { setProperty() {} } },
+    body: null,
+    querySelector: (sel) => sel === 'link[rel="manifest"]' ? link : null,
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+  const sandbox = {
+    document,
+    window: { addEventListener() {} },
+    localStorage: { getItem: (k) => k === 'tdsat_lang' ? lang : null, setItem() {}, removeItem() {} },
+    navigator: { onLine: true },
+    location: { protocol: 'http:', hostname: 'localhost', pathname: '/exam.html', search: '?mode=mock' },
+    URLSearchParams,
+    setTimeout() {}, console
+  };
+  vm.runInNewContext(read('theme.js'), sandbox);
+  assert.strictEqual(attrs.href, 'manifest-en.webmanifest?v=abc123', '模考英文页仍挂中文 PWA 清单');
+});

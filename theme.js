@@ -39,6 +39,25 @@
   }
   applyDocMeta();
 
+  /* PWA 清单也要跟界面语言走：静态 HTML 默认挂中文 manifest，英文用户在
+     Safari/Chrome「添加到主屏幕」看到的应用名、描述和快捷方式仍会是中文。
+     theme.js 在所有页面（含法务静态页）都加载；保留原 link 的 ?v=，只换文件名，
+     这样构建版本号仍然有效。 */
+  function applyManifestLanguage(){
+    try{
+      var link=document.querySelector('link[rel="manifest"]');
+      if(!link)return;
+      var href=link.getAttribute('href')||'';
+      var zh=href.replace('manifest-en.webmanifest','manifest.webmanifest');
+      if(!/manifest(-en)?\.webmanifest/.test(zh))return;
+      var en=localStorage.getItem('tdsat_lang')==='en';
+      try{if(!en && new URLSearchParams(location.search).get('mode')==='mock')en=true;}catch(e){}
+      link.setAttribute('href',en?zh.replace('manifest.webmanifest','manifest-en.webmanifest'):zh);
+    }catch(e){}
+  }
+  applyManifestLanguage();
+  try{window.addEventListener('td-lang-change',applyManifestLanguage);}catch(e){}
+
   // 供「设置 → 外观」面板调用（单一数据源，避免 key 名散落多处）
   window.TDGetTheme=function(){return curTheme()};
   window.TDSetTheme=function(t){

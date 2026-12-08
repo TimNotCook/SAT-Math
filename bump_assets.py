@@ -41,7 +41,7 @@ HASH_FILES = [
     # Service Worker 自身：逻辑改动也要换版本号（VERSION 行在摘要里被抹掉，避免自指）
     'sw.js',
     # 离线预缓存清单：运行时文件增删会改变它，从而换缓存桶与版本令牌
-    'offline-manifest.json', 'manifest.webmanifest', 'build_offline_manifest.py',
+    'offline-manifest.json', 'manifest.webmanifest', 'manifest-en.webmanifest', 'build_offline_manifest.py',
     # 构建器/压缩器版本也会改变发布字节；锁定文件变了，资产令牌必须跟着变，
     # 否则 Service Worker 会继续拿旧压缩结果。
     'package-lock.json',

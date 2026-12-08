@@ -1,0 +1,24 @@
+{
+  "name": "SAT Math · Practice",
+  "short_name": "SAT Math",
+  "description": "SAT Math practice, lecture review, unit quizzes, timed mock tests and mistake review. Works offline.",
+  "lang": "en-US",
+  "id": "./drill.html",
+  "start_url": "./drill.html?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {"src": "icons/icon-sigma-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "any"},
+    {"src": "icons/icon-sigma-maskable-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Practice", "short_name": "Practice", "url": "./drill.html", "icons": [{"src": "icons/icon-sigma-512.webp", "sizes": "512x512"}]},
+    {"name": "Mistakes", "short_name": "Mistakes", "url": "./wrong.html", "icons": [{"src": "icons/icon-sigma-512.webp", "sizes": "512x512"}]},
+    {"name": "Test & Quiz History", "short_name": "History", "url": "./history.html", "icons": [{"src": "icons/icon-sigma-512.webp", "sizes": "512x512"}]}
+  ]
+}
