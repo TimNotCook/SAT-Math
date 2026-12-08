@@ -405,8 +405,11 @@
         if (anonOnlySession() && S && S.signOut) S.signOut();
       } catch (eO) { }
     } else {
-      /* 重新打开：补一次建号/差量上传，不用等下一次保存或下次开页面。 */
-      try { if (!anonState().ok) kickAnon(); noteSave(); } catch (e) { }
+      /* 重新打开：补一次建号/差量上传，不用等下一次保存或下次开页面。
+         注意不能只看 anonState().ok：关掉时若把匿名会话 signOut 了，
+         state 仍写着 ok，但已经没有 session；只看 state 会永远不补登录，
+         用户以为打开了，实际每次备份都报 needLogin。 */
+      try { if (!realSession()) kickAnon(); noteSave(); } catch (e) { }
     }
     return cloudOff();
   }
