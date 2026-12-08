@@ -428,6 +428,8 @@
     /* 320 宽下 19 条错题能铺满两屏多，还把内部题号（TD-13-05）摆在每行最前面。
        只列前 4 条，其余给一条「去错题回顾」的出口；题号一律不露，题干本身就是身份。 */
     var shown = wrong.slice(0, 4), more = wrong.length - shown.length;
+    /* 只印错题时，19 道空题在记录里无声消失（显示 0/20、错题 1）。 */
+    var nBlank = blankCountOf(detail);
     return '<div class="hist-wrong">' + shown.map(function (d) {
       var did = txt(d.id) || '—', q = byId(did, d.unit) || {};
       /* q.stem 是题库里的短版；t 分片里才有完整题干（例如 2.5 的数据集
@@ -474,7 +476,7 @@
         '<span class="hist-wrong-ans">' + ans + '</span></div>';
     }).join('') + (more > 0
       ? '<a class="hist-more" href="wrong.html' + (modeOf(rec) !== 'mock' && num(rec.unit) >= 1 && num(rec.unit) <= 4 ? '?unit=' + num(rec.unit) : '') + '">' + (isEn() ? '+ ' + more + ' more in Wrong Answers' : '还有 ' + more + ' 条，去错题回顾看') + '</a>'
-      : '') + '</div>';
+      : '') + (nBlank ? '<div class="hist-empty">' + (isEn() ? nBlank + ' blanks counted as wrong.' : '另有 ' + nBlank + ' 题未作答，按错误计入成绩。') + '</div>' : '') + '</div>';
   }
   /* 「Missed 1 of 1 here, about 1s each.」里的「每题 1 秒」对判断毫无帮助，
      只占宽度；统一剥掉，中英都处理。 */
@@ -531,6 +533,16 @@
     s = s.replace(/^Missed (\d+) of (\d+) here\.?$/, '知识点错 $1/$2 题');
     return s;
   }
+  /* 成绩按中文界面存档，之后切英文再看记录，补强理由会原样夹中文。
+     enReason 只反译 exam-core 的两种句式，不碰知识点名。 */
+  function enReason(reason) {
+    var s = txt(reason);
+    if (!isEn() || !s) return s;
+    s = s.replace(/本单元错 (\d+)\/(\d+) 题，错误率 (\d+)%/g, 'Missed $1 of $2 in this unit ($3% wrong).');
+    s = s.replace(/知识点错 (\d+)\/(\d+) 题，平均用时 (\d+) 秒/g, 'Missed $1 of $2 here, about $3s each.');
+    s = s.replace(/知识点错 (\d+)\/(\d+) 题。?/g, 'Missed $1 of $2 here.');
+    return s;
+  }
   function prioRows(report) {
     var prio = asArr(asObj(report).priority).filter(isDetail);
     if (!prio.length) return '<div class="hist-empty">' + (isEn() ? 'No extra focus areas this time.' : '暂无补强建议。') + '</div>';
@@ -551,7 +563,7 @@
        一块只留「补什么」和「为什么」两句，指向哪里由上面的错题卡负责。 */
     return '<div class="hist-prio">' + rows.slice(0, 5).map(function (row) {
       return '<div class="hist-prio-row"><b>' + esc(row.nm || '—') + '</b>' +
-        '<small>' + esc(cnReason(trimReason(txt(row.p.reason)))) + '</small></div>';
+        '<small>' + esc(enReason(cnReason(trimReason(txt(row.p.reason))))) + '</small></div>';
     }).join('') + '</div>';
   }
 
@@ -644,11 +656,20 @@
     /* 讲义复习不产生 report.priority，这块原来永远印「暂无补强建议」，可同一张
        卡上面刚列着错题，前后矛盾。讲义题没有知识点标签（只有页码），不编造
        「该补哪块」，只把真实情况写清楚并指向上面的错题回看入口。 */
-    if (modeOf(rec) === 'jiangyi' && !asArr(asObj(rec.report).priority).filter(isDetail).length) {
+    var hasPrio = asArr(asObj(rec.report).priority).filter(isDetail).length > 0;
+    var nBlankHere = blankCountOf(rec.detail);
+    if (modeOf(rec) === 'jiangyi' && !hasPrio) {
       var nWrong = wrongOf(rec.detail).length;
       if (nWrong) prioHtml = '<div class="hist-empty">' + (isEn()
-        ? (nWrong + (nWrong > 1 ? ' questions' : ' question') + ' wrong in this section. Open it above and redo with the lecture notes.')
-        : ('本节错了 ' + nWrong + ' 题，点上面的错题回讲义原题，对着一节内容再做一遍。')) + '</div>';
+        ? (nWrong + (nWrong > 1 ? ' questions' : ' question') + ' wrong in this section' +
+          (nBlankHere ? ', ' + nBlankHere + ' blank' : '') + '. Open it above and redo with the lecture notes.')
+        : ('本节错了 ' + nWrong + ' 题' + (nBlankHere ? '、' + nBlankHere + ' 题未作答' : '') +
+          '，点上面的错题回讲义原题，对着一节内容再做一遍。')) + '</div>';
+    } else if (!hasPrio && nBlankHere) {
+      /* 20 题只答 1 题：补强建议印「暂无」而上方写着 19 题按错误计分，前后打架。 */
+      prioHtml = '<div class="hist-empty">' + (isEn()
+        ? (nBlankHere + ' blanks counted as wrong — finish the set before focusing on weak spots.')
+        : ('还有 ' + nBlankHere + ' 题未作答，按错误计入成绩；先把这卷做完，再看补强建议。')) + '</div>';
     }
     html += '<div class="hist-sec">应该补哪块</div>' + prioHtml;
     return html;
