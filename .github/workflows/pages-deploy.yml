@@ -79,6 +79,8 @@ jobs:
           timeout -k 5 200 node tools/verify_offline_fast.mjs --site _site
           timeout -k 5 120 node tools/verify_duration_nan.mjs
           timeout -k 5 180 node tools/verify_dark_contrast.mjs
+          # 只有汇总成绩的老记录：不许在 70% 的成绩单上宣布「全部答对」
+          timeout -k 5 120 node tools/verify_history_summary.mjs
           timeout -k 5 180 node tools/layout_gate.mjs --site _site
           # 硬规则「同一时刻只许一层浮层」必须在真浏览器里数，静态断言只能证明代码写了 onOther
           timeout -k 5 240 node tools/verify_one_layer.mjs

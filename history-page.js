@@ -419,6 +419,24 @@
     /* detail 条目也可能是 5 / 'junk'（云端合并、半截导入）：truthy 但不是对象，
        只判 `d && !isRight` 会把它渲染成一条 id/答案全是「—」的幽灵错题行。 */
     var wrong = wrongOf(detail);
+    /* 只有汇总、没有逐题明细的记录（旧版本 / 云端合并 / 手工导入）：
+       以前这里数出 0 条错题就印「本次全部答对」，同屏却写着「答对 31 / 44」，
+       等于对着一张 70% 的成绩单宣布全对。没有证据时只陈述事实。 */
+    if (!asArr(detail).filter(isDetail).length) {
+      var sc = scoreParts(rec);
+      /* 汇总本身说「全对」（correct 已达 total）时不和成绩单打架，沿用「全部答对」；
+         汇总说没全对，却因为数不到 detail 而宣布全对，才是那条自相矛盾的文案。 */
+      var summaryAllRight = sc.total > 0 && sc.correct >= sc.total;
+      if (!summaryAllRight) {
+        return '<div class="hist-empty">' + (isEn()
+          ? (sc.total > 0
+            ? 'This record only kept the summary (' + numTxt(sc.correct) + ' / ' + numTxt(sc.total) + ' correct); per-question detail was not saved.'
+            : 'No per-question detail was saved for this record.')
+          : (sc.total > 0
+            ? '这条记录只保留了汇总成绩（答对 ' + numTxt(sc.correct) + ' / ' + numTxt(sc.total) + '），没有逐题明细。'
+            : '这条记录没有保存逐题明细。')) + '</div>';
+      }
+    }
     if (!wrong.length) {
       var nBlank = blankCountOf(detail);
       return '<div class="hist-empty">' + (nBlank
@@ -658,7 +676,12 @@
     if (modeOf(rec) === 'jiangyi' && Array.isArray(rec.detail) && rec.detail.length && txt(rec.board) && txt(rec.section)) {
       html += '<a class="hist-more" href="jiangyi.html?b=' + encodeURIComponent(txt(rec.board)) + '&s=' + encodeURIComponent(txt(rec.section)) + '&i=1">' + (isEn() ? 'Review this section →' : '回看本节 →') + '</a>';
     }
-    html += '<div class="hist-sec">错题（' + wrongOf(rec.detail).length + '）</div>' + wrongRows(rec.detail, rec);
+    /* 没有逐题明细时不要立「错题（0）」再宣布全对：那会和上面的 70% 打架。
+       标题改成「逐题明细」，正文由 wrongRows 说明哪些信息没有保存。 */
+    var hasDetailRows = asArr(rec.detail).filter(isDetail).length > 0;
+    html += '<div class="hist-sec">' + (hasDetailRows
+      ? (isEn() ? 'Wrong answers (' + wrongOf(rec.detail).length + ')' : '错题（' + wrongOf(rec.detail).length + '）')
+      : (isEn() ? 'Per-question detail' : '逐题明细')) + '</div>' + wrongRows(rec.detail, rec);
     var prioHtml = prioRows(rec.report);
     /* 讲义复习不产生 report.priority，这块原来永远印「暂无补强建议」，可同一张
        卡上面刚列着错题，前后矛盾。讲义题没有知识点标签（只有页码），不编造
