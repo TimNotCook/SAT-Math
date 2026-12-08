@@ -105,8 +105,8 @@ test('法务页 CSS 与主样式表分开，主表不再残留 .doc-page 规则'
     assert.ok(!/<link[^>]+styles\.css/.test(html), `${page} 不应加载全站 styles.css，法务页样式必须自包含`);
     assert.match(html, /<main class="doc-page"/, `${page} 的法务页容器丢了`);
   }
-  /* 页脚移动端换行规则来自 .tdf-br，不能跟着法务页块一起删掉 */
-  assert.match(css, /@media\(max-width:640px\)\{\.tdf-br\{display:block/, '页脚移动端换行规则丢失');
+  /* 页脚正文四条常驻链接 + 反馈：窄屏居中换行，不再靠 .tdf-br 硬断行（该 span 已删除） */
+  assert.match(css, /@media\(max-width:640px\)\{\.tdf-links\{gap:6px 12px;justify-content:center/, '页脚移动端排布规则丢失');
 });
 
 /* 法务页背景规则曾用一个额外的 68B <style> 重复写，合并进主内联块，避免每页多一个请求/标签。 */

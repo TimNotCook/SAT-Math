@@ -5844,8 +5844,7 @@ body.site-shell>.td-site-foot{margin-top:auto}
   gap:10px}
 .tdf-brand { color:var(--ex-ink,#1a2d5a); font-weight:700; letter-spacing:.01em}
 .tdf-links { display:flex; flex-wrap:wrap; gap:6px 18px}
-.tdf-br { display:none}
-@media(max-width:640px){.tdf-br{display:block;flex-basis:100%;height:0;margin:0}}
+@media(max-width:640px){.tdf-links{gap:6px 12px;justify-content:center}}
 .tdf-links a { color:#3d5478; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 4px}
 .tdf-links a:hover { color:var(--ex-ink,#1a2d5a); text-decoration:underline; text-underline-offset:3px}
 .tdf-legal { color:var(--sub); font-size:12.5px}
