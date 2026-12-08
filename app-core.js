@@ -1523,6 +1523,14 @@
        这是数据层的最后一道闸，UI 入口在 drill.js / wrong-page.js / jiangyi-page.js
        各自关掉，但就算哪天漏了一个入口，答案也改不掉。 */
     var cur = secIn(S, id, false) || {};
+    /* 另一个标签页刚交卷时，本页内存里的 S 还是旧的；但大仓库的跨标签广播
+       已经把最新整包写进 mem，localStorage.getItem 读得到。这里再查一次磁盘
+       副本，否则交卷前开着的旧标签能改已交卷的答案（成绩还能被改高）。 */
+    if (!(opts && opts.fix)) {
+      var diskCur = null;
+      try { diskCur = secStateDisk(id) || null; } catch (eDisk) { diskCur = null; }
+      if (diskCur && isRightFlag(diskCur.submitted)) return null;
+    }
     /* opts.fix：只有错题本「订正本题」传，别的入口照旧锁死。 */
     if (isRightFlag(cur.submitted) && !(opts && opts.fix)) return null;
     return mutateSection(id, function (st, D) {
