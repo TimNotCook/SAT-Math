@@ -11,9 +11,9 @@ const vm = require('node:vm');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'answer-cloud.js'), 'utf8');
 
-function makeDoc() {
+function makeDoc(opts) {
   const mk = (tag) => ({
-    tagName: tag, id: '', type: '', href: '', style: {}, children: [], parentNode: null, attrs: {},
+    tagName: tag, id: '', type: '', href: '', style: {}, children: [], parentNode: null, attrs: {}, classList: { contains: () => false, add() {}, remove() {} },
     setAttribute(k, v) { this.attrs[k] = String(v); },
     /* 贴近真 DOM：写 textContent 会清空子节点，读 textContent 会把子节点文本拼起来。 */
     get textContent() { return this.children.length ? this.children.map((c) => c.textContent).join('') : (this._text || ''); },
@@ -32,16 +32,16 @@ function makeDoc() {
     body,
     createElement: mk,
     getElementById(id) { return body.children.find((c) => c.id === id) || null; },
-    querySelector() { return null; },
+    querySelector() { return opts && opts.overlay ? { fake: true } : null; },
     addEventListener() {},
   };
   return { doc, body };
 }
 
-function boot(seed) {
+function boot(seed, opts) {
   const store = Object.assign({}, seed || {});
   const calls = { signUp: 0, signIn: 0 };
-  const { doc, body } = makeDoc();
+  const { doc, body } = makeDoc(opts);
   const sandbox = {
     console: { warn() {}, info() {}, log() {} },
     localStorage: {
@@ -132,4 +132,15 @@ test('隐私说明写的就是界面这套行为：告知 + 可关闭', () => {
   const en = html.includes('a one-time in-app notice tells you when that happens') && html.includes('Automatic cloud backup');
   assert.ok(zh, '中文隐私说明没写「建号时告知 / 可关闭」');
   assert.ok(en, '英文隐私说明没写告知与开关');
+});
+
+/* 叠层只留一层：建号可能撞上用户正开着设置/意见箱，这时不能把告知卡再压上去。 */
+test('已有交互浮层时先不弹告知，等浮层后面再说', async () => {
+  const { A, body } = boot({}, { overlay: true });
+  await A.anonBoot();
+  assert.equal(noticeOf(body), null, '浮层开着时仍叠了一张告知卡');
+  // 关掉浮层后再调一次（等价于重试）应能弹出来
+  const second = boot({}, { overlay: false });
+  await second.A.anonBoot();
+  assert.ok(noticeOf(second.body), '浮层关掉后告知没补上');
 });
