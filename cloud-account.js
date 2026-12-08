@@ -2596,6 +2596,11 @@
       'html[data-compact="1"] .drill-unit-button{padding:12px!important}',
       'html[data-compact="1"] .appbar-inner,html[data-compact="1"] .drill-context,',
       'html[data-compact="1"] .drill-questionbar-inner{min-height:48px!important}',
+      /* 紧凑模式原只收紧了选题页/结果页/顶栏，做题页间距没变，开关承诺的“一屏更多题目”落空。
+         这里做题页补三处：上边距 26→14、题干下间距 26→16、选项间距 12→6。只动留白。 */
+      'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-main{padding-top:14px!important;padding-bottom:96px!important}',
+      'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-stem{margin-bottom:16px!important}',
+      'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-choices{gap:6px!important}',
       /* 齿轮图标要显示出来：bluebook.css 有 .td-acct-icon-btn svg{display:none!important}
          的旧规则，把设置按钮的图标在所有页面都藏掉了，只剩一行小字「设置」，
          新用户根本找不到入口。这里只在设置按钮上把图标放回来。 */
