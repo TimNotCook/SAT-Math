@@ -108,6 +108,11 @@
     if (!s || typeof s !== 'object') return 'graph';
     if (s.type === 'geo') return geoLabel(s);
     if (s.type === 'rawSvg') return rawSvgLabel(s.svg);
+    if (s.type === 'dotplot' && s.panels) {
+      var pkeys = s.order || Object.keys(s.panels);
+      return 'four dot plots labeled ' + pkeys.join(', ') + '. ' +
+        pkeys.map(function (k) { return k + ': ' + panelLabel(s.panels[k]); }).join('; ');
+    }
     if (s.type === 'quad') {
       var keys = s.order || Object.keys(s.panels || {});
       var parts = keys.map(function (k) {
@@ -491,6 +496,29 @@
     if (!m) return str;
     var body = str.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
     return wrap({ w: Number(m[1]), h: Number(m[2]), body: body }, label || rawSvgLabel(str));
+  }
+
+  /* 选项图父 spec（例如 JY2-054）本身是 dotplot + panels：错题回顾等地方
+     需要一张“整题图”，直接调 dotplot(s) 会得到空轴。按选项字母纵向排成
+     一列，每个面板用原来的 dotplot 渲染；移动端也能保持刻度可读。 */
+  function dotplotPanels(o) {
+    var keys = o.order || Object.keys(o.panels || {});
+    var pw = 0, ph = 0;
+    keys.forEach(function (k) {
+      var p = o.panels[k] || {};
+      pw = Math.max(pw, Number(p.w) || 0);
+      ph = Math.max(ph, Number(p.h) || 0);
+    });
+    pw = pw || 400; ph = ph || 130;
+    var labH = 18, gap = 18;
+    var W = pw, H = keys.length * (ph + labH) + (keys.length - 1) * gap;
+    var out = [];
+    keys.forEach(function (k, n) {
+      var oy = n * (ph + labH + gap);
+      out.push('<text x="0" y="' + (oy + 13) + '" font-size="13" fill="' + INK + '">' + k + ')</text>');
+      out.push('<g transform="translate(0,' + (oy + labH) + ')">' + dotplot(o.panels[k]).body + '</g>');
+    });
+    return { w: W, h: H, body: out.join('') };
   }
 
   function quad(o) {
@@ -1033,6 +1061,7 @@
       if (s.type === 'rawSvg') return rawWrap(s.svg, figureLabel(s));
       if (s.type === 'scatter') return wrap(scatter(s), figureLabel(s));
       if (s.type === 'hist') return wrap(hist(s), figureLabel(s));
+      if (s.type === 'dotplot' && s.panels) return wrap(dotplotPanels(s), figureLabel(s));
       if (s.type === 'dotplot') return wrap(dotplot(s), figureLabel(s));
       if (s.type === 'boxplot') return wrap(boxplot(s), figureLabel(s));
       return wrap(s.type === 'quad' ? quad(s) : plane(s), figureLabel(s));
