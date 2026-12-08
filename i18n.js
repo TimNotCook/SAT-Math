@@ -148,6 +148,7 @@
     '第一空': 'Blank 1',
     '第二空': 'Blank 2',
     '答案选项': 'Answer choices',
+    '题目配图': 'Figure for the question',
     '输入答案': 'Enter answer',
     '填写答案': 'Enter answer',
     '可输入整数、小数或分数，例如 12、4.5 或 3/4。': 'Enter an integer, decimal, or fraction — e.g. 12, 4.5, or 3/4.',
