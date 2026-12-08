@@ -319,6 +319,8 @@
     '正确率': 'Accuracy',
     '限时 / 实耗': 'Limit / actual',
     '本次练习正确率': 'Overall accuracy',
+    '本次抽查正确率': 'Accuracy on this quiz',
+    '选择草稿照片': 'Choose a photo of your work',
     '原始分（每题 1 分）': 'Raw score (1 point each)',
     '预估 SAT 数学分数 · 200–800': 'Estimated SAT Math score · 200–800',
     '答对 / 总题': 'Correct / total',
