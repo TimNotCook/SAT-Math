@@ -21,7 +21,7 @@ function boot(seed, answers, opts = {}) {
     document: { createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, addEventListener() {} },
     navigator: { language: 'zh' },
     CustomEvent: function () {}, Blob: function () {}, FileReader: function () {},
-    setTimeout: () => 0, clearTimeout: () => {},
+    setTimeout: (fn, ms) => { if (opts.kickNow && ms === 5000) fn(); return 0; }, clearTimeout: () => {},
     Promise, JSON, Date, Math, Number, String, Object, Array,
   };
   sandbox.window = sandbox;
@@ -131,8 +131,8 @@ test('关掉自动留底后，排队中的匿名自动备份也要放弃', () =>
   assert.ok(src.indexOf("reason !== 'manual' && cloudOff() && isAnonUser(u)") >= 0,
     '备份入口没有复核开关，关闭前排队的一次自动上传仍会发出');
   assert.ok(src.indexOf('function isAnonUser(u)') >= 0, '缺匿名账号身份判断');
-  assert.ok(src.indexOf('if (!anonState().ok) kickAnon(); noteSave();') >= 0,
-    '重新打开后没有补一次建号/差量上传');
+  assert.ok(src.indexOf('if (!realSession()) kickAnon(); noteSave();') >= 0,
+    '重新打开后没有按真实会话状态补登录/差量上传');
 });
 
 test('关闭自动留底：匿名会话不再上传，返回 off', async () => {
@@ -188,4 +188,15 @@ test('本机存储写不进：开关不能假装关掉，也不退出匿名会�
   assert.equal(A.setCloudOff(true), false, '存储写不进却返回已关闭');
   assert.equal(A.cloudOff(), false, '存储写不进却读到了关闭状态');
   assert.equal(calls.signOut, 0, '开关没落下却先把匿名会话退了');
+});
+
+test('关掉后再打开：匿名会话被退出后必须重新登录，不能只看 state.ok', () => {
+  const acc = JSON.stringify({ email: 'anon.x@example.com', pass: 'p' });
+  const { A, calls } = boot({
+    tdsat_cloud_off_v1: '1',
+    tdsat_anon_acct_v1: acc,
+    tdsat_anon_state_v1: JSON.stringify({ ok: true, email: 'anon.x@example.com' }),
+  }, 2, { kickNow: true });
+  assert.equal(A.setCloudOff(false), false);
+  assert.equal(calls.signIn, 1, '重新打开后没有补匿名登录：备份会一直 needLogin');
 });
