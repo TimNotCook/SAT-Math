@@ -701,7 +701,8 @@
       box.innerHTML = '<div class="hist-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><circle cx="54" cy="44" r="25" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M54 30v15l10 6" stroke="#8fb3e8" stroke-width="2" stroke-linecap="round"/><path d="M38 19l-6-6M70 19l6-6" stroke="#cfe0f8" stroke-width="2" stroke-linecap="round"/></svg>' +
         '<div class="he-t">' + emptyTitle + '</div>' +
         '<p class="he-d">' + emptyDesc + '</p>' +
-        '<a class="btn primary" href="exam.html?mode=mock">' + (en ? 'Take a mock test' : '去做一次模考') + '</a>' +
+        '<div class="he-actions"><a class="btn primary" href="exam.html?mode=mock">' + (en ? 'Take a mock test' : '去做一次模考') + '</a>' +
+        '<a class="btn" href="exam.html?mode=quiz&unit=1">' + (en ? 'Take a unit quiz' : '去做单元抽查') + '</a></div>' +
         '</div>';
       return;
     }
