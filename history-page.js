@@ -473,8 +473,11 @@
       var ans = '你的答案 <b>' + esc(givenTxt || '—') + '</b> · 正确 <i>' + esc(corr || '—') + '</i>';
       /* 桌面能 hover 看 title，手机没有 hover：被截断的题干必须能在原地展开，
          否则 75 字后的条件和数字在记录页永远看不到。 */
+      /* 用 span + role=button，而不是原生 <button>：WebKit 不会把
+         -webkit-line-clamp 应用到 button 上，手机端会整段展开却仍显示「▾」，
+         点一下只换箭头、没有任何内容变化。span 的 clamp 在三家引擎一致。 */
       var stemTag = over
-        ? '<button type="button" class="hist-wrong-stem hist-stem-expand" aria-expanded="false" title="' + esc(fullStem) + '" data-short="' + esc(stem) + '" data-full="' + esc(fullStem) + '">' + esc(stem) + '</button>'
+        ? '<span class="hist-wrong-stem hist-stem-expand" role="button" tabindex="0" aria-expanded="false" title="' + esc(fullStem) + '" data-short="' + esc(stem) + '" data-full="' + esc(fullStem) + '">' + esc(stem) + '</span>'
         : '<span class="hist-wrong-stem" title="' + esc(fullStem) + '">' + esc(stem) + '</span>';
       return '<div class="hist-wrong-row">' + stemTag +
         '<span class="hist-wrong-ans">' + ans + '</span></div>';
@@ -706,9 +709,12 @@
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) continue;
-      var btn = document.createElement('button');
-      btn.type = 'button';
+      /* 同 stemTag：WebKit 对 <button> 的 -webkit-line-clamp 不生效，改用
+         span + role=button，保留 tabindex 与键盘激活（下方 keydown 委托）。 */
+      var btn = document.createElement('span');
       btn.className = 'hist-wrong-stem hist-stem-expand';
+      btn.setAttribute('role', 'button');
+      btn.setAttribute('tabindex', '0');
       btn.setAttribute('aria-expanded', 'false');
       btn.setAttribute('title', el.getAttribute('title') || '');
       btn.setAttribute('data-full', el.getAttribute('title') || el.textContent || '');
@@ -816,13 +822,26 @@
      或时序意外，DOMContentLoaded / load 再各兜一次（render 自带指纹去重）。 */
   render();
   /* 题干展开用事件委托：记录渲染会重画，不把监听器绑在会消失的节点上。 */
-  document.addEventListener('click', function (e) {
-    var btn = e.target && e.target.closest && e.target.closest('.hist-stem-expand');
-    if (!btn) return;
+  function toggleStem(btn) {
     var open = btn.getAttribute('aria-expanded') === 'true';
     var full = btn.getAttribute('data-full'), short = btn.getAttribute('data-short');
     if (full && short) btn.textContent = open ? short : full;
     btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest && e.target.closest('.hist-stem-expand');
+    if (!btn) return;
+    toggleStem(btn);
+  });
+  /* span 不是原生 button，Enter / Space 不会自动触发 click，必须手动补；
+     原生 button 走自己的 click，避免同一次按键切换两次。 */
+  document.addEventListener('keydown', function (e) {
+    var btn = e.target && e.target.closest && e.target.closest('.hist-stem-expand');
+    if (!btn || btn.tagName !== 'SPAN') return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      toggleStem(btn);
+    }
   });
   document.addEventListener('DOMContentLoaded', render);
   window.addEventListener('load', function () {
