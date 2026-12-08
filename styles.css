@@ -328,8 +328,7 @@ sup{font-size:.68em;line-height:0;position:relative;vertical-align:super}
 .appbar-fb svg{display:block;width:16px;height:16px}
 @media(max-width:860px){.appbar-fb{width:44px;height:44px}}
 @media(max-width:520px){.drill-fb-btn span{display:none}.drill-fb-btn{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;justify-content:center!important}}
-/* 320px 顶栏没有多余空间：入口让给页脚和做题工具条，别把导航挤出屏幕。 */
-@media(max-width:360px){.appbar-fb{display:none}}
+/* 320px 顶栏的空间让给导航、设置和意见箱；品牌位在下方 360 档统一收起。 */
 
 /* Fraction bar spans the wider of numerator/denominator (e.g. 1 / ((x+1)(4x-5))). */
 .td-frac{display:inline-grid!important;grid-template-columns:auto!important;align-items:stretch!important;vertical-align:middle}
@@ -6670,14 +6669,19 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:899px){
   body .appbar.side-rail .rail-nav a{min-width:44px}
 }
-/* 320 中文顶栏五项原来只有 36×44，手指点「记录」容易点到隔壁。
-   收掉外层 18px 左右内边距和品牌后的空隙，正好腾出 5×44，全部达标且不换行。 */
+/* 320–360：中文顶栏五项原来只有 36×44，手指点「记录」容易点到隔壁。
+   收掉外层内边距和品牌位，腾出 5×44 + 设置 + 意见箱；品牌「S」不承担导航，
+   361–420 也已收起，这一档保持一致，意见箱不必再藏进设置里。 */
 @media (max-width:360px){
   /* 这两个变量只有练习/模考页的 .appbar-inner 会消费；错题/记录/讲义页
      一直吃基础规则的 12px 内边距，导航只有 196px，第五项被齿轮盖住、
-     中心点根本点不到（2026-12-06 320 实测）。收成和练习页同样的 4/2，
-     五颗 44px 才真正落在一行内。 */
-  body .appbar.side-rail .appbar-inner{padding:0 4px;gap:2px;--td-mobile-appbar-pad:4px;--td-mobile-appbar-gap:2px}
+     中心点根本点不到（2026-12-06 320 实测）。收到 2/2，五颗 44px 和两颗
+     右侧按钮才真正落在一行内。 */
+  body .appbar.side-rail .side-rail-head{display:none}
+  body .appbar.side-rail .appbar-inner{padding:0 2px;gap:2px;
+    --td-mobile-appbar-pad:2px;--td-mobile-appbar-gap:2px}
+  body .appbar.side-rail .appbar-actions{gap:4px}
+  .appbar-fb{display:inline-flex}
   body .appbar.side-rail .rail-nav a{padding-left:0;padding-right:0}
 }
 
@@ -6687,6 +6691,9 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:310px){
   .side-rail .side-rail-head{display:none!important}
   body .appbar.side-rail .rail-nav a{min-width:42px}
+  /* 280–310 两个右侧按钮放不下：意见箱回收到「设置 → 关于」，
+     优先保证「记录」不被齿轮压住。320 起意见箱回到顶栏。 */
+  .appbar-fb{display:none}
   /* 280 公式弹窗只剩 224px 内容宽，120px 标签列会把 A = πr² / C = 2πr 拆成碎行。
      这一档改成标签在上、表达式在下，宁可竖着读，也不让公式被挤断。 */
   .bb-formula{grid-template-columns:minmax(0,1fr);gap:2px}

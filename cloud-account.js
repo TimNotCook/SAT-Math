@@ -3472,6 +3472,12 @@
        首字母自动大写，邮箱就登不进去了。统一关掉自动大写和拼写检查。 */
     em.input.autocapitalize = 'none';
     em.input.spellcheck = false;
+    /* 这一格同时收邮箱和手机号：email 键盘上数字和 @ 都在，比通用 text
+       键盘少一层切换；autocorrect 在 iOS 上独立于 spellcheck，必须一起关，
+       否则邮箱前缀会被悄悄改写。回车继续走已有的「邮箱 → 密码」顺序。 */
+    em.input.inputMode = 'email';
+    em.input.setAttribute('autocorrect', 'off');
+    em.input.setAttribute('enterkeyhint', 'next');
     if (seed) em.input.value = seed;
     ui.email = em.input;
     /* “没收到确认邮件？”是绑在上一次提交的邮箱上的。用户把邮箱改掉，

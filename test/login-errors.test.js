@@ -239,6 +239,9 @@ test('登录框同时收邮箱/手机号，但关掉自动大写，邮箱不会�
   const seg = acct.slice(acct.indexOf("var em = field('邮箱或手机号'"), acct.indexOf("var pw = field('密码'"));
   assert.match(seg, /em\.input\.autocapitalize = 'none'/, '登录邮箱首字母会被自动大写');
   assert.match(seg, /em\.input\.spellcheck = false/, '登录邮箱被拼写检查改字');
+  assert.match(seg, /em\.input\.inputMode = 'email'/, '手机上仍弹通用键盘，输入 @ 要切两层');
+  assert.match(seg, /em\.input\.setAttribute\('autocorrect', 'off'\)/, 'iOS 自动纠错仍会改写邮箱前缀');
+  assert.match(seg, /em\.input\.setAttribute\('enterkeyhint', 'next'\)/, '手机回车键没有提示「下一项」');
 });
 
 test('开始改输入就把上次报错收掉，旧错误不挂在新内容上', () => {

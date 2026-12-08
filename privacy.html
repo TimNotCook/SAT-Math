@@ -47,6 +47,8 @@
   @media (prefers-reduced-motion:reduce){.td-skip{transition:none}}
   /* 跳转后焦点落到正文容器；main 不是控件，1px 黑框会把整页内容框成一张卡 */
   #docMain[tabindex="-1"]:focus{outline:none}
+  /* 数据表 caption 只给读屏；这里不加载主样式表，隐藏规则必须自带。 */
+  .td-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .td-site-foot{margin-top:auto;border-top:1px solid #e5e9f1;background:#fbfcfe;color:#55637a;
     font:13px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
   .tdf-inner{max-width:1240px;margin:0 auto;padding:22px 28px 26px;display:grid;gap:10px}
@@ -151,7 +153,8 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 </ul>
 <h2>What we do receive</h2>
 <table>
-<tr><th>Data</th><th>When</th><th>Purpose</th><th>Where</th></tr>
+<caption class="td-sr-only">Personal data we receive</caption>
+<tr><th scope="col">Data</th><th scope="col">When</th><th scope="col">Purpose</th><th scope="col">Where</th></tr>
 <tr><td>Email address or phone number</td><td>When you sign in</td><td>Account identification, sign-in notices</td><td>Supabase (ap-southeast-2, Sydney)</td></tr>
 <tr><td>Answers, drafts, mistakes, mock scores</td><td>While you practice</td><td>Resume where you left off, restore on another device, cross-device sync</td><td>On this device, plus an anonymous device profile backed up automatically to Supabase; merged into your account after sign-in</td></tr>
 <tr><td>Optional folder backup file</td><td>When you choose a folder under Settings → Practice → Advanced, and after answers change</td><td>Keep a copy of your answers in a folder you control</td><td>The folder you choose (for example iCloud Drive or Google Drive). The JSON file contains only the current account's answers; other accounts that used the same browser are excluded. It also excludes sign-in sessions, pending email confirmations, ownership/device markers, the feedback outbox, anonymous/guest credentials and internal caches. Scratch work and strokes are not included; they sync separately or stay on this device. Turn it off in Settings; a file already written stays until you delete it.</td></tr>
@@ -205,7 +208,8 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 
   <h2>我们会拿到什么</h2>
   <table>
-    <tr><th>数据</th><th>什么时候产生</th><th>用途</th><th>存放位置</th></tr>
+    <caption class="td-sr-only">我们收到的个人数据</caption>
+    <tr><th scope="col">数据</th><th scope="col">什么时候产生</th><th scope="col">用途</th><th scope="col">存放位置</th></tr>
     <tr><td>邮箱或手机号</td><td>你主动登录时</td><td>账号识别、登录通知</td><td>Supabase（ap-southeast-2，悉尼）</td></tr>
     <tr><td>答题记录、草稿、错题、模考成绩</td><td>做题过程中</td><td>断点续做、换设备找回、跨设备同步</td><td>本机 + 匿名设备档案自动备份到 Supabase；登录后并入账号档案</td></tr>
     <tr><td>可选的文件夹备份文件</td><td>你在「设置 → 练习 → 高级」选择文件夹后，以及作答变化时</td><td>把答案副本保存在你自己能控制的目录</td><td>你选择的文件夹（例如 iCloud Drive / Google Drive）。JSON 文件只包含当前账号的作答，同一浏览器里别的账号的记录会被排除；也不包含登录会话、待确认邮箱、设备归属标记、意见箱待发队列、匿名/游客凭据或内部缓存。草稿和笔迹不写进这份 JSON，它们另有云端同步或留在本机。在设置里可关闭，已经写出的文件需要你自己删除。</td></tr>

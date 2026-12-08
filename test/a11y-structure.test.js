@@ -92,6 +92,14 @@ test('隐私页保留云端识图与年龄口径', () => {
   assert.match(s, /GDPR/);
   /* 2026-12-06：意见箱恢复附图；文字缓存约 12 小时，附件约 3 小时，文案必须分开写。 */
   assert.match(s, /文字约 12 小时过期，附图约 3 小时过期/);
+  /* 两张语言表都靠 4 个表头说明列义；移动端把首行隐藏后，读屏仍要靠
+     scope=col + caption 认出每格属于哪一列，不能只剩一串 td。 */
+  const caps = s.match(/<caption class="td-sr-only">[^<]+<\/caption>/g) || [];
+  assert.equal(caps.length, 2, '隐私数据表缺少中英文 caption');
+  assert.match(s, /\.td-sr-only\{position:absolute;width:1px;height:1px/,
+    '法务页不加载主样式表，caption 的隐藏规则必须内联');
+  const headers = s.match(/<th scope="col">/g) || [];
+  assert.equal(headers.length, 8, '隐私数据表的 8 个表头没有 scope=col');
 });
 
 test('裸链模考默认 is-mock，主按钮不再压描述', () => {
