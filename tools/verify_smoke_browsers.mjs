@@ -90,6 +90,24 @@ function record(engine, name, ok, detail) {
    在模考页 30s 假红的。这里包一层，杜绝再犯。 */
 function waitFn(page, fn, ms) { return page.waitForFunction(fn, null, { timeout: ms }); }
 
+/* 页面的版本自检/watchdog 会在「HTML 与脚本版本对不上」时自己 reload，
+   Playwright 把那一次导航当成 NS_BINDING_ABORTED 报错。用户那边就是刷一下，
+   这里也重试一次；截图同理，不因字体在边缘节点慢一拍就把整段判红。 */
+async function goto(pg, url) {
+  for (let i = 0; i < 2; i += 1) {
+    try { return await pg.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }); }
+    catch (e) {
+      if (i === 0 && /NS_BINDING_ABORTED|interrupted|frame was detached/i.test(String(e.message))) {
+        await pg.waitForTimeout(1200);
+        continue;
+      }
+      throw e;
+    }
+  }
+  return null;
+}
+function shot(pg, path) { return pg.screenshot({ path, timeout: 20000, animations: 'disabled' }).catch(() => {}); }
+
 async function withTimeout(promise, ms, label) {
   let timer;
   const t = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout: ' + label)), ms); });
@@ -127,7 +145,7 @@ async function smoke(engineName, base) {
   try {
     /* index.html 是**跳转桩**（canonical 指 drill.html），用户看到的是跳过去那一页。
        所以先等它真的跳走，再在落点判 H1；死等桩页的 H1 会在真站上 30s 假红。 */
-    await page.goto(base + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await goto(page, base + '/index.html');
     await page.waitForFunction(() => !/index\.html$/.test(location.pathname), null, { timeout: 25000 }).catch(() => {});
     await waitFn(page, () => {
       const h = document.querySelector('h1');
@@ -136,13 +154,13 @@ async function smoke(engineName, base) {
     await page.waitForTimeout(1200);
     const h1 = await page.evaluate(() => (document.querySelector('h1') || {}).textContent.trim());
     record(engineName, 'index 首页跳到可用页并出标题', true, h1 + ' @ ' + new URL(page.url()).pathname.split('/').pop());
-    await page.screenshot({ path: join(dir, 'index.png') });
+    await shot(page, join(dir, 'index.png'));
   } catch (e) { record(engineName, 'index 首页出标题', false, e.message); }
 
   /* 2) 答题页：四个选项渲染 + 选中态 + 刷新后仍在（IndexedDB/localStorage 都得工作） */
   try {
     pageErrors.length = 0;
-    await page.goto(base + '/drill.html?unit=1&sec=1.1&i=1', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await goto(page, base + '/drill.html?unit=1&sec=1.1&i=1');
     await waitFn(page, () => document.querySelectorAll('#answerArea .drill-choice').length >= 4, 45000);
     const n = await page.evaluate(() => document.querySelectorAll('#answerArea .drill-choice').length);
     record(engineName, 'drill 选项渲染', n >= 4, 'choices=' + n);
@@ -151,7 +169,7 @@ async function smoke(engineName, base) {
     const pressed = await page.evaluate(() => [...document.querySelectorAll('#answerArea .drill-choice')]
       .map((x) => x.getAttribute('aria-pressed') || (x.classList.contains('is-selected') ? 'true' : 'false')));
     record(engineName, 'drill 选中反馈', pressed[1] === 'true', JSON.stringify(pressed));
-    await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
+    await goto(page, page.url());
     await waitFn(page, () => document.querySelectorAll('#answerArea .drill-choice').length >= 4, 45000);
     await page.waitForTimeout(900);
     const pressed2 = await page.evaluate(() => [...document.querySelectorAll('#answerArea .drill-choice')]
@@ -160,7 +178,7 @@ async function smoke(engineName, base) {
     /* 窄屏不横向溢出 */
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     record(engineName, 'drill 390 宽无横向溢出', over <= 1, 'overflowX=' + over);
-    await page.screenshot({ path: join(dir, 'drill.png') });
+    await shot(page, join(dir, 'drill.png'));
     /* boot 的第一步是并行注入 15 个业务脚本，任何一支挂了都记进 __TD_LOAD_FAIL。
        给软重试留 10s 窗口：自愈成功就不算坏；窗口过后还有名字才是真坏。 */
     let loadFail = {};
@@ -174,31 +192,39 @@ async function smoke(engineName, base) {
   } catch (e) { record(engineName, 'drill 答题主流程', false, e.message); }
 
   /* 3) 模考：入口按钮就绪 → 进考场 → 有选项
-     用独立 context：上一段答题留下的记录会让模考先弹「继续上次」，
-     那是用户路径分叉，不是引擎差异，混在一起测会把两者都测糊。 */
+     独立 context：上一段答题留下的记录会让模考先弹「继续上次」，是路径分叉
+     不是引擎差异。另外实测过「HTML 已经换新、exam.js 还是边缘节点上的旧副本」
+     的中间态：点了 Start 没反应。用户刷新一次就好了，这里也照做——失败先带
+     cache-buster 重开一次，两次都红才判红。 */
   try {
     const ectx = await browser.newContext({ viewport: MOBILE, hasTouch: true, locale: 'zh-CN' });
     const ep = await ectx.newPage();
     const eErrors = [];
     ep.on('pageerror', (e) => eErrors.push(String(e.message || e).slice(0, 100)));
     ep.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/i.test(m.text())) eErrors.push('console: ' + m.text().slice(0, 90)); });
-    await ep.goto(base + '/exam.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await waitFn(ep, () => {
-      const b = document.getElementById('btnStart');
-      return !!b && !b.disabled;
-    }, 45000);
-    record(engineName, 'exam 入口可开始', true, '');
-    await ep.click('#btnStart');
-    await ep.waitForTimeout(900);
-    /* Directions 闸门不总出现（有时直接进第 1 题）；真点击失败退回脚本点击。 */
-    const gate = ep.locator('#btnDirContinue');
-    if (await gate.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false)) {
-      await gate.click({ timeout: 10000 }).catch(() => gate.evaluate((el) => el.click()).catch(() => {}));
+
+    async function startMock(attempt) {
+      await goto(ep, base + '/exam.html' + (attempt ? '?cb=' + Date.now() : ''));
+      await waitFn(ep, () => {
+        const b = document.getElementById('btnStart');
+        return !!b && !b.disabled;
+      }, 45000);
+      await ep.click('#btnStart');
+      await ep.waitForTimeout(900);
+      /* Directions 闸门不总出现（有时直接进第 1 题）；真点击失败退回脚本点击。 */
+      const gate = ep.locator('#btnDirContinue');
+      if (await gate.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false)) {
+        await gate.click({ timeout: 10000 }).catch(() => gate.evaluate((el) => el.click()).catch(() => {}));
+      }
+      await waitFn(ep, () => document.querySelectorAll('#stage-answer .drill-choice').length >= 4, 30000);
+      return ep.evaluate(() => document.querySelectorAll('#stage-answer .drill-choice').length);
     }
-    await waitFn(ep, () => document.querySelectorAll('#stage-answer .drill-choice').length >= 4, 45000);
-    const nn = await ep.evaluate(() => document.querySelectorAll('#stage-answer .drill-choice').length);
+    let nn = 0;
+    try { nn = await startMock(false); }
+    catch { nn = await startMock(true); }
+    record(engineName, 'exam 入口可开始', true, '');
     record(engineName, 'exam 进考场有选项', nn >= 4, 'choices=' + nn);
-    await ep.screenshot({ path: join(dir, 'exam.png') });
+    await shot(ep, join(dir, 'exam.png'));
     record(engineName, 'exam 无脚本异常', eErrors.length === 0, eErrors.join(' | '));
     await ectx.close();
   } catch (e) { record(engineName, 'exam 模考主流程', false, e.message); }
@@ -206,7 +232,7 @@ async function smoke(engineName, base) {
   /* 4) 静态法务页：双语块只显示一种语言，不出现两层叠字 */
   try {
     pageErrors.length = 0;
-    await page.goto(base + '/privacy.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await goto(page, base + '/privacy.html');
     await page.waitForTimeout(800);
     const vis = await page.evaluate(() => {
       const zh = document.querySelector('main .doc-zh');
@@ -215,14 +241,14 @@ async function smoke(engineName, base) {
       return { zh: shown(zh), en: shown(en) };
     });
     record(engineName, 'privacy 只显示一种语言', (vis.zh !== vis.en), JSON.stringify(vis));
-    await page.screenshot({ path: join(dir, 'privacy.png') });
+    await shot(page, join(dir, 'privacy.png'));
   } catch (e) { record(engineName, 'privacy 双语切换', false, e.message); }
 
   /* 5) 桌面视口：1260 宽不溢出，侧栏在 */
   try {
     const dctx = await browser.newContext({ viewport: DESKTOP });
     const dp = await dctx.newPage();
-    await dp.goto(base + '/drill.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await goto(dp, base + '/drill.html');
     await dp.waitForTimeout(2500);
     const res = await dp.evaluate(() => ({
       rail: !!document.querySelector('.side-rail, .appbar.side-rail, #tdRail, nav[aria-label]'),
@@ -231,7 +257,7 @@ async function smoke(engineName, base) {
     }));
     record(engineName, 'drill 桌面无横向溢出', res.over <= 1, 'overflowX=' + res.over);
     record(engineName, 'drill 桌面有侧栏', res.rail, '');
-    await dp.screenshot({ path: join(dir, 'drill-desktop.png') });
+    await shot(dp, join(dir, 'drill-desktop.png'));
     await dctx.close();
   } catch (e) { record(engineName, 'drill 桌面布局', false, e.message); }
 
