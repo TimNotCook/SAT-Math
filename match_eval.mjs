@@ -13,12 +13,13 @@
  * 退出码：0 达标；1 低于门槛。
  */
 import { spawn } from 'child_process';
+import { CHROME, HEADLESS_ARGS, tempProfile } from './tools/lib/chrome.mjs';
 const BASE = process.argv[2] || 'https://timnotcook.github.io/SAT-Math';
-const CHROME = process.env.CHROME_BIN || '/usr/local/bin/chromium';
 const PORT = 9400 + Math.floor(Math.random() * 80);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const proc = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-  `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/match-eval-${Date.now()}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const PROFILE = tempProfile('match-eval-');
+const proc = spawn(CHROME, [...HEADLESS_ARGS,
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${PROFILE}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
 process.on('exit', () => { try { proc.kill('SIGKILL'); } catch (e) {} });
 
 const EVAL = `(function(){

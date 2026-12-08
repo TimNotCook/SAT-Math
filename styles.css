@@ -3256,10 +3256,16 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
    这里把最小高度折回去，保证缩放后仍正好铺满视口。 */
 /* 字号缩放唯一实现：首屏 CSS 就按 html 属性缩放 body，不等 cloud-account/theme.js；
    以前两处各自写 body.style.zoom，晚到时会整页重排（弱网实测 FCP 400ms、缩放 4.1s 才生效）。 */
+html[data-font-scale="large"]{--td-font-zoom:1.12}
+html[data-font-scale="small"]{--td-font-zoom:.92}
 html[data-font-scale="large"] body{zoom:1.12}
 html[data-font-scale="small"] body{zoom:.92}
+/* 2026-12-08：小字号 390×760 实测 body 只有 699px、底栏下面露出 61px 空带。
+   原因是 CSS zoom 会先缩放视口：在 zoom:.92 的 body 上写 min-height:108.6957vh，
+   Chrome 算出来仍是 759px（视觉 699px）；直接给 height:calc(100dvh / .92) 才得到
+   826 逻辑像素/760 视觉像素。长页仍照常滚动（body 的固定高度不裁切溢出内容）。 */
 html[data-font-scale="large"] body{min-height:89.2857vh}
-html[data-font-scale="small"] body{min-height:108.6957vh}
+html[data-font-scale="small"] body{height:calc(100dvh / .92)}
 html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-footer{
   position:fixed!important;left:var(--rail-w,0px);right:0;bottom:0;z-index:var(--z-footer,15)}
 html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-main{
@@ -6822,7 +6828,9 @@ body.exam-page:not(.is-mock):has(#stage-answer:not([hidden])) .drill-choice-row 
    底栏始终可见，选项在它上方滚，不会被盖住。 */
 body:has(#questionView:not([hidden])),
 body.exam-page:has(#stage-answer:not([hidden])){
-  height:100dvh;
+  /* body 在 zoom 下的 100dvh 只有 760×0.92=699 视觉像素，底栏下面会露空；
+     除以字号 zoom 才能得到真正的 760。正常字号时变量为 1，行为不变。 */
+  height:calc(100dvh / var(--td-font-zoom,1));
   overflow:hidden;
 }
 body:has(#questionView:not([hidden])) #questionView,
