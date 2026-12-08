@@ -428,4 +428,13 @@ test('源页面的中文可访问名在英文下不再念中文', () => {
     }
   }
   assert.deepEqual(missing, [], `英文模式会念中文：\n${missing.join('\n')}`);
+
+  /* data-en-* 是最后一道兜底：它自己不能是空串或中文，否则等于没兜。 */
+  const badFallback = [];
+  for (const page of fs.readdirSync(root).filter((f) => f.endsWith('.html'))) {
+    for (const m of read(page).matchAll(/data-en-(?:aria|placeholder|title|alt)="([^"]*)"/g)) {
+      if (!m[1].trim() || /[\u4e00-\u9fff]/.test(m[1])) badFallback.push(`${page}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(badFallback, [], `data-en-* 兜底值无效：\n${badFallback.join('\n')}`);
 });
