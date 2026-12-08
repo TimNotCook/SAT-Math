@@ -37,6 +37,7 @@
  "draft-cloud.js",
  "drill.html",
  "drill.js",
+ "error-journal.js",
  "exam-core.js",
  "exam.html",
  "exam.js",

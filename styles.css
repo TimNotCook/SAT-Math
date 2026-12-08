@@ -3303,6 +3303,10 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
    主区补足底部空间，保证最后一项能滚到按钮上方。 */
 /* body zoom 会把 100vh 一起放大，短页面在宽屏大字号下凭空多出一截滚动；
    这里把最小高度折回去，保证缩放后仍正好铺满视口。 */
+/* 字号缩放唯一实现：首屏 CSS 就按 html 属性缩放 body，不等 cloud-account/theme.js；
+   以前两处各自写 body.style.zoom，晚到时会整页重排（弱网实测 FCP 400ms、缩放 4.1s 才生效）。 */
+html[data-font-scale="large"] body{zoom:1.12}
+html[data-font-scale="small"] body{zoom:.92}
 html[data-font-scale="large"] body{min-height:89.2857vh}
 html[data-font-scale="small"] body{min-height:108.6957vh}
 html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-footer{
@@ -6812,6 +6816,17 @@ body:has(#questionNav:not([hidden])) #toast,
 body:has(.bb-modal-layer:not([hidden])) #toast,
 body:has(.bb-calc-panel:not([hidden])) #toast,
 body:has(#imgImportPanel:not([hidden])) #toast{display:none}
+/* 匿名备份告知也带按钮，属于交互浮层：设置/反馈/题号等任何一层打开时先收起，
+   关掉面板后自动回到视野，保证同一时刻只有一层可操作。 */
+body:has(.td-acct-layer[data-open="1"]) #tdsatAnonNotice,
+body.drill-nav-open #tdsatAnonNotice,
+body.scratch-on #tdsatAnonNotice,
+body:has(#mwMask) #tdsatAnonNotice,
+body:has(#fbPanel[data-open="1"]) #tdsatAnonNotice,
+body:has(#questionNav:not([hidden])) #tdsatAnonNotice,
+body:has(.bb-modal-layer:not([hidden])) #tdsatAnonNotice,
+body:has(.bb-calc-panel:not([hidden])) #tdsatAnonNotice,
+body:has(#imgImportPanel:not([hidden])) #tdsatAnonNotice{display:none}
 /* 齿轮是入口，不是第二层：任何全屏浮层打开时收起，避免按钮压在遮罩上。 */
 body:has(.td-acct-layer[data-open="1"]) .td-acct-btn.floating-settings,
 body:has(#fbPanel[data-open="1"]) .td-acct-btn.floating-settings,

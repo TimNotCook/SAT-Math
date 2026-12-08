@@ -220,9 +220,6 @@
   }
   function applyPrefs() {
     var root = document.documentElement;
-    // 全站大量尺寸用 px 写死，改 html font-size 无效；用 body zoom 才能真正放大/缩小。
-    var zooms = { small: 0.92, normal: 1, large: 1.12 };
-    if (document.body) document.body.style.zoom = zooms[prefs.fontScale] || 1;
     root.setAttribute('data-compact', prefs.compact ? '1' : '0');
     root.setAttribute('data-font-scale', prefs.fontScale || 'normal');
   }
@@ -2565,6 +2562,9 @@
       '.td-acct-linkbtn{display:flex;align-items:center;min-height:44px;margin:4px 0 0;padding:8px 0;border:0;background:transparent;color:#2563eb;font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer}',
       '.td-acct-linkbtn:hover{text-decoration:underline}',
       '.td-acct-legallinks{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft,#eef3fb)}',
+      '.td-acct-diag{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line-soft,#eef3fb)}',
+      '.td-acct-diag .td-acct-note{margin:0}',
+      '.td-acct-diagtext{width:100%;margin-top:8px;padding:8px;border:1px solid var(--line,#dbe3ef);border-radius:8px;background:transparent;color:inherit;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;min-height:104px}',
       '.td-acct-legallinks a{display:inline-flex;align-items:center;min-height:32px;color:var(--link,#2563eb);font-size:12.5px;font-weight:600;text-decoration:none}',
       '.td-acct-legallinks a:hover{text-decoration:underline}',
       /* 次要动作（从云端恢复）：不上底色，避免一屏四五个蓝色胶囊堆在一起 */
@@ -4395,6 +4395,71 @@
       });
     };
     b.appendChild(fbBtn);
+    /* 诊断：构建号 + 本机最近脚本错误，一键复制。
+       线上没有错误上报通道，用户报「白屏 / 按钮没反应」时这是唯一的现场；
+       TD_ERRLOG 只读 sessionStorage，关标签即清，不外传任何数据。 */
+    (function () {
+      var log = window.TD_ERRLOG;
+      var buildId = (log && log.build) || 'unknown';
+      var errs = log && typeof log.count === 'function' ? log.count() : 0;
+      var diag = el('div', 'td-acct-diag');
+      diag.appendChild(el('p', 'td-acct-note', en
+        ? 'Build ' + buildId + (errs ? ' · ' + errs + ' script error(s) on this device' : ' · no script errors on this device')
+        : '版本 ' + buildId + (errs ? ' · 本机记录 ' + errs + ' 条脚本错误' : ' · 本机没有脚本错误')));
+      if (!log) { b.appendChild(diag); return; }
+      var copy = el('button', 'td-acct-linkbtn', en ? 'Copy diagnostics' : '复制诊断信息');
+      copy.type = 'button';
+      var shown = null;
+      function done(ok) {
+        /* 失败说明不放顶部状态条：小屏上它会被滚出面板顶边，只剩半行。
+           改成紧贴文本框的一句提示，用户看到文本就同时看到怎么带走。 */
+        setStatus(ok ? (en ? 'Diagnostics copied — paste it in your bug report' : '诊断信息已复制，可直接粘贴反馈') : '', ok ? 'ok' : 'plain');
+      }
+      /* 有些浏览器（隐私模式 / 无头环境）两者都拒绝；这时把文本摊开，至少能手动带走。 */
+      function reveal(txt) {
+        if (shown) return;
+        var note = el('p', 'td-acct-note', en
+          ? 'This browser blocked automatic copy. Select the text below and copy it manually.'
+          : '浏览器拒绝了自动复制，请手动全选下面这段文本复制。');
+        /* 顶部状态条这次不显示（小屏会滚出顶边），失败原因挂成 live region 让读屏也能听到。 */
+        note.setAttribute('role', 'status');
+        diag.appendChild(note);
+        shown = document.createElement('textarea');
+        shown.className = 'td-acct-diagtext';
+        shown.value = txt;
+        shown.setAttribute('readonly', '');
+        shown.setAttribute('aria-label', en ? 'Diagnostics text' : '诊断信息文本');
+        shown.rows = 6;
+        diag.appendChild(shown);
+      }
+      function fallback(txt) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = txt;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+          document.body.removeChild(ta);
+          if (!ok) { reveal(txt); try { shown.focus(); shown.select(); } catch (e5) {} }
+          done(!!ok);
+        } catch (e3) { reveal(txt); done(false); }
+      }
+      copy.onclick = function () {
+        var txt = '';
+        try { txt = log.dump(); } catch (e4) { done(false); return; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { fallback(txt); });
+        } else {
+          fallback(txt);
+        }
+      };
+      diag.appendChild(copy);
+      b.appendChild(diag);
+    })();
+
     /* 做题页是整屏布局，站点页脚不出现；如果「关于」里再没有法务链接，
        用户从练习界面根本到不了隐私说明/使用条款。这里放一组常驻文本链接，
        和站点页脚同一套页面，不依赖当前页有没有 footer。 */

@@ -400,7 +400,10 @@
   function blankFilterOf(detail) {
     var arr = asArr(detail).filter(isDetail);
     var hasField = arr.some(function (d) { return Object.prototype.hasOwnProperty.call(d, 'given'); });
-    return function (d) { return hasField && !String(d.given == null ? '' : d.given).trim(); };
+    return function (d) {
+      /* 只有分隔符（历史 UI 点确定留下的 ", "）同样算空白，别在记录里印成答错。 */
+      return hasField && !/[A-Za-z0-9]/.test(String(d.given == null ? '' : d.given));
+    };
   }
   function wrongOf(detail) {
     var blank = blankFilterOf(detail);
@@ -462,7 +465,10 @@
          否则记录页会在英文里印中文。 */
       var ansTxt = (window.TDI18n && window.TDI18n.ans) ? window.TDI18n.ans : function (x) { return x; };
       corr = ansTxt(corr);
-      var ans = '你的答案 <b>' + esc(txt(d.given) || '—') + '</b> · 正确 <i>' + esc(corr || '—') + '</i>';
+      /* 只有分隔符的旧 given（", "）在记录里显示成「—」，不要印一串逗号。 */
+      var givenTxt = txt(d.given);
+      if (!/[A-Za-z0-9]/.test(givenTxt)) givenTxt = '';
+      var ans = '你的答案 <b>' + esc(givenTxt || '—') + '</b> · 正确 <i>' + esc(corr || '—') + '</i>';
       return '<div class="hist-wrong-row">' +
         '<span class="hist-wrong-stem" title="' + esc(fullStem) + '">' + esc(stem) + '</span>' +
         '<span class="hist-wrong-ans">' + ans + '</span></div>';

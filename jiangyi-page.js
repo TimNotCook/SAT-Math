@@ -50,6 +50,11 @@
   /* 输入框里的字只有点「确定」/回车才落盘，但状态条写的是「作答自动保存」：
      点「下一题」直接重渲染，屏幕上的答案无声消失，交卷时还被算成未作答。
      切题、交卷、失焦、页面隐藏时都先把当前可见输入值写回存储。 */
+  /* 存档里的值算不算「真的答了」：选项是字母、填空是数字，只有逗号/负号/
+     斜杠的串是 UI 点确定留下的空壳，按空白处理。 */
+  function hasAnswerChars(v) {
+    return /[A-Za-z0-9]/.test(String(v == null ? '' : v));
+  }
   function usableAnswer(v) {
     /* 只打了负号/小数点/斜杠就切题的人不该被记成答错：这些不是答案，是打到一半。 */
     return /[0-9]/.test(String(v == null ? '' : v));
@@ -278,6 +283,15 @@
       boxes.forEach(function (n) { if (window.TDGridKeys) window.TDGridKeys.attach(n, { stack: true }); });
       function commitMulti() {
         var v = [].slice.call(boxes).map(function (n) { return n.value.trim(); }).join(', ');
+        /* 只点了「确定」什么都没填：不算作答。以前这里把 ", " 写进存档，
+           交卷时被当成答错，直接违背「空白题不计入错题」的承诺。 */
+        if (!usableAnswer(v)) {
+          var had = J.answerOf(q.id);
+          if (!had || !String(had.v == null ? '' : had.v).trim()) {
+            jyToast(TT('先填答案，再点确定', 'Enter an answer first'));
+            return;
+          }
+        }
         commitAnswer(q, v);
       }
       document.getElementById('jyGridSet').addEventListener('click', function () { commitMulti(); renderQ(); });
@@ -291,7 +305,16 @@
         '<button class="btn primary" type="button" id="jyGridSet">确定</button></div>';
       var input = document.getElementById('jyGridInput');
       if (input && window.TDGridKeys) window.TDGridKeys.attach(input, { stack: true });
-      function commit() { commitAnswer(q, input.value); }
+      function commit() {
+        if (!usableAnswer(input.value)) {
+          var had = J.answerOf(q.id);
+          if (!had || !String(had.v == null ? '' : had.v).trim()) {
+            jyToast(TT('先填答案，再点确定', 'Enter an answer first'));
+            return;
+          }
+        }
+        commitAnswer(q, input.value);
+      }
       document.getElementById('jyGridSet').addEventListener('click', function () { commit(); renderQ(); });
       input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { commit(); renderQ(); } });
       input.addEventListener('blur', syncVisibleAnswer);
@@ -312,8 +335,10 @@
       var note = document.createElement('p');
       note.className = 'jy-empty';
       corr = ansTxt(corr);
-      note.textContent = TT('已交卷 · 只读回看：你的答案 ' + (g || '未填') + ' · 正确答案 ' + (corr || '—') + ' · ' + (rv && rv.correct ? '正确' : (g ? '答错' : '未作答，不计错')),
-        'Submitted · read-only: your answer ' + (g || 'blank') + ' · correct answer ' + (corr || '—') + ' · ' + (rv && rv.correct ? 'correct' : (g ? 'wrong' : 'blank, not counted')));
+      var gShow = hasAnswerChars(g) ? g : TT('未填', 'blank');
+      var gEmpty = !hasAnswerChars(g);
+      note.textContent = TT('已交卷 · 只读回看：你的答案 ' + gShow + ' · 正确答案 ' + (corr || '—') + ' · ' + (rv && rv.correct ? '正确' : (gEmpty ? '未作答，不计错' : '答错')),
+        'Submitted · read-only: your answer ' + gShow + ' · correct answer ' + (corr || '—') + ' · ' + (rv && rv.correct ? 'correct' : (gEmpty ? 'blank, not counted' : 'wrong')));
       els.jyAnswerArea.appendChild(note);
     }
     els.jySubmit.hidden = !!reviewRec;
@@ -394,14 +419,16 @@
        一节全空交上来就成了「错题（9）」——记录页那边却是「错题（0）」。
        老记录没有 given 字段时退回旧口径（全部按错），至少不比原来更差。 */
     var hasGiven = rec.detail.some(function (d) { return Object.prototype.hasOwnProperty.call(d, 'given'); });
-    var isBlank = function (d) { return hasGiven && !String(d.given == null ? '' : d.given).trim(); };
+    /* 「, 」这种只有分隔符的值是 UI 曾经点确定留下的空值，不是答案：
+       按「没有任何数字」判空白，才不会把它算进错题。 */
+    var isBlank = function (d) { return hasGiven && !hasAnswerChars(d.given); };
     var wrong = rec.detail.filter(function (d) { return !d.correct && !isBlank(d); });
     var blankN = rec.detail.filter(function (d) { return !d.correct && isBlank(d); }).length;
     els.jyResultWrong.innerHTML = (wrong.length
       ? '<h2 class="drill-group-h">' + TT('错题（' + wrong.length + '）', 'Missed (' + wrong.length + ')') + '</h2>' + wrong.map(function (d) {
           var q = J.BY_ID[d.id];
           return '<div class="jy-result-row"><span class="s">' + esc(J.sourceLabel(q)) + '</span>' +
-            '<span>' + TT('你的答案 ', 'Your answer ') + '<b>' + esc(d.given || TT('未答', 'blank')) + '</b>' + TT(' · 正确答案 ', ' · Correct answer ') + '<b>' + esc(ansTxt(q.answer)) + '</b></span></div>';
+            '<span>' + TT('你的答案 ', 'Your answer ') + '<b>' + esc(hasAnswerChars(d.given) ? d.given : TT('未答', 'blank')) + '</b>' + TT(' · 正确答案 ', ' · Correct answer ') + '<b>' + esc(ansTxt(q.answer)) + '</b></span></div>';
         }).join('')
       : '<p class="jy-empty">' + (blankN ? TT('本节没有答错的题。', 'No wrong answers in this section.') : TT('本节全对。', 'All correct in this section.')) + '</p>')
       + (blankN ? '<p class="jy-empty">' + TT('另有 ' + blankN + ' 题未作答，不计入错题。', blankN + ' left blank — not counted as mistakes.') + '</p>' : '');
