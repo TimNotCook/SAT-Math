@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "smoke": "node tools/ux_smoke.mjs",
-    "smoke:quick": "node tools/ux_smoke.mjs --quick"
+    "smoke:quick": "node tools/ux_smoke.mjs --quick",
+    "size": "node tools/size_budget.mjs --site _site",
+    "one-layer": "node tools/verify_one_layer.mjs"
   },
   "devDependencies": {
     "css-tree": "2.2.1",

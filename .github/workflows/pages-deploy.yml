@@ -57,6 +57,8 @@ jobs:
         run: |
           python3 tools/build_site.py
           python3 tools/preload_site_nav.py _site
+          # 「体积只减不增」不能靠人肉 du -sh：基线固化在 tools/size-baseline.json
+          node tools/size_budget.mjs --site _site
       - name: 真浏览器回归（手机底栏 / 下一题 / 续卷）
         # 只在 PR 上跑：这里是「改动有没有把界面弄坏」的守门，属于代码评审环节。
         # 主线 push 再跑一遍没有增量价值，却把发布链路拖到 6–8 分钟；2026-12-06
@@ -74,6 +76,8 @@ jobs:
           timeout -k 5 120 node tools/verify_duration_nan.mjs
           timeout -k 5 180 node tools/verify_dark_contrast.mjs
           timeout -k 5 180 node tools/layout_gate.mjs --site _site
+          # 硬规则「同一时刻只许一层浮层」必须在真浏览器里数，静态断言只能证明代码写了 onOther
+          timeout -k 5 240 node tools/verify_one_layer.mjs
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:
@@ -118,6 +122,7 @@ jobs:
             exit 1
           fi
           du -sh _site
+          node tools/size_budget.mjs --site _site
       # 2026-12-05：开场卡被历史 !important 抢掉布局、胶囊顶出卡片这类事，
       # 静态检查看不出来，必须在真浏览器里按多个宽度量一遍发布产物。
       - name: 布局闸门（真浏览器渲染 _site）

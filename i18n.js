@@ -1265,7 +1265,16 @@
     return FORCED_LANG;
   }
 
-  var api = { t: t, get: getLang, set: setLang, apply: applyAll, order: EN, force: force };
+  /* 双空填空题的答案照抄答案页原文（「第一空 250，第二空 123.5」）：整串在词典里
+     查不到，英文界面会直接露出一行中文。这里按词替换并收成全角逗号，供成绩页、
+     讲义回看、记录页、错题本共用。 */
+  function answerText(s) {
+    var v = String(s == null ? '' : s);
+    if (getLang() !== 'en' || !/[\u4e00-\u9fff]/.test(v)) return v;
+    return v.replace(/第一空\s*/g, 'Blank 1 ').replace(/第二空\s*/g, 'Blank 2 ')
+      .replace(/，/g, ', ').replace(/\s+$/g, '');
+  }
+  var api = { t: t, get: getLang, set: setLang, apply: applyAll, order: EN, force: force, ans: answerText };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.TDI18n = api;

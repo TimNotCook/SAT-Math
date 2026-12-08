@@ -458,6 +458,10 @@
          （含 JY_BANK）补正确答案，MCQ 和 grid 都要补。 */
       if (!corr && q) corr = txt(q.answer) ||
         (q.type === 'grid' ? (txt(q.value) || (Array.isArray(q.values) ? q.values.join(', ') : '')) : '');
+      /* 答案串可能是「第一空 250，第二空 123.5」：英文界面走 i18n 的答案标签替换，
+         否则记录页会在英文里印中文。 */
+      var ansTxt = (window.TDI18n && window.TDI18n.ans) ? window.TDI18n.ans : function (x) { return x; };
+      corr = ansTxt(corr);
       var ans = '你的答案 <b>' + esc(txt(d.given) || '—') + '</b> · 正确 <i>' + esc(corr || '—') + '</i>';
       return '<div class="hist-wrong-row">' +
         '<span class="hist-wrong-stem" title="' + esc(fullStem) + '">' + esc(stem) + '</span>' +
