@@ -2491,8 +2491,11 @@
          不用只靠点面板外那 10px 的背板。头部不再用负 margin + 正 padding：
          那样吸顶后视觉位置比文档流低 22px，关闭键会压住右侧「关于」页签。 */
       '.td-acct-head{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px;position:sticky;top:0;z-index:3;background:var(--paper,#fff);border-radius:12px 12px 0 0}',
-      /* 面板顶部 padding 22px 里会透出滚过去的正文；补一层同色底，滚到关于页也不糊字。 */
-      '.td-acct-head::before{content:"";position:absolute;left:-4px;right:-4px;top:-24px;height:24px;background:var(--paper,#fff);pointer-events:none}',
+      /* 吸顶头部上方那 22px 是面板的 padding，滚动时内容会被裁进这块条带里，
+         于是「设置」标题上方会浮出半行字（手机上尤其明显）。
+         用伪元素把这条带子涂成和头部同一个底色，补住缺口；不改 margin，
+         免得关闭键又压住右边的「关于」页签（见 settings-tabs-wrap 测试）。 */
+      '.td-acct-head::before{content:"";position:absolute;left:-23px;right:-23px;top:-23px;height:23px;background:inherit;border-radius:12px 12px 0 0;pointer-events:none}',
       '.td-acct-head h2{font-size:17px;margin:0;flex:1;line-height:1.35}',
       /* 关闭键和意见箱的 .fb-x 是同一个角色，外形必须一致：44px 圆形触控面 + 悬停底色。
          以前这里是 0 圆角的透明按钮，弹层打开时焦点自动落在它身上，蓝色焦点框就成了
@@ -2606,6 +2609,12 @@
       'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-main{padding-top:14px!important;padding-bottom:96px!important}',
       'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-stem{margin-bottom:16px!important}',
       'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-choices{gap:6px!important}',
+      /* 讲义做题页(#jyQuiz)是另一套容器：上面三条只挂 #questionView，
+         实测开了紧凑模式讲义页间距与页高一字不差（题干 26px、上边距 20px、
+         页高 1275px 均不变），开关承诺的「一屏更多题」在讲义里落空。 */
+      'html[data-compact="1"] body:has(#jyQuiz:not([hidden])) .drill-main{padding-top:14px!important;padding-bottom:72px!important}',
+      'html[data-compact="1"] body:has(#jyQuiz:not([hidden])) .drill-stem{margin-bottom:16px!important}',
+      'html[data-compact="1"] body:has(#jyQuiz:not([hidden])) .drill-question{padding-top:18px!important;padding-bottom:18px!important}',
       /* 齿轮图标要显示出来：bluebook.css 有 .td-acct-icon-btn svg{display:none!important}
          的旧规则，把设置按钮的图标在所有页面都藏掉了，只剩一行小字「设置」，
          新用户根本找不到入口。这里只在设置按钮上把图标放回来。 */
@@ -3930,6 +3939,45 @@
     impBtn.onclick = pickLocalBackup;
     rImp.appendChild(impBtn); advBody.appendChild(rImp);
 
+    /* 云端自动留底：未登录时 answer-cloud.js 会自己建一个匿名档案并上传作答。
+       这件事发生前不给开关的话，用户想「就不上云」只能去 GitHub 私有报告；
+       隐私说明第 226/230 条写的是同一件事，界面必须有对应入口。 */
+    var cloudApi = null;
+    try { cloudApi = window.TD_ANSWER_CLOUD || null; } catch (eCloud) { cloudApi = null; }
+    var rCloud = row(EN_UI ? 'Automatic cloud backup' : '云端自动留底', '');
+    var cloudDesc = el('div', 'td-set-desc', '');
+    cloudDesc.setAttribute('aria-live', 'polite');
+    var cloudBtn = el('button', 'td-acct-btn2', '');
+    cloudBtn.type = 'button';
+    cloudBtn.setAttribute('data-neutral', '1');
+    function paintCloud() {
+      var off = !!(cloudApi && cloudApi.cloudOff && cloudApi.cloudOff());
+      cloudDesc.textContent = off
+        ? (EN_UI
+          ? 'Off. While signed out, answers stay on this device only: no anonymous profile is created and nothing is uploaded. Turn it back on before switching devices or clearing browser data.'
+          : '已关闭：未登录时作答只留在这台设备，不再建匿名档案、也不自动上传。换机或清缓存前记得先打开，或用上面的「导出本机备份」。')
+        : (EN_UI
+          ? 'While signed out, answers are backed up to an anonymous cloud profile with a system-generated email, so a cleared cache or a new device can restore them. Signed-in accounts are unaffected. Turning this off keeps everything local.'
+          : '未登录时，作答会备份到一个匿名云端档案（邮箱由程序生成、不发信），清缓存或换设备可找回。已登录账号不受影响；关掉则只留在这台设备。');
+      cloudBtn.textContent = off
+        ? (EN_UI ? 'Turn on' : '打开自动留底')
+        : (EN_UI ? 'Turn off' : '关闭自动留底');
+      cloudBtn.disabled = !cloudApi || !cloudApi.setCloudOff;
+      cloudBtn.setAttribute('data-on', off ? '0' : '1');
+      if (!cloudDesc.parentNode) rCloud.firstChild.appendChild(cloudDesc);
+      if (!cloudBtn.parentNode) rCloud.appendChild(cloudBtn);
+    }
+    cloudBtn.onclick = function () {
+      if (!cloudApi || !cloudApi.setCloudOff) { paintCloud(); return; }
+      var nowOff = cloudApi.setCloudOff(!cloudApi.cloudOff());
+      paintCloud();
+      setStatus(nowOff
+        ? (EN_UI ? 'Automatic cloud backup is off — answers stay on this device' : '已关闭云端自动留底，作答只留在这台设备')
+        : (EN_UI ? 'Automatic cloud backup is on again' : '已重新打开云端自动留底'), nowOff ? 'plain' : 'ok');
+    };
+    paintCloud();
+    advBody.appendChild(rCloud);
+
     /* 文件夹自动备份原本只有脚本、没有入口：新用户永远选不到目录，
        老用户授权过的目录又无法关闭。这里把它接到「高级」里，并给出关闭权；
        文件只包含本机作答（folder-backup.js 会过滤登录/匿名/云同步键）。 */
@@ -4344,9 +4392,6 @@
       });
     };
     b.appendChild(fbBtn);
-    /* 做题页是整屏布局，站点页脚不出现；如果「关于」里再没有法务链接，
-       用户从练习界面根本到不了隐私说明/使用条款。这里放一组常驻文本链接，
-       和站点页脚同一套页面，不依赖当前页有没有 footer。 */
     /* 诊断：构建号 + 本机最近脚本错误，一键复制。
        线上没有错误上报通道，用户报「白屏 / 按钮没反应」时这是唯一的现场；
        TD_ERRLOG 只读 sessionStorage，关标签即清，不外传任何数据。 */
@@ -4358,7 +4403,7 @@
       diag.appendChild(el('p', 'td-acct-note', en
         ? 'Build ' + buildId + (errs ? ' · ' + errs + ' script error(s) on this device' : ' · no script errors on this device')
         : '版本 ' + buildId + (errs ? ' · 本机记录 ' + errs + ' 条脚本错误' : ' · 本机没有脚本错误')));
-      if (!log) return void b.appendChild(diag);
+      if (!log) { b.appendChild(diag); return; }
       var copy = el('button', 'td-acct-linkbtn', en ? 'Copy diagnostics' : '复制诊断信息');
       copy.type = 'button';
       var shown = null;
@@ -4412,6 +4457,9 @@
       b.appendChild(diag);
     })();
 
+    /* 做题页是整屏布局，站点页脚不出现；如果「关于」里再没有法务链接，
+       用户从练习界面根本到不了隐私说明/使用条款。这里放一组常驻文本链接，
+       和站点页脚同一套页面，不依赖当前页有没有 footer。 */
     var legal = el('div', 'td-acct-legallinks');
     var links = [
       ['about.html', en ? 'About' : '关于本站'],

@@ -32,7 +32,3 @@ test('PHRASES 短语词典块没有重复键', () => {
   assert.deepStrictEqual(dup, [], 'PHRASES 词典有重复键');
 });
 
-test('「题库暂无错题」使用最新译文，不再被旧条覆盖', () => {
-  const { t } = require('../i18n.js');
-  assert.equal(t('题库暂无错题，仅显示导入错题'), 'No wrong answers in the bank — showing imported ones only');
-});

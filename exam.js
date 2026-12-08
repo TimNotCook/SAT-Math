@@ -197,6 +197,11 @@
     }
     return ok;
   };
+  /* BigStore 的写入是异步的：localStorage.setItem 先返回成功，IndexedDB 事务
+     失败后才知道。只看 save() 返回值会把「没落盘」当「已保存」，刷新即丢。 */
+  function writeFailed(k) {
+    try { return !!(window.TD_BIG && TD_BIG.writeState && TD_BIG.writeState(k) === 'fail'); } catch (e) { return false; }
+  }
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   /* 仓库被写成对象/数组以外的东西时，别让 .forEach 把整页打崩：
      两个存取器把「形状不对」的存档一律降级成空列表/空对象。 */
@@ -344,6 +349,7 @@
      never erase answers/results another tab just saved under the same key. */
   let BASE = 'null';
   let sessionSaveWarned = false;
+  let resultSaveWarned = false;
   const snap = x => { try { return String(JSON.stringify(x)); } catch (e) { return 'null'; } };
   function adopt(next) { S = next; BASE = snap(S); }
 
@@ -1639,7 +1645,7 @@
         out.answers = merged;
       }
     }
-    const sessionSaved = save(KEY_SESSION, out);
+    const sessionSaved = save(KEY_SESSION, out) && !writeFailed(KEY_SESSION);
     if (!sessionSaved) {
       /* 写盘失败别 adopt：旧实现在这里把内存 BASE 改成没落盘的 out，
          下一次差异比较以为已经在盘上，后续改动永远补不回去。保留上次
@@ -1647,11 +1653,12 @@
          避免每答一题弹一次。 */
       if (!sessionSaveWarned) {
         sessionSaveWarned = true;
-        toast('答题进度保存失败：本地存储不可写，刷新后可能丢失');
+        toast('答题进度保存失败：本地存储不可写，刷新后可能丢失', true);
       }
       return false;
     }
     sessionSaveWarned = false;
+    clearStickyToastSoon();
     adopt(out);   // memory mirrors the disk value that is now current
     return true;
   };
@@ -1795,10 +1802,10 @@
     S.result = result;
     result.o = ownerNow();
     const all = asArr(load(KEY_RESULTS)); all.push(result); if (all.length > 40) all.shift();
-    let resultSaved = save(KEY_RESULTS, all);    // independent store; original state untouched
+    let resultSaved = save(KEY_RESULTS, all) && !writeFailed(KEY_RESULTS);    // independent store; original state untouched
     /* 极端情况下（旧档案/别的键吃满）先丢最老的几条模考，换这一次成绩落盘；
        丢的是可舍弃的旧历史，正在交卷的这一份绝不能丢。 */
-    while (!resultSaved && all.length > 6) { all.shift(); resultSaved = save(KEY_RESULTS, all); }
+    while (!resultSaved && all.length > 6) { all.shift(); resultSaved = save(KEY_RESULTS, all) && !writeFailed(KEY_RESULTS); }
     /* 错题本解析期靠 tdsat_units_hint_v1 决定拉哪些单元的题库。
        模考成绩不在 sections 里，只按练习状态算 hint 会把模考错题整片漏掉：
        错题页加载了 meta 就画空态（2026-12-06 线上复现）。交卷时把 detail
@@ -1815,7 +1822,7 @@
     } catch (eHintX) { }
     persist();
     renderResult(); setStage('result'); window.scrollTo(0, 0);
-    if (!resultSaved) toast('成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失');
+    if (!resultSaved) toast('成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失', true);
   }
 
   function renderResult() {
@@ -2192,10 +2199,42 @@
     '成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失': 'Couldn’t save the score — local storage is not writable. Refreshing may lose this result.',
     '剩余 5 分钟。': '5 minutes left.'
   };
-  function toast(msg) {
+  function toast(msg, sticky) {
+    if (toast._sticky && !sticky) return;
     if (EN_LANG() && TOAST_EN[msg]) msg = TOAST_EN[msg];
-    const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+    const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t);
+    toast._gen = (toast._gen || 0) + 1;
+    toast._sticky = !!sticky;
+    if (sticky) return;
+    toast._t = setTimeout(() => t.classList.remove('show'), 2600);
   }
+  /* 写盘恢复后收起常驻提示要慢一拍：BigStore 的失败事件是异步来的，
+     立刻收会跟事件抢跑，提示刚亮又被自己关掉。 */
+  function clearStickyToastSoon() {
+    if (!toast._sticky) return;
+    const g = toast._gen;
+    setTimeout(() => {
+      if (g !== toast._gen) return;
+      toast._sticky = false;
+      const t = $('toast'); if (t) t.classList.remove('show');
+    }, 600);
+  }
+  /* 异步写盘失败事件：save() 早已返回 true，必须在这里补一次可见提示。
+     只认模考会话与成绩，别让设备归属/草稿的失败弹到学员脸上。 */
+  window.addEventListener('td:storage-write-failed', function (ev) {
+    const k = String((ev && ev.detail && ev.detail.key) || '');
+    if (k.indexOf(KEY_SESSION_BASE) === 0) {
+      if (!sessionSaveWarned) {
+        sessionSaveWarned = true;
+        toast('答题进度保存失败：本地存储不可写，刷新后可能丢失', true);
+      }
+    } else if (k === KEY_RESULTS) {
+      if (!resultSaveWarned) {
+        resultSaveWarned = true;
+        toast('成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失', true);
+      }
+    }
+  });
 
   paintBankPill();
   /* 切语言时这条胶囊要重画：数字后面那半句「题 / questions」是拼在 HTML 里的，
@@ -2366,7 +2405,11 @@
      which we disclose rather than silently pretending it was paused. */
   function confirmLeaveLiveExam(e) {
     if (S && S.startedAt && !S.finished && S.stage !== 'intro' && S.stage !== 'result') {
-      if (!window.confirm(EN_LANG() ? 'The timer will not pause. Your answers and progress are saved. Exit the test?' : '退出后计时不会暂停，但作答与进度已自动保存。确定退出吗？')) {
+      const lost = writeFailed(KEY_SESSION);
+      const msg = lost
+        ? (EN_LANG() ? 'Storage is not writable: your answers will be lost after exit or refresh. Exit anyway?' : '本机存储写入失败：这次作答退出或刷新后会丢失。仍要退出吗？')
+        : (EN_LANG() ? 'The timer will not pause. Your answers and progress are saved. Exit the test?' : '退出后计时不会暂停，但作答与进度已自动保存。确定退出吗？');
+      if (!window.confirm(msg)) {
         e.preventDefault(); return false;
       }
     }

@@ -79,6 +79,17 @@ test('官方模考恒英文；抽查标题/日期/题号位置跟界面语言出
   assert.match(s, /const EN_LANG = \(\) => MODE === 'mock' \|\| !!\(window\.TDI18n/, '官方模考未恒英文，或其余模式未跟界面语言');
   assert.ok(s.includes("toLocaleString(EN ? 'en-US' : 'zh-CN')"), '成绩页日期又只认 OFFICIAL');
   assert.match(s, /EN_LANG\(\) \? \('Question ' \+ pos \+ ' of ' \+ total\)/, '做题页题号又变成只认 OFFICIAL');
+  /* 只读回顾条（drill.js setReadonlyChrome）以前写死中文，英文模式只剩 i18n 词块把
+     「已锁定」换成 Locked，屏幕上出现「只读回顾 · Locked」中英混排。 */
+  const drill = read('drill.js');
+  const bar = drill.slice(drill.indexOf('function setReadonlyChrome'), drill.indexOf('function setReadonlyChrome') + 1600);
+  assert.match(bar, /EN_LANG\(\) \? 'Review only · Locked' : '只读回顾 · 已锁定'/, '只读回顾条标签没按语言分支');
+  assert.match(bar, /EN_LANG\(\) \? 'View results' : '查看结果'/, '「查看结果」没有英文分支');
+  assert.match(bar, /EN_LANG\(\) \? 'Start over' : '重新作答'/, '「重新作答」没有英文分支');
+  const i18n = read('i18n.js');
+  for (const [zh, en] of [['只读回顾 · 已锁定', 'Review only · Locked'], ['查看结果', 'View results'], ['重新作答', 'Start over']]) {
+    assert.ok(i18n.includes(`'${zh}': '${en}'`), `i18n 字典缺「${zh}」整句英文，旧文本会留中英混排`);
+  }
 });
 
 test('记录页时间跟界面语言走，别在英文界面印中文日期格式', () => {

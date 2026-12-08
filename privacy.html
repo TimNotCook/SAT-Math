@@ -11,7 +11,7 @@
 
 
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=0105a7e89b50">
+<link rel="manifest" href="manifest.webmanifest?v=3ec97ae32b86">
 <title>隐私说明 · Privacy Notice · SAT Math</title><meta name="td-title-en" content="Privacy Notice · SAT Math">
 <meta name="description" content="SAT Math 收集哪些数据、为什么收集、存在哪里、保留多久、怎么删除。"><meta name="td-desc-en" content="SAT Math privacy notice: what data is collected, why, where it is stored, how long it is kept, and how to delete it.">
 <meta property="og:type" content="website">
@@ -52,11 +52,10 @@
   .tdf-inner{max-width:1240px;margin:0 auto;padding:22px 28px 26px;display:grid;gap:10px}
   .tdf-brand{color:#1a2d5a;font-weight:700;letter-spacing:.01em}
   .tdf-links{display:flex;flex-wrap:wrap;gap:6px 18px}
-  .tdf-br{display:none}
   .tdf-links a{color:#3d5478;text-decoration:none;display:inline-flex;align-items:center}
   .tdf-links a:hover{color:#1a2d5a;text-decoration:underline;text-underline-offset:3px}
   .tdf-legal{color:#5f6f86;font-size:12.5px}
-  @media(max-width:640px){.tdf-inner{padding:18px}.tdf-br{display:block;flex-basis:100%;height:0;margin:0}}
+  @media(max-width:640px){.tdf-inner{padding:18px}}
   .td-notice{position:relative;z-index:var(--z-rail,40);display:flex;align-items:center;gap:12px;padding:10px 18px;
     background:#1a2d5a;color:#fff;font:13px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
   .td-notice.is-warn{background:#7a3b0e}
@@ -141,7 +140,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <div class="doc-en" lang="en">
 <a class="back back-top" href="drill.html">← Back to practice</a>
 <h1>Privacy Notice</h1>
-<p class="doc-sub">Last updated: December 7, 2026</p>
+<p class="doc-sub">Last updated: December 8, 2026</p>
 <p>This notice covers one thing only: what we receive, why we receive it, where it lives, and when it is deleted. SAT Math's own pages carry no third-party ads and no cross-site tracking.</p>
 <h2>What we do not collect</h2>
 <ul>
@@ -159,6 +158,7 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <tr><td>Anonymous account ID</td><td>Created automatically when you answer without signing in</td><td>Keeps a cloud copy while signed out, so clearing the browser does not lose your answers</td><td>Supabase; the email is a system-generated placeholder and is never used to send mail</td></tr>
 <tr><td>Question images</td><td>When you import an image</td><td>Recognize the stem and choices so you do not have to type them</td><td>Uploaded to the WorkBuddy Cloud vision model for that single recognition request; requires a separate WorkBuddy Cloud sign-in and a connection; never written into the question bank or your account profile, and no image is retained long-term</td></tr>
 <tr><td>Feedback text and attached image</td><td>When you submit the feedback box</td><td>Locate the interface problem you reported and reproduce the bug</td><td>A public ntfy.sh channel (text expires in about 12 hours; an attached image in about 3 hours). To track fixes, maintainers may publish the text, with personal information removed, in the public <a href="https://github.com/TimNotCook/SAT-Math/tree/main/docs/feedback" target="_blank" rel="noopener noreferrer">docs/feedback archive</a>; the archive is public and may remain in the repository's history, and attached images are not copied into it. If sending fails, the text stays in a local outbox on this device only (localStorage); it is never uploaded in your account profile or cloud sync, and retries next time. It is deleted once delivered or when you clear browser data. The current page path (without query string) is attached only to locate the screen</td></tr>
+<tr><td>Error diagnostics</td><td>Written automatically when a script error or unhandled promise occurs</td><td>Lets you copy the build, browser, and error summary to the maintainer when reporting a problem</td><td>Only in this tab's sessionStorage, at most 12 entries, cleared when the tab closes; never uploaded automatically — only the "Copy diagnostics" button puts it on your clipboard</td></tr>
 <tr><td>GitHub Issues feedback and screenshots (optional)</td><td>When you post in GitHub Issues</td><td>Locate the interface problem and reproduce the bug</td><td>GitHub (publicly visible); redact personal information first; content is retained under GitHub rules and can be deleted on request in the issue</td></tr>
 <tr><td>Technical logs</td><td>During visits and sync</td><td>Diagnose failures</td><td>Standard logs of the hosting and database providers, retained per their policies</td></tr>
 </table>
@@ -168,10 +168,10 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
 <p>The feedback box needs no sign-in; you can send <b>text and one image</b>. Both go to a public channel on ntfy.sh that is not end-to-end encrypted; anyone who knows the channel name can in principle read them, so never include your email, phone number, real name, school, or other personal information. Text expires in about 12 hours, an attached image in about 3 hours. To track fixes, maintainers may publish a de-identified excerpt of the text (never the attached image) in the public <a href="https://github.com/TimNotCook/SAT-Math/tree/main/docs/feedback" target="_blank" rel="noopener noreferrer">docs/feedback archive</a>. That archive is public and may remain in the repository's history; by submitting feedback you understand that a de-identified excerpt may be published there. If you need an entry removed, contact us through the <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub private report</a> with its date and quoted text. If sending fails, the text stays in a local outbox on this device only (localStorage); it is never uploaded in your account profile or cloud sync, and retries next time. It is deleted once delivered or when you clear browser data. The current page path (without query string) is attached only to locate the screen.</p>
 <p>An attached image is re-encoded in your browser before sending, so EXIF data (including location) is stripped. If you do not want an image public, do not attach it. For longer discussions, use <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> (publicly visible); if you do not want them public, do not post. Screenshots are retained under GitHub rules and can be deleted on request in the issue; we keep no separate copy. Feedback text and GitHub screenshots are used to locate and fix problems and to maintain the public feedback record described above.</p>
 <h2>Basis and retention</h2>
-<p>We process on-device data to provide the practice you request. Cloud sync and recovery are based on your consent, which you can withdraw by signing out or asking us to delete the cloud profile. Account profiles are kept while your account exists; if you ask us to delete them, we delete the cloud profile and deactivate the account within 7 business days. An anonymous device profile is kept to preserve a recoverable cloud copy while you are signed out. Signing in links it to your account; if you never sign in, you can still ask us to delete the anonymous profile through the private report, with enough information to identify it.</p>
+<p>We process on-device data to provide the practice you request. Cloud sync and recovery are based on your consent, which you can withdraw by signing out or asking us to delete the cloud profile. Account profiles are kept while your account exists; if you ask us to delete them, we delete the cloud profile and deactivate the account within 7 business days. An anonymous device profile is kept to preserve a recoverable cloud copy while you are signed out. Signing in links it to your account; if you never sign in, you can first turn off automatic cloud backup under Settings → Practice → Advanced to stop further uploads, then ask us to delete the existing profile through the private report, with enough information to identify it.</p>
 <h2>Your rights</h2>
 <ul>
-<li>Practice, mock tests and on-device progress work without signing in; image recognition requires a separate WorkBuddy Cloud account and a connection, and if you are signed out or offline you can use text import instead. An anonymous device profile is created automatically to keep a cloud copy, with a system-generated placeholder email that is never used to send mail; you can switch to your own account later.</li>
+<li>Practice, mock tests and on-device progress work without signing in; image recognition requires a separate WorkBuddy Cloud account and a connection, and if you are signed out or offline you can use text import instead. An anonymous device profile is created automatically to keep a cloud copy, and a one-time in-app notice tells you when that happens. Its email is a system-generated placeholder that is never used to send mail. You can switch to your own account later, or turn automatic cloud backup off under Settings → Practice → Advanced → Automatic cloud backup; with it off, answers stay on this device.</li>
 <li>Clear on-device space at any time under Settings → Practice, or sign out to stop syncing.</li>
 <li>Request an export or deletion of your cloud profile through <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub private report</a> (visible to maintainers only).</li>
 <li>Where applicable, you may also request restriction of processing or portability, and lodge a complaint with your local data-protection authority.</li>
@@ -224,11 +224,11 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <p>附图上送前会先在你本机重编码，EXIF（含拍摄地点）不会跟着走。不愿公开的图不要附。需要长文讨论或贴代码时，仍可用 <a href="https://github.com/TimNotCook/SAT-Math/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>（公开可见）；不愿公开就不要发。截图按 GitHub 的规则保留，可在 issue 中要求删除；本站不另存截图副本。意见箱文字与 GitHub 截图用于定位和修复问题，并维护上述公开反馈记录。</p>
 
   <h2>依据与保留</h2>
-  <p>本机数据用于提供你请求的练习；云端同步与找回基于你的同意，你可以通过退出登录或要求删除云端档案来撤回同意。账号档案在你账号存续期间保留；你要求删除时，我们会在 7 个工作日内删除云端档案并停用账号。未登录时创建的匿名设备档案用于云端留底；登录后会并入你的账号，若你始终不登录，也可以通过 GitHub 私有报告要求删除该匿名档案，并提供足以定位该档案的信息。</p>
+  <p>本机数据用于提供你请求的练习；云端同步与找回基于你的同意，你可以通过退出登录或要求删除云端档案来撤回同意。账号档案在你账号存续期间保留；你要求删除时，我们会在 7 个工作日内删除云端档案并停用账号。未登录时创建的匿名设备档案用于云端留底；登录后会并入你的账号，若你始终不登录，可以先在「设置 → 练习 → 高级」关掉云端自动留底，停止继续上传，再通过 GitHub 私有报告要求删除已有档案，并提供足以定位该档案的信息。</p>
 
   <h2>你的权利</h2>
   <ul>
-    <li>做题、模考和保存本机进度不需要登录；图片识别需要单独登录 WorkBuddy Cloud 账号并保持联网，不登录或离线时可用文字导入。未登录时会自动建一个匿名设备档案用于云端留底，邮箱是系统生成的占位地址，不对外发信；登录后可换成自己的账号。</li>
+    <li>做题、模考和保存本机进度不需要登录；图片识别需要单独登录 WorkBuddy Cloud 账号并保持联网，不登录或离线时可用文字导入。未登录时会自动建一个匿名设备档案用于云端留底（建号时会弹一次站内告知），邮箱是系统生成的占位地址，不对外发信；登录后可换成自己的账号。不想上云可在「设置 → 练习 → 高级 → 云端自动留底」关掉，关掉后作答只留在这台设备。</li>
     <li>随时在「设置 → 练习」清理本机空间，或退出登录停止同步。</li>
     <li>通过 <a href="https://github.com/TimNotCook/SAT-Math/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub 私有报告</a>（仅维护者可见）要求导出或删除你的云端档案。</li>
     <li>在适用法律允许的范围内，你还可以要求限制处理、数据可携带，或向所在地数据保护机构投诉。</li>
@@ -250,6 +250,6 @@ html[lang^="zh"] main.doc-page>.doc-en{display:none}
   <a class="back" href="drill.html">← 返回练习</a>
 </div>
 </main>
-<script defer src="theme.js?v=0105a7e89b50"></script><script defer src="site-chrome.js?v=0105a7e89b50"></script>
+<script defer src="theme.js?v=3ec97ae32b86"></script><script defer src="site-chrome.js?v=3ec97ae32b86"></script>
 </body>
 </html>

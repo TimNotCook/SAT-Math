@@ -384,7 +384,7 @@ async function main() {
         if (attempt) await sleep(2500);
         const ready = await c.send('Runtime.evaluate', {
           returnByValue: true,
-          expression: `window.__TD_STYLES_READY === true && (
+          expression: `window.__TD_STYLES_READY === true && !document.documentElement.classList.contains('td-preload') && (
             !(document.body.classList.contains('exam-page') && document.body.classList.contains('is-mock'))
             || (document.documentElement.getAttribute('data-i18n-ready') === '1' && document.body.classList.contains('intro-ready')) )`
         });

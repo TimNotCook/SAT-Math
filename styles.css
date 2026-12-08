@@ -3314,6 +3314,20 @@ html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .d
   position:fixed!important;left:0;right:0;bottom:0;z-index:var(--z-footer,15)}
 html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
   padding-bottom:180px!important}
+
+/* 2026-12-08：大字号（body zoom 1.12）在 390 先把答题工具条压窄：
+   「草稿」被挤成竖排「草/稿」，「计算器」被挤成「计算/器」，看着像坏掉。
+   标签锁单行、按钮按内容取宽；320/390 实测仍在一行内。 */
+html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools>button{
+  flex:0 0 auto;width:auto}
+html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools>button>span{
+  white-space:nowrap}
+html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar .drill-question-tools>button,
+html[data-font-scale="large"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-question-tools>button{
+  flex:0 0 auto;width:auto}
+html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar .drill-question-tools>button>span,
+html[data-font-scale="large"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-question-tools>button>span{
+  white-space:nowrap}
 .drill-choice.is-figure .drill-choice-letter{border-style:dashed}
 .drill-choice.is-figure.is-selected .drill-choice-letter, .drill-choice.is-figure[aria-pressed="true"] .drill-choice-letter, .drill-choice.is-figure[aria-checked="true"] .drill-choice-letter{border-style:solid}
 .drill-choice-placeholder{color:var(--bb-faint);font-style:italic}
@@ -5830,8 +5844,7 @@ body.site-shell>.td-site-foot{margin-top:auto}
   gap:10px}
 .tdf-brand { color:var(--ex-ink,#1a2d5a); font-weight:700; letter-spacing:.01em}
 .tdf-links { display:flex; flex-wrap:wrap; gap:6px 18px}
-.tdf-br { display:none}
-@media(max-width:640px){.tdf-br{display:block;flex-basis:100%;height:0;margin:0}}
+@media(max-width:640px){.tdf-links{gap:6px 12px;justify-content:center}}
 .tdf-links a { color:#3d5478; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 4px}
 .tdf-links a:hover { color:var(--ex-ink,#1a2d5a); text-decoration:underline; text-underline-offset:3px}
 .tdf-legal { color:var(--sub); font-size:12.5px}

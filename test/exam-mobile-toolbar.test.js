@@ -18,4 +18,15 @@ test('窄屏顶栏工具簇只留图标，标签收起不横溢', () => {
     '工具簇必须靠右排列');
   assert.match(css, /\.exam-context-tool span\{display:none!important\}/,
     '窄屏工具文字标签必须隐藏，只留图标');
+
+  /* 2026-12-08：大字号（body zoom 1.12）在 390 把答题工具条压窄，「草稿」竖排成
+     「草/稿」、「计算器」竖排成「计算/器」。标签必须锁单行、按钮按内容取宽。 */
+  assert.match(css, /html\[data-font-scale="large"\] body:has\(#questionView:not\(\[hidden\]\)\) .drill-questionbar .drill-question-tools>button\{[^}]*flex:0 0 auto;width:auto/,
+    '大字号工具条按钮没有按内容取宽');
+  assert.match(css, /html\[data-font-scale="large"\] body:has\(#questionView:not\(\[hidden\]\)\) .drill-questionbar .drill-question-tools>button>span\{[^}]*white-space:nowrap/,
+    '大字号工具条标签没有锁单行，390 宽会竖排成「草/稿」');
+  assert.match(css, /body\.exam-page:has\(#stage-answer:not\(\[hidden\]\)\) .drill-questionbar .drill-question-tools>button>span[^}]*white-space:nowrap/,
+    '抽查页工具条标签没锁单行');
+  assert.match(css, /body\.jy-page:has\(#jyQuiz:not\(\[hidden\]\)\) .drill-question-tools>button>span[^}]*white-space:nowrap/,
+    '讲义页工具条标签没锁单行');
 });
