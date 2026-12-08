@@ -333,10 +333,18 @@ function add(map,q,given,source,date){
  function ownMine(a){return (window.TD_OWNER&&TD_OWNER.mine)?TD_OWNER.mine(a):true;}
  function collect(){
    var map={},others=0;
+   /* 抽查/模考答题时会把作答同时写进练习态（importSrc='exam'），成绩仓库里
+      还有同一条 detail。两个来源各记一次，错题本会印「2 次记录」，用户实际
+      只交了一次卷。先列出成绩仓库里已出现的作答，练习态里同题同值的 exam
+      副本跳过，只由成绩仓库记这一次。 */
+   var examSeen={};
+   loadArr('tdsat_exam_suite_results_v1').forEach(function(r){if(!r||typeof r!=='object'||isTrueFlag(r.void)||!ownMine(r))return;
+     asArr(r.detail).forEach(function(d){if(!d||typeof d!=='object')return;var g=plainText(d.given);if(g)examSeen[d.id]=g;});});
    A.SECS.forEach(function(s){var st=A.secState(s,false);if(!st)return;
      A.CATALOG[s].forEach(function(q){var a=st.answers[q.id],wl=(st.wrongLog||{})[q.id];
        var src=a&&a.importSrc===IMPORT_MARK?'导入错题':'单元练习';
        if(a&&!ownMine(a)){others++;}
+       else if(a&&a.importSrc==='exam'&&examSeen[q.id]!==undefined&&examSeen[q.id]===plainText(a.v)){/* 成绩仓库会记这一条，跳过副本 */ }
        else if(a&&isWrong(a.correct)&&stillWrong(q,a.v)) add(map,q,(wl&&typeof wl==='object'&&!Array.isArray(wl)&&String((wl||{}).v==null?'':wl.v).trim()&&stillWrong(q,wl.v))?wl.v:a.v,src,(wl&&wl.ts)||a.ts||0);
        /* wrongLog 是「只增不删」的台账：最新作答是对的 → 记「已订正」；
           最新作答被清掉（再点一次已选项 = 清空作答）或这道题只有迁移来的过错题键
