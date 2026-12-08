@@ -114,6 +114,11 @@ test('两个页面都挂上了这个脚本，且模考页在 exam.js 之前注�
 
 test('找回页自己就能从导出的备份文件恢复（导出/导入在同一页闭环）', () => {
   const s = fs.readFileSync(path.join(__dirname, '..', 'recover.html'), 'utf8');
+  assert.match(s, /var EN = false, IDB = null;[\s\S]*?try \{ IDB = window\.indexedDB; \} catch \(e\) \{ \}/,
+    '找回页必须先 try 探测 indexedDB，隐私模式 getter 会抛 SecurityError');
+  assert.strictEqual((s.match(/window\.indexedDB/g) || []).length, 1, '只允许守卫里读一次全局 getter');
+  assert.doesNotMatch(s, /indexedDB\.open/);
+  assert.match(s, /IDB\.open\('tdsat_big_v1'/);
   assert.ok(/id="btnImport"/.test(s), '找回页缺「从备份文件恢复」入口');
   assert.ok(/id="backupPick"[^>]*type="file"|type="file"[^>]*id="backupPick"/.test(s), '缺文件选择框');
   /* 空机（本机没有可扫描记录）时 resultCard 是 hidden；导入入口若藏在里面，
