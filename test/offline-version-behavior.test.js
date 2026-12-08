@@ -242,7 +242,7 @@ test('五个核心页的非懒加载脚本都在首装离线缓存里', () => {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     const refs = [];
     for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)(?:\?[^" ]*)?"[^>]*>/g)) {
-      if (m[0].includes('data-td-lazy')) continue;
+      if (m[0].includes('data-td-lazy') || m[0].includes('data-td-after')) continue;
       if (/^https?:/i.test(m[1])) continue;
       refs.push(m[1]);
     }

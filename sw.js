@@ -36,8 +36,8 @@ var CORE_ASSETS = [
   'analysis.js', 'bluebook-shell.js', 'supa-cloud.js', 'answer-cloud.js',
   'exam-core.js', 'exam.js', 'wrong-page.js', 'history-page.js',
   'jiangyi-core.js', 'jiangyi-page.js', 'recover-boot.js',
-  'cloud-account.js',
-  /* folder-backup 是 data-td-lazy，用户点备份才加载；首装不预取。 */
+  /* folder-backup 是 data-td-lazy，cloud-account 是 data-td-after=idle：
+     首装都不预取，等真正需要用/空闲加载时再由 SWR 落缓存。 */
   'site-chrome.js', 'site-nav.js', 'lazy-apps.js',
   /* 草稿板是练习页/模考页按需注入的脚本；不预缓存就会「在线能用、离线点草稿没反应」。
      65KB 换掉断网不能打草稿，值。 */
