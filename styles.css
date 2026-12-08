@@ -7049,6 +7049,14 @@ body.scratch-on .mist-layer{background:transparent}
     padding-left:6px;padding-right:6px;gap:4px}
 }
 
+/* 2026-12-08 大字号（body zoom 1.12）在 390 会把「草稿 / 计算器 / 公式参考」压成竖排：
+   按钮宽度被 flex 压到 26px，两个汉字各占一行，工具条看着像故障。文字锁单行、按钮按内容取宽，
+   390/320 都仍在一行内（实测总宽 390，无横向溢出）。 */
+body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools>button{
+  flex:0 0 auto;width:auto}
+body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools>button>span{
+  white-space:nowrap}
+
 /* 2026-12-06 触控收口：390 实测答题工具栏里的草稿/参考/退出仍是 34px，
    标记 40px、题号盘 40px、模考说明入口 39px、错题空态两个次级按钮 36px。
    这些都承担主操作，390 手指点起来偏小；统一到 44px，视觉宽度不变。 */
