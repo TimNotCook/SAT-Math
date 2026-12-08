@@ -777,7 +777,13 @@
       if (atomic) { out[k] = pickAtomic(local[k], out[k], atomic); return; }
       try {
         var lo = JSON.parse(local[k]), co = JSON.parse(out[k]);
-        out[k] = JSON.stringify(deepMerge(lo, co));
+        var mg = deepMerge(lo, co);
+        /* 作答主状态的 last 是「用户正停在哪道题」，不是历史数据：合并本机
+           和云端/文件后，deepMerge 会采用云端那份 last，从文件恢复/云恢复
+           就会把刷新后的练习页跳回旧题，用户刚做到的位置看起来被回退了。
+           本机有 last 就保留本机的；空设备（本机没有 last）才用恢复的那份。 */
+        if (k === 'tdsat_app_v1' && isPlainObj(lo) && isPlainObj(lo.last) && lo.last.sec) mg.last = lo.last;
+        out[k] = JSON.stringify(mg);
       } catch (e) {
         /* 两边至少有一份不是合法 JSON：别让坏的那份覆盖好的那份。
            本机半截存档 + 云端完好时，以前的实现会把坏值写回 out[k]，
