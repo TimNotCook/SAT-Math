@@ -799,6 +799,7 @@
     '按单元筛选': 'Filter by unit',
     '题目信息': 'Question info',
     '本节成绩': 'Section score',
+    '筛选逐题结果': 'Filter question results',
     /* 记录页「未做完档案」的继续入口：此前只有 exam.js 的官方卷态走
        'Continue test'，history 页这颗按钮是硬编码中文，英文模式下裸露。 */
     '继续这卷': 'Continue this test',

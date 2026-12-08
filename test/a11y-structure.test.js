@@ -407,3 +407,25 @@ test('页脚深色只跟 data-theme，不被系统深色单独覆盖', () => {
   assert.doesNotMatch(css, /@media[^{]*prefers-color-scheme[^{]*\{[^}]*\.td-site-foot/,
     '页脚仍被 prefers-color-scheme 覆盖，浅色主题下会出现黑页脚');
 });
+
+test('源页面的中文可访问名在英文下不再念中文', () => {
+  /* 屏幕阅读器只认最终 aria-label/title/placeholder/alt。静态文案既不在 EN
+     词典、又没有同标签 data-en-* 兜底时，英文模式会把中文念给用户。
+     用真实 t() 逐条跑，而不是再数一遍源码字符串。 */
+  const i18n = require(path.join(root, 'i18n.js'));
+  const pairs = [['aria-label', 'data-en-aria'], ['placeholder', 'data-en-placeholder'],
+    ['title', 'data-en-title'], ['alt', 'data-en-alt']];
+  const missing = [];
+  for (const page of fs.readdirSync(root).filter((f) => f.endsWith('.html'))) {
+    const html = read(page);
+    for (const tag of html.match(/<[^>]+>/g) || []) {
+      for (const [attr, fallback] of pairs) {
+        const m = tag.match(new RegExp(`${attr}="([^"]*)"`));
+        if (!m || !/[\u4e00-\u9fff]/.test(m[1])) continue;
+        if (new RegExp(`${fallback}=`).test(tag)) continue;
+        if (/[\u4e00-\u9fff]/.test(i18n.t(m[1]))) missing.push(`${page} ${attr}="${m[1]}"`);
+      }
+    }
+  }
+  assert.deepEqual(missing, [], `英文模式会念中文：\n${missing.join('\n')}`);
+});
