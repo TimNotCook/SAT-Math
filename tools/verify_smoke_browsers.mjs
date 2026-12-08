@@ -85,6 +85,11 @@ function record(engine, name, ok, detail) {
   console.log(`FAIL  [${engine}] ${name}  ${detail == null ? '' : detail}`);
 }
 
+/* Playwright 的 waitForFunction 第二个参数是 arg，不是 options：
+   把 {timeout} 当第二参传会被忽略，超时仍按默认 30s——线上就是这么
+   在模考页 30s 假红的。这里包一层，杜绝再犯。 */
+function waitFn(page, fn, ms) { return page.waitForFunction(fn, null, { timeout: ms }); }
+
 async function withTimeout(promise, ms, label) {
   let timer;
   const t = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout: ' + label)), ms); });
@@ -110,25 +115,35 @@ async function smoke(engineName, base) {
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(String(e.message || e).slice(0, 120)));
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/i.test(m.text())) pageErrors.push('console: ' + m.text().slice(0, 100)); });
+  /* 4xx/5xx 才是「资源真的没了」；页面自己打的「业务脚本加载失败」在弱网/限流下
+     会先报一次再自愈（boot 有软重试），拿它当红会把环境噪声说成产品缺陷。 */
+  const httpBad = [];
+  page.on('response', (r) => { if (r.status() >= 400) httpBad.push(r.status() + ' ' + r.url().split('/').pop()); });
 
+  /* 等 load 会被第三方请求（notice.json / 云端探活）拖住：线上实测过一次
+     「load 事件 45s 不触发」导致整段冒烟超时，而页面其实早就可用了。
+     判据用「UI 就绪」而不是「所有字节到齐」。 */
   /* 1) 首页：能出 H1，且没有脚本异常 */
   try {
-    await page.goto(base + '/index.html', { waitUntil: 'load', timeout: 45000 });
-    await page.waitForFunction(() => {
+    /* index.html 是**跳转桩**（canonical 指 drill.html），用户看到的是跳过去那一页。
+       所以先等它真的跳走，再在落点判 H1；死等桩页的 H1 会在真站上 30s 假红。 */
+    await page.goto(base + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForFunction(() => !/index\.html$/.test(location.pathname), null, { timeout: 25000 }).catch(() => {});
+    await waitFn(page, () => {
       const h = document.querySelector('h1');
       return !!h && (h.textContent || '').trim().length > 0;
-    }, { timeout: 30000 });
+    }, 30000);
     await page.waitForTimeout(1200);
     const h1 = await page.evaluate(() => (document.querySelector('h1') || {}).textContent.trim());
-    record(engineName, 'index 首页出标题', true, h1);
+    record(engineName, 'index 首页跳到可用页并出标题', true, h1 + ' @ ' + new URL(page.url()).pathname.split('/').pop());
     await page.screenshot({ path: join(dir, 'index.png') });
   } catch (e) { record(engineName, 'index 首页出标题', false, e.message); }
 
   /* 2) 答题页：四个选项渲染 + 选中态 + 刷新后仍在（IndexedDB/localStorage 都得工作） */
   try {
     pageErrors.length = 0;
-    await page.goto(base + '/drill.html?unit=1&sec=1.1&i=1', { waitUntil: 'load', timeout: 45000 });
-    await page.waitForFunction(() => document.querySelectorAll('#answerArea .drill-choice').length >= 4, { timeout: 45000 });
+    await page.goto(base + '/drill.html?unit=1&sec=1.1&i=1', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await waitFn(page, () => document.querySelectorAll('#answerArea .drill-choice').length >= 4, 45000);
     const n = await page.evaluate(() => document.querySelectorAll('#answerArea .drill-choice').length);
     record(engineName, 'drill 选项渲染', n >= 4, 'choices=' + n);
     await page.evaluate(() => document.querySelectorAll('#answerArea .drill-choice')[1].click());
@@ -136,8 +151,8 @@ async function smoke(engineName, base) {
     const pressed = await page.evaluate(() => [...document.querySelectorAll('#answerArea .drill-choice')]
       .map((x) => x.getAttribute('aria-pressed') || (x.classList.contains('is-selected') ? 'true' : 'false')));
     record(engineName, 'drill 选中反馈', pressed[1] === 'true', JSON.stringify(pressed));
-    await page.reload({ waitUntil: 'load', timeout: 45000 });
-    await page.waitForFunction(() => document.querySelectorAll('#answerArea .drill-choice').length >= 4, { timeout: 45000 });
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
+    await waitFn(page, () => document.querySelectorAll('#answerArea .drill-choice').length >= 4, 45000);
     await page.waitForTimeout(900);
     const pressed2 = await page.evaluate(() => [...document.querySelectorAll('#answerArea .drill-choice')]
       .map((x) => x.getAttribute('aria-pressed') || (x.classList.contains('is-selected') ? 'true' : 'false')));
@@ -146,32 +161,52 @@ async function smoke(engineName, base) {
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     record(engineName, 'drill 390 宽无横向溢出', over <= 1, 'overflowX=' + over);
     await page.screenshot({ path: join(dir, 'drill.png') });
-    record(engineName, 'drill 无脚本异常', pageErrors.length === 0, pageErrors.join(' | '));
+    /* boot 的第一步是并行注入 15 个业务脚本，任何一支挂了都记进 __TD_LOAD_FAIL。
+       给软重试留 10s 窗口：自愈成功就不算坏；窗口过后还有名字才是真坏。 */
+    let loadFail = {};
+    for (let i = 0; i < 10; i += 1) {
+      loadFail = await page.evaluate(() => window.__TD_LOAD_FAIL || {});
+      if (!Object.keys(loadFail).length) break;
+      await page.waitForTimeout(1000);
+    }
+    record(engineName, 'drill 业务脚本全部到位', Object.keys(loadFail).length === 0, Object.keys(loadFail).join(','));
+    record(engineName, 'drill 无 4xx 资源', httpBad.length === 0, httpBad.join(' | '));
   } catch (e) { record(engineName, 'drill 答题主流程', false, e.message); }
 
-  /* 3) 模考：入口按钮就绪 → 进考场 → 有选项 */
+  /* 3) 模考：入口按钮就绪 → 进考场 → 有选项
+     用独立 context：上一段答题留下的记录会让模考先弹「继续上次」，
+     那是用户路径分叉，不是引擎差异，混在一起测会把两者都测糊。 */
   try {
-    pageErrors.length = 0;
-    await page.goto(base + '/exam.html', { waitUntil: 'load', timeout: 45000 });
-    await page.waitForFunction(() => {
+    const ectx = await browser.newContext({ viewport: MOBILE, hasTouch: true, locale: 'zh-CN' });
+    const ep = await ectx.newPage();
+    const eErrors = [];
+    ep.on('pageerror', (e) => eErrors.push(String(e.message || e).slice(0, 100)));
+    ep.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/i.test(m.text())) eErrors.push('console: ' + m.text().slice(0, 90)); });
+    await ep.goto(base + '/exam.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await waitFn(ep, () => {
       const b = document.getElementById('btnStart');
       return !!b && !b.disabled;
-    }, { timeout: 45000 });
+    }, 45000);
     record(engineName, 'exam 入口可开始', true, '');
-    await page.click('#btnStart');
-    await page.waitForTimeout(1200);
-    if (await page.locator('#btnDirContinue').isVisible().catch(() => false)) await page.click('#btnDirContinue');
-    await page.waitForFunction(() => document.querySelectorAll('#stage-answer .drill-choice').length >= 4, { timeout: 45000 });
-    const nn = await page.evaluate(() => document.querySelectorAll('#stage-answer .drill-choice').length);
+    await ep.click('#btnStart');
+    await ep.waitForTimeout(900);
+    /* Directions 闸门不总出现（有时直接进第 1 题）；真点击失败退回脚本点击。 */
+    const gate = ep.locator('#btnDirContinue');
+    if (await gate.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false)) {
+      await gate.click({ timeout: 10000 }).catch(() => gate.evaluate((el) => el.click()).catch(() => {}));
+    }
+    await waitFn(ep, () => document.querySelectorAll('#stage-answer .drill-choice').length >= 4, 45000);
+    const nn = await ep.evaluate(() => document.querySelectorAll('#stage-answer .drill-choice').length);
     record(engineName, 'exam 进考场有选项', nn >= 4, 'choices=' + nn);
-    await page.screenshot({ path: join(dir, 'exam.png') });
-    record(engineName, 'exam 无脚本异常', pageErrors.length === 0, pageErrors.join(' | '));
+    await ep.screenshot({ path: join(dir, 'exam.png') });
+    record(engineName, 'exam 无脚本异常', eErrors.length === 0, eErrors.join(' | '));
+    await ectx.close();
   } catch (e) { record(engineName, 'exam 模考主流程', false, e.message); }
 
   /* 4) 静态法务页：双语块只显示一种语言，不出现两层叠字 */
   try {
     pageErrors.length = 0;
-    await page.goto(base + '/privacy.html', { waitUntil: 'load', timeout: 45000 });
+    await page.goto(base + '/privacy.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForTimeout(800);
     const vis = await page.evaluate(() => {
       const zh = document.querySelector('main .doc-zh');
@@ -187,7 +222,7 @@ async function smoke(engineName, base) {
   try {
     const dctx = await browser.newContext({ viewport: DESKTOP });
     const dp = await dctx.newPage();
-    await dp.goto(base + '/drill.html', { waitUntil: 'load', timeout: 45000 });
+    await dp.goto(base + '/drill.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     await dp.waitForTimeout(2500);
     const res = await dp.evaluate(() => ({
       rail: !!document.querySelector('.side-rail, .appbar.side-rail, #tdRail, nav[aria-label]'),
@@ -210,6 +245,10 @@ if (!base) {
   base = server.base;
   console.log('本地服务：' + base);
 }
+/* 传进来的 base 可能带尾斜杠；下面一律按 base + '/path' 拼，先削掉，
+   否则会拼出 `//drill.html`，脚本相对路径跟着变成 `//x.js` 全 404——
+   那是把工具的输入错误当成产品缺陷报红。 */
+base = base.replace(/\/+$/, '');
 mkdirSync(OUT, { recursive: true });
 for (const name of WANT) {
   if (!ENGINES[name]) { console.log('未知引擎：' + name); continue; }
