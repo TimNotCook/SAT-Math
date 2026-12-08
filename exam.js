@@ -1649,6 +1649,20 @@
         });
         out.answers = merged;
       }
+      /* BigStore 的 IndexedDB 写入是异步的：save() 只代表排队成功，队列若在
+         事务阶段失败，内存/BASE 里已经有这笔答案，磁盘却还是上一版。之后
+         persist 按 BASE 做差异比较会认为「没变化」，永远补不回去；交卷时
+         还可能用磁盘旧卷覆盖内存，造成无声丢答案。这里在写盘前做一次
+         洞修复：内存和 BASE 都非空、磁盘却为空，说明上一笔只活在内存里。 */
+      if (out.answers && S.answers) {
+        const nonempty = x => !!(x && String(x.v == null ? '' : x.v).trim() !== '');
+        const memAnswers = (base && base.answers) || {};
+        Object.keys(S.answers).forEach(uid => {
+          if (nonempty(S.answers[uid]) && nonempty(memAnswers[uid]) && !nonempty((out.answers || {})[uid])) {
+            out.answers[uid] = S.answers[uid];
+          }
+        });
+      }
     }
     const sessionSaved = save(KEY_SESSION, out) && !writeFailed(KEY_SESSION);
     if (!sessionSaved) {
@@ -1830,6 +1844,18 @@
       localStorage.setItem(HK, JSON.stringify({ v: 1, wrong: Object.keys(wset).map(Number).sort(), answered: asArr(hprev.answered), ts: Date.now() }));
     } catch (eHintX) { }
     persist();
+    /* 匿名账号在本场建立后，开考时用的 guest 键会留下半张旧卷；
+       同一份卷面已经在本账号键下完成，就把那份未完成的 guest 副本清掉，
+       否则退出登录后会被误判成「还能继续」，看到的是 42/44 的半卷。 */
+    try {
+      if (KEY_SESSION !== KEY_SESSION_SCOPE) {
+        var guestCopy = load(KEY_SESSION_SCOPE);
+        if (guestCopy && guestCopy.mode === S.mode && !guestCopy.finished &&
+            Array.isArray(guestCopy.paper) && snap(guestCopy.paper) === snap(S.paper)) {
+          localStorage.removeItem(KEY_SESSION_SCOPE);
+        }
+      }
+    } catch (eClean) { }
     renderResult(); setStage('result'); window.scrollTo(0, 0);
     if (!resultSaved) toast('成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失', true);
   }
@@ -2612,6 +2638,8 @@
 
   window.__TD_EXAM__ = {
     get state() { return S; }, core: C, finalize, enterModule2,
+    /* 自动核验要读当前账号真正在用的会话键；匿名账号创建后键会带 @o 后缀。 */
+    get key() { return KEY_SESSION; },
     get remaining() { return S && S.endsAt ? S.endsAt - Date.now() : 0; }
   };
 })();

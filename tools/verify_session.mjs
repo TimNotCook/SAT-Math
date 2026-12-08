@@ -115,10 +115,24 @@ const strip = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const results = [];
 function check(scenario, label, ok, got) { results.push({ scenario, label, ok: !!ok, got: strip(got) }); }
 
+/* 匿名云备份会建账号，会话键随之从 guest 变成 @o<uid>；每个场景必须先
+   把账号身份和所有模式会话清掉，否则写 guest 键、页面却读账号键的旧成绩。 */
+async function clearExamAccounts() {
+  await ev(`new Promise(function(res){
+    try{localStorage.removeItem('tdprofile_v1');localStorage.removeItem('tdsat_owner_device_v1');localStorage.removeItem('tdsat_owner_stamped_v1');}catch(e){}
+    var q=indexedDB.open('tdsat_big_v1');q.onsuccess=function(){var db=q.result;
+      try{var tx=db.transaction('kv','readwrite');var os=tx.objectStore('kv');
+        if(os.getAllKeys){var gk=os.getAllKeys();gk.onsuccess=function(){gk.result.forEach(function(k){if(String(k).indexOf('tdsat_exam_suite_session_v1')===0)os.delete(k);});};}
+        tx.oncomplete=function(){db.close();res(true);};tx.onerror=function(){db.close();res(false);};}
+      catch(e){db.close();res(false);}
+    };q.onerror=function(){res(false);};})`);
+}
+
 /* 取一份真实模考存档（保证 paper/answers/m2Options 的形状与线上一致） */
 async function freshSave() {
   await goto(`${BASE}/exam.html?mode=mock`);
-  await ev(`localStorage.removeItem(${JSON.stringify(SK)});localStorage.removeItem(${JSON.stringify(RK)});`);
+  await clearExamAccounts();
+  await ev(`localStorage.removeItem(${JSON.stringify(RK)});`);
   await goto(`${BASE}/exam.html?mode=mock`);
   await enterExam();
   return await readSession();
@@ -132,6 +146,7 @@ async function secondSave() {
 }
 async function loadSave(obj) {
   await goto(`${BASE}/exam.html?mode=mock`);
+  await clearExamAccounts();
   await ev(`localStorage.setItem(${JSON.stringify(SK)}, ${JSON.stringify(JSON.stringify(obj))})`);
   await goto(`${BASE}/exam.html?mode=mock`);
   await waitExamReady();
@@ -270,7 +285,12 @@ const base = await freshSave();
   check('timeout-m1', '没有把题目直接摊开', !s6.answer && s6.intro, s6.answer ? 'answer' : 'intro');
   check('timeout-m1', '开始页参数条标注当前是 2 of 2 模块', /((?:Module|模块)\s*2\s*of\s*2|模块\s*2\s*\/\s*共\s*2)/i.test(strip(s6.params)), s6.params);
   await shot('timeout-m1-intro');
-  await ev(`document.getElementById('btnStart').click()`); await sleep(350); await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null)b.click();})()`); await sleep(900);
+  /* 题库按需加载 + Start 解禁可能比固定 350ms 慢；等按钮真正可点再进。 */
+  await waitFor(`(function(){var b=document.getElementById('btnStart');return !!(b&&!b.disabled&&b.getAttribute('aria-busy')!=='true');})()`, 12000);
+  await ev(`document.getElementById('btnStart').click()`);
+  await waitFor(`(function(){var d=document.getElementById('btnDirContinue');return !!(d&&d.offsetParent!==null)||!!document.querySelector('#stage-answer:not([hidden])');})()`, 12000);
+  await ev(`(function(){var b=document.getElementById('btnDirContinue');if(b&&b.offsetParent!==null){b.click();return true;}return false;})()`);
+  await waitFor(`!!document.querySelector('#stage-answer:not([hidden])')`, 12000);
   const a6 = await stages();
   check('timeout-m1', '点开后是 Module 2 的 1 of 22', /(?:Question 1 of 22|第 1 \/ 22 题)/.test(strip(a6.pos)) && /Module 2/.test(strip(a6.module)), a6.pos + ' · ' + strip(a6.module));
   const locked = JSON.parse(await ev(`localStorage.getItem(${JSON.stringify(SK)})`));
