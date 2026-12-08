@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+/* tools/verify_smoke_browsers.mjs — 跨浏览器冒烟（Chromium / Firefox / WebKit）
+ *
+ * 为什么要有它：仓库里 40 多个验收器全部跑在 Chromium 上。但产品真实用户
+ * 里有 Safari（含 iOS）和 Firefox：`CSS zoom`、`:has()`、`backdrop-filter`、
+ * `structuredClone`、IndexedDB 的持久化行为、`document.write` 的时序，
+ * 这些在 Chromium 上通过不等于在 Gecko/WebKit 上通过。以前「兼容性」这一项
+ * 只能写 PARTIAL，因为没有实机证据。
+ *
+ * 这个脚本只做冒烟：每一条都是「用户真的会走的一步」，任何一条红了都说明
+ * 这个引擎上产品不可用。它不替代 Chromium 上的深度验收，只补引擎覆盖。
+ *
+ * 用法：
+ *   node tools/verify_smoke_browsers.mjs                      # 自起本地服务，跑三个引擎
+ *   node tools/verify_smoke_browsers.mjs --base https://timnotcook.github.io/SAT-Math
+ *   node tools/verify_smoke_browsers.mjs --browsers firefox,webkit
+ *
+ * 退出码：全通过 0；任一引擎任一条不合格 1。
+ * 注意：需要先装好引擎运行时（npx playwright install firefox webkit）。缺引擎时
+ * 该引擎记 SKIP 并明确打印原因，不伪装成 PASS。
+ */
+/* Playwright 只用于「换引擎」这一件事，仓库本身不依赖它：本机装了全局/预置的
+   playwright 就跑，没装就整段跳过并明确说明，绝不让 `npm test` 因为缺它变红。
+   浏览器二进制路径可用 PLAYWRIGHT_BROWSERS_PATH 指定（CI 里缓存到该目录即可）。 */
+const PW_CANDIDATES = [
+  'playwright',
+  '/opt/vm/preinstall/npm-global/lib/node_modules/playwright/index.js',
+];
+let pw = null;
+for (const spec of PW_CANDIDATES) {
+  try { pw = await import(spec); break; } catch (e) { /* 试下一个 */ }
+}
+if (!pw) {
+  console.log('SKIP  未找到 playwright，换引擎冒烟跳过。安装：npm i -D playwright && npx playwright install firefox webkit');
+  process.exit(0);
+}
+const PW = pw.default || pw;
+const { chromium, firefox, webkit } = PW;
+if (!chromium) { console.log('SKIP  playwright 模块结构异常，换引擎冒烟跳过'); process.exit(0); }
+import { mkdirSync, writeFileSync, existsSync, readdirSync } from 'fs';
+import { resolve, dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+import { startStaticServer } from './lib/serve.mjs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, '..');
+const args = process.argv.slice(2);
+const argVal = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
+const OUT = resolve(argVal('--out', '/tmp/smoke-browsers'));
+const WANT = argVal('--browsers', 'chromium,firefox,webkit').split(',').map((s) => s.trim()).filter(Boolean);
+const MOBILE = { width: 390, height: 844 };
+const DESKTOP = { width: 1280, height: 900 };
+
+/* 浏览器二进制：优先环境变量，其次本机常见位置，最后交给 playwright 自己找。
+   CI 缓存目录与版本号不固定，所以用 glob 兜住 firefox-NNNN 这种带版本号的目录。 */
+function firstExisting(list) { for (const p of list) if (p && existsSync(p)) return p; return null; }
+function globFirefox() {
+  const roots = [process.env.PW_BROWSERS_DIR, '/home/user/pw-browsers', join(process.env.HOME || '', 'pw-browsers')].filter(Boolean);
+  for (const root of roots) {
+    try {
+      for (const d of readdirSync(root)) {
+        if (!d.startsWith('firefox-')) continue;
+        const exe = join(root, d, 'firefox', 'firefox');
+        if (existsSync(exe)) return exe;
+      }
+    } catch { /* 目录不存在就跳过 */ }
+  }
+  return null;
+}
+const EXEC = {
+  chromium: firstExisting([process.env.CHROME_BIN, '/usr/local/bin/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser']),
+  firefox: firstExisting([process.env.PW_FIREFOX_EXE]) || globFirefox(),
+  webkit: firstExisting([process.env.PW_WEBKIT_EXE]),
+};
+const ENGINES = { chromium, firefox, webkit };
+/* 390 宽的手机视口 + 触摸，贴近真实用户；桌面另跑一遍布局溢出。 */
+const results = [];
+let failed = 0;
+let skipped = 0;
+
+function record(engine, name, ok, detail) {
+  results.push({ engine, name, ok, detail: detail == null ? '' : String(detail).slice(0, 160) });
+  if (ok) return;
+  failed += 1;
+  console.log(`FAIL  [${engine}] ${name}  ${detail == null ? '' : detail}`);
+}
+
+async function withTimeout(promise, ms, label) {
+  let timer;
+  const t = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout: ' + label)), ms); });
+  try { return await Promise.race([promise, t]); } finally { clearTimeout(timer); }
+}
+
+/* 一个引擎的一套冒烟 */
+async function smoke(engineName, base) {
+  const launcher = ENGINES[engineName];
+  const dir = join(OUT, engineName);
+  mkdirSync(dir, { recursive: true });
+  let browser;
+  try {
+    browser = await launcher.launch({ headless: true, ...(EXEC[engineName] ? { executablePath: EXEC[engineName] } : {}) });
+  } catch (e) {
+    skipped += 1;
+    console.log(`SKIP  [${engineName}] 引擎运行时不可用：${String(e.message).split('\n')[0].slice(0, 120)}`);
+    console.log(`      修复：npx playwright install ${engineName}`);
+    return;
+  }
+  const ctx = await browser.newContext({ viewport: MOBILE, hasTouch: true, locale: 'zh-CN' });
+  const page = await ctx.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(String(e.message || e).slice(0, 120)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/i.test(m.text())) pageErrors.push('console: ' + m.text().slice(0, 100)); });
+
+  /* 1) 首页：能出 H1，且没有脚本异常 */
+  try {
+    await page.goto(base + '/index.html', { waitUntil: 'load', timeout: 45000 });
+    await page.waitForFunction(() => {
+      const h = document.querySelector('h1');
+      return !!h && (h.textContent || '').trim().length > 0;
+    }, { timeout: 30000 });
+    await page.waitForTimeout(1200);
+    const h1 = await page.evaluate(() => (document.querySelector('h1') || {}).textContent.trim());
+    record(engineName, 'index 首页出标题', true, h1);
+    await page.screenshot({ path: join(dir, 'index.png') });
+  } catch (e) { record(engineName, 'index 首页出标题', false, e.message); }
+
+  /* 2) 答题页：四个选项渲染 + 选中态 + 刷新后仍在（IndexedDB/localStorage 都得工作） */
+  try {
+    pageErrors.length = 0;
+    await page.goto(base + '/drill.html?unit=1&sec=1.1&i=1', { waitUntil: 'load', timeout: 45000 });
+    await page.waitForFunction(() => document.querySelectorAll('#answerArea .drill-choice').length >= 4, { timeout: 45000 });
+    const n = await page.evaluate(() => document.querySelectorAll('#answerArea .drill-choice').length);
+    record(engineName, 'drill 选项渲染', n >= 4, 'choices=' + n);
+    await page.evaluate(() => document.querySelectorAll('#answerArea .drill-choice')[1].click());
+    await page.waitForTimeout(400);
+    const pressed = await page.evaluate(() => [...document.querySelectorAll('#answerArea .drill-choice')]
+      .map((x) => x.getAttribute('aria-pressed') || (x.classList.contains('is-selected') ? 'true' : 'false')));
+    record(engineName, 'drill 选中反馈', pressed[1] === 'true', JSON.stringify(pressed));
+    await page.reload({ waitUntil: 'load', timeout: 45000 });
+    await page.waitForFunction(() => document.querySelectorAll('#answerArea .drill-choice').length >= 4, { timeout: 45000 });
+    await page.waitForTimeout(900);
+    const pressed2 = await page.evaluate(() => [...document.querySelectorAll('#answerArea .drill-choice')]
+      .map((x) => x.getAttribute('aria-pressed') || (x.classList.contains('is-selected') ? 'true' : 'false')));
+    record(engineName, 'drill 刷新后作答保留', pressed2[1] === 'true', JSON.stringify(pressed2));
+    /* 窄屏不横向溢出 */
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    record(engineName, 'drill 390 宽无横向溢出', over <= 1, 'overflowX=' + over);
+    await page.screenshot({ path: join(dir, 'drill.png') });
+    record(engineName, 'drill 无脚本异常', pageErrors.length === 0, pageErrors.join(' | '));
+  } catch (e) { record(engineName, 'drill 答题主流程', false, e.message); }
+
+  /* 3) 模考：入口按钮就绪 → 进考场 → 有选项 */
+  try {
+    pageErrors.length = 0;
+    await page.goto(base + '/exam.html', { waitUntil: 'load', timeout: 45000 });
+    await page.waitForFunction(() => {
+      const b = document.getElementById('btnStart');
+      return !!b && !b.disabled;
+    }, { timeout: 45000 });
+    record(engineName, 'exam 入口可开始', true, '');
+    await page.click('#btnStart');
+    await page.waitForTimeout(1200);
+    if (await page.locator('#btnDirContinue').isVisible().catch(() => false)) await page.click('#btnDirContinue');
+    await page.waitForFunction(() => document.querySelectorAll('#stage-answer .drill-choice').length >= 4, { timeout: 45000 });
+    const nn = await page.evaluate(() => document.querySelectorAll('#stage-answer .drill-choice').length);
+    record(engineName, 'exam 进考场有选项', nn >= 4, 'choices=' + nn);
+    await page.screenshot({ path: join(dir, 'exam.png') });
+    record(engineName, 'exam 无脚本异常', pageErrors.length === 0, pageErrors.join(' | '));
+  } catch (e) { record(engineName, 'exam 模考主流程', false, e.message); }
+
+  /* 4) 静态法务页：双语块只显示一种语言，不出现两层叠字 */
+  try {
+    pageErrors.length = 0;
+    await page.goto(base + '/privacy.html', { waitUntil: 'load', timeout: 45000 });
+    await page.waitForTimeout(800);
+    const vis = await page.evaluate(() => {
+      const zh = document.querySelector('main .doc-zh');
+      const en = document.querySelector('main .doc-en');
+      const shown = (el) => !!el && !!el.checkVisibility && el.checkVisibility({ checkVisibilityCSS: true });
+      return { zh: shown(zh), en: shown(en) };
+    });
+    record(engineName, 'privacy 只显示一种语言', (vis.zh !== vis.en), JSON.stringify(vis));
+    await page.screenshot({ path: join(dir, 'privacy.png') });
+  } catch (e) { record(engineName, 'privacy 双语切换', false, e.message); }
+
+  /* 5) 桌面视口：1260 宽不溢出，侧栏在 */
+  try {
+    const dctx = await browser.newContext({ viewport: DESKTOP });
+    const dp = await dctx.newPage();
+    await dp.goto(base + '/drill.html', { waitUntil: 'load', timeout: 45000 });
+    await dp.waitForTimeout(2500);
+    const res = await dp.evaluate(() => ({
+      rail: !!document.querySelector('.side-rail, .appbar.side-rail, #tdRail, nav[aria-label]'),
+      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      h1: (document.querySelector('h1') || {}).textContent || '',
+    }));
+    record(engineName, 'drill 桌面无横向溢出', res.over <= 1, 'overflowX=' + res.over);
+    record(engineName, 'drill 桌面有侧栏', res.rail, '');
+    await dp.screenshot({ path: join(dir, 'drill-desktop.png') });
+    await dctx.close();
+  } catch (e) { record(engineName, 'drill 桌面布局', false, e.message); }
+
+  await browser.close();
+}
+
+let server = null;
+let base = argVal('--base', '');
+if (!base) {
+  server = await startStaticServer(join(ROOT, '_site'));
+  base = server.base;
+  console.log('本地服务：' + base);
+}
+mkdirSync(OUT, { recursive: true });
+for (const name of WANT) {
+  if (!ENGINES[name]) { console.log('未知引擎：' + name); continue; }
+  try { await withTimeout(smoke(name, base), 180000, name); }
+  catch (e) { failed += 1; console.log(`FAIL  [${name}] 冒烟整体超时/异常：${e.message}`); }
+}
+
+const total = results.length;
+const pass = results.filter((r) => r.ok).length;
+writeFileSync(join(OUT, 'report.json'), JSON.stringify({ base, at: new Date().toISOString(), total, pass, failed, skipped, results }, null, 2));
+console.log(`\n共 ${total} 项，通过 ${pass}，失败 ${failed}${skipped ? '，跳过的引擎 ' + skipped : ''}；截图与明细在 ${OUT}`);
+if (server) server.stop();
+process.exit(failed ? 1 : 0);
