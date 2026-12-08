@@ -1925,7 +1925,11 @@
     const rawVal = rawN == null ? null : Math.max(0, Math.min(44, rawN));
     const rawTxt = (rawVal == null ? '—' : rawVal) + ' / 44';
     applyQuizCopy();
-    $('resScoreLabel').textContent = isMock ? T('预估 SAT 数学分数 · 200–800', 'Estimated SAT Math Score · 200–800') : T('本次练习正确率', 'Accuracy on this practice');
+    /* 同一张成绩页在「单元抽查」和「单元练习」都会出现：抽查写「练习」会让
+       学员以为自己点错了卷种（页头明明写着抽查）。按当前卷种给准确名称。 */
+    $('resScoreLabel').textContent = isMock ? T('预估 SAT 数学分数 · 200–800', 'Estimated SAT Math Score · 200–800')
+      : MODE === 'quiz' ? T('本次抽查正确率', 'Accuracy on this quiz')
+        : T('本次练习正确率', 'Accuracy on this practice');
     $('resScore').innerHTML = isMock
       ? (scaled == null ? '—' : scaled) + '<small> / 800</small>'
       : pct + '<small>%</small>';
@@ -1980,7 +1984,9 @@
       ? (EN_LANG()
           ? 'Estimate converts raw points to the 200–800 scale. It is a practice estimate, not an official score.'
           : (typeof est.basis === 'string' && est.basis ? est.basis + '。' : '') + O.scaleNote)
-      : (EN ? 'Unit practice reports accuracy and the missed-question distribution only; it does not convert to an SAT score.' : '单元练习只统计本次正确率与错题分布，不换算 SAT 分数。');
+      : MODE === 'quiz'
+        ? (EN ? 'Unit quizzes report accuracy and the missed-question distribution only; they do not convert to an SAT score.' : '单元抽查只统计本次正确率与错题分布，不换算 SAT 分数。')
+        : (EN ? 'Unit practice reports accuracy and the missed-question distribution only; it does not convert to an SAT score.' : '单元练习只统计本次正确率与错题分布，不换算 SAT 分数。');
 
     $('resUnits').innerHTML = units.map(u => {
       const unitKey = safeText(u.unit), nm = EN ? (UNIT_EN[unitKey] || safeText(u.name)) : safeText(u.name).replace(/\s*·\s*第\s*\d+\s*题\s*$/, '');
