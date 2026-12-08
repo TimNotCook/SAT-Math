@@ -6,7 +6,8 @@
  * 页面更短，body 只画到 645/626。此脚本在真实 Chromium 里量：
  *   1) 390×760 小字号：答题页 body 与底栏都必须贴到 760；
  *   2) 320×568 小字号：答题页同样贴底，不能只对大屏生效；
- *   3) offline/recover 小字号：整页背景必须铺满视口；
+ *   3) offline/recover 在 normal / small / large：整页背景必须铺满视口，
+ *      不能只画到内容高度，也不能被 zoom 撑出多余空带；
  *   4) 大字号答题页：底栏仍在视口内，不能被放大顶出屏幕；
  *   5) 全部场景无横向溢出。
  * 用法：node tools/verify_font_scale.mjs [--base URL]
@@ -80,12 +81,15 @@ for (const [w, h] of [[390, 760], [320, 568]]) {
   if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
 }
 
-/* 2) 两个自包含短页：整页背景必须铺满，不能只画到内容高度 */
+/* 2) 两个自包含短页：normal / small / large 整页背景都必须铺满视口。
+     2026-12-08 实测 normal 只有 701/680px，视口下方露 59/80px 深色 html 带。 */
 for (const page of ['offline.html', 'recover.html']) {
-  const m = await measure(page, 'small', 390, 760);
-  if (!m) { bad(`${page} 小字号读不到布局`); continue; }
-  if (m.bodyH >= m.innerH - 1) ok(`${page} 小字号 body 贴底 ${m.bodyH}/${m.innerH}`); else bad(`${page} 小字号 body 悬空 ${m.bodyH}/${m.innerH}`);
-  if (!m.overflowX) ok(`${page} 小字号无横向溢出`); else bad(`${page} 横向溢出`);
+  for (const [scale, tag] of [['normal', '正常'], ['small', '小字号'], ['large', '大字号']]) {
+    const m = await measure(page, scale, 390, 760);
+    if (!m) { bad(`${page} ${tag}读不到布局`); continue; }
+    if (m.bodyH >= m.innerH - 1) ok(`${page} ${tag} body 覆盖视口 ${m.bodyH}/${m.innerH}`); else bad(`${page} ${tag} body 悬空 ${m.bodyH}/${m.innerH}`);
+    if (!m.overflowX) ok(`${page} ${tag}无横向溢出`); else bad(`${page} ${tag}横向溢出`);
+  }
 }
 
 /* 3) 大字号答题页：底栏仍要完整留在视口内，不能被放大顶出去 */
