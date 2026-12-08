@@ -125,6 +125,63 @@ test('模考撤门控统一走 releaseGate，不直接删 td-preload', () => {
   assert.match(js, /releaseGate\(\)/);
 });
 
+test('CSS 连续两次失败时给出可读提示，恢复后提示自动消失', () => {
+  const listeners = {};
+  const bars = [];
+  const attrs = { href: 'styles.css?v=abc' };
+  const link = {
+    sheet: null,
+    media: 'print',
+    getAttribute: k => attrs[k] || null,
+    setAttribute: (k, v) => { attrs[k] = v; },
+    addEventListener: (type, fn) => { listeners[type] = fn; }
+  };
+  const makeEl = tag => ({
+    tagName: tag.toUpperCase(), style: {}, children: [], parentNode: null, id: '', textContent: '',
+    setAttribute() {}, appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
+  });
+  const body = {
+    style: {},
+    appendChild(el) { el.parentNode = body; bars.push(el); },
+    removeChild(el) { const i = bars.indexOf(el); if (i >= 0) bars.splice(i, 1); el.parentNode = null; }
+  };
+  const fakeWindow = { __TD_STYLES_READY: undefined, addEventListener() {}, dispatchEvent() {} };
+  const sandbox = {
+    window: fakeWindow,
+    location: { href: 'https://example.test/drill.html' },
+    document: {
+      documentElement: {
+        classList: { add() {}, remove() {} },
+        style: {},
+        getAttribute: k => (k === 'lang' ? 'zh-CN' : null)
+      },
+      body,
+      querySelectorAll: () => [link],
+      createElement: makeEl,
+      getElementById: id => bars.find(b => b.id === id) || null,
+      dispatchEvent() {},
+      addEventListener() {}
+    },
+    CustomEvent: class { constructor(type) { this.type = type; } },
+    Event: class { constructor(type) { this.type = type; } },
+    setTimeout() {},
+    console
+  };
+  vm.runInNewContext(read('styles-loader.js'), sandbox);
+  listeners.error();
+  assert.strictEqual(bars.length, 0, '第一次失败只应静默重试，不该先打扰用户');
+  listeners.error();
+  assert.strictEqual(bars.length, 1, '重试也失败时必须给用户明确提示');
+  assert.strictEqual(bars[0].id, 'tdStyleFailBar');
+  assert.ok(bars[0].children.some(c => /样式加载失败/.test(c.textContent)), '提示必须是中文可读文案');
+  assert.ok(bars[0].children.some(c => /刷新重试/.test(c.textContent)), '提示必须给出恢复入口');
+
+  link.sheet = { cssRules: [{ cssText: 'x{}' }] };
+  listeners.load();
+  assert.strictEqual(bars.length, 0, 'CSS 恢复后提示必须自动消失');
+  assert.strictEqual(fakeWindow.__TD_STYLES_READY, true);
+});
+
 test('意见箱面板在 CSS 生效前不参与布局，且不留常驻浮动球', () => {
   const js = read('feedback-box.js');
   assert.match(js, /panel\.style\.display = 'none'/);
