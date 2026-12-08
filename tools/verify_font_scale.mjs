@@ -104,7 +104,99 @@ for (const page of ['offline.html', 'recover.html']) {
   }
 }
 
+/* 4) 记录页：大字号下已渲染的题干被裁时必须有可点击展开入口。
+   同时锁住成绩复盘题干不再被 CSS 行数 clamp / hover 截断：这两类问题
+   都曾让后半句题干在没有提示的情况下消失。 */
+{
+  const w = 1440, h = 900;
+  const tag = `${w}×${h} 大字号记录页`;
+  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+  await goto(`${BASE}/404.html`);
+  await ev(`localStorage.setItem('tdsat_prefs_v1', JSON.stringify({fontScale:'large'}))`);
+  const stem = '矩形花园的长是宽的三倍，周长是九十六米。如果把宽增加四米、长减少两米，新花园的面积是多少平方米，与原面积相差多少？请写出完整推理过程和每一步的计算依据。'.repeat(3).slice(0, 180);
+  const rec = JSON.stringify([{
+    mode: 'quiz', date: Date.now(), unit: 1, owner: 'guest', total: 1,
+    detail: [{ id: 'NOPE-1', unit: 1, topic: stem, given: 'B', correct: false }]
+  }]);
+  await ev(`localStorage.setItem('tdsat_exam_suite_results_v1', ${JSON.stringify(rec)})`);
+  await goto(`${BASE}/history.html`);
+  await sleep(1200);
+
+  const m = await ev(`(()=>{
+    const el = document.querySelector('.hist-wrong-stem');
+    const btn = document.querySelector('.hist-stem-expand');
+    return {
+      scale: document.documentElement.getAttribute('data-font-scale'),
+      missing: !el,
+      cw: el ? el.clientWidth : 0,
+      sw: el ? el.scrollWidth : 0,
+      ch: el ? el.clientHeight : 0,
+      sh: el ? el.scrollHeight : 0,
+      btn: !!btn,
+      expanded: btn ? btn.getAttribute('aria-expanded') : null,
+      overflowX: document.documentElement.scrollWidth > innerWidth + 1
+    };
+  })()`);
+  if (!m || m.missing) bad(`${tag} 没有渲染带长题干的记录`);
+  else {
+    if (m.scale === 'large') ok(`${tag} 字号偏好已生效`);
+    else bad(`${tag} 字号偏好未生效（${m.scale || '未设置'}）`);
+    if (m.btn) ok(`${tag} 被裁题干有展开按钮（${m.cw}/${m.sw} · ${m.ch}/${m.sh}）`);
+    else bad(`${tag} 被裁题干没有展开按钮`);
+    if (m.expanded != null) ok(`${tag} 展开状态有 aria-expanded=${m.expanded}`);
+    else bad(`${tag} 展开按钮缺少 aria-expanded`);
+    if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
+
+    if (m.btn) {
+      const c = await ev(`(async()=>{
+        const b = document.querySelector('.hist-stem-expand');
+        if (!b) return null;
+        const before = b.getAttribute('aria-expanded');
+        b.click();
+        await new Promise(r => setTimeout(r, 120));
+        return { before, after: b.getAttribute('aria-expanded') };
+      })()`);
+      if (c && c.after !== c.before) ok(`${tag} 展开按钮可切换（${c.before} → ${c.after}）`);
+      else bad(`${tag} 展开按钮没有切换 aria-expanded`);
+    }
+  }
+
+  const c = await ev(`(()=>{
+    const rules = [];
+    const walk = list => { for (const r of list) { if (r.cssRules) walk(r.cssRules); else if (r.selectorText) rules.push(r); } };
+    for (const sheet of document.styleSheets) { try { walk(sheet.cssRules); } catch (e) {} }
+    const bad = [];
+    for (const r of rules) {
+      const sel = r.selectorText || '';
+      if (!/\\.drill-result-(stem|row)/.test(sel)) continue;
+      const clamp = r.style.getPropertyValue('-webkit-line-clamp') || r.style.webkitLineClamp;
+      if (clamp && clamp !== 'none') bad.push(sel + ' { -webkit-line-clamp:' + clamp + ' }');
+      if (/\\.drill-result-stem/.test(sel) && (r.style.overflow === 'hidden' || r.style.overflowY === 'hidden' || r.style.display === '-webkit-box')) {
+        bad.push(sel + ' { ' + r.style.cssText.slice(0, 80) + ' }');
+      }
+    }
+    const el = document.createElement('div');
+    el.className = 'drill-result-stem';
+    el.textContent = '长题干回归样本';
+    document.body.appendChild(el);
+    const cs = getComputedStyle(el);
+    const out = { display: cs.display, clamp: cs.getPropertyValue('-webkit-line-clamp'), overflow: cs.overflow, bad };
+    el.remove();
+    return out;
+  })()`);
+  const cl = '成绩复盘题干';
+  if (c && c.clamp && c.clamp !== 'none') bad(`${cl} 仍被 -webkit-line-clamp:${c.clamp}`);
+  else ok(`${cl} 未使用 -webkit-line-clamp`);
+  if (c && c.display !== '-webkit-box') ok(`${cl} 不是 -webkit-box 截断容器`);
+  else bad(`${cl} 仍用 display:-webkit-box 截断`);
+  if (c && (c.overflow === 'visible' || c.overflow === 'auto' || c.overflow === 'clip')) ok(`${cl} 未被 overflow:hidden 裁字`);
+  else bad(`${cl} overflow=${c && c.overflow}`);
+  if (c && !c.bad.length) ok(`${cl} 样式表里没有行数 clamp / hover 展开依赖`);
+  else bad(`${cl} 样式表仍有截断规则：${(c && c.bad || []).join('；')}`);
+  await ev(`localStorage.removeItem('tdsat_exam_suite_results_v1')`);
+}
+
 ws.close();
 if (failures.length) { console.error(`FAIL（${failures.length}）`); process.exit(1); }
-console.log('PASS：字号缩放视口贴合');
+console.log('PASS：字号缩放视口贴合与题干可读性');
 process.exit(0);
