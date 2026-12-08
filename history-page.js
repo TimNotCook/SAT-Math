@@ -841,13 +841,13 @@
     }, 200);
   }
   window.addEventListener('resize', remeasureStems);
-  /* 设置里的字号偏好改的是 body zoom，紧凑模式会改行高与可用宽度：两者都
-     不触发 resize，但会改变两行 clamp 的容量。监听根元素属性，等布局落定后
+  /* 设置里的字号偏好改的是 body zoom，会改变题干可用宽度；它不触发 resize。
+     紧凑模式只作用于练习页，记录页没有对应布局，这里不监听。等样式落定后
      按 resize 同一条路径补量，避免后半句被裁掉却没有展开按钮。 */
   try {
     if (typeof MutationObserver === 'function') {
       new MutationObserver(remeasureStems).observe(document.documentElement, {
-        attributes: true, attributeFilter: ['data-font-scale', 'data-compact']
+        attributes: true, attributeFilter: ['data-font-scale']
       });
     }
   } catch (e) { }
