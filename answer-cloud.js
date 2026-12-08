@@ -550,6 +550,26 @@
     } catch (e) { }
   }
 
+  /* 未登录模考作答数：看所有模式的会话存档，只数真正填过的题。
+     空会话（刚点开始、一题没答）不算，避免为了空白卷子建云档案。 */
+  function examAnswerCount() {
+    var c = 0;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || !/^tdsat_exam_suite_session_v1(?:@|$)/.test(k)) continue;
+        var s = null;
+        try { s = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { s = null; }
+        if (!s || !s.answers || typeof s.answers !== 'object') continue;
+        for (var q in s.answers) {
+          if (!Object.prototype.hasOwnProperty.call(s.answers, q)) continue;
+          var a = s.answers[q];
+          if (a && a.v != null && a.v !== '') c++;
+        }
+      }
+    } catch (e) { }
+    return c;
+  }
   function anonBoot() {
     if (hasSession()) return Promise.resolve({ ok: false, hasAccount: true });
     if (cloudOff()) return Promise.resolve({ ok: false, off: true });
@@ -557,6 +577,9 @@
     if (!S || !S.signUpPassword || !S.signInPassword) return Promise.resolve({ ok: false, noSdk: true });
     var A = window.TD_APP, n = 0;
     try { n = (A && A.countAnswers) ? A.countAnswers(A.state) : 0; } catch (e) { n = 0; }
+    /* 模考页没有 TD_APP（作答存在 tdsat_exam_suite_session_v1@<mode>），
+       只看练习作答会让模考永远建不了匿名档案、也就不会备份。 */
+    if (!n) n = examAnswerCount();
     if (!n) return Promise.resolve({ ok: false, empty: true });
     var st = anonState();
     if (!st.ok && st.at && Date.now() - Number(st.at) < ANON_RETRY) return Promise.resolve({ ok: false, throttled: true });
