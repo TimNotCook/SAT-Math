@@ -22,3 +22,26 @@ test('静态自检：资源引用 / 版本令牌 / 题库一致性', () => {
   assert.ok(existsSync(icon), '缺少 icons/favicon-32.png');
   assert.deepEqual([...readFileSync(icon).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'favicon-32.png 不是合法 PNG');
 });
+
+test('sitemap 只列能直接打开的公开页，不列跳转/私页', () => {
+  const xml = readFileSync(resolve(ROOT, 'sitemap.xml'), 'utf8');
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.length >= 5, 'sitemap 条目过少');
+  const seen = new Set();
+  for (const loc of locs) {
+    assert.ok(!seen.has(loc), `sitemap 重复条目：${loc}`);
+    seen.add(loc);
+    const prefix = 'https://timnotcook.github.io/SAT-Math/';
+    assert.ok(loc.startsWith(prefix), `sitemap 混入站外地址：${loc}`);
+    const rel = loc.slice(prefix.length) || 'index.html';
+    const file = resolve(ROOT, rel.split('?')[0]);
+    assert.ok(existsSync(file), `sitemap 列了不存在的页面：${rel}`);
+    const html = readFileSync(file, 'utf8');
+    assert.doesNotMatch(html, /<meta name="robots" content="[^"]*noindex/, `${rel} 是 noindex 却被列进 sitemap`);
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.ok(!/location\.replace\(/.test(head), `${rel} 是跳转页却被列进 sitemap`);
+  }
+  for (const priv of ['wrong.html', 'history.html', 'offline.html', 'recover.html', 'reset.html', '404.html']) {
+    assert.ok(!locs.some((l) => l.endsWith(priv)), `私页/错误页 ${priv} 不该进 sitemap`);
+  }
+});
