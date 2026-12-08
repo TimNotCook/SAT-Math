@@ -304,7 +304,7 @@
     if (window.TD_JY) { onReady(); return; }
     if (jyLoading) return;
     jyLoading = true;
-    var v = drillAssetV(), files = ['data/jiangyi.js', 'jiangyi-core.js'], i = 0;
+    var v = drillAssetV(), files = ['data/jiangyi.js', 'data/jiangyi_figures.js', 'jiangyi-core.js'], i = 0;
     (function next() {
       if (i >= files.length) { onReady(); return; }
       var s = document.createElement('script');
