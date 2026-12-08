@@ -816,13 +816,24 @@
   /* 旋屏/改窗口宽度后两行 clamp 的容量变了：原本放得下的题干可能被裁，
      重新量一遍，不让后半句在没有提示的情况下消失。 */
   var resizeTimer = 0;
-  window.addEventListener('resize', function () {
+  function remeasureStems() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       var box = $('histList');
       if (box) upgradeClippedStems(box);
     }, 200);
-  });
+  }
+  window.addEventListener('resize', remeasureStems);
+  /* 设置里的字号偏好改的是 body zoom：它不触发 resize，但会改变题干可用宽度。
+     只在窗口 resize 时量，用户把字号调大后原本完整的题干会被裁掉且没有展开
+     按钮。监听 html[data-font-scale]，等样式落定后按 resize 同一条路径补量。 */
+  try {
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(remeasureStems).observe(document.documentElement, {
+        attributes: true, attributeFilter: ['data-font-scale']
+      });
+    }
+  } catch (e) { }
   /* 语言切换只替换现有文本节点，已经画好的「用时 16 小时 40 分」「题目暂缺」
      是渲染时按旧语言拼出来的，替换文本治不到。重画一遍再补一次翻译，
      让时长单位、缺题占位和未做完状态都跟当前语言一致。 */
