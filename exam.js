@@ -594,8 +594,8 @@
       S.stage = target;
       setStage(target);
       if (target === 'result') { renderResult(); }
-      else if (target === 'review') { renderReview(); startTicker(); }
-      else if (target === 'submit') { renderSubmit(); startTicker(); }
+      else if (target === 'review') { if (!renderReview()) return; startTicker(); }
+      else if (target === 'submit') { if (!renderSubmit()) return; startTicker(); }
       else { renderAll(); startTicker(); }
       lastQTs = Date.now();
       return;
@@ -1568,6 +1568,7 @@
     $('questionGrid').innerHTML = html;
   }
   function openNavigator() {
+    if (!S || !Array.isArray(S.paper) || !S.paper.length) return;
     try {
       if (window.TD_UI) {
         if (!openNavigator._bound) {
@@ -1598,6 +1599,10 @@
     lastQTs = Date.now();
   }
   function goTo(i) {
+    /* 未开考（还是 intro 会话）或会话损坏时没有 paper：题号盘/上一题/下一题
+       的监听器在开场页也存在（只是按钮隐藏），脚本或辅助技术一旦触发就会
+       在 range() 里抛 session-invalid。这里直接当成无效操作，不抛异常。 */
+    if (!S || !Array.isArray(S.paper) || !S.paper.length) return;
     const [lo, hi] = range(); i = clamp(i, lo, hi);
     if (i === S.idx) return;
     accumulateTime(); S.idx = i; persist(); renderQuestion(); renderNavigator();
@@ -1667,6 +1672,7 @@
      REVIEW (answers can be changed here)
      ===================================================================== */
   function renderReview() {
+    if (!S || !Array.isArray(S.paper) || !S.paper.length) { runtimeVoid(); return false; }
     const [lo, hi] = range();
     const EN_UI = document.documentElement.getAttribute('data-lang') === 'en';
     const EN = EN_LANG();
@@ -1692,8 +1698,10 @@
     $('revBody').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
       setStage('answer'); S.idx = +b.dataset.go; renderAll(); window.scrollTo(0, 0);
     }));
+    return true;
   }
   function renderSubmit() {
+    if (!S || !Array.isArray(S.paper) || !S.paper.length) { runtimeVoid(); return false; }
     const [lo, hi] = range();
     let answered = 0;
     for (let i = lo; i <= hi; i++) if (S.answers[S.paper[i].uid].v) answered++;
@@ -1721,6 +1729,7 @@
           'You still have ' + left + ' unanswered questions; they will count as incorrect after submission.')
         : T('所有题目均已作答。交卷后计时停止、答案锁定且不可修改。',
           'All questions answered. The timer stops and answers lock after submission.'));
+    return true;
   }
 
   /* =====================================================================
@@ -2310,15 +2319,15 @@
   function needStartFirst() { toast(EN_LANG() ? 'Press “Start the test” first.' : '先点「Start the test」开始计时。'); }
   $('btnReview').addEventListener('click', () => {
     if (!examStarted()) { needStartFirst(); return; }
-    accumulateTime(); closeNavigator(); renderReview(); setStage('review'); window.scrollTo(0, 0);
+    accumulateTime(); closeNavigator(); if (!renderReview()) return; setStage('review'); window.scrollTo(0, 0);
   });
   $('btnBackAnswer').addEventListener('click', () => { setStage('answer'); renderAll(); window.scrollTo(0, 0); });
-  $('btnSubmit').addEventListener('click', () => { if (!examStarted()) { needStartFirst(); return; } accumulateTime(); renderSubmit(); setStage('submit'); });
-  $('btnGoSubmit').addEventListener('click', () => { if (!examStarted()) { needStartFirst(); return; } renderSubmit(); setStage('submit'); });
+  $('btnSubmit').addEventListener('click', () => { if (!examStarted()) { needStartFirst(); return; } accumulateTime(); if (!renderSubmit()) return; setStage('submit'); });
+  $('btnGoSubmit').addEventListener('click', () => { if (!examStarted()) { needStartFirst(); return; } if (!renderSubmit()) return; setStage('submit'); });
   /* 官方模考里这个按钮是 Keep Reviewing（回检查页）；练习/抽查里它写的是
      「返回继续答题」，那就要真的回到题目，不能把人丢到检查页。 */
   $('btnSubBack').addEventListener('click', () => {
-    if (OFFICIAL) { renderReview(); setStage('review'); }
+    if (OFFICIAL) { if (!renderReview()) return; setStage('review'); }
     else { setStage('answer'); renderAll(); }
     window.scrollTo(0, 0);
   });
