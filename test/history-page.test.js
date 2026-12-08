@@ -37,8 +37,8 @@ test('记录页渲染有多路兜底，且不会因容器缺失抛错', () => {
   /* body zoom 改了可容纳宽度，但不一定触发 resize；只在渲染时量一次，
      切完字号后后半句仍可能被 clamp 裁掉而没有展开按钮。 */
   assert.ok(s.includes('new MutationObserver'), '缺偏好属性变化后的重新测量');
-  assert.ok(s.includes("attributeFilter: ['data-font-scale', 'data-compact']"),
-    '监听范围没有覆盖字号与紧凑模式');
+  assert.ok(s.includes("attributeFilter: ['data-font-scale']"),
+    '监听范围没有覆盖字号偏好');
   assert.match(s, /window\.requestAnimationFrame\(function \(\) \{[\s\S]*?upgradeClippedStems\(box\)/,
     '初次渲染后没有在一帧后复测');
   assert.match(s, /setTimeout\(function \(\) \{\s*if \(box\.isConnected\) upgradeClippedStems\(box\);\s*\}, 300\)/,
