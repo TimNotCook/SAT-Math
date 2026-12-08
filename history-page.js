@@ -698,6 +698,26 @@
       '<div class="hist-body" id="' + bodyId + '">' + body + '</div></section>';
   }
 
+  /* 75 字是字符数，不是显示宽度：中文 40 字在 320 宽已经会被两行 clamp 裁掉，
+     但字符数没超 75 就不会生成展开按钮，后半句的题目条件永远看不到。
+     渲染后按真实盒子量一遍，把确实被裁掉的 span 原地升级成可展开按钮。 */
+  function upgradeClippedStems(box) {
+    var nodes = box.querySelectorAll('.hist-wrong-stem:not(.hist-stem-expand)');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) continue;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hist-wrong-stem hist-stem-expand';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('title', el.getAttribute('title') || '');
+      btn.setAttribute('data-full', el.getAttribute('title') || el.textContent || '');
+      btn.setAttribute('data-short', el.textContent || '');
+      btn.textContent = el.textContent || '';
+      el.parentNode.replaceChild(btn, el);
+    }
+  }
+
   function render(force) {
     var box = $('histList');
     if (!box) return;   /* 极端时序下 DOM 还没就绪，别抛错让页面停在占位 */
@@ -754,6 +774,7 @@
     /* 未做完的排在最上面，之后按时间倒序混排已交卷记录 */
     var items = abandoned.concat(results);
     box.innerHTML = items.map(rowHtml).join('');
+    upgradeClippedStems(box);
     if (hiddenOthers) {
       box.insertAdjacentHTML('beforeend', '<p class="hist-note" role="status">' +
         (isEn() ? hiddenOthers + ' record' + (hiddenOthers === 1 ? '' : 's') + ' from other signed-in accounts on this device ' + (hiddenOthers === 1 ? 'is hidden.' : 'are hidden.')
@@ -774,6 +795,7 @@
           if (other !== bar) setBar(other, false);
         });
         setBar(bar, willOpen);
+        if (willOpen) upgradeClippedStems(bar);
       });
     });
   }
@@ -791,6 +813,16 @@
   });
   document.addEventListener('DOMContentLoaded', render);
   window.addEventListener('load', render);
+  /* 旋屏/改窗口宽度后两行 clamp 的容量变了：原本放得下的题干可能被裁，
+     重新量一遍，不让后半句在没有提示的情况下消失。 */
+  var resizeTimer = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      var box = $('histList');
+      if (box) upgradeClippedStems(box);
+    }, 200);
+  });
   /* 语言切换只替换现有文本节点，已经画好的「用时 16 小时 40 分」「题目暂缺」
      是渲染时按旧语言拼出来的，替换文本治不到。重画一遍再补一次翻译，
      让时长单位、缺题占位和未做完状态都跟当前语言一致。 */
