@@ -1,10 +1,12 @@
 name: compat-probe
 
-# 跨引擎冒烟：每天对**线上**跑一次 Firefox（Gecko）。
+# 跨引擎冒烟：每天对**线上**跑一次 Firefox（Gecko）和 WebKit（Safari 同源引擎）。
 # 为什么不放进 PR 流水线：装浏览器要多 1 分钟、多一个失败源，而这个仓库
 # 主线约半小时合并一次，任何非产品性红都会把发布卡住。这里做成独立巡检，
 # 只产出证据（报告 JSON 打在日志里），不阻塞合并。
-# Chromium 的覆盖由本机验收与 PR 内的 8 组真浏览器门禁负责；这里专补 Gecko。
+# Chromium 的覆盖由本机验收与 PR 内的 8 组真浏览器门禁负责；这里补 Gecko 与
+# WebKit。WebKitGTK 不能替代 iOS Safari 真机，但能抓住 :has()、backdrop-filter、
+# IndexedDB 持久化这类引擎级回归。
 on:
   schedule:
     - cron: '10 2 * * *'   # 每天 UTC 02:10，避开整点高峰
@@ -22,10 +24,10 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '20'
-      - name: 装 Firefox（不写进 package.json，别把 2MB 开发依赖塞进仓库）
+      - name: 装 Firefox 与 WebKit（不写进 package.json，别把开发依赖塞进仓库）
         run: |
           npm i --no-save playwright@1.61.1
-          npx playwright install firefox
+          npx playwright install --with-deps firefox webkit
       - name: 等线上发布清单可读（部署窗口内重试）
         run: |
           for i in $(seq 1 6); do
@@ -36,7 +38,7 @@ jobs:
         run: |
           node tools/verify_smoke_browsers.mjs \
             --base https://timnotcook.github.io/SAT-Math/ \
-            --browsers firefox \
+            --browsers firefox,webkit \
             --out "$RUNNER_TEMP/smoke"
       - name: 打印报告
         if: always()

@@ -92,12 +92,15 @@ function waitFn(page, fn, ms) { return page.waitForFunction(fn, null, { timeout:
 
 /* 页面的版本自检/watchdog 会在「HTML 与脚本版本对不上」时自己 reload，
    Playwright 把那一次导航当成 NS_BINDING_ABORTED 报错。用户那边就是刷一下，
-   这里也重试一次；截图同理，不因字体在边缘节点慢一拍就把整段判红。 */
+   这里也重试一次；截图同理，不因字体在边缘节点慢一拍就把整段判红。
+   GitHub Pages 的边缘节点偶尔也会把 DOMContentLoaded 拖过 45s（实测两次：
+   一次 WebKit 桌面页超时，重试即绿），同样只重试一次；第二次仍失败就判红。 */
 async function goto(pg, url) {
   for (let i = 0; i < 2; i += 1) {
     try { return await pg.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }); }
     catch (e) {
-      if (i === 0 && /NS_BINDING_ABORTED|interrupted|frame was detached/i.test(String(e.message))) {
+      const transient = /NS_BINDING_ABORTED|interrupted|frame was detached|Timeout \d+ms exceeded|ERR_TIMED_OUT|ECONNRESET|socket hang up/i.test(String(e.message));
+      if (i === 0 && transient) {
         await pg.waitForTimeout(1200);
         continue;
       }
@@ -278,7 +281,7 @@ base = base.replace(/\/+$/, '');
 mkdirSync(OUT, { recursive: true });
 for (const name of WANT) {
   if (!ENGINES[name]) { console.log('未知引擎：' + name); continue; }
-  try { await withTimeout(smoke(name, base), 180000, name); }
+  try { await withTimeout(smoke(name, base), 240000, name); }
   catch (e) { failed += 1; console.log(`FAIL  [${name}] 冒烟整体超时/异常：${e.message}`); }
 }
 
