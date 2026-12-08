@@ -3302,6 +3302,10 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 /* 大字号：body zoom 1.12 会把 static 底栏推出视口（320 连「下一题」都看不到，
    1440 底栏也落到 900 以下）。固定底栏贴住视口底部，桌面从侧栏右侧开始；
    主区补足底部空间，保证最后一项能滚到按钮上方。 */
+/* body zoom 会把 100vh 一起放大，短页面在宽屏大字号下凭空多出一截滚动；
+   这里把最小高度折回去，保证缩放后仍正好铺满视口。 */
+html[data-font-scale="large"] body{min-height:89.2857vh}
+html[data-font-scale="small"] body{min-height:108.6957vh}
 html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-footer{
   position:fixed!important;left:var(--rail-w,0px);right:0;bottom:0;z-index:var(--z-footer,15)}
 html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-main{
