@@ -1062,7 +1062,14 @@ html body.exam-page .mock-main-card{display:grid!important;grid-template-columns
 html body.exam-page .mock-card-copy{display:flex!important;flex-direction:column!important}
 html body.exam-page .mock-card-copy #btnStart{align-self:flex-start!important}
 html body.exam-page .mock-main-card{min-height:0!important}
-*:focus-visible{outline:2px solid #7fa8ff!important;outline-offset:2px!important}
+/* 焦点框色以前写死 #7fa8ff（只为深色底选的浅蓝），浅色主题下它落在白卡 #fff
+   上只有 2.35:1、落在 #f5f7fb 上 2.19:1，低于 WCAG 1.4.11 的 3:1 —— Tab 到选项/
+   翻页键时焦点框几乎看不见。改成按主题取色：浅色 #1d4ed8（对白 6.7:1，和法务页、
+   设置齿轮一致），深色 #7fa8ff（对 #0a0a0c 8.43:1）。用变量而不是再写一条
+   !important 规则，避免 !important 预算上涨。 */
+:root{--focus-ring:#1d4ed8}
+html[data-theme="dark"]{--focus-ring:#7fa8ff}
+*:focus-visible{outline:2px solid var(--focus-ring,#1d4ed8)!important;outline-offset:2px!important}
 /* 焦点承接点不是控件：h1/main/article 上的 tabindex="-1" 只服务读屏跳转。
    上面那条 !important 蓝框会把它们整块框出来——实测成绩页标题 277px 宽、
    检查页标题 760px 宽、文档页 main 880px 宽都会被描一圈，看着像没写完的选区。
@@ -5566,8 +5573,12 @@ html[data-theme="dark"] body.site-shell.shell-history .hist-list>.hist-empty .bt
    白纸卷面里按 Bluebook 的深蓝给 ring，顺便覆盖侧栏与开场页按钮。
    注意：这条是给「控件」用的，别把承接焦点的标题/正文容器也框进去——
    tabindex="-1" 的元素不是控件，成绩页标题会被框成 277×48 的蓝方块。 */
+/* 侧栏不是白纸：手机抽屉是深底 #151619（#1D4ED8 只有 2.7:1），桌面侧栏反而
+   是白底。--rail-strong 正是跟随侧栏底色的前景色（深底 #f5f5f7 / 白底 #0f172a），
+   所以下面用变量取色，不在侧栏里硬套深蓝。 */
+html[data-theme="dark"] body.exam-page #appnav{--exam-ring:var(--rail-strong,#f5f5f7)}
 html[data-theme="dark"] body.exam-page :not([tabindex="-1"]):focus-visible{
-  outline:2px solid #1d4ed8!important;outline-offset:2px}
+  outline:2px solid var(--exam-ring,#1d4ed8)!important;outline-offset:2px}
 /* 开场页主按钮（Start）另有高特异性暗色规则把 ring 换成浅银，白纸里同样看不见 */
 html[data-theme="dark"] body.exam-page .btn.primary:focus-visible,
 html[data-theme="dark"] body.exam-page .btn:focus-visible{
