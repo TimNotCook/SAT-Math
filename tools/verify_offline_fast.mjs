@@ -7,11 +7,13 @@
  *   3. 离线切到错题页也必须能打开，而不是浏览器断网页。
  *
  * 用法：
- *   node tools/verify_offline_fast.mjs
+ *   node tools/verify_offline_fast.mjs                      # 服务当前目录
+ *   node tools/verify_offline_fast.mjs --site _site         # 服务构建产物（CI 用这个）
  *   node tools/verify_offline_fast.mjs --base http://127.0.0.1:8903
  */
 import { spawn } from 'child_process';
 import { CHROME, HEADLESS_ARGS, tempProfile } from './lib/chrome.mjs';
+import path from 'node:path';
 import { startStaticServer } from './lib/serve.mjs';
 
 const args = process.argv.slice(2);
@@ -19,9 +21,15 @@ const argVal = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let BASE = argVal('--base', '');
+/* 默认服务 cwd 只有在「源码树本身就是发布件」时才成立。真实发布件是 build_site.py
+   产出的 _site（题库按单元切片、data/bank/*、离线清单指向切片）。2026-12-08 CI
+   实测：拿源码树跑，SW 缓不到 data/bank 切片，断网重载永远等不到选项——
+   本地却因为源码树上有整包 questions.js 兜底而假绿。所以显式给 --site。 */
+const SITE_DIR = argVal('--site', '');
 let server = null;
 if (!BASE) {
-  const srv = await startStaticServer(process.cwd(), { mark: '.verify-offline-marker' });
+  const root = SITE_DIR ? path.resolve(SITE_DIR) : process.cwd();
+  const srv = await startStaticServer(root, { mark: '.verify-offline-marker' });
   BASE = srv.base;
   server = srv;
 }
