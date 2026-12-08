@@ -2491,6 +2491,11 @@
          不用只靠点面板外那 10px 的背板。头部不再用负 margin + 正 padding：
          那样吸顶后视觉位置比文档流低 22px，关闭键会压住右侧「关于」页签。 */
       '.td-acct-head{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px;position:sticky;top:0;z-index:3;background:var(--paper,#fff);border-radius:12px 12px 0 0}',
+      /* 吸顶头部上方那 22px 是面板的 padding，滚动时内容会被裁进这块条带里，
+         于是「设置」标题上方会浮出半行字（手机上尤其明显）。
+         用伪元素把这条带子涂成和头部同一个底色，补住缺口；不改 margin，
+         免得关闭键又压住右边的「关于」页签（见 settings-tabs-wrap 测试）。 */
+      '.td-acct-head::before{content:"";position:absolute;left:-23px;right:-23px;top:-23px;height:23px;background:inherit;border-radius:12px 12px 0 0;pointer-events:none}',
       '.td-acct-head h2{font-size:17px;margin:0;flex:1;line-height:1.35}',
       /* 关闭键和意见箱的 .fb-x 是同一个角色，外形必须一致：44px 圆形触控面 + 悬停底色。
          以前这里是 0 圆角的透明按钮，弹层打开时焦点自动落在它身上，蓝色焦点框就成了
@@ -3924,6 +3929,45 @@
     impBtn.setAttribute('data-neutral', '1');
     impBtn.onclick = pickLocalBackup;
     rImp.appendChild(impBtn); advBody.appendChild(rImp);
+
+    /* 云端自动留底：未登录时 answer-cloud.js 会自己建一个匿名档案并上传作答。
+       这件事发生前不给开关的话，用户想「就不上云」只能去 GitHub 私有报告；
+       隐私说明第 226/230 条写的是同一件事，界面必须有对应入口。 */
+    var cloudApi = null;
+    try { cloudApi = window.TD_ANSWER_CLOUD || null; } catch (eCloud) { cloudApi = null; }
+    var rCloud = row(EN_UI ? 'Automatic cloud backup' : '云端自动留底', '');
+    var cloudDesc = el('div', 'td-set-desc', '');
+    cloudDesc.setAttribute('aria-live', 'polite');
+    var cloudBtn = el('button', 'td-acct-btn2', '');
+    cloudBtn.type = 'button';
+    cloudBtn.setAttribute('data-neutral', '1');
+    function paintCloud() {
+      var off = !!(cloudApi && cloudApi.cloudOff && cloudApi.cloudOff());
+      cloudDesc.textContent = off
+        ? (EN_UI
+          ? 'Off. While signed out, answers stay on this device only: no anonymous profile is created and nothing is uploaded. Turn it back on before switching devices or clearing browser data.'
+          : '已关闭：未登录时作答只留在这台设备，不再建匿名档案、也不自动上传。换机或清缓存前记得先打开，或用上面的「导出本机备份」。')
+        : (EN_UI
+          ? 'While signed out, answers are backed up to an anonymous cloud profile with a system-generated email, so a cleared cache or a new device can restore them. Signed-in accounts are unaffected. Turning this off keeps everything local.'
+          : '未登录时，作答会备份到一个匿名云端档案（邮箱由程序生成、不发信），清缓存或换设备可找回。已登录账号不受影响；关掉则只留在这台设备。');
+      cloudBtn.textContent = off
+        ? (EN_UI ? 'Turn on' : '打开自动留底')
+        : (EN_UI ? 'Turn off' : '关闭自动留底');
+      cloudBtn.disabled = !cloudApi || !cloudApi.setCloudOff;
+      cloudBtn.setAttribute('data-on', off ? '0' : '1');
+      if (!cloudDesc.parentNode) rCloud.firstChild.appendChild(cloudDesc);
+      if (!cloudBtn.parentNode) rCloud.appendChild(cloudBtn);
+    }
+    cloudBtn.onclick = function () {
+      if (!cloudApi || !cloudApi.setCloudOff) { paintCloud(); return; }
+      var nowOff = cloudApi.setCloudOff(!cloudApi.cloudOff());
+      paintCloud();
+      setStatus(nowOff
+        ? (EN_UI ? 'Automatic cloud backup is off — answers stay on this device' : '已关闭云端自动留底，作答只留在这台设备')
+        : (EN_UI ? 'Automatic cloud backup is on again' : '已重新打开云端自动留底'), nowOff ? 'plain' : 'ok');
+    };
+    paintCloud();
+    advBody.appendChild(rCloud);
 
     /* 文件夹自动备份原本只有脚本、没有入口：新用户永远选不到目录，
        老用户授权过的目录又无法关闭。这里把它接到「高级」里，并给出关闭权；
