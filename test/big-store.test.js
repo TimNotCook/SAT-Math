@@ -31,7 +31,7 @@ test('五个做题/记录页都先加载 big-store，再按原顺序惰性注入
 
 test('big-store 使用 IndexedDB，并给 localStorage 装透明门面', () => {
   const s = read('big-store.js');
-  assert.match(s, /indexedDB\.open\(DB_NAME/);
+  assert.match(s, /(?:\bidb|indexedDB)\.open\(DB_NAME/);
   assert.match(s, /var shim = \{/);
   assert.match(s, /Object\.defineProperty\(global, 'localStorage'/);
   assert.match(s, /SMALL_EXACT/);
