@@ -445,7 +445,7 @@
           if (fr.height > 0 && fr.top < window.innerHeight) lift = Math.max(16, Math.round(window.innerHeight - fr.top) + 10);
         }
       } catch (eLift) { }
-      box.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:' + lift + 'px;z-index:var(--z-toast,80);' +
+      box.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:' + lift + 'px;z-index:calc(var(--z-float,60) - 1);' +
         'width:min(430px,calc(100vw - 24px));max-width:430px;box-sizing:border-box;padding:12px 14px;border-radius:14px;text-align:left;' +
         'background:rgba(15,23,42,.985);border:1px solid rgba(255,255,255,.14);color:#fff;font:500 13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
         'box-shadow:0 8px 24px rgba(0,0,0,.28)';
