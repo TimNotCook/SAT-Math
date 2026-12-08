@@ -75,6 +75,16 @@ const goto = async url => {
   for (let i = 0; i < 150; i++) { await sleep(200); if ((await ev('document.readyState')) === 'complete') break; }
   await sleep(900);
 };
+/* 页面 complete 不等于应用已挂载：本地 http.server 冷启动时，题库/脚本
+   还在下载，280 检查会抓到只显示「正在载入题库...」的骨架屏。给具体控件
+   一个有限等待；超时仍失败，不能把慢加载当成通过。 */
+async function waitFor(expr, timeout = 15000) {
+  for (let i = 0; i < Math.ceil(timeout / 200); i++) {
+    if (await ev(expr)) return true;
+    await sleep(200);
+  }
+  return false;
+}
 /* 本地静态服务偶发 reset 会让 app-ui.js 没加载上，重试到脚本就绪为止 */
 async function openExam(mode) {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -304,7 +314,11 @@ await shot('ref-280');
 /* ---------- 5. 280 极窄分屏：品牌让位后五项导航不被齿轮压住 ---------- */
 await viewport(280, 700);
 await goto(`${BASE}/drill.html?w=280`);
-await sleep(700);
+/* 冷加载时先等侧栏和设置齿轮真正挂载；否则抓到的只是「正在载入题库…」骨架屏。 */
+await waitFor(`(()=>{const links=[...document.querySelectorAll('.rail-nav a')];
+  const gear=document.querySelector('button.td-acct-btn');
+  return links.length >= 5 && !!gear && gear.getBoundingClientRect().width > 0;})()`, 20000);
+await sleep(250);
 const nav280 = await ev(`(()=>{const links=[...document.querySelectorAll('.rail-nav a')];
   const last=links[links.length-1], gear=document.querySelector('button.td-acct-btn');
   const lr=last&&last.getBoundingClientRect(), gr=gear&&gear.getBoundingClientRect();
@@ -316,8 +330,17 @@ check('nav-280', '最后一项仍在视口内', nav280.lastRight <= nav280.inner
 await shot('nav-280');
 
 /* ---------- 5b. 280 设置：六个页签必须完整可见，不能把「关于」裁成「关」 ---------- */
-await ev(`(()=>{const b=document.querySelector('button.td-acct-btn');if(b)b.click()})()`);
-await sleep(700);
+/* 齿轮可能刚挂载；点击一次后等 data-open=1，再给一次重试，避免把冷加载当布局回归。 */
+for (let attempt = 0; attempt < 2; attempt++) {
+  await ev(`(()=>{const b=document.querySelector('button.td-acct-btn');if(b)b.click()})()`);
+  const opened = await waitFor(`(()=>{const l=document.querySelector('.td-acct-layer');
+    const p=document.querySelector('.td-acct-panel'); const t=document.querySelector('.td-set-tabs');
+    return !!(l && l.getAttribute('data-open') === '1' && p && p.getBoundingClientRect().width > 0
+      && t && t.querySelectorAll('.td-set-tab').length === 6);})()`, 4000);
+  if (opened) break;
+  await sleep(300);
+}
+await sleep(250);
 const set280 = await ev(`(()=>{const t=document.querySelector('.td-set-tabs'), p=document.querySelector('.td-acct-panel');
   if(!t||!p)return{open:false};
   const tr=t.getBoundingClientRect();
