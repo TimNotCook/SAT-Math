@@ -13,7 +13,8 @@
  *   ⑤ detail 只覆盖部分题目、汇总并非全对时不宣布全对；
  *   ⑥ detail 条数超过卷长上限时不出现「45 / 44」或 102%；
  *   ⑦ 没有逐题明细的汇总记录不再印「暂无补强建议」；
- *   ⑧ 明细只覆盖部分题目时，补强建议明确说无法完整判断。
+ *   ⑧ 明细只覆盖部分题目时，补强建议明确说无法完整判断；
+ *   ⑨ 汇总本身全对但没有 detail 时，不印「无法判断」和「全部答对」打架。
  * 用法：node tools/verify_history_summary.mjs [--base URL]
  */
 import { spawn } from 'child_process';
@@ -111,7 +112,7 @@ for (const lang of ['zh', 'en']) {
     checks.push(['汇总模考不再宣布全对', !/全部答对/.test(sum) && !/暂无补强建议/.test(sum) && /没有保存逐题明细，无法判断该补哪块/.test(sum)]);
     checks.push(['汇总抽查不宣布全对', !/全部答对/.test(quiz) && !/暂无补强建议/.test(quiz) && /没有保存逐题明细，无法判断该补哪块/.test(quiz)]);
     checks.push(['有明细的全对记录仍然显示全对', /全部答对/.test(ok)]);
-    checks.push(['汇总本身全对（10/10）仍显示全对', /全部答对/.test(allSum)]);
+    checks.push(['汇总本身全对（10/10）仍显示全对', /全部答对/.test(allSum) && !/无法判断/.test(allSum) && /汇总成绩显示全对；这条记录没有保存逐题明细可供复盘/.test(allSum)]);
     checks.push(['只有换算分的记录不再显示答对 0 / 0', /530\s*\/\s*800/.test(scaledOnlyHead) && !/0\s*\/\s*0/.test(scaledOnly) && /没有保存答对题数/.test(scaledOnly) && !/暂无补强建议/.test(scaledOnly) && /无法判断该补哪块/.test(scaledOnly)]);
     checks.push(['部分明细不宣布全对', !/全部答对/.test(partial) && /25\s*\/\s*30/.test(partial) && /5 题明细没有保存/.test(partial) && !/暂无补强建议/.test(partial) && /无法完整判断该补哪块/.test(partial)]);
     checks.push(['超长明细不出现 45 / 44', !/45\s*\/\s*44/.test(overHead + over) && !/102%/.test(overHead + over) && /44\s*\/\s*44/.test(over)]);
@@ -120,7 +121,7 @@ for (const lang of ['zh', 'en']) {
     checks.push(['summary mock no longer claims all correct', !/All correct/i.test(sum) && !/No extra focus areas/i.test(sum) && /No per-question detail was saved, so weak areas cannot be identified/i.test(sum)]);
     checks.push(['summary quiz no longer claims all correct', !/All correct/i.test(quiz) && !/No extra focus areas/i.test(quiz) && /No per-question detail was saved, so weak areas cannot be identified/i.test(quiz)]);
     checks.push(['detailed all-correct record still says all correct', /All correct/i.test(ok)]);
-    checks.push(['summary that says 10/10 still says all correct', /All correct/i.test(allSum)]);
+    checks.push(['summary that says 10/10 still says all correct', /All correct/i.test(allSum) && !/weak areas cannot be identified/i.test(allSum) && /summary shows a perfect score; no per-question detail/i.test(allSum)]);
     checks.push(['scaled-only record no longer says 0 / 0', /530\s*\/\s*800/.test(scaledOnlyHead) && !/0\s*\/\s*0/.test(scaledOnly) && /No per-question score or detail/i.test(scaledOnly) && !/No extra focus areas/i.test(scaledOnly) && /weak areas cannot be identified/i.test(scaledOnly)]);
     checks.push(['partial detail does not claim all correct', !/All correct/i.test(partial) && /25\s*\/\s*30/.test(partial) && /5 row\(s\) were not saved/i.test(partial) && !/No extra focus areas/i.test(partial) && /weak areas cannot be fully identified/i.test(partial)]);
     checks.push(['over-cap detail never says 45 / 44', !/45\s*\/\s*44/.test(overHead + over) && !/102%/.test(overHead + over) && /44\s*\/\s*44/.test(over)]);
