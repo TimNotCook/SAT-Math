@@ -7357,3 +7357,18 @@ html[data-theme="dark"] .td-grid-sym-key:hover{border-color:#6f9dff;color:#9dc0f
 .hist-stem-expand::after{content:" ▾";color:var(--sub);font-size:11px;white-space:nowrap}
 .hist-stem-expand[aria-expanded="true"]{white-space:normal;display:block;overflow:visible;text-overflow:clip;-webkit-line-clamp:unset}
 .hist-stem-expand[aria-expanded="true"]::after{content:" ▴"}
+
+/* 旧版 iOS Safari（<15.4）不认 100dvh：上面那些 min-height/height 会被整条丢弃，
+   答题页底栏贴不到底、计算器面板高度退回内容高度。这里只在不支持 dvh 的浏览器里
+   补回等价的 vh 值；支持 dvh 的浏览器完全不会命中这个 @supports 块。 */
+@supports not (height:100dvh){
+  body.drill-page:has(#questionView:not([hidden])){min-height:calc(100vh - 1px)}
+  body.exam-page:has(#stage-answer:not([hidden])){min-height:calc(100vh - 1px)}
+  body.exam-page:has(#stage-intro.active) #stage-intro{min-height:calc(100vh - 1px)}
+  .bb-calc-panel{max-height:calc(100vh - 28px)}
+  @media (min-width:721px){
+    body.drill-page .bb-calc-panel[data-mode="scientific"]{
+      height:min(620px,calc(100vh - 120px));
+      min-height:min(620px,calc(100vh - 120px))}
+  }
+}
