@@ -735,10 +735,16 @@
           '，点上面的错题回讲义原题，对着一节内容再做一遍。')) + '</div>';
     } else if (!hasPrio && !hasDetailRows) {
       /* 没有逐题明细，连哪题错都不知道，不能印「暂无补强建议」让人以为没弱点。
-         31/44 的汇总成绩和 530 / 800 的换算分都只是分数，不是错题证据。 */
-      prioHtml = '<div class="hist-empty">' + (isEn()
-        ? 'No per-question detail was saved, so weak areas cannot be identified.'
-        : '这条记录没有保存逐题明细，无法判断该补哪块。') + '</div>';
+         31/44 的汇总成绩和 530 / 800 的换算分都只是分数，不是错题证据；
+         但汇总本身写全对时，也不能反过来印「无法判断」和上面的「全部答对」打架。 */
+      var summaryPerfect = sp.hasScore && sp.total > 0 && sp.correct >= sp.total;
+      prioHtml = '<div class="hist-empty">' + (summaryPerfect
+        ? (isEn()
+          ? 'The summary shows a perfect score; no per-question detail was saved to review.'
+          : '汇总成绩显示全对；这条记录没有保存逐题明细可供复盘。')
+        : (isEn()
+          ? 'No per-question detail was saved, so weak areas cannot be identified.'
+          : '这条记录没有保存逐题明细，无法判断该补哪块。')) + '</div>';
     } else if (!hasPrio && missingDetail > 0) {
       prioHtml = '<div class="hist-empty">' + (isEn()
         ? ('The saved detail is incomplete; ' + missingDetail + ' row(s) were not saved, so weak areas cannot be fully identified.')
