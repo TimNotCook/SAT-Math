@@ -725,7 +725,11 @@
     if (sp.total > 0) nBlankHere = Math.min(nBlankHere, sp.total);
     /* detail 只覆盖一部分、又没有 report 时，「暂无补强建议」会和上面的
        「还有 5 题明细没有保存」打架。只按已保存的证据说话。 */
-    var missingDetail = sp.hasScore && sp.total > 0 ? Math.max(0, sp.total - sp.correct - nBlankHere) : 0;
+    /* 缺的是「没保存的明细条数」，不是「答错的题数」：原来用
+       total - correct - blank 估算，把已保存的 10 条错题也当成丢失，
+       满明细的记录会被误报「还有 10 题明细没有保存」。 */
+    var savedRows = asArr(rec.detail).filter(isDetail).length;
+    var missingDetail = sp.hasScore && sp.total > 0 ? Math.max(0, sp.total - Math.min(savedRows, sp.total)) : 0;
     if (modeOf(rec) === 'jiangyi' && !hasPrio) {
       var nWrong = wrongOf(rec.detail).length;
       if (nWrong) prioHtml = '<div class="hist-empty">' + (isEn()
