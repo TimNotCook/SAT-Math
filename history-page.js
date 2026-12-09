@@ -151,7 +151,16 @@
 
   /* 英文界面：题库里的出处前缀是硬编码中文（「讲义 p7 #1」），
      记录页回放时不能原样摆出来；只换前缀名词，题号照旧。 */
-  function isEn() { try { return !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) { return false; } }
+  function isEn() {
+    try {
+      if (window.TDI18n && window.TDI18n.get) return window.TDI18n.get() === 'en';
+    } catch (e) { }
+    /* i18n.js 是 defer，记录页脚本可能先执行；此时 TDI18n 还不存在，直接返回
+       false 会让英文界面先画一整页中文动态文案（标题、逐题明细、补强建议），
+       等 i18n 的 MutationObserver 补翻译时已经出现「计时Mock Test」这种半截英文。
+       语言偏好本来就在 localStorage，先按它渲染，i18n 到位后事件会再重画。 */
+    try { return localStorage.getItem('tdsat_lang') === 'en'; } catch (e) { return false; }
+  }
   function enSource(v) {
     var s = String(v == null ? '' : v)
       .replace(/^讲义\s*/, 'Lecture ').replace(/^练习册\s*/, 'Book ')
