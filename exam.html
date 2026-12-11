@@ -471,7 +471,10 @@ html.td-style-failed #quizUnitName{color:#12233f}
     if (window.__tdBootChecked && !force) return;
     window.__tdBootChecked = 1;
     var key = 'tdsat_boot_retry_v1';
-    var hasCore = !!window.__TD_EXAM__, hasGrade = !!window.TDGrade;
+    var hasCore = !!window.__TD_EXAM__, hasGrade = !!window.TDGrade,
+        /* 成绩结论的唯一出口：缺了它，成绩页只能印「—」、历史页只能印「未知」。
+           与其让用户盯着一个看不懂的「0%」，不如按启动失败处理：重载一次，仍失败就换 Reload。 */
+        hasExplain = !!window.TDExplain;
     /* 模考开场页按设计只加载 data/bank/meta.js（目录 + 空 questions），
        真正点 Start 才拉全册。以前这里只认 questions.length，开场页永远
        被判成「题库没加载」：控制台报 boot check failed，还会白 reload 一次。
@@ -482,7 +485,7 @@ html.td-style-failed #quizUnitName{color:#12233f}
     var hasCatalog = !!(window.TD_BANK && window.TD_BANK.units && window.TD_BANK.units.length);
     var needFullBank = !!(window.__TD_BANK_NEED && window.__TD_BANK_NEED.length);
     var hasBank = hasQuestions || (hasCatalog && !needFullBank);
-    if (hasCore && hasGrade && hasBank) { try { sessionStorage.removeItem(key); } catch (e) {} return; }
+    if (hasCore && hasGrade && hasExplain && hasBank) { try { sessionStorage.removeItem(key); } catch (e) {} return; }
     /* big-store 要等 IndexedDB 打开后才注入 data-td-app 业务脚本；load 事件可能
        早于 exam.js。先给两拍缓冲，别把「还没跑完」误判成「坏了」去 reload。 */
     if (bootGrace < 2 && window.TD_BIG && window.TD_BIG.enabled && window.TD_BIG.enabled()) {
