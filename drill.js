@@ -1351,12 +1351,9 @@
       saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
       paintSaveState(saveBase, saveBaseTitle, false);
     } else if (st.status === 'corrupt' || st.status === 'version-mismatch') {
-      saveBase = '存档异常';
-      saveBaseTitle = '本机存档格式异常；答案仍会写入本机备份，建议先导出本机备份。';
-      paintSaveState(saveBase, saveBaseTitle, true);
-      /* 只挂一条红字、等用户自己导出，等于永久报警：坏档在开机时会被
-         progress-save 就地修好（只修外壳，作答一条不丢），修好之后这里要
-         跟着变回「本机自动保存」，并把「自动存档已恢复」说清楚。 */
+      /* 2026-12-11：原来先画红字再自修，于是每次坏档都会先闪一下「存档异常」，
+         修好又变回绿的——Tim 那张「绿点 + 存档异常」的截图就是这么来的。
+         顺序倒过来：先修，修好了直接出绿，只有真修不动才报红。 */
       var rep = null;
       try { rep = window.TD_SAVE.repair(); } catch (eRep) { rep = null; }
       if (rep && rep.ok && rep.repaired) {
@@ -1377,6 +1374,8 @@
         paintSaveState(saveBase, saveBaseTitle, false);
         return;
       }
+      /* 真修不动才报红：这时候才有必要让用户导出备份。 */
+      saveBase = '存档异常';
       saveBaseTitle = '本机存档格式异常；答案仍会写入本机备份，建议先导出本机备份。';
       paintSaveState(saveBase, saveBaseTitle, true);
     } else {
