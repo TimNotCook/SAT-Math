@@ -1,0 +1,24 @@
+# lock: p4 / 测试构型
+
+- owner: p4
+- branch: p4/behavior-tests
+- base: origin/main @ 5a84dda1d236ff5fdfb23e223a5878cff53b1ae4
+- opened: 2026-12-11
+
+## 独占范围
+
+- `test/**`（含新建 `test/lib/**`）
+- `COORD/locks/test.lock`（本文件）
+
+## 明确不碰
+
+- `styles.css`
+- `exam.js`
+- `cloud-account.js`
+- `drill.js`
+- 所有 `*.html` 页面源码
+- 其他业务 JS、`tools/**`、`.github/**`、`data/**`、`_site/**` 产物
+
+## 口径
+
+本分支只把 `test/**` 里的静态源码字符串断言迁移为行为断言；不为变绿改产品代码，不调高静态断言棘轮基线。新增测试一律行为型，禁止新增 `readFileSync + 正则` 的静态断言。
