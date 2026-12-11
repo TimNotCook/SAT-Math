@@ -71,8 +71,8 @@
         var isPage = on && n.id === actualPage;
         var head = (i === 0 || ITEMS[i - 1].group !== n.group)
           ? '<div class="rail-group" aria-hidden="true">' + T(n.group, n.group === '练习' ? 'Practice' : 'Tests') + '</div>' : '';
-        var full = T(n.label, ({ drill: 'Practice', quiz: 'Unit Quiz', wrong: 'Mistakes', mock: 'Mock Test', history: 'History' })[n.id]);
-        var brief = T(n.short, ({ drill: 'Drill', quiz: 'Quiz', wrong: 'Mistakes', mock: 'Mock', history: 'History' })[n.id]);
+        var full = T(n.label, ({ drill: 'Practice', quiz: 'Unit Quiz', wrong: 'Mistakes', mock: 'Practice Test', history: 'History' })[n.id]);
+        var brief = T(n.short, ({ drill: 'Drill', quiz: 'Quiz', wrong: 'Mistakes', mock: 'Test', history: 'History' })[n.id]);
         /* WCAG 2.5.3：可见标签必须出现在可访问名里。手机上只显示 brief，
            而 aria-label 原来只给 full，读屏会念出与屏幕不同的名字。
            full 已包含 brief 的中文不用拼；英文缩写不同才补上。 */

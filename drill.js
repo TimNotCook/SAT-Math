@@ -560,7 +560,7 @@
   }
   function renderResultNoRecord(sec, en) {
     setResultTab();
-    els.resultTitle.textContent = A.sectionLabel(sec) + ' · ' + (en ? 'Section result' : '板块结果');
+    els.resultTitle.textContent = A.sectionLabel(sec) + ' · ' + (en ? 'Topic result' : '板块结果');
     els.resultLead.textContent = en
       ? 'No record of this practice on this device — it may have been cleared, or done on another device.'
       : '这台设备上没有这次练习的记录（可能换过设备或清过缓存），所以没有成绩可看。';
@@ -610,7 +610,7 @@
 
     /* 英文模式下结果页别整段中文：标题、分数句、错题提示都按界面语言出。 */
     var en = document.documentElement.getAttribute('data-lang') === 'en';
-    els.resultTitle.textContent = A.sectionLabel(sec) + ' · ' + (en ? 'Section result' : '板块结果');
+    els.resultTitle.textContent = A.sectionLabel(sec) + ' · ' + (en ? 'Topic result' : '板块结果');
     els.resultLead.textContent = '';
     els.resultAccuracy.textContent = pct + '%';
     els.resultFraction.textContent = en ? 'Correct ' + right + ' / ' + total : '答对 ' + right + ' / ' + total + ' 题';

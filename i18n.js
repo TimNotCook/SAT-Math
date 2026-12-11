@@ -36,17 +36,17 @@
     '单元练习': 'Unit Practice',
     '专项训练': 'Targeted Practice',
     '单元': 'Unit',
-    '板块': 'Sections',
-    '专项板块': 'Targeted sections',
-    '选择板块': 'Choose a section',
+    '板块': 'Topics',
+    '专项板块': 'Targeted topics',
+    '选择板块': 'Choose a topic',
     '专项练习': 'Targeted Practice',
     '专项复习': 'Targeted Review',
     '单元抽查': 'Unit Quiz',
     '错题回顾': 'Wrong Answers',
-    '模考': 'Mock Test',
+    '模考': 'Practice Test',
     /* 模考/抽查首屏（2026-12-05：英文模式下这页曾整段留中文，中英混排最难读） */
     '数学': 'Mathematics',
-'开始模考': 'Start Mock Test',
+'开始模考': 'Start Practice Test',
     '开始答题': 'Start the test',
     '计时尚未开始': 'Clock not started',
     '本节的题目覆盖多项重要数学能力。': 'The questions in this section cover a range of important math skills.',
@@ -103,13 +103,13 @@
     '已标记': 'Marked',
     '标记本题': 'Mark this question',
     '取消标记': 'Unmark',
-    '完成本板块': 'Finish section',
-    '返回板块列表': 'Back to sections',
-    '继续练习本板块': 'Continue this section',
+    '完成本板块': 'Finish topic',
+    '返回板块列表': 'Back to topics',
+    '继续练习本板块': 'Continue this topic',
     '答错': 'Incorrect',
     '总题数': 'Total',
     '查看错题回顾': 'View Wrong Answers',
-    '板块结果': 'Section result',
+    '板块结果': 'Topic result',
     '查看本题': 'View question',
     '贴图': 'paste an image',
 'WorkBuddy Cloud：检测中…': 'WorkBuddy Cloud: checking…',
@@ -193,12 +193,12 @@
     '题目菜单': 'Question Menu',
     '检查答案': 'Check Answers',
     '草稿': 'Scratch',
-    '退出本次模考，返回题目练习': 'Exit this mock test and return to Practice',
+    '退出本次模考，返回题目练习': 'Exit this practice test and return to Practice',
     '考试概览': 'Test overview',
     '开始前检查': 'Quick checks before you start',
     '点题号跳回该题修改；交卷后答案锁定。': 'Tap a question number to jump back and edit it. Answers lock after submission.',
     '继续检查': 'Keep reviewing',
-    '再模考一次': 'Take another mock test',
+    '再模考一次': 'Take another practice test',
     'SAT 数学预估分 · 200–800': 'Estimated SAT Math Score · 200–800',
     '优先补的单元': 'Units to prioritize',
     '关闭题目菜单': 'Close question menu',
@@ -277,15 +277,15 @@
     '进度自动保存，换设备登录后接着练。': 'Progress saves automatically — pick it up on another device.',
 
     /* 模考 */
-    'SAT Math 模考': 'SAT Math Mock Test',
-    'SAT Math · 模考': 'SAT Math · Mock Test',
+    'SAT Math 模考': 'SAT Math Practice Test',
+    'SAT Math · 模考': 'SAT Math · Practice Test',
     '成绩报告': 'Score report',
     '查看成绩报告': 'View score report',
     '查看错题': 'View wrong answers',
     '再测一次': 'Retake',
     '薄弱点报告': 'Weak-spot report',
     '逐题结果': 'Per-question results',
-    'SAT Math · 抽查与模考': 'SAT Math · Quizzes and mock tests',
+    'SAT Math · 抽查与模考': 'SAT Math · Quizzes and Practice Tests',
     '本次错题类型分布（按你的作答自动归因）': 'Mistake types from your answers',
     '薄弱点': 'Weak spots',
     '当前范围没有待订正错题。': 'No wrong answers to fix in this range.',
@@ -346,11 +346,11 @@
     '还没有错题记录': 'No wrong answers yet',
 '下面是你导入的错题；做练习题或抽查答错的题也会记到这里。': 'Below are the questions you imported. Misses from practice or quizzes land here too.',
     '道题': 'questions',
-    '完成题目练习、单元抽查或模考后，错题会自动汇总到这里。': 'Wrong answers from Practice, Unit Quiz, and Mock Test collect here automatically.',
+    '完成题目练习、单元抽查或模考后，错题会自动汇总到这里。': 'Wrong answers from Practice, Unit Quiz, and Practice Test collect here automatically.',
     '开始题目练习': 'Start Practice',
-    '还没有模考或抽查记录': 'No mock test or quiz records yet',
-    '做完一次模考或抽查，交卷后成绩、错题和补强报告都会出现在这里。': 'Finish a mock test or unit quiz and your score, wrong answers, and review report show up here.',
-    '去做一次模考': 'Take a mock test',
+    '还没有模考或抽查记录': 'No practice test or quiz records yet',
+    '做完一次模考或抽查，交卷后成绩、错题和补强报告都会出现在这里。': 'Finish a practice test or unit quiz and your score, wrong answers, and review report show up here.',
+    '去做一次模考': 'Take a practice test',
 
     /* 题库知识点名（单元抽查开始页、成绩页 Topics to Review 直接展示） */
     'x 截距': 'x-intercept',
@@ -462,7 +462,7 @@
     '打开题目导航': 'Open question navigator',
 '选择小节': 'Choose a section',
     '交本节': 'Submit section',
-    '本节结果': 'Section result',
+    '本节结果': 'Topic result',
     '回到小节列表': 'Back to sections',
     '四个子板块': 'Four areas',
 '代数': 'Algebra',
@@ -774,11 +774,11 @@
 
     /* 设置面板 · 练习 / 关于 */
     '打开后，单元练习答题页也会显示计算器按钮；关闭则只有专项训练、单元抽查与模考可用。':
-      'When on, the calculator also appears in Unit Practice; when off it is available only in Targeted Practice, Unit Quiz and Mock Test.',
+      'When on, the calculator also appears in Unit Practice; when off it is available only in Targeted Practice, Unit Quiz and Practice Test.',
     '登录后每位用户都有独立的学习档案，进度自动保存、自动跟随。':
       'Each signed-in user gets a separate study profile; progress saves and follows automatically.',
     '登录完全自愿，不登录也能做题、模考和保存本机进度；图片识别需单独登录 WorkBuddy Cloud。':
-      'Signing in here is optional — practice, mock tests and on-device progress work without an account; image recognition needs a separate WorkBuddy Cloud sign-in.',
+      'Signing in here is optional — practice, practice tests and on-device progress work without an account; image recognition needs a separate WorkBuddy Cloud sign-in.',
 
     /* 无障碍 / 悬停提示（英文页面上读屏也不该念中文） */
     '主要功能': 'Main navigation',
@@ -1050,17 +1050,17 @@
     'SAT Math 题目练习：单元练习与专项训练，按单元与板块刷题，内置参考公式表、题目导航，做题进度保存在本机。':
       'SAT Math practice: unit drills and targeted practice by unit and section, with a built-in reference sheet, question navigator and progress saved on this device.',
     'SAT Math 模考与抽查记录：历次模考与抽查成绩、未做完存档、错题与补强报告。':
-      'SAT Math records: scores from past mock tests and unit quizzes, unfinished sessions, mistakes and focus reports.',
+      'SAT Math records: scores from past practice tests and unit quizzes, unfinished sessions, mistakes and focus reports.',
     'SAT Math 错题回顾：集中查看、重做与导入错题，做题进度保存在本机。':
       'SAT Math mistakes: review, redo and import missed questions; progress stays on this device.',
     'SAT Math 单元抽查与计时模考：按单元抽查、计时模拟，含参考公式表、答题导航与成绩报告。':
-      'SAT Math unit quizzes and timed mock tests: per-unit quizzes, timed simulation, reference sheet, question navigator and score reports.',
+      'SAT Math unit quizzes and timed practice tests: per-unit quizzes, timed simulation, reference sheet, question navigator and score reports.',
     'SAT Math：SAT 数学练习（单元练习 / 专项训练）、讲义复习、单元抽查、计时模考与错题回顾。':
-      'SAT Math practice: unit drills and targeted practice, lecture review, unit quizzes, timed mock tests and wrong-answer review.',
+      'SAT Math practice: unit drills and targeted practice, lecture review, unit quizzes, timed practice tests and wrong-answer review.',
     '讲义复习：按原书小节顺序练习讲义题目，题卡标注 讲义 p{页} #{页内题号}，与题目板块完全分开。':
       'Notes review: work through the lecture questions in book order; cards show the lecture page and question number and stay separate from practice sections.',
     'Digital SAT 数学练习、计时模考、错题追踪与讲义复习。':
-      'Digital SAT math practice, timed mock tests, mistake tracking and notes review.',
+      'Digital SAT math practice, timed practice tests, mistake tracking and notes review.',
   };
   var META_SELECTOR = 'meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]';
   function applyMeta() {
@@ -1210,7 +1210,7 @@
     '单元练习': 'Unit Practice',
     '模考记录': 'Test History',
     '模考与抽查记录': 'Test & Quiz History',
-    '模考': 'Mock Test',
+    '模考': 'Practice Test',
     '未开始': 'Not started',
     '进行中': 'In progress',
     '已完成': 'Completed',

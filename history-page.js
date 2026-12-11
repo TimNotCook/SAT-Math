@@ -768,11 +768,11 @@
         : (en ? 'No test history yet' : '还没有模考或抽查记录');
       var emptyDesc = hiddenOthers
         ? (en ? 'This device has test history from another signed-in account. Sign in with that account to see it.' : '这台设备上有其他登录账号做过的记录，只会显示当前账号自己的。切回原账号才能看到那些记录。')
-        : (en ? 'Finish a mock test or unit quiz, and the score, mistakes and focus report will appear here.' : '做完一次模考或抽查，交卷后成绩、错题和补强报告都会出现在这里。');
+        : (en ? 'Finish a practice test or unit quiz, and the score, mistakes and focus report will appear here.' : '做完一次模考或抽查，交卷后成绩、错题和补强报告都会出现在这里。');
       box.innerHTML = '<div class="hist-empty"><svg class="empty-art" width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true"><circle cx="54" cy="44" r="25" fill="#f4f9ff" stroke="#cfe0f8" stroke-width="1.5"/><path d="M54 30v15l10 6" stroke="#8fb3e8" stroke-width="2" stroke-linecap="round"/><path d="M38 19l-6-6M70 19l6-6" stroke="#cfe0f8" stroke-width="2" stroke-linecap="round"/></svg>' +
         '<div class="he-t">' + emptyTitle + '</div>' +
         '<p class="he-d">' + emptyDesc + '</p>' +
-        '<div class="he-actions"><a class="btn primary" href="exam.html?mode=mock">' + (en ? 'Take a mock test' : '去做一次模考') + '</a>' +
+        '<div class="he-actions"><a class="btn primary" href="exam.html?mode=mock">' + (en ? 'Take a practice test' : '去做一次模考') + '</a>' +
         '<a class="btn" href="exam.html?mode=quiz&unit=1">' + (en ? 'Take a unit quiz' : '去做单元抽查') + '</a></div>' +
         '</div>';
       return;

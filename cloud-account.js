@@ -4476,7 +4476,7 @@
     var b = ui.body;
     var en = langEn();
     b.appendChild(el('p', 'td-acct-note', en
-      ? 'Check what is already stored, or download the whole site once so practice, quizzes, mock tests, wrong answers, history and notes still open without a network.'
+      ? 'Check what is already stored, or download the whole site once so practice, quizzes, practice tests, wrong answers, history and notes still open without a network.'
       : '可以查看已经存了哪些内容，或一次性补全整站离线包；补全后断网也能打开练习、单元抽查、模考、错题、记录和讲义。'));
     var r = row(en ? 'Offline availability' : '离线可用', en
       ? 'Check cached files, fill in missing ones, or download the core site once and keep practicing offline.'
@@ -4493,13 +4493,13 @@
     var en = langEn();
     b.appendChild(el('div', 'td-acct-who', 'SAT Math'));
     b.appendChild(el('p', 'td-acct-note', en
-      ? 'Practice · Unit Quiz · Wrong Answers · Mock Test'
+      ? 'Practice · Unit Quiz · Wrong Answers · Practice Test'
       : '题目练习 · 单元抽查 · 错题回顾 · 模考'));
     b.appendChild(el('p', 'td-acct-note', en
       ? 'Each signed-in user gets a separate study profile; progress saves and follows automatically.'
       : '登录后每位用户都有独立的学习档案，进度自动保存、自动跟随。'));
     b.appendChild(el('p', 'td-acct-note', en
-      ? 'Signing in here is optional — practice, mock tests and on-device progress work without an account; image recognition needs a separate WorkBuddy Cloud sign-in.'
+      ? 'Signing in here is optional — practice, practice tests and on-device progress work without an account; image recognition needs a separate WorkBuddy Cloud sign-in.'
       : '登录完全自愿，不登录也能做题、模考和保存本机进度；图片识别需单独登录 WorkBuddy Cloud。'));
     /* 冒名风险：站名里带 SAT，界面上又有「官方模考」这类内部说法，
        用户容易以为与 College Board 有关系。关于页必须有一句明确否认，

@@ -1093,7 +1093,7 @@
     /* introNotice 只留启动失败那条兜底（见 exam.html 的 load 体检），正常流程不写。 */
     const preflight = $('introPreflight');
     if (preflight) preflight.hidden = !official;
-    $('introTitle').textContent = official ? 'Mock Test' : modeName(MODE);
+    $('introTitle').textContent = official ? 'Practice Test' : modeName(MODE);
     const quizTitle = $('introQuizTitle');
     if (quizTitle) quizTitle.hidden = official;
     /* 刷新/重进是「接着考」不是「开新卷」：按钮得说人话。
@@ -1102,7 +1102,7 @@
       ? T('查看成绩报告', 'View Score Report')
       : resumeStage
         ? T('继续这卷', 'Continue')
-        : (official ? 'Start Mock Test' : T('开始单元抽查', 'Start unit quiz'));
+        : (official ? 'Start Practice Test' : T('开始单元抽查', 'Start unit quiz'));
 
     if (official) {
       $('introUnitPick').innerHTML = '';
@@ -2454,7 +2454,7 @@
   const resAgain = $('btnResAgain');
   if (resAgain) {
     resAgain.textContent = MODE === 'mock'
-      ? T('再模考一次', 'Take another mock test')
+      ? T('再模考一次', 'Take another practice test')
       : T('再测一次', 'Take another unit quiz');
   }
   $('btnResAgain').addEventListener('click', () => {
