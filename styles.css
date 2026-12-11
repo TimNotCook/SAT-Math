@@ -4269,6 +4269,7 @@ html[data-theme="dark"] body.exam-page .exam-clock{background:transparent!import
 .wrong-card.corrected{border-left:3px solid var(--ok)!important;border-color:var(--ok-line)!important;box-shadow:0 0 0 1px var(--ok-soft),var(--shadow-1)!important}
 .wb-flag{margin-left:8px;padding:2px 9px;border:1px solid var(--ok-line);border-radius:999px;background:var(--ok-soft);color:var(--ok);font-size:11.5px;font-weight:600;white-space:nowrap}
 .your-now{display:block;margin-top:6px;font-style:normal;font-size:12.5px;color:var(--ok)}
+.your-last{display:block;margin-top:4px;font-style:normal;font-size:12.5px;color:var(--sub)}
 .your-now b{font-weight:700}
 .wb-note{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--sub)}
 .unit-stat em{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--ok);margin:-2px 0 2px}

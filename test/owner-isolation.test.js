@@ -105,7 +105,9 @@ test('作答写入带归属标记（app-core 与讲义、模考都要有）', ()
   const app = read('app-core.js');
   assert.ok(/st\.answers\[qid\] = \{ v: String\(v\), correct: correctNow, ts: Date\.now\(\), o: ownerNow\(\) \}/.test(app),
     'setAnswer 必须写 o');
-  assert.ok(/st\.wrongLog\[qid\] = \{ v: String\(v\), ts: Date\.now\(\), o: ownerNow\(\) \}/.test(app),
+  /* 2026-12-11：错题台账改成「记最后一次错的答案」（多 firstV/n 两个字段），
+     断言从写死的整串改成必须带 o: ownerNow()，口径不变但不再被字段增删打回。 */
+  assert.ok(/st\.wrongLog\[qid\] = \{[^}]*\bo: ownerNow\(\)/.test(app),
     '错题台账也必须写 o');
 });
 

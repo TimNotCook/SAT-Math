@@ -1567,9 +1567,17 @@
         /* 错题台账：答错的那一刻落到 st.wrongLog（只增不删），
            之后订正/清空作答都不会把「曾经错过」抹掉，错题回顾据此保留已订正记录。
            correctNow 为 null 表示判分器缺失、这次没判分：不记错题，也不写 correct:false。 */
-        if (correctNow === false) {
+        if (correctNow === false && !(opts && opts.live)) {
+          /* 2026-12-11：原来只写「第一次错的答案」并永不再改，于是
+             ① 敲数字时第一个字符就被判错记进去（"1" 落进台账，最后写的 1.732 反而没记）；
+             ② 单击 A 又改成 B，台账里永远留着 A。
+             现在：输入过程不记账（drill.js 传 opts.live，等停手 800ms 再提交），
+             真错的时候以「最后一次错的答案」为准，第一次的那份另存 firstV 备查。 */
           st.wrongLog = st.wrongLog || {};
-          if (!st.wrongLog[qid] || !String((st.wrongLog[qid]||{}).v || '').trim()) st.wrongLog[qid] = { v: String(v), ts: Date.now(), o: ownerNow() };
+          var prevW = st.wrongLog[qid];
+          var firstV = (prevW && prevW.firstV && String(prevW.firstV).trim()) ? String(prevW.firstV) : String(v);
+          var times = (Number(prevW && prevW.n) || 0);
+          st.wrongLog[qid] = { v: String(v), firstV: firstV, n: times > 0 ? times : 1, ts: Date.now(), o: ownerNow() };
         }
         st.answers[qid] = { v: String(v), correct: correctNow, ts: Date.now(), o: ownerNow() };
       }
