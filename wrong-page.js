@@ -388,8 +388,11 @@ function add(map,q,given,source,date){
        if(q&&a&&isWrong(a.correct)&&stillWrong(q,a.v)&&String(a.v==null?'':a.v).trim())add(map,q,a.v,'讲义复习',a.ts||0);});
    }
    /* A later correct practice answer marks the historical mistake as corrected. */
-   Object.keys(map).forEach(function(id){var x=map[id];A.SECS.some(function(s){var st=A.secState(s,false),a=st&&st.answers[id];
-     if(a&&isRight(a.correct)){x.corrected=true;x.current=a.v;return true;}return false;});});
+   Object.keys(map).forEach(function(id){var x=map[id],qq=x.q;A.SECS.some(function(s){var st=A.secState(s,false),a=st&&st.answers[id];
+     /* 只认「按今天的题库答案确实判对」的现答，不认存档里的 correct 标志：
+        标志可能是旧题库判的，或被云端合并/导入写歪，会显示成
+        「现在已改对：A」——而 A 本身是错的。 */
+     if(a&&String(a.v==null?'':a.v).trim()&&!stillWrong(qq,a.v)){x.corrected=true;x.current=a.v;return true;}return false;});});
    /* 「不是我的错题」忽略名单：共享设备/换过账号时，本机台账里会躺着别人的作答，
      而错题本是按题 id 汇总的，用户没有别的办法把它剥掉。这里给一条不动成绩记录
      的出口：只把这一条从错题本里隐去（作答、成绩、模考存档一个字节都不改），
@@ -899,9 +902,13 @@ function importedGroupHtml(){
    var rows=activeUnit?all.filter(function(x){return x.q.unit===activeUnit;}):all;
    var byTopic={};rows.forEach(function(x){if(x.corrected)return;var k=topic(x.q);byTopic[k]=(byTopic[k]||0)+1;});
    var weak=Object.keys(byTopic).map(function(k){return{k:k,n:byTopic[k]};}).sort(function(a,b){return b.n-a.n;});
-   document.getElementById('overview').innerHTML=A.UNITS.map(function(u){var n=all.filter(function(x){return x.q.unit===u.id&&!x.corrected;}).length;
+   document.getElementById('overview').innerHTML=A.UNITS.map(function(u){
+     /* 待订正和已订正是两个数：只报「0」而下面还列着一张卡，用户会以为数据打架。 */
+     var mineU=all.filter(function(x){return x.q.unit===u.id;});
+     var n=mineU.filter(function(x){return !x.corrected;}).length;
+     var c=mineU.filter(function(x){return x.corrected;}).length;
      var on=activeUnit===u.id;
-     return'<button class="unit-stat'+(on?' on':'')+'" data-unit="'+u.id+'" aria-pressed="'+(on?'true':'false')+'"><span>'+TT('单元 ','Unit ')+u.id+'</span><b>'+n+'</b><small>'+unitName(u)+'</small></button>';}).join('');
+     return'<button class="unit-stat'+(on?' on':'')+'" data-unit="'+u.id+'" aria-pressed="'+(on?'true':'false')+'"><span>'+TT('单元 ','Unit ')+u.id+'</span><b>'+n+'</b>'+(c?'<em>+'+c+TT(' 已订正',' fixed')+'</em>':'')+'<small>'+unitName(u)+'</small></button>';}).join('');
    document.getElementById('unitFilter').innerHTML='<button class="filter-btn'+(!activeUnit?' on':'')+'" data-unit="0" aria-pressed="'+(!activeUnit?'true':'false')+'">'+TT('全部错题','All mistakes')+'</button>'+A.UNITS.map(function(u){var on=activeUnit===u.id;return'<button class="filter-btn'+(on?' on':'')+'" data-unit="'+u.id+'" aria-pressed="'+(on?'true':'false')+'">'+TT('单元 ','Unit ')+u.id+'</button>';}).join('');
    document.getElementById('resultCount').textContent=TT('显示 '+rows.length+' 道 · 含历史错题与已订正记录','Showing '+rows.length+' · past and corrected records included');
    /* 隐去提示：悄悄藏数据比不藏更糟，随时给回退入口。 */
@@ -929,10 +936,13 @@ function importedGroupHtml(){
           逐条听时完全分不清题号。aria-label 补上题号，可见文案保持不变。 */
        var qNo=q.no==null?'':String(q.no);
        var viewAria=TT(qNo?'第 '+qNo+' 题 · 查看本题':'查看本题', qNo?'Question '+qNo+' · View question':'View question');
-       return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b><span>'+esc(x.sources.map(sourceEn).join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+(x.corrected?TT(' · 已在练习中订正',' · corrected in practice'):'')+'</span></div>'+
+       return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+(x.corrected?'<span class="wb-flag">'+TT('首答错 · 已订正','Missed first · fixed')+'</span>':'')+'</b><span>'+esc(x.sources.map(sourceEn).join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+'</span></div>'+
        figHtml(q)+
        '<p class="wrong-stem"'+stemLangAttr(plainText((T[q.id]||{}).stem||q.stem))+'>'+mathfmt(plainText((T[q.id]||{}).stem||q.stem||TT('题干文字暂缺。','Question text unavailable.')).trim())+'</p>'+
-       '<div class="answer-compare"><div><span>'+TT('你的答案','Your answer')+'</span><b class="your-answer">'+mathfmt(answerLabel(x,false))+'</b></div><div><span>'+TT('正确答案','Correct answer')+'</span><b>'+mathfmt(answerLabel(x,true))+'</b></div></div>'+
+       '<div class="answer-compare"><div><span>'+TT(x.corrected?'首答（记入错题本）':'你的答案',x.corrected?'First try (on the list)':'Your answer')+'</span><b class="your-answer">'+mathfmt(answerLabel(x,false))+'</b>'+
+         (x.corrected?'<em class="your-now">'+TT('现在已改对：','Now correct: ')+'<b>'+mathfmt(answerLabel(x,true))+'</b></em>':'')+'</div>'+
+         '<div><span>'+TT('正确答案','Correct answer')+'</span><b>'+mathfmt(answerLabel(x,true))+'</b></div></div>'+
+         (x.corrected?'<p class="wb-note">'+TT('这题第一遍答错、后来改对了：成绩按最后一次作答算，所以统计里不算错；错题本保留第一次的错，方便回看。','You missed this on the first try and got it right later: the score uses your latest attempt, so it does not count against you; the list keeps the first miss for review.')+'</p>':'')+
        '<div class="cause-box"><b>'+esc(analysisTitle(a.title))+'</b><p>'+esc(a.detail)+'</p></div>'+
        draftBlock(q,x)+
        '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topicEn(q))+'</span>'+
