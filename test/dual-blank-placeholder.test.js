@@ -1,19 +1,65 @@
-/* 02-006：双空题落库必须保留空段占位，不能 filter 掉后把 ",4" 变成 "4"。 */
-const test = require('node:test');
-const assert = require('node:assert');
-const fs = require('fs');
-const path = require('path');
+'use strict';
+/* 双空题提交必须保留空段占位；这里执行 exam.js 的真实 commitMulti 片段，
+   验证部分填写时落库值、漏填提示与空框标记的实际行为。 */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const h = require('./lib/source-runtime');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
+const ROOT = path.resolve(__dirname, '..');
+const src = h.readText(ROOT, 'exam.js');
+const commitMulti = h.balancedBlock(src, 'const commitMulti = () => {');
 
-test('双空提交保留空段，不再过滤空字符串', () => {
-  assert.ok(!/\.filter\(x => x !== ''\)\.join\(', '\)/.test(SRC), '双空提交仍在过滤空段');
-  assert.match(SRC, /const parts = boxes\.map\(n => n\.value\.trim\(\)\);/, '双空提交没有保留原始分段');
-  assert.match(SRC, /const v = any \? parts\.join\(','\) : '';/, '双空提交没有用逗号保留空位');
+function runCommit(values, lang) {
+  const calls = { persist: 0, renderNavigator: 0, toggles: [] };
+  const boxes = values.map((value) => ({
+    value,
+    classList: { toggle: (cls, flag) => calls.toggles.push([cls, flag]) },
+  }));
+  const answer = { v: '' };
+  const gridWarn = { hidden: false, textContent: '' };
+  const ctx = h.runSource([
+    commitMulti,
+    'globalThis.commitMulti = commitMulti;',
+  ].join('\n'), {
+    boxes,
+    curA: () => answer,
+    persist: () => { calls.persist += 1; },
+    renderNavigator: () => { calls.renderNavigator += 1; },
+    gridWarnM: gridWarn,
+    EN_LANG: () => lang === 'en',
+    gridTextOk: () => true,
+    console,
+  }, 'dual-blank-placeholder.js');
+
+  ctx.commitMulti();
+  return { answer, calls, gridWarn };
+}
+
+test('两空都填时落库逗号值，不标漏填', () => {
+  const { answer, calls, gridWarn } = runCommit(['2', '4'], 'zh');
+  assert.equal(answer.v, '2,4');
+  assert.equal(gridWarn.hidden, true);
+  assert.deepEqual(calls.toggles.filter(([, flag]) => flag), []);
+  assert.equal(calls.persist, 1);
+  assert.equal(calls.renderNavigator, 1);
 });
 
-test('只填一空时提示漏填，并给空框标记', () => {
-  assert.match(SRC, /const missing = any && parts\.some\(t => !t\);/, '没有计算漏填空位');
-  assert.match(SRC, /还有一空没填；两空都填完才算作答/, '没有提示漏填');
-  assert.match(SRC, /classList\.toggle\('is-missing'/, '空框没有视觉标记');
+test('只填第二空时保留空段，提示漏填并标记空框', () => {
+  const { answer, calls, gridWarn } = runCommit(['', '4'], 'zh');
+  assert.equal(answer.v, ',4');
+  assert.equal(gridWarn.hidden, false);
+  assert.match(gridWarn.textContent, /还有一空没填/);
+  assert.deepEqual(calls.toggles, [
+    ['is-invalid', false],
+    ['is-invalid', false],
+    ['is-missing', true],
+    ['is-missing', false],
+  ]);
+});
+
+test('英文界面只填一空时给英文漏填提示', () => {
+  const { answer, gridWarn } = runCommit(['', '7/8'], 'en');
+  assert.equal(answer.v, ',7/8');
+  assert.match(gridWarn.textContent, /One box is still empty/);
 });
