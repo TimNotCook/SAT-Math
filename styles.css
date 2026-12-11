@@ -30,6 +30,12 @@
   /* --- geometry --- */
   /* 2026-12-07: --sp1 / --sp2 在样式表合并时被漏掉，图片导入面板的 gap/padding/margin 全部失效（元素贴在一起）。恢复旧 app.css 的 8/12 阶梯。 */
   --sp1:8px; --sp2:12px; --sp3:16px; --sp4:24px; --sp5:32px;
+
+  /* --- design token layer: color uses --ink/--sub/--line/--paper/--blue/--bad below; type/line/space scales --- */
+  --td-f-xs:11px; --td-f-sm:12px; --td-f-sm2:12.5px; --td-f-md:13px; --td-f-md2:13.5px;
+  --td-f-body:14px; --td-f-lead:15px; --td-f-sub:16px; --td-f-head:18px; --td-f-display:32px;
+  --td-l-tight:1.16; --td-l-normal:1.35; --td-l-copy:1.5; --td-l-relax:1.6; --td-l-read:1.7;
+  --td-s-half:4px; --td-s-1:var(--sp1); --td-s-2:var(--sp2); --td-s-3:var(--sp3); --td-s-4:var(--sp4); --td-s-5:var(--sp5);
 }
 
 /* ---------- base ---------- */
