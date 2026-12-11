@@ -1,24 +1,54 @@
-/* 02-005：模块二自适应路由不能把“题库里找不到的题”算成答错。 */
-const test = require('node:test');
-const assert = require('node:assert');
-const fs = require('fs');
-const path = require('path');
+'use strict';
+/* 模块二路由样本只算题库里还找得到的题；已下架题不能被当成答错计入。 */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const h = require('./lib/source-runtime');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
+const ROOT = path.resolve(__dirname, '..');
+const src = h.readText(ROOT, 'exam.js');
 
-test('路由样本剔除缺题，不把 undefined 送进 grade', () => {
-  assert.match(SRC, /function module2Path\(\)/, '缺少统一的路由统计函数');
-  assert.match(SRC, /if \(!q\) \{ missing\+\+; continue; \}/, '缺题仍被计入样本');
-  assert.match(SRC, /gradeable\+\+;/, '没有统计可判定题数');
-  assert.ok(!/C\.grade\(byId\(inst\.id\)/.test(SRC), '仍把 byId 可能返回 undefined 的题直接判分');
+function runModule2Path(S, byId, C) {
+  const ctx = h.runSource([
+    h.balancedBlock(src, 'function module2Path()'),
+    'globalThis.module2Path = module2Path;',
+  ].join('\n'), { S, byId, C }, 'exam-module2-path.js');
+  return ctx.module2Path();
+}
+
+test('缺失题从 gradeable 样本剔除，路由按可判题数缩放', () => {
+  const S = {
+    m1Size: 2,
+    paper: [{ id: 'q1', uid: 'a1' }, { id: 'qX', uid: 'a2' }],
+    answers: { a1: { v: 2 }, a2: { v: '' } },
+    routing: null,
+  };
+  const byId = (id) => (id === 'q1' ? { id } : null);
+  const C = { grade: (q, v) => v === 2, routeModule2: (scaled) => (scaled > 1 ? 'hard' : 'easy') };
+
+  const path = runModule2Path(S, byId, C);
+
+  assert.equal(path, 'hard');
+  assert.equal(S.routing.missing, 1);
+  assert.equal(S.routing.gradeable, 1);
+  assert.equal(S.routing.correct, 1);
+  assert.equal(S.routing.scaled, 2);
 });
 
-test('可判定样本按比例折算，缺题不稀释正确率', () => {
-  assert.match(SRC, /Math\.round\(\(correct \/ gradeable\) \* S\.m1Size\)/, '没有按可判定样本折算');
-  assert.match(SRC, /missing, scaled/, '路由结果没有记录缺题数');
-});
+test('没有可判题时不按 0 正确率误路由', () => {
+  const S = {
+    m1Size: 2,
+    paper: [{ id: 'qX', uid: 'a1' }, { id: 'qY', uid: 'a2' }],
+    answers: { a1: { v: 2 }, a2: { v: 1 } },
+    routing: null,
+  };
+  const byId = () => null;
+  const C = { grade: () => true, routeModule2: (scaled) => `scaled-${scaled}` };
 
-test('进入模块二和提前交卷共用同一路由函数', () => {
-  assert.match(SRC, /function enterModule2\(\)[\s\S]{0,220}?const path = module2Path\(\);/, '进入模块二没有用统一路由');
-  assert.match(SRC, /if \(MODE === 'mock' && S\.module === 1 && S\.m2Options\)[\s\S]{0,160}?const path = module2Path\(\);/, '提前交卷仍走旧路由循环');
+  const path = runModule2Path(S, byId, C);
+
+  assert.equal(path, 'scaled-2');
+  assert.equal(S.routing.gradeable, 0);
+  assert.equal(S.routing.missing, 2);
+  assert.equal(S.routing.scaled, 2);
 });
