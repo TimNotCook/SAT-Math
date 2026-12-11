@@ -6,7 +6,7 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-var VERSION = 'satmath-3804161f';
+var VERSION = 'satmath-7ea38c18';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -34,7 +34,7 @@ var CORE_ASSETS = [
   'bank-loader.js', 'bank-fallback.js', 'progress-save.js', 'figures.js',
   'choice-figures.js', 'crossout.js', 'cloud-config.js', 'draft-cloud.js',
   'analysis.js', 'bluebook-shell.js', 'supa-cloud.js', 'answer-cloud.js',
-  'exam-core.js', 'exam.js', 'wrong-page.js', 'history-page.js',
+  'exam-core.js', 'grade-explain.js', 'exam.js', 'wrong-page.js', 'history-page.js',
   'jiangyi-core.js', 'jiangyi-page.js', 'recover-boot.js',
   /* folder-backup 是 data-td-lazy，cloud-account 是 data-td-after=idle：
      首装都不预取，等真正需要用/空闲加载时再由 SWR 落缓存。 */
