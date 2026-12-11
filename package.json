@@ -8,6 +8,7 @@
     "smoke": "node tools/ux_smoke.mjs",
     "smoke:quick": "node tools/ux_smoke.mjs --quick",
     "size": "node tools/size_budget.mjs --site _site",
+    "budget": "node tools/budget/measure.mjs && node tools/budget/check.mjs",
     "one-layer": "node tools/verify_one_layer.mjs",
     "smoke:browsers": "node tools/verify_smoke_browsers.mjs"
   },
