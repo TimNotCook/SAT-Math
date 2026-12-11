@@ -66,18 +66,13 @@ function runSource(code, extraSandbox = {}, filename = 'behavior-source.js') {
   return context;
 }
 
-function balancedBlock(src, startMarker, openChar = '{', closeChar = '}') {
-  const start = src.indexOf(startMarker);
-  if (start < 0) throw new Error('找不到片段：' + startMarker);
-  const open = src.indexOf(openChar, start);
-  if (open < 0) throw new Error('找不到起始括号：' + startMarker);
-
+function balancedClose(src, openChar, closeChar, openStart) {
   let depth = 0;
   let inString = null;
   let inLineComment = false;
   let inBlockComment = false;
   let escaped = false;
-  for (let i = open; i < src.length; i += 1) {
+  for (let i = openStart; i < src.length; i += 1) {
     const ch = src[i];
     const next = src[i + 1];
     if (inLineComment) {
@@ -100,10 +95,19 @@ function balancedBlock(src, startMarker, openChar = '{', closeChar = '}') {
     if (ch === openChar) depth += 1;
     if (ch === closeChar) {
       depth -= 1;
-      if (depth === 0) return src.slice(start, i + 1);
+      if (depth === 0) return i;
     }
   }
-  throw new Error('片段括号未收口：' + startMarker);
+  throw new Error('片段括号未收口');
+}
+
+function balancedBlock(src, startMarker, openChar = '{', closeChar = '}') {
+  const start = src.indexOf(startMarker);
+  if (start < 0) throw new Error('找不到片段：' + startMarker);
+  const open = src.indexOf(openChar, start);
+  if (open < 0) throw new Error('找不到起始括号：' + startMarker);
+  const close = balancedClose(src, openChar, closeChar, open);
+  return src.slice(start, close + 1);
 }
 
 function blockBetween(src, startMarker, endMarker) {
@@ -117,6 +121,17 @@ function blockBetween(src, startMarker, endMarker) {
   const end = src.indexOf(endMarker, start + startMarker.length);
   if (end < 0) throw new Error('找不到片段收口：' + endMarker);
   return src.slice(start, end + endMarker.length);
+}
+
+function arrowConstBlock(src, marker) {
+  const start = src.indexOf(marker);
+  if (start < 0) throw new Error('找不到片段：' + marker);
+  const arrow = src.indexOf('=>', start);
+  if (arrow < 0) throw new Error('找不到箭头函数：' + marker);
+  const open = src.indexOf('{', arrow);
+  if (open < 0) return statementUntilSemicolon(src, marker);
+  const close = balancedClose(src, '{', '}', open);
+  return src.slice(start, close + 1) + ';';
 }
 
 function statementUntilSemicolon(src, marker) {
@@ -164,6 +179,7 @@ module.exports = {
   balancedBlock,
   blockBetween,
   statementUntilSemicolon,
+  arrowConstBlock,
   lineContaining,
   fakeStorage,
   defaultSandbox,
