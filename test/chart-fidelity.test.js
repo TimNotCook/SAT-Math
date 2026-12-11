@@ -4,7 +4,11 @@ const path = require('node:path');
 
 global.window = {};
 require(path.join(__dirname, '..', 'data', 'figures.js'));
+require(path.join(__dirname, '..', 'data', 'questions.js'));
+require(path.join(__dirname, '..', 'data', 'text.js'));
 const SPECS = global.window.TD_FIG_SPECS;
+const BANK = global.window.TD_BANK;
+const TEXT = global.window.TD_TEXT;
 
 function segDist(p, a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -156,4 +160,34 @@ test('rawSvg 里每个直角方框都必须真的画成 90°', () => {
     }
   }
   assert.deepStrictEqual(bad, []);
+});
+
+function coordValue(token) {
+  const frac = /^(-?\d+)\/(\d+)$/.exec(token);
+  return frac ? Number(frac[1]) / Number(frac[2]) : Number(token);
+}
+
+function parseCoord(text) {
+  const m = /^\((-?\d+(?:\/\d+)?),\s*(-?\d+(?:\/\d+)?)\)$/.exec(String(text).replace(/\s+/g, ''));
+  return m ? [coordValue(m[1]), coordValue(m[2])] : null;
+}
+
+test('TD-12-19：标注交点与正确选项坐标一致，且落在两条相交直线上', () => {
+  const id = 'TD-12-19';
+  const q = BANK.questions.find(item => item.id === id);
+  const choice = TEXT[id].choices[q.answer];
+  const expected = parseCoord(choice);
+  const spec = SPECS[id];
+  const mark = (spec.marks || [])[0];
+  assert.ok(q && choice && expected, `${id} 题库/选项/坐标缺失`);
+  assert.deepStrictEqual([mark.x, mark.y], expected, '标注点必须与正确选项一致');
+
+  const lines = (spec.series || []).filter(s => s.kind === 'line' && s.points);
+  const on = lines.filter(line => {
+    for (let i = 0; i + 1 < line.points.length; i++) {
+      if (segDist([mark.x, mark.y], line.points[i], line.points[i + 1]) <= 0.05) return true;
+    }
+    return false;
+  });
+  assert.ok(on.length >= 2, `交点应落在两条相交直线上，实际落在 ${on.length} 条`);
 });
