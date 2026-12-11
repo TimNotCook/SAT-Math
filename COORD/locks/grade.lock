@@ -1,0 +1,23 @@
+# 3 号 · 判分与结果事实
+
+owner: p3 / grade-explain
+branch: p3/grade-explain
+base: 5a84dda1
+started: 2026-12-11
+
+## 独占文件
+- exam.js
+- grade-explain.js（新建）
+- history-page.js
+- exam.html（只加一行 grade-explain.js 引用）
+- history.html（只加一行 grade-explain.js 引用）
+- sw.js（只加 'grade-explain.js' 到 CORE_ASSETS）
+- bump_assets.py（只加 'grade-explain.js' 到 HASH_FILES）
+- test/grade-explain.test.js（新建，唯一例外：任务要求行为测试，不改任何现有测试文件）
+
+## 禁改
+styles.css / cloud-account.js / 其他 tools/** / .github/** / 现有 test/** 文件
+
+## 说明
+sw.js 与 bump_assets.py 各一行：新增的运行时脚本不进 CORE_ASSETS 会让离线首开 503
+（test/offline-version-behavior.test.js 会红），不进 HASH_FILES 则版本号不随内容变化。
