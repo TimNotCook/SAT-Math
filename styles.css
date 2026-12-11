@@ -3888,7 +3888,9 @@ body:has(#questionView:not([hidden])) .drill-context-right.bb-tools{display:flex
 .bb-tool{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--ex-ink,#2b3442)!important;font:12px var(--bb-official-ui)!important;cursor:pointer;padding:4px 2px}
 .bb-tool:hover{color:#0057b8!important}
 body:has(#questionView:not([hidden])) .drill-context-inner > .drill-context-left{grid-column:1}
-body:has(#questionView:not([hidden])) .drill-context-inner > .drill-context-right.bb-tools{grid-column:2}
+/* 2026-12-11：工具簇被塞进中间列（grid-column:2），整组齿轮/公式参考/退出就悬在
+   屏幕正中，左边标题、右边大片空白，看着像没排完版。放进第 3 列并靠右。 */
+body:has(#questionView:not([hidden])) .drill-context-inner > .drill-context-right.bb-tools{grid-column:3;justify-self:end}
 body:has(#questionView:not([hidden])) .drill-context-title{display:none!important}
 body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools #btnReference{display:none!important}
 body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools{display:flex!important}
