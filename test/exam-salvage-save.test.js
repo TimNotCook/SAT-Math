@@ -1,20 +1,92 @@
-/* 模考作废留档写盘失败时，旧实现仍把 session 删了：void 记录没进 results，
-   35 分钟卷面也一起没了。这里锁住“写失败 -> 标记 -> 不删会话”的链路。 */
-const test = require('node:test');
-const assert = require('node:assert');
-const fs = require('fs');
-const path = require('path');
+'use strict';
+/* 作废留档写盘失败时，绝不能紧接着删掉原会话；这里执行 exam.js 的
+   salvageSession / salvageThenClear / runtimeVoid 真实片段，断言返回值、
+   记录标记、提示与磁盘删除行为。 */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const h = require('./lib/source-runtime');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
+const ROOT = path.resolve(__dirname, '..');
+const src = h.readText(ROOT, 'exam.js');
+const salvageSession = h.balancedBlock(src, 'function salvageSession(session, reason) {');
+const salvageThenClear = h.balancedBlock(src, 'function salvageThenClear(session, reason) {');
+const runtimeVoid = h.balancedBlock(src, 'function runtimeVoid() {');
 
-test('模考留档写失败会标记记录，不再静默丢掉', () => {
-  assert.match(SRC, /if \(!save\(KEY_RESULTS, all\)\) rec\.storageWriteFailed = true;/, '留档 save 失败没有标记');
-  assert.match(SRC, /function salvageThenClear\(/, '缺少留档后决定能否清会话的收口');
-  assert.match(SRC, /原会话已保留；清出空间后刷新可重试/, '写失败没有告诉用户会话还留着');
+function runSalvage({ saveOk }) {
+  const calls = { toast: 0, save: [], removed: [] };
+  const localStorage = { removeItem: (k) => calls.removed.push(k) };
+  const S = {
+    mode: 'quiz',
+    unitId: 2,
+    paper: [{ id: 'q1', uid: 'u1' }],
+    answers: { u1: { v: 'x', marked: true, spent: 2000 } },
+  };
+  const ctx = h.runSource([
+    'let preserveSession = false;',
+    salvageSession,
+    salvageThenClear,
+    runtimeVoid,
+    'globalThis.salvageSession = salvageSession;',
+    'globalThis.salvageThenClear = salvageThenClear;',
+    'globalThis.runtimeVoid = runtimeVoid;',
+    'globalThis.__preserve = () => preserveSession;',
+  ].join('\n'), {
+    S,
+    MODE: 'quiz',
+    QUIZ_UNIT: 2,
+    KEY_RESULTS: 'results',
+    KEY_SESSION: 'session',
+    byId: () => ({ unit: 2, section: 'Heart of Algebra', topic: 'linear equation', type: 'calc', image: null }),
+    safeText: (v) => String(v == null ? '' : v),
+    isRightFlag: (v) => !!v,
+    safeNum: (v) => Number(v) || 0,
+    asArr: (v) => (Array.isArray(v) ? v : []),
+    ownerNow: () => 'device-owner',
+    load: () => [],
+    save: (_key, all) => { calls.save.push(JSON.parse(JSON.stringify(all))); return saveOk; },
+    toast: (msg) => { calls.toast += 1; calls.toastMsg = msg; },
+    localStorage,
+    adopt: () => {},
+    newSession: () => ({ fresh: true }),
+    renderIntro: () => {},
+    setStage: () => {},
+    console,
+  }, 'exam-salvage-save.js');
+
+  return { ctx, calls, S };
+}
+
+test('留档写失败会标记记录，salvageThenClear 拒绝清会话并提示保留原卷', () => {
+  const { ctx, calls, S } = runSalvage({ saveOk: false });
+
+  const rec = ctx.salvageSession(S, 'runtime');
+  const canClear = ctx.salvageThenClear(S, 'runtime');
+  assert.equal(canClear, false);
+  assert.ok(calls.save.length >= 1);
+  assert.equal(rec.storageWriteFailed, true);
+  assert.equal(calls.toast, 1);
+  assert.match(calls.toastMsg, /已保留|保留原卷/);
 });
 
-test('运行中异常与存档恢复都经 salvageThenClear 再决定删会话', () => {
-  assert.match(SRC, /function runtimeVoid\(\) \{\s*if \(salvageThenClear\(S, 'runtime'\)\)/, 'runtimeVoid 仍无条件删会话');
-  assert.match(SRC, /const canClear = started \? salvageThenClear\(saved, fixed\.reason\) : true;/, '恢复失效存档没有检查留档是否写成功');
-  assert.match(SRC, /if \(canClear\) \{\s*try \{ localStorage\.removeItem\(KEY_SESSION\)/, '留档失败仍删了原会话');
+test('留档写成功时允许清会话，不弹写失败提示', () => {
+  const { ctx, calls, S } = runSalvage({ saveOk: true });
+
+  const rec = ctx.salvageSession(S, 'runtime');
+  const canClear = ctx.salvageThenClear(S, 'runtime');
+  assert.equal(canClear, true);
+  assert.equal(rec.storageWriteFailed, undefined);
+  assert.equal(calls.toast, 0);
+});
+
+test('runtimeVoid 在留档失败时不删本地会话，成功时才清理', () => {
+  const failed = runSalvage({ saveOk: false });
+  failed.ctx.runtimeVoid();
+  assert.equal(failed.calls.removed.length, 0);
+  assert.equal(failed.ctx.__preserve(), true);
+
+  const succeeded = runSalvage({ saveOk: true });
+  succeeded.ctx.runtimeVoid();
+  assert.deepEqual(succeeded.calls.removed, ['session']);
+  assert.equal(succeeded.ctx.__preserve(), false);
 });

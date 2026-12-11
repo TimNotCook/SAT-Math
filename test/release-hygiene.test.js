@@ -76,8 +76,10 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      同步到 76 文件 / 584 用例。
      2026-12-07 英文找回页保留 #recoverUrl 守门（1 条），同步到 76 文件 / 585 用例。
      2026-12-07 恢复前备份深拷贝 + 回滚入口（2 条），同步到 76 文件 / 587 用例。
-     2026-12-07 恢复备份不计入记录/导出（1 条），同步到 76 文件 / 588 用例。 */
-  const baseline = { files: 65, cases: 546 };
+     2026-12-07 恢复备份不计入记录/导出（1 条），同步到 76 文件 / 588 用例。
+     2026-12-11 p4 行为测试接管：存档守卫、留档清理两段闭包进沙箱执行，
+     静态断言降到 63 文件 / 541 用例；后续只许继续下降。 */
+  const baseline = { files: 63, cases: 541 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
