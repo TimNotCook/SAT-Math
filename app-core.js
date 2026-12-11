@@ -222,7 +222,10 @@
       DECLARED[x.id] = 1; if (x.isGroup) GROUP[x.id] = 1;
       SECTION_CN[x.id] = x.cn; if (x.sub) SECTION_SUB[x.id] = x.sub;
     });
-    SECTION_CN['L' + u.id] = '单元精编原题组 · 讲义 / 自测卷';
+    /* 2026-12-11：L1/L2/L3 三块磁贴原来共用同一句「单元精编原题组 · 讲义 / 自测卷」，
+       并排三张一模一样的卡，看着像没填数据的占位。改用单元自己的名字（代数核心 /
+       问题解决与数据分析 / …），和上面的「单元 N · 名字」对得上，也不再绕口。 */
+    SECTION_CN['L' + u.id] = u.cn + ' · 讲义 / 自测卷';
   });
   SECS.forEach(function (s) {
     if (!SECTION_CN[s]) SECTION_CN[s] = isLegacy(s) ? '精编原题组' : s;
