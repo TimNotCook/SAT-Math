@@ -15,24 +15,26 @@
   }
 
   /* ------------------------------------------------------------------
-     DIRECTIONS — exact English copy displayed in Bluebook Math modules
+     DIRECTIONS — entry rules shown before a math module.
+     Our own wording: the rules themselves are facts about the format, but the
+     sentences here must not be a transcript of another product's on-screen copy.
      ------------------------------------------------------------------ */
   var DIRECTIONS = [
-    'The questions in this section address a number of important math skills.',
-    'Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be accessed throughout the test.',
-    'Unless otherwise indicated:',
-    'All variables and expressions represent real numbers.',
-    'Figures provided are drawn to scale.',
-    'All figures lie in a plane.',
-    'The domain of a given function f is the set of all real numbers x for which f(x) is a real number.',
-    'For multiple-choice questions, solve each problem and choose the correct answer from the choices provided. Each multiple-choice question has a single correct answer.',
-    'For student-produced response questions, solve each problem and enter your answer as described below.',
-    'If you find more than one correct answer, enter only one answer.',
-    'You can enter up to 5 characters for a positive answer and up to 6 characters (including the negative sign) for a negative answer.',
-    'If your answer is a fraction that doesn’t fit in the provided space, enter the decimal equivalent.',
-    'If your answer is a decimal that doesn’t fit in the provided space, enter it by truncating or rounding at the fourth digit.',
-    'If your answer is a mixed number (such as 3½), enter it as an improper fraction (7/2) or its decimal equivalent (3.5).',
-    'Don’t enter symbols such as a percent sign, comma, or dollar sign.'
+    'This module measures a range of mathematical skills.',
+    'A calculator may be used on every question. The formula sheet, the calculator and this help panel remain available while the module runs.',
+    'The conventions below apply unless a question states otherwise:',
+    'Every variable and every expression stands for a real number.',
+    'Any figure is drawn to scale.',
+    'Every figure lies flat, in a single plane.',
+    'For a function f, the domain is every real number x that makes f(x) real.',
+    'Multiple choice: work the problem, then select one choice. Exactly one choice per question is correct.',
+    'Student-produced response: work the problem, then type your result following the entry rules below.',
+    'If more than one value would be correct, type just one of them.',
+    'An entry can hold at most 5 characters when positive, or 6 when negative (the minus sign is counted).',
+    'A fraction too long for the box may be entered as its decimal value.',
+    'A decimal too long for the box may be entered cut off, or rounded, at the fourth digit.',
+    'Write a mixed number such as 3½ as an improper fraction (7/2) or as a decimal (3.5).',
+    'Leave out symbols such as the percent sign, the comma and the dollar sign.'
   ];
 
   function directionsHTML() {
@@ -45,9 +47,9 @@
       '<p>' + esc(DIRECTIONS[7]) + '</p>' +
       '<p>' + esc(DIRECTIONS[8]) + '</p>' +
       '<ul>' + bullets.slice(4).map(function (i) { return '<li>' + esc(DIRECTIONS[i]) + '</li>'; }).join('') + '</ul>' +
-      '<h3 class="bb-dir-examples">EXAMPLES</h3>' +
-      '<table class="bb-examples"><thead><tr><th>Answer</th><th>Acceptable ways to enter answer</th>' +
-      '<th>Unacceptable: will NOT receive credit</th></tr></thead><tbody>' +
+      '<h3 class="bb-dir-examples">ENTRY EXAMPLES</h3>' +
+      '<table class="bb-examples"><thead><tr><th>Value</th><th>Entries accepted</th>' +
+      '<th>Entries rejected</th></tr></thead><tbody>' +
       '<tr><td>3.5</td><td>3.5&nbsp;&nbsp;3.50&nbsp;&nbsp;7/2</td><td>31/2&nbsp;&nbsp;3 1/2</td></tr>' +
       '<tr><td>⅔</td><td>2/3&nbsp;&nbsp;.6666&nbsp;&nbsp;.6667<br>0.666&nbsp;&nbsp;0.667</td><td>.66&nbsp;&nbsp;0.66&nbsp;&nbsp;0.67&nbsp;&nbsp;.67</td></tr>' +
       '<tr><td>–⅓</td><td>–1/3&nbsp;&nbsp;–.3333&nbsp;&nbsp;–0.333</td><td>–.33&nbsp;&nbsp;–0.33</td></tr>' +
@@ -56,7 +58,9 @@
   }
 
   /* ------------------------------------------------------------------
-     REFERENCE SHEET — exact formulas and stated facts from Bluebook
+     REFERENCE SHEET — standard formulas and geometric facts used by the modules.
+     Formulas are mathematics, not anyone's prose; the short notes below are
+     written in our own words.
      ------------------------------------------------------------------ */
   /* 角度标签必须贴在各自的顶点内侧：原来 60°/30° 都飘在斜边上方的空白里，
      读数时对不上是哪个角（图是直角在左下、上顶点≈55°、右顶点≈35°）。 */
@@ -77,16 +81,16 @@
   }
   function referenceHTML() {
     var en = uiEn();
-    /* 公式本身用 College Board 的写法不动；图注用“英文原名 + 中文”，
-       中文界面里的标题/分组/说明再给中文，避免整页像另一个英文产品。 */
+    /* 公式统一用通行写法（数学符号本身没有版权归属）；图注用“英文原名 + 中文”，
+       中文界面里的标题/分组/说明再给中文，整页保持本站自己的语言。 */
     var L = en ? {
       circle: 'Circle', rectangle: 'Rectangle', triangle: 'Triangle',
       right: 'Right triangle', prism: 'Rectangular prism', cylinder: 'Cylinder',
       sphere: 'Sphere', cone: 'Cone', pyramid: 'Pyramid',
       special: 'Special Right Triangles',
-      f1: 'The number of degrees of arc in a circle is 360.',
-      f2: 'The number of radians of arc in a circle is 2π.',
-      f3: 'The sum of the measures in degrees of the angles of a triangle is 180.'
+      f1: 'A full circle measures 360 degrees of arc.',
+      f2: 'A full circle measures 2π radians of arc.',
+      f3: 'The three interior angles of any triangle add up to 180 degrees.'
     } : {
       circle: 'Circle 圆', rectangle: 'Rectangle 矩形', triangle: 'Triangle 三角形',
       right: 'Right triangle 直角三角形', prism: 'Rectangular prism 长方体',
@@ -118,7 +122,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Bluebook-style modal (Directions / Reference)
+     Directions / Reference modal
      ------------------------------------------------------------------ */
   var modal = null;
   var modalAnchor = null;
@@ -228,16 +232,19 @@
   }
 
   /* ------------------------------------------------------------------
-     Embedded Desmos — the College Board testing build, floating panel.
+     Embedded Desmos — the public calculator, floating panel.
+     Previously pointed at the vendor's exam-only build, which is licensed to
+     testing organizations and is not ours to embed. The public calculator has
+     the same graphing/scientific modes for practice purposes.
      Only mounted for the caller that opts in (mock exam).
      ------------------------------------------------------------------ */
   var DESMOS = {
-    graphing: 'https://www.desmos.com/testing/collegeboard/graphing?lang=en',
-    scientific: 'https://www.desmos.com/testing/collegeboard/scientific?lang=en'
+    graphing: 'https://www.desmos.com/calculator?lang=en',
+    scientific: 'https://www.desmos.com/scientific?lang=en'
   };
   var calcPanel = null;
   var calcAnchor = null;
-  /* 离线备用计算器：不是 College Board 官方 Desmos，只在练习/抽查断网时兜底。
+  /* 离线备用计算器：不是 Desmos，只在练习/抽查断网时兜底。
      四则运算用状态机算，不碰 eval，CSP 不需要放宽。 */
   function localPadHTML(en) {
     var keys = [
@@ -256,7 +263,7 @@
     ];
     return '<div class="bb-calc-local" id="bbCalcLocal" tabindex="-1" hidden>' +
       '<div class="bb-calc-local-head"><strong>' + (en ? 'Backup calculator' : '备用计算器') + '</strong>' +
-      '<span>' + (en ? 'not official Desmos' : '非官方 Desmos') + '</span>' +
+      '<span>' + (en ? 'not Desmos' : '非 Desmos') + '</span>' +
       '<button type="button" class="bb-calc-local-retry" id="bbCalcLocalRetry">' + (en ? 'Try Desmos' : '重试加载 Desmos') + '</button></div>' +
       '<div class="bb-calc-local-expr" id="bbCalcLocalExpr"></div>' +
       '<output class="bb-calc-local-out" id="bbCalcLocalOut" aria-live="polite">0</output>' +

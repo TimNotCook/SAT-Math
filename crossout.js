@@ -1,6 +1,6 @@
 /* Digital SAT cross-out state — shared by drill.html and exam.html.
  *
- * Official Bluebook lets a student cross out choices as scratch work. Crossing
+ * Timed practice screens commonly let a student cross out choices as scratch work. Crossing
  * out is deliberately independent from the answer: it never changes the
  * selected letter, the score, or Mark for Review. State is stored by question
  * id so it survives reloads, question changes and Back navigation.

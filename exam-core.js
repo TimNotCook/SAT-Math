@@ -21,8 +21,8 @@
   };
 
   /* =====================================================================
-     OFFICIAL PARAMETERS — College Board, Digital SAT Suite Test Specifications
-     (digital SAT Math section). Do not alter these values.
+     TEST PARAMETERS — the publicly documented digital math format
+     (2 modules × 22 questions × 35 min). Do not alter these values.
      ===================================================================== */
   const OFFICIAL = Object.freeze({
     modules: 2,
@@ -46,11 +46,11 @@
     module2: Object.freeze({ domain: { 1: 7, 2: 4, 3: 7, 4: 4 }, type: { mcq: 16, grid: 6 } }),
     rawMin: 0, rawMax: 44, scaledMin: 200, scaledMax: 800,
     wrongPenalty: 0,         // rights-only scoring: wrong == blank == 0
-    // Adaptive routing. College Board does not publish the routing cut score;
-    // 12/22 is the value observed on official Bluebook practice tests.
+    // Adaptive routing. The publisher does not disclose its routing cut score;
+    // 12/22 is the ratio that publicly released practice tests appear to use.
     routingCut: 12,
     easyPathCeiling: 670,
-    scaleNote: 'College Board 不发布自适应考试的固定换算表；此处按公开的 Bluebook 练习卷参考曲线（hard / easy 两条路径）线性插值，分数为预估值，10 分一档，不代表 College Board 评分。'
+    scaleNote: '官方不公布自适应考试的固定换算表；此处按公开练习卷的参考曲线（hard / easy 两条路径）线性插值，分数为预估值，10 分一档，不代表任何机构的评分。'
   });
 
   /* ---------- reference raw→scaled curves, linearly interpolated ---------- */

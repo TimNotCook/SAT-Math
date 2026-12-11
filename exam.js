@@ -422,8 +422,8 @@
      这页不写进存档（S.stage 仍是 intro），刷新回来还是开场页，不会多跑时间。 */
   /* 抽查不是模考：说明页原本是模考的英文原文（「You have 35 minutes…」），
      而抽查是 20 题、31:40，还在英文句子里夹一颗中文按钮，读起来最别扭。
-     这里按模式重新渲染：模考保持 Bluebook 英文原文，抽查用与界面同语言、
-     与真实题量/时限一致的说明。 */
+     这里按模式重新渲染：模考沿用答题页的英文说明，抽查用与界面同语言、
+     与真实题量/时限一致的说明（措辞为本站自写，不复刻任何产品的屏幕文案）。 */
   function renderQuizDirections() {
     var sheet = document.querySelector('.exam-directions-sheet');
     if (!sheet || MODE === 'mock') return;
@@ -433,11 +433,11 @@
     if (EN_LANG()) {
       sheet.innerHTML =
         '<h1>Directions</h1>' +
-        '<p class="exam-directions-lead">The questions in this quiz address a number of important math skills. A calculator is permitted for all questions.</p>' +
+        '<p class="exam-directions-lead">This quiz covers a range of mathematical skills. A calculator is allowed on every question.</p>' +
         '<h2>Notes</h2><ul>' +
-        '<li>Unless otherwise indicated, all variables and expressions represent real numbers.</li>' +
-        '<li>Figures are drawn to scale, but solve each problem by reasoning rather than estimating from the figure.</li>' +
-        '<li>All equations are true for real values of the variables.</li></ul>' +
+        '<li>Variables and expressions stand for real numbers unless a question says otherwise.</li>' +
+        '<li>Figures are drawn to scale, yet each problem should be solved by reasoning rather than by measuring the drawing.</li>' +
+        '<li>Every equation given holds for real values of its variables.</li></ul>' +
         '<h2>Multiple-choice questions</h2>' +
         '<p>Choose the best answer from the four choices. If no choice looks right, choose the one that comes closest.</p>' +
         '<p class="exam-directions-clock">This quiz has <b>' + total + '</b> questions and a <b>' + mm + ':' + String(ss).padStart(2, '0') + '</b> limit. The clock starts when you press <b>Start</b>.</p>';
@@ -1138,7 +1138,7 @@
             '<span class="quiz-module-state">Module ' + ((S && Number(S.module) === 2) ? 2 : 1) + ' of 2</span>';
         }
       }
-      /* Directions 收成 details 可展开条；完整 Bluebook 原文仍在答题页左上角 Directions 弹窗里。 */
+      /* Directions 收成 details 可展开条；完整说明仍在答题页左上角 Directions 弹窗里。 */
     } else {
       $('introDirections').hidden = true;
       /* 抽查不是模考：静态兜底的「Mathematics / 两模块 22 题」不能漏到这里，

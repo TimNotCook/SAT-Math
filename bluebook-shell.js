@@ -1,12 +1,13 @@
-/* TD SAT Math · Bluebook 1:1 shell
-   Presentation-only layer: reshapes the existing DOM into the College Board
-   Bluebook question screen (header + tool labels). No answer/grading logic.
+/* TD SAT Math · test-day layout
+   Presentation-only layer: adds a compact header plus a tool row around the
+   existing DOM, in the style a timed practice screen needs. It imitates no
+   particular product's screen and carries no branding. No answer/grading logic.
    Runs on drill.html and exam.html; only touches the active answering state. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
 
-  /* 界面语言：只有「官方模考」和「英文界面」才把工具条强制成 Bluebook 英文。
+  /* 界面语言：只有「模考」和「英文界面」才把工具条强制成英文。
      练习页在中文界面里若也强制英文，就会出现「Reference / 退出 / 作答自动保存」
      这种中英混排（2026-11-28 巡检发现）。 */
   function langEn() {
@@ -131,7 +132,7 @@
   }
 
   function dressFooter() {
-    // 英文界面/官方模考：drill.js 每次渲染会写回中文，这里持续拉回 Bluebook 英文；
+    // 英文界面/模考：drill.js 每次渲染会写回中文，这里持续拉回英文；
     // 中文界面的练习页则保持 drill.js 的中文，不再整片翻成英文。
     if (!forceEn()) return;
     var ml = $('markLabel');
