@@ -29,6 +29,9 @@ function defaultSandbox(extra = {}) {
     Map,
     Set,
     Promise,
+    URLSearchParams,
+    encodeURIComponent,
+    decodeURIComponent,
     setTimeout,
     clearTimeout,
     localStorage: fakeStorage({}),
@@ -116,6 +119,38 @@ function blockBetween(src, startMarker, endMarker) {
   return src.slice(start, end + endMarker.length);
 }
 
+function statementUntilSemicolon(src, marker) {
+  const start = src.indexOf(marker);
+  if (start < 0) throw new Error('找不到语句：' + marker);
+  let inString = null;
+  let inLineComment = false;
+  let inBlockComment = false;
+  let escaped = false;
+  for (let i = start; i < src.length; i += 1) {
+    const ch = src[i];
+    const next = src[i + 1];
+    if (inLineComment) {
+      if (ch === '\n') inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') { inBlockComment = false; i += 1; }
+      continue;
+    }
+    if (inString) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === '\\') { escaped = true; continue; }
+      if (ch === inString) inString = null;
+      continue;
+    }
+    if (ch === '/' && next === '/') { inLineComment = true; i += 1; continue; }
+    if (ch === '/' && next === '*') { inBlockComment = true; i += 1; continue; }
+    if (ch === "'" || ch === '"' || ch === '`') { inString = ch; continue; }
+    if (ch === ';') return src.slice(start, i + 1);
+  }
+  throw new Error('语句未收口：' + marker);
+}
+
 function lineContaining(src, marker) {
   const lines = src.split('\n');
   const idx = lines.findIndex((line) => line.includes(marker));
@@ -128,6 +163,7 @@ module.exports = {
   runSource,
   balancedBlock,
   blockBetween,
+  statementUntilSemicolon,
   lineContaining,
   fakeStorage,
   defaultSandbox,
