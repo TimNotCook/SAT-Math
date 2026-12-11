@@ -1,25 +1,25 @@
 {
   "note": "构建产物体积基线；有意增长请跑 node tools/size_budget.mjs --site _site --update 并在 PR 里说明原因",
-  "measuredAt": "2026-12-08",
+  "measuredAt": "2026-12-11",
   "budget": {
     "total": {
-      "raw": 2485853,
-      "gz": 710242,
-      "files": 96
+      "raw": 2774970,
+      "gz": 773869,
+      "files": 97
     },
     "js": {
-      "raw": 1837777,
-      "gz": 521775,
-      "files": 62
+      "raw": 2068761,
+      "gz": 569699,
+      "files": 63
     },
     "css": {
-      "raw": 356620,
-      "gz": 57410,
+      "raw": 381154,
+      "gz": 59099,
       "files": 1
     },
     "html": {
-      "raw": 246802,
-      "gz": 91537,
+      "raw": 280382,
+      "gz": 105545,
       "files": 14
     },
     "image": {
@@ -33,8 +33,8 @@
       "files": 1
     },
     "other": {
-      "raw": 9506,
-      "gz": 4372,
+      "raw": 9525,
+      "gz": 4378,
       "files": 11
     }
   }
