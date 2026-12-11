@@ -1,0 +1,24 @@
+# lock: p5 / 体积与性能预算
+
+- owner: p5
+- branch: p5/budget
+- base: origin/main @ 5a84dda1
+- opened: 2026-12-11
+
+## 独占范围（只新建，不改现有）
+
+- `tools/budget/**`（全新目录：measure.mjs、check.mjs、baseline.json、README 可选）
+- `COORD/locks/budget.lock`（本文件）
+- `package.json`：最多加一行 script（`budget:*`）；若与别人冲突，本行直接放弃
+
+## 明确不碰
+
+- `tools/*` 既有脚本（含 size_budget.mjs、size-baseline.json）——只读复用其口径，不改
+- `styles.css`、`exam.js`、`cloud-account.js`、任何页面源码
+- `test/**`、`.github/**`
+- 任何 `data/**`、`_site/**` 产物（构建时生成，不入库）
+
+## 说明
+
+本分支只产出度量与棘轮工具，不改站点代码。基线数字全部来自本分支真实构建
+（`python3 tools/build_site.py`）后对 `_site` 的实测，禁止估算与编造。
