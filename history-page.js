@@ -14,6 +14,10 @@
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
   var BANK = (window.TD_BANK && window.TD_BANK.questions) || [];
+  /* 成绩事实（算不算全对、缺几条明细、该补哪块）只在 grade-explain.js 算一次，
+     本页与成绩页共用同一份结论。页面层只负责把结果画出来，不再自己拼条件。 */
+  var X = window.TDExplain || null;
+  if (!X && window.console) console.error('history: grade-explain.js 未加载，成绩结论会退化成未知');
   /* 讲义成绩记录存的是 JY1-… 题号，不在 TD_BANK；记录页原来没有加载
      data/jiangyi.js，旧讲义错题行只能印内部题号和「正确 —」。
      现在按需补：只有明细里真出现 JY 题才下载 108KB 的讲义题库，空记录页
@@ -134,10 +138,10 @@
   /* 只认数组：这两条键被写成对象（旧版/云端覆盖）时，后面 .filter/.sort 会抛错，
      整个记录页停在占位、永不重画。宁可当空列表也不让页面炸。 */
   /* 成绩记录里的 detail 可能是对象/字符串（云端旧结构、手工导入）：只认数组。 */
-  function asArr(v) { return Array.isArray(v) ? v : []; }
+  var asArr = X.asArr;
   /* 成绩记录是云端合并/旧版本/手工导入的产物：report、estimate 可能是字符串或
      缺字段，里面再嵌一个错误类型就能把整页打崩（第 25 条）。 */
-  function asObj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+  var asObj = X.asObj;
   /* 记录也可能被云端旧结构/手工导入写成对象：对象直接当空，别把
      [object Object] 端到页面；数字字段统一过 num，坏值显示「—」。 */
   function txt(v) {
@@ -183,21 +187,14 @@
      真值，否则 'false' 会被当成答对，整条错题行从记录里消失。 */
   /* 云端/手工导入有时把布尔写成 'True'/'FALSE'（Python 风格）：严格小写比较会把
      答对的题当成错题、把未交卷当成已出分。字符串标志先去空白再小写。 */
-  function flagKey(v) { return typeof v === 'string' ? v.trim().toLowerCase() : v; }
-  function isRight(v) { v = flagKey(v); return v === true || v === 1 || v === 'true' || v === '1'; }
-  function num(v) {
-    /* 布尔不是数字：true 会被 Number 成 1，旧记录里 total/correct/elapsed 是布尔时
-       会算出假的 100% 或 1 分钟。日期除外，fmtDate 已单独挡 true/false。 */
-    if (v == null || typeof v === 'object' || typeof v === 'function' || typeof v === 'boolean') return null;
-    /* '' 不是 0：旧记录 total/correct='' 时会被算成 0 分，逐题明细明明有作答。 */
-    if (typeof v === 'string' && !v.trim()) return null;
-    var n = Number(v); return isFinite(n) ? n : null;
-  }
-  /* 题数/答对数只能是整数：云端/旧版写成 22.5 时，记录页会印出
-     「10 / 22.5 题」。小数当坏值，交给逐题明细兜底，不硬取整。 */
-  function countNum(v) { var n = num(v); return n != null && n >= 0 && Math.floor(n) === n ? n : null; }
-  /* 原始分/换算分也是整数：旧记录写 3.7 时不能印「原始分 3.7 / 44」。 */
-  function intNum(v) { var n = num(v); return n != null && Math.floor(n) === n ? n : null; }
+  /* isRight / num / countNum / intNum 实现已收敛到 grade-explain.js：
+     这几个函数的坏值口径（'false' 不是答对、'' 不是 0、22.5 不是题数）
+     原来在两页各写一遍，现在只留一份实现，这里只做别名。 */
+  var flagKey = function (v) { return typeof v === 'string' ? v.trim().toLowerCase() : v; };
+  var isRight = X.isRight;
+  var num = X.num;
+  var countNum = X.countNum;
+  var intNum = X.intNum;
   function numTxt(v) { var n = num(v); return n == null ? '—' : n; }
   function load(k) {
     try { var v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; }
@@ -306,38 +303,15 @@
 
   /* 旧版/云端合并的记录可能只存 detail，没写 total/correct（或写成 null）：
      旧实现一律按 0 算，成绩条显示 0%，但展开的错题行却是对的。
-     能从 detail 数出来就现算，缺字段不再把真实正确率吞成 0。 */
+     能从 detail 数出来就现算，缺字段不再把真实正确率吞成 0。
+
+     2026-12-11：这段口径已搬进 grade-explain.js。同一份记录在这里和成绩页
+     各算一遍，是记录页 #892–#897 六连补丁的根因（total 封顶、correct 坏值、
+     未作答判定三处都有细微分歧）。现在只留一个返回同形结构的薄壳。 */
   function scoreParts(rec) {
-    var detail = asArr(rec && rec.detail).filter(isDetail);
-    var total = countNum(rec && rec.total);
-    /* detail 是逐题证据：记录写 total 比 detail 还少，说明 total 被旧版/云端写坏了，
-       以 detail 条数为准，别显示「答对 20 / 2」这种不可能的分数。 */
-    if (detail.length && (total == null || total <= 0 || total < detail.length)) total = detail.length;
-    if (total == null || total <= 0) total = detail.length;
-    /* 官方模考整卷只有 44 题：旧版/云端把 total 写成 999 时，记录条会印
-       「官方模考 · 全卷 999 题」，正确率也被 999 的分母稀释成个位数。
-       有逐题明细时已按明细兜底；没有明细也不能信任超过 44 的题数。 */
-    var mode = modeOf(rec);
-    if (mode === 'mock' && total > 44) total = 44;
-    /* 单元抽查的卷长上限是 30（QUIZ_TIERS T3/T4）。云端/旧版把 total 写成 999 时，
-       记录页会印「答对 0 / 999」；有逐题明细就按明细条数，没明细按 30 封顶。 */
-    if (mode === 'quiz' && total > 30) total = detail.length ? Math.min(30, detail.length) : 30;
-    var counted = detail.length ? detail.filter(function (d) { return isRight(d.correct); }).length : null;
-    /* detail 条数超过卷长上限（旧版/云端合并/手工导入）时，total 已经封顶，
-       counted 也必须跟着封顶；否则 correct 缺失会直接采用 counted，
-       记录页就出现「答对 45 / 44」和 102% 这种不可能的成绩。 */
-    if (counted != null && counted > total) counted = Math.min(counted, total);
-    var rawCorrect = countNum(rec && rec.correct);
-    var correct = rawCorrect;
-    /* correct 缺失、负数或大于 total 都是坏值：有逐题明细就按明细数，没有就夹到 0..total。
-       否则记录页会显示 150% 这种不可能的成绩，还把它标成绿色。 */
-    if (correct == null || correct < 0 || correct > total) {
-      correct = counted != null ? counted : (correct == null ? 0 : Math.max(0, Math.min(total, correct)));
-    }
-    /* 既没有逐题明细，也没有一对可用的 total/correct，就不能把「没记录」
-       伪装成 0 分：标题仍可按模考 44 题兜底，但分数条与展开体应显示未知。 */
-    var hasScore = detail.length > 0 || (countNum(rec && rec.total) > 0 && rawCorrect != null);
-    return { total: total, correct: correct, hasScore: hasScore };
+    if (!X) return { total: 0, correct: 0, hasScore: false };
+    var f = X.facts(rec, { mode: modeOf(rec) });
+    return { total: f.total, correct: f.correct, hasScore: f.hasScore };
   }
 
   /* 分数越高越绿、越低越红、中间橙；未做完灰。
@@ -346,8 +320,9 @@
   /* 官方模考换算分只有 200–800。云端/旧版写进 0、999、字符串时照单全收会
      显示「999 / 800」还标绿；超出范围就当没有 estimate，退回正确率。 */
   function scaledOf(rec) {
-    var n = intNum(asObj(rec && rec.estimate).scaled);
-    return n != null && n >= 200 && n <= 800 ? n : null;
+    /* 200–800 的夹取已收敛到 grade-explain.js：成绩页原来也有一份，
+       555.5 在一页显示「—」、另一页显示 555.5 的活口只剩这一个。 */
+    return X ? X.scaledOf(rec) : null;
   }
   function grade(rec) {
     if (abandonedRecord(rec)) return 'void';
@@ -411,7 +386,7 @@
     return date + ' · ' + modeTxt;
   }
 
-  function isDetail(d) { return !!d && typeof d === 'object' && !Array.isArray(d); }
+  var isDetail = X.isDetail;
   /* 2026-12-07：没作答的题不是错题。中途交卷时没碰过的题在 detail 里同样是
      correct=false，只是 given 为空；旧口径把它们一起数进「错题（N）」，
      只答 5 题的抽查会显示「错题（19）」，点进去却只有 3 条真错题。
@@ -438,43 +413,12 @@
     /* detail 条目也可能是 5 / 'junk'（云端合并、半截导入）：truthy 但不是对象，
        只判 `d && !isRight` 会把它渲染成一条 id/答案全是「—」的幽灵错题行。 */
     var wrong = wrongOf(detail);
-    /* 只有汇总、没有逐题明细的记录（旧版本 / 云端合并 / 手工导入）：
-       以前这里数出 0 条错题就印「本次全部答对」，同屏却写着「答对 31 / 44」，
-       等于对着一张 70% 的成绩单宣布全对。没有证据时只陈述事实。 */
-    if (!asArr(detail).filter(isDetail).length) {
-      var sc = scoreParts(rec);
-      /* 汇总本身说「全对」（correct 已达 total）时不和成绩单打架，沿用「全部答对」；
-         汇总说没全对，却因为数不到 detail 而宣布全对，才是那条自相矛盾的文案。 */
-      var summaryAllRight = sc.hasScore && sc.total > 0 && sc.correct >= sc.total;
-      if (!summaryAllRight) {
-        return '<div class="hist-empty">' + (isEn()
-          ? (sc.hasScore
-            ? 'This record only kept the summary (' + numTxt(sc.correct) + ' / ' + numTxt(sc.total) + ' correct); per-question detail was not saved.'
-            : 'No per-question score or detail was saved for this record.')
-          : (sc.hasScore
-            ? '这条记录只保留了汇总成绩（答对 ' + numTxt(sc.correct) + ' / ' + numTxt(sc.total) + '），没有逐题明细。'
-            : '这条记录没有保存答对题数和逐题明细。')) + '</div>';
-      }
-    }
+    /* 数不出错题行时（没有明细 / 明细全对 / 只有空题），整句结论交给 grade-explain.js。
+       「只有汇总」「全对」「明细没保存全」「有几题未作答」这四档原来在本页和成绩页
+       各写一份，改一处漏一处——#892–#897 六个补丁全部出自这里。 */
     if (!wrong.length) {
-      var nBlank = blankCountOf(detail);
-      var scAll = scoreParts(rec);
-      /* 卷长封顶后，detail 里的空题数也可能超过总题数；夹到 0..total，
-         免得「44 题卷」数出 45 题未作答。 */
-      if (scAll.hasScore && scAll.total > 0) nBlank = Math.min(nBlank, scAll.total);
-      /* detail 只覆盖了整卷的一部分（旧版/云端合并/手工导入）时，不能因为
-         看见的几行全对就宣布整卷全对：同屏的汇总可能还写着 25 / 30。 */
-      var missingWrong = scAll.hasScore && scAll.total > 0 && (scAll.total - scAll.correct) > nBlank;
-      if (missingWrong) {
-        return '<div class="hist-empty">' + (isEn()
-          ? 'No wrong answers in the saved detail; the summary says ' + numTxt(scAll.correct) + ' / ' + numTxt(scAll.total) +
-            ' correct, and ' + (scAll.total - scAll.correct - nBlank) + ' row(s) were not saved.'
-          : '已保存的逐题明细里没有错题；汇总成绩是答对 ' + numTxt(scAll.correct) + ' / ' + numTxt(scAll.total) +
-            '，还有 ' + (scAll.total - scAll.correct - nBlank) + ' 题明细没有保存。') + '</div>';
-      }
-      return '<div class="hist-empty">' + (nBlank
-        ? (isEn() ? 'No wrong answers this time (' + nBlank + ' blank).' : '本次没有答错的题（' + nBlank + ' 题未作答）。')
-        : (isEn() ? 'All correct this time.' : '本次全部答对。')) + '</div>';
+      var f = X ? X.facts(rec, { mode: modeOf(rec) }) : null;
+      if (f) return '<div class="hist-empty">' + esc(X.detailText(f, isEn())) + '</div>';
     }
     /* 320 宽下 19 条错题能铺满两屏多，还把内部题号（TD-13-05）摆在每行最前面。
        只列前 4 条，其余给一条「去错题回顾」的出口；题号一律不露，题干本身就是身份。 */
@@ -680,8 +624,8 @@
   /* 原始分只可能是 0–44（SCALE/estimateScore 都按 44 题折算）。旧记录
      乱写 999 时，记录页会显示「原始分 999 / 44」这种不可能的分。 */
   function rawParts(rec) {
-    var n = intNum(asObj(rec && rec.estimate).raw);
-    return { raw: n == null ? null : Math.max(0, Math.min(44, n)), max: 44 };
+    /* 原始分夹到 0–44，与成绩页共用同一个上限（CAP.rawMax）。 */
+    return { raw: X ? X.rawOf(rec) : null, max: 44 };
   }
 
   function resultBody(rec) {
@@ -726,50 +670,13 @@
       ? (isEn() ? 'Wrong answers (' + wrongOf(rec.detail).length + ')' : '错题（' + wrongOf(rec.detail).length + '）')
       : (isEn() ? 'Per-question detail' : '逐题明细')) + '</div>' + wrongRows(rec.detail, rec);
     var prioHtml = prioRows(rec.report);
-    /* 讲义复习不产生 report.priority，这块原来永远印「暂无补强建议」，可同一张
-       卡上面刚列着错题，前后矛盾。讲义题没有知识点标签（只有页码），不编造
-       「该补哪块」，只把真实情况写清楚并指向上面的错题回看入口。 */
+    /* 「应该补哪块」现在只有五档，全部由 grade-explain.js 给整句：
+       讲义有错题 / 没有明细（含「汇总全对」）/ 明细没保存全 / 有未作答 / 暂无。
+       这五档原来在本页手写一遍、在成绩页再写一遍，口径已经分叉三次。 */
     var hasPrio = asArr(asObj(rec.report).priority).filter(isDetail).length > 0;
-    var nBlankHere = blankCountOf(rec.detail);
-    if (sp.total > 0) nBlankHere = Math.min(nBlankHere, sp.total);
-    /* detail 只覆盖一部分、又没有 report 时，「暂无补强建议」会和上面的
-       「还有 5 题明细没有保存」打架。只按已保存的证据说话。 */
-    /* 缺的是「没保存的明细条数」，不是「答错的题数」：原来用
-       total - correct - blank 估算，把已保存的 10 条错题也当成丢失，
-       满明细的记录会被误报「还有 10 题明细没有保存」。 */
-    var savedRows = asArr(rec.detail).filter(isDetail).length;
-    var missingDetail = sp.hasScore && sp.total > 0 ? Math.max(0, sp.total - Math.min(savedRows, sp.total)) : 0;
-    if (modeOf(rec) === 'jiangyi' && !hasPrio) {
-      var nWrong = wrongOf(rec.detail).length;
-      if (nWrong) prioHtml = '<div class="hist-empty">' + (isEn()
-        ? (nWrong + (nWrong > 1 ? ' questions' : ' question') + ' wrong in this section' +
-          (nBlankHere ? ', ' + nBlankHere + ' blank' : '') + '. Open it above and redo with the lecture notes.')
-        : ('本节错了 ' + nWrong + ' 题' + (nBlankHere ? '、' + nBlankHere + ' 题未作答' : '') +
-          '，点上面的错题回讲义原题，对着一节内容再做一遍。')) + '</div>';
-    } else if (!hasPrio && !hasDetailRows) {
-      /* 没有逐题明细，连哪题错都不知道，不能印「暂无补强建议」让人以为没弱点。
-         31/44 的汇总成绩和 530 / 800 的换算分都只是分数，不是错题证据；
-         但汇总本身写全对时，也不能反过来印「无法判断」和上面的「全部答对」打架。 */
-      var summaryPerfect = sp.hasScore && sp.total > 0 && sp.correct >= sp.total;
-      prioHtml = '<div class="hist-empty">' + (summaryPerfect
-        ? (isEn()
-          ? 'The summary shows a perfect score; no per-question detail was saved to review.'
-          : '汇总成绩显示全对；这条记录没有保存逐题明细可供复盘。')
-        : (isEn()
-          ? 'No per-question detail was saved, so weak areas cannot be identified.'
-          : '这条记录没有保存逐题明细，无法判断该补哪块。')) + '</div>';
-    } else if (!hasPrio && missingDetail > 0) {
-      prioHtml = '<div class="hist-empty">' + (isEn()
-        ? ('The saved detail is incomplete; ' + missingDetail + ' row(s) were not saved, so weak areas cannot be fully identified.')
-        : ('已保存的明细不全，还有 ' + missingDetail + ' 题明细没有保存，无法完整判断该补哪块。')) + '</div>';
-    } else if (!hasPrio && nBlankHere) {
-      /* 20 题只答 1 题：补强建议印「暂无」而上方写着 19 题按错误计分，前后打架。 */
-      prioHtml = '<div class="hist-empty">' + (isEn()
-        ? (nBlankHere + ' blanks counted as wrong — finish the set before focusing on weak spots.')
-        : ('还有 ' + nBlankHere + ' 题未作答，按错误计入成绩；先把这卷做完，再看补强建议。')) + '</div>';
-    } else if (!hasPrio && hasDetailRows) {
-      prioHtml = '<div class="hist-empty">' + (isEn()
-        ? 'No focused review suggestions yet.' : '暂无补强建议。') + '</div>';
+    if (!hasPrio) {
+      var adviceFacts = X ? X.facts(rec, { mode: modeOf(rec) }) : null;
+      if (adviceFacts) prioHtml = '<div class="hist-empty">' + esc(X.adviceText(adviceFacts, isEn())) + '</div>';
     }
     html += '<div class="hist-sec">应该补哪块</div>' + prioHtml;
     return html;

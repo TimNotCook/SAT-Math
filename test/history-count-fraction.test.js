@@ -40,6 +40,7 @@ function boot(store) {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'grade-explain.js'), 'utf8'), sandbox);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'history-page.js'), 'utf8'), sandbox);
   return els;
 }

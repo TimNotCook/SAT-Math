@@ -13,8 +13,13 @@ const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'history-page.js'), 'utf8');
 
 test('成绩记录：全对空态按界面语言出', () => {
-  assert.ok(/isEn\(\)\s*\?\s*'All correct this time\.'\s*:\s*'本次全部答对。'/.test(SRC),
-    'history-page.js 的全对空态缺少英文分支（英文界面会显示「本次全部答对。」）');
+  /* 2026-12-11 起这句文案由 grade-explain.js 单点给出，记录页只调用它。
+     所以这里守两件事：记录页必须走统一出口，出口里中英两句都在。 */
+  assert.ok(/X\.detailText\(f, isEn\(\)\)/.test(SRC),
+    'history-page.js 没有走 grade-explain 的统一出口，会重新长出第二份文案');
+  const EXP = fs.readFileSync(path.join(ROOT, 'grade-explain.js'), 'utf8');
+  assert.ok(/perfect: '本次全部答对。'/.test(EXP), '中文「本次全部答对。」丢了');
+  assert.ok(/perfect: 'All correct this time\.'/.test(EXP), '英文「All correct this time.」丢了');
 });
 
 test('成绩记录页不再有裸中文空态', () => {

@@ -81,15 +81,23 @@ test('记录页日期是数组/对象时不显示 1970', () => {
 
 
 test('记录页原始分越界（999）夹到 0–44', () => {
+  /* 夹取已收敛到 grade-explain.js（成绩页共用同一个上限）：记录页只负责调用。 */
   const s = read('history-page.js');
   assert.match(s, /function rawParts\(rec\)/, '缺 rawParts');
-  assert.match(s, /Math\.max\(0, Math\.min\(44, n\)\)/, 'raw 没有夹到 0–44');
+  assert.match(s, /X\.rawOf\(rec\)/, '原始分没有走统一夹取');
+  const X = require(path.join(ROOT, 'grade-explain.js'));
+  assert.strictEqual(X.rawOf({ estimate: { raw: 999 } }), 44);
+  assert.strictEqual(X.rawOf({ estimate: { raw: -1 } }), 0);
 });
 
 
 test('记录页 num 不把空字符串当 0', () => {
-  const s = read('history-page.js');
-  assert.match(s, /typeof v === 'string' && !v\.trim\(\)/, 'num 未排除空字符串');
+  /* num 的实现已收敛到 grade-explain.js（两页共用），这里直接看行为。 */
+  const X = require(path.join(ROOT, 'grade-explain.js'));
+  assert.strictEqual(X.num(''), null, "'' 被当成 0，旧记录会显示 0 分");
+  assert.strictEqual(X.num('  '), null);
+  assert.strictEqual(X.num('0'), 0);
+  assert.strictEqual(X.num(true), null, '布尔被 Number 成 1');
 });
 
 
