@@ -4263,6 +4263,17 @@ html[data-theme="dark"] body.exam-page .exam-clock{background:transparent!import
 /* ---- 错题回顾页 ---- */
 .wrong-card{padding:22px 24px!important;margin-bottom:14px!important}
 .wrong-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-2)!important}
+/* ---- 首答错、后来改对（2026-12-11 意见箱反馈）----
+   原来只在左边留一条 3px 绿线，卡片本体还是「错题」的样子，用户看不出
+   「统计说我没错、怎么又进了错题本」。改成整圈绿框 + 头部绿色徽标 + 一句解释。 */
+.wrong-card.corrected{border-left:3px solid var(--ok)!important;border-color:var(--ok-line)!important;box-shadow:0 0 0 1px var(--ok-soft),var(--shadow-1)!important}
+.wb-flag{margin-left:8px;padding:2px 9px;border:1px solid var(--ok-line);border-radius:999px;background:var(--ok-soft);color:var(--ok);font-size:11.5px;font-weight:600;white-space:nowrap}
+.your-now{display:block;margin-top:6px;font-style:normal;font-size:12.5px;color:var(--ok)}
+.your-last{display:block;margin-top:4px;font-style:normal;font-size:12.5px;color:var(--sub)}
+.your-now b{font-weight:700}
+.wb-note{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--sub)}
+.unit-stat em{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--ok);margin:-2px 0 2px}
+html[data-theme="dark"] .wrong-card.corrected{border-color:rgba(34,197,94,.5)!important;box-shadow:0 0 0 1px rgba(34,197,94,.16),var(--shadow-1)!important}
 .wrong-card.corrected{border-left:3px solid var(--ok)!important}
 .answer-compare{white-space:pre-wrap;grid-template-columns:1fr 1fr!important;gap:12px!important;margin-bottom:14px!important}
 .answer-compare>div{border:1px solid var(--glass-border)!important;
