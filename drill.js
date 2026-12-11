@@ -1027,7 +1027,8 @@
         var v = multi.map(function (n) { return n.value.trim(); })
           .filter(function (x) { return x !== ''; }).join(', ');
         if (await lockedElsewhere()) return;
-        A.setAnswer(section, q.id, v, fixMode ? { fix: 1 } : null);
+        /* 敲键阶段只存草稿，不判错、不进错题台账（见 commitLiveAnswer）。 */
+        queueLiveAnswer(section, q.id, v, fixMode);
         var bad = multi.some(function (n) { var s = n.value.trim(); return s && !/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s); });
         warnM.hidden = !bad;
         warnM.textContent = bad ? '每一空只能写数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位' : '';
@@ -1041,6 +1042,7 @@
           commitMulti();
         });
       });
+      multi.forEach(function (n) { n.addEventListener('blur', commitLiveAnswer); });
       appendLineToggle(els.answers, q);
       return;
     }
@@ -1070,7 +1072,7 @@
       var v = capGrid(raw);
       if (v !== raw) event.target.value = v;
       if (await lockedElsewhere()) return;
-      A.setAnswer(section, q.id, v.trim(), fixMode ? { fix: 1 } : null);
+      queueLiveAnswer(section, q.id, v.trim(), fixMode);
       refreshGridFeedback();
       /* 5 格截断/剔字不能静默：输入框里看到的是自己打的，存进去的却少了几个字符，
          学生只会在判分时发现「明明写对了却算错」。没有格式错误时补一条说明。 */
@@ -1081,6 +1083,7 @@
       }
       setSaved();
     });
+    if (gridInput) gridInput.addEventListener('blur', commitLiveAnswer);
     refreshGridFeedback();
     appendLineToggle(els.answers, q);
   }
@@ -1461,7 +1464,30 @@
       button.setAttribute('aria-label', label);
     });
   }
+  /* 2026-12-11：输入框每敲一个字符就 setAnswer，于是「1」这个中间态被当场判错、
+     写进错题台账，人最后填的 1.732 反而没记上（Tim 的原话：录的是我第一次填的）。
+     现在敲键只落「草稿」（opts.live：存答案、不判错、不写台账），停手 800ms 或
+     失焦/换题时再提交一次正式的判分。 */
+  var liveTimer = null, livePend = null;
+  function commitLiveAnswer() {
+    if (!livePend) return;
+    var p = livePend;
+    livePend = null;
+    if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+    A.setAnswer(p.sec, p.qid, p.v, p.fix ? { fix: 1 } : null);
+  }
+  function queueLiveAnswer(sec, qid, v, fix) {
+    livePend = { sec: sec, qid: qid, v: v, fix: fix };
+    if (liveTimer) clearTimeout(liveTimer);
+    liveTimer = setTimeout(commitLiveAnswer, 800);
+  }
+  try {
+    window.addEventListener('beforeunload', commitLiveAnswer);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) commitLiveAnswer(); });
+  } catch (eLive) { }
+
   function render() {
+    commitLiveAnswer();
     var q = currentQuestion(), text = textFor(q);
     var stemRaw = (text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
     els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
