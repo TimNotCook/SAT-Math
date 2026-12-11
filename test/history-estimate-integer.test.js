@@ -25,6 +25,7 @@ function boot(store) {
   };
   sb.window = sb;
   vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'grade-explain.js'), 'utf8'), sb);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'history-page.js'), 'utf8'), sb);
   return els;
 }

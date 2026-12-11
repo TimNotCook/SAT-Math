@@ -43,7 +43,7 @@ function boot(store) {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  for (const f of ['grade-core.js', 'history-page.js']) {
+  for (const f of ['grade-core.js', 'grade-explain.js', 'history-page.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox);
   }
   return els.histList.innerHTML;

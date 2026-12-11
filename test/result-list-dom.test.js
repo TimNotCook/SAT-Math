@@ -8,6 +8,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+/* 本文件是 ESM：要跑跨文件的行为断言时用 createRequire 拿 CommonJS 版本。 */
+const require = createRequire(import.meta.url);
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const js = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
@@ -20,7 +23,7 @@ test('成绩页 rev-item 模板必须同时闭合 body 与 rev-item', () => {
 
 
 test('成绩页 priority 缺 level / 报告字段是对象时不裸调 toLowerCase', () => {
-  const seg = js.slice(js.indexOf('function renderResult()'), js.indexOf('function renderResultList'));
+  const seg = js.slice(js.indexOf('function resultFacts('), js.indexOf('function renderResultList'));
   /* 2026-11-28：那条「P0」小方框徽标已删（内部优先级编号 + 带框牌子，用户看不懂）。
      level 不再上屏，但保留下面的裸调用守卫，防止有人重新加回时打崩成绩页。 */
   assert.ok(!/p\.level\.toLowerCase\(\)/.test(seg), 'priority.level 还有裸 toLowerCase');
@@ -55,7 +58,7 @@ test('未交卷导出面板已整体移除，开场页不再有 salvage 区块',
 test('成绩页：明细/units/topics/priority 里的数组条目按幽灵记录过滤', () => {
   assert.match(js, /const isRec = v => !!v && typeof v === 'object' && !Array\.isArray\(v\)/,
     '缺少排除数组的 isRec 判定');
-  const seg = js.slice(js.indexOf('function renderResult()'), js.indexOf('function renderResultList'));
+  const seg = js.slice(js.indexOf('function resultFacts('), js.indexOf('function renderResultList'));
   assert.match(seg, /const detail0 = asArr\(r\.detail\)\.filter\(isRec\)/, 'detail 还只判 typeof');
   assert.match(seg, /const units = asArr\(rep\.units\)\.filter\(isRec\)/, 'units 还只判 typeof');
   assert.match(seg, /const topics = asArr\(rep\.topics\)\.filter\(isRec\)/, 'topics 还只判 typeof');
@@ -63,8 +66,14 @@ test('成绩页：明细/units/topics/priority 里的数组条目按幽灵记录
 });
 
 test('成绩页：detail.correct 是字符串 "false" 时不能按 truthy 当答对', () => {
-  const resSeg = js.slice(js.indexOf('function renderResult()'), js.indexOf('function renderResultList'));
-  assert.match(resSeg, /detail0\.filter\(d => isRightFlag\(d\.correct\)\)/, '成绩统计还在按 truthy 数答对');
+  /* 0 号事故（2026-11-28）：'false' 是 truthy，整条错题从统计里消失。
+     口径已搬进 grade-explain.js，这里直接喂字符串看结论，不再 grep 字符串。 */
+  const X = require(resolve(ROOT, 'grade-explain.js'));
+  const f = X.facts({ mode: 'quiz', total: 2, correct: 1, detail: [
+    { id: 'Q1', correct: 'false', given: 'B' }, { id: 'Q2', correct: 'TRUE', given: 'A' },
+  ] });
+  assert.strictEqual(f.correct, 1, "'false' 被当成答对了");
+  assert.strictEqual(f.wrong, 1, "'false' 那条没有算成错题");
   const listSeg = js.slice(js.indexOf('function renderResultList'), js.indexOf('/* 本次错题按错因类型聚合'));
   assert.match(listSeg, /const okFlag = isRightFlag\(d\.correct\)/, '逐题列表没有把 correct 归一成 okFlag');
   assert.ok(!/d\.correct \?/.test(listSeg), '逐题列表还在按 truthy 渲染对勾/颜色');
@@ -87,19 +96,23 @@ test('成绩页 safeNum 不把布尔当数字（true 不能变 1 秒/1 分）', 
 
 
 test('成绩页 total 小于 detail 条数时按明细题数显示，不印成半张卷', () => {
-  const seg = js.slice(js.indexOf('function renderResult()'), js.indexOf('function renderResultList'));
-  assert.ok(seg.includes('let total = Math.max(detail0.length, rTotal != null && rTotal > 0 ? rTotal : 0);'),
-    'total 没有以 detail 条数为下限，22/44 会被印成 22 题');
-  assert.ok(!/const total = rTotal != null && rTotal > 0 ? rTotal : detail0\.length/.test(seg),
-    '仍直接用 r.total，detail 更多时整卷题数偏小');
+  const X = require(resolve(ROOT, 'grade-explain.js'));
+  const d = Array.from({ length: 44 }, (_, i) => ({ id: 'Q' + i, correct: true }));
+  const f = X.facts({ mode: 'mock', total: 22, correct: 22, detail: d });
+  assert.strictEqual(f.total, 44, 'total 没有以 detail 条数为下限，22/44 会被印成 22 题');
+  /* correct 仍以记录写的 22 为准（明细全对不代表记录没写错），只保证分母不被压小。 */
+  assert.strictEqual(f.correct, 22);
+  assert.strictEqual(f.pct, 50);
 });
 
 test('成绩页 total/correct/elapsed 不再把布尔 Number 成 1', () => {
-  const seg = js.slice(js.indexOf('function renderResult()'), js.indexOf('function renderResultList'));
-  assert.match(seg, /const rTotal = countNum\(r\.total\)/);
-  assert.match(seg, /const rCorrect = countNum\(r\.correct\)/);
-  assert.match(seg, /const rElapsed = safeNum\(r\.elapsed\)/);
-  assert.ok(!/Number\.isFinite\(Number\(r\.total\)\)/.test(seg), '总题数还在裸 Number，布尔会变 1');
+  const X = require(resolve(ROOT, 'grade-explain.js'));
+  /* total/correct 是布尔时 Number(true)=1：会印出假的 100% / 1 题。 */
+  const f = X.facts({ mode: 'quiz', total: true, correct: true, detail: [{ id: 'Q1', correct: true }] });
+  assert.strictEqual(f.total, 1, '布尔 total 被 Number 成 1 题');
+  assert.strictEqual(f.correct, 1);
+  const seg = js.slice(js.indexOf('function resultFacts('), js.indexOf('function renderResultList'));
+  assert.match(seg, /const rElapsed = safeNum\(r\.elapsed\)/, '用时仍在裸 Number');
 });
 
 
@@ -114,15 +127,22 @@ test('成绩页 safeText 不把布尔写成 true/false 文案', () => {
 });
 
 
-test('成绩页 scaled 越界（999/0/负数）不显示 999 / 800', () => {
-  const seg = js.slice(js.indexOf('function renderResult()'), js.indexOf('function renderResultList'));
-  assert.match(seg, /scaledRaw >= 200 && scaledRaw <= 800/, 'scaled 没有夹到 200–800');
+test('成绩页 scaled 越界（999/0/负数/小数）不显示 999 / 800', () => {
+  const X = require(resolve(ROOT, 'grade-explain.js'));
+  for (const bad of [999, 0, -5, 555.5, 'abc', true]) {
+    assert.strictEqual(X.scaledOf({ estimate: { scaled: bad } }), null, 'scaled=' + String(bad) + ' 没被拦掉');
+  }
+  assert.strictEqual(X.scaledOf({ estimate: { scaled: 740 } }), 740);
+  assert.strictEqual(X.scaledOf({ estimate: { scaled: '530' } }), 530);
 });
 
 
 test('成绩页原始分越界（999）夹到 0–44', () => {
-  const seg = js.slice(js.indexOf('function renderResult()'), js.indexOf('function renderResultList'));
-  assert.match(seg, /Math\.max\(0, Math\.min\(44, rawN\)\)/, 'raw 没有夹到 0–44');
+  const X = require(resolve(ROOT, 'grade-explain.js'));
+  assert.strictEqual(X.rawOf({ estimate: { raw: 999 } }), 44);
+  assert.strictEqual(X.rawOf({ estimate: { raw: -3 } }), 0);
+  assert.strictEqual(X.rawOf({ estimate: { raw: 3.7 } }), null, '小数原始分当坏值，不印 3.7 / 44');
+  assert.strictEqual(X.rawOf({ estimate: { raw: 31 } }), 31);
 });
 
 

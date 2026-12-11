@@ -45,7 +45,8 @@ function boot(files, store, opts) {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox);
+  /* grade-explain.js 是记录页/成绩页的依赖（成绩事实单一出口），先装再跑页面。 */
+  for (const f of ['grade-explain.js', ...files]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox);
   return { els, sandbox };
 }
 
@@ -664,8 +665,13 @@ test('记录页：单元抽查 total 被写成 999 时封顶 30，不印 0 / 999
 });
 
 test('成绩页：抽查 total 999 也按明细/30 封顶', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
-  assert.match(src, /MODE === 'quiz' && total > 30/, '成绩页没有抽查 30 题封顶');
+  /* 原来是 grep exam.js 里的字符串——封顶逻辑搬进 grade-explain.js 它就报假红。
+     现在直接喂坏 total 看结论：空明细封 30，有明细按明细且不超过 30。 */
+  const X = require(path.join(__dirname, '..', 'grade-explain.js'));
+  assert.strictEqual(X.facts({ mode: 'quiz', total: 999, correct: 0, detail: [] }).total, 30);
+  const d = Array.from({ length: 28 }, (_, i) => ({ id: 'Q' + i, correct: true }));
+  assert.strictEqual(X.facts({ mode: 'quiz', total: 999, correct: 28, detail: d }).total, 28);
+  assert.strictEqual(X.facts({ mode: 'mock', total: 999, correct: 30, detail: [] }).total, 44);
 });
 
 test('记录页：模考 mode 写成大写 MOCK 时仍按 44 题封顶并标成模考', () => {
