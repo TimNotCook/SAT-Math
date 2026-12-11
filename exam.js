@@ -1865,8 +1865,10 @@
      现在和记录页共用 grade-explain.js 的判断：只有真全对才敢说全对。 */
   function emptyPriority(EN) {
     const X = window.TDExplain;
+    /* 结论只有 grade-explain.js 一个出口。它没加载时不许自己回一句「全部答对」——
+       那正是这次要根除的第七份口径，而且会在坏网络下给用户一个假的满分结论。 */
     const f = X ? X.facts(S.result || {}, { mode: MODE }) : null;
-    if (!f) return EN ? 'All correct — nothing to prioritize' : '本次全部答对，无需补强';
+    if (!f) return EN ? 'Priority hints unavailable right now.' : '补强建议暂时无法判断。';
     return X.emptyPriorityText(f, EN);
   }
 
@@ -1878,7 +1880,9 @@
     const detail0 = asArr(r.detail).filter(isRec);
     const f = window.TDExplain
       ? window.TDExplain.facts(r, { mode: MODE })
-      : { total: detail0.length, correct: 0, pct: 0, blankShown: 0, wrongShown: 0, usable: false };
+      /* grade-explain.js 没加载：数字一律不猜。以前这里兜成 correct:0 / pct:0，
+         一张全对的卷子会被印成「0%」——比白屏更糟，用户会以为系统判错了。 */
+      : { total: detail0.length, correct: 0, pct: 0, blankShown: 0, wrongShown: 0, usable: false, degraded: true };
     const est = asObj(r.estimate), rep = asObj(r.report);
     /* 报告里的数组可能混进 null / 数组 / 数字（云端合并、半截写入）：
        先按「真对象」过滤，视图层不用再判一次。 */
@@ -1889,6 +1893,7 @@
     const rDuration = safeNum(r.durationSec);
     return {
       facts: f, detail0,
+      degraded: !!f.degraded,
       total: f.total, correct: f.correct, pct: f.pct,
       /* 「未作答」只在明细覆盖整卷时才敢独立成列：中途交卷时没碰过的题在 detail
          里同样是 correct=false、given 为空，旧口径 total-correct 把它们一起印成
@@ -1918,7 +1923,9 @@
     const { detail0, total, correct, pct, scaled, isMock, elapsed, durationSec, est,
       units, topics, priority, rawTxt, splitBlank, wrongCount, blankCount } = F;
     const wrongLabel = splitBlank ? (EN ? 'Incorrect / Blank' : '答错 / 未答') : null;
-    const wrongCell = splitBlank ? `${wrongCount} / ${blankCount}` : `${wrongCount}`;
+    /* degraded：算不出真账就别印数字（见 resultFacts 的兜底）。 */
+    const DASH = '—';
+    const wrongCell = F.degraded ? DASH : (splitBlank ? `${wrongCount} / ${blankCount}` : `${wrongCount}`);
     /* 旧存档/云端合并可能把 mode 写成大写或漏掉：按当前页面的 MODE 兜底，
        否则单元抽查的成绩页会印成「模考」，大写记录会印成「QUIZ」。 */
     const modeRaw = safeText(r.mode).trim();
@@ -1965,8 +1972,8 @@
       : MODE === 'quiz' ? T('本次抽查正确率', 'Accuracy on this quiz')
         : T('本次练习正确率', 'Accuracy on this practice');
     $('resScore').innerHTML = isMock
-      ? (scaled == null ? '—' : scaled) + '<small> / 800</small>'
-      : pct + '<small>%</small>';
+      ? (F.degraded || scaled == null ? DASH : scaled) + (F.degraded ? '' : '<small> / 800</small>')
+      : (F.degraded ? DASH : pct + '<small>%</small>');
     const resPath = $('resPath');
     if (isMock) {
       /* 320 下整串「Raw score 0 / 44 · Adaptive path: easier」会把 easier
@@ -1998,17 +2005,20 @@
     /* 单元抽查不限时、也不折算 44 题原始分。旧表把模考的 8 行原样印到抽查成绩上：
        「原始分 1 分」「限时 31:40 / 00:04」是假信息，「正确率」又与大数字重复。
        抽查只留 4 行真数据；模考继续保留完整 8 行。 */
+    const scoreCell = F.degraded ? DASH : `${correct} / ${total}`;
+    const pctCell = F.degraded ? DASH : `${pct}%`;
+    const ptsCell = F.degraded ? DASH : `${correct}${EN ? ' pts' : ' 分'}`;
     const rows = isMock ? [
-      [KV[0], `${correct} / ${total}`],
-      [KV[1], `${pct}%`],
-      [KV[2], `${correct}${EN ? ' pts' : ' 分'}`],
+      [KV[0], scoreCell],
+      [KV[1], pctCell],
+      [KV[2], ptsCell],
       [KV[3], fmt(elapsed * 1000)],
       [KV[4], fmt(avg * 1000)],
       [KV[5], fmt(slow * 1000)],
       [wrongLabel || KV[6], wrongCell],
       [KV[7], `${fmt(durationSec * 1000)} / ${fmt(elapsed * 1000)}`]
     ] : [
-      [KV[0], `${correct} / ${total}`],
+      [KV[0], scoreCell],
       [KV[3], fmt(elapsed * 1000)],
       [KV[4], fmt(avg * 1000)],
       [wrongLabel || KV[6], wrongCell]
