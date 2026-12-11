@@ -222,7 +222,8 @@
      Number('')=0 会让成绩页显示「答对 0 / 0」并丢掉逐题明细里的真实结果。 */
   const safeNum = v => (v == null || typeof v === 'object' || typeof v === 'function' || typeof v === 'boolean' || (typeof v === 'string' && !v.trim()) ? null : (isFinite(Number(v)) ? Number(v) : null));
   /* 题数/答对数是计数：小数（22.5）会让成绩页印「10 / 22.5」；当坏值，走明细兜底。 */
-  const countNum = v => { const n = safeNum(v); return n != null && n >= 0 && Math.floor(n) === n ? n : null; };
+  /* countNum（整数题数口径）已收敛到 grade-explain.js：这里删掉本地实现，
+     否则就是第二份口径躺在这里等人调用（历史上正是这么分叉的）。 */
   /* 历史错题次数不是题数：只取正有限整数，字符串 '3' 不能变成 '31'。 */
   const countOf = (v, fallback) => {
     if (v == null || typeof v === 'boolean' || typeof v === 'object') return fallback;
@@ -1860,51 +1861,64 @@
     if (!resultSaved) toast('成绩保存失败：本地存储不可写，刷新后这次成绩可能丢失', true);
   }
 
+  /* 「无需补强」这句空态原来在两个区块各写一遍，其中一个多一个句号。
+     现在和记录页共用 grade-explain.js 的判断：只有真全对才敢说全对。 */
+  function emptyPriority(EN) {
+    const X = window.TDExplain;
+    const f = X ? X.facts(S.result || {}, { mode: MODE }) : null;
+    if (!f) return EN ? 'All correct — nothing to prioritize' : '本次全部答对，无需补强';
+    return X.emptyPriorityText(f, EN);
+  }
+
+  /* 成绩页的数据层：一次把「账」算清楚，视图层只负责画。
+     卷长封顶、correct 坏值兜底、「答错 / 未作答」拆分这三件事原来在这里和
+     记录页各写一份（记录页那份见 history-page.js 的 scoreParts），
+     两边口径已经分叉——现在统一走 grade-explain.js 的 facts()。 */
+  function resultFacts(r) {
+    const detail0 = asArr(r.detail).filter(isRec);
+    const f = window.TDExplain
+      ? window.TDExplain.facts(r, { mode: MODE })
+      : { total: detail0.length, correct: 0, pct: 0, blankShown: 0, wrongShown: 0, usable: false };
+    const est = asObj(r.estimate), rep = asObj(r.report);
+    /* 报告里的数组可能混进 null / 数组 / 数字（云端合并、半截写入）：
+       先按「真对象」过滤，视图层不用再判一次。 */
+    const units = asArr(rep.units).filter(isRec);
+    const topics = asArr(rep.topics).filter(isRec);
+    const priority = asArr(rep.priority).filter(isRec);
+    const rElapsed = safeNum(r.elapsed);
+    const rDuration = safeNum(r.durationSec);
+    return {
+      facts: f, detail0,
+      total: f.total, correct: f.correct, pct: f.pct,
+      /* 「未作答」只在明细覆盖整卷时才敢独立成列：中途交卷时没碰过的题在 detail
+         里同样是 correct=false、given 为空，旧口径 total-correct 把它们一起印成
+         「错题数」，只答 1 题的卷面会报「错题 19」。 */
+      blankCount: f.blankShown, wrongCount: f.wrongShown,
+      splitBlank: f.blankShown > 0,
+      elapsed: rElapsed != null && rElapsed > 0 ? rElapsed : 0,
+      durationSec: rDuration != null && rDuration > 0 ? rDuration : 0,
+      est, rep,
+      units, topics, priority,
+      /* 只有模考换算 200–800 分；越界的（999 / 0 / 负数）当「—」，与记录页同一口径。 */
+      /* 200–800 与 0–44 的夹取由 grade-explain.js 单点给出（记录页共用）。 */
+      scaled: window.TDExplain ? window.TDExplain.scaledOf(r) : null,
+      rawTxt: (() => {
+        const n = window.TDExplain ? window.TDExplain.rawOf(r) : null;
+        return (n == null ? '—' : n) + ' / 44';
+      })(),
+      isMock: MODE === 'mock'
+    };
+  }
+
   function renderResult() {
     const r = S.result; if (!r) return;
     const EN = document.documentElement.getAttribute('data-lang') === 'en';
     const CJK = /[\u4e00-\u9fff]/;
-    /* 存档里的成绩报告可能是旧版本/半截写入/云端合并产物：缺 estimate、report
-       或 total/correct 不是数字时，整页不能因为一个字段就白屏。能算的从 detail
-       现算，算不出的显示「—」。 */
-    const detail0 = asArr(r.detail).filter(isRec);
-    /* total/correct/elapsed 是布尔时 Number(true) 会变成 1：旧记录会显示
-       假的 100% / 1 分钟。safeNum 已排除布尔，这里统一走它。 */
-    const rTotal = countNum(r.total);
-    /* total 与 detail 不一致时（旧版/云端只写了一半卷面）：detail 是逐题证据，
-       不能因为 total=22 就把 44 题的整卷印成 22 题，更不能把 correct 夹成 100%。 */
-    let total = Math.max(detail0.length, rTotal != null && rTotal > 0 ? rTotal : 0);
-    /* 官方模考整卷只有 44 题：旧版/云端把 total 写成 999 时，成绩页会印
-       「30 / 999」并把正确率稀释成个位数。记录页已封顶，结果页同一口径。 */
-    if (MODE === 'mock' && total > 44) total = 44;
-    /* 单元抽查卷长上限 30（QUIZ_TIERS T3/T4）；total 999 的旧记录同样按明细/30 封顶。 */
-    if (MODE === 'quiz' && total > 30) total = detail0.length ? Math.min(30, detail0.length) : 30;
-    const rCorrect = countNum(r.correct);
-    const correct = rCorrect != null ? Math.max(0, Math.min(total, rCorrect)) : detail0.filter(d => isRightFlag(d.correct)).length;
-    /* 2026-12-07：「未作答」不是「答错」。中途交卷时没碰过的题在 detail 里同样是
-       correct=false、given 为空，旧口径 total-correct 把它们一起印成「错题数」，
-       只答 1 题的卷面会报「错题 19」，和逐题结果里的「未作答」自相矛盾。
-       这里按作答值拆成「答错 / 未答」；老存档没有 given 字段或明细不全时退回旧口径。 */
-    const hasGivenField = detail0.some(d => Object.prototype.hasOwnProperty.call(d, 'given'));
-    const detailUsable = hasGivenField && detail0.length >= total;
-    const blankRow = d => detailUsable && !String(d.given == null ? '' : d.given).trim();
-    const blankCount = detail0.filter(d => !isRightFlag(d.correct) && blankRow(d)).length;
-    const wrongCount = detail0.filter(d => !isRightFlag(d.correct) && !blankRow(d)).length;
-    const wrongCell = blankCount > 0 ? `${wrongCount} / ${blankCount}` : `${detailUsable ? wrongCount : Math.max(0, total - correct)}`;
-    const wrongLabel = blankCount > 0 ? (EN ? 'Incorrect / Blank' : '答错 / 未答') : null;
-    const rElapsed = safeNum(r.elapsed);
-    const elapsed = rElapsed != null && rElapsed > 0 ? rElapsed : 0;
-    const rDuration = safeNum(r.durationSec);
-    const durationSec = rDuration != null && rDuration > 0 ? rDuration : 0;
-    const est = asObj(r.estimate), rep = asObj(r.report);
-    const units = asArr(rep.units).filter(isRec);
-    const topics = asArr(rep.topics).filter(isRec);
-    const priority = asArr(rep.priority).filter(isRec);
-    /* 估分可能被旧版/云端写成 999/0/负数：结果页直接印成「999 / 800」。
-       只接受官方 200–800 区间，越界的当「—」，与记录页同一口径。 */
-    const scaledRaw = countNum(est.scaled);
-    const scaled = scaledRaw != null && scaledRaw >= 200 && scaledRaw <= 800 ? scaledRaw : null;
-    const pct = total ? Math.round(correct / total * 100) : 0;
+    const F = resultFacts(r);
+    const { detail0, total, correct, pct, scaled, isMock, elapsed, durationSec, est,
+      units, topics, priority, rawTxt, splitBlank, wrongCount, blankCount } = F;
+    const wrongLabel = splitBlank ? (EN ? 'Incorrect / Blank' : '答错 / 未答') : null;
+    const wrongCell = splitBlank ? `${wrongCount} / ${blankCount}` : `${wrongCount}`;
     /* 旧存档/云端合并可能把 mode 写成大写或漏掉：按当前页面的 MODE 兜底，
        否则单元抽查的成绩页会印成「模考」，大写记录会印成「QUIZ」。 */
     const modeRaw = safeText(r.mode).trim();
@@ -1943,13 +1957,7 @@
     stateSpan.className = 'res-sub-state';
     stateSpan.textContent = statusTxt;
     resSub.append(dateSpan, sepSpan, stateSpan);
-    /* 只有模考换算 200–800 分；单元抽测只展示正确率，不出分、不折成 44 题。 */
-    const isMock = MODE === 'mock';
-    /* 原始分上限固定 44（模考和非模考都折算到 44 题）。旧记录/云端乱写
-       raw=999 时，成绩页会印出「999 / 44」这种不可能的分。 */
-    const rawN = countNum(est.raw);
-    const rawVal = rawN == null ? null : Math.max(0, Math.min(44, rawN));
-    const rawTxt = (rawVal == null ? '—' : rawVal) + ' / 44';
+    /* isMock / rawTxt 由 resultFacts() 统一给出，这里不再重算。 */
     applyQuizCopy();
     /* 同一张成绩页在「单元抽查」和「单元练习」都会出现：抽查写「练习」会让
        学员以为自己点错了卷种（页头明明写着抽查）。按当前卷种给准确名称。 */
@@ -2021,7 +2029,7 @@
       return `<div class="kp-row"><span class="nm" title="${esc(nm)}">${esc(nm || '—')}</span>
       <span class="bar"><i style="width:${Math.round(rate * 100)}%;background:${rate > .5 ? 'var(--bad)' : rate > 0 ? 'var(--warn)' : 'var(--ok)'}"></i></span>
       <span class="pct">${EN ? 'Wrong ' : '错 '}${wrong}/${n}</span></div>`;
-    }).join('') || `<div class="small muted">${EN ? 'All correct — nothing to prioritize' : '本次全部答对，无需补强'}</div>`;
+    }).join('') || `<div class="small muted">${emptyPriority(EN)}</div>`;
     /* 同一个知识点的多道错题要合并成一行，别一行一个「· 第 N 题」 */
     const cleanTopic = v => safeText(v).replace(/\s*·\s*(?:第\s*\d+\s*题|Question\s+\d+)\s*$/i, '').trim();
     const topicAgg = [];
@@ -2157,7 +2165,7 @@
     const EN = document.documentElement.getAttribute('data-lang') === 'en';
     if (!r || !AN) return;
     const groups = AN.aggregate(asArr(r.detail).filter(isRec), BANK, window.TD_TEXT || {});
-    if (!groups.length) { box.innerHTML = '<div class="small muted">' + (EN ? 'All correct — nothing to prioritize.' : '本次全部答对，无需补强。') + '</div>'; return; }
+    if (!groups.length) { box.innerHTML = '<div class="small muted">' + emptyPriority(EN) + '</div>'; return; }
     box.innerHTML = groups.map(g => `<div class="prio-item"><span class="prio-lv ${'c' + g.count}">${g.count}</span>
       <div style="flex:1"><b>${esc(g.label)}</b> <span class="tiny muted">${g.ids.length}${EN ? ' questions' : ' 题'}</span>
         <div class="tiny" style="margin-top:3px;color:var(--blue-strong)">${esc(g.fix)}</div></div></div>`).join('');
