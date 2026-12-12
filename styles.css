@@ -2005,9 +2005,9 @@ html body [data-manual-wrong]:hover{color:var(--blue-strong)!important;backgroun
   html body .tile-section{min-height:92px!important;padding:16px!important}
   html body .tile-section.tile-lg{min-height:116px!important}
   html body .tile-lg .tile-name{font-size:17px!important}
-  /* 题号胶囊别把整行吃满，左右按钮统一 46 宽 */
+  /* 题号胶囊别把整行吃满；翻页按钮宽度在 glass 段已按 640 收过（auto / 64），
+     这里原来又写了一遍 46px —— 两条 !important 同条件打架，赢家只看文件顺序。 */
   html body .drill-position-button{max-width:56vw!important}
-  html body .drill-page-button{width:46px!important;min-width:46px!important}
 }
 
 /* ===== 审美收尾 4：底栏按钮不再出现折行文字 ===== */

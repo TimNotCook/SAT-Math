@@ -25,7 +25,7 @@ const ENTRY = 'styles.css';
    此后该段只许降。 */
 const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css', 'exam-footer.css'];
 const BUDGET = {
-  'app.css': 2605,
+  'app.css': 2604,
   'bluebook.css': 953,
   'glass.css': 549,
   'site-chrome.css': 0,
