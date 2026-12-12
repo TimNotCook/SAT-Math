@@ -274,7 +274,12 @@ test('隐私页准确披露 Desmos iframe 自己的统计与 cookie', () => {
 test('隐私页如实披露意见箱文字走公开频道', () => {
   const s = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.match(s, /ntfy\.sh[^。]*频道/);
-  assert.ok(/知道频道名的人理论上可以读到|任何拿到[^。]*都能读/.test(s));
+  /* 2026-12-11：频道名硬编码在公开的 feedback-box.js 里，所以不是「理论上」能读，
+     是任何人打开页面就能读、也能写。断言改成锁住这个更强的口径，防止文案退回弱化说法。 */
+  assert.ok(!/理论上/.test(s), '又退回「理论上能读到」的弱口径');
+  assert.match(s, /频道名不是秘密[^。]*页面源码/);
+  assert.match(s, /任何打开页面的人都能读到/);
+  assert.match(s, /也能往同一个频道写/);
 });
 
 test('练习页不多载 65KB 草稿纸脚本，记录页不载 445KB text.js', () => {

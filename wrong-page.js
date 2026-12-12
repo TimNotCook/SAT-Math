@@ -289,7 +289,7 @@ function topic(q){return String(q.topic||'').replace(/\s*·\s*第\s*\d+\s*题\s*
  function sourceEn(s){
    var v=String(s==null?'':s).trim();
    if(!isEn())return v;
-   var map={'单元练习':'Unit Practice','模考':'Mock Test','题目练习':'Practice','真题练习':'Practice','导入错题':'Imported mistake','讲义':'Lecture'};
+   var map={'单元练习':'Unit Practice','模考':'Practice Test','题目练习':'Practice','真题练习':'Practice','导入错题':'Imported mistake','讲义':'Lecture'};
    if(map[v])return map[v];
    try{if(window.__i18nT)return window.__i18nT(v);}catch(e){}
    return v;
