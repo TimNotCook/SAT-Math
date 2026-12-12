@@ -1,0 +1,23 @@
+# lock: p6 / WebKit 兼容性证据
+
+- owner: p6
+- branch: p6/webkit-evidence
+- base: origin/main @ 5a84dda1d236ff5fdfb23e223a5878cff53b1ae4
+- opened: 2026-12-11
+
+## 独占范围（只新建，不改现有）
+
+- `tools/verify_webkit.*`：本轮唯一新增的工具脚本与配套证据文件
+- `COORD/locks/compat.lock`：本文件
+
+## 明确不碰
+
+- `.github/workflows/**`：CI 接入由主控决定
+- `styles.css`、`exam.js`、`test/**`
+- 所有页面源码、业务 JS、数据、构建产物与既有工具脚本
+- 不改产品代码来迁就本地 WebKit 运行环境
+
+## 口径
+
+- WebKit 未真实启动时，不得把兼容性写成通过；缺失库、阻塞步骤必须如实记录。
+- 每条 Safari 风险结论必须指向具体文件与行号；最低版本以浏览器兼容资料为准，不伪造版本号。
