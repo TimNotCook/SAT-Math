@@ -36,6 +36,8 @@
   --td-f-body:14px; --td-f-lead:15px; --td-f-sub:16px; --td-f-head:18px; --td-f-display:32px;
   --td-l-tight:1.16; --td-l-normal:1.35; --td-l-copy:1.5; --td-l-relax:1.6; --td-l-read:1.7;
   --td-s-half:4px; --td-s-1:var(--sp1); --td-s-2:var(--sp2); --td-s-3:var(--sp3); --td-s-4:var(--sp4); --td-s-5:var(--sp5);
+
+  --chrome-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Segoe UI",sans-serif;
 }
 
 /* ---------- base ---------- */
@@ -5718,7 +5720,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
   padding:10px 18px;
   background:#1a2d5a;
   color:#fff;
-  font:13px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif}
+  font:13px/1.6 var(--chrome-sans)}
 .td-notice.is-warn { background:#7a3b0e}
 .td-notice > span { flex:1 1 auto}
 .td-notice a { color:#fff; text-decoration:underline; text-underline-offset:2px}
@@ -5726,9 +5728,10 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
   flex:0 0 auto;
   width:44px; height:44px;
   border:0; border-radius:8px;
-  background:rgba(255, 255, 255, .14);
-  color:#fff; font-size:18px; line-height:1; cursor:pointer}
-.td-notice-x:hover { background:rgba(255, 255, 255, .24)}
+  background:rgba(255,255,255,.14);
+  color:#fff;
+  font-size:18px; line-height:1; cursor:pointer}
+.td-notice-x:hover { background:rgba(255,255,255,.24)}
 
 /* 2026-12-05：内容短的页面（about/terms/空态）页脚会悬在屏幕中段。
    body 做 flex 列、main 吃剩余高度、footer auto 吸底；长页面不受影响。 */
@@ -5741,7 +5744,7 @@ body.site-shell>.td-site-foot{margin-top:auto}
   border-top:1px solid var(--ex-line,#e5e9f1);
   background:var(--ex-tint,#fbfcfe);
   color:#55637a;
-  font:13px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif}
+  font:13px/1.7 var(--chrome-sans)}
 .tdf-inner {
   max-width:1240px;
   margin:0 auto;
@@ -5777,7 +5780,7 @@ html[data-theme="dark"] .tdf-links a { color:#b7c4da}
 .tdbs-card {
   width:min(430px, 88vw); padding:34px 30px;
   background:var(--ex-card,#fff); border:1px solid var(--ex-line,#e7ecf4); border-radius:18px;
-  box-shadow:0 14px 44px rgba(15, 42, 82, .07)}
+  box-shadow:0 14px 44px rgba(15,42,82,.07)}
 .tdbs-brand { font-weight:800; color:var(--ex-ink,#1a2d5a); letter-spacing:.01em; font-size:19px; margin-bottom:3px}
 
 .tdbs-line {
@@ -5990,7 +5993,7 @@ html body.exam-page:not(.is-mock) .unit-art{right:0}
   background:var(--ex-card,#fff);
   border:1px solid var(--ex-line,#e6eaf0);
   border-radius:16px;
-  box-shadow:0 18px 50px rgba(15, 39, 68, .18);
+  box-shadow:0 18px 50px rgba(15,39,68,.18);
   padding:16px;
   max-height:calc(100dvh - 28px);
   overflow:auto;
@@ -6028,7 +6031,7 @@ html[data-theme="dark"] .fb-backdrop{background:rgba(0,0,0,.55)}
   border:1px solid var(--ex-line,#e2e8f0); border-radius:12px; padding:11px 12px;
   font-family:inherit; font-size:14px; line-height:1.65; color:#0f2744; background:var(--ex-tint,#fbfcfe); outline:none}
 .fb-text::placeholder { color:#a6b3c4}
-.fb-text:focus, .fb-text:focus-visible { outline:none !important; border-color:#9db8e8; background:var(--ex-card,#fff); box-shadow:0 0 0 3px rgba(29, 78, 216, .08)}
+.fb-text:focus, .fb-text:focus-visible { outline:none !important; border-color:#9db8e8; background:var(--ex-card,#fff); box-shadow:0 0 0 3px rgba(29,78,216,.08)}
 
 .fb-foot { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:12px}
 /* 附图按钮靠左，发送始终靠右：贴上图后按钮会藏起来，发送不能跟着跑到左边。 */
@@ -6053,7 +6056,7 @@ html[data-theme="dark"] .fb-backdrop{background:rgba(0,0,0,.55)}
 .fb-send {
   flex:0 0 auto; height:44px; padding:0 22px; border:1px solid #1d4ed8; border-radius:999px;
   background:transparent; color:#1d4ed8; font-size:14px; font-weight:600; line-height:1; font-family:inherit; cursor:pointer}
-.fb-send:hover { background:rgba(29, 78, 216, .06)}
+.fb-send:hover { background:rgba(29,78,216,.06)}
 .fb-send:disabled { opacity:.4; cursor:default}
 .fb-status { margin-top:10px; font-size:12.5px; min-height:18px}
 .fb-status[data-kind="ok"] { color:var(--ex-ink,#15803d)}
@@ -6432,7 +6435,8 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
   --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
   --rail-active:#eef2f7;--rail-accent:#2f6fed}
-html[data-theme="dark"]{--fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#050507;--fig-region:rgba(122,167,240,.20);--fig-accent-soft:rgba(255,143,90,.24);--fig-box-soft:rgba(255,143,90,.16);
+html[data-theme="dark"]{--chrome-foot-ink:#9aa7bd;--chrome-foot-brand:#dfe6f3;--chrome-foot-link:#b7c4da;
+  --fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#050507;--fig-region:rgba(122,167,240,.20);--fig-accent-soft:rgba(255,143,90,.24);--fig-box-soft:rgba(255,143,90,.16);
   /* 侧栏默认白底（2026-12-05 Tim 定稿），不再跟暗黑主题一起变黑；
      自定义深色由 theme.js 在根节点写 --rail-* 覆盖。 */
   --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
