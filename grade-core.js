@@ -237,10 +237,12 @@
  * 容差分母基准一度分叉（1% 频带基于学生答案而非标准答案）。2026-11 合一到本文件，
  * 由 HTML 在两个 core 之前加载，经 window.TDGrade 暴露。
  *
- * 语义依据（与 test/grading.test.js 回归测试对齐）：
- *   acceptedValues(q).some(a => sameExact(a, x) || sameTol(a, x))
- *   a = acceptedValues(q) 里的值 = 题库标准答案；x = 学生填入并解析后的答案。
- *   => sameTol 第一个参数是标准答案，1% 容差频带必须以它为基准。
+ * 语义依据（与 test/grading.test.js 回归测试对齐；口径 = College Board
+ * SAT Test Directions «Student-Produced Responses»，2026-12 起 100% 对齐）：
+ *   acceptedValues(q).some(a => sameExact(a, x) || sameBox(a, entry))
+ *   a = 题库标准答案；entry = 学生输入原文（已过答题卡格位校验）。
+ *   官方没有「1% 容差」这条规则：要么精确相等，要么是标准答案在
+ *   「填满格子」精度上的截断/四舍五入。所以 152 输 153 判错。
  */
 (function () {
   'use strict';
@@ -304,20 +306,50 @@
 
   function sameExact(a, b) { return a != null && b != null && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a)); }
 
-  /* SAT student-produced-response rule: an answer is correct if it is exact OR
-     within 1% of the correct value (College Board scoring tolerance). The old
-     0.01% tolerance wrongly failed answers like 96.53 when the key rounded to
-     96.54. Tolerance applies to every grid-in entry (decimal or fraction). */
-  function sameTol(a, b) {
-    if (a == null || b == null) return false;
-    /* a = authoritative key value, b = student's parsed entry (see isCorrect:
-       acceptedValues(q).some(a => sameTol(a, x))). The 1% band must be based on
-       the KEY, never on what the student typed. When the key is 0 the relative
-       band collapses to 0, so only a tiny absolute tolerance remains. The extra
-       1e-9 also absorbs IEEE-754 drift at exact 1% boundaries, e.g. 0.5 -> 0.505
-       whose raw difference is 0.0050000000000000044. */
-    var diff = Math.abs(a - b);
-    return diff <= Math.abs(a) * 0.01 + 1e-9;
+  /* ---- 官方口径（College Board SAT Test Directions, Student-Produced
+     Responses）----
+     · 正数 5 格、负数 6 格（负号占一格）；
+     · 答案要「填满格子」：2/3 认 2/3、.6666、.6667、0.666、0.667，
+       不认 .66、.67、.666（没填满 5 格就被判错，官方例子逐条如此）；
+     · 小数放不下时「truncate or round at the fourth digit」；
+     · 官方**没有** 1% 容差。旧 sameTol 允许 152→153、3500→3507 判对，
+       属于自造规则，已删除。 */
+  function boxCapacity(entry) { return entry.charAt(0) === '-' ? 6 : 5; }
+
+  /* 这一串输入还能不能再往小数末尾补一位？补不了才算「填满格子」。 */
+  function isFullPrecision(entry) {
+    var neg = entry.charAt(0) === '-';
+    var body = neg ? entry.slice(1) : entry;
+    var dot = body.indexOf('.');
+    var intLen = dot < 0 ? body.length : dot;
+    var room = boxCapacity(entry) - (neg ? 1 : 0) - intLen - 1;   // 小数点也占一格
+    if (room <= 0) return true;                       // 整数没有小数位可打
+    var d = dot < 0 ? 0 : body.length - dot - 1;
+    return d >= room;
+  }
+
+  /* 标准答案 a 在「第 d 位小数」上的截断值与四舍五入值。 */
+  function truncAt(a, d) {
+    var p = Math.pow(10, d);
+    var scaled = a * p;
+    var eps = 1e-9 * Math.max(1, Math.abs(scaled));   // 吃 IEEE-754 抖动
+    var t = (scaled >= 0 ? Math.floor(scaled + eps) : Math.ceil(scaled - eps)) / p;
+    return t;
+  }
+
+  /* 官方判等：精确相等（见 sameExact）之外，只接受
+     「位数填满格子」且等于标准答案在该位数上的截断或四舍五入。 */
+  function sameBox(a, entry) {
+    if (a == null || entry == null) return false;
+    var x0 = parseNum(entry);
+    if (sameExact(a, x0)) return true;                // 精确相等（3.50 / 7/2 / .0625）
+    if (!isFullPrecision(entry)) return false;        // 没填满 = 官方明说不认
+    var x = x0;
+    if (x == null) return false;
+    var dot = entry.indexOf('.');
+    var d = dot < 0 ? 0 : entry.length - dot - 1;     // 整数位：按 0 位小数舍入
+    if (d > 12) return false;
+    return sameExact(truncAt(a, d), x) || sameExact(Number(a.toFixed(d)), x);
   }
 
   /* Multi-box grid-in (official SAT two-blank items). `values` holds one key per
@@ -332,7 +364,7 @@
       var x = parseNum(entry);
       if (x == null) return false;
       var c = acceptedValues({ value: key });
-      return c.some(function (a) { return sameExact(a, x) || sameTol(a, x); });
+      return c.some(function (a) { return sameExact(a, x) || sameBox(a, entry); });
     });
   }
 
@@ -351,16 +383,14 @@
     if (entry == null) return false;
     var x = parseNum(entry);
     if (x == null) return false;
-    /* 只认数值一致性：exact 或 1% 容差内即判对。
-       旧实现额外要求循环小数的答案「至少 3 位小数」，把 .67（对 2/3，差
-       0.0033 落在 0.0067 的 1% 频带内）、.03（对 1/33）、.69（对 20/29）
-       这些 CB 官方接受的写法判成错，学生明明在容差内却被记进错题本。
-       容差本身就是官方口径，位数的粗细不该再叠一层过滤。 */
-    return acceptedValues(q).some(function (a) { return sameExact(a, x) || sameTol(a, x); });
+    /* 只认官方口径：精确相等，或「填满格子」精度上的截断/四舍五入。
+       任何形式的百分比容差都不认——152 输 153、3500 输 3507 一律判错。 */
+    return acceptedValues(q).some(function (a) { return sameExact(a, x) || sameBox(a, entry); });
   }
 
   window.TDGrade = {
     gridEntry: gridEntry, parseNum: parseNum, acceptedValues: acceptedValues,
-    sameExact: sameExact, sameTol: sameTol, isCorrect: isCorrect, dualCorrect: dualCorrect
+    sameExact: sameExact, sameBox: sameBox, isFullPrecision: isFullPrecision,
+    isCorrect: isCorrect, dualCorrect: dualCorrect
   };
 })();
