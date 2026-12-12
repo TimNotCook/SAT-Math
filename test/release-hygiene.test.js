@@ -63,6 +63,15 @@ test('仓库不跟踪发布产物与本地截图', () => {
   assert.deepStrictEqual(bad, [], '这些文件不该入库：' + bad.slice(0, 5).join(', '));
 });
 
+test('styles.css 的 !important 只降不升', () => {
+  /* 2026-12-12 实测：4264 条 !important，其中「同选择器同属性被后一条 !important 完全覆盖」
+     的死标记只有 4 组（已删 10 条）。剩下的都是真在压级联，删一条就要重排特异性，
+     属于单独一单的活。这里先钉死数量：只许降，不许因为图省事又加一条。 */
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  const n = (css.match(/!important/g) || []).length;
+  assert.ok(n <= 4254, `styles.css 的 !important 从 4254 涨到 ${n}；要加压级联请先降，别再加`);
+});
+
 test('源码字符串断言型测试只降不升（禁止用假绿堆数量）', () => {
   /* 2026-12-04 答题面官考对齐收口：official-alignment-guard 追加 A 组五条答题面守门
      （720 收口/藏前后题按钮/藏划掉钮/保留字母圆钮/选中白底），基线快照同步到
