@@ -19,6 +19,11 @@
 (function () {
   'use strict';
 
+  /* 本文件自己的 URL：按需 chunk 要跟它共享同一个 ?v= 令牌，
+     bump_assets 改一次版本，壳与 chunk 的缓存一起失效。 */
+  var selfSrc = '';
+  try { selfSrc = (document.currentScript && document.currentScript.src) || ''; } catch (eSelf) { }
+
   var SB = window.TDSUPA || null;   // Supabase 通道：cloud-config 里填了 url + anonKey 才存在
   /* 账号脚本可能被页面调整到 supa-cloud.js 之前；等全量脚本 ready 再补一次，
      点登录时通道已经就位，不能因为加载顺序把登录弄丢。 */
@@ -2336,6 +2341,9 @@
   function openPanel(tab) {
     if (!ui || !ui.layer) return;
     bindLayerHook();
+    /* 面板一开就把云端那一段预载上：用户真去点「练习」页时它已经在手里，
+       既不在首屏同步加载，也不用等滚到最底下才开始下载。失败就算了，点开时再试。 */
+    try { loadCloudChunk(); } catch (eChunk) { }
     /* 打开时再取一次通道：脚本晚到、或页面从 bfcache 回来，SB 都可能是旧的 null。 */
     refreshSB();
     /* 如果打开得早（题库还在载入），通道脚本可能根本没跑完；短轮询等到它上线，
@@ -3893,21 +3901,91 @@
     b.appendChild(el('p', 'td-acct-note', '只切换界面文字；题目、讲义原文与你的作答记录不变。'));
   }
 
-  function renderPracticeTab() {
+/* ==================== 练习页（本地侧） ====================
+     这一页按三层切开，便于单测与按需加载：
+       practiceRead()   取数：只读本机/浏览器状态，不碰 DOM
+       practiceModel()  组数据：纯函数，把读数算成文案与状态（可单测）
+       practiceView()   渲染：把视图模型变成节点；点击回调在 practiceAct
+     云端那一段（云端备份 / 钥匙 / 容量）不在本文件里：只有用户点开这一页才需要，
+     见 vendor/cloud/cloud-sync.js，按需插入。 */
+
+  /* folder-backup 的预载只做一次：成功、失败都记下来，别每次重绘都再拉一遍。 */
+  var practiceFolderDone = false;
+
+  /* ---------- 练习页：取数 ---------- */
+  function practiceRead() {
+    var folderApi = null;
+    try { folderApi = window.tdsatFolderBackup || null; } catch (e1) { folderApi = null; }
+    var cloudApi = null;
+    try { cloudApi = window.TD_ANSWER_CLOUD || null; } catch (e2) { cloudApi = null; }
+    var big = null;
+    try { big = window.TD_BIG || null; } catch (e3) { big = null; }
+    var chars = 0;
+    try { chars = (window.TD_STORAGE && TD_STORAGE.totalUsage) ? TD_STORAGE.totalUsage() : 0; } catch (e4) { }
+    var folderState = null;
+    try { folderState = (folderApi && folderApi.state) ? folderApi.state() : null; } catch (e5) { folderState = null; }
+    return {
+      en: langEn(),
+      calcUnit: !!prefs.calcUnit,
+      folderApi: folderApi,
+      folderState: folderState,
+      folderPending: !folderApi && !practiceFolderDone && !!document.querySelector('script[src*="folder-backup.js"]'),
+      cloudApi: cloudApi,
+      chars: chars,
+      bigOn: !!(big && typeof big.enabled === 'function' && big.enabled()),
+      bigErr: (big && big.lastError) ? String(big.lastError) : ''
+    };
+  }
+
+  /* ---------- 练习页：组数据（纯函数） ---------- */
+  function practiceModel(d) {
+    var en = d.en;
+    var st = d.folderState || {};
+    var folderApi = d.folderApi;
+    var unsupported = !!(st && st.supported === false);
+    var folderDesc;
+    if (!folderApi) {
+      folderDesc = d.folderPending
+        ? (en ? 'Loading backup module…' : '正在加载备份模块…')
+        : (en ? 'Backup module did not load. Refresh and try again.' : '备份模块没加载成功，刷新后重试。');
+    } else if (unsupported) {
+      folderDesc = en ? 'Folder backup needs Chrome or Edge. Safari and Firefox can use “Export local backup” instead.' : '当前浏览器不支持文件夹自动备份；请用 Chrome / Edge，Safari / Firefox 可先用“导出本机备份”。';
+    } else if (st.lastError) {
+      folderDesc = st.lastError;
+    } else if (st.dir) {
+      folderDesc = en ? 'Backing up to: ' + st.dir + ' · current account only; credentials excluded.' : '正在备份到：' + st.dir + ' · 只写当前账号，不写登录会话或匿名凭据。';
+    } else {
+      folderDesc = en ? 'Optional. On Chrome/Edge, pick a synced folder; the current account’s answers are written as JSON after changes. Other accounts and credentials are excluded.' : '可选。Chrome / Edge 选一个同步文件夹，答题后只把当前账号的 JSON 写进去；别的账号、登录会话与匿名凭据不会写入。';
+    }
+    return {
+      en: en,
+      calcDesc: '打开后，单元练习答题页也会显示计算器按钮；关闭则只有专项训练、单元抽查与模考可用。',
+      storageTitle: en ? 'On-device storage' : '本机存储',
+      storageDesc: en
+        ? 'Scratch work, strokes and offline cache share this device’s space. When it fills up, the oldest scratch work is cleared first; back drafts up to the cloud before clearing. Answer records are never touched.'
+        : '草稿、笔迹和离线缓存共用本机空间，满了会自动清理旧草稿。清理前先把草稿备份到云端；答题记录不会动。',
+      folder: {
+        desc: folderDesc,
+        hasDir: !!(st && st.dir),
+        unsupported: unsupported,
+        choose: (st && st.dir) ? (en ? 'Change folder' : '更换文件夹') : (en ? 'Choose folder' : '选择文件夹'),
+        off: en ? 'Turn off' : '关闭自动备份'
+      }
+    };
+  }
+
+  /* ---------- 练习页：渲染 ---------- */
+  function practiceView(d, m) {
     var b = ui.body;
-    var r0 = row('单元练习计算器', '打开后，单元练习答题页也会显示计算器按钮；关闭则只有专项训练、单元抽查与模考可用。');
+    var en = m.en;
+    var r0 = row('单元练习计算器', m.calcDesc);
     var sw = el('button', 'td-set-switch');
     sw.type = 'button';
-    sw.setAttribute('data-on', prefs.calcUnit ? '1' : '0');
+    sw.setAttribute('data-on', d.calcUnit ? '1' : '0');
     sw.setAttribute('aria-label', '单元练习计算器');
     sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-checked', prefs.calcUnit ? 'true' : 'false');
-    sw.onclick = function () {
-      prefs.calcUnit = !prefs.calcUnit;
-      savePrefs();
-      try { window.dispatchEvent(new CustomEvent('td:prefs')); } catch (e) { console.warn('通知计算器设置失败', e); }
-      renderBodyKeepFocus();
-    };
+    sw.setAttribute('aria-checked', d.calcUnit ? 'true' : 'false');
+    sw.onclick = function () { practiceAct.calcUnit(sw); };
     r0.appendChild(sw); b.appendChild(r0);
 
     var advBody = el('div', 'td-adv-body');
@@ -3920,155 +3998,47 @@
        （应用数据估算 + 浏览器站点配额），一个「一键清理全部缓存」——
        先把草稿尽力搬上云端，再按「草稿 → 笔迹 → 同步基线 → SW 离线缓存」
        一次清空，并把释放量显示在按钮上。答题记录、作答、成绩永远不动。 */
-    var EN_UI = langEn();
-    var r1 = row(EN_UI ? 'On-device storage' : '本机存储',
-      EN_UI ? 'Scratch work, strokes and offline cache share this device\u2019s space. When it fills up, the oldest scratch work is cleared first; back drafts up to the cloud before clearing. Answer records are never touched.'
-            : '草稿、笔迹和离线缓存共用本机空间，满了会自动清理旧草稿。清理前先把草稿备份到云端；答题记录不会动。');
+    var nodes = {};
+    var r1 = row(m.storageTitle, m.storageDesc);
     r1.classList.add('td-storage-row');
-    function fmtBytes(n) {
-      n = Number(n) || 0;
-      if (n >= 1024 * 1024 * 1024) return (n / 1024 / 1024 / 1024).toFixed(1) + ' GB';
-      if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
-      if (n >= 1024) return Math.round(n / 1024) + ' KB';
-      /* 字符估算几十字节时显示「49 B」只会让人困惑，统一从 KB 起步。 */
-      return n > 0 ? '<1 KB' : '0 KB';
-    }
-    function escHTML(v) {
-      return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
-      });
-    }
-    var usageBar = el('div', 'td-storage-bar', '');
-    usageBar.setAttribute('data-level', 'ok');
-    usageBar.innerHTML = '<i></i>';
-    var usageLine = el('div', 'td-acct-storage-usage', '');
-    function updateUsage() {
-      var p = (window.TD_BIG && typeof window.TD_BIG.estimate === 'function') ? window.TD_BIG.estimate() : Promise.resolve(null);
-      p.then(function (est) {
-        var chars = 0;
-        try { chars = (window.TD_STORAGE && TD_STORAGE.totalUsage) ? TD_STORAGE.totalUsage() : 0; } catch (e) { }
-        var appLine = (EN_UI ? 'App data about <b>' : '应用数据约 <b>') + fmtBytes(chars) + '</b>';
-        var browserLine = '';
-        var pct = 0;
-        if (est && est.usage && est.quota) {
-          pct = Math.max(0, Math.min(100, Number(est.usage) / Number(est.quota) * 100));
-          var level = pct >= 85 ? 'bad' : (pct >= 60 ? 'warn' : 'ok');
-          var levelText = EN_UI
-            ? (pct >= 85 ? 'Nearly full \u2014 clear some' : (pct >= 60 ? 'Getting low' : 'Plenty of room'))
-            : (pct >= 85 ? '空间紧张，建议清理' : (pct >= 60 ? '余量偏少' : '余量充足'));
-          var shownPct = pct > 0 && pct < 1 ? '<1' : String(Math.round(pct));
-          browserLine = EN_UI
-            ? 'Site using <b>' + fmtBytes(est.usage) + '</b> / ' + fmtBytes(est.quota) + ' (' + shownPct + '%) \u00b7 ' + levelText
-            : '站点已用 <b>' + fmtBytes(est.usage) + '</b> / ' + fmtBytes(est.quota) + '（' + shownPct + '%） \u00b7 ' + levelText;
-          try {
-            usageBar.style.display = '';
-            usageBar.setAttribute('data-level', level);
-            usageBar.querySelector('i').style.width = Math.max(2, pct) + '%';
-          } catch (e5) { }
-        } else if (est && est.usage) {
-          browserLine = (EN_UI ? 'Site using <b>' : '站点已用 <b>') + fmtBytes(est.usage) + '</b>';
-        } else {
-          browserLine = EN_UI ? 'Site usage isn\u2019t readable right now' : '站点占用暂时读不到';
-        }
-        /* 让「到底是哪一层满了」一眼可见：大仓库（IndexedDB）没起来时，
-           草稿只能挤 5MB 的 localStorage，那是无底洞，必须显示原因。 */
-        try {
-          var big = window.TD_BIG;
-          if (big && typeof big.enabled === 'function') {
-            appLine += EN_UI
-              ? (big.enabled() ? ' \u00b7 large store on' : (' \u00b7 large store off' + (big.lastError ? ' (' + escHTML(big.lastError) + ')' : '')))
-              : (big.enabled() ? ' · 大仓库已启用' : (' · 大仓库未启用' + (big.lastError ? '（' + escHTML(big.lastError) + '）' : '')));
-          }
-        } catch (e6) { }
-        usageLine.innerHTML = browserLine ? appLine + '<br>' + browserLine : appLine;
-        usageLine.title = EN_UI
-          ? 'App data is estimated from the current bank and drafts; site usage is the disk quota the browser reports.'
-          : '应用数据是按当前题库和草稿估算的字符量；站点占用取浏览器分配的磁盘配额。';
-      });
-    }
-    updateUsage();
-    r1.appendChild(usageBar);
-    r1.appendChild(usageLine);
-    var clean = el('button', 'td-acct-btn2 td-acct-clean', EN_UI ? 'Clear cached files' : '清理缓存（保留答题）');
+    nodes.usageBar = el('div', 'td-storage-bar', '');
+    nodes.usageBar.setAttribute('data-level', 'ok');
+    nodes.usageBar.innerHTML = '<i></i>';
+    nodes.usageLine = el('div', 'td-acct-storage-usage', '');
+    var clean = el('button', 'td-acct-btn2 td-acct-clean', en ? 'Clear cached files' : '清理缓存（保留答题）');
     clean.type = 'button';
     /* 清缓存不是主操作：做成描边次要按钮，避免和「草稿搬去云端」抢同一个视觉权重。 */
     clean.setAttribute('data-neutral', '1');
-    clean.onclick = function () {
-      clean.disabled = true;
-      clean.textContent = EN_UI ? 'Clearing…' : '正在清理…';
-      var p = (window.TD_STORAGE && typeof TD_STORAGE.freeAll === 'function')
-        ? TD_STORAGE.freeAll() : Promise.resolve(null);
-      p.then(function (r) {
-        clean.disabled = false;
-        if (!r) { clean.textContent = EN_UI ? 'Storage module not ready — reload and try again' : '清理模块未就绪，刷新页面后再试'; return; }
-        var parts = [];
-        if (r.freed > 0) parts.push(EN_UI ? 'Freed about ' + fmtBytes(r.freed) + ' of cache' : '已清理约 ' + fmtBytes(r.freed) + ' 缓存');
-        else parts.push(EN_UI ? 'No cache to clear' : '没有可清理的缓存');
-        if (r.swEntries) parts.push(EN_UI ? 'including ' + r.swEntries + ' offline items' : '含离线缓存 ' + r.swEntries + ' 项');
-        if (r.cloud) parts.push(EN_UI ? 'Drafts were backed up first' : '草稿已先备份到云端');
-        clean.textContent = parts.join(EN_UI ? ', ' : '，');
-        updateUsage();
-        /* 离线包刚被清掉：联网时让 SW 在后台把整包悄悄补回来。 */
-        try {
-          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-            navigator.serviceWorker.controller.postMessage({ type: 'warm-offline', full: false });
-          }
-        } catch (e) { }
-      }, function () {
-        clean.disabled = false;
-        clean.textContent = EN_UI ? 'Cleanup failed — try later' : '清理失败，稍后再试';
-      });
-    };
-    r1.appendChild(clean);
+    clean.onclick = function () { practiceAct.clean(clean, d, nodes); };
     /* 草稿本体其实早就在 Supabase Storage 里了，本机还留 JPEG/矢量/笔迹好几份。
        这个按钮把「云端已存」的题的本地副本清掉，等于把草稿整柜搬去云端。 */
-    var move = el('button', 'td-acct-btn2', EN_UI ? 'Move scratch work to cloud' : '草稿搬去云端');
+    var move = el('button', 'td-acct-btn2', en ? 'Move scratch work to cloud' : '草稿搬去云端');
     move.type = 'button';
-    move.onclick = function () {
-      if (!window.TD_DRAFT_CLOUD || !TD_DRAFT_CLOUD.dropLocalCopies) {
-        move.textContent = EN_UI ? 'Cloud move is unavailable right now' : '云端搬家暂时不可用';
-        return;
-      }
-      move.disabled = true;
-      move.textContent = EN_UI ? 'Moving…' : '正在搬…';
-      TD_DRAFT_CLOUD.dropLocalCopies().then(function (r) {
-        move.disabled = false;
-        if (!r || r.needLogin) { move.textContent = EN_UI ? 'Sign in first' : '请先登录再搬'; return; }
-        move.textContent = r.cleared ? (EN_UI ? 'Moved to cloud' : '已搬上云端') : (EN_UI ? 'No local copy left' : '本机已无副本');
-      }, function () { move.disabled = false; move.textContent = EN_UI ? 'Move failed — try later' : '搬家失败，稍后再试'; });
-    };
+    move.onclick = function () { practiceAct.move(move, d, nodes); };
+    r1.appendChild(nodes.usageBar);
+    r1.appendChild(nodes.usageLine);
     r1.appendChild(move); r1.appendChild(clean); advBody.appendChild(r1);
+    practicePaintUsage(nodes, d);
 
     /* 答案找回：云端旧档覆盖 / 浏览器清理数据 / 配额写盘失败之后，
        把本机日志、存档槽、云端上一版备份里的作答「只补不减」地合回主状态。 */
-    var rRec = row(EN_UI ? 'Restore my answers' : '找回我的答案', EN_UI ? 'If an older profile or browser cleanup removed progress, fill missing answers back from local backups. Only gaps are filled; existing answers are unchanged.' : '进度被旧档案覆盖或浏览器清理时，从本机备份把缺的作答补回来；只补空缺，不改动已有的答案。');
-    var recBtn = el('button', 'td-acct-btn2', EN_UI ? 'Restore now' : '开始找回');
+    var rRec = row(en ? 'Restore my answers' : '找回我的答案', en ? 'If an older profile or browser cleanup removed progress, fill missing answers back from local backups. Only gaps are filled; existing answers are unchanged.' : '进度被旧档案覆盖或浏览器清理时，从本机备份把缺的作答补回来；只补空缺，不改动已有的答案。');
+    var recBtn = el('button', 'td-acct-btn2', en ? 'Restore now' : '开始找回');
     recBtn.type = 'button';
-    recBtn.onclick = function () {
-      var res = null;
-      try { res = (window.TD_APP && TD_APP.recoverAll) ? TD_APP.recoverAll() : null; } catch (e) { res = null; }
-      if (!res) { setStatus(EN_UI ? 'Recovery module not ready — reload and try again' : '找回模块未加载，刷新页面后再试', 'warn'); return; }
-      if (res.total) {
-        try { if (window.TD_APP && window.TD_APP.save) window.TD_APP.save(); } catch (e) { }
-        try { console.info('Recovered answers: journal ' + res.journal + ' · archive ' + res.archive + ' · cloud backup ' + res.cloud); } catch (e) { }
-        setStatus(EN_UI ? 'Answers restored from local backups — refresh to see them' : '已从本机备份找回作答，刷新页面即可看到', 'ok');
-      } else {
-        setStatus(EN_UI ? 'Nothing to restore — this device already has the fullest copy' : '没有可找回的作答，这台设备上的进度已经是最全的一份', 'plain');
-      }
-    };
+    recBtn.onclick = function () { practiceAct.recover(d); };
     rRec.appendChild(recBtn); advBody.appendChild(rRec);
 
     /* 04-013：导出的 JSON 必须有导出与导回入口；换机/清缓存后不靠客服。
        之前只画了「导入」，exportLocalBackup 成了只能从控制台摸到的死代码。 */
-    var rExp = row(EN_UI ? 'Export local backup' : '导出本机备份', EN_UI ? 'Download the current account\'s answers from this browser as a SAT-Math JSON. Other accounts, sign-in sessions and anonymous credentials are never included.' : '把这台浏览器里「当前账号」的作答下载成 SAT-Math JSON。别的账号、登录会话与匿名凭据不会写进文件。');
-    var expBtn = el('button', 'td-acct-btn2', EN_UI ? 'Download backup' : '下载备份');
+    var rExp = row(en ? 'Export local backup' : '导出本机备份', en ? 'Download the current account\'s answers from this browser as a SAT-Math JSON. Other accounts, sign-in sessions and anonymous credentials are never included.' : '把这台浏览器里「当前账号」的作答下载成 SAT-Math JSON。别的账号、登录会话与匿名凭据不会写进文件。');
+    var expBtn = el('button', 'td-acct-btn2', en ? 'Download backup' : '下载备份');
     expBtn.type = 'button';
     expBtn.setAttribute('data-neutral', '1');
     expBtn.onclick = exportLocalBackup;
     rExp.appendChild(expBtn); advBody.appendChild(rExp);
 
-    var rImp = row(EN_UI ? 'Import a local backup' : '导入本机备份', EN_UI ? 'Choose a SAT-Math JSON exported earlier. Sign-in sessions and anonymous credentials are skipped; refresh after import.' : '选择之前导出的 SAT-Math JSON；会跳过登录会话与匿名凭据，导入后刷新页面生效。');
-    var impBtn = el('button', 'td-acct-btn2', EN_UI ? 'Choose backup file' : '选择备份文件');
+    var rImp = row(en ? 'Import a local backup' : '导入本机备份', en ? 'Choose a SAT-Math JSON exported earlier. Sign-in sessions and anonymous credentials are skipped; refresh after import.' : '选择之前导出的 SAT-Math JSON；会跳过登录会话与匿名凭据，导入后刷新页面生效。');
+    var impBtn = el('button', 'td-acct-btn2', en ? 'Choose backup file' : '选择备份文件');
     impBtn.type = 'button';
     impBtn.setAttribute('data-neutral', '1');
     impBtn.onclick = pickLocalBackup;
@@ -4077,393 +4047,298 @@
     /* 云端自动留底：未登录时 answer-cloud.js 会自己建一个匿名档案并上传作答。
        这件事发生前不给开关的话，用户想「就不上云」只能去 GitHub 私有报告；
        隐私说明第 226/230 条写的是同一件事，界面必须有对应入口。 */
-    var cloudApi = null;
-    try { cloudApi = window.TD_ANSWER_CLOUD || null; } catch (eCloud) { cloudApi = null; }
-    var rCloud = row(EN_UI ? 'Automatic cloud backup' : '云端自动留底', '');
-    var cloudDesc = el('div', 'td-set-desc', '');
-    cloudDesc.setAttribute('aria-live', 'polite');
-    var cloudBtn = el('button', 'td-acct-btn2', '');
-    cloudBtn.type = 'button';
-    cloudBtn.setAttribute('data-neutral', '1');
-    function paintCloud() {
-      var off = !!(cloudApi && cloudApi.cloudOff && cloudApi.cloudOff());
-      cloudDesc.textContent = off
-        ? (EN_UI
-          ? 'Off. While signed out, answers stay on this device only: no anonymous profile is created and nothing is uploaded. Turn it back on before switching devices or clearing browser data.'
-          : '已关闭：未登录时作答只留在这台设备，不再建匿名档案、也不自动上传。换机或清缓存前记得先打开，或用上面的「导出本机备份」。')
-        : (EN_UI
-          ? 'While signed out, answers are backed up to an anonymous cloud profile with a system-generated email, so a cleared cache or a new device can restore them. Signed-in accounts are unaffected. Turning this off keeps everything local.'
-          : '未登录时，作答会备份到一个匿名云端档案（邮箱由程序生成、不发信），清缓存或换设备可找回。已登录账号不受影响；关掉则只留在这台设备。');
-      cloudBtn.textContent = off
-        ? (EN_UI ? 'Turn on' : '打开自动留底')
-        : (EN_UI ? 'Turn off' : '关闭自动留底');
-      cloudBtn.disabled = !cloudApi || !cloudApi.setCloudOff;
-      cloudBtn.setAttribute('data-on', off ? '0' : '1');
-      if (!cloudDesc.parentNode) rCloud.firstChild.appendChild(cloudDesc);
-      if (!cloudBtn.parentNode) rCloud.appendChild(cloudBtn);
-    }
-    cloudBtn.onclick = function () {
-      if (!cloudApi || !cloudApi.setCloudOff) { paintCloud(); return; }
-      var wantOff = !cloudApi.cloudOff();
-      var nowOff = cloudApi.setCloudOff(wantOff);
-      paintCloud();
-      if (nowOff !== wantOff) {
-        setStatus(EN_UI
-          ? 'Setting not saved: device storage is not writable. Free up space and try again.'
-          : '设置没保存：本机存储不可写，请清出空间后再试。', 'warn');
-        return;
-      }
-      setStatus(nowOff
-        ? (EN_UI ? 'Automatic cloud backup is off — answers stay on this device' : '已关闭云端自动留底，作答只留在这台设备')
-        : (EN_UI ? 'Automatic cloud backup is on again' : '已重新打开云端自动留底'), nowOff ? 'plain' : 'ok');
-    };
-    paintCloud();
+    var rCloud = row(en ? 'Automatic cloud backup' : '云端自动留底', '');
+    nodes.cloudRow = rCloud;
+    nodes.cloudDesc = el('div', 'td-set-desc', '');
+    nodes.cloudDesc.setAttribute('aria-live', 'polite');
+    nodes.cloudBtn = el('button', 'td-acct-btn2', '');
+    nodes.cloudBtn.type = 'button';
+    nodes.cloudBtn.setAttribute('data-neutral', '1');
+    nodes.cloudBtn.onclick = function () { practiceAct.cloudOff(nodes, d); };
+    rCloud.firstChild.appendChild(nodes.cloudDesc);
+    rCloud.appendChild(nodes.cloudBtn);
     advBody.appendChild(rCloud);
 
     /* 文件夹自动备份原本只有脚本、没有入口：新用户永远选不到目录，
        老用户授权过的目录又无法关闭。这里把它接到「高级」里，并给出关闭权；
        文件只包含本机作答（folder-backup.js 会过滤登录/匿名/云同步键）。 */
-    var folderApi = null;
-    var folderFinished = false;
-    try { folderApi = window.tdsatFolderBackup || null; } catch (eFolder) { folderApi = null; }
-    var rFolder = row(EN_UI ? 'Auto-backup to a folder' : '自动备份到文件夹', '');
-    var folderDesc = el('div', 'td-set-desc', '');
-    folderDesc.setAttribute('aria-live', 'polite');
-    var folderActions = el('div', 'td-acct-actions');
-    try { folderActions.style.justifyContent = 'flex-start'; } catch (eFolderCss) { }
-    var folderChoose = el('button', 'td-acct-btn2', '');
-    folderChoose.type = 'button';
-    folderChoose.setAttribute('data-neutral', '1');
-    var folderOff = el('button', 'td-acct-btn2', '');
-    folderOff.type = 'button';
-    folderOff.setAttribute('data-neutral', '1');
-
-    function paintFolder() {
-      var st = (folderApi && folderApi.state) ? folderApi.state() : null;
-      var hasDir = !!(st && st.dir);
-      var unsupported = !!(st && st.supported === false);
-      var folderPending = !folderApi && !folderFinished && !!document.querySelector('script[src*="folder-backup.js"]');
-      folderDesc.textContent = !folderApi
-        ? (folderPending
-          ? (EN_UI ? 'Loading backup module…' : '正在加载备份模块…')
-          : (EN_UI ? 'Backup module did not load. Refresh and try again.' : '备份模块没加载成功，刷新后重试。'))
-        : unsupported
-          ? (EN_UI ? 'Folder backup needs Chrome or Edge. Safari and Firefox can use “Export local backup” instead.' : '当前浏览器不支持文件夹自动备份；请用 Chrome / Edge，Safari / Firefox 可先用“导出本机备份”。')
-          : (st && st.lastError)
-            ? st.lastError
-            : hasDir
-              ? (EN_UI ? 'Backing up to: ' + st.dir + ' · current account only; credentials excluded.' : '正在备份到：' + st.dir + ' · 只写当前账号，不写登录会话或匿名凭据。')
-              : (EN_UI ? 'Optional. On Chrome/Edge, pick a synced folder; the current account’s answers are written as JSON after changes. Other accounts and credentials are excluded.' : '可选。Chrome / Edge 选一个同步文件夹，答题后只把当前账号的 JSON 写进去；别的账号、登录会话与匿名凭据不会写入。');
-      folderChoose.textContent = hasDir
-        ? (EN_UI ? 'Change folder' : '更换文件夹')
-        : (EN_UI ? 'Choose folder' : '选择文件夹');
-      folderChoose.disabled = !folderApi || unsupported;
-      folderOff.textContent = EN_UI ? 'Turn off' : '关闭自动备份';
-      folderOff.disabled = !hasDir;
-      if (!folderDesc.parentNode) rFolder.firstChild.appendChild(folderDesc);
-      if (!folderActions.parentNode) rFolder.appendChild(folderActions);
-      if (!folderChoose.parentNode) folderActions.appendChild(folderChoose);
-      if (!folderOff.parentNode) folderActions.appendChild(folderOff);
-      folderOff.style.display = hasDir ? '' : 'none';
-    }
-
-    folderChoose.onclick = function () {
-      if (!folderApi || !folderApi.choose) { paintFolder(); return; }
-      folderChoose.disabled = true;
-      var p = folderApi.choose();
-      if (p && p.then) p.then(function () { folderChoose.disabled = false; paintFolder(); }, function () { folderChoose.disabled = false; paintFolder(); });
-      else { folderChoose.disabled = false; paintFolder(); }
-    };
-    folderOff.onclick = function () {
-      if (!folderApi || !folderApi.disable) return;
-      folderOff.disabled = true;
-      var p = folderApi.disable();
-      if (p && p.then) p.then(function () { paintFolder(); }, function () { paintFolder(); });
-      else paintFolder();
-    };
-    if (!folderApi) {
-      /* folder-backup 不占首屏：设置一打开先预载，用户滚到这一行时已就绪。
-         目录选择必须在按钮点击手势里发生，不能等用户点了才异步下载再弹选择器。 */
-      if (window.TD_LOAD_APP) {
-        window.TD_LOAD_APP('folder-backup.js').then(function (ok) {
-          folderFinished = true;
-          if (ok) { try { folderApi = window.tdsatFolderBackup || folderApi; } catch (eLoad) { } }
-          paintFolder();
-        }, function () { folderFinished = true; paintFolder(); });
-      }
-      setTimeout(function () {
-        if (folderFinished) return;
-        folderFinished = true;
-        try { folderApi = window.tdsatFolderBackup || folderApi; } catch (eWait) { }
-        paintFolder();
-      }, 10000);
-    }
-    paintFolder();
+    var rFolder = row(en ? 'Auto-backup to a folder' : '自动备份到文件夹', '');
+    nodes.folderDesc = el('div', 'td-set-desc', '');
+    nodes.folderDesc.setAttribute('aria-live', 'polite');
+    nodes.folderActions = el('div', 'td-acct-actions');
+    try { nodes.folderActions.style.justifyContent = 'flex-start'; } catch (eFolderCss) { }
+    nodes.folderChoose = el('button', 'td-acct-btn2', '');
+    nodes.folderChoose.type = 'button';
+    nodes.folderChoose.setAttribute('data-neutral', '1');
+    nodes.folderOff = el('button', 'td-acct-btn2', '');
+    nodes.folderOff.type = 'button';
+    nodes.folderOff.setAttribute('data-neutral', '1');
+    nodes.folderChoose.onclick = function () { practiceAct.folderChoose(nodes.folderChoose, d, nodes); };
+    nodes.folderOff.onclick = function () { practiceAct.folderOff(nodes.folderOff, d, nodes); };
+    rFolder.firstChild.appendChild(nodes.folderDesc);
+    rFolder.appendChild(nodes.folderActions);
+    nodes.folderActions.appendChild(nodes.folderChoose);
+    nodes.folderActions.appendChild(nodes.folderOff);
     advBody.appendChild(rFolder);
+    practiceWarmFolder(nodes, d);
+    practicePaintCloud(nodes, d);
+    practicePaintFolder(nodes, d);
 
-    /* 云端备份：答案包单列一条云通道（WorkBuddy Storage），本机那 ~5MB 不再
-       决定答案能存多少；每天另留一份快照，保留最近 12 天。与 Supabase 的账号
-       进度互不依赖——一边被覆盖，另一边还在。 */
-    var cs = null;
-    try { cs = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.status) ? TD_ANSWER_CLOUD.status() : null; } catch (e) { cs = null; }
-    var en = langEn();
-    /* 先拿本机云端账号的真实状态，后面判断 needLogin 到底是“另一条通道要登录”还是“真的没登录”。 */
-    var an2 = null;
-    try { an2 = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonState) ? TD_ANSWER_CLOUD.anonState() : null; } catch (eAn) { an2 = null; }
-    var cDesc = en
-      ? 'Syncs automatically after every answer — restore on any device.'
-      : '每答一题自动上云，换设备也能找回。';
-    if (cs && cs.at) {
-      var ct = new Date(cs.at);
-      var pad2 = function (n) { return n < 10 ? '0' + n : '' + n; };
-      var when = pad2(ct.getMonth() + 1) + '-' + pad2(ct.getDate()) + ' ' + pad2(ct.getHours()) + ':' + pad2(ct.getMinutes());
-      /* needLogin 不是失败：豆包那条通道要登录，但本机云端账号一直在同步。
-         写成“失败”只会让用户以为答案没存上。中英共用一套判断，别再漂移。 */
-      var okTxt = cs.ok ? Math.max(1, Math.round(cs.bytes / 1024)) + ' KB'
-        : (cs.err === 'needLogin'
-          ? ((an2 && an2.ok)
-            ? (en ? 'synced via the device cloud account' : '已通过本机云端账号同步')
-            : (en ? 'sign-in expired — sign in again' : '登录已失效，请重新登录'))
-          : (en ? 'failed: ' + (cs.err || 'unknown') : '失败：' + (cs.err || '未知原因')));
-      cDesc = (en ? 'Last backup: ' : '上次备份：') + when + ' · ' + okTxt;
-    }
-    /* 匿名账号的真实状态比 WorkBuddy 那个「需要登录」更能说明问题：
-       开通了就告诉用户会自动同步，没开通就把原因摆出来——别让人以为已经存好了。 */
-    if (!(cs && cs.at)) {
-      if (an2 && an2.ok) {
-        cDesc = en ? 'Cloud account active — syncing automatically.'
-          : '云端账号已开通，正在自动同步。';
-      } else if (an2 && an2.err) {
-        cDesc = (en ? 'Cloud account not ready: ' : '云端账号还没开通：') + an2.err + (en ? ' (retrying automatically)' : '（会自动重试）');
-      }
-    }
-    /* 本机/云端的条数只适合诊断，不再塞进首屏说明；首屏只回答「最近备份成没成」。 */
-    var rC = row('云端备份', cDesc);
-    /* 这一行按钮多，横排会互相挤：改成「说明在上、按钮在下」，按钮组占满整行。 */
-    try { rC.style.flexDirection = 'column'; rC.style.alignItems = 'stretch'; } catch (eRow) { }
-    var actsC = el('div', 'td-acct-actions');
-    try { actsC.style.justifyContent = 'flex-start'; } catch (eActs) { }
-    var cB = el('button', 'td-acct-btn2', '立即备份');
-    cB.type = 'button';
-    cB.onclick = function () {
-      if (!window.TD_ANSWER_CLOUD) { cB.textContent = en ? 'Cloud module not loaded' : '云端模块未加载'; return; }
-      /* 匿名/邮箱账号是真正在同步的那条通道；WorkBuddy 那条要豆包登录，
-         点它只会得到「请先登录」。这里按实际通道走。 */
-      var anonNow = null;
-      try { anonNow = TD_ANSWER_CLOUD.anonState ? TD_ANSWER_CLOUD.anonState() : null; } catch (eA) { anonNow = null; }
-      var hasSess = false;
-      try { hasSess = !!JSON.parse(localStorage.getItem('tdsat_auth_v1') || 'null'); } catch (eS) { hasSess = false; }
-      if ((anonNow && anonNow.ok) || hasSess) {
-        cB.disabled = true; cB.textContent = en ? 'Syncing…' : '正在同步…';
-        try { if (window.TDSync && TDSync.notify) TDSync.notify('tdsat_app_v1'); } catch (eN) { }
-        setTimeout(function () {
-          cB.disabled = false;
-          var m = 0;
-          try { m = (window.TD_APP && TD_APP.countAnswers) ? TD_APP.countAnswers(TD_APP.state) : 0; } catch (eM) { m = 0; }
-          cB.textContent = en ? 'Synced ' + m + ' answers' : '已同步 ' + m + ' 条';
-        }, 1500);
-        return;
-      }
-      cB.disabled = true; cB.textContent = en ? 'Backing up…' : '正在备份…';
-      TD_ANSWER_CLOUD.backupNow('manual').then(function (r) {
-        cB.disabled = false;
-        if (r && r.ok) cB.textContent = r.bytes ? (en ? 'Backed up ' + Math.max(1, Math.round(r.bytes / 1024)) + ' KB' : '已备份 ' + Math.max(1, Math.round(r.bytes / 1024)) + ' KB') : (en ? 'Already up to date' : '已是最新');
-        else if (r && r.shrink) cB.textContent = en ? 'Cloud has more answers — kept as is' : '云端已有更全的一份，没有覆盖';
-        else if (r && r.needLogin) cB.textContent = en ? 'Sign in first' : '请先登录';
-        else if (r && r.empty) cB.textContent = en ? 'No answers yet' : '还没有作答';
-        else cB.textContent = en ? 'Backup failed, try later' : '备份失败，稍后再试';
-      }, function () { cB.disabled = false; cB.textContent = en ? 'Backup failed, try later' : '备份失败，稍后再试'; });
-    };
-    var cR = el('button', 'td-acct-link', '从云端恢复');
-    cR.type = 'button';
-    cR.onclick = function () {
-      if (!window.TD_ANSWER_CLOUD) { cR.textContent = en ? 'Cloud module not loaded' : '云端模块未加载'; return; }
-      var anonR = null;
-      try { anonR = TD_ANSWER_CLOUD.anonState ? TD_ANSWER_CLOUD.anonState() : null; } catch (eAR) { anonR = null; }
-      var sessR = false;
-      try { sessR = !!JSON.parse(localStorage.getItem('tdsat_auth_v1') || 'null'); } catch (eSR) { sessR = false; }
-      if ((anonR && anonR.ok) || sessR) {
-        cR.disabled = true; cR.textContent = en ? 'Merging…' : '正在合并…';
-        var before = 0;
-        try { before = TD_APP.countAnswers(TD_APP.state); } catch (eB) { before = 0; }
-        try { if (window.TDSync && TDSync.notify) TDSync.notify('tdsat_app_v1'); } catch (eN2) { }
-        setTimeout(function () {
-          cR.disabled = false;
-          var after = 0;
-          try { after = TD_APP.countAnswers(TD_APP.state); } catch (eA2) { after = 0; }
-          cR.textContent = after > before
-            ? (en ? 'Added ' + (after - before) + ' from cloud' : '从云端补回 ' + (after - before) + ' 条')
-            : (en ? 'Cloud has nothing newer' : '云端没有更全的一份');
-        }, 2500);
-        return;
-      }
-      cR.disabled = true; cR.textContent = en ? 'Reading…' : '正在读取…';
-      TD_ANSWER_CLOUD.restore().then(function (r) {
-        cR.disabled = false;
-        if (r && r.ok && r.n) cR.textContent = en ? 'Restored ' + r.n : '补回 ' + r.n + ' 条';
-        else if (r && r.ok) cR.textContent = en ? 'Cloud has nothing newer' : '云端没有更全的一份';
-        else if (r && r.needLogin) cR.textContent = en ? 'Sign in first' : '请先登录';
-        else cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试';
-      }, function () { cR.disabled = false; cR.textContent = en ? 'Read failed, try later' : '读取失败，稍后再试'; });
-    };
-    var retryBtn = null;
-    /* 只有真的失败过（有原因）才给重试；刚打开页面还没建号的那几秒不算失败。 */
-    if (an2 && !an2.ok && an2.err) {
-      var rt = el('button', 'td-acct-link', en ? 'Retry' : '重试');
-      retryBtn = rt;
-      rt.type = 'button';
-      rt.onclick = function () {
-        if (rt.disabled) return;
-        rt.disabled = true; rt.textContent = en ? 'Retrying…' : '正在重试…';
-        Promise.resolve(window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonBoot ? TD_ANSWER_CLOUD.anonBoot() : { ok: false })
-          .then(function (r) {
-            if (r && r.ok) { rt.textContent = en ? 'Done' : '已开通'; reloadWhenDiskSettled(null, 0); }
-            else { rt.disabled = false; rt.textContent = (en ? 'Still failing: ' : '仍失败：') + ((r && r.err) || '?'); }
-          }, function () { rt.disabled = false; rt.textContent = en ? 'Still failing' : '仍失败'; });
-      };
-    }
-    /* 自己手里也留一份：导出成文件，换电脑、换浏览器、甚至云端全挂了都能导回来。 */
-    var cE = el('button', 'td-acct-mini', en ? 'Export file' : '导出文件');
-    cE.type = 'button';
-    cE.onclick = function () {
-      if (cE.disabled) return;
-      try {
-        var pack = { app: 'SAT Math', v: 1, at: new Date().toISOString(), keys: snapshot() || {} };
-        var blob = new Blob([JSON.stringify(pack)], { type: 'application/json' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        var d = new Date();
-        var pad = function (n) { return String(n).length < 2 ? '0' + n : String(n); };
-        a.href = url;
-        a.download = 'satmath-backup-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (e) { } }, 900);
-        cE.textContent = (en ? 'Exported ' : '已导出 ') + Object.keys(pack.keys).length + (en ? ' items' : ' 项');
-      } catch (e) { cE.textContent = en ? 'Export failed' : '导出失败'; }
-    };
-    var cI = el('button', 'td-acct-mini', en ? 'Restore file' : '从文件恢复');
-    cI.type = 'button';
-    var cFile = document.createElement('input');
-    cFile.type = 'file';
-    cFile.accept = '.json,application/json';
-    cFile.setAttribute('aria-label', en ? 'Choose a JSON backup file' : '选择 JSON 备份文件');
-    cFile.style.display = 'none';
-    cFile.onchange = function () {
-      var f = cFile.files && cFile.files[0];
-      if (!f) return;
-      cI.textContent = en ? 'Reading…' : '正在读取…';
-      var rd = new FileReader();
-      rd.onload = function () {
-        try {
-          var data = JSON.parse(String(rd.result || '{}'));
-          var keys = data && data.keys && typeof data.keys === 'object' ? data.keys : null;
-          if (!keys && data && typeof data['tdsat_app_v1'] === 'string') keys = data;
-          /* 找回页「导出完整备份」是另一种结构：{localStorage, indexedDB} 分段。
-             以前这里只认 {keys}，用户从找回页导出的文件在设置里恢复会直接报
-             「这个文件读不出答案」——自己的备份救不回自己。两种格式都收。 */
-          if (!keys && data && (data.indexedDB || data.localStorage) && typeof data === 'object') {
-            keys = {};
-            ['localStorage', 'sessionStorage', 'indexedDB'].forEach(function (sec) {
-              var bag = data[sec];
-              if (!bag || typeof bag !== 'object') return;
-              Object.keys(bag).forEach(function (k) {
-                if (typeof bag[k] === 'string' && bag[k] && !(k in keys)) keys[k] = bag[k];
-              });
-            });
-          }
-          if (!keys) throw new Error('bad file');
-          var clean = canon(keys);
-          if (!Object.keys(clean).length) throw new Error('empty');
-          var merged = mergeLocalWithCloud(clean);
-          if (!applyArchive(merged)) throw new Error('write refused');
-          /* 作答真正躺在「单题钉子 / 日志 / 影子 / 时间点快照」里，这几类不参与同步，
-             canon() 会整段丢掉。只恢复 tdsat_ 快照的话用户看到的是“恢复成功但一道题都没有”。
-             把文件里的这些载体补进来（本机已有就不动），再走一次官方找回，只填空白。 */
-          try {
-            var extras = {};
-            Object.keys(keys).forEach(function (k) {
-              if (/^tdpin_@@/.test(k) || /^tdsat_snap_/.test(k) || k === 'tdsat_ans_journal_v1' || k === 'tdsat_ans_shadow_v1') extras[k] = keys[k];
-            });
-            Object.keys(extras).forEach(function (k) {
-              try { if (localStorage.getItem(k) == null) localStorage.setItem(k, extras[k]); } catch (eX) { }
-            });
-            if (window.TD_APP && TD_APP.recoverAll) TD_APP.recoverAll();
-            if (window.TD_APP && TD_APP.save) TD_APP.save();
-          } catch (eRecover) { console.warn('恢复后补回答题失败', eRecover); }
-          cI.textContent = en ? 'Restored' : '已恢复';
-          var done = function () { try { location.reload(); } catch (e) { } };
-          try {
-            if (window.TD_BIG && TD_BIG.flush) TD_BIG.flush().then(done, done);
-            else setTimeout(done, 700);
-          } catch (eFlush) { setTimeout(done, 700); }
-        } catch (e) { cI.textContent = en ? 'Not a backup file' : '这个文件读不出答案'; }
-      };
-      rd.onerror = function () { cI.textContent = en ? 'Read failed' : '读取失败'; };
-      rd.readAsText(f);
-    };
-    cI.onclick = function () { cFile.click(); };
-    actsC.appendChild(cB); actsC.appendChild(cR); actsC.appendChild(cE); actsC.appendChild(cI); actsC.appendChild(cFile);
-    /* 重试只在真失败时出现，放行尾，不抢主按钮的位置。 */
-    if (retryBtn) actsC.appendChild(retryBtn);
-    rC.appendChild(actsC); b.appendChild(rC);
-
-    /* 匿名账号是自动开的，钥匙只存在本机：清一次浏览器数据就等于把云档锁在门外。
-       把钥匙摆到面板上，能截图、能一键复制——这是「换设备也找得回」的唯一凭据。 */
-    var anon = null;
-    try { anon = (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.anonState) ? TD_ANSWER_CLOUD.anonState() : null; } catch (e) { anon = null; }
-    if (anon && anon.ok && anon.email) {
-      var acc2 = null;
-      try { acc2 = JSON.parse(localStorage.getItem('tdsat_anon_acct_v1') || 'null'); } catch (e) { acc2 = null; }
-      var pass = (acc2 && acc2.pass) ? String(acc2.pass) : '';
-      /* 页面上只给邮箱和掩码：完整密码只留在本机存储和「复制」剪贴板里。
-         以前直接把 email / password 印在设置页，截图、投屏、旁边的人都能登录。 */
-      var code = pass ? (anon.email + ' / ' + pass) : anon.email;
-      var masked = pass ? (anon.email + ' / ••••••••') : anon.email;
-      var rK = row(en ? 'Cloud key' : '云端钥匙', (en
-        ? 'A cloud account was created automatically — the password is hidden here. Use Copy to put the full key on the clipboard when moving to another device: '
-        : '已自动为你开了云端账号，密码不在页面上明文显示。换设备时点「复制」，把完整账号和密码带到新设备登录：') + masked);
-      var kC = el('button', 'td-acct-link', en ? 'Copy' : '复制');
-      kC.type = 'button';
-      kC.onclick = function () {
-        var done = function (ok) { kC.textContent = ok ? (en ? 'Copied' : '已复制') : (en ? 'Copy failed' : '复制失败'); };
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); });
-          } else { done(false); }
-        } catch (e) { done(false); }
-      };
-      var kL = el('button', 'td-acct-link', en ? 'Sign in with it' : '用它登录');
-      kL.type = 'button';
-      kL.onclick = function () {
-        if (kL.disabled) return;
-        kL.disabled = true; kL.textContent = en ? 'Signing in…' : '正在登录…';
-        var S = window.TDSUPA;
-        var px = (S && S.signInPassword) ? Promise.resolve(S.signInPassword(anon.email, (acc2 && acc2.pass) || ''))
-          : Promise.reject(new Error('登录模块未加载'));
-        px.then(function () { kL.textContent = en ? 'Signed in' : '已登录'; /* 会话也是大键：落盘后再刷，别让用户刷回来又变回未登录。 */ reloadWhenDiskSettled(null, 0); },
-          function () { kL.disabled = false; kL.textContent = en ? 'Sign-in failed' : '登录失败'; });
-      };
-      rK.appendChild(kC); rK.appendChild(kL); advBody.appendChild(rK);
-    }
-    /* 容量不再是玄学：把「已存多少、还能放多少人」直接写出来。
-       答案包是纯文本（一人几十 KB），免费额度就够放上万人；
-       真正的天花板从来不是 5MB，而是没人告诉用户还剩多少。 */
-    var packKB = 0;
-    try {
-      var pk = (window.TD_APP && TD_APP.answerPack) ? JSON.stringify(TD_APP.answerPack()) : '';
-      packKB = Math.max(0, Math.round(pk.length / 1024));
-    } catch (ePack) { packKB = 0; }
-    /* 45 KB 是拍脑袋，73 KB 是全题库做满的实测值：宁可低估容量，也不吹。 */
-    var capMB = 1000, avgKB = 75;
-    var capPeople = Math.floor((capMB * 1024) / Math.max(1, avgKB));
-    var capTxt = capPeople >= 10000
-      ? (en ? (Math.round(capPeople / 1000) + ',000') : ((Math.round(capPeople / 1000) / 10) + ' 万'))
-      : String(capPeople);
-    advBody.appendChild(row(en ? 'Cloud capacity' : '云端容量', en
-      ? 'This account holds ' + packKB + ' KB. The free plan is 1000 MB — enough for about ' + capTxt + ' people with every question answered (75 KB each, measured). Answers are small text; the old 5 MB ceiling only ever capped drafts on this device.'
-      : '这个账号已存 ' + packKB + ' KB。云端免费额度 1000 MB，按「做满全题库」约 75 KB/人（实测 73 KB）估算，能放下约 ' + capTxt + '人的完整作答。答案是小文本，原来那个 5MB 只限制本机草稿，不限制云端。'));
+    /* 云端那一段按需加载：面板打开时已预载，这里通常同步就绪；
+       没就绪就等脚本插进来再补行——顺序仍在「文件夹」之后，和旧实现一致。 */
+    /* 云端两行分别落在正文与折叠区里（见 chunk 的 render 注释），位置与旧实现一致。 */
+    practiceCloud(b, advBody);
     b.appendChild(adv);
+  }
+
+  /* folder-backup 不占首屏：设置一打开先预载，用户滚到这一行时已就绪。
+     目录选择必须在按钮点击手势里发生，不能等用户点了才异步下载再弹选择器。 */
+  function practiceWarmFolder(nodes, d) {
+    if (d.folderApi || practiceFolderDone) return;
+    var done = function () { practiceFolderDone = true; practicePaintFolder(nodes, practiceRead()); };
+    if (window.TD_LOAD_APP) window.TD_LOAD_APP('folder-backup.js').then(done, done);
+    setTimeout(function () { if (!practiceFolderDone) done(); }, 10000);
+  }
+
+  /* ---------- 练习页：本机侧只改文字的重绘 ---------- */
+  function practiceFmtBytes(n) {
+    n = Number(n) || 0;
+    if (n >= 1024 * 1024 * 1024) return (n / 1024 / 1024 / 1024).toFixed(1) + ' GB';
+    if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
+    if (n >= 1024) return Math.round(n / 1024) + ' KB';
+    /* 字符估算几十字节时显示「49 B」只会让人困惑，统一从 KB 起步。 */
+    return n > 0 ? '<1 KB' : '0 KB';
+  }
+
+  function practiceEscHTML(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  /* 让「到底是哪一层满了」一眼可见：大仓库（IndexedDB）没起来时，
+     草稿只能挤 5MB 的 localStorage，那是无底洞，必须显示原因。 */
+  function practicePaintUsage(nodes, d) {
+    var en = d.en;
+    var p = (window.TD_BIG && typeof window.TD_BIG.estimate === 'function') ? window.TD_BIG.estimate() : Promise.resolve(null);
+    p.then(function (est) {
+      var appLine = (en ? 'App data about <b>' : '应用数据约 <b>') + practiceFmtBytes(d.chars) + '</b>';
+      var browserLine = '';
+      var pct = 0;
+      if (est && est.usage && est.quota) {
+        pct = Math.max(0, Math.min(100, Number(est.usage) / Number(est.quota) * 100));
+        var level = pct >= 85 ? 'bad' : (pct >= 60 ? 'warn' : 'ok');
+        var levelText = en
+          ? (pct >= 85 ? 'Nearly full — clear some' : (pct >= 60 ? 'Getting low' : 'Plenty of room'))
+          : (pct >= 85 ? '空间紧张，建议清理' : (pct >= 60 ? '余量偏少' : '余量充足'));
+        var shownPct = pct > 0 && pct < 1 ? '<1' : String(Math.round(pct));
+        browserLine = en
+          ? 'Site using <b>' + practiceFmtBytes(est.usage) + '</b> / ' + practiceFmtBytes(est.quota) + ' (' + shownPct + '%) \u00b7 ' + levelText
+          : '站点已用 <b>' + practiceFmtBytes(est.usage) + '</b> / ' + practiceFmtBytes(est.quota) + '（' + shownPct + '%） \u00b7 ' + levelText;
+        try {
+          nodes.usageBar.style.display = '';
+          nodes.usageBar.setAttribute('data-level', level);
+          nodes.usageBar.querySelector('i').style.width = Math.max(2, pct) + '%';
+        } catch (e5) { }
+      } else if (est && est.usage) {
+        browserLine = (en ? 'Site using <b>' : '站点已用 <b>') + practiceFmtBytes(est.usage) + '</b>';
+      } else {
+        browserLine = en ? 'Site usage isn\u2019t readable right now' : '站点占用暂时读不到';
+      }
+      if (d.bigOn) appLine += en ? ' \u00b7 large store on' : ' · 大仓库已启用';
+      else appLine += en
+        ? (' \u00b7 large store off' + (d.bigErr ? ' (' + practiceEscHTML(d.bigErr) + ')' : ''))
+        : (' · 大仓库未启用' + (d.bigErr ? '（' + practiceEscHTML(d.bigErr) + '）' : ''));
+      nodes.usageLine.innerHTML = browserLine ? appLine + '<br>' + browserLine : appLine;
+      nodes.usageLine.title = en
+        ? 'App data is estimated from the current bank and drafts; site usage is the disk quota the browser reports.'
+        : '应用数据是按当前题库和草稿估算的字符量；站点占用取浏览器分配的磁盘配额。';
+    });
+  }
+
+  function practicePaintCloud(nodes, d) {
+    var en = d.en;
+    var ca = d.cloudApi;
+    var off = !!(ca && ca.cloudOff && ca.cloudOff());
+    nodes.cloudDesc.textContent = off
+      ? (en
+        ? 'Off. While signed out, answers stay on this device only: no anonymous profile is created and nothing is uploaded. Turn it back on before switching devices or clearing browser data.'
+        : '已关闭：未登录时作答只留在这台设备，不再建匿名档案、也不自动上传。换机或清缓存前记得先打开，或用上面的「导出本机备份」。')
+      : (en
+        ? 'While signed out, answers are backed up to an anonymous cloud profile with a system-generated email, so a cleared cache or a new device can restore them. Signed-in accounts are unaffected. Turning this off keeps everything local.'
+        : '未登录时，作答会备份到一个匿名云端档案（邮箱由程序生成、不发信），清缓存或换设备可找回。已登录账号不受影响；关掉则只留在这台设备。');
+    nodes.cloudBtn.textContent = off
+      ? (en ? 'Turn on' : '打开自动留底')
+      : (en ? 'Turn off' : '关闭自动留底');
+    nodes.cloudBtn.disabled = !ca || !ca.setCloudOff;
+    nodes.cloudBtn.setAttribute('data-on', off ? '0' : '1');
+  }
+
+  function practicePaintFolder(nodes, d) {
+    var st = d.folderState || {};
+    var folderApi = d.folderApi;
+    var unsupported = !!(st && st.supported === false);
+    var folderChoose = nodes.folderChoose;
+    var folderOff = nodes.folderOff;
+    var m = practiceModel(d).folder;
+    nodes.folderDesc.textContent = m.desc;
+    folderChoose.textContent = m.choose;
+    folderChoose.disabled = !folderApi || unsupported;
+    folderOff.textContent = m.off;
+    folderOff.disabled = !(st && st.dir);
+    folderOff.style.display = (st && st.dir) ? '' : 'none';
+  }
+
+  /* ---------- 练习页：点击回调 ---------- */
+  var practiceAct = {
+    calcUnit: function (sw) {
+      prefs.calcUnit = !prefs.calcUnit;
+      savePrefs();
+      try { window.dispatchEvent(new CustomEvent('td:prefs')); } catch (e) { console.warn('通知计算器设置失败', e); }
+      renderBodyKeepFocus();
+    },
+
+    clean: function (clean, d, nodes) {
+      var en = d.en;
+      clean.disabled = true;
+      clean.textContent = en ? 'Clearing…' : '正在清理…';
+      var p = (window.TD_STORAGE && typeof TD_STORAGE.freeAll === 'function')
+        ? TD_STORAGE.freeAll() : Promise.resolve(null);
+      p.then(function (r) {
+        clean.disabled = false;
+        if (!r) { clean.textContent = en ? 'Storage module not ready — reload and try again' : '清理模块未就绪，刷新页面后再试'; return; }
+        var parts = [];
+        if (r.freed > 0) parts.push(en ? 'Freed about ' + practiceFmtBytes(r.freed) + ' of cache' : '已清理约 ' + practiceFmtBytes(r.freed) + ' 缓存');
+        else parts.push(en ? 'No cache to clear' : '没有可清理的缓存');
+        if (r.swEntries) parts.push(en ? 'including ' + r.swEntries + ' offline items' : '含离线缓存 ' + r.swEntries + ' 项');
+        if (r.cloud) parts.push(en ? 'Drafts were backed up first' : '草稿已先备份到云端');
+        clean.textContent = parts.join(en ? ', ' : '，');
+        practicePaintUsage(nodes, practiceRead());
+        /* 离线包刚被清掉：联网时让 SW 在后台把整包悄悄补回来。 */
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: 'warm-offline', full: false });
+          }
+        } catch (e) { }
+      }, function () {
+        clean.disabled = false;
+        clean.textContent = en ? 'Cleanup failed — try later' : '清理失败，稍后再试';
+      });
+    },
+
+    move: function (move, d, nodes) {
+      var en = d.en;
+      if (!window.TD_DRAFT_CLOUD || !TD_DRAFT_CLOUD.dropLocalCopies) {
+        move.textContent = en ? 'Cloud move is unavailable right now' : '云端搬家暂时不可用';
+        return;
+      }
+      move.disabled = true;
+      move.textContent = en ? 'Moving…' : '正在搬…';
+      TD_DRAFT_CLOUD.dropLocalCopies().then(function (r) {
+        move.disabled = false;
+        if (!r || r.needLogin) { move.textContent = en ? 'Sign in first' : '请先登录再搬'; return; }
+        move.textContent = r.cleared ? (en ? 'Moved to cloud' : '已搬上云端') : (en ? 'No local copy left' : '本机已无副本');
+      }, function () { move.disabled = false; move.textContent = en ? 'Move failed — try later' : '搬家失败，稍后再试'; });
+    },
+
+    recover: function (d) {
+      var en = d.en;
+      var res = null;
+      try { res = (window.TD_APP && TD_APP.recoverAll) ? TD_APP.recoverAll() : null; } catch (e) { res = null; }
+      if (!res) { setStatus(en ? 'Recovery module not ready — reload and try again' : '找回模块未加载，刷新页面后再试', 'warn'); return; }
+      if (res.total) {
+        try { if (window.TD_APP && window.TD_APP.save) window.TD_APP.save(); } catch (e) { }
+        try { console.info('Recovered answers: journal ' + res.journal + ' · archive ' + res.archive + ' · cloud backup ' + res.cloud); } catch (e) { }
+        setStatus(en ? 'Answers restored from local backups — refresh to see them' : '已从本机备份找回作答，刷新页面即可看到', 'ok');
+      } else {
+        setStatus(en ? 'Nothing to restore — this device already has the fullest copy' : '没有可找回的作答，这台设备上的进度已经是最全的一份', 'plain');
+      }
+    },
+
+    cloudOff: function (nodes, d) {
+      var en = d.en;
+      var ca = d.cloudApi;
+      if (!ca || !ca.setCloudOff) { practicePaintCloud(nodes, d); return; }
+      var wantOff = !ca.cloudOff();
+      var nowOff = ca.setCloudOff(wantOff);
+      practicePaintCloud(nodes, d);
+      if (nowOff !== wantOff) {
+        setStatus(en
+          ? 'Setting not saved: device storage is not writable. Free up space and try again.'
+          : '设置没保存：本机存储不可写，请清出空间后再试。', 'warn');
+        return;
+      }
+      setStatus(nowOff
+        ? (en ? 'Automatic cloud backup is off — answers stay on this device' : '已关闭云端自动留底，作答只留在这台设备')
+        : (en ? 'Automatic cloud backup is on again' : '已重新打开云端自动留底'), nowOff ? 'plain' : 'ok');
+    },
+
+    folderChoose: function (btn, d, nodes) {
+      var api = d.folderApi;
+      if (!api || !api.choose) { practicePaintFolder(nodes, d); return; }
+      btn.disabled = true;
+      var p = api.choose();
+      if (p && p.then) p.then(function () { btn.disabled = false; practicePaintFolder(nodes, practiceRead()); }, function () { btn.disabled = false; practicePaintFolder(nodes, practiceRead()); });
+      else { btn.disabled = false; practicePaintFolder(nodes, practiceRead()); }
+    },
+
+    folderOff: function (btn, d, nodes) {
+      var folderApi = d.folderApi;
+      if (!folderApi || !folderApi.disable) return;
+      btn.disabled = true;
+      var p = folderApi.disable();
+      if (p && p.then) p.then(function () { practicePaintFolder(nodes, practiceRead()); }, function () { practicePaintFolder(nodes, practiceRead()); });
+      else practicePaintFolder(nodes, practiceRead());
+    }
+  };
+
+  /* ---------- 练习页：云端 chunk 的按需加载 ---------- */
+  var chunkJobs = {};
+  function chunkSrc(name) {
+    var src = selfSrc;
+    if (!src) {
+      try {
+        var tag = document.querySelector('script[src*="cloud-account.js"]');
+        src = (tag && (tag.getAttribute('src') || tag.src)) || '';
+      } catch (e) { src = ''; }
+    }
+    var m = /[?&]v=([0-9a-z]+)/i.exec(String(src || ''));
+    return 'vendor/cloud/' + name + '.js' + (m ? '?v=' + m[1] : '');
+  }
+  function loadCloudChunk() {
+    if (window.TD_CLOUD_SYNC) return Promise.resolve(true);
+    if (chunkJobs.cloud) return chunkJobs.cloud;
+    chunkJobs.cloud = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = chunkSrc('cloud-sync');
+      s.async = true;
+      s.onload = function () { resolve(!!window.TD_CLOUD_SYNC); };
+      s.onerror = function () { delete chunkJobs.cloud; resolve(false); };
+      (document.head || document.documentElement).appendChild(s);
+    });
+    return chunkJobs.cloud;
+  }
+  /* chunk 只准用这几个入口，别让它反过来摸 ui / prefs / 面板状态。 */
+  function chunkApi() {
+    return {
+      el: el, row: row, snapshot: snapshot, canon: canon,
+      mergeLocalWithCloud: mergeLocalWithCloud, applyArchive: applyArchive,
+      reloadWhenDiskSettled: reloadWhenDiskSettled
+    };
+  }
+  function practiceCloud(host, hostAdv) {
+    var mod = window.TD_CLOUD_SYNC;
+    if (mod && mod.mount) { mod.mount(host, hostAdv, chunkApi()); return; }
+    loadCloudChunk().then(function (ok) {
+      if (!ok || !ui || activeTab !== 'practice') return;
+      var m2 = window.TD_CLOUD_SYNC;
+      if (m2 && m2.mount) m2.mount(host, hostAdv, chunkApi());
+    });
+  }
+
+  function renderPracticeTab() {
+    var d = practiceRead();
+    practiceView(d, practiceModel(d));
   }
 
   /* 说明页按当前界面语言直接出整句：节点里混着换行和数字时，

@@ -33,6 +33,8 @@ HASH_FILES = [
     # 云端 SDK 由脚本在运行时按同一个 ?v= 加载；它自己变了也必须换令牌，
     # 否则浏览器/Service Worker 会继续拿旧 SDK。
     'vendor/cloud/workbuddy-cloud-sdk.js',
+    # 账户壳按需插入的云同步 chunk：它随壳的 ?v= 一起加载，内容变了必须换同一个令牌。
+    'vendor/cloud/cloud-sync.js',
     # HTML 原始内容参与摘要：文案改动也能刷新缓存（先读原文再替换，幂等不破坏自引用）
     'index.html', '404.html', 'exam.html', 'drill.html', 'wrong.html', 'jiangyi.html', 'history.html',
     'recover.html', 'offline.html', 'reset.html',
