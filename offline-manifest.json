@@ -82,6 +82,7 @@
  "supa-cloud.js",
  "terms.html",
  "theme.js",
+ "vendor/cloud/cloud-sync.js",
  "vendor/cloud/workbuddy-cloud-sdk.js",
  "version.json",
  "wrong-page.js",

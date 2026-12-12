@@ -6,7 +6,7 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-var VERSION = 'satmath-b4a96864';
+var VERSION = 'satmath-7371eb05';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -42,6 +42,8 @@ var CORE_ASSETS = [
   /* 草稿板是练习页/模考页按需注入的脚本；不预缓存就会「在线能用、离线点草稿没反应」。
      65KB 换掉断网不能打草稿，值。 */
   'scratch-pad.js',
+  /* 账户壳按需插入的云同步段（14KB）：跟着首装一起躺缓存，断网点得开。 */
+  'vendor/cloud/cloud-sync.js',
   'data/aliases.js', 'data/bank/meta.js',
   'data/bank/c1.js', 'data/bank/c2.js', 'data/bank/c3.js', 'data/bank/c4.js',
   'data/jiangyi.js', 'data/jiangyi_figures.js',

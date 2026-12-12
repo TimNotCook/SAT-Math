@@ -1,0 +1,39 @@
+# 账户分包（项目 2 号）独占声明
+
+branch: p2/account-split
+base:   origin/main @ 5a84dda1
+owner:  SAT-Math 项目 2 号（账户分包）
+at:     2026-12-11
+
+## 我独占的文件（别人别改）
+
+- `cloud-account.js`                     账户设置面板与自动保存的唯一入口
+- `vendor/cloud/**`                      本次新增的按需 chunk（登录壳之外的模块）
+- 五个页面里 **仅 `<script ... cloud-account.js>` 那一行**：
+  - `drill.html`
+  - `exam.html`
+  - `history.html`
+  - `jiangyi.html`
+  - `wrong.html`
+
+  该行的原文形如：
+  `<script type="text/plain" data-td-app data-td-after="idle" src="cloud-account.js?v=xxxxxxxx"></script>`
+  只允许把 `src` 指向新的壳文件，不改同一行上的其它属性，不动相邻脚本标签。
+
+## 我不碰的文件（别人在用）
+
+- `styles.css`       唯一入口样式表，改样式请自己开分支
+- `exam.js`          模考页逻辑
+- `test/**`          测试与验收断言
+- `tools/**`         构建与验收工具
+- `.github/**`       CI 与发布门禁
+
+## 本次目标
+
+1. `cloud-account.js` 拆成「登录壳（首屏必需）+ 按需 chunk」，chunk 在用户点开对应 tab 时才加载。
+2. `renderPracticeTab()` 按「取数 / 组数据 / 渲染」三层切开，每层 ≤120 行，纯函数可单测。
+3. 未登录、离线、云不可达三态行为不变。
+
+## 交付方式
+
+只推 `p2/account-split` 并开 PR，不合 main。
