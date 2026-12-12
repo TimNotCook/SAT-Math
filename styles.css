@@ -778,14 +778,9 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock small{font-size
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{border:1px solid var(--ex-line,#e4e9f1);background:var(--ex-card,#fff);color:var(--sub);font-weight:600}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-inner{max-width:720px!important;align-items:center!important;display:flex!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{font-variant-numeric:tabular-nums}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{height:36px;padding:0 12px;border:1px solid var(--ex-line,#e4e9f1);border-radius:999px;background:var(--ex-card,#fff);
-  color:var(--ex-sub,#5b6678);font-size:12.5px;font-weight:600;gap:6px}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button:hover{border-color:var(--ex-line,#c3d8fb);background:var(--ex-tint,#f6f9ff);color:#1d4ed8}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button[aria-pressed="true"]{border-color:#f0d5a8;background:var(--ex-tint,#fffaf0);color:#a16207}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button svg{width:16px;height:16px}
-html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link{min-height:44px;padding:0 10px;border:0;border-radius:999px;background:transparent;
-  color:var(--ex-sub,#5b6678);font-size:12.5px;font-weight:600;text-decoration:none}
-html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link:hover{background:var(--ex-tint,#f4f7fc);color:#1d4ed8}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{height:36px;padding:0 12px;border-radius:999px;font-weight:600;gap:6px}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link{min-height:44px;padding:0 10px;border-radius:999px;font-weight:600;text-decoration:none}
+html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link:hover{background:var(--ex-tint,#f4f7fc)}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button{height:38px;padding:0 16px;border:1px solid var(--ex-line,#e4e9f1);border-radius:9px;
   background:var(--ex-card,#fff);color:var(--ex-ink,#1f2937);font-size:13px;font-weight:600;box-shadow:none}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button:hover{border-color:var(--ex-line,#c3d8fb);background:var(--ex-tint,#f6f9ff)}
@@ -3210,9 +3205,8 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-questionbar{height:64px}
 .drill-questionbar-inner{height:64px;max-width:1240px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .drill-questionbar-left{display:flex;align-items:center;gap:14px;min-width:0}
-.drill-mark-button{min-width:44px;height:40px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub);font-size:13.5px;font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
-.drill-mark-button:hover{background:var(--bb-hover);color:var(--bb-ink)}
-.drill-mark-button[aria-pressed="true"]{color:var(--bb-mark);border-color:var(--warn-line);background:var(--bb-mark-soft);font-weight:600}
+.drill-mark-button{min-width:44px;height:40px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border-radius:var(--radius-sm);font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
+.drill-mark-button[aria-pressed="true"]{font-weight:600}
 .drill-mark-button[aria-pressed="true"] svg{fill:currentColor}
 .drill-question-tools{display:flex;align-items:center;gap:4px}
 .drill-question-tools button{min-width:44px;height:36px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--bb-sub);font-size:13px;font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease)}
@@ -3443,8 +3437,7 @@ body.bb-calc-open .exam-main{max-width:min(720px,calc(100% - 480px));margin:0 au
   .bb-calc-panel .bb-calc-grip{display:none}
 }
 .exam-hide-timer:disabled{opacity:.45;cursor:not-allowed}
-.exam-tool-link{min-height:42px;padding:0 10px;border:0;background:transparent;color:var(--bb-sub);font-size:13px;cursor:pointer}
-.exam-tool-link:hover{color:var(--bb-accent)}
+.exam-tool-link{min-height:42px;padding:0 10px;cursor:pointer}
 .exam-spr-link{padding:0;border:0;background:transparent;color:var(--bb-accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 body.clock-hidden #clockText{letter-spacing:.12em}
 .bb-modal-layer{position:fixed;inset:0;z-index:var(--z-modal,70);display:grid;place-items:center;padding:24px}
@@ -3786,6 +3779,8 @@ body:has(#questionView:not([hidden])) .drill-questionbar, body.exam-page:has(#st
 body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar{margin-top:0!important}
 body:has(#questionView:not([hidden])) .drill-questionbar-inner{height:52px!important;max-width:1180px!important;margin:0 auto!important;padding:0 26px!important;border-bottom:1px dashed var(--bb-official-line)!important}
 .drill-qnumber{width:26px!important;height:26px!important;display:grid;place-items:center;background:var(--ex-card,#fff)!important;color:var(--blue-strong,var(--ex-ink,#12233f))!important;border:1px solid var(--line-strong,var(--ex-line,#bcd0e8))!important;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:2px!important;box-shadow:none!important;min-width:26px!important;font:700 13px var(--bb-official-ui)!important}
+/* 工具条按钮的字体/字色/边框/底色只在这里给：更早的同类声明一律被这条
+   !important 压掉，属死代码，已删（2026-12-12）。 */
 .drill-mark-button, .exam-tool-link{font-family:var(--bb-official-ui)!important;font-size:13px!important;color:var(--ex-ink,#3a4250)!important;border:0!important;background:transparent!important}
 .drill-mark-button svg{width:16px!important;height:16px!important}
 .drill-question-tools .exam-tool-link, .exam-toolbar-actions .exam-tool-link{color:var(--ex-ink,#2b3442)!important}
