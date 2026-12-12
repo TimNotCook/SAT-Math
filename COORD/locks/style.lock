@@ -1,0 +1,11 @@
+branch: p1/style-tokens
+owner: p1/style-tokens
+exclusive_files:
+  - styles.css
+forbidden:
+  - exam.js
+  - cloud-account.js
+  - drill.js
+  - test/**
+  - tools/**
+  - .github/**
