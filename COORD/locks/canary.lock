@@ -1,0 +1,5 @@
+# 9 号 · 线上金丝雀（只读）
+branch: p9/live-canary
+exclusive: []
+forbidden: ["*"]
+note: 只访问 https://timnotcook.github.io/SAT-Math/ 做线上验证，不改仓库文件。

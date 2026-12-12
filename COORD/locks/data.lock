@@ -1,0 +1,5 @@
+# 10 号 · 数据完整性（只读）
+branch: p10/data-integrity
+exclusive: []
+forbidden: ["*"]
+note: 只跑题库/成绩存档的完整性扫描并出报告，不改仓库文件。

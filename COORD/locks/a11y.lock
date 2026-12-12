@@ -1,0 +1,5 @@
+# 7 号 · 可访问性审计（只读）
+branch: p7/a11y-audit
+exclusive: []
+forbidden: ["*"]   # 只出报告，不改仓库文件
+note: 报告写到 PR 描述或 issue，不要提交代码改动。

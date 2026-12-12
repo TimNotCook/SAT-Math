@@ -1,0 +1,14 @@
+# 8 号 · 法务与 SEO
+branch: p8/legal-seo-audit
+exclusive:
+  - privacy.html terms.html licenses.html about.html 404.html offline.html
+  - tools/seo_meta.py sitemap.xml
+  - data/i18n.js 的术语表（只改文案键，不改键名）
+forbidden:
+  - exam.js exam.html history-page.js history.html grade-explain.js grade-core.js
+  - cloud-account.js（2 号独占）
+  - test/**（4 号独占）
+  - styles.css（1 号独占）
+note: >
+  当前分支改过 exam.js / history-page.js / cloud-account.js / test/**，属越界；
+  rebase 到 origin/main 后请丢弃这些文件的改动，只保留法务页与 SEO 部分。
