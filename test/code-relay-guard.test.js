@@ -1,45 +1,71 @@
-/* test/code-relay-guard.test.js — 拦「页面一加载就抛 ReferenceError」这类半成品提交
- *
- * 背景：一次 fix(auth) 把「验证码中继健康探测」加进 supa-cloud.js，
- * 但只加了 relayBase() 的调用，从没定义过这个函数，probeCodeRelay() 又在脚本末尾
- * 无条件执行 —— 凡是加载 supa-cloud.js 的页面（模考/记录/错题/讲义）一打开就抛
- *   ReferenceError: relayBase is not defined
- * 且 codeRelayOk 永远是 false，验证码入口被永久关掉（中继正常也不显示）。
- * 修法是让探测打浏览器真能到达的函数网关 /functions/v1/otp，不再依赖已删的中继地址。
- * 本测试锁住这个形态，防止哪天又冒出一个未定义符号。
- */
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+'use strict';
+/* 验证码中继探测必须打 Supabase 函数网关；403/5xx/断网都按不可用处理。
+   这里执行 supa-cloud.js 的真实 probeCodeRelay 片段，用假 fetch 观察请求与状态。 */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const h = require('./lib/source-runtime');
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const src = readFileSync(resolve(ROOT, 'supa-cloud.js'), 'utf8');
+const ROOT = path.resolve(__dirname, '..');
+const src = h.readText(ROOT, 'supa-cloud.js');
+const withTimeout = h.balancedBlock(src, 'function withTimeout(');
+const probe = h.balancedBlock(src, 'function probeCodeRelay() {');
 
-/* 去注释：允许注释里交代历史（「不能再找 relayBase」），但不许代码里再调 */
-const code = src
-  .replace(/\/\*[\s\S]*?\*\//g, '')
-  .split('\n')
-  .filter((l) => !l.trim().startsWith('//'))
-  .join('\n');
+function runProbe(fetchResult) {
+  const calls = { fetch: [], dispatched: [] };
+  const config = { supabase: { url: 'https://example.supabase.co', anonKey: 'key', otpCode: true } };
+  const ctx = h.runSource([
+    h.statementUntilSemicolon(src, 'var CFG ='),
+    h.statementUntilSemicolon(src, 'var BASE ='),
+    h.statementUntilSemicolon(src, 'var KEY ='),
+    h.statementUntilSemicolon(src, 'var codeRelayOk = false'),
+    h.balancedBlock(src, 'function available()'),
+    withTimeout,
+    probe,
+    'globalThis.probeCodeRelay = probeCodeRelay;',
+    'globalThis.__relayOk = () => codeRelayOk;',
+  ].join('\n'), {
+    window: { TD_CLOUD_CONFIG: config },
+    fetch: (url, opts) => { calls.fetch.push({ url, opts }); return Promise.resolve(fetchResult); },
+    document: { dispatchEvent: (ev) => calls.dispatched.push(ev) },
+    CustomEvent: function (type, detail) { this.type = type; this.detail = detail; },
+    setTimeout,
+    clearTimeout,
+    console,
+  }, 'code-relay-guard.js');
 
-test('supa-cloud.js 不再调用未定义的 relayBase()', () => {
-  assert.doesNotMatch(code, /relayBase\s*\(/, '代码里还在调 relayBase()，但全仓库没有这个函数定义，会直接抛 ReferenceError');
+  return { ctx, calls };
+}
+
+test('探测请求走函数网关 /functions/v1/otp，并用 OPTIONS 探活', async () => {
+  const { ctx, calls } = runProbe({ status: 200 });
+  ctx.probeCodeRelay();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(calls.fetch.length, 1);
+  assert.match(calls.fetch[0].url, /\/functions\/v1\/otp$/);
+  assert.equal(calls.fetch[0].opts.method, 'OPTIONS');
+  assert.equal(ctx.__relayOk(), true);
+  assert.equal(calls.dispatched.length, 1);
+  assert.equal(calls.dispatched[0].type, 'tdsupa-code-relay');
 });
 
-test('验证码探测走浏览器可达的函数网关且带兜底', () => {
-  const start = code.indexOf('function probeCodeRelay');
-  assert.ok(start > 0, 'probeCodeRelay 不见了');
-  const body = code.slice(start, start + 700);
-  assert.match(body, /BASE\s*\+\s*'\/functions\/v1\/otp'/, "探测应打函数网关 /functions/v1/otp（前端拿不到中继地址）");
-  assert.match(body, /\.catch\(/, 'fetch 链必须有 catch，否则断网时又是一个未处理异常');
-  assert.match(body, /status\s*!==\s*403/, '要把网关拒绝（403）/服务端错误判为不可用');
+test('403 或 5xx 网关状态判为不可用', async () => {
+  const forbidden = runProbe({ status: 403 });
+  forbidden.ctx.probeCodeRelay();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(forbidden.ctx.__relayOk(), false);
+
+  const serverError = runProbe({ status: 502 });
+  serverError.ctx.probeCodeRelay();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(serverError.ctx.__relayOk(), false);
 });
 
-test('验证码入口保持 fail-closed（探测失败就不显示入口）', () => {
-  const start = code.indexOf('function codeReady');
-  assert.ok(start > 0, 'codeReady 不见了');
-  const body = code.slice(start, start + 300);
-  assert.match(body, /codeRelayOk/, 'codeReady 不再检查探测结果，可能把点不通的入口摆出来');
+test('断网或 fetch 抛错时保持 fail-closed', async () => {
+  const { ctx, calls } = runProbe(Promise.reject(new Error('network down')));
+  ctx.probeCodeRelay();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(ctx.__relayOk(), false);
+  assert.equal(calls.dispatched.length, 0);
 });

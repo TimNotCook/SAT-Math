@@ -76,17 +76,20 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      同步到 76 文件 / 584 用例。
      2026-12-07 英文找回页保留 #recoverUrl 守门（1 条），同步到 76 文件 / 585 用例。
      2026-12-07 恢复前备份深拷贝 + 回滚入口（2 条），同步到 76 文件 / 587 用例。
-     2026-12-07 恢复备份不计入记录/导出（1 条），同步到 76 文件 / 588 用例。 */
-  const baseline = { files: 76, cases: 588 };
+     2026-12-07 恢复备份不计入记录/导出（1 条），同步到 76 文件 / 588 用例。
+     2026-12-11 p4 行为测试接管：存档守卫、留档清理、空成绩页、BigStore 隐藏 flush、
+     双空提交、答案框粘贴放行、验证码探活等闭包进沙箱执行，静态断言降到
+     58 文件 / 530 用例；后续只许继续下降。 */
+  const baseline = { files: 58, cases: 530 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
   for (const f of files) {
     const s = fs.readFileSync(path.join(ROOT, 'test', f), 'utf8');
     const reads = /readFileSync/.test(s);
-    /* execFileSync / spawnSync 会真的跑构建脚本、拿它的输出来断言，属于行为测试，
-       不是“读源码字符串猜行为”。2026-12-06 的导航预取测试就是这一类。 */
-    const executes = /new Function|vm\.|eval\(|execFileSync|spawnSync/.test(s);
+    /* execFileSync / spawnSync / spawn / execSync 会真的跑脚本或进程，属于行为测试；
+       test/lib/source-runtime 的 runSource 会把真实源码片段放进沙箱执行，也按行为测试算。 */
+    const executes = /new Function|vm\.|eval\(|execFileSync|spawnSync|spawn\(|execSync|runSource\(/.test(s);
     if (reads && !executes) {
       nFiles += 1;
       nCases += (s.match(/\b(?:test|it)\s*\(/g) || []).length;

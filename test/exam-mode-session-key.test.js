@@ -1,31 +1,72 @@
-/* 02-009：模考、单元抽查、不同抽查单元必须各存各的卷。
-   旧实现只有一个 tdsat_exam_suite_session_v1，Unit 1 的卷会被 Unit 2 开考覆盖。
-   这里锁三件事：键按模式+单元隔离、旧键只迁移同模式的卷、初始化顺序不再踩 TDZ。 */
-const test = require('node:test');
+'use strict';
+/* 02-009：模考、单元抽查、不同抽查单元必须各存各的卷。 */
+const { test } = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs');
-const path = require('path');
+const path = require('node:path');
+const h = require('./lib/source-runtime');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'exam.js'), 'utf8');
+const ROOT = path.resolve(__dirname, '..');
+const src = h.readText(ROOT, 'exam.js');
+
+function sessionContext(search, owner) {
+  const setup = [
+    h.balancedBlock(src, 'function clamp(n, lo, hi)'),
+    h.balancedBlock(src, 'function ownerNow()'),
+    h.statementUntilSemicolon(src, 'const KEY_SESSION_BASE ='),
+    h.statementUntilSemicolon(src, 'const KEY_SESSION_LEGACY ='),
+    h.statementUntilSemicolon(src, 'const QP = new URLSearchParams'),
+    h.statementUntilSemicolon(src, 'const MODE_REQUESTED ='),
+    h.statementUntilSemicolon(src, 'const MODE = MODE_REQUESTED;'),
+    h.statementUntilSemicolon(src, 'let QUIZ_UNIT = clamp('),
+    h.lineContaining(src, "if (QP.get('unit') != null"),
+    h.statementUntilSemicolon(src, 'const KEY_SESSION_SCOPE ='),
+    h.statementUntilSemicolon(src, 'const SESSION_OWNER = ownerNow();'),
+    h.statementUntilSemicolon(src, 'const KEY_SESSION ='),
+    'globalThis.MODE = MODE;',
+    'globalThis.QUIZ_UNIT = QUIZ_UNIT;',
+    'globalThis.KEY_SESSION_SCOPE = KEY_SESSION_SCOPE;',
+    'globalThis.KEY_SESSION = KEY_SESSION;',
+  ].join('\n');
+
+  return h.runSource(setup, {
+    location: { search },
+    window: { TD_OWNER: { current: () => owner } },
+  }, 'exam-session-key.js');
+}
 
 test('会话键在 MODE / QUIZ_UNIT 初始化之后再计算，不能踩 TDZ', () => {
-  const modeAt = SRC.indexOf('const MODE = MODE_REQUESTED;');
-  const unitAt = SRC.indexOf('let QUIZ_UNIT = clamp(');
-  const keyAt = SRC.indexOf('const KEY_SESSION_SCOPE = KEY_SESSION_BASE');
-  assert.ok(modeAt > -1 && unitAt > -1 && keyAt > -1, 'exam.js 缺少 MODE/QUIZ_UNIT/KEY_SESSION 声明');
-  assert.ok(keyAt > modeAt && keyAt > unitAt, 'KEY_SESSION 在 MODE/QUIZ_UNIT 之前初始化，会抛 ReferenceError');
-  assert.ok(!/String\(MODE \|\| 'mock'\)/.test(SRC), '旧写法 `MODE ||` 在声明前执行，仍会踩 TDZ');
+  const ctx = sessionContext('?mode=quiz&unit=2', 'guest');
+  assert.equal(ctx.MODE, 'quiz');
+  assert.equal(ctx.QUIZ_UNIT, 2);
+  assert.match(ctx.KEY_SESSION_SCOPE, /^tdsat_exam_suite_session_v1@quiz@u2$/);
 });
 
 test('会话键按模式和抽查单元隔离，模考与抽查不再互覆盖', () => {
-  assert.match(SRC, /const KEY_SESSION_SCOPE = KEY_SESSION_BASE[\s\S]{0,220}MODE === 'quiz'[\s\S]{0,80}'@u' \+ QUIZ_UNIT/,
-    'KEY_SESSION_SCOPE 没有同时带模式和抽查单元');
-  assert.match(SRC, /const KEY_SESSION = KEY_SESSION_SCOPE \+[\s\S]{0,160}'@o' \+ encodeURIComponent\(SESSION_OWNER\)/,
-    '登录账号的会话键没有账号后缀，换账号会恢复别人的卷');
+  const mock = sessionContext('', 'guest');
+  assert.equal(mock.KEY_SESSION_SCOPE, 'tdsat_exam_suite_session_v1@mock');
+  assert.equal(mock.KEY_SESSION, mock.KEY_SESSION_SCOPE);
+
+  const quiz = sessionContext('?mode=quiz&unit=2', 'u_123');
+  assert.equal(quiz.KEY_SESSION_SCOPE, 'tdsat_exam_suite_session_v1@quiz@u2');
+  assert.equal(quiz.KEY_SESSION, quiz.KEY_SESSION_SCOPE + '@o' + encodeURIComponent('u_123'));
 });
 
 test('旧版单键只迁移同模式、同单元的卷，别的卷留在旧键等自己接手', () => {
-  assert.match(SRC, /const legacyUnit = legacyMode === 'quiz' \? Number\(legacy && legacy\.unitId\) : null;/, '旧会话迁移没有校验 unitId');
-  assert.match(SRC, /sameScope = legacyMode === String\(MODE\)[\s\S]{0,160}MODE !== 'quiz' \|\| legacyUnit === QUIZ_UNIT/, '旧会话迁移的 scope 判定不完整');
-});
+  const legacyCheck = (mode, unitId, currentMode, currentUnit) => {
+    const ctx = sessionContext(`?mode=${currentMode}${currentMode === 'quiz' ? `&unit=${currentUnit}` : ''}`, 'guest');
+    const legacy = { mode, unitId };
+    const code = [
+      h.statementUntilSemicolon(src, 'const legacyMode ='),
+      h.statementUntilSemicolon(src, 'const legacyUnit ='),
+      h.statementUntilSemicolon(src, 'const sameScope ='),
+      'globalThis.sameScope = sameScope;',
+    ].join('\n');
+    const scoped = h.runSource(code, { MODE: ctx.MODE, QUIZ_UNIT: ctx.QUIZ_UNIT, legacy }, 'legacy-scope.js');
+    return scoped.sameScope;
+  };
 
+  assert.equal(legacyCheck('quiz', 2, 'quiz', 2), true);
+  assert.equal(legacyCheck('quiz', 3, 'quiz', 2), false);
+  assert.equal(legacyCheck('quiz', 2, 'mock', null), false);
+  assert.equal(legacyCheck('mock', null, 'mock', null), true);
+});

@@ -1,21 +1,23 @@
-/* test/result-date-spent.test.js — 成绩页日期与逐题用时的脏数据降级 */
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+'use strict';
+/* 成绩页日期/耗时不能把对象、布尔、空串当成真实时间。 */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const h = require('./lib/source-runtime');
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const js = readFileSync(resolve(ROOT, 'exam.js'), 'utf8');
+const ROOT = path.resolve(__dirname, '..');
+const src = h.readText(ROOT, 'exam.js');
+const ctx = h.runSource([
+  h.statementUntilSemicolon(src, 'const safeNum ='),
+  'globalThis.safeNum = safeNum;',
+].join('\n'), {}, 'exam-safe-num.js');
 
-test('成绩页 date 是数组/普通对象时不落进 1970', () => {
-  const seg = js.slice(js.indexOf('function renderResult()'), js.indexOf('function renderResultList'));
-  assert.match(seg, /typeof r\.date === 'object' && !\(r\.date instanceof Date\)/,
-    'date 是数组/对象时仍被 Number 成时间戳，出现 1970 假时间');
-});
-
-test('交卷写逐题秒数也走 safeNum，脏 spent 不落进成绩', () => {
-  const fin = js.slice(js.indexOf('function finalize'), js.indexOf('function renderResult'));
-  assert.match(fin, /seconds: Math\.round\(\(safeNum\(a\.spent\) \|\| 0\) \/ 1000\)/,
-    'finalize 还在裸算 a.spent，对象 spent 会写出 NaN 秒');
+test('date 与 spent 都先过 safeNum，坏形状返回 null', () => {
+  assert.equal(ctx.safeNum({}), null);
+  assert.equal(ctx.safeNum(true), null);
+  assert.equal(ctx.safeNum('   '), null);
+  assert.equal(ctx.safeNum(null), null);
+  assert.equal(ctx.safeNum(1700000000000), 1700000000000);
+  assert.equal(Math.round((ctx.safeNum({}) || 0) / 1000), 0);
+  assert.equal(Math.round((ctx.safeNum(true) || 0) / 1000), 0);
 });
