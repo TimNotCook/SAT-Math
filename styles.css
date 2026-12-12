@@ -1521,8 +1521,11 @@ html[data-theme="dark"] body #stage-result #btnResExit:hover{background:rgba(255
 @media (max-height:640px){
   .bb-calc-panel{
     top:8px!important;right:8px!important;
-    height:calc(100vh - 16px);
-    height:calc(100dvh - 16px);
+    /* 必须带 !important：下面 .bb-calc-panel 的基础 height:min(460px,100vh-180px)
+       在文件更后面，同特异性会把它覆盖掉（#916 曾把这里的 !important 当死声明删了，
+       结果 320×380 面板只剩 200px）。 */
+    height:calc(100vh - 16px)!important;
+    height:calc(100dvh - 16px)!important;
     max-height:none!important;
     width:min(430px,calc(100vw - 16px))!important}
   .bb-calc-body{min-height:180px}
@@ -3410,7 +3413,7 @@ body.bb-calc-open .exam-main{max-width:min(720px,calc(100% - 480px));margin:0 au
 @media (max-width:980px) and (min-height:641px){
   body.bb-calc-open .exam-main{padding-bottom:calc(42dvh + 24px)!important}
   .bb-calc-panel{left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
-    width:auto!important;max-height:none!important}
+    width:auto!important;height:min(42vh,420px)!important;height:min(42dvh,420px)!important;max-height:none!important}
   .bb-calc-panel .bb-calc-head{cursor:default}
   .bb-calc-panel .bb-calc-grip{display:none}
 }
