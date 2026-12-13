@@ -15,24 +15,29 @@
   }
 
   /* ------------------------------------------------------------------
-     DIRECTIONS — exact English copy displayed in Bluebook Math modules
+     DIRECTIONS — 自写英文文案（2026-12-13）
+     这里曾经是逐字抄 Bluebook 屏幕上的原文。答题规则本身是「格式事实」，
+     可以照着说，但不能把别人的界面文案整段搬过来：现在全部改写为自己的
+     句子，含义与判分实现一致（5/6 格、分数换小数、小数放不下就截断或
+     在该位四舍五入、混合数化假分数、不许带符号）。
+     改动这段必须同步 test/grading.test.js 的 sameBox 口径与 grade-core.js。
      ------------------------------------------------------------------ */
   var DIRECTIONS = [
-    'The questions in this section address a number of important math skills.',
-    'Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be accessed throughout the test.',
-    'Unless otherwise indicated:',
-    'All variables and expressions represent real numbers.',
-    'Figures provided are drawn to scale.',
-    'All figures lie in a plane.',
-    'The domain of a given function f is the set of all real numbers x for which f(x) is a real number.',
-    'For multiple-choice questions, solve each problem and choose the correct answer from the choices provided. Each multiple-choice question has a single correct answer.',
-    'For student-produced response questions, solve each problem and enter your answer as described below.',
-    'If you find more than one correct answer, enter only one answer.',
-    'You can enter up to 5 characters for a positive answer and up to 6 characters (including the negative sign) for a negative answer.',
-    'If your answer is a fraction that doesn’t fit in the provided space, enter the decimal equivalent.',
-    'If your answer is a decimal that doesn’t fit in the provided space, enter it by truncating or rounding at the fourth digit.',
-    'If your answer is a mixed number (such as 3½), enter it as an improper fraction (7/2) or its decimal equivalent (3.5).',
-    'Don’t enter symbols such as a percent sign, comma, or dollar sign.'
+    'This module tests a range of math skills.',
+    'You may use a calculator on every question. The formula sheet, the calculator and these directions stay open for the whole module.',
+    'Unless a question says otherwise:',
+    'Every variable and expression stands for a real number.',
+    'Any figure is drawn to scale.',
+    'Every figure lies in a single plane.',
+    'For a function f, the domain is every real number x for which f(x) is real.',
+    'Multiple choice: work the problem, then pick one choice. Exactly one choice is right on each question.',
+    'Student-produced response: work the problem, then type the answer following the entry rules below.',
+    'If more than one value would be correct, type just one of them.',
+    'A positive answer has room for 5 characters; a negative answer has room for 6, counting the minus sign.',
+    'If a fraction will not fit, type its decimal form instead.',
+    'If a decimal will not fit, keep the digits the box has room for — cut the rest off or round at that last digit.',
+    'A mixed number such as 3 1/2 has to be typed as an improper fraction (7/2) or as a decimal (3.5).',
+    'Do not type a percent sign, a comma or a dollar sign.'
   ];
 
   function directionsHTML() {

@@ -434,7 +434,7 @@
     if (EN_LANG()) {
       sheet.innerHTML =
         '<h1>Directions</h1>' +
-        '<p class="exam-directions-lead">The questions in this quiz address a number of important math skills. A calculator is permitted for all questions.</p>' +
+        '<p class="exam-directions-lead">This quiz tests a range of math skills. You may use a calculator on every question.</p>' +
         '<h2>Notes</h2><ul>' +
         '<li>Unless otherwise indicated, all variables and expressions represent real numbers.</li>' +
         '<li>Figures are drawn to scale, but solve each problem by reasoning rather than estimating from the figure.</li>' +
