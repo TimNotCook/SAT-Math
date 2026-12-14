@@ -47,9 +47,9 @@ const TOPICS = [
   '3.6.T12', '3.6.T13', '3.6.T14', '3.6.T15', '3.6.T16'
 ];
 
-test('16 个 Topic 一次填成全对：正确率 100%，且每条输入都过判分器', () => {
+test('16 个 Topic 一次填成全对：正确率 100%，且每条输入都过判分器', async () => {
   const { A } = boot({ sections: {} });
-  const r = A.markAllCorrectMany(TOPICS, true);
+  const r = await A.markAllCorrectMany(TOPICS, true);
   assert.deepEqual(r.failed, [], '这些 Topic 里有板块凑不出可判对的输入');
   assert.equal(r.done.length, TOPICS.length);
 
@@ -62,9 +62,9 @@ test('16 个 Topic 一次填成全对：正确率 100%，且每条输入都过�
   });
 });
 
-test('填进去的字符串必须真的判对，不是硬塞 correct:true', () => {
+test('填进去的字符串必须真的判对，不是硬塞 correct:true', async () => {
   const { A } = boot({ sections: {} });
-  A.markAllCorrect('1.7.T1', true);
+  await A.markAllCorrect('1.7.T1', true);
   const seeded = A.CATALOG['1.7.T1'].map(q => ({ q, a: A.secState('1.7.T1', false).answers[q.id] }));
   assert.ok(seeded.length > 0);
   seeded.forEach(({ q, a }) => {
@@ -73,24 +73,24 @@ test('填进去的字符串必须真的判对，不是硬塞 correct:true', () =
   });
 });
 
-test('填全对不往错题本里塞题', () => {
+test('填全对不往错题本里塞题', async () => {
   const { A } = boot({ sections: {} });
-  A.markAllCorrectMany(TOPICS, true);
+  await A.markAllCorrectMany(TOPICS, true);
   const st = A.secState('3.6.T6', false) || {};
   assert.deepEqual(Object.keys(st.wrongLog || {}), []);
   assert.equal(A.wrongList().filter(w => TOPICS.indexOf(w.sec) >= 0).length, 0);
 });
 
-test('交卷锁定生效：填完的板块显示已完成，且不能再被改答案', () => {
+test('交卷锁定生效：填完的板块显示已完成，且不能再被改答案', async () => {
   const { A } = boot({ sections: {} });
-  A.markAllCorrect('1.7.T2', true);
+  await A.markAllCorrect('1.7.T2', true);
   const st = A.secState('1.7.T2', false);
   assert.equal(st.submitted, true, '没有交卷标记，磁贴会显示「进行中」而不是「已完成」');
   const q = A.CATALOG['1.7.T2'][0];
   assert.equal(A.setAnswer('1.7.T2', q.id, q.type === 'mcq' ? 'Z' : '99999'), null, '已交卷板块的答案必须锁死');
 });
 
-test('撤销只删种子作答：学生真做过的答案原样保留', () => {
+test('撤销只删种子作答：学生真做过的答案原样保留', async () => {
   const { A } = boot({ sections: {} });
   const sec = '3.6.T8';
   const qs = A.CATALOG[sec];
@@ -99,8 +99,8 @@ test('撤销只删种子作答：学生真做过的答案原样保留', () => {
   const real = A.secState(sec, false).answers[qs[0].id];
   assert.ok(!real.seed);
 
-  A.markAllCorrect(sec, true);
-  const removed = A.markAllCorrect(sec, false);
+  await A.markAllCorrect(sec, true);
+  const removed = await A.markAllCorrect(sec, false);
   assert.ok(removed >= 1);
   const after = A.secState(sec, false).answers[qs[0].id];
   assert.ok(after, '撤销把学生真实作答一起删了');
@@ -108,19 +108,19 @@ test('撤销只删种子作答：学生真做过的答案原样保留', () => {
   assert.ok(!A.secState(sec, false).submitted, '撤销后应解锁');
 });
 
-test('凑不出可判对输入的板块整体不写（不留半真半假）', () => {
+test('凑不出可判对输入的板块整体不写（不留半真半假）', async () => {
   const { A } = boot({ sections: {} });
-  assert.equal(A.markAllCorrect('9.9.T99', true), null);
+  assert.equal(await A.markAllCorrect('9.9.T99', true), null);
 });
 
-test('全站每个有题的板块都能被填成全对（判分口径改过之后也不许失效）', () => {
+test('全站每个有题的板块都能被填成全对（判分口径改过之后也不许失效）', async () => {
   const { A } = boot({ sections: {} });
   const ids = A.SECS.filter(s => A.stats(s).total > 0);
   assert.ok(ids.length > 30, '板块数不对，这条守卫等于没跑');
   const failed = [];
-  ids.forEach(s => {
-    const r = A.markAllCorrect(s, true);
+  for (const s of ids) {
+    const r = await A.markAllCorrect(s, true);
     if (!r || r.ok === false) failed.push(s + (r && r.missing ? ':' + r.missing.join('/') : ''));
-  });
+  }
   assert.deepEqual(failed, [], '这些板块凑不出全对输入：' + failed.join(', '));
 });
