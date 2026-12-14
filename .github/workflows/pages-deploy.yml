@@ -84,6 +84,9 @@ jobs:
           timeout -k 5 180 node tools/layout_gate.mjs --site _site
           # 硬规则「同一时刻只许一层浮层」必须在真浏览器里数，静态断言只能证明代码写了 onOther
           timeout -k 5 240 node tools/verify_one_layer.mjs
+          # 练习页每题 2 分钟计时：起数 / 首答冻结 / 刷新续时 / 换题重开 / 320 不出横向滚动。
+          # 换肤重建上下文条时把 #drillClock 清掉过一次（表永久消失），静态断言拦不住。
+          timeout -k 5 200 node tools/verify_drill_clock.mjs
       - name: 发布必须来自已合并 PR（06-004）
         if: github.event_name == 'push'
         env:

@@ -114,6 +114,7 @@
     if (href) b.href = href;
   }
   function showView(which) {
+    if (which !== 'question') clockStop();
     els.selectView.hidden = which !== 'select';
     els.specialView.hidden = which !== 'special';
     els.questionView.hidden = which !== 'question';
@@ -800,6 +801,129 @@
   }
   /* ---------------- question view ---------------- */
   function currentQuestion() { return questions[index] || null; }
+
+  /* ---- 每题计时（2026-12-15）：一道题 2 分钟 ----
+     值不值得加锁？不值得。练习页把人在 2:00 那一秒锁死，等于白丢一道题；
+     真正有训练价值的信息是「这题超了多久」。所以到 0 不拦，转成 +m:ss 继续走。
+     首答即冻结（记的是首答用时），刷新页面不偷偷送时间：起算时刻落 localStorage。
+     这套数据只在本机，不进云端整包 —— 它是辅助读数，不是作答记录。 */
+  var CLOCK_LIMIT_MS = 120 * 1000;
+  var CLOCK_START_KEY = 'tdsat_drill_clock_v1';
+  var CLOCK_TIME_KEY = 'tdsat_drill_times_v1';
+  var CLOCK_STALE_MS = 2 * 60 * 60 * 1000;   /* 两小时前的起算时刻视为上次没做完，重新计时 */
+  var clockTimer = null, clockCur = null;
+
+  function clockRead(key) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function clockWrite(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { }
+  }
+  function clockFmt(ms) {
+    var over = ms - CLOCK_LIMIT_MS;
+    var sec = Math.floor(Math.abs(over > 0 ? over : CLOCK_LIMIT_MS - ms) / 1000);
+    return (over > 0 ? '+' : '') + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  }
+  function clockAnswered(sec, qid) {
+    var st = A.secState(sec, false);
+    var a = st && st.answers && st.answers[qid];
+    return !!(a && a.v != null && String(a.v).trim() !== '');
+  }
+  function clockTimes() {
+    var all = clockRead(CLOCK_TIME_KEY);
+    return all && typeof all === 'object' ? all : {};
+  }
+  function clockSaved(sec, qid) {
+    var one = clockTimes()[sec];
+    return one && typeof one[qid] === 'number' ? one[qid] : null;
+  }
+  function clockRecord(sec, qid, ms) {
+    var all = clockTimes();
+    if (!all[sec] || typeof all[sec] !== 'object') all[sec] = {};
+    all[sec][qid] = Math.max(0, Math.round(ms));
+    clockWrite(CLOCK_TIME_KEY, all);
+  }
+  function clockSay(msg) {
+    var box = $('drillClockA11y');
+    if (box) box.textContent = msg;
+  }
+  function clockPaint(ms, frozen) {
+    var box = $('drillClock'), out = $('drillClockText');
+    if (!box || !out) return;
+    box.hidden = false;
+    out.textContent = clockFmt(ms);
+    box.classList.toggle('is-warn', !frozen && ms < CLOCK_LIMIT_MS && CLOCK_LIMIT_MS - ms <= 30000);
+    box.classList.toggle('is-over', ms >= CLOCK_LIMIT_MS);
+    box.classList.toggle('is-done', !!frozen);
+    box.setAttribute('aria-label', (EN_LANG() ? 'Time on this question ' : '本题用时 ') + clockFmt(ms));
+    box.title = EN_LANG() ? 'Per-question timer: 2:00, then it counts overtime' : '本题计时：一题 2:00，超时后继续累计';
+  }
+  function clockHide() {
+    var box = $('drillClock');
+    if (box) { box.hidden = true; box.classList.remove('is-warn', 'is-over', 'is-done'); }
+  }
+  function clockStop() {
+    if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+    clockCur = null;
+  }
+  function clockFreeze(ms) {
+    if (!clockCur) return;
+    clockRecord(clockCur.sec, clockCur.qid, ms);
+    clockPaint(ms, true);
+    clockSay(EN_LANG() ? 'Time on this question: ' + clockFmt(ms) : '本题用时 ' + clockFmt(ms));
+    clockStop();
+  }
+  function clockTick() {
+    if (!clockCur) return;
+    var ms = Date.now() - clockCur.startAt;
+    if (clockAnswered(clockCur.sec, clockCur.qid)) { clockFreeze(ms); return; }
+    clockPaint(ms, false);
+    if (!clockCur.warn30 && CLOCK_LIMIT_MS - ms <= 30000 && ms < CLOCK_LIMIT_MS) {
+      clockCur.warn30 = 1;
+      clockSay(EN_LANG() ? '30 seconds left on this question.' : '本题还剩 30 秒。');
+    }
+    if (!clockCur.warn0 && ms >= CLOCK_LIMIT_MS) {
+      clockCur.warn0 = 1;
+      clockSay(EN_LANG() ? 'Two minutes are up. The timer is now counting overtime.' : '两分钟到了，现在按超时继续累计。');
+    }
+  }
+  /* 进一道题就重置：已答的显示落地用时（不再跑），没答的从起算时刻接着算。 */
+  function clockEnter(sec, idx) {
+    clockStop();
+    var q = questions[idx] || null;
+    if (!q || fixMode) { clockHide(); return; }
+    if (isReadonly()) {
+      var done = clockSaved(sec, q.id);
+      if (done == null) { clockHide(); return; }
+      clockPaint(done, true);
+      return;
+    }
+    if (clockAnswered(sec, q.id)) {
+      var saved = clockSaved(sec, q.id);
+      if (saved == null) { clockHide(); return; }   /* 早先导入/别处答的题没有用时，不编一个出来 */
+      clockPaint(saved, true);
+      return;
+    }
+    var memo = clockRead(CLOCK_START_KEY);
+    var now = Date.now();
+    var startAt = (memo && memo.sec === sec && memo.qid === q.id &&
+      typeof memo.startAt === 'number' && now - memo.startAt < CLOCK_STALE_MS) ? memo.startAt : now;
+    clockWrite(CLOCK_START_KEY, { sec: sec, qid: q.id, startAt: startAt });
+    clockCur = { sec: sec, qid: q.id, startAt: startAt };
+    clockPaint(now - startAt, false);
+    clockTimer = setInterval(clockTick, 1000);
+  }
+  /* 答案改动（选/清、填空去抖落地）之后对一次表：答了立刻冻结，清空则接着走。 */
+  function clockRefresh() {
+    if (!section || fixMode || isReadonly()) return;
+    var q = currentQuestion();
+    if (!q) return;
+    if (clockCur) { clockTick(); return; }
+    if (!clockAnswered(section, q.id)) clockEnter(section, index);
+  }
+  /* 后台标签页的 setInterval 会被节流到分钟级：回前台先补一次，别让读数停在旧值。 */
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) clockTick(); });
+
   function textFor(q) { return (window.TD_TEXT || {})[q.id] || {}; }
   function stateFor(sec, create) { return A.secState(sec, create) || { answers: {}, marks: {}, cursor: 0 }; }
   /* 云端/旧版可能把 cursor 写成 1.5：直接塞进数组下标会得到 undefined，
@@ -896,6 +1020,7 @@
     if (window.TD_SAVE) window.TD_SAVE.autosave();
     setReadonlyChrome(isReadonly());
     render();
+    clockEnter(section, index);
     if (focusQuestion) {
       window.scrollTo(0, 0);
       var scroller = els.question.closest('.drill-main');
@@ -1337,6 +1462,7 @@
     paintSaveState(saveBase, saveBaseTitle, !ok);
     els.save.classList.toggle('is-error', !ok);
     if (window.TD_SAVE) window.TD_SAVE.autosave();
+    try { clockRefresh(); } catch (eClock) { }
     if (fixMode && ok && !fixToastShown) {
       fixToastShown = true;
       drillToast(AT('已记录订正：回错题本这道会标「已在练习中订正」', 'Correction saved: this question will show as “corrected in practice” in Wrong Answers.'));
