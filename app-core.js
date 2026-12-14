@@ -1532,11 +1532,17 @@
         if (isRightFlag(a.correct)) correct++;
       }
     });
+    /* 课外完成（preDone，2026-12-14）：学生在用本站之前就已经把这套题
+       在纸上/别处做完了，没有逐题作答可录。这里只标「已完成」，绝不伪造
+       answers —— 正确率分母仍是真实作答数，错题本也不会多出没做过的题。
+       只影响「完成度」这一件事：percent / completed 跟着变，accuracy 不变。 */
+    var preDone = !!st.preDone;
     return {
       total: qs.length, answered: answered, correct: correct, wrong: answered - correct,
-      percent: qs.length ? Math.round(answered / qs.length * 100) : 0,
+      percent: preDone ? 100 : (qs.length ? Math.round(answered / qs.length * 100) : 0),
       accuracy: answered ? Math.round(correct / answered * 100) : 0,
-      completed: qs.length > 0 && answered === qs.length,
+      completed: qs.length > 0 && (answered === qs.length || preDone),
+      preDone: preDone,
       cursor: st.cursor || 0
     };
   }
@@ -1608,6 +1614,26 @@
     });
   }
   function setCursor(id, i) { mutateSection(id, function (st) { st.cursor = i; }); }
+  /* 标记/取消「课外完成」。写盘走 mutateSection（磁盘优先），云端同步由
+     常规 save→push 链路接管，不需要额外调用。 */
+  function markPreDone(id, on) {
+    id = resolveSec(id);
+    if (!CATALOG[id]) return null;
+    return mutateSection(id, function (st, D) {
+      if (on) st.preDone = Date.now(); else delete st.preDone;
+      st.completed = computeStats(id, D).completed;
+      return !!st.preDone;
+    });
+  }
+  /* 批量版：给一组板块 id，返回真正改动过的列表（供一次性补录用）。 */
+  function markPreDoneMany(ids, on) {
+    var out = [];
+    (ids || []).forEach(function (id) {
+      var r = markPreDone(id, on);
+      if (r !== null) out.push(resolveSec(id));
+    });
+    return out;
+  }
   function toggleMark(id, qid) {
     return mutateSection(id, function (st) { st.marks[qid] = !st.marks[qid]; return st.marks[qid]; });
   }
@@ -1716,6 +1742,7 @@
     BANK: BANK, CATALOG: CATALOG, SECS: SECS, UNITS: UNITS, SECTION_CN: SECTION_CN, SECTION_SUB: SECTION_SUB,
     UNIT_OF: UNIT_OF, URL: URL, state: S, save: save, secState: secState, stats: stats,
     setAnswer: setAnswer, setCursor: setCursor, toggleMark: toggleMark, isCorrect: isCorrect,
+    markPreDone: markPreDone, markPreDoneMany: markPreDoneMany,
     stillWrong: stillWrong, refreshVerdict: refreshVerdict,
     unitStats: unitStats, globalStats: globalStats, wrongList: wrongList,
     nav: nav, crumb: crumb, esc: esc, unit: unit, unitName: unitName,

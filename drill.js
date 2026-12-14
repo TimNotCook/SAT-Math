@@ -296,7 +296,10 @@
     var st = A.stats(s);
     var saved = A.secState(s, false) || {};
     var done = isTrueFlag(saved.submitted);
-    var state = done ? 'is-done' : (st.answered ? 'is-active' : 'is-new');
+    /* 课外完成：学生用本站之前已经在纸上做完，只标完成、不录假答案。
+       磁贴要和真做完区分开，否则「已完成」会让人以为系统里有逐题记录。 */
+    var preDone = !!st.preDone && !done;
+    var state = (done || preDone) ? 'is-done' : (st.answered ? 'is-active' : 'is-new');
     var tier = tileTier(st.total);
     var name = A.SECTION_CN[s] || s;
     /* 4.5.TD 的目录名本身写成「4.5 圆（练习册）」，卡片左上又已经单独印 4.5，
@@ -314,7 +317,8 @@
       (done ? ' data-result="1"' : '') + '>' +
       '<span class="tile-code">' + esc(codeOf(s)) + '</span>' +
       '<span class="tile-name">' + esc(name) + '</span>' +
-      (state === 'is-new' ? '' : '<span class="tile-state ' + state + '">' + stateLabel(state) + '</span>') + '</a>';
+      (state === 'is-new' ? '' : '<span class="tile-state ' + state + '">' +
+        (preDone ? '课外完成' : stateLabel(state)) + '</span>') + '</a>';
   }
   function rowsHtml(ids) {
     return ids.map(sectionTile).join('');
