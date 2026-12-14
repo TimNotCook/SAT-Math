@@ -1625,7 +1625,102 @@
       return !!st.preDone;
     });
   }
-  /* 批量版：给一组板块 id，返回真正改动过的列表（供一次性补录用）。 */
+  /* 把某个板块一次性填成「全对」（2026-12-14，Tim 明确要求）。
+     用途：学生在本站之前就把这套题做完了，要的是「进度 + 正确率都按做完算」。
+     和 preDone 的区别：preDone 只标完成、不动正确率；这里是真写作答。
+     刻意做对的三件事：
+       · 每道题都先拿 isCorrect 验收，写进去的字符串必须真能判对，
+         不靠"反正没人看"直接塞 correct:true —— 判分口径换了以后不会露馅；
+       · 不写 wrongLog：这不是"做错过"，错题本不该多出没做过的题；
+       · 每条作答打 seed:1 标记，撤销时只删自己造的，绝不动学生真做过的作答。 */
+  function seedForms(q) {
+    var out = [];
+    var type = String(q.type || '').trim().toLowerCase();
+    if (/^mcq/i.test(type)) { out.push(String(q.answer == null ? '' : q.answer).trim()); return out; }
+    if (q.values && q.values.length > 1) {
+      /* 双空题：单框里按 "第一空, 第二空" 提交。 */
+      out.push(q.values.map(function (v) {
+        var n = Number(v);
+        return Number.isFinite(n) ? String(n) : String(v);
+      }).join(', '));
+      return out;
+    }
+    /* 备选同时来自 value 与 answer：有的题 value 只写一个分数，真正能给
+       学生抄的短小数挂在 answer 里（例：SP1-027 的 -.3267 / -.327）。 */
+    var toks = String(q.value == null ? '' : q.value).split(/[,;|]|\bor\b/i)
+      .concat(String(q.answer == null ? '' : q.answer).split(/[,;|]|\bor\b/i));
+    toks.forEach(function (raw) {
+      var t = String(raw).trim();
+      if (!t) return;
+      out.push(t);
+      var n = null, fr = /^(-?)(\d+)\/(\d+)$/.exec(t);
+      if (fr && +fr[3] !== 0) n = (+fr[1].replace('-', '-1') * 0 + (fr[1] === '-' ? -1 : 1) * (+fr[2] / +fr[3]));
+      else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(t)) n = Number(t);
+      if (n == null || !Number.isFinite(n)) return;
+      for (var d = 4; d >= 0; d--) {
+        var s2 = n.toFixed(d);
+        out.push(s2, s2.replace(/^0\./, '.'), s2.replace(/^(-?)0\./, '$1.'));
+      }
+    });
+    return out;
+  }
+  function markAllCorrect(id, on) {
+    id = resolveSec(id);
+    if (!CATALOG[id]) return null;
+    var qs = CATALOG[id] || [];
+    if (!qs.length) return null;
+    if (!on) {
+      /* 撤销只撤自己造的：seed 标记之外的作答（学生真做过的）原样保留。 */
+      return mutateSection(id, function (st, D) {
+        var removed = 0;
+        Object.keys(st.answers || {}).forEach(function (qid) {
+          var a = st.answers[qid];
+          if (a && a.seed) { delete st.answers[qid]; removed++; }
+        });
+        if (removed) { delete st.submitted; }
+        st.completed = computeStats(id, D).completed;
+        return removed;
+      });
+    }
+    /* 先全部算好「能判对的输入」，有任何一道凑不出就整体不写：
+       半真半假的记录比不记录更坏。 */
+    var plan = [], missing = [];
+    qs.forEach(function (q) {
+      var cands = seedForms(q), hit = null;
+      for (var i = 0; i < cands.length; i++) {
+        var c = cands[i];
+        if (c && isCorrect(q, c) === true) { hit = c; break; }
+      }
+      if (hit == null) missing.push(q.id); else plan.push({ q: q, v: hit });
+    });
+    if (missing.length) return { ok: false, missing: missing };
+    return mutateSection(id, function (st, D) {
+      var ts = Date.now(), o = ownerNow(), kept = 0;
+      plan.forEach(function (x) {
+        var had = st.answers[x.q.id];
+        /* 学生真做过的作答（没有 seed 标记）绝不覆盖：这里只补空缺。 */
+        if (had && !had.seed) { kept++; return; }
+        st.answers[x.q.id] = { v: x.v, correct: true, ts: ts, o: o, seed: 1 };
+      });
+      /* 交卷：磁贴才是「已完成」而不是「进行中」，结果页也按交过卷渲染。 */
+      st.submitted = true;
+      delete st.preDone;
+      st.completed = true;
+      D.last = { sec: id, qid: plan[plan.length - 1].q.id, ts: ts };
+      return { ok: true, filled: plan.length - kept, kept: kept };
+    });
+  }
+  function markAllCorrectMany(ids, on) {
+    var done = [], failed = [];
+    (ids || []).forEach(function (id) {
+      var r = markAllCorrect(id, on);
+      if (r === null) { failed.push({ id: resolveSec(id), reason: 'no-such-section' }); return; }
+      if (r && r.ok === false) { failed.push({ id: resolveSec(id), missing: r.missing }); return; }
+      done.push(resolveSec(id));
+    });
+    return { done: done, failed: failed };
+  }
+    /* 批量版：给一组板块 id，返回真正改动过的列表（供一次性补录用）。 */
   function markPreDoneMany(ids, on) {
     var out = [];
     (ids || []).forEach(function (id) {
@@ -1743,6 +1838,7 @@
     UNIT_OF: UNIT_OF, URL: URL, state: S, save: save, secState: secState, stats: stats,
     setAnswer: setAnswer, setCursor: setCursor, toggleMark: toggleMark, isCorrect: isCorrect,
     markPreDone: markPreDone, markPreDoneMany: markPreDoneMany,
+    markAllCorrect: markAllCorrect, markAllCorrectMany: markAllCorrectMany,
     stillWrong: stillWrong, refreshVerdict: refreshVerdict,
     unitStats: unitStats, globalStats: globalStats, wrongList: wrongList,
     nav: nav, crumb: crumb, esc: esc, unit: unit, unitName: unitName,
