@@ -1,3 +1,19 @@
+  function markAllCorrectMany(ids, on) {
+    var list = (ids || []).slice();
+    /* 一个板块一次落盘，串行：并发写会把上一块的答案冲掉。 */
+    return withFullBank(async function () {
+      var done = [], failed = [];
+      for (var i = 0; i < list.length; i++) {
+        var id = list[i];
+        var r = await markAllCorrectNow(id, on);
+        if (r === null) { failed.push({ id: resolveSec(id), reason: 'no-such-section' }); continue; }
+        if (r && r.ok === false) { failed.push({ id: resolveSec(id), missing: r.missing }); continue; }
+        done.push(resolveSec(id));
+      }
+      return { done: done, failed: failed };
+    });
+  }
+
 /* TD SAT Math · multi-page app shared layer
    Independent per-section state: each 1.1 / 1.2 ... own question set,
    answers, cursor and completion flag. No cross-section state sharing. */
@@ -499,6 +515,12 @@
       if (st.redoAt && !(ts > Number(st.redoAt))) return;
       var q = null;
       try { q = (CATALOG[sid] || []).find(function (x) { return x.id === qid; }); } catch (e) { q = null; }
+      /* 目录壳没有 answer/type，拿它重判会把真对的答案标成错：
+         这里必须换成全量题库里的真身。题库还没就位（分片没下完）时
+         宁可这条钉子这轮不补，也不要凭空写一个 correct:false —— 钉子还在，
+         下一轮题库到位自会补回来。 */
+      q = qFull(q);
+      if (!q || (q.answer == null && !q.type)) return;
       st.answers[qid] = { v: String(v), correct: q ? gradeOf(q, v) : false, ts: ts || Date.now() };
       n++;
     });
@@ -1244,7 +1266,17 @@
     try { bootPinned = pinMerge(); } catch (ePin) { }
     var bootRepaired = repairFromJournal();
     if (bootPinned + bootRepaired) showRecovered(bootPinned + bootRepaired);
-    else if (typeof setTimeout === 'function') setTimeout(function () {
+    /* 启动这一刻题库分片常常还没下完：钉子里的题只有 id、认不出答案键，
+       于是 pinMerge 会跳过它们（绝不凭空写一个 correct:false）。全量题库
+       一到就再补一次，别让这批作答白等一次刷新。 */
+    else if (typeof window !== 'undefined' && typeof window.TD_LOAD_FULL_BANK === 'function') {
+      try {
+        window.TD_LOAD_FULL_BANK().then(function () {
+          try { var late = pinMerge(); if (late) showRecovered(late); } catch (eLate) { }
+        }, function () { });
+      } catch (eLoad) { }
+    }
+    if (!(bootPinned + bootRepaired)) if (typeof setTimeout === 'function') setTimeout(function () {
       try {
         var hinted = 0;
         try { hinted = Number(localStorage.getItem('tdsat_salv_hint_v1') || 0); } catch (e) { }
@@ -1625,7 +1657,150 @@
       return !!st.preDone;
     });
   }
-  /* 批量版：给一组板块 id，返回真正改动过的列表（供一次性补录用）。 */
+  /* 把某个板块一次性填成「全对」（2026-12-14，Tim 明确要求）。
+     用途：学生在本站之前就把这套题做完了，要的是「进度 + 正确率都按做完算」。
+     和 preDone 的区别：preDone 只标完成、不动正确率；这里是真写作答。
+     刻意做对的三件事：
+       · 每道题都先拿 isCorrect 验收，写进去的字符串必须真能判对，
+         不靠"反正没人看"直接塞 correct:true —— 判分口径换了以后不会露馅；
+       · 不写 wrongLog：这不是"做错过"，错题本不该多出没做过的题；
+       · 每条作答打 seed:1 标记，撤销时只删自己造的，绝不动学生真做过的作答。 */
+  function seedForms(q) {
+    var out = [];
+    var type = String(q.type || '').trim().toLowerCase();
+    if (/^mcq/i.test(type)) { out.push(String(q.answer == null ? '' : q.answer).trim()); return out; }
+    if (q.values && q.values.length > 1) {
+      /* 双空题：单框里按 "第一空, 第二空" 提交。 */
+      out.push(q.values.map(function (v) {
+        var n = Number(v);
+        return Number.isFinite(n) ? String(n) : String(v);
+      }).join(', '));
+      return out;
+    }
+    /* 备选同时来自 value 与 answer：有的题 value 只写一个分数，真正能给
+       学生抄的短小数挂在 answer 里（例：SP1-027 的 -.3267 / -.327）。 */
+    var toks = String(q.value == null ? '' : q.value).split(/[,;|]|\bor\b/i)
+      .concat(String(q.answer == null ? '' : q.answer).split(/[,;|]|\bor\b/i));
+    toks.forEach(function (raw) {
+      var t = String(raw).trim();
+      if (!t) return;
+      out.push(t);
+      var n = null, fr = /^(-?)(\d+)\/(\d+)$/.exec(t);
+      if (fr && +fr[3] !== 0) n = (+fr[1].replace('-', '-1') * 0 + (fr[1] === '-' ? -1 : 1) * (+fr[2] / +fr[3]));
+      else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(t)) n = Number(t);
+      if (n == null || !Number.isFinite(n)) return;
+      for (var d = 4; d >= 0; d--) {
+        var s2 = n.toFixed(d);
+        out.push(s2, s2.replace(/^0\./, '.'), s2.replace(/^(-?)0\./, '$1.'));
+      }
+    });
+    return out;
+  }
+  /* 目录壳（CATALOG）在浏览器里只有 id/unit/no/section/origin 这五个字段，
+     type/value/answer 躺在全量题库里、还是另一批对象。填全对要读这三样，
+     所以这组接口先把全量题库要到手，再按 id 去库里取真身。 */
+  var FULL_TRY = null;
+  function withFullBank(fn) {
+    var ks = Object.keys(CATALOG), probe = null;
+    for (var i = 0; i < ks.length; i++) {
+      if ((CATALOG[ks[i]] || []).length) { probe = CATALOG[ks[i]][0]; break; }
+    }
+    var slim = probe && probe.answer == null && probe.type == null;
+    if (slim && typeof window.TD_LOAD_FULL_BANK === 'function') {
+      if (!FULL_TRY) {
+        FULL_TRY = Promise.resolve(window.TD_LOAD_FULL_BANK()).catch(function () { FULL_TRY = null; });
+      }
+      return FULL_TRY.then(function () { return fn(); });
+    }
+    return Promise.resolve(fn());
+  }
+  /* 目录壳 → 全量题。拿不到真身就原样返回，让上层按「凑不出」处理。 */
+  function qFull(q) {
+    if (!q) return q;
+    if (q.answer != null || q.type) return q;
+    var hit = BY_ID[q.id];
+    if (hit && (hit.answer != null || hit.type)) return hit;
+    var pools = [window.TD_BANK, window.__TD_BANK_FULL];
+    for (var i = 0; i < pools.length; i++) {
+      var B = pools[i];
+      if (!B) continue;
+      /* 先翻生效池（questions 是真身），再翻 all；壳字段的对象一律跳过 ——
+         all 里可能还是那批只有 id/section 的目录壳。 */
+      var lists = [B.questions || [], B.all || []];
+      for (var l = 0; l < lists.length; l++) {
+        var arr = lists[l];
+        for (var j = 0; j < arr.length; j++) {
+          var x = arr[j];
+          if (x && x.id === q.id && (x.answer != null || x.type)) return x;
+        }
+      }
+    }
+    return q;
+  }
+
+  function markAllCorrectNow(id, on) {
+    id = resolveSec(id);
+    if (!CATALOG[id]) return null;
+    var qs = CATALOG[id] || [];
+    if (!qs.length) return null;
+    if (!on) {
+      /* 撤销只撤自己造的：seed 标记之外的作答（学生真做过的）原样保留。 */
+      return mutateSection(id, function (st, D) {
+        var removed = 0;
+        Object.keys(st.answers || {}).forEach(function (qid) {
+          var a = st.answers[qid];
+          if (a && a.seed) { delete st.answers[qid]; removed++; }
+        });
+        if (removed) { delete st.submitted; }
+        st.completed = computeStats(id, D).completed;
+        return removed;
+      });
+    }
+    /* 先全部算好「能判对的输入」，有任何一道凑不出就整体不写：
+       半真半假的记录比不记录更坏。 */
+    var plan = [], missing = [];
+    qs.forEach(function (q) {
+      q = qFull(q);
+      var cands = seedForms(q), hit = null;
+      for (var i = 0; i < cands.length; i++) {
+        var c = cands[i];
+        if (c && isCorrect(q, c) === true) { hit = c; break; }
+      }
+      if (hit == null) missing.push(q.id); else plan.push({ q: q, v: hit });
+    });
+    if (missing.length) return { ok: false, missing: missing };
+    return mutateSection(id, function (st, D) {
+      var ts = Date.now(), o = ownerNow(), kept = 0;
+      plan.forEach(function (x) {
+        var had = st.answers[x.q.id];
+        /* 学生真做过的作答（没有 seed 标记）绝不覆盖：这里只补空缺。 */
+        if (had && !had.seed) { kept++; return; }
+        st.answers[x.q.id] = { v: x.v, correct: true, ts: ts, o: o, seed: 1 };
+      });
+      /* 交卷：磁贴才是「已完成」而不是「进行中」，结果页也按交过卷渲染。 */
+      st.submitted = true;
+      delete st.preDone;
+      st.completed = true;
+      D.last = { sec: id, qid: plan[plan.length - 1].q.id, ts: ts };
+      return { ok: true, filled: plan.length - kept, kept: kept };
+    });
+  }
+  function markAllCorrect(id, on) { return withFullBank(function () { return markAllCorrectNow(id, on); }); }
+
+  function markAllCorrectMany(ids, on) {
+    var list = (ids || []).slice();
+    return withFullBank(function () {
+      var done = [], failed = [];
+      list.forEach(function (id) {
+        var r = markAllCorrectNow(id, on);
+        if (r === null) { failed.push({ id: resolveSec(id), reason: 'no-such-section' }); return; }
+        if (r && r.ok === false) { failed.push({ id: resolveSec(id), missing: r.missing }); return; }
+        done.push(resolveSec(id));
+      });
+      return { done: done, failed: failed };
+    });
+  }
+    /* 批量版：给一组板块 id，返回真正改动过的列表（供一次性补录用）。 */
   function markPreDoneMany(ids, on) {
     var out = [];
     (ids || []).forEach(function (id) {
@@ -1743,6 +1918,7 @@
     UNIT_OF: UNIT_OF, URL: URL, state: S, save: save, secState: secState, stats: stats,
     setAnswer: setAnswer, setCursor: setCursor, toggleMark: toggleMark, isCorrect: isCorrect,
     markPreDone: markPreDone, markPreDoneMany: markPreDoneMany,
+    markAllCorrect: markAllCorrect, markAllCorrectMany: markAllCorrectMany,
     stillWrong: stillWrong, refreshVerdict: refreshVerdict,
     unitStats: unitStats, globalStats: globalStats, wrongList: wrongList,
     nav: nav, crumb: crumb, esc: esc, unit: unit, unitName: unitName,
