@@ -101,9 +101,14 @@
       /* #saveStatusA11y 存的是同一份保存状态的读屏播报；连同 #saveStatus 一起摘挂，
          否则清空 right 后手机读屏又听不到任何保存结果。 */
       var saveA11yNode = $('saveStatusA11y');
+      /* 每题计时表同理：它是 drill.js 启动时就拿到的节点，一次 innerHTML=''
+         清空就永久消失，而 drill.js 只在进题时画，不会把它生回来。
+         练习页是有计时的（一题 2 分钟），这里连同工具簇一起摘挂。 */
+      var clockNode = $('drillClock');
       right.className = 'drill-context-right bb-tools';
       right.innerHTML = '';
       right.appendChild(tools);
+      if (clockNode) right.appendChild(clockNode);
       if (saveNode) right.appendChild(saveNode);
       if (saveA11yNode) right.appendChild(saveA11yNode);
       // 退出 = back to the section list (no site nav in test mode)

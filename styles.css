@@ -1499,6 +1499,27 @@ html[data-theme="dark"] .drill-save-status{color:#a8a8ad!important}
 body.drill-page:not(:has(#questionView:not([hidden]))) #saveStatus{display:none!important}
 .drill-save-status.is-error{color:#b42318!important;font-weight:600}
 
+/* 练习页每题计时（一题 2 分钟）。放在上下文条右侧：题目条在 320 上已经被
+   题号+标记+四个工具占到 306px，再塞一颗表就会横向溢出。 */
+.drill-clock{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;
+  padding:3px 9px;border:1px solid #e2e9f4;border-radius:999px;background:#f6f8fc;
+  color:#475569;font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;
+  font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.drill-clock b{font-weight:700}
+.drill-clock-icon{opacity:.7}
+.drill-clock.is-warn{color:#b45309;border-color:#f3d9b0;background:#fff8ee}
+.drill-clock.is-over{color:#b42318;border-color:#f7c9c4;background:#fef3f2}
+.drill-clock.is-over .drill-clock-icon{opacity:1}
+.drill-clock.is-done{color:#64748b;background:transparent;border-color:#e5eaf2}
+html[data-theme="dark"] .drill-clock{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#c7d2e0}
+html[data-theme="dark"] .drill-clock.is-warn{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.35);color:#fbbf24}
+html[data-theme="dark"] .drill-clock.is-over{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.38);color:#f87171}
+html[data-theme="dark"] .drill-clock.is-done{background:transparent;border-color:rgba(255,255,255,.12);color:#9aa6b8}
+@media (max-width:400px){
+  .drill-clock{padding:2px 7px;font-size:12px}
+  .drill-clock-icon{display:none}
+}
+
 /* 触屏上成绩页两个 CTA 只有 40/41px 高（.btn 的 min-height:42 减去边框），
    低于 HIG 的 44；这里只抬 #stage-result 里的按钮，不动别处的紧凑布局。 */
 @media (hover:none),(pointer:coarse){
