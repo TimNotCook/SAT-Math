@@ -585,47 +585,69 @@
         loadDesmos(b.dataset.calc, true);
       });
     });
-    // Bluebook lets the calculator be dragged anywhere on the screen.
-    var head = p.querySelector('.bb-calc-head'), drag = null;
-    head.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('button')) return;
-      var r = p.getBoundingClientRect();
-      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-      head.setPointerCapture(e.pointerId);
-    });
-    head.addEventListener('pointermove', function (e) {
-      if (!drag) return;
+    /* Bluebook 允许把计算器拖到屏幕任意位置、拖右下角改大小。
+       触屏上的两个坑：①setPointerCapture 在 Safari / 部分触屏驱动上会失败，
+       一旦失败 pointermove 就派发到别的元素，拖拽当场死掉；②触摸被浏览器
+       当成滚动/长按时会发 pointercancel，没有收尾的话 drag 状态永远留着，
+       下一次移动就把面板甩到屏幕外。
+       所以 move/up 一律挂 document，capture 只当加速不当依赖，cancel 一定收尾。 */
+    var head = p.querySelector('.bb-calc-head');
+    var grip = p.querySelector('.bb-calc-grip');
+    var drag = null;      // { dx, dy, id }
+    var resize = null;    // { startW, startH, sx, sy, id }
+    function activePoint(e) {
+      if (!e) return false;
+      if (!drag && !resize) return false;
+      var id = drag ? drag.id : resize.id;
+      return id == null || e.pointerId == null || e.pointerId === id;
+    }
+    function applyDrag(e) {
+      if (!drag || !activePoint(e)) return;
       p.style.left = Math.max(0, Math.min(window.innerWidth - 120, e.clientX - drag.dx)) + 'px';
       p.style.top = Math.max(0, Math.min(window.innerHeight - 60, e.clientY - drag.dy)) + 'px';
       p.style.right = 'auto';
+    }
+    function applyResize(e) {
+      if (!resize || !activePoint(e)) return;
+      var w = Math.max(280, Math.min(window.innerWidth - 8, resize.startW + e.clientX - resize.sx));
+      var h = Math.max(220, Math.min(window.innerHeight - 8, resize.startH + e.clientY - resize.sy));
+      p.dataset.manual = '1';
+      p.style.width = w + 'px';
+      p.style.height = h + 'px';
+      syncCalcWidth();
+    }
+    function endPointer() { drag = null; resize = null; }
+    /* 触摸序列被系统接管时指针就不再属于我们了：此时不能只等 pointerup。 */
+    document.addEventListener('pointermove', function (e) {
+      if (!activePoint(e)) return;
+      applyDrag(e);
+      applyResize(e);
+    }, { passive: false });
+    document.addEventListener('pointerup', endPointer);
+    document.addEventListener('pointercancel', endPointer);
+    window.addEventListener('blur', endPointer);
+
+    head.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return;
+      if (e.button != null && e.button !== 0 && e.pointerType !== 'touch') return;
+      var r = p.getBoundingClientRect();
+      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
+      resize = null;
+      /* 触摸必须挡掉默认行为：否则长按弹菜单、或先被判定成滚动直接发 pointercancel。 */
+      if (e.pointerType === 'touch' && e.cancelable) { try { e.preventDefault(); } catch (err) { } }
+      try { head.setPointerCapture(e.pointerId); } catch (err) { /* 失败也能靠 document 监听继续拖 */ }
     });
-    head.addEventListener('pointerup', function () { drag = null; });
+    grip.addEventListener('pointerdown', function (e) {
+      if (e.cancelable) { try { e.preventDefault(); } catch (err) { } }
+      e.stopPropagation();
+      var r = p.getBoundingClientRect();
+      resize = { startW: r.width, startH: r.height, sx: e.clientX, sy: e.clientY, id: e.pointerId };
+      drag = null;
+      try { grip.setPointerCapture(e.pointerId); } catch (err) { }
+    });
     // Bluebook 允许拖拽右下角手柄调整计算器窗口大小。
     window.addEventListener('resize', syncCalcWidth);
     if (typeof ResizeObserver !== 'undefined') { new ResizeObserver(syncCalcWidth).observe(p); }
-    var grip = p.querySelector('.bb-calc-grip');
-    grip.addEventListener('pointerdown', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      var r = p.getBoundingClientRect();
-      var startW = r.width, startH = r.height;
-      var sx = e.clientX, sy = e.clientY;
-      grip.setPointerCapture(e.pointerId);
-      function onMove(ev) {
-        var w = Math.max(280, Math.min(window.innerWidth - 8, startW + ev.clientX - sx));
-        var h = Math.max(220, Math.min(window.innerHeight - 8, startH + ev.clientY - sy));
-        p.dataset.manual = '1';
-        p.style.width = w + 'px';
-        p.style.height = h + 'px';
-        syncCalcWidth();
-      }
-      function onUp() {
-        grip.removeEventListener('pointermove', onMove);
-        grip.removeEventListener('pointerup', onUp);
-      }
-      grip.addEventListener('pointermove', onMove);
-      grip.addEventListener('pointerup', onUp);
-    });
     calcPanel = p;
     return p;
   }

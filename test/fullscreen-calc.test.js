@@ -185,3 +185,34 @@ test('全屏词条进了中英词典，英文模式不念中文', () => {
   assert.match(i18n, /'退出全屏': 'Exit fullscreen'/);
   assert.match(i18n, /'全屏': 'Fullscreen'/);
 });
+
+/* ---------- 触摸拖拽：不许再依赖 setPointerCapture ---------- */
+
+test('拖拽监听挂在 document 上，不依赖 setPointerCapture 成功', () => {
+  /* 事故面：head/grip 上的 pointermove 只有在 capture 成功时才会落到自己身上；
+     Safari 和部分触屏驱动让 setPointerCapture 抛错，拖拽当场死掉且无提示。 */
+  assert.match(appUiJs, /document\.addEventListener\('pointermove'/,
+    'pointermove 仍挂在面板内部，capture 失败就拖不动');
+  assert.match(appUiJs, /document\.addEventListener\('pointerup', endPointer\)/,
+    'pointerup 没有 document 级收尾');
+  assert.match(appUiJs, /document\.addEventListener\('pointercancel', endPointer\)/,
+    'pointercancel 没有收尾，触摸被打断后状态会残留');
+});
+
+test('setPointerCapture 只当加速、抛错也必须继续拖', () => {
+  const tryCapture = appUiJs.match(/try\s*\{\s*(?:head|grip)\.setPointerCapture\(e\.pointerId\);\s*\}\s*catch/g) || [];
+  assert.equal(tryCapture.length, 2, `setPointerCapture 必须 head/grip 都包 try/catch，实际 ${tryCapture.length} 处`);
+});
+
+test('触摸起点会挡默认行为：不挡会被判成滚动/长按，直接 pointercancel', () => {
+  assert.match(appUiJs, /pointerType === 'touch'[^\n]*preventDefault/,
+    'head 的触摸 pointerdown 没有 preventDefault');
+  const gripDown = appUiJs.slice(appUiJs.indexOf("grip.addEventListener('pointerdown'"));
+  assert.match(gripDown.slice(0, 320), /preventDefault/, '手柄的触摸 pointerdown 没有 preventDefault');
+});
+
+test('面板标题栏与手柄禁掉长按菜单和文字选中', () => {
+  assert.match(styles, /\.bb-calc-head\{[^}]*-webkit-touch-callout:none/);
+  assert.match(styles, /\.bb-calc-head\{[^}]*user-select:none/);
+  assert.match(styles, /\.bb-calc-grip\{[^}]*-webkit-touch-callout:none/);
+});
