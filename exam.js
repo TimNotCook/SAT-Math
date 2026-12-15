@@ -410,15 +410,42 @@
     };
   }
 
-  /* 真机是全屏应用：点开始就吃掉浏览器框，退出全屏也能继续（失败静默）。 */
-  function enterFullscreen() {
+  /* ---- 全屏：WebKit 前缀兜底 + 状态同步（失败静默，不挡考试流程） ---- */
+  function fsRequest() {
     try {
       var el = document.documentElement;
-      if (document.fullscreenElement || !el.requestFullscreen) return;
-      var p = el.requestFullscreen();
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) return Promise.resolve();
+      var p = req.call(el);
+      return p && p.catch ? p.catch(function () {}) : Promise.resolve();
+    } catch (e) { return Promise.resolve(); }
+  }
+  function fsExit() {
+    try {
+      var ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (!ex) return;
+      var p = ex.call(document);
       if (p && p.catch) p.catch(function () {});
     } catch (e) {}
   }
+  function fsIsActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function syncFsButton() {
+    var btn = $('btnFullscreen');
+    if (!btn) return;
+    var on = fsIsActive();
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var label = on ? T('退出全屏', 'Exit fullscreen') : T('进入全屏', 'Fullscreen');
+    btn.setAttribute('aria-label', label);
+    var span = btn.querySelector('span');
+    if (span) span.textContent = on ? T('退出全屏', 'Exit') : T('全屏', 'Fullscreen');
+  }
+  function toggleFullscreen() {
+    if (fsIsActive()) { fsExit(); return; }
+    fsRequest().then(syncFsButton);
+  }
+  /* 真机是全屏应用：点开始就吃掉浏览器框；请求失败（手势过期 / WebKit 拒绝）
+     静默吞掉，工具栏开关可手动进/出。 */
+  function enterFullscreen() { fsRequest().then(syncFsButton); }
   /* 官方流程：模块开始前先给一页 Directions，计时从「开始答题」才算。
      这页不写进存档（S.stage 仍是 intro），刷新回来还是开场页，不会多跑时间。 */
   /* 抽查不是模考：说明页原本是模考的英文原文（「You have 35 minutes…」），
@@ -607,6 +634,9 @@
   /* 「开始答题」：唯一把计时拨到 0 的入口。重复点击直接忽略。 */
   var startingRun = false;
   function beginAnsweringRun() {
+    /* Directions 的「开始答题」仍是一次真实手势：题库异步重载丢了上一次手势时，
+       在这里再补一次全屏请求，避免开场页 FS 被浏览器拒掉后整段考试停在窗口里。 */
+    if (!fsIsActive()) enterFullscreen();
     /* 开场题仍在按需加载时，Directions 的按钮已经在 DOM 里；慢网下它可能先于
        卷面就绪被点到。没有 paper 就等同一份加载 Promise，别拿空卷进答题态。 */
     if (!S || !Array.isArray(S.paper) || !S.paper.length) {
@@ -994,6 +1024,10 @@
     if (refBtn) refBtn.hidden = preStart;
     const moreBtn = $('btnMore');
     if (moreBtn) moreBtn.hidden = preStart;
+    /* 全屏开关与其它考试工具同门控：开考前不放出，避免工具簇在 Directions
+       仍占 0×0 以外的尺寸，把账户齿轮从右上角浮层拖进工具簇。 */
+    const fsBtn = $('btnFullscreen');
+    if (fsBtn) fsBtn.hidden = preStart;
     $('tbStage').textContent = STAGE_LABEL[name] || name.toUpperCase();
     /* 模考页头本来就写着「Section 2, Module N: Math」，标题再放一个 Math
        就成了「Math Section 2, Module 1: Math」。标题只留 SAT。 */
@@ -2301,6 +2335,12 @@
   window.addEventListener('td-lang-change', () => { try { paintBankPill(); } catch (e) {} });
   $('btnStart').addEventListener('click', startSession);
   $('btnDirContinue') && $('btnDirContinue').addEventListener('click', function () { beginAnsweringRun(); });
+  var btnFs = $('btnFullscreen');
+  if (btnFs) btnFs.addEventListener('click', toggleFullscreen);
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+    document.addEventListener(ev, syncFsButton);
+  });
+  syncFsButton();
   $('btnPrev').addEventListener('click', () => goTo(S.idx - 1));
   $('btnNext').addEventListener('click', () => goTo(S.idx + 1));
   $('btnQuestionNav').addEventListener('click', openNavigator);

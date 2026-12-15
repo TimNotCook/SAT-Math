@@ -10,6 +10,7 @@ started: 2026-12-15
 - app-ui.js（计算器 Compact / Expand 两档预设、手柄命中区放大、预设与自由缩放切换）
 - styles.css（计算器预设几何、手柄命中区、全屏按钮样式）
 - exam.html（全屏开关按钮；计算器按钮结构不动）
+- i18n.js（仅追加「进入全屏 / 退出全屏 / 全屏」三条词典，不改既有词条）
 - test/fullscreen-calc.test.js（新建，行为测试；不改任何既有测试文件）
 - COORD/locks/p11.lock（本文件）
 

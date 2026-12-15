@@ -287,7 +287,7 @@
     p.innerHTML = '<header class="bb-calc-head">' +
       '<div class="bb-calc-tabs"><button type="button" data-calc="graphing" class="on" aria-pressed="true">' + (calcEn ? 'Graphing' : '绘图') + '</button>' +
       '<button type="button" data-calc="scientific" aria-pressed="false">' + (calcEn ? 'Scientific' : '科学') + '</button></div>' +
-      '<button type="button" class="bb-calc-collapse" data-calc-collapse aria-expanded="true" aria-label="' + (calcEn ? 'Collapse calculator' : '收起计算器') + '">' + (calcEn ? 'Collapse' : '收起') + '</button>' +
+      '<button type="button" class="bb-calc-collapse" data-calc-collapse aria-expanded="false" aria-label="' + (calcEn ? 'Expand calculator' : '展开计算器') + '">' + (calcEn ? 'Expand' : '展开') + '</button>' +
       '<button type="button" class="bb-calc-close" data-calc-close aria-label="' + (calcEn ? 'Close calculator' : '关闭计算器') + '">' + (calcEn ? 'Close' : '关闭') + '</button></header>' +
       '<div class="bb-calc-body" id="bbCalcBody"><iframe id="bbDesmosFrame" title="' + (calcEn ? 'Desmos Calculator' : 'Desmos 计算器') + '" allowfullscreen referrerpolicy="no-referrer"></iframe>' +
       '<div class="bb-calc-loading" id="bbCalcLoading" role="status" aria-live="polite">' +
@@ -533,19 +533,24 @@
     }
     p._hideLocalCalc = hideLocalCalc;
     p._showCalcOffline = showCalcOffline;
-    function setCalcCollapsed(on) {
-      p.dataset.collapsed = on ? '1' : '0';
+    /* 官方两档：Compact（默认紧凑）↔ Expand（约五分之三屏宽）。切档时清掉
+       自由缩放留下的内联宽高，让预设几何接管；手柄拖过的尺寸记 manual。 */
+    function setCalcExpanded(on) {
+      p.dataset.expanded = on ? '1' : '0';
+      p.dataset.manual = '';
+      p.style.width = '';
+      p.style.height = '';
       var btn = p.querySelector('[data-calc-collapse]');
       if (btn) {
-        btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+        btn.setAttribute('aria-expanded', on ? 'true' : 'false');
         btn.setAttribute('aria-label', on
-          ? (calcEn ? 'Expand calculator' : '展开计算器')
-          : (calcEn ? 'Collapse calculator' : '收起计算器'));
-        btn.textContent = on ? (calcEn ? 'Expand' : '展开') : (calcEn ? 'Collapse' : '收起');
+          ? (calcEn ? 'Collapse calculator' : '收起计算器')
+          : (calcEn ? 'Expand calculator' : '展开计算器'));
+        btn.textContent = on ? (calcEn ? 'Collapse' : '收起') : (calcEn ? 'Expand' : '展开');
       }
       syncCalcWidth();
     }
-    p._setCalcCollapsed = setCalcCollapsed;
+    p._setCalcExpanded = setCalcExpanded;
     frame.addEventListener('load', function () {
       if (!frame.src || frame.src === 'about:blank') return;
       /* 断网时 iframe 的错误页也会触发 load：只有探活通过、由我们主动发起的
@@ -566,7 +571,7 @@
       closeCalculator();
     });
     p.querySelector('[data-calc-collapse]').addEventListener('click', function () {
-      setCalcCollapsed(p.dataset.collapsed !== '1');
+      setCalcExpanded(p.dataset.expanded !== '1');
     });
     p.querySelectorAll('[data-calc]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -609,6 +614,7 @@
       function onMove(ev) {
         var w = Math.max(280, Math.min(window.innerWidth - 8, startW + ev.clientX - sx));
         var h = Math.max(220, Math.min(window.innerHeight - 8, startH + ev.clientY - sy));
+        p.dataset.manual = '1';
         p.style.width = w + 'px';
         p.style.height = h + 'px';
         syncCalcWidth();
@@ -648,7 +654,7 @@
     try { calcAnchor = document.activeElement; } catch (e) { calcAnchor = null; }
     announce('calc');
     p.hidden = false;
-    p._setCalcCollapsed(false);
+    p._setCalcExpanded(false);
     syncExpanded('bbCalcPanel', true);
     document.body.classList.add('bb-calc-open');
     syncCalcWidth();
