@@ -1,0 +1,25 @@
+# 11 号 · 全屏链路与计算器交互对齐 Bluebook
+
+owner: p11 / fullscreen-calc
+branch: p11/fullscreen-calc
+base: origin/main @ 64767cd9
+started: 2026-12-15
+
+## 独占文件
+- exam.js（全屏 helper：WebKit 前缀兜底、状态同步、退出 helper；工具栏开关按钮绑定；手势内二次请求）
+- app-ui.js（计算器 Compact / Expand 两档预设、手柄命中区放大、预设与自由缩放切换）
+- styles.css（计算器预设几何、手柄命中区、全屏按钮样式）
+- exam.html（全屏开关按钮；计算器按钮结构不动）
+- test/fullscreen-calc.test.js（新建，行为测试；不改任何既有测试文件）
+- COORD/locks/p11.lock（本文件）
+
+## 禁改
+- grade-core.js / app-core.js / 判分口径：本轮不碰
+- cloud-account.js / tools/** / .github/** / 既有 test/** 文件
+- sw.js / bump_assets.py：本轮不新增运行时脚本文件，不进 CORE_ASSETS / HASH_FILES
+- drill.html / drill.js：本轮不动练习页（全屏开关与计算器预设先落在答题页，练习页留后续）
+
+## 口径
+- 判分口径一字不改；既有 CSS 断言（窄屏抽屉、暗色面板、--bb-calc-width 避让、44px 触控键）必须保持通过。
+- 不伪造真机 Safari 结论；WebKit 兼容只做 API 前缀兜底，不写「Safari 已验证通过」。
+- 计算器预设口径对齐官方 Bluebook：默认 Compact；Expand 展开约占屏幕五分之三；Collapse 回到 Compact。
