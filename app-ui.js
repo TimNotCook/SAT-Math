@@ -616,7 +616,19 @@
       p.style.height = h + 'px';
       syncCalcWidth();
     }
-    function endPointer() { drag = null; resize = null; }
+    function endPointer() {
+      drag = null; resize = null;
+      /* 拖完立刻把 Desmos 的触摸还回去，否则计算器整块点不动。 */
+      var f = p.querySelector('iframe');
+      if (f) f.style.pointerEvents = '';
+    }
+    /* 拖拽时把 iframe 的指针事件关掉：iframe 是独立文档，指针滑进去之后
+       pointermove/pointerup 都在 iframe 内部，父页面永远收不到——capture 一旦失败，
+       拖到一半就断在 iframe 边界上。关掉 iframe 的 pointer-events，事件就留在父文档。 */
+    function shieldFrame() {
+      var f = p.querySelector('iframe');
+      if (f) f.style.pointerEvents = 'none';
+    }
     /* 触摸序列被系统接管时指针就不再属于我们了：此时不能只等 pointerup。 */
     document.addEventListener('pointermove', function (e) {
       if (!activePoint(e)) return;
@@ -633,6 +645,7 @@
       var r = p.getBoundingClientRect();
       drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
       resize = null;
+      shieldFrame();
       /* 触摸必须挡掉默认行为：否则长按弹菜单、或先被判定成滚动直接发 pointercancel。 */
       if (e.pointerType === 'touch' && e.cancelable) { try { e.preventDefault(); } catch (err) { } }
       try { head.setPointerCapture(e.pointerId); } catch (err) { /* 失败也能靠 document 监听继续拖 */ }
@@ -643,6 +656,7 @@
       var r = p.getBoundingClientRect();
       resize = { startW: r.width, startH: r.height, sx: e.clientX, sy: e.clientY, id: e.pointerId };
       drag = null;
+      shieldFrame();
       try { grip.setPointerCapture(e.pointerId); } catch (err) { }
     });
     // Bluebook 允许拖拽右下角手柄调整计算器窗口大小。

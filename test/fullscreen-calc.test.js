@@ -180,6 +180,16 @@ test('CSS 预设：展开档约五分之三屏宽，手柄命中区不小于 44p
   assert.match(grip[0], /height:44px/, '手柄命中区高度不足 44px');
 });
 
+test('拖拽期间关掉 iframe 指针事件，松手必须还回去', () => {
+  /* iframe 是独立文档：指针滑进去后 move/up 都在里面，父页收不到。
+     capture 一旦失败，拖到 iframe 边界就断。所以拖拽时挡住 iframe，
+     松手再恢复——不恢复的话 Desmos 整块点不动。 */
+  assert.match(appUiJs, /function shieldFrame\(\)[\s\S]{0,220}?pointerEvents = 'none'/,
+    '拖拽时没有挡住 iframe');
+  assert.match(appUiJs, /function endPointer\(\)[\s\S]{0,260}?pointerEvents = ''/,
+    '松手后没有把 iframe 的指针事件还回去');
+});
+
 test('全屏词条进了中英词典，英文模式不念中文', () => {
   assert.match(i18n, /'进入全屏': 'Enter fullscreen'/);
   assert.match(i18n, /'退出全屏': 'Exit fullscreen'/);
