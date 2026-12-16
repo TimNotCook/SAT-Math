@@ -21,6 +21,7 @@
  *   node tools/verify_webkit.mjs --verbose        # 额外打印每条命中的上下文
  *   node tools/verify_webkit.mjs --accept         # 只认领本次新出现的指纹（PR 首选，diff 只多几行）
  *   node tools/verify_webkit.mjs --write-evidence # 整体重固化基线（发布口径大改时才用）
+ *   node tools/verify_webkit.mjs --locate         # 核对每条兜底指针还能定位到真实代码行
  *   node tools/verify_webkit.mjs --json           # 机器可读输出
  */
 
@@ -38,6 +39,9 @@ const WRITE = args.includes('--write-evidence');
 /* 只认领本次新出现的指纹：PR 里 diff 只有几行，不会把 718 条基线整体重排，
    避免两个 PR 各自 --write-evidence 造成整文件冲突。 */
 const ACCEPT = args.includes('--accept');
+/* 把证据里每条兜底指针重新定位到当前源码行：行号可以漂，指纹不能丢。
+   任何一条定位不到，说明兜底代码被删/被改，退出 1。 */
+const LOCATE = args.includes('--locate');
 const AS_JSON = args.includes('--json');
 
 /* 只看真正发布的根目录源码。test/ 里的断言字符串、tools/ 里的扫描器自身、
@@ -331,6 +335,7 @@ function scan() {
       for (const f of FEATURES) {
         if (!f.pattern.test(line)) continue;
         const fb = classify(f, line, stamped, i);
+        if (fb.ref != null) fb.refText = norm(stamped[fb.ref - 1] || '');
         result.get(f.id).hits.push({
           file,
           line: i + 1,
@@ -363,7 +368,17 @@ function buildEvidence({ files, result }, runtime) {
         if (prev) prev.count += 1;
         else base.set(h.fp, { fp: h.fp, count: 1, sample: h.text, file: h.file, line: h.line });
       } else {
-        fallback.push({ file: h.file, line: h.line, kind: h.fallback.status, ref: h.fallback.ref });
+        /* 只存行号会随编辑烂掉：2026-12-16 实测 49 条兜底指针里 25 条指到了无关行。
+           存下兜底行自己的指纹，--locate 才能随时重新定位到真实行号。 */
+        fallback.push({
+          fp: sha('fb\u0000' + (h.fallback.refText || '')),
+          kind: h.fallback.status,
+          file: h.file,
+          line: h.line,
+          refFile: h.file,
+          refLine: h.fallback.ref,
+          refSample: (h.fallback.refText || '').slice(0, 160),
+        });
       }
     }
     features[id] = {
@@ -434,7 +449,34 @@ function judge({ result }, evidence) {
   return { violations, stats };
 }
 
+function locate() {
+  const evidence = loadEvidence();
+  const files = sourceFiles();
+  const cache = new Map();
+  const linesOf = (f) => {
+    if (!cache.has(f)) cache.set(f, stripComments(readFileSync(join(root, f), 'utf8'), f).split('\n').map(norm));
+    return cache.get(f);
+  };
+  let missing = 0;
+  let total = 0;
+  for (const [id, f] of Object.entries(evidence.features || {})) {
+    for (const x of f.fallback || []) {
+      total += 1;
+      const at = linesOf(x.file).findIndex((l) => sha('fb\u0000' + l) === x.fp);
+      if (at < 0) {
+        missing += 1;
+        console.error(`  ✗ [${id}] 兜底行已不在了：${x.file}:${x.refLine}（当时的行：${x.refSample || '—'}）`);
+      } else if (VERBOSE) {
+        console.log(`  · [${id}] 兜底 ${x.file}:${at + 1}（命中 ${x.file}:${x.line}）${linesOf(x.file)[at].slice(0, 90)}`);
+      }
+    }
+  }
+  console.log(`兜底指针：${total} 条，可定位 ${total - missing} 条，失效 ${missing} 条`);
+  if (missing) process.exit(1);
+}
+
 function main() {
+  if (LOCATE) { locate(); return; }
   const scanned = scan();
   const runtime = runtimeProbe();
 
