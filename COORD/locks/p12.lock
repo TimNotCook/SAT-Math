@@ -1,0 +1,24 @@
+# 12 号 · 练习成绩页：错题一眼可见 + 错题数量与速查
+
+owner: p12 / wrong-result-clarity
+branch: p12/wrong-result-clarity
+base: origin/main @ 64767cd9
+started: 2026-12-16
+
+## 独占文件
+- drill.js（renderResult：题号速查条、tab 计数、错题行锚点与高亮定位）
+- drill.html（结果页 tabs 计数槽、错题速查条容器）
+- styles.css（浅色主题错题强红标、速查条与定位高亮样式）
+- test/wrong-result-clarity.test.js（新建，行为测试）
+- COORD/locks/p12.lock（本文件）
+
+## 禁改
+- grade-core.js / app-core.js：判分口径一字不动
+- exam.js / exam.html / app-ui.js：模考链路不在本单
+- cloud-account.js / tools/** / .github/** / 既有 test/** 文件
+- sw.js / bump_assets.py 由脚本刷新，不手改
+
+## 口径
+- 仅改成绩页展示与定位；答对/答错/未答计数仍由 gradeSection 结果直接派生，不新造统计。
+- 浅色主题的错题强红标与暗色主题语义一致（红左边条 + 淡红底 + 红色「错误」徽章）。
+- 新增 CSS 不增加 !important 预算；深色规则沿用既有 important 写法。
