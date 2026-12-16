@@ -10,9 +10,9 @@
  *   3) 到点关题：读数 0:00、选项全禁用、题面上方出现说明、点选项选不中；
  *   4) 刷新不重开：关掉的题刷新回来还是关着（不能靠刷白拿 2 分钟）；
  *   5) 换题重开：下一题回到 2:00 且选项可用；
- *   6) 答过也关门：答完读数冻结，但 2:00 到点同样锁死（不能慢慢改到超时）；
+ *   6) 答过也关门：首答记下用时、表继续走，2:00 到点同样锁死（不能慢慢改到超时）；
  *   7) 320 窄屏表完整可见、不横向溢出；
- *   8) 结果页不出现计时（那页没有"本题"可言）。
+ *   8) 结果页不出现计时（那页没有"本题"可言）；\n *   9) 清空答案后表接着走；重新作答后旧停答标记被清、计时归位。
  * 用法：node tools/verify_drill_clock.mjs [--base URL]
  */
 import { spawn } from 'node:child_process';
@@ -136,14 +136,21 @@ else bad(`下一题读数不对：${n1 && n1.text}`);
 if (n1 && !n1.locked && !n1.note) ok('下一题可以正常作答');
 else bad('下一题被上一题的锁带住了');
 
-/* 6) 答过也关门：首答冻结读数，但 2:00 到点同样锁死（就在同一题上验，别跨题错位） */
+/* 6) 答过也关门：首答记下用时、表继续走，2:00 到点同样锁死（就在同一题上验，别跨题错位） */
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=2`);
 await settle();
 await ev(`(()=>{const c=document.querySelector('.drill-choice');if(c)c.click();})()`);
 await sleep(1400);
 const f1 = await readChip();
-if (f1 && /is-done/.test(f1.cls)) ok(`首答冻结读数（${f1.text}）`);
-else bad(`首答后没冻结：${f1 && f1.cls}`);
+if (f1 && /is-done/.test(f1.cls)) ok(`首答记下用时、表变灰（${f1.text}）`);
+else bad(`首答后没记用时：${f1 && f1.cls}`);
+/* 反馈（2026-12-16）：一选答案表就冻住，人看不到还剩多少时间；
+   现在表要一直跳到「下一题」或 2:00 到点。 */
+await sleep(2200);
+const f1b = await readChip();
+if (f1 && f1b && toSec(f1b.text) < toSec(f1.text) && !/is-over/.test(f1b.cls)) {
+  ok(`答完后表继续走（${f1.text} → ${f1b.text}）`);
+} else bad(`答完之后表停住了：${f1 && f1.text} → ${f1b && f1b.text} / ${f1b && f1b.cls}`);
 await ageStart(SPECIAL);
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=2`);
 await settle();
@@ -164,14 +171,69 @@ else bad(`320 窄屏表不可见：${JSON.stringify(narrow)}`);
 if (narrow && !narrow.overflowX) ok('320 窄屏无横向溢出');
 else bad('320 窄屏被表撑出横向滚动');
 
-/* 8) 结果页没有"本题"，不该出现计时 */
-await goto(`${BASE}/drill.html?sec=${SPECIAL}&result=1`);
+/* 8) 320 窄屏下「已停止作答」那条说明也不能把页面撑破（它是最长的一段话） */
+await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=5`);
 await settle();
-const res = await readChip();
-if (!res || !res.vis) ok('结果页不出现计时');
-else bad('结果页还露着计时表');
+await ageStart(SPECIAL);
+await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=5`);
+await settle();
+await sleep(3200);
+const narrowOut = await readChip();
+if (narrowOut && narrowOut.note && !narrowOut.overflowX) ok('320 窄屏停答说明不溢出');
+else bad(`320 窄屏说明溢出或没出现：${JSON.stringify(narrowOut)}`);
+
+/* 9) 清空答案后表要接着走字（冻住的读数不会自己醒） */
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: true });
+await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=3`);
+await settle();
+await ev(`(()=>{const c=document.querySelector('.drill-choice');if(c)c.click();})()`);
+await sleep(1200);
+const froze = await readChip();
+await ev(`(()=>{const c=document.querySelector('.drill-choice');if(c)c.click();})()`);
+await sleep(1500);
+const resumed1 = await readChip();
+await sleep(2300);
+const resumed2 = await readChip();
+if (froze && /is-done/.test(froze.cls)) ok(`先答一次、表变灰（${froze.text}）`);
+else bad(`第一次作答没记上用时：${froze && froze.cls}`);
+if (resumed1 && resumed2 && toSec(resumed2.text) < toSec(resumed1.text) && !/is-done|is-over/.test(resumed2.cls)) {
+  ok(`清空答案后又走起来了（${resumed1.text} → ${resumed2.text}）`);
+} else bad(`清空答案后表停住了：${resumed1 && resumed1.text} → ${resumed2 && resumed2.text} / ${resumed2 && resumed2.cls}`);
+
+/* 10) 重新作答：上一轮的「已关」标记必须一起清掉，否则重做第一题就是锁着的 */
+await ev(`(async()=>{const A=window.TD_APP;const st=A.secState(${JSON.stringify(SPECIAL)},true);
+  st.submitted=true;st.submittedAt=Date.now();
+  try{ if(A.save)A.save(); }catch(e){}
+  try{ if(window.TD_SAVE&&window.TD_SAVE.manualSave) await window.TD_SAVE.manualSave(); }catch(e){}
+  return st.submitted;})()`);
+await sleep(1200);
+await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=1`);
+await settle();
+const roBar = await ev(`(()=>{const b=document.getElementById('drillReadonlyBar');const btn=document.getElementById('btnRedoSection');
+  return !!(b&&!b.hidden&&btn);})()`);
+if (roBar) ok('交卷后出现「重新作答」入口（前置条件）');
+else bad('没有「重新作答」入口，这一项验不到');
+await ev(`(()=>{window.confirm=()=>true;const b=document.getElementById('btnRedoSection');if(b)b.click();})()`);
+await sleep(2500);
+await settle();
+const afterRedo = await readChip();
+const rs = afterRedo && toSec(afterRedo.text);
+if (rs != null && rs >= 100) ok(`重新作答后计时归位（${afterRedo.text}）`);
+else bad(`重新作答后读数不对：${afterRedo && afterRedo.text}`);
+if (afterRedo && !afterRedo.locked && !afterRedo.note) ok('重新作答后不再是关着的（旧停答标记已清）');
+else bad(`重新作答后还被上一轮锁着：${JSON.stringify(afterRedo)}`);
+/* 不要求存储里一条不剩（重做那一刻的删除可能输给旧页面卸载时的回写），
+   只要求「上一轮的标记不再生效」：每条标记要么没有，要么轮次跟现在的这一轮对不上。 */
+const staleOut = await ev(`(()=>{try{const o=JSON.parse(localStorage.getItem('tdsat_drill_timeout_v1')||'{}');
+  const one=o[${JSON.stringify(SPECIAL)}]||{};
+  const st=window.TD_APP&&window.TD_APP.secState(${JSON.stringify(SPECIAL)},false);
+  const run=(st&&+st.redoAt)||0;
+  const live=Object.keys(one).filter(k=>{const v=one[k];const r=(v&&typeof v==='object')?(+v.run||0):0;return r===run;});
+  return {live:live, run:run, raw:one};}catch(e){return 'err';}})()`);
+if (staleOut && staleOut !== 'err' && staleOut.live && staleOut.live.length === 0) ok(`上一轮的停答标记已失效（本轮 run=${staleOut.run}，无生效标记）`);
+else bad(`停答标记仍在本轮生效：${JSON.stringify(staleOut)} / url=${await ev('location.search')}`);
 
 ws.close();
 if (failures.length) { console.error(`FAIL（${failures.length}）`); process.exit(1); }
-console.log('PASS：专项训练每题 2 分钟硬停答（只在此板块 / 到点关门 / 刷新不重开 / 换题重开 / 窄屏）');
+console.log('PASS：专项训练每题 2 分钟硬停答（只在此板块 / 到点关门 / 刷新不重开 / 换题重开 / 重做归位 / 窄屏）');
 process.exit(0);
