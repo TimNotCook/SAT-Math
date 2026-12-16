@@ -92,8 +92,11 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      2026-12-16 p4 第二轮 i18n 家族改行为断言：i18n.test.js 改为真模块 t()/force()/ans()
      + 沙箱跑 renderAboutTab/defaultNick；grid-i18n 跑 refreshGridFeedback 双语互证；
      filltopics 直接查 t()。装配拓扑（脚本顺序、页签接线、重画钩子）收进
-     i18n-mount-guard（3 条）。降到 56 文件 / 511 用例。 */
-  const baseline = { files: 56, cases: 511 };
+     i18n-mount-guard（3 条）。降到 56 文件 / 511 用例。
+     2026-12-16 记录页同样处理：finished/void 归一、num/txt 坏形状、日期 1970 兜底、
+     副标题不重拼模式名、原始分夹取全部进沙箱真跑；装配拓扑进 history-mount-guard（3 条）。
+     降到 56 文件 / 502 用例。 */
+  const baseline = { files: 56, cases: 502 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
