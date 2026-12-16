@@ -2913,7 +2913,7 @@ html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#7da0d0}
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
 .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);box-sizing:border-box;min-height:44px;display:flex;align-items:center;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
-/* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
+/* 暗色下窄屏顶部导航也走深色侧栏，避免一条白杠。
    用户主动选了自定义色（data-rail-custom=1）时不再覆盖，让所选颜色贯穿手机。 */
 @media (max-width:899px){
   html[data-theme="dark"][data-rail-custom="0"] .appbar.side-rail{
@@ -6525,11 +6525,11 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   --rail-active:#eef2f7;--rail-accent:#2f6fed}
 html[data-theme="dark"]{--chrome-foot-ink:#9aa7bd;--chrome-foot-brand:#dfe6f3;--chrome-foot-link:#b7c4da;
   --fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#050507;--fig-region:rgba(122,167,240,.20);--fig-accent-soft:rgba(255,143,90,.24);--fig-box-soft:rgba(255,143,90,.16);
-  /* 侧栏默认白底（2026-12-05 Tim 定稿），不再跟暗黑主题一起变黑；
-     自定义深色由 theme.js 在根节点写 --rail-* 覆盖。 */
-  --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
-  --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
-  --rail-active:#eef2f7;--rail-accent:#2f6fed}
+  /* 侧栏默认色跟随主题：暗黑下走深色侧栏，不再留一条白杠；
+     用户自定义色仍由 theme.js 在根节点写 --rail-* 覆盖。 */
+  --rail-bg:#151619;--rail-ink:#c3cee0;--rail-strong:#ffffff;--rail-muted:#b7c3d4;
+  --rail-icon:#93a4bd;--rail-line:rgba(255,255,255,.10);--rail-hover:rgba(255,255,255,.07);
+  --rail-active:rgba(255,255,255,.12);--rail-accent:#6ea8ff}
 @media (min-width:900px){
   body.has-rail{--rail-w:216px;padding-left:var(--rail-w);transition:padding-left .18s var(--ease)}
   /* 深链首帧直接进答题视图：先不要给侧栏留 216px，否则答题视图一出现会整页左移。
