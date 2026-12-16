@@ -10,7 +10,7 @@
  *   3) 到点关题：读数 0:00、选项全禁用、题面上方出现说明、点选项选不中；
  *   4) 刷新不重开：关掉的题刷新回来还是关着（不能靠刷白拿 2 分钟）；
  *   5) 换题重开：下一题回到 2:00 且选项可用；
- *   6) 答过也关门：答完读数冻结，但 2:00 到点同样锁死（不能慢慢改到超时）；
+ *   6) 答过也关门：首答用时只记一次、表继续走到 2:00，到点照样锁死（不能慢慢改到超时）；
  *   7) 320 窄屏表完整可见、不横向溢出；
  *   8) 结果页不出现计时（那页没有"本题"可言）。
  * 用法：node tools/verify_drill_clock.mjs [--base URL]
@@ -136,14 +136,20 @@ else bad(`下一题读数不对：${n1 && n1.text}`);
 if (n1 && !n1.locked && !n1.note) ok('下一题可以正常作答');
 else bad('下一题被上一题的锁带住了');
 
-/* 6) 答过也关门：首答冻结读数，但 2:00 到点同样锁死（就在同一题上验，别跨题错位） */
+/* 6) 答过也关门：首答用时记一次、表继续走，到 2:00 照样锁死（同一题上验，别跨题错位） */
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=2`);
 await settle();
 await ev(`(()=>{const c=document.querySelector('.drill-choice');if(c)c.click();})()`);
 await sleep(1400);
 const f1 = await readChip();
-if (f1 && /is-done/.test(f1.cls)) ok(`首答冻结读数（${f1.text}）`);
-else bad(`首答后没冻结：${f1 && f1.cls}`);
+if (f1 && /is-done/.test(f1.cls)) ok(`首答打上已答标记（${f1.text}）`);
+else bad(`首答后没有已答标记：${f1 && f1.cls}`);
+/* 答完表必须继续走：停表 + 到点悄悄关门，用户看不出还剩多少（意见箱 2026-12-16） */
+await sleep(2500);
+const f1b = await readChip();
+const s1 = toSec(f1 && f1.text), s2 = toSec(f1b && f1b.text);
+if (s1 != null && s2 != null && s2 < s1) ok(`答完表继续走（${f1.text} → ${f1b.text}）`);
+else bad(`答完表停了：${f1 && f1.text} → ${f1b && f1b.text}`);
 await ageStart(SPECIAL);
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=2`);
 await settle();

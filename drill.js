@@ -840,7 +840,9 @@
      没做完就是没做完 —— 计时器不再变红数字，题就是关了。
      为什么只给专项训练：单元练习是学知识的地方，掐表只会让人放弃思考；
      专项训练练的是考场节奏，掐表才有意义。别的板块一律不出表。
-     首答即冻结（记首答用时），但 2:00 这条死线照样算：到点连已答的题也关门。
+     首答冻结的只是「首答用时」这条记录，表本身继续走到 2:00：早先答完就停表，
+     读数不动、题却到点直接关门，等于把死线藏起来（2026-12-16 意见箱反馈）。
+     到点连已答的题也关门。
      起算时刻与「已关」标记都落 localStorage，刷新不白送时间、也不能靠刷新重来一遍。
      这套数据只在本机，不进云端整包 —— 它是辅助读数，不是作答记录。 */
   var CLOCK_LIMIT_MS = 120 * 1000;
@@ -937,36 +939,30 @@
     clockMarkOut(cur.sec, cur.qid);
     var onScreen = cur.sec === section && currentQuestion() && currentQuestion().id === cur.qid;
     if (!onScreen) return;
-    if (!answered) clockPaint(CLOCK_LIMIT_MS, false);
+    /* 答过也要把表画到 0:00：不画就停在 1:12 那类读数上，用户以为时间没走。 */
+    clockPaint(CLOCK_LIMIT_MS, false);
     clockSay(EN_LANG()
       ? 'Two minutes are up. Answers on this question are closed.'
       : '两分钟到了，本题已停止作答。');
     applyTimeoutLock();
     try { if (!els.nav.hidden) renderNavigator(); } catch (e) { }
   }
-  /* 答了：记首答用时并冻住读数，但 2:00 那条死线仍然生效（不能答完再改到超时）。 */
-  function clockFreeze(ms) {
-    if (!clockCur) return;
-    var cur = clockCur;
-    clockRecord(cur.sec, cur.qid, ms);
-    clockPaint(ms, true);
-    clockSay(EN_LANG() ? 'Answered in ' + clockFmt(ms) + ' left' : '已作答，本题剩余 ' + clockFmt(ms));
-    if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
-    var rest = CLOCK_LIMIT_MS - ms;
-    if (rest > 0) {
-      if (clockCut) clearTimeout(clockCut);
-      clockCut = setTimeout(clockExpire, rest + 30);
-    } else {
-      clockExpire();
-      return;
-    }
-  }
+  /* 答了：只把「首答用时」写死一次，表继续走。原先这里直接 clearInterval，
+     读数冻在答完那一刻，2:00 到点却由 clockCut 悄悄关门 —— 用户看到表停了、
+     题却被锁，正是意见箱里那条反馈。 */
   function clockTick() {
     if (!clockCur) return;
     var ms = Date.now() - clockCur.startAt;
-    if (clockAnswered(clockCur.sec, clockCur.qid)) { clockFreeze(ms); return; }
     if (ms >= CLOCK_LIMIT_MS) { clockExpire(); return; }
-    clockPaint(ms, false);
+    var answered = clockAnswered(clockCur.sec, clockCur.qid);
+    if (answered && !clockCur.recorded) {
+      clockCur.recorded = 1;
+      clockRecord(clockCur.sec, clockCur.qid, ms);
+      clockSay(EN_LANG()
+        ? 'Answered. Time left keeps counting down to two minutes.'
+        : '已作答，记下首答用时；剩余时间继续走到两分钟。');
+    }
+    clockPaint(ms, answered);
     if (!clockCur.warn30 && CLOCK_LIMIT_MS - ms <= 30000) {
       clockCur.warn30 = 1;
       clockSay(EN_LANG() ? '30 seconds left on this question.' : '本题还剩 30 秒，到点会停止作答。');
@@ -995,12 +991,15 @@
       var saved = clockSaved(sec, q.id);
       if (saved == null) { clockHide(); return; }   /* 早先导入/别处答的题没有用时，不编一个出来 */
       clockPaint(saved, true);
-      /* 答完了，2:00 这条死线照样算：过点就关门（刷新回来也一样，不能靠重载拖到超时）。 */
+      /* 答完了，2:00 这条死线照样算：过点就关门（刷新回来也一样，不能靠重载拖到超时）。
+         有起算时刻就接着走表：停在前一刻 + 到点悄悄关门，等于把还剩多少藏起来。 */
       if (memoStart != null) {
         var restA = CLOCK_LIMIT_MS - (now - memoStart);
-        clockCur = { sec: sec, qid: q.id, startAt: memoStart };
-        if (restA <= 0) { clockMarkOut(sec, q.id); applyTimeoutLock(); return; }
+        clockCur = { sec: sec, qid: q.id, startAt: memoStart, recorded: 1 };
+        if (restA <= 0) { clockMarkOut(sec, q.id); applyTimeoutLock(); clockPaint(CLOCK_LIMIT_MS, false); return; }
+        clockPaint(now - memoStart, true);
         clockCut = setTimeout(clockExpire, restA + 30);
+        clockTimer = setInterval(clockTick, 1000);
       }
       return;
     }
