@@ -106,8 +106,14 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      用假 caches/fetch 跑 install 与 fetch 分支（离线直回缓存、250ms 回退、坏副本不外发、
      清单缺失不接管、install 缺页不冒充完整包、force-cache 复用首屏副本、SWR 后台换新）。
      原 boot-shield 4 条、offline-p0-gate 2 条、sw-offline-notice 整份静态断言下线。
-     降到 55 文件 / 459 用例。 */
-  const baseline = { files: 55, cases: 459 };
+     降到 55 文件 / 459 用例。
+     2026-12-16 大仓库改成真跑：test/lib/big-store-harness.js 把 big-store.js 装进 vm，
+     给一份按 Storage 语义工作的内存存储 + 假 DOM，可选装一个能用的假 IndexedDB。
+     验证门面枚举只吐原生小键、方法不可枚举、键分类（白名单之外的 tdsat_ 与第三方键进
+     仓库）、钉子永远同步落原生、IDB 打不开时页面不停骨架且大键回退原生、注入顺序与
+     async=false、启动时旧钉子搬回/漏网大键并回。原 big-store 的 4 条源码 grep 下线，
+     只留装配形状（五页引用顺序）与 bump_assets 两条。降到 55 文件 / 455 用例。 */
+  const baseline = { files: 55, cases: 455 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
