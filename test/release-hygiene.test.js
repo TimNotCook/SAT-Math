@@ -112,8 +112,13 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      验证门面枚举只吐原生小键、方法不可枚举、键分类（白名单之外的 tdsat_ 与第三方键进
      仓库）、钉子永远同步落原生、IDB 打不开时页面不停骨架且大键回退原生、注入顺序与
      async=false、启动时旧钉子搬回/漏网大键并回。原 big-store 的 4 条源码 grep 下线，
-     只留装配形状（五页引用顺序）与 bump_assets 两条。降到 55 文件 / 455 用例。 */
-  const baseline = { files: 55, cases: 455 };
+     只留装配形状（五页引用顺序）与 bump_assets 两条。降到 55 文件 / 455 用例。
+     2026-12-16 验证码通道改真跑：test/otp-channel.test.js 把 codeReady / sendEmailCode /
+     verifyOtp 连同账号判定抽进沙箱，假 fetch 接住发码、假 raw 接住兑换，验证 fail-closed
+     的开关组合、函数网关端点、网关回错翻成 auth/otp-unavailable、手机号/内部邮箱/非 6 位
+     都在本地拒。原 otp-code-ui 的 3 条源码 grep 下线，只留面板接线与配置说明。降到
+     55 文件 / 452 用例。 */
+  const baseline = { files: 55, cases: 452 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
