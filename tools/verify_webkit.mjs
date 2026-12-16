@@ -233,7 +233,15 @@ const FEATURES = [
 ];
 
 const sha = (s) => createHash('sha1').update(s).digest('hex').slice(0, 16);
-const norm = (line) => line.replace(/\s+/g, ' ').trim();
+/* 归一化：先抹掉构建期易变物，再压空白。
+   bump_assets.py 在 CI 里给每个资源写 ?v=<内容哈希>；这些哈希随构建变化，若把
+   整行原文当指纹，同一行 boot skeleton 会被认成"新引入"——2026-12-16 主线
+   (#928 合并后) 实测 5 条假红，正好卡住发布。 */
+const norm = (line) =>
+  line
+    .replace(/\?v=[0-9a-f]{4,}/gi, '?v=*')
+    .replace(/\s+/g, ' ')
+    .trim();
 const fingerprint = (id, line) => sha(id + '\u0000' + norm(line));
 
 function sourceFiles() {
