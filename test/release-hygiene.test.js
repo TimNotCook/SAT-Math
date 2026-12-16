@@ -101,8 +101,13 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      result-render-guard（3 条）。降到 56 文件 / 489 用例。
      2026-12-16 找回密码：sendRecovery 连 idToEmail/mailOf/validEmail/rejectInternalMail
      进沙箱、raw() 换成记录桩，断言发什么端点、带什么回跳、拒什么输入；面板焦点/样式
-     守卫留在 recovery-panel-guard（4 条）。降到 56 文件 / 469 用例。 */
-  const baseline = { files: 56, cases: 469 };
+     守卫留在 recovery-panel-guard（4 条）。降到 56 文件 / 469 用例。
+     2026-12-16 Service Worker 改成真执行：test/lib/sw-harness.js 把 sw.js 装进 vm，
+     用假 caches/fetch 跑 install 与 fetch 分支（离线直回缓存、250ms 回退、坏副本不外发、
+     清单缺失不接管、install 缺页不冒充完整包、force-cache 复用首屏副本、SWR 后台换新）。
+     原 boot-shield 4 条、offline-p0-gate 2 条、sw-offline-notice 整份静态断言下线。
+     降到 55 文件 / 459 用例。 */
+  const baseline = { files: 55, cases: 459 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
