@@ -31,5 +31,38 @@ begin
   end if;
 end $$;
 
--- 3) 校验（跑完可自查）
+-- 3) 意见箱持久层：ntfy 的消息只留 12 小时，巡检读晚了就没了；同一份内容
+--    再写一行到这里，巡检跟缓存窗口脱钩。anon 只能写；最近 30 天的行可读
+--    （与 ntfy 公共频道同等公开程度），更早的行只在控制台可见。
+create table if not exists public.feedback (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  sent_at     text,
+  page        text,
+  body        text not null default '',
+  image       boolean not null default false,
+  attachment  text,
+  check (char_length(body) <= 1200),
+  check (body <> '' or image)
+);
+
+alter table public.feedback enable row level security;
+
+drop policy if exists feedback_anon_insert on public.feedback;
+create policy feedback_anon_insert on public.feedback
+  for insert
+  to anon, authenticated
+  with check (char_length(body) <= 1200 and (body <> '' or image));
+
+drop policy if exists feedback_recent_read on public.feedback;
+create policy feedback_recent_read on public.feedback
+  for select
+  to anon, authenticated
+  using (created_at > now() - interval '30 days');
+
+create index if not exists feedback_created_idx on public.feedback (created_at desc);
+
+-- 4) 校验（跑完可自查）
 --    select count(*) from pg_tables where tablename = 'progress';  -- 应为 1
+--    select count(*) from pg_tables where tablename = 'feedback';  -- 应为 1
+--    select polname from pg_policy where polrelid = 'public.feedback'::regclass;
