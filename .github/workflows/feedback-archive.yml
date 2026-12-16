@@ -1,0 +1,61 @@
+name: feedback-archive
+
+# 意见箱只靠 ntfy 缓存（12h）撑着，巡检读得稀一点就漏。这里每 6 小时抄一份到
+# feedback-archive 分支：orphan 提交 + force push，只有一份 archive.ndjson，
+# 不堆历史；保留 30 天，过期的自动裁掉。周更的巡检读这个文件即可。
+
+on:
+  schedule:
+    - cron: '7 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feedback-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 1
+
+      - name: 取回上一版归档（没有就是第一次跑）
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feedback-archive/archive.ndjson" \
+            -o prev.ndjson || echo '上一版还不存在，按空归档处理'
+
+      - name: 抓取并合并
+        run: |
+          python3 tools/feedback_archive.py --merge prev.ndjson --out archive.ndjson --retain-days 30
+
+      - name: 内容没变就不提交
+        id: diff
+        run: |
+          if [ -f prev.ndjson ] && cmp -s prev.ndjson archive.ndjson; then
+            echo 'changed=0' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=1' >> "$GITHUB_OUTPUT"
+          fi
+          wc -l archive.ndjson | awk '{print "归档行数：" $1}'
+
+      - name: 推到 feedback-archive 分支
+        if: steps.diff.outputs.changed == '1'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          work="$(mktemp -d)"
+          cd "$work"
+          git init -q
+          cp "$GITHUB_WORKSPACE/archive.ndjson" archive.ndjson
+          git add archive.ndjson
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m "feedback archive: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:refs/heads/feedback-archive
