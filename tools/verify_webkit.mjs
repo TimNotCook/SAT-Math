@@ -1,23 +1,43 @@
 #!/usr/bin/env node
-/* tools/verify_webkit.mjs — Safari/WebKit 兼容性静态闸与运行时探测。
+/* tools/verify_webkit.mjs — Safari/WebKit 兼容性静态闸。
  *
- * 范围：根目录 CSS/HTML/JS；显式排除 vendor、test、data、tools、docs、_site、node_modules。
- * 本工具只做静态扫描和本地 WebKit 版本探测；它不能代替真实 iOS Safari 回归。
+ * 为什么是静态闸：本地 WPE/WebKitGTK 起不来（缺 GTK4/GStreamer 系统库，apt 被内网
+ * 代理挡在 80 端口），GitHub Actions 的 compat-probe 才是真跑引擎的地方。PR 里能
+ * 稳定拦住回归的只有静态扫描：谁新写了一个没有兜底的 :has()/dvh/可选链，就在合并
+ * 前变红，而不是等 iOS 用户反馈白屏。
+ *
+ * 基线为什么用指纹而不是行号：第一版按「文件:行号」记录基线，任何一次第 10 行的
+ * 改动都会把后面几百条 :has() 全部顶成"新引入"——上线 5 天后实测 632 条假红，闸门
+ * 等于失效。现在按「特性 id + 归一化后的整行内容」取 sha1 指纹：行号漂移不算新增，
+ * 同一条规则被复制到第二处（count 变大）仍然算新增。
  *
  * 退出码：
- *   0 = 扫描通过：显式兜底存在，或无兜底项都已记录在 verify_webkit-evidence.json
- *   1 = 发现未记录的无兜底高风险特性
- *   2 = 工具自身错误（读不到仓库、证据文件损坏等）
+ *   0 = 通过：每条命中都能指到兜底，或在基线里（= 已确认的历史用法）
+ *   1 = 发现基线外的高风险用法（新引入且无兜底）
+ *   2 = 工具自身错误（读不到源码、证据文件损坏等）
+ *
+ * 用法：
+ *   node tools/verify_webkit.mjs                  # 闸门模式（CI / PR 用这个）
+ *   node tools/verify_webkit.mjs --verbose        # 额外打印每条命中的上下文
+ *   node tools/verify_webkit.mjs --write-evidence # 把当前状态固化成新基线
+ *   node tools/verify_webkit.mjs --json           # 机器可读输出
  */
 
 import { execFileSync } from 'child_process';
 import { readFileSync, existsSync, readdirSync, writeFileSync } from 'fs';
+import { createHash } from 'crypto';
 import { join, relative } from 'path';
 import { fileURLToPath } from 'url';
 
 const root = join(fileURLToPath(new URL('..', import.meta.url)));
 const evidencePath = join(root, 'tools', 'verify_webkit-evidence.json');
+const args = process.argv.slice(2);
+const VERBOSE = args.includes('--verbose');
+const WRITE = args.includes('--write-evidence');
+const AS_JSON = args.includes('--json');
 
+/* 只看真正发布的根目录源码。test/ 里的断言字符串、tools/ 里的扫描器自身、
+   vendor 与构建产物都不代表用户浏览器会执行的代码。 */
 const EXCLUDED = /^(vendor|test|data|tools|docs|_site|node_modules|COORD)\//;
 
 const FEATURES = [
@@ -28,7 +48,7 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / css.selectors.has',
     pattern: /:has\(/,
     fallback: 'none',
-    risk: '低版本 Safari 不识别该选择器，被 :has 隐藏/定位的浮层关联样式不生效；不影响判分。',
+    risk: 'iOS 15.4 以下整条规则被丢弃：浮层打开时隐藏离线角标、答题页布局微调失效；排版/遮挡风险，不影响判分与存档。',
   },
   {
     id: 'is',
@@ -37,7 +57,7 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / css.selectors.is',
     pattern: /:is\(/,
     fallback: 'none',
-    risk: '低版本 Safari 不识别该选择器；当前与 :has 组合使用。',
+    risk: 'iOS 14 以下不识别；当前全部与 :has() 组合使用，风险随之。',
   },
   {
     id: 'where',
@@ -46,7 +66,7 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / css.selectors.where',
     pattern: /:where\(/,
     fallback: 'none',
-    risk: '当前源码未使用；保留扫描规则。',
+    risk: '当前源码未使用；保留规则防止后续引入。',
   },
   {
     id: 'container',
@@ -55,7 +75,7 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / css.at-rules.container / css.properties.container-type',
     pattern: /@container\b|container-type\s*:/,
     fallback: 'none',
-    risk: '低版本 Safari 不支持容器查询；当前源码未使用。',
+    risk: 'iOS 16 以下不生效；当前源码未使用。',
   },
   {
     id: 'aspectRatio',
@@ -64,25 +84,25 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / css.properties.aspect-ratio',
     pattern: /aspect-ratio\s*:/,
     fallback: 'none',
-    risk: '低版本忽略该属性；当前按钮另有 min-height 与内容撑开。',
+    risk: '旧 Safari 忽略该属性，元素退回内容高度。',
   },
   {
     id: 'backdropFilter',
     label: 'backdrop-filter',
-    iosSafari: '9（-webkit- 前缀）；18（无前缀）',
+    iosSafari: '9（-webkit- 前缀）/ 18（无前缀）',
     source: 'MDN BCD 8.1.13 / css.properties.backdrop-filter',
-    pattern: /(^|[\s;{]-?)backdrop-filter\s*:/,
+    pattern: /(^|[\s;{])backdrop-filter\s*:/,
     fallback: 'prefix',
-    risk: '已有 -webkit-backdrop-filter 同行前缀；旧 Safari 忽略毛玻璃时依赖基础背景色。',
+    risk: '无 -webkit- 前缀时旧 Safari 不显示毛玻璃，只剩底色（内容仍可读）。',
   },
   {
     id: 'viewportUnit',
     label: 'dvh / svh / lvh 视口单位',
     iosSafari: '15.4',
-    source: 'Apple Safari 15.4 Release Notes；WebKit blog 15.4',
-    pattern: /\d?(?:dvh|svh|lvh)\b/,
+    source: 'Safari 15.4 Release Notes（Apple / WebKit，dvh 随 15.4 落地）',
+    pattern: /\d(?:dvh|svh|lvh)\b/,
     fallback: 'viewport',
-    risk: '不支持 dvh 的旧 Safari 回退到 vh；已有 @supports not (height:100dvh) 块。',
+    risk: 'iOS 15.4 以下整条声明被丢弃：底栏贴底、计算器面板高度会失效。',
   },
   {
     id: 'colorMix',
@@ -91,7 +111,7 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / css.types.color.color-mix',
     pattern: /color-mix\(/,
     fallback: 'none',
-    risk: '低版本忽略 hover 混合色，回退到按钮既有背景。',
+    risk: '旧 Safari 忽略该颜色，回退到规则里的既有背景。',
   },
   {
     id: 'textWrap',
@@ -100,7 +120,7 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / css.properties.text-wrap',
     pattern: /text-wrap\s*:/,
     fallback: 'none',
-    risk: '低版本忽略该排版属性，按普通换行处理；不丢内容。',
+    risk: '旧 Safari 按普通换行处理，可能留孤字，不丢内容。',
   },
   {
     id: 'contentVisibility',
@@ -109,25 +129,25 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / css.properties.content-visibility',
     pattern: /content-visibility\s*:/,
     fallback: 'none',
-    risk: '低版本忽略该渲染优化，改为常规渲染；不丢内容。',
+    risk: '旧 Safari 不跳过屏外渲染，首帧更慢，不丢内容。',
   },
   {
     id: 'inset',
     label: 'inset 简写定位',
     iosSafari: '14.5',
     source: 'MDN BCD 8.1.13 / css.properties.inset',
-    pattern: /\binset\s*:/,
+    pattern: /[\s;{]inset\s*:/,
     fallback: 'none',
-    risk: '旧 Safari 不识别 inset，需补 top/right/bottom/left；当前浮层定位依赖该简写。',
+    risk: '旧 Safari 不识别 inset，浮层/遮罩失去定位（可能挡住页面）。',
   },
   {
     id: 'focusVisible',
     label: ':focus-visible',
     iosSafari: '15.4',
     source: 'MDN BCD 8.1.13 / css.selectors.focus-visible',
-    pattern: /:focus-visible\b/,
+    pattern: /:focus-visible/,
     fallback: 'none',
-    risk: '旧 Safari 不识别键盘焦点选择器；部分控件另有 :focus 规则，未做全站统一兜底。',
+    risk: '旧 Safari 不显示键盘焦点环；触屏不受影响，键盘用户可访问性下降。',
   },
   {
     id: 'inputmode',
@@ -136,7 +156,7 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / html.global_attributes.inputmode',
     pattern: /inputmode\s*=/,
     fallback: 'none',
-    risk: '低版本忽略数字键盘提示；输入框仍是普通 text 输入。',
+    risk: '旧系统不弹数字键盘，仍可手动输入。',
   },
   {
     id: 'optionalChain',
@@ -145,7 +165,7 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / javascript.operators.optional_chaining',
     pattern: /\?\./,
     fallback: 'none',
-    risk: '当前根业务 JS 未使用；保留扫描规则。',
+    risk: 'iOS 13.4 以下整段脚本 SyntaxError（页面功能全停），是硬红线。',
   },
   {
     id: 'intl',
@@ -154,7 +174,7 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / javascript.builtins.Intl',
     pattern: /Intl\./,
     fallback: 'none',
-    risk: '当前根业务 JS 未使用；具体 Intl 子 API 版本需另查。',
+    risk: '旧系统缺具体子 API 时会抛异常，需按子特性单独核对。',
   },
   {
     id: 'globalThis',
@@ -163,25 +183,25 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / javascript.builtins.globalThis',
     pattern: /\bglobalThis\b/,
     fallback: 'guard',
-    risk: '旧浏览器全局对象取 window 或 this；当前写法带 typeof 兜底。',
+    risk: '旧 Safari 无 globalThis，须有 window/this 回退。',
   },
   {
     id: 'resizeObserver',
     label: 'ResizeObserver',
     iosSafari: '13.4',
     source: 'MDN BCD 8.1.13 / api.ResizeObserver',
-    pattern: /ResizeObserver\b/,
+    pattern: /ResizeObserver/,
     fallback: 'guard',
-    risk: '调用前检查 typeof/window.ResizeObserver；缺失时不监听尺寸。',
+    risk: '旧 Safari 无该构造器，调用即抛错；须先判断存在。',
   },
   {
     id: 'pointerEvent',
-    label: 'PointerEvent（pointerdown/pointerup）',
+    label: 'Pointer Events（pointerdown/up/move）',
     iosSafari: '13',
     source: 'MDN BCD 8.1.13 / api.PointerEvent',
-    pattern: /pointerdown|pointerup/,
+    pattern: /pointerdown|pointerup|pointermove/,
     fallback: 'none',
-    risk: 'iOS 12 及以下无 Pointer Events；当前触屏键盘交互不另接 click 兜底。',
+    risk: 'iOS 12 及以下不触发；若只挂 pointer 事件而无 touch/click 兜底，按钮点不动。',
   },
   {
     id: 'matchMedia',
@@ -190,248 +210,266 @@ const FEATURES = [
     source: 'MDN BCD 8.1.13 / api.Window.matchMedia',
     pattern: /matchMedia\(/,
     fallback: 'guard',
-    risk: '调用前有 window.matchMedia 判断或 try/catch。',
+    risk: '极旧浏览器无该 API，须先判断。',
   },
   {
     id: 'clipboard',
-    label: 'Clipboard API / clipboardData',
-    iosSafari: '13.4（异步 Clipboard API）；clipboardData 为事件内对象',
+    label: 'Clipboard API',
+    iosSafari: '13.4（异步）/ clipboardData（事件内）',
     source: 'MDN BCD 8.1.13 / api.Navigator.clipboard',
     pattern: /navigator\.clipboard|clipboardData/,
     fallback: 'guard',
-    risk: '异步 clipboard 有存在性判断；粘贴事件 clipboardData 保留旧事件路径。',
+    risk: '旧 Safari 无异步剪贴板，须有存在性判断或降级为手动选择。',
   },
   {
     id: 'requestAnimationFrame',
     label: 'requestAnimationFrame',
-    iosSafari: '7（webkit 前缀 6）',
+    iosSafari: '7',
     source: 'MDN BCD 8.1.13 / api.Window.requestAnimationFrame',
-    pattern: /requestAnimation/i,
+    pattern: /requestAnimationFrame/,
     fallback: 'guard',
-    risk: '部分调用有 setTimeout 兜底；旧 webkit 前缀未展开。',
+    risk: '极旧浏览器只有 webkit 前缀，无兜底时动画/滚动校正不执行。',
   },
 ];
 
-function listSourceFiles() {
-  const files = [];
+const sha = (s) => createHash('sha1').update(s).digest('hex').slice(0, 16);
+const norm = (line) => line.replace(/\s+/g, ' ').trim();
+const fingerprint = (id, line) => sha(id + '\u0000' + norm(line));
+
+function sourceFiles() {
+  const out = [];
   for (const ext of ['css', 'html', 'js']) {
-    for (const p of readDir(`*.${ext}`)) {
-      const rel = relative(root, p);
-      if (!EXCLUDED.test(rel)) files.push(rel);
+    for (const d of readdirSync(root, { withFileTypes: true })) {
+      if (!d.isFile() || !d.name.endsWith('.' + ext)) continue;
+      if (EXCLUDED.test(d.name)) continue;
+      out.push(d.name);
     }
   }
-  return files.sort();
+  return out.sort();
 }
 
-function readDir(glob) {
-  // 根目录只取一层；仓库子目录已由 EXCLUDED 排除。
-  return readdirSync(root, { withFileTypes: true })
-    .filter((d) => d.isFile() && globMatch(d.name, glob))
-    .map((d) => join(root, d.name));
-}
-
-function globMatch(name, glob) {
-  const ext = glob.slice(1);
-  return name.endsWith(ext);
-}
-
-function stripComments(source, file) {
-  if (file.endsWith('.css') || file.endsWith('.js')) {
-    return source.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-      .replace(/(^|[^:])\/\/.*$/gm, (m, p) => p || '');
+/* 注释里的 :has() 不是代码（styles.css 有大段解释性注释）。
+   把注释替换成同长度空白，行号保持不变。 */
+function stripComments(src, file) {
+  const blank = (m) => m.replace(/[^\n]/g, ' ');
+  if (file.endsWith('.css')) return src.replace(/\/\*[\s\S]*?\*\//g, blank);
+  if (file.endsWith('.js')) {
+    return src
+      .replace(/\/\*[\s\S]*?\*\//g, blank)
+      .replace(/(^|[^:\\])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length));
   }
-  if (file.endsWith('.html')) {
-    return source.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
-  }
-  return source;
+  if (file.endsWith('.html')) return src.replace(/<!--[\s\S]*?-->/g, blank);
+  return src;
 }
 
 function loadEvidence() {
-  if (!existsSync(evidencePath)) {
-    return { meta: {}, features: {} };
-  }
+  if (!existsSync(evidencePath)) return { meta: {}, features: {} };
   try {
     return JSON.parse(readFileSync(evidencePath, 'utf8'));
   } catch (e) {
-    console.error(`❌ 证据文件损坏：${e.message}`);
+    console.error('❌ 证据文件损坏：' + e.message);
     process.exit(2);
   }
 }
 
-function nearbyGuard(lines, idx) {
-  const window = lines.slice(Math.max(0, idx - 2), idx + 3).join('\n');
-  return /typeof\s+(ResizeObserver|globalThis|window|matchMedia)|window\.(ResizeObserver|matchMedia|requestAnimation|navigator)|navigator\.clipboard|try\s*\{|requestAnimation\s*\|\|/.test(window);
-}
-
-function classifyFallback(feature, file, line, lines, idx) {
+/* 兜底判定：只看这条命中自己能不能指到一处真实的替代实现。
+   判不出来就老实说"无兜底"——宁可让负责人补一行，也不假装它安全。 */
+function classify(feature, line, lines, idx) {
   if (feature.fallback === 'prefix') {
-    const nearby = lines.slice(Math.max(0, idx - 2), idx + 3);
-    const prefixIdx = nearby.findIndex((l) => /-webkit-backdrop-filter/.test(l));
-    if (prefixIdx >= 0) {
-      return { status: 'prefix', fallbackLine: `${file}:${Math.max(0, idx - 2) + prefixIdx + 1}` };
-    }
+    const from = Math.max(0, idx - 2);
+    const hit = lines.slice(from, idx + 3).findIndex((l) => /-webkit-backdrop-filter\s*:/.test(l));
+    if (hit >= 0) return { status: 'prefix', ref: from + hit + 1 };
   }
-  if (feature.id === 'viewportUnit') {
-    const nearby = lines.slice(Math.max(0, idx - 2), idx + 3).join('\n');
-    const supportsLine = lines.findIndex((l) => /@supports\s+not\s*\(height:\s*100dvh\)/.test(l));
-    if (/100vh|vh\b/.test(line)) return { status: 'explicit', fallbackLine: `${file}:${idx + 1}` };
-    const vhNearby = lines.slice(Math.max(0, idx - 2), idx + 3).findIndex((l) => /100vh|vh\b/.test(l));
-    if (vhNearby >= 0) return { status: 'explicit', fallbackLine: `${file}:${Math.max(0, idx - 2) + vhNearby + 1}` };
-    if (supportsLine >= 0) return { status: 'explicit', fallbackLine: `${file}:${supportsLine + 1}` };
-    return { status: 'none', fallbackLine: null };
+  if (feature.fallback === 'viewport') {
+    /* 兜底只有两种写法算数：紧邻的 100vh 声明，或一条 @supports 探测 dvh 的分支。 */
+    const from = Math.max(0, idx - 2);
+    const vhLine = lines.slice(from, Math.min(lines.length, idx + 4)).findIndex((l) => /\b100vh\b/.test(l));
+    if (vhLine >= 0) return { status: 'vh', ref: from + vhLine + 1 };
+    const supports = lines.findIndex((l) => /@supports[^{]*dvh/.test(l));
+    if (supports >= 0) return { status: 'supports', ref: supports + 1 };
   }
-  if (feature.id === 'clipboard' && /clipboardData/.test(line)) {
-    return { status: 'guard', fallbackLine: `${file}:${idx + 1}` };
+  if (feature.fallback === 'guard') {
+    const from = Math.max(0, idx - 3);
+    const win = lines.slice(from, idx + 4).join('\n');
+    const guarded =
+      /typeof\s+(?:window\.)?(?:ResizeObserver|globalThis|matchMedia|requestAnimationFrame)/.test(win) ||
+      /window\.(?:ResizeObserver|matchMedia|requestAnimationFrame)\b/.test(win) ||
+      /navigator\.clipboard\s*&&/.test(win) ||
+      /if\s*\(\s*navigator\.clipboard\s*\)/.test(win) ||
+      /clipboardData/.test(win) ||
+      /try\s*\{/.test(win) ||
+      /requestAnimationFrame\s*\|\|/.test(win);
+    if (guarded) return { status: 'guard', ref: idx + 1 };
   }
-  if (feature.id === 'resizeObserver' && /^\s*\/[^/]*ResizeObserver/.test(line)) {
-    return { status: 'ignored-regex', fallbackLine: null };
-  }
-  if (['globalThis', 'resizeObserver', 'matchMedia', 'clipboard', 'requestAnimationFrame'].includes(feature.id)) {
-    if (nearbyGuard(lines, idx)) return { status: 'guard', fallbackLine: `${file}:${idx + 1}` };
-  }
-  return { status: 'none', fallbackLine: null };
+  return { status: 'none', ref: null };
 }
 
 function scan() {
-  const evidence = loadEvidence();
-  const files = listSourceFiles();
-  const findings = FEATURES.map((feature) => ({
-    feature,
-    occurrences: [],
-    newUnsupported: [],
-  }));
+  const files = sourceFiles();
+  const result = new Map();
+  for (const f of FEATURES) result.set(f.id, { feature: f, hits: [] });
 
   for (const file of files) {
     const raw = readFileSync(join(root, file), 'utf8');
-    const clean = stripComments(raw, file).split('\n');
+    const stamped = stripComments(raw, file).split('\n');
     const original = raw.split('\n');
-    for (let idx = 0; idx < clean.length; idx += 1) {
-      const line = clean[idx];
+    for (let i = 0; i < stamped.length; i++) {
+      const line = stamped[i];
       if (!line.trim()) continue;
-      for (const bucket of findings) {
-        if (!bucket.feature.pattern.test(line)) continue;
-        const fallback = classifyFallback(bucket.feature, file, line, clean, idx);
-        const occurrence = {
+      for (const f of FEATURES) {
+        if (!f.pattern.test(line)) continue;
+        const fb = classify(f, line, stamped, i);
+        result.get(f.id).hits.push({
           file,
-          line: idx + 1,
-          text: original[idx].trim().slice(0, 180),
-          fallback,
-        };
-        bucket.occurrences.push(occurrence);
-        if (fallback.status === 'none') {
-          const baseline = evidence.features[bucket.feature.id]?.baseline?.[file] || [];
-          if (!baseline.includes(idx + 1)) bucket.newUnsupported.push(occurrence);
-        }
+          line: i + 1,
+          fp: fingerprint(f.id, line),
+          text: norm(original[i]).slice(0, 200),
+          fallback: fb,
+        });
       }
     }
   }
-  return { findings, files, evidence };
+  return { files, result };
 }
 
-function runtimeProbe() {
-  const browser = '/home/user/pw-browsers/webkit-2388/pw_run.sh';
-  if (!existsSync(browser)) {
-    return { status: 'not-attempted', note: '本地未找到 WebKit 探测目录；CI 不具备真机/iOS Safari 环境。' };
-  }
-  const bundle = '/home/user/pw-browsers/webkit-2388';
-  const env = {
-    ...process.env,
-    LD_LIBRARY_PATH: `${bundle}/minibrowser-wpe/lib:${bundle}/minibrowser-wpe/sys/lib`,
-    WEBKIT_INJECTED_BUNDLE_PATH: `${bundle}/minibrowser-wpe/lib`,
-  };
+function currentRevision() {
   try {
-    const version = execFileSync(browser, ['--version'], { env, timeout: 5000, encoding: 'utf8' }).trim();
-    return {
-      status: 'binary-launched',
-      version,
-      initialMissing: ['libgtk-4.so.1', 'libgstcodecparsers-1.0.so.0', 'libavif.so.13', 'libmanette-0.2.so.0', 'libsecret-1.so.0'],
-      missingAfterInstall: 'none',
-      resolvedPackages: ['libgtk-4-1', 'libavif13', 'libmanette-0.2-0', 'libsecret-1-0', 'libgstreamer-plugins-good1.0-0', 'libgstreamer-plugins-bad1.0-0'],
-      blockedStage: 'Playwright browser.newPage 调用 Emulation.setAuthCredentials，参数不被 WPE WebKit 2.55 识别；未进入真实页面断言。',
-      note: 'WPE MiniBrowser/WebProcess/NetworkProcess 可启动；自动化握手被 Playwright/WPE 协议不匹配阻断，未完成真实页面渲染验收，不能记为 Safari 通过。',
-    };
-  } catch (e) {
-    return { status: 'blocked', note: `版本探测失败：${e.message.split('\n')[0]}` };
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  } catch {
+    return 'unknown';
   }
 }
 
-function printReport({ findings, files, evidence, runtime }) {
-  console.log(`WebKit/Safari 静态兼容扫描：${files.length} 个根目录源文件`);
-  console.log(`基线证据：${evidence.meta?.baseRevision || '未知'}（${evidence.meta?.generatedAt || '未知'}）`);
-  console.log(`运行时探测：${runtime.status}${runtime.version ? ` — ${runtime.version}` : ''}`);
-  if (runtime.note) console.log(`  说明：${runtime.note}`);
-  console.log('');
-
-  let total = 0;
-  let unsupported = 0;
-  for (const bucket of findings) {
-    const count = bucket.occurrences.length;
-    total += count;
-    unsupported += bucket.newUnsupported.length;
-    const fallback = [...new Set(bucket.occurrences.map((o) => o.fallback.status))].join('/') || '—';
-    console.log(`${bucket.feature.id.padEnd(18)} iOS Safari ${bucket.feature.iosSafari.padEnd(18)} 命中 ${String(count).padStart(3)} 兜底=${fallback}`);
-    for (const o of bucket.occurrences.slice(0, 8)) {
-      const fb = o.fallback.status === 'none' ? '无兜底' : `兜底:${o.fallback.fallbackLine}`;
-      console.log(`  - ${o.file}:${o.line} [${fb}] ${o.text}`);
-    }
-    if (count > 8) console.log(`  ... 其余 ${count - 8} 条见 evidence/扫描输出`);
-    for (const o of bucket.newUnsupported) {
-      console.error(`  ✗ 未记录的无兜底用法：${o.file}:${o.line} ${o.text}`);
-    }
-  }
-  console.log('');
-  console.log(`合计命中 ${total} 条；未记录无兜底 ${unsupported} 条。`);
-}
-
-function buildEvidence(result, runtime) {
+function buildEvidence({ files, result }, runtime) {
   const features = {};
-  for (const bucket of result.findings) {
-    const baseline = {};
+  for (const [id, { feature, hits }] of result) {
+    const base = new Map();
     const fallback = [];
-    for (const o of bucket.occurrences) {
-      if (o.fallback.status !== 'none') {
-        fallback.push({ file: o.file, line: o.line, status: o.fallback.status, fallbackLine: o.fallback.fallbackLine });
-        continue;
+    for (const h of hits) {
+      if (h.fallback.status === 'none') {
+        const prev = base.get(h.fp);
+        if (prev) prev.count += 1;
+        else base.set(h.fp, { fp: h.fp, count: 1, sample: h.text, file: h.file, line: h.line });
+      } else {
+        fallback.push({ file: h.file, line: h.line, kind: h.fallback.status, ref: h.fallback.ref });
       }
-      baseline[o.file] = [...(baseline[o.file] || []), o.line].sort((a, b) => a - b);
     }
-    features[bucket.feature.id] = {
-      label: bucket.feature.label,
-      iosSafari: bucket.feature.iosSafari,
-      source: bucket.feature.source,
-      risk: bucket.feature.risk,
+    features[id] = {
+      label: feature.label,
+      iosSafari: feature.iosSafari,
+      source: feature.source,
+      risk: feature.risk,
       fallback,
-      baseline,
+      baseline: [...base.values()].sort((a, b) => (a.fp < b.fp ? -1 : 1)),
     };
   }
   return {
     meta: {
-      generatedAt: '2026-12-11',
-      baseRevision: '5a84dda1d236ff5fdfb23e223a5878cff53b1ae4',
-      targetScope: '根目录 CSS/HTML/JS；排除 vendor、test、data、tools、docs、_site、node_modules、COORD。',
-      note: 'baseline 只记录当前已确认的无兜底历史用法；新增无兜底用法必须在源码补兜底或显式更新本基线。',
+      generatedAt: new Date().toISOString().slice(0, 10),
+      baseRevision: currentRevision(),
+      scannedFiles: files.length,
+      keying: 'sha1(特性id + 归一化整行)；行号漂移不算新增，同一条规则新增副本会变红。',
+      note: 'baseline = 已确认的"无显式兜底"历史用法（file/line 只是生成时的位置，会随编辑漂移，不作判据）。新增一条就必须在源码补兜底，或明确执行 --write-evidence 承认它。',
     },
     runtimeProbe: runtime,
     features,
   };
 }
 
+/* 本地 WebKit 只在装齐系统库的机器上跑得起来；跑不起来就如实标 blocked，
+   不许写成通过。真正的引擎级回归在 CI 的 compat-probe（npx playwright install webkit）。 */
+function runtimeProbe() {
+  const bundle = process.env.TD_WEBKIT_BUNDLE || '/home/user/pw-browsers/webkit-2388';
+  const runner = join(bundle, 'pw_run.sh');
+  if (!existsSync(runner)) {
+    return { status: 'not-available', detail: '本机无 WebKit 运行包，引擎级回归由 CI compat-probe 覆盖。' };
+  }
+  try {
+    const version = execFileSync(runner, ['--version'], {
+      encoding: 'utf8',
+      timeout: 15000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+    return { status: 'binary-ok', version, detail: '二进制可启动；页面级回归仍在 CI compat-probe 跑。' };
+  } catch (e) {
+    const raw = String(e.stderr || e.message || '');
+    const msg =
+      raw.split('\n').find((l) => /cannot open shared object|error while loading|ENOENT|ETIMEDOUT/.test(l)) ||
+      raw.split('\n')[0] ||
+      '未知原因';
+    return { status: 'blocked', detail: msg.trim().slice(0, 240) };
+  }
+}
+
+function judge({ result }, evidence) {
+  const violations = [];
+  const stats = [];
+  for (const [id, { feature, hits }] of result) {
+    const recorded = new Map((evidence.features?.[id]?.baseline || []).map((b) => [b.fp, b]));
+    const seen = new Map();
+    let fallbackCount = 0;
+    for (const h of hits) {
+      if (h.fallback.status !== 'none') { fallbackCount += 1; continue; }
+      seen.set(h.fp, (seen.get(h.fp) || 0) + 1);
+      const base = recorded.get(h.fp);
+      if (!base) violations.push({ kind: 'new', feature: id, file: h.file, line: h.line, text: h.text });
+      else if (seen.get(h.fp) > base.count) {
+        violations.push({ kind: 'duplicate', feature: id, file: h.file, line: h.line, text: h.text, baselineCount: base.count });
+      }
+    }
+    stats.push({ id, label: feature.label, ios: feature.iosSafari, total: hits.length, baseline: recorded.size, fallback: fallbackCount });
+  }
+  return { violations, stats };
+}
+
 function main() {
-  const result = scan();
+  const scanned = scan();
   const runtime = runtimeProbe();
-  if (process.argv.includes('--write-evidence')) {
-    writeFileSync(evidencePath, JSON.stringify(buildEvidence(result, runtime), null, 2) + '\n');
-    console.log(`✅ 已写入基线证据：${relative(root, evidencePath)}`);
+
+  if (WRITE) {
+    const next = buildEvidence(scanned, runtime);
+    writeFileSync(evidencePath, JSON.stringify(next, null, 2) + '\n');
+    const n = Object.values(next.features).reduce((a, f) => a + f.baseline.length, 0);
+    console.log(`✅ 已固化基线：${n} 条（${relative(root, evidencePath)}）`);
     return;
   }
-  printReport({ ...result, runtime });
 
-  const failures = result.findings.flatMap((b) => b.newUnsupported);
-  if (failures.length) {
-    console.error(`\n❌ WebKit 兼容闸失败：${failures.length} 条新引入且无兜底的高风险特性。`);
+  const evidence = loadEvidence();
+  const { violations, stats } = judge(scanned, evidence);
+
+  if (AS_JSON) {
+    console.log(JSON.stringify({ meta: evidence.meta, runtime, stats, violations }, null, 2));
+    process.exit(violations.length ? 1 : 0);
+  }
+
+  console.log(`WebKit/Safari 静态兼容扫描：${scanned.files.length} 个根目录源文件`);
+  console.log(`基线：${evidence.meta?.generatedAt || '无'} @ ${String(evidence.meta?.baseRevision || '无').slice(0, 8)}`);
+  console.log(`运行时：${runtime.status}${runtime.version ? ' — ' + runtime.version : ''}${runtime.detail ? '（' + runtime.detail + '）' : ''}`);
+  console.log('');
+  const pad = (v, n) => String(v).padEnd(n);
+  for (const s of stats) {
+    console.log(`${pad(s.id, 20)} iOS ${pad(s.ios, 30)} 命中 ${String(s.total).padStart(3)}（兜底 ${String(s.fallback).padStart(3)} / 基线 ${String(s.baseline).padStart(3)}）`);
+    if (VERBOSE) {
+      for (const h of scanned.result.get(s.id).hits.slice(0, 3)) {
+        const ref = h.fallback.status === 'none' ? '无兜底' : `兜底 ${h.file}:${h.fallback.ref}`;
+        console.log(`    · ${h.file}:${h.line} [${ref}] ${h.text}`);
+      }
+    }
+  }
+
+  if (violations.length) {
+    console.log('');
+    console.error(`❌ WebKit 兼容闸失败：${violations.length} 条基线外的高风险用法`);
+    for (const v of violations.slice(0, 60)) {
+      const why = v.kind === 'duplicate' ? `同一规则第 ${v.baselineCount + 1} 次出现` : '新引入';
+      console.error(`  ✗ [${v.feature}] ${v.file}:${v.line}（${why}）${v.text}`);
+    }
+    if (violations.length > 60) console.error(`  …还有 ${violations.length - 60} 条`);
+    console.error('\n处理方式：补兜底（@supports / vh 回退 / typeof 判断），或确认可接受后执行');
+    console.error('  node tools/verify_webkit.mjs --write-evidence   # 把当前全部状态固化成基线');
     process.exit(1);
   }
-  console.log('\n✅ WebKit 静态兼容扫描通过（不等于 iOS Safari 真机回归通过）。');
+  console.log('\n✅ 通过：没有基线外的高风险用法（静态闸，不等于 iOS Safari 真机通过）。');
 }
 
 main();
