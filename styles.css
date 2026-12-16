@@ -1515,6 +1515,15 @@ html[data-theme="dark"] .drill-clock{background:rgba(255,255,255,.06);border-col
 html[data-theme="dark"] .drill-clock.is-warn{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.35);color:#fbbf24}
 html[data-theme="dark"] .drill-clock.is-over{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.38);color:#f87171}
 html[data-theme="dark"] .drill-clock.is-done{background:transparent;border-color:rgba(255,255,255,.12);color:#9aa6b8}
+/* 专项训练到点停答：题被关上之后，必须让人一眼看出是「到点了」而不是「页面坏了」。
+   说明文字放题面上方，选项整体降透明度并禁用，视觉上和只读态区分开（只读是整页灰）。 */
+.drill-timeout-note{margin:0 0 14px;padding:10px 13px;border:1px solid #f7c9c4;border-radius:10px;
+  background:#fef3f2;color:#b42318;font-size:13px;line-height:1.5}
+.drill-choices.is-locked .drill-choice{opacity:.5;cursor:not-allowed}
+.drill-choices.is-locked .drill-choice.is-selected{opacity:.8}
+html[data-theme="dark"] .drill-timeout-note{background:rgba(248,113,113,.12);
+  border-color:rgba(248,113,113,.36);color:#f87171}
+@media (max-width:400px){.drill-timeout-note{font-size:12.5px;padding:9px 11px}}
 @media (max-width:400px){
   .drill-clock{padding:2px 7px;font-size:12px}
   .drill-clock-icon{display:none}

@@ -1,7 +1,7 @@
 {
   "meta": {
     "generatedAt": "2026-12-16",
-    "baseRevision": "82a8658b96cbbb67966f89c288b6d78e753f9f93",
+    "baseRevision": "a796a24ea0c73c62e100069e9f1728ca8b2e88fe",
     "scannedFiles": 56,
     "keying": "sha1(特性id + 归一化整行)；行号漂移不算新增，同一条规则新增副本会变红。",
     "note": "baseline = 已确认的\"无显式兜底\"历史用法（file/line 只是生成时的位置，会随编辑漂移，不作判据）。新增一条就必须在源码补兜底，或明确执行 --write-evidence 承认它。"
@@ -4700,18 +4700,18 @@
           "line": 133
         },
         {
-          "fp": "2e17b1e1a688d0b2",
-          "count": 3,
-          "sample": "<div id=\"tdBootSkeleton\" aria-live=\"polite\"><div style=\"width:min(340px,72vw);text-align:left\"><h1 style=\"font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0\">SAT Math</h1><div aria-hidden=\"",
-          "file": "exam.html",
-          "line": 138
-        },
-        {
           "fp": "31463f37c3057cd7",
           "count": 1,
           "sample": ".bb-calc-loading{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:var(--paper);color:#5b6b82;font-size:",
           "file": "styles.css",
           "line": 3524
+        },
+        {
+          "fp": "38e4c216b10f8eeb",
+          "count": 3,
+          "sample": "<div id=\"tdBootSkeleton\" aria-live=\"polite\"><div style=\"width:min(340px,72vw);text-align:left\"><h1 style=\"font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0\">SAT Math</h1><div aria-hidden=\"",
+          "file": "exam.html",
+          "line": 138
         },
         {
           "fp": "3eaa112c28ac5413",
@@ -4763,7 +4763,7 @@
           "line": 82
         },
         {
-          "fp": "ab8e2b6171f638b3",
+          "fp": "a7d0fc1deaf36ed9",
           "count": 1,
           "sample": "<div id=\"tdBootSkeleton\" aria-live=\"polite\"><div style=\"width:min(340px,72vw);text-align:left\"><h1 style=\"font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0\">SAT Math</h1><div aria-hidden=\"",
           "file": "wrong.html",
@@ -4803,6 +4803,13 @@
           "sample": ".fb-sub a::before{content:\"\";position:absolute;inset:-15px -8px}",
           "file": "styles.css",
           "line": 6051
+        },
+        {
+          "fp": "cf1897e714fbb721",
+          "count": 1,
+          "sample": "<div id=\"tdBootSkeleton\" aria-live=\"polite\"><div style=\"width:min(340px,72vw);text-align:left\"><h1 style=\"font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0\">SAT Math</h1><div aria-hidden=\"",
+          "file": "drill.html",
+          "line": 158
         },
         {
           "fp": "cf4affbafcc1a247",
@@ -4845,13 +4852,6 @@
           "sample": "'.td-acct-layer{position:fixed;inset:0;z-index:var(--z-modal,70);display:none;align-items:center;justify-content:center;',",
           "file": "cloud-account.js",
           "line": 2532
-        },
-        {
-          "fp": "e7a2471bca18f1f1",
-          "count": 1,
-          "sample": "<div id=\"tdBootSkeleton\" aria-live=\"polite\"><div style=\"width:min(340px,72vw);text-align:left\"><h1 style=\"font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0\">SAT Math</h1><div aria-hidden=\"",
-          "file": "drill.html",
-          "line": 158
         },
         {
           "fp": "ee1d26a11f300318",
@@ -5447,9 +5447,9 @@
         },
         {
           "file": "feedback-box.js",
-          "line": 400,
+          "line": 460,
           "kind": "guard",
-          "ref": 400
+          "ref": 460
         },
         {
           "file": "image-import.js",
