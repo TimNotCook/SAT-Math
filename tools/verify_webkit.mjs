@@ -417,7 +417,7 @@ function runtimeProbe() {
       timeout: 15000,
       stdio: ['ignore', 'pipe', 'pipe'],
     }).trim();
-    return { status: 'binary-ok', version, detail: '二进制可启动；页面级回归仍在 CI compat-probe 跑。' };
+    return { status: 'binary-ok', version, detail: '二进制可启动；页面级回归用 tools/verify_webkit_live.mjs。' };
   } catch (e) {
     const raw = String(e.stderr || e.message || '');
     const msg =
