@@ -79,6 +79,7 @@
     resultRight: $('resultRight'), resultWrong: $('resultWrong'),
     resultBlank: $('resultBlank'), resultTotal: $('resultTotal'),
     resultNotice: $('resultNotice'), resultNoticeText: $('resultNoticeText'),
+    resultMissStrip: $('resultMissStrip'), resultMissLead: $('resultMissLead'), resultMissLinks: $('resultMissLinks'),
     resultList: $('resultList'), resultPracticeLink: $('resultPracticeLink'),
     resumeSlot: $('resumeSlot'),
     currentSection: $('currentSection'), save: $('saveStatus'), saveA11y: $('saveStatusA11y'),
@@ -576,6 +577,12 @@
     els.resultBlank.textContent = '—';
     els.resultTotal.textContent = '—';
     els.resultNotice.hidden = true;
+    if (els.resultMissStrip) els.resultMissStrip.hidden = true;
+    if (els.resultMissLead) els.resultMissLead.innerHTML = '';
+    if (els.resultMissLinks) els.resultMissLinks.innerHTML = '';
+    var noRecAll = $('tabCountAll'), noRecWrong = $('tabCountWrong');
+    if (noRecAll) noRecAll.textContent = '';
+    if (noRecWrong) noRecWrong.textContent = '';
     els.resultList.innerHTML = '<div class="empty-panel"><p>' +
       (en ? 'You can start this section from question 1.' : '可以从第 1 题重新做一遍这一节。') +
       '</p></div>';
@@ -628,6 +635,31 @@
       ? (en ? wrong + (wrong === 1 ? ' missed question' : ' missed questions') + ' added to Wrong Answers.' : wrong + ' 道错题已加入错题回顾。')
       : (en ? 'No missed questions in this section.' : '本板块没有错题。');
 
+    /* 错题速查（2026-12-16 反馈）：错了几题、错在第几题直接摆在逐题结果上方，
+       点题号滚到那张卡片；tab 也带上计数，不用一屏屏翻着找哪题红。 */
+    var wrongRows = rows.filter(function (r) { return r.answered && !r.correct; });
+    var tabAllN = $('tabCountAll'), tabWrongN = $('tabCountWrong');
+    if (tabAllN) tabAllN.textContent = String(total);
+    if (tabWrongN) tabWrongN.textContent = String(wrong);
+    var missStrip = els.resultMissStrip || $('resultMissStrip');
+    if (missStrip) {
+      if (wrong > 0) {
+        missStrip.hidden = false;
+        if (els.resultMissLead) els.resultMissLead.innerHTML = en
+          ? 'Missed <b>' + wrong + '</b> in this section · tap a number to jump there'
+          : '本板块错 <b>' + wrong + '</b> 题 · 点题号直接跳到该题';
+        if (els.resultMissLinks) els.resultMissLinks.innerHTML = wrongRows.map(function (r) {
+          return '<button type="button" class="drill-miss-chip" data-goto="resRow-' + r.n + '" aria-label="' +
+            esc(en ? 'Jump to question ' + r.n : '跳到第 ' + r.n + ' 题') + '">' +
+            (en ? 'Q' + r.n : '第 ' + r.n + ' 题') + '</button>';
+        }).join('');
+      } else {
+        missStrip.hidden = true;
+        if (els.resultMissLead) els.resultMissLead.innerHTML = '';
+        if (els.resultMissLinks) els.resultMissLinks.innerHTML = '';
+      }
+    }
+
     els.resultList.innerHTML = rows.map(function (r) {
       var state = !r.answered ? 'blank' : (r.correct ? 'right' : 'wrong');
       var icon = state === 'right' ? RIGHT_ICON : (state === 'wrong' ? WRONG_ICON : BLANK_ICON);
@@ -644,7 +676,8 @@
         causeHtml = '<div class="cause-box"><b>' + (en ? 'Why · ' : '错因 · ') + esc(a.title) + '</b><p>' + esc(a.cause) +
           '</p><p class="fix">' + esc(a.fix) + '</p></div>';
       }
-      return '<article class="drill-result-row is-' + state + '">' +
+      return '<article class="drill-result-row is-' + state + '"' +
+        (state === 'wrong' ? ' id="resRow-' + r.n + '" tabindex="-1"' : '') + '>' +
         '<div class="drill-result-row-head"><span class="drill-result-num">' + (en ? 'Question ' + r.n : '第 ' + r.n + ' 题') + '</span>' +
         '<span class="drill-result-state">' + icon + label + '</span></div>' +
         '<p class="drill-result-stem"' + stemLang + ' title="' + esc(stem) + '">' + fmt(stem) + '</p>' +
@@ -1744,6 +1777,23 @@
   document.querySelectorAll('#resultTabs [data-dtab]').forEach(function (t) {
     t.addEventListener('click', function () { setResultTab(t); });
   });
+  /* 错题速查条：点「第 N 题」直接滚到那张错题卡并短暂描边，不切 tab。 */
+  var drillTargetTimer = 0;
+  var resultViewEl = $('resultView');
+  if (resultViewEl) {
+    resultViewEl.addEventListener('click', function (event) {
+      var chip = event.target.closest && event.target.closest('.drill-miss-chip[data-goto]');
+      if (!chip) return;
+      var row = document.getElementById(chip.getAttribute('data-goto'));
+      if (!row) return;
+      document.querySelectorAll('.drill-result-row.is-target').forEach(function (n) { n.classList.remove('is-target'); });
+      row.classList.add('is-target');
+      try { row.focus({ preventScroll: true }); } catch (e) { try { row.focus(); } catch (e2) {} }
+      try { row.scrollIntoView({ block: 'center' }); } catch (e) { row.scrollIntoView(); }
+      clearTimeout(drillTargetTimer);
+      drillTargetTimer = setTimeout(function () { row.classList.remove('is-target'); }, 2000);
+    });
+  }
   els.checkGrid.addEventListener('click', function (event) {
     var button = event.target.closest('button[data-index]');
     if (!button) return;

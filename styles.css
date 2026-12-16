@@ -4079,10 +4079,10 @@ body::before{content:none!important}
 /* ---- 可交互行：玻璃卡 + hover 悬浮 ---- */
 .drill-unit-button,.drill-section-row,.exam-special-chip,.filter-btn,.unit-stat,.pill,.tag,.drill-result-row,.rev-item,.imgimp-drop,.wrong-card{
   transition:transform .18s var(--ease),box-shadow .18s var(--ease),background-color .18s var(--ease)}
-.drill-unit-button,.drill-section-row,.exam-special-chip,.filter-btn,.unit-stat,.pill,.tag,.drill-result-row,.rev-item{
+.drill-unit-button,.drill-section-row,.exam-special-chip,.filter-btn,.unit-stat,.pill,.tag,.drill-result-row:not(.is-wrong),.rev-item{
   background:rgba(255,255,255,.5)!important;border:1px solid var(--glass-border)!important;
   border-radius:14px!important;box-shadow:0 2px 10px rgba(31,45,61,.05)!important}
-.drill-unit-button:hover,.drill-section-row:hover,.exam-special-chip:hover,.filter-btn:hover,.unit-stat:hover,.pill:hover,.tag:hover,.drill-result-row:hover,.rev-item:hover{
+.drill-unit-button:hover,.drill-section-row:hover,.exam-special-chip:hover,.filter-btn:hover,.unit-stat:hover,.pill:hover,.tag:hover,.drill-result-row:not(.is-wrong):hover,.rev-item:hover{
   transform:none!important;background:var(--blue-soft)!important;
   box-shadow:none!important}
 .drill-unit-button.on,.exam-special-chip.on,.filter-btn.on{
@@ -4179,7 +4179,7 @@ html[data-theme="dark"] body.exam-page .exam-clock{background:transparent!import
 
 /* ---- 结果 / 报告页 ---- */
 /* 你的答案框：默认中性白玻璃；答对绿。 */
-.drill-result-answers>div:first-child b{color:var(--ink)!important}
+.drill-result-row:not(.is-wrong) .drill-result-answers>div:first-child b{color:var(--ink)!important}
 .drill-result-answers>div:last-child{background:rgba(22,163,74,.05)!important;border-color:rgba(22,163,74,.18)!important}
 .drill-result-answers{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
 .drill-result-answers>div{border:1px solid var(--glass-border)!important;background:rgba(255,255,255,.55)!important;
@@ -4765,7 +4765,7 @@ a:hover{color:var(--blue)}
 .unit-stat b{color:var(--ink)!important;font-weight:600!important;font-size:24px!important}
 .unit-stat span{color:var(--ex-muted,#8e8e93)!important}
 .score-num{color:var(--blue-strong)!important;font-weight:600!important}
-.drill-result-num{color:var(--ink-2)!important;font-weight:600!important}
+.drill-result-row:not(.is-wrong) .drill-result-num{color:var(--ink-2)!important;font-weight:600!important}
 
 /* ---------- buttons — unified flat ---------- */
 .btn{
@@ -5259,7 +5259,33 @@ html[data-theme="dark"] .drill-result-row .drill-result-answers>div>span{
 html[data-theme="dark"] .drill-result-row .drill-result-answers .td-num{
   color:#a1a1a6!important}
 
-/* ==================== 错题强红标（2026-12-07 需求：答错的题一眼可见） ==================== */
+/* ==================== 错题强红标（2026-12-07 需求：答错的题一眼可见） ====================
+   2026-12-16：浅色主题一直没补上这条——行皮肤把红底/红边压回玻璃白，浅色下错题
+   只剩一个 12.5px 的「✕ 错误」，几十道题里根本找不到错在哪。行皮肤改用
+   :not(.is-wrong) 排除错题行，这里用普通规则给同语义的红标（不加最高优先级声明）。 */
+.drill-result-list .drill-result-row.is-wrong{
+  background:#fff4f2;
+  border:1px solid #f0b4ac;
+  border-left:4px solid #d92d20;
+  border-radius:14px;
+  box-shadow:none}
+.drill-result-list .drill-result-row.is-wrong:hover{background:#ffebe8}
+.drill-result-row.is-wrong .drill-result-num{color:#b42318;font-size:15px;font-weight:800}
+.drill-result-row.is-wrong .drill-result-state{
+  color:#b42318;background:#ffe1dd;border:1px solid #ee9a90;
+  border-radius:999px;padding:3px 10px;font-weight:800}
+.drill-result-row.is-wrong .drill-result-answers>div:first-child b{color:#b42318}
+/* 错题速查条：本板块错几题、错在第几题，点题号跳到对应卡片 */
+.drill-miss-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:12px 16px;border:1px solid #f0b4ac;border-left:4px solid #d92d20;border-radius:12px;background:#fff4f2}
+.drill-miss-lead{flex:1 1 100%;font-size:13.5px;font-weight:700;color:#8f1d14}
+.drill-miss-lead b{font-size:16px;font-weight:800}
+.drill-miss-links{display:flex;flex-wrap:wrap;gap:8px}
+.drill-miss-chip{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 12px;border:1px solid #e39187;border-radius:999px;background:#fff;color:#b42318;font-size:13px;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
+.drill-miss-chip:hover{background:#ffe1dd}
+.drill-miss-chip:focus-visible{outline:2px solid #b42318;outline-offset:2px}
+.drill-result-row.is-target{outline:3px solid #d92d20;outline-offset:-2px}
+.exam-tabs .tab-n{font-variant-numeric:tabular-nums;font-weight:800;margin-left:2px}
+
 html[data-theme="dark"] .drill-result-row.is-wrong,
 html[data-theme="dark"] .rev-item.no{
   background:rgba(255,80,80,.10)!important;
@@ -5278,6 +5304,12 @@ html[data-theme="dark"] .drill-result-row.is-wrong .drill-result-state{
   font-weight:700!important;
 }
 html[data-theme="dark"] .drill-result-row.is-wrong .drill-result-num{color:#ffb4b4}
+html[data-theme="dark"] .drill-result-row.is-wrong .drill-result-answers>div:first-child b{color:#ffb4b4}
+html[data-theme="dark"] .drill-miss-strip{background:rgba(255,80,80,.10);border-color:rgba(255,107,107,.45);border-left-color:#ff6b6b}
+html[data-theme="dark"] .drill-miss-lead{color:#ffd0cc}
+html[data-theme="dark"] .drill-miss-chip{background:rgba(255,255,255,.06);border-color:rgba(255,107,107,.45);color:#ffb4b4}
+html[data-theme="dark"] .drill-miss-chip:hover{background:rgba(255,80,80,.18)}
+html[data-theme="dark"] .drill-result-row.is-target{outline-color:#ff8b8b}
 html[data-theme="dark"] .rev-item.no .badge{
   background:rgba(255,107,107,.18)!important;
   border:1px solid rgba(255,107,107,.42)!important;
@@ -5687,6 +5719,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
    把可点盒抬到 44px，再用负 margin 抵消多出来的高度，桌面视觉不变。 */
 @media (max-width:820px),(hover:none),(pointer:coarse){
   .exam-tabs .tab{min-height:44px}
+  .drill-miss-chip{min-height:44px}
   .drill-result-jump,.drill-result-notice-link{
     display:inline-flex;align-items:center;position:relative;
     min-height:44px;padding:0 4px;margin-top:-12px;margin-bottom:-12px}
