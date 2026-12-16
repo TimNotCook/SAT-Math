@@ -88,8 +88,12 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      2026-12-07 恢复备份不计入记录/导出（1 条），同步到 76 文件 / 588 用例。
      2026-12-11 p4 行为测试接管：存档守卫、留档清理、空成绩页、BigStore 隐藏 flush、
      双空提交、答案框粘贴放行、验证码探活等闭包进沙箱执行，静态断言降到
-     58 文件 / 530 用例；后续只许继续下降。 */
-  const baseline = { files: 58, cases: 530 };
+     58 文件 / 530 用例；后续只许继续下降。
+     2026-12-16 p4 第二轮 i18n 家族改行为断言：i18n.test.js 改为真模块 t()/force()/ans()
+     + 沙箱跑 renderAboutTab/defaultNick；grid-i18n 跑 refreshGridFeedback 双语互证；
+     filltopics 直接查 t()。装配拓扑（脚本顺序、页签接线、重画钩子）收进
+     i18n-mount-guard（3 条）。降到 56 文件 / 511 用例。 */
+  const baseline = { files: 56, cases: 511 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
