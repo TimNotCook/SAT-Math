@@ -1,0 +1,24 @@
+# 13 号 · 错题回顾页整体视觉改版（洋葱学园风错题本）
+
+owner: p13 / wrong-onion-style
+branch: p13/wrong-onion-style
+base: origin/main @ 82a8658b
+started: 2026-12-16
+
+## 独占文件
+- wrong.html（页头副标题槽，结构不动其余 id）
+- wrong-page.js（页头错题数副标题、错题卡标签 chip 结构）
+- styles.css（末尾追加「错题回顾 · 洋葱学园风」皮肤段 + 相应减负旧声明）
+- test/wrong-onion-skin.test.js（新建，行为测试）
+- COORD/locks/p13.lock（本文件）
+
+## 禁改
+- grade-core.js / app-core.js：判分口径与数据不动
+- exam.js / drill.js / history-page.js / app-ui.js：其它页面不碰
+- cloud-account.js / tools/** / .github/** / 既有 test/** 文件
+- sw.js / bump_assets.py 只由脚本刷新
+
+## 口径
+- 只改错题回顾页的观感与信息层级：蓝紫渐变底、白色大圆角卡片、黄色胶囊按钮。
+- 既有测试锁定的选择器/文案/触控尺寸（44px）、深色对比度、i18n 双语出口保持通过。
+- styles.css 的 !important 总数不高于改动前（4134）。
