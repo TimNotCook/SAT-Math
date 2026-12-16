@@ -10,7 +10,7 @@
  *   3) 到点关题：读数 0:00、选项全禁用、题面上方出现说明、点选项选不中；
  *   4) 刷新不重开：关掉的题刷新回来还是关着（不能靠刷白拿 2 分钟）；
  *   5) 换题重开：下一题回到 2:00 且选项可用；
- *   6) 答过也关门：答完读数冻结，但 2:00 到点同样锁死（不能慢慢改到超时）；
+ *   6) 答过也关门：首答记下用时、表继续走，2:00 到点同样锁死（不能慢慢改到超时）；
  *   7) 320 窄屏表完整可见、不横向溢出；
  *   8) 结果页不出现计时（那页没有"本题"可言）；\n *   9) 清空答案后表接着走；重新作答后旧停答标记被清、计时归位。
  * 用法：node tools/verify_drill_clock.mjs [--base URL]
@@ -139,14 +139,21 @@ else bad(`下一题读数不对：${n1 && n1.text}`);
 if (n1 && !n1.locked && !n1.note) ok('下一题可以正常作答');
 else bad('下一题被上一题的锁带住了');
 
-/* 6) 答过也关门：首答冻结读数，但 2:00 到点同样锁死（就在同一题上验，别跨题错位） */
+/* 6) 答过也关门：首答记下用时、表继续走，2:00 到点同样锁死（就在同一题上验，别跨题错位） */
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=2`);
 await settle();
 await ev(`(()=>{const c=document.querySelector('.drill-choice');if(c)c.click();})()`);
 await sleep(1400);
 const f1 = await readChip();
-if (f1 && /is-done/.test(f1.cls)) ok(`首答冻结读数（${f1.text}）`);
-else bad(`首答后没冻结：${f1 && f1.cls}`);
+if (f1 && /is-done/.test(f1.cls)) ok(`首答记下用时、表变灰（${f1.text}）`);
+else bad(`首答后没记用时：${f1 && f1.cls}`);
+/* 反馈（2026-12-16）：一选答案表就冻住，人看不到还剩多少时间；
+   现在表要一直跳到「下一题」或 2:00 到点。 */
+await sleep(2200);
+const f1b = await readChip();
+if (f1 && f1b && toSec(f1b.text) < toSec(f1.text) && !/is-over/.test(f1b.cls)) {
+  ok(`答完后表继续走（${f1.text} → ${f1b.text}）`);
+} else bad(`答完之后表停住了：${f1 && f1.text} → ${f1b && f1b.text} / ${f1b && f1b.cls}`);
 await ageStart(SPECIAL);
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=2`);
 await settle();
@@ -190,8 +197,8 @@ await sleep(1500);
 const resumed1 = await readChip();
 await sleep(2300);
 const resumed2 = await readChip();
-if (froze && /is-done/.test(froze.cls)) ok(`先答一次冻住（${froze.text}）`);
-else bad(`第一次作答没冻住：${froze && froze.cls}`);
+if (froze && /is-done/.test(froze.cls)) ok(`先答一次、表变灰（${froze.text}）`);
+else bad(`第一次作答没记上用时：${froze && froze.cls}`);
 if (resumed1 && resumed2 && toSec(resumed2.text) < toSec(resumed1.text) && !/is-done|is-over/.test(resumed2.cls)) {
   ok(`清空答案后又走起来了（${resumed1.text} → ${resumed2.text}）`);
 } else bad(`清空答案后表停住了：${resumed1 && resumed1.text} → ${resumed2 && resumed2.text} / ${resumed2 && resumed2.cls}`);
