@@ -241,6 +241,7 @@
     st.redoAt = Date.now();
     delete st.submittedAt;
     st.cursor = 0;
+    clockClearSection(section);
     if (!saveDrill()) {
       drillToast(en ? 'Could not reset this section. Free some browser storage and try again.' : '重新作答没有保存成功：先清理一点浏览器存储，再试。');
       return;
@@ -862,6 +863,8 @@
   function clockFmt(ms) {
     var left = CLOCK_LIMIT_MS - ms;
     if (!(left > 0)) left = 0;
+    if (left > CLOCK_LIMIT_MS) left = CLOCK_LIMIT_MS;   /* 系统时钟回跳时别显示 7:31 */
+
     var sec = Math.ceil(left / 1000);
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   }
@@ -884,19 +887,57 @@
     all[sec][qid] = Math.max(0, Math.round(ms));
     clockWrite(CLOCK_TIME_KEY, all);
   }
+  /* 计时数据属于「某一轮作答」：重做会把 st.redoAt 推到新时间，旧标记就此失效。
+     为什么不能只靠重做时删键：这套键是走 BigStore 的大键（IndexedDB 异步写），
+     重做后立刻跳转时，删除可能赶不上新页面的读取——旧标记一回来，第一节就是关着的。
+     带上 run 之后，即使旧标记没删掉也认不出来，重做一定从 2:00 重新开始。 */
+  function clockRun(sec) {
+    var st = sec ? A.secState(sec, false) : null;
+    return (st && +st.redoAt) || 0;
+  }
   function clockOuts() {
     var all = clockRead(CLOCK_OUT_KEY);
     return all && typeof all === 'object' ? all : {};
   }
   function clockOut(sec, qid) {
     var one = clockOuts()[sec];
-    return !!(one && one[qid]);
+    var v = one && one[qid];
+    if (!v) return false;
+    var run = clockRun(sec);
+    if (typeof v === 'object') return (+v.run || 0) === run;
+    return run === 0;   /* 旧格式（值为 1）：只有从没重做过的那一轮才算数 */
+  }
+  /* 顺手清掉上一轮留下的、已经不作数的标记，别让存储里堆垃圾。 */
+  function clockSweep(sec) {
+    if (!sec) return;
+    var all = clockOuts(), one = all[sec], run = clockRun(sec), hit = false, k;
+    if (!one || typeof one !== 'object') return;
+    for (k in one) {
+      if (!Object.prototype.hasOwnProperty.call(one, k)) continue;
+      var v = one[k], r = (v && typeof v === 'object') ? (+v.run || 0) : 0;
+      if (r !== run) { delete one[k]; hit = true; }
+    }
+    if (!hit) return;
+    if (Object.keys(one).length) all[sec] = one;
+    else delete all[sec];
+    clockWrite(CLOCK_OUT_KEY, all);
   }
   function clockMarkOut(sec, qid) {
     var all = clockOuts();
     if (!all[sec] || typeof all[sec] !== 'object') all[sec] = {};
-    all[sec][qid] = 1;
+    all[sec][qid] = { at: Date.now(), run: clockRun(sec) };
     clockWrite(CLOCK_OUT_KEY, all);
+  }
+  /* 重新作答：作答记录清了、计时的起算时刻和「已关」标记也必须一起清。
+     不清的后果是重做一遍时，上一轮超时的题一进来就是关着的（而且刷新也救不回来）。 */
+  function clockClearSection(sec) {
+    if (!sec) return;
+    var t = clockTimes();
+    if (t && t[sec]) { delete t[sec]; clockWrite(CLOCK_TIME_KEY, t); }
+    var o = clockOuts();
+    if (o && o[sec]) { delete o[sec]; clockWrite(CLOCK_OUT_KEY, o); }
+    var m = clockRead(CLOCK_START_KEY);
+    if (m && m.sec === sec) { try { localStorage.removeItem(CLOCK_START_KEY); } catch (e) { } }
   }
   function clockSay(msg) {
     var box = $('drillClockA11y');
@@ -976,6 +1017,7 @@
      非专项训练、订正模式、只读态都不出表。 */
   function clockEnter(sec, idx) {
     clockStop();
+    clockSweep(sec);
     var q = questions[idx] || null;
     if (!q || fixMode || !clockTimed(sec)) { clockHide(); return; }
     if (isReadonly() || clockOut(sec, q.id)) {
@@ -990,7 +1032,8 @@
     var memo = clockRead(CLOCK_START_KEY);
     var now = Date.now();
     var memoStart = (memo && memo.sec === sec && memo.qid === q.id &&
-      typeof memo.startAt === 'number' && now - memo.startAt < CLOCK_STALE_MS) ? memo.startAt : null;
+      typeof memo.startAt === 'number' && now - memo.startAt < CLOCK_STALE_MS &&
+      (+memo.run || 0) === clockRun(sec)) ? memo.startAt : null;
     if (clockAnswered(sec, q.id)) {
       var saved = clockSaved(sec, q.id);
       if (saved == null) { clockHide(); return; }   /* 早先导入/别处答的题没有用时，不编一个出来 */
@@ -1014,7 +1057,7 @@
       applyTimeoutLock();
       return;
     }
-    clockWrite(CLOCK_START_KEY, { sec: sec, qid: q.id, startAt: startAt });
+    clockWrite(CLOCK_START_KEY, { sec: sec, qid: q.id, startAt: startAt, run: clockRun(sec) });
     clockCur = { sec: sec, qid: q.id, startAt: startAt };
     clockPaint(now - startAt, false);
     clockTimer = setInterval(clockTick, 1000);
@@ -1024,7 +1067,12 @@
     if (!section || fixMode || isReadonly()) return;
     var q = currentQuestion();
     if (!q) return;
-    if (clockCur) { clockTick(); return; }
+    if (clockCur) {
+      /* 答案被清空后要接着走字：冻住的读数不会自己醒过来，得把秒表重新点上。 */
+      if (!clockAnswered(section, q.id) && !clockTimer) clockTimer = setInterval(clockTick, 1000);
+      clockTick();
+      return;
+    }
     if (!clockAnswered(section, q.id)) clockEnter(section, index);
   }
   /* 这题还让不让写：已经关上的题、或者此刻已经过点（等不到下一次 tick）都算不让。
