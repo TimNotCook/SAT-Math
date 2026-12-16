@@ -10,7 +10,8 @@
     "size": "node tools/size_budget.mjs --site _site",
     "budget": "node tools/budget/measure.mjs && node tools/budget/check.mjs",
     "one-layer": "node tools/verify_one_layer.mjs",
-    "smoke:browsers": "node tools/verify_smoke_browsers.mjs"
+    "smoke:browsers": "node tools/verify_smoke_browsers.mjs",
+    "verify:webkit": "node tools/verify_webkit.mjs"
   },
   "devDependencies": {
     "css-tree": "2.2.1",
