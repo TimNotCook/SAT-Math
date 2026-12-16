@@ -19,7 +19,8 @@
  * 用法：
  *   node tools/verify_webkit.mjs                  # 闸门模式（CI / PR 用这个）
  *   node tools/verify_webkit.mjs --verbose        # 额外打印每条命中的上下文
- *   node tools/verify_webkit.mjs --write-evidence # 把当前状态固化成新基线
+ *   node tools/verify_webkit.mjs --accept         # 只认领本次新出现的指纹（PR 首选，diff 只多几行）
+ *   node tools/verify_webkit.mjs --write-evidence # 整体重固化基线（发布口径大改时才用）
  *   node tools/verify_webkit.mjs --json           # 机器可读输出
  */
 
@@ -34,6 +35,9 @@ const evidencePath = join(root, 'tools', 'verify_webkit-evidence.json');
 const args = process.argv.slice(2);
 const VERBOSE = args.includes('--verbose');
 const WRITE = args.includes('--write-evidence');
+/* 只认领本次新出现的指纹：PR 里 diff 只有几行，不会把 718 条基线整体重排，
+   避免两个 PR 各自 --write-evidence 造成整文件冲突。 */
+const ACCEPT = args.includes('--accept');
 const AS_JSON = args.includes('--json');
 
 /* 只看真正发布的根目录源码。test/ 里的断言字符串、tools/ 里的扫描器自身、
@@ -445,6 +449,36 @@ function main() {
   const evidence = loadEvidence();
   const { violations, stats } = judge(scanned, evidence);
 
+  if (ACCEPT) {
+    if (!violations.length) {
+      console.log('✅ 没有基线外的用法，无需认领。');
+      return;
+    }
+    /* 就地改已加载的证据对象：不重建、不重排未受影响的特性，
+       这样 PR diff 只有真正新增的那几行。 */
+    const seenCount = new Map();
+    for (const v of violations) {
+      const fp = fingerprint(v.feature, v.text);
+      const f = (evidence.features[v.feature] ||= { label: v.feature, baseline: [], fallback: [] });
+      f.baseline ||= [];
+      const at = f.baseline.findIndex((b) => b.fp === fp);
+      const n = (seenCount.get(fp) || 0) + 1;
+      seenCount.set(fp, n);
+      if (at >= 0) {
+        f.baseline[at].count = Math.max(f.baseline[at].count || 1, n);
+        f.baseline[at].line = v.line;
+        f.baseline[at].file = v.file;
+      } else {
+        f.baseline.push({ fp, count: 1, sample: v.text, file: v.file, line: v.line });
+        f.baseline.sort((a, b) => (a.fp < b.fp ? -1 : 1));
+      }
+    }
+    writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n');
+    console.log(`✅ 已认领 ${violations.length} 条新用法（其余基线原样保留）：`);
+    for (const v of violations) console.log(`   + [${v.feature}] ${v.file}:${v.line} ${v.text}`);
+    return;
+  }
+
   if (AS_JSON) {
     console.log(JSON.stringify({ meta: evidence.meta, runtime, stats, violations }, null, 2));
     process.exit(violations.length ? 1 : 0);
@@ -473,8 +507,9 @@ function main() {
       console.error(`  ✗ [${v.feature}] ${v.file}:${v.line}（${why}）${v.text}`);
     }
     if (violations.length > 60) console.error(`  …还有 ${violations.length - 60} 条`);
-    console.error('\n处理方式：补兜底（@supports / vh 回退 / typeof 判断），或确认可接受后执行');
-    console.error('  node tools/verify_webkit.mjs --write-evidence   # 把当前全部状态固化成基线');
+    console.error('\n处理方式二选一：');
+    console.error('  1) 补兜底：@supports / 100vh 回退 / typeof 判断（首选，老设备也能用）');
+    console.error('  2) 明确认领：node tools/verify_webkit.mjs --accept   # 只追加本次新指纹，diff 只多几行');
     process.exit(1);
   }
   console.log('\n✅ 通过：没有基线外的高风险用法（静态闸，不等于 iOS Safari 真机通过）。');
