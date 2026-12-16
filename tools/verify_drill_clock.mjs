@@ -81,7 +81,10 @@ await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, devi
 /* 1) 单元练习不该有表：本次改动最容易做漏的一条（原来所有板块都出表） */
 await goto(`${BASE}/drill.html?sec=${PLAIN}&i=1`);
 await settle();
-const plain = await readChip();
+/* 线上首次冷启动（Service Worker 装好、字体到位）比本地 _site 慢一截，
+   一次读不到不能直接判红，给它几秒重试；仍然读不到才算真有问题。 */
+let plain = await readChip();
+for (let i = 0; i < 6 && !plain; i++) { await sleep(800); plain = await readChip(); }
 if (plain && !plain.vis) ok('单元练习不出计时表（只有专项训练计时）');
 else bad(`单元练习也出现了表：${JSON.stringify(plain)}`);
 
