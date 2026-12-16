@@ -1,5 +1,6 @@
 (function(){
  'use strict';
+ try{document.documentElement.classList.add('wrong-shell');}catch(e){}
  var A=window.TD_APP;
  /* 题库/核心脚本没出来（弱网、缓存旧资源）时别让整页崩成一张白纸：
     给一句能照做的提示，口径与 index/drill 的降级文案一致。 */
