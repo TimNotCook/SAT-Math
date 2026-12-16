@@ -835,27 +835,35 @@
   /* ---------------- question view ---------------- */
   function currentQuestion() { return questions[index] || null; }
 
-  /* ---- 每题计时（2026-12-15）：一道题 2 分钟 ----
-     值不值得加锁？不值得。练习页把人在 2:00 那一秒锁死，等于白丢一道题；
-     真正有训练价值的信息是「这题超了多久」。所以到 0 不拦，转成 +m:ss 继续走。
-     首答即冻结（记的是首答用时），刷新页面不偷偷送时间：起算时刻落 localStorage。
+  /* ---- 每题计时（2026-12-15；2026-12-16 改成「到点停答」）----
+     规则（Tim 定的，只作用于专项训练）：一题 2 分钟，到点**停止作答**，
+     没做完就是没做完 —— 计时器不再变红数字，题就是关了。
+     为什么只给专项训练：单元练习是学知识的地方，掐表只会让人放弃思考；
+     专项训练练的是考场节奏，掐表才有意义。别的板块一律不出表。
+     首答即冻结（记首答用时），但 2:00 这条死线照样算：到点连已答的题也关门。
+     起算时刻与「已关」标记都落 localStorage，刷新不白送时间、也不能靠刷新重来一遍。
      这套数据只在本机，不进云端整包 —— 它是辅助读数，不是作答记录。 */
   var CLOCK_LIMIT_MS = 120 * 1000;
   var CLOCK_START_KEY = 'tdsat_drill_clock_v1';
   var CLOCK_TIME_KEY = 'tdsat_drill_times_v1';
+  var CLOCK_OUT_KEY = 'tdsat_drill_timeout_v1';
   var CLOCK_STALE_MS = 2 * 60 * 60 * 1000;   /* 两小时前的起算时刻视为上次没做完，重新计时 */
-  var clockTimer = null, clockCur = null;
+  var clockTimer = null, clockCut = null, clockCur = null;
 
+  /* 只有专项训练（X.Y.Tn）计时。A.isSpecialSection 是唯一口径，别再另写一套正则。 */
+  function clockTimed(sec) { return !!(sec && A.isSpecialSection && A.isSpecialSection(sec)); }
   function clockRead(key) {
     try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
   function clockWrite(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { }
   }
+  /* 只显示剩余时间，到点封顶 0:00 —— 不再出现 +0:23 那种「超时还在走」。 */
   function clockFmt(ms) {
-    var over = ms - CLOCK_LIMIT_MS;
-    var sec = Math.floor(Math.abs(over > 0 ? over : CLOCK_LIMIT_MS - ms) / 1000);
-    return (over > 0 ? '+' : '') + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    var left = CLOCK_LIMIT_MS - ms;
+    if (!(left > 0)) left = 0;
+    var sec = Math.ceil(left / 1000);
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   }
   function clockAnswered(sec, qid) {
     var st = A.secState(sec, false);
@@ -876,6 +884,20 @@
     all[sec][qid] = Math.max(0, Math.round(ms));
     clockWrite(CLOCK_TIME_KEY, all);
   }
+  function clockOuts() {
+    var all = clockRead(CLOCK_OUT_KEY);
+    return all && typeof all === 'object' ? all : {};
+  }
+  function clockOut(sec, qid) {
+    var one = clockOuts()[sec];
+    return !!(one && one[qid]);
+  }
+  function clockMarkOut(sec, qid) {
+    var all = clockOuts();
+    if (!all[sec] || typeof all[sec] !== 'object') all[sec] = {};
+    all[sec][qid] = 1;
+    clockWrite(CLOCK_OUT_KEY, all);
+  }
   function clockSay(msg) {
     var box = $('drillClockA11y');
     if (box) box.textContent = msg;
@@ -885,11 +907,16 @@
     if (!box || !out) return;
     box.hidden = false;
     out.textContent = clockFmt(ms);
-    box.classList.toggle('is-warn', !frozen && ms < CLOCK_LIMIT_MS && CLOCK_LIMIT_MS - ms <= 30000);
-    box.classList.toggle('is-over', ms >= CLOCK_LIMIT_MS);
-    box.classList.toggle('is-done', !!frozen);
-    box.setAttribute('aria-label', (EN_LANG() ? 'Time on this question ' : '本题用时 ') + clockFmt(ms));
-    box.title = EN_LANG() ? 'Per-question timer: 2:00, then it counts overtime' : '本题计时：一题 2:00，超时后继续累计';
+    var over = ms >= CLOCK_LIMIT_MS;
+    box.classList.toggle('is-warn', !frozen && !over && CLOCK_LIMIT_MS - ms <= 30000);
+    box.classList.toggle('is-over', over);
+    box.classList.toggle('is-done', !!frozen && !over);
+    box.setAttribute('aria-label', EN_LANG()
+      ? (over ? 'Time is up on this question; answers are closed' : 'Time left on this question ' + clockFmt(ms))
+      : (over ? '本题已超时，已停止作答' : '本题剩余 ' + clockFmt(ms)));
+    box.title = EN_LANG()
+      ? 'Special drill: 2:00 per question, then answers close'
+      : '专项训练每题 2:00，到点停止作答';
   }
   function clockHide() {
     var box = $('drillClock');
@@ -897,50 +924,96 @@
   }
   function clockStop() {
     if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+    if (clockCut) { clearTimeout(clockCut); clockCut = null; }
     clockCur = null;
   }
+  /* 到点：把题关上。已答的保留首答用时（不篡改成 2:00），没答的记 2:00 并显示 0:00。 */
+  function clockExpire() {
+    if (!clockCur) return;
+    var cur = clockCur;
+    clockStop();
+    var answered = clockAnswered(cur.sec, cur.qid);
+    if (!answered) clockRecord(cur.sec, cur.qid, CLOCK_LIMIT_MS);
+    clockMarkOut(cur.sec, cur.qid);
+    var onScreen = cur.sec === section && currentQuestion() && currentQuestion().id === cur.qid;
+    if (!onScreen) return;
+    if (!answered) clockPaint(CLOCK_LIMIT_MS, false);
+    clockSay(EN_LANG()
+      ? 'Two minutes are up. Answers on this question are closed.'
+      : '两分钟到了，本题已停止作答。');
+    applyTimeoutLock();
+    try { if (!els.nav.hidden) renderNavigator(); } catch (e) { }
+  }
+  /* 答了：记首答用时并冻住读数，但 2:00 那条死线仍然生效（不能答完再改到超时）。 */
   function clockFreeze(ms) {
     if (!clockCur) return;
-    clockRecord(clockCur.sec, clockCur.qid, ms);
+    var cur = clockCur;
+    clockRecord(cur.sec, cur.qid, ms);
     clockPaint(ms, true);
-    clockSay(EN_LANG() ? 'Time on this question: ' + clockFmt(ms) : '本题用时 ' + clockFmt(ms));
-    clockStop();
+    clockSay(EN_LANG() ? 'Answered in ' + clockFmt(ms) + ' left' : '已作答，本题剩余 ' + clockFmt(ms));
+    if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+    var rest = CLOCK_LIMIT_MS - ms;
+    if (rest > 0) {
+      if (clockCut) clearTimeout(clockCut);
+      clockCut = setTimeout(clockExpire, rest + 30);
+    } else {
+      clockExpire();
+      return;
+    }
   }
   function clockTick() {
     if (!clockCur) return;
     var ms = Date.now() - clockCur.startAt;
     if (clockAnswered(clockCur.sec, clockCur.qid)) { clockFreeze(ms); return; }
+    if (ms >= CLOCK_LIMIT_MS) { clockExpire(); return; }
     clockPaint(ms, false);
-    if (!clockCur.warn30 && CLOCK_LIMIT_MS - ms <= 30000 && ms < CLOCK_LIMIT_MS) {
+    if (!clockCur.warn30 && CLOCK_LIMIT_MS - ms <= 30000) {
       clockCur.warn30 = 1;
-      clockSay(EN_LANG() ? '30 seconds left on this question.' : '本题还剩 30 秒。');
-    }
-    if (!clockCur.warn0 && ms >= CLOCK_LIMIT_MS) {
-      clockCur.warn0 = 1;
-      clockSay(EN_LANG() ? 'Two minutes are up. The timer is now counting overtime.' : '两分钟到了，现在按超时继续累计。');
+      clockSay(EN_LANG() ? '30 seconds left on this question.' : '本题还剩 30 秒，到点会停止作答。');
     }
   }
-  /* 进一道题就重置：已答的显示落地用时（不再跑），没答的从起算时刻接着算。 */
+  /* 进一道题就重置：已答的显示落地用时（不再跑），没答的从起算时刻接着算。
+     非专项训练、订正模式、只读态都不出表。 */
   function clockEnter(sec, idx) {
     clockStop();
     var q = questions[idx] || null;
-    if (!q || fixMode) { clockHide(); return; }
-    if (isReadonly()) {
-      var done = clockSaved(sec, q.id);
-      if (done == null) { clockHide(); return; }
-      clockPaint(done, true);
-      return;
-    }
-    if (clockAnswered(sec, q.id)) {
-      var saved = clockSaved(sec, q.id);
-      if (saved == null) { clockHide(); return; }   /* 早先导入/别处答的题没有用时，不编一个出来 */
-      clockPaint(saved, true);
+    if (!q || fixMode || !clockTimed(sec)) { clockHide(); return; }
+    if (isReadonly() || clockOut(sec, q.id)) {
+      var landed = clockSaved(sec, q.id);
+      if (isReadonly() && landed == null) { clockHide(); return; }
+      if (!clockAnswered(sec, q.id)) { clockPaint(CLOCK_LIMIT_MS, false); }
+      else if (landed != null) { clockPaint(landed, true); }
+      else { clockPaint(CLOCK_LIMIT_MS, false); }
+      if (clockOut(sec, q.id)) applyTimeoutLock();
       return;
     }
     var memo = clockRead(CLOCK_START_KEY);
     var now = Date.now();
-    var startAt = (memo && memo.sec === sec && memo.qid === q.id &&
-      typeof memo.startAt === 'number' && now - memo.startAt < CLOCK_STALE_MS) ? memo.startAt : now;
+    var memoStart = (memo && memo.sec === sec && memo.qid === q.id &&
+      typeof memo.startAt === 'number' && now - memo.startAt < CLOCK_STALE_MS) ? memo.startAt : null;
+    if (clockAnswered(sec, q.id)) {
+      var saved = clockSaved(sec, q.id);
+      if (saved == null) { clockHide(); return; }   /* 早先导入/别处答的题没有用时，不编一个出来 */
+      clockPaint(saved, true);
+      /* 答完了，2:00 这条死线照样算：过点就关门（刷新回来也一样，不能靠重载拖到超时）。 */
+      if (memoStart != null) {
+        var restA = CLOCK_LIMIT_MS - (now - memoStart);
+        clockCur = { sec: sec, qid: q.id, startAt: memoStart };
+        if (restA <= 0) { clockMarkOut(sec, q.id); applyTimeoutLock(); return; }
+        clockCut = setTimeout(clockExpire, restA + 30);
+      }
+      return;
+    }
+    var startAt = memoStart != null ? memoStart : now;
+    /* 上次就已经过点、只是当时没在页面上（关标签页/换设备时间跳）：直接判关，不重开表。 */
+    if (now - startAt >= CLOCK_LIMIT_MS) {
+      clockRecord(sec, q.id, CLOCK_LIMIT_MS);
+      clockMarkOut(sec, q.id);
+      clockPaint(CLOCK_LIMIT_MS, false);
+      clockSay(EN_LANG() ? 'Time was already up on this question.' : '这题上次就已经到点，已停止作答。');
+      applyTimeoutLock();
+      return;
+    }
     clockWrite(CLOCK_START_KEY, { sec: sec, qid: q.id, startAt: startAt });
     clockCur = { sec: sec, qid: q.id, startAt: startAt };
     clockPaint(now - startAt, false);
@@ -953,6 +1026,40 @@
     if (!q) return;
     if (clockCur) { clockTick(); return; }
     if (!clockAnswered(section, q.id)) clockEnter(section, index);
+  }
+  /* 这题还让不让写：已经关上的题、或者此刻已经过点（等不到下一次 tick）都算不让。
+     订正模式（回头看错题）不受限 —— 那不是在做新题。 */
+  function clockBlocked() {
+    if (fixMode || !clockTimed(section)) return false;
+    var q = currentQuestion();
+    if (!q) return false;
+    if (clockOut(section, q.id)) return true;
+    if (clockCur && Date.now() - clockCur.startAt >= CLOCK_LIMIT_MS) { clockExpire(); return true; }
+    return false;
+  }
+  /* 关题后的可见状态：选项/输入框禁用，并在题面上方留一句话说清为什么写不了。 */
+  function timeoutNote() {
+    var p = document.createElement('p');
+    p.className = 'drill-timeout-note';
+    p.setAttribute('role', 'status');
+    p.textContent = AT('本题 2 分钟已用完，按规则停止作答。没做完就是没做完 —— 点「下一题」继续，新的一题重新计时。',
+      'Time is up on this question, so answers are closed. Move on with Next; the next question restarts the clock.');
+    return p;
+  }
+  function applyTimeoutLock() {
+    if (fixMode) return false;
+    var q = currentQuestion();
+    if (!q || !clockOut(section, q.id)) return false;
+    Array.prototype.forEach.call(els.answers.querySelectorAll('button, input'), function (el) {
+      el.disabled = true;
+      el.setAttribute('aria-disabled', 'true');
+    });
+    var box = els.answers.querySelector('.drill-choices');
+    if (box) box.classList.add('is-locked');
+    if (!els.answers.querySelector('.drill-timeout-note')) {
+      els.answers.insertBefore(timeoutNote(), els.answers.firstChild);
+    }
+    return true;
   }
   /* 后台标签页的 setInterval 会被节流到分钟级：回前台先补一次，别让读数停在旧值。 */
   document.addEventListener('visibilitychange', function () { if (!document.hidden) clockTick(); });
@@ -1251,6 +1358,7 @@
   }
   async function toggleChoice(letter) {
     if (await lockedElsewhere()) return; /* 交卷锁定：只读模式 / 别的标签已交卷都不改答案 */
+    if (clockBlocked()) return;         /* 专项训练到点：这题已经关了，点什么都不记 */
     var q = currentQuestion(), st = stateFor(section, false);
     var answer = st.answers[q.id], current = answer ? answer.v : '';
     A.setAnswer(section, q.id, current === letter ? '' : letter, fixMode ? { fix: 1 } : null);
@@ -1636,10 +1744,12 @@
     if (!livePend) return;
     var p = livePend;
     livePend = null;
+    if (p && clockOut(p.sec, p.qid)) { if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; } return; }
     if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
     A.setAnswer(p.sec, p.qid, p.v, p.fix ? { fix: 1 } : null);
   }
   function queueLiveAnswer(sec, qid, v, fix) {
+    if (clockBlocked()) return;   /* 到点关题后，输入框里打的东西一律不落盘 */
     livePend = { sec: sec, qid: qid, v: v, fix: fix };
     if (liveTimer) clearTimeout(liveTimer);
     liveTimer = setTimeout(commitLiveAnswer, 800);
@@ -1654,7 +1764,7 @@
     var q = currentQuestion(), text = textFor(q);
     var stemRaw = (text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
     els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
-    updateFooter(); renderAnswers(); applyReadonlyAnswers(); updateMark(); refreshSaveStatus();
+    updateFooter(); renderAnswers(); applyReadonlyAnswers(); applyTimeoutLock(); updateMark(); refreshSaveStatus();
     insertFigure(q); // geometry figure block (inserted before #answerArea)
     if (!window.__TD_FIRST_Q_FIRED) {
       window.__TD_FIRST_Q_FIRED = 1;
