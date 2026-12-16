@@ -98,8 +98,11 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      降到 56 文件 / 502 用例。
      2026-12-16 成绩页逐题列表：safeNum/safeText/isRec/isRightFlag 抽进沙箱喂坏形状
      （布尔、空串、Infinity、'false' 字符串、幽灵条目），渲染形状守卫留在
-     result-render-guard（3 条）。降到 56 文件 / 489 用例。 */
-  const baseline = { files: 56, cases: 489 };
+     result-render-guard（3 条）。降到 56 文件 / 489 用例。
+     2026-12-16 找回密码：sendRecovery 连 idToEmail/mailOf/validEmail/rejectInternalMail
+     进沙箱、raw() 换成记录桩，断言发什么端点、带什么回跳、拒什么输入；面板焦点/样式
+     守卫留在 recovery-panel-guard（4 条）。降到 56 文件 / 469 用例。 */
+  const baseline = { files: 56, cases: 469 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
