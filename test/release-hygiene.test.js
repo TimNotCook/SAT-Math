@@ -95,8 +95,11 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      i18n-mount-guard（3 条）。降到 56 文件 / 511 用例。
      2026-12-16 记录页同样处理：finished/void 归一、num/txt 坏形状、日期 1970 兜底、
      副标题不重拼模式名、原始分夹取全部进沙箱真跑；装配拓扑进 history-mount-guard（3 条）。
-     降到 56 文件 / 502 用例。 */
-  const baseline = { files: 56, cases: 502 };
+     降到 56 文件 / 502 用例。
+     2026-12-16 成绩页逐题列表：safeNum/safeText/isRec/isRightFlag 抽进沙箱喂坏形状
+     （布尔、空串、Infinity、'false' 字符串、幽灵条目），渲染形状守卫留在
+     result-render-guard（3 条）。降到 56 文件 / 489 用例。 */
+  const baseline = { files: 56, cases: 489 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
