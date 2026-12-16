@@ -12,6 +12,8 @@
     /* 手机状态栏/浏览器 UI 也跟着主题走，否则浅色页面顶一条深蓝边。 */
     var meta=document.querySelector('meta[name="theme-color"]');
     if(meta)meta.setAttribute('content', t==='dark' ? '#0a0a0c' : '#f5f7fa');
+    /* 侧栏默认色跟着主题走；初始化时 RAIL_KEY 还没赋值，由文件末尾那次 applyRail 接管。 */
+    if(typeof applyRail==='function'&&typeof RAIL_KEY!=='undefined'&&RAIL_KEY)applyRail(railStored());
   }
   apply(curTheme());  // 首屏尽早设定，避免闪屏
 
@@ -81,11 +83,11 @@
     var c=[1,3,5].map(function(i){var x=parseInt(hex.substr(i,2),16)/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});
     return .2126*c[0]+.7152*c[1]+.0722*c[2];
   }
-  var RAIL_DEFAULT='#ffffff';
+  var RAIL_LIGHT='#ffffff', RAIL_DARK='#151619';
   function applyRail(tint){
-    var raw=normHex(tint), t=raw||RAIL_DEFAULT, st=root.style;
-    /* 默认白底：不再跟随暗黑主题把侧栏刷成黑条；用户选过色才覆盖。
-       data-rail-custom 给窄屏 CSS 用：默认白底时顶部导航仍走暗色，避免暗黑页顶一条白杠。 */
+    var raw=normHex(tint), t=raw||(curTheme()==='dark'?RAIL_DARK:RAIL_LIGHT), st=root.style;
+    /* 默认色跟随当前主题（浅色白底、暗黑深色侧栏），切换主题时由 apply() 重新调用；
+       只有用户主动选过自定义色时才固定用所选颜色。data-rail-custom 仍供窄屏 CSS 区分。 */
     root.setAttribute('data-rail-custom',raw?'1':'0');
     /* 文字色按底色亮度分三档：深底白字、中灰底黑字、浅底深灰字。
        中灰是极端区：白字和深灰字都可能不到 4.5:1，只有纯黑稳过，

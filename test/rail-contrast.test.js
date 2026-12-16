@@ -63,7 +63,7 @@ function makeEnv() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(SRC, sandbox, { filename: 'theme.js' });
-  return { props, set(tint) { sandbox.TDSetRailTint(tint); return props; } };
+  return { props, set(tint) { sandbox.TDSetRailTint(tint); return props; }, env: sandbox };
 }
 
 const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -106,4 +106,21 @@ test('任意侧栏底色上的文字令牌都达到 WCAG AA', () => {
       assert.ok(r >= 4.5, `${color} 上 --rail-${role} 叠层后对比度 ${r.toFixed(2)}:1`);
     }
   }
+});
+
+
+test('未选自定义色时侧栏底色跟随主题切换，选了自定义色则保持不变', () => {
+  const h = makeEnv();
+  h.env.TDSetTheme('dark');
+  assert.equal(h.props['--rail-bg'], '#151619', '暗黑主题默认侧栏应深色');
+  assert.equal(h.env.document.documentElement.getAttribute('data-rail-custom'), '0');
+  h.env.TDSetTheme('light');
+  assert.equal(h.props['--rail-bg'], '#ffffff', '浅色主题默认侧栏应白底');
+  h.env.TDSetRailTint('#12233f');
+  assert.equal(h.props['--rail-bg'], '#12233f');
+  assert.equal(h.env.document.documentElement.getAttribute('data-rail-custom'), '1');
+  h.env.TDSetTheme('dark');
+  assert.equal(h.props['--rail-bg'], '#12233f', '自定义侧栏色不受主题切换影响');
+  h.env.TDSetRailTint('');
+  assert.equal(h.props['--rail-bg'], '#151619', '清掉自定义色后重新跟随当前暗黑主题');
 });

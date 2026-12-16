@@ -3806,7 +3806,7 @@
     });
     r0.appendChild(seg0); b.appendChild(r0);
 
-    var rTint = row('侧栏颜色', '默认白底；换色只影响左侧导航，文字和选中态会自动配深浅。只保存在这台设备。');
+    var rTint = row('侧栏颜色', '默认跟随主题（浅色白底、深色深底）；换色只影响左侧导航，文字和选中态会自动配深浅。只保存在这台设备。');
     rTint.classList.add('td-tint-set');
     var tintRow = el('div', 'td-tint-row');
     tintRow.setAttribute('role', 'group');
@@ -3814,7 +3814,7 @@
     var curTint = (window.TDGetRailTint ? window.TDGetRailTint() : '');
     var tintEN = false;
     try { tintEN = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
-    var tintPresets = [['', '白（默认）'], ['#f4f5f7', '浅灰'], ['#f6f1e7', '米白'], ['#eef4ff', '雾蓝'], ['#12233f', '藏青'], ['#151619', '墨黑']];
+    var tintPresets = [['', '跟随主题（默认）'], ['#f4f5f7', '浅灰'], ['#f6f1e7', '米白'], ['#eef4ff', '雾蓝'], ['#12233f', '藏青'], ['#151619', '墨黑']];
     var presetVals = tintPresets.map(function (p) { return p[0]; });
     tintPresets.forEach(function (pair) {
       var dot = el('button', 'td-tint-dot');
