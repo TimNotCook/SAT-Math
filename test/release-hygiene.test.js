@@ -88,8 +88,37 @@ test('源码字符串断言型测试只降不升（禁止用假绿堆数量）',
      2026-12-07 恢复备份不计入记录/导出（1 条），同步到 76 文件 / 588 用例。
      2026-12-11 p4 行为测试接管：存档守卫、留档清理、空成绩页、BigStore 隐藏 flush、
      双空提交、答案框粘贴放行、验证码探活等闭包进沙箱执行，静态断言降到
-     58 文件 / 530 用例；后续只许继续下降。 */
-  const baseline = { files: 58, cases: 530 };
+     58 文件 / 530 用例；后续只许继续下降。
+     2026-12-16 p4 第二轮 i18n 家族改行为断言：i18n.test.js 改为真模块 t()/force()/ans()
+     + 沙箱跑 renderAboutTab/defaultNick；grid-i18n 跑 refreshGridFeedback 双语互证；
+     filltopics 直接查 t()。装配拓扑（脚本顺序、页签接线、重画钩子）收进
+     i18n-mount-guard（3 条）。降到 56 文件 / 511 用例。
+     2026-12-16 记录页同样处理：finished/void 归一、num/txt 坏形状、日期 1970 兜底、
+     副标题不重拼模式名、原始分夹取全部进沙箱真跑；装配拓扑进 history-mount-guard（3 条）。
+     降到 56 文件 / 502 用例。
+     2026-12-16 成绩页逐题列表：safeNum/safeText/isRec/isRightFlag 抽进沙箱喂坏形状
+     （布尔、空串、Infinity、'false' 字符串、幽灵条目），渲染形状守卫留在
+     result-render-guard（3 条）。降到 56 文件 / 489 用例。
+     2026-12-16 找回密码：sendRecovery 连 idToEmail/mailOf/validEmail/rejectInternalMail
+     进沙箱、raw() 换成记录桩，断言发什么端点、带什么回跳、拒什么输入；面板焦点/样式
+     守卫留在 recovery-panel-guard（4 条）。降到 56 文件 / 469 用例。
+     2026-12-16 Service Worker 改成真执行：test/lib/sw-harness.js 把 sw.js 装进 vm，
+     用假 caches/fetch 跑 install 与 fetch 分支（离线直回缓存、250ms 回退、坏副本不外发、
+     清单缺失不接管、install 缺页不冒充完整包、force-cache 复用首屏副本、SWR 后台换新）。
+     原 boot-shield 4 条、offline-p0-gate 2 条、sw-offline-notice 整份静态断言下线。
+     降到 55 文件 / 459 用例。
+     2026-12-16 大仓库改成真跑：test/lib/big-store-harness.js 把 big-store.js 装进 vm，
+     给一份按 Storage 语义工作的内存存储 + 假 DOM，可选装一个能用的假 IndexedDB。
+     验证门面枚举只吐原生小键、方法不可枚举、键分类（白名单之外的 tdsat_ 与第三方键进
+     仓库）、钉子永远同步落原生、IDB 打不开时页面不停骨架且大键回退原生、注入顺序与
+     async=false、启动时旧钉子搬回/漏网大键并回。原 big-store 的 4 条源码 grep 下线，
+     只留装配形状（五页引用顺序）与 bump_assets 两条。降到 55 文件 / 455 用例。
+     2026-12-16 验证码通道改真跑：test/otp-channel.test.js 把 codeReady / sendEmailCode /
+     verifyOtp 连同账号判定抽进沙箱，假 fetch 接住发码、假 raw 接住兑换，验证 fail-closed
+     的开关组合、函数网关端点、网关回错翻成 auth/otp-unavailable、手机号/内部邮箱/非 6 位
+     都在本地拒。原 otp-code-ui 的 3 条源码 grep 下线，只留面板接线与配置说明。降到
+     55 文件 / 452 用例。 */
+  const baseline = { files: 55, cases: 452 };
   const files = fs.readdirSync(path.join(ROOT, 'test'))
     .filter(f => f.endsWith('.test.js') && f !== 'release-hygiene.test.js');
   let nFiles = 0, nCases = 0;
