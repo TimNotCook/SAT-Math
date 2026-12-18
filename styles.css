@@ -1495,7 +1495,7 @@ html[data-theme="dark"] .drill-save-status{color:#a8a8ad!important}
 body.drill-page:not(:has(#questionView:not([hidden]))) #saveStatus{display:none!important}
 .drill-save-status.is-error{color:#b42318!important;font-weight:600}
 
-/* 练习页每题计时（一题 2 分钟）。放在上下文条右侧：题目条在 320 上已经被
+/* 练习页专项训练整套总计时（总题数 × 2 分钟）。放在上下文条右侧：题目条在 320 上已经被
    题号+标记+四个工具占到 306px，再塞一颗表就会横向溢出。 */
 .drill-clock{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;
   padding:3px 9px;border:1px solid #e2e9f4;border-radius:999px;background:#f6f8fc;
