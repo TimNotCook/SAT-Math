@@ -707,6 +707,9 @@
     var __cid = 'tdclip' + ((chart.__seq = (chart.__seq || 0) + 1));
     out.push('<defs><clipPath id="' + __cid + '"><rect x="' + padL + '" y="' + padT + '" width="' + pw + '" height="' + ph + '"/></clipPath></defs>');
     out.push('<g clip-path="url(#' + __cid + ')">');
+    /* 离散点标记不走裁剪：落在坐标轴边缘的点（x=min/max）如果被绘图矩形
+       切掉半颗，就会只剩一个逗号状的弧。曲线/柱体/箱体仍留在裁剪组里。 */
+    var ptOut = [];
     // series
     var boxSeries = (o.series || []).filter(function (bs) { return bs.kind === 'box'; });
     (o.series || []).forEach(function (s) {
@@ -749,7 +752,7 @@
         out.push(pathFrom((s.points || []).map(function (p) { return [PX(p[0]), PY(p[1])]; }), s.dash));
       } else if (s.kind === 'points') {
         (s.points || []).forEach(function (p) {
-          out.push('<circle cx="' + PX(p[0]).toFixed(1) + '" cy="' + PY(p[1]).toFixed(1) + '" r="3" fill="' + DOT + '"/>');
+          ptOut.push('<circle cx="' + PX(p[0]).toFixed(1) + '" cy="' + PY(p[1]).toFixed(1) + '" r="3" fill="' + DOT + '"/>');
         });
       } else if (s.kind === 'bar' || s.kind === 'hist') {
         (s.bars || []).forEach(function (b) {
@@ -792,6 +795,7 @@
       if (m.label) out.push(txt(lx, ly, m.label, { size: 11, fill: ACCENT, anchor: m.anchor || 'start' }));
     });
     out.push('</g>');
+    out.push(ptOut.join(''));
     // labels last: text stays legible even where a boundary line crosses the axis
     labOut.forEach(function (l) { out.push(l); });
     out.push('</svg>');
