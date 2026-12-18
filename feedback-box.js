@@ -3,6 +3,8 @@
  * 页脚/设置/模考法务行点开，写两句、能附一张图，直接发走。
  * 文字走 ntfy.sh 的匿名 topic（不用登录、不用账号），站长定时去读。
  * 附图走同一条消息的附件通道：正文在 Message 头，图是 body。
+ * ntfy 的消息只留 12 小时，所以同一份内容还会写一行进本站 Supabase 的
+ * feedback 表（anon 只写，最近 30 天可读），巡检不再受缓存窗口限制。
  *
  * 为什么不上 Supabase Storage：站点只有 anon publishable key，建桶要 service key。
  * 图在本地 canvas 重画一遍再发：顺便削掉 EXIF（含拍摄地点），也压到 2.6MB 以内。
@@ -120,6 +122,7 @@
     return promise.then(function (r) {
       if (timer) clearTimeout(timer);
       if (!r.ok) throw new Error('post ' + r.status);
+      return r;
     }, function (e) {
       if (timer) clearTimeout(timer);
       throw e;
@@ -169,11 +172,68 @@
       body: item.image
     };
     if (g.ctl) opt.signal = g.ctl.signal;
-    return guard(fetch(ENDPOINT + TOPIC, opt), g.ctl, g.timer);
+    return guard(fetch(ENDPOINT + TOPIC, opt), g.ctl, g.timer).then(function (r) {
+      /* 附件地址只在响应里出现一次；归档要记住它，图过期后还能回看当时说的是哪张。 */
+      return r && typeof r.json === 'function'
+        ? r.json().then(function (j) { return j || {}; }, function () { return {}; })
+        : {};
+    }).then(function (j) {
+      var a = j.attachment;
+      return { attachmentUrl: a && typeof a.url === 'string' ? a.url : '' };
+    });
+  }
+
+  /* ── 持久层：Supabase ─────────────────────────────── */
+  /* ntfy 只留 12 小时，巡检晚一天就整段读不到。同一份内容再往 Supabase 写一行：
+     表只给 anon insert，最近 30 天可读；这样巡检跟缓存窗口彻底脱钩。
+     库写失败不影响投递——ntfy 成功即算送达，反向也一样，两边都通了才算失败。 */
+  function supaCfg() {
+    try {
+      var c = window.TD_CLOUD_CONFIG && window.TD_CLOUD_CONFIG.supabase;
+      if (c && typeof c.url === 'string' && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.url) &&
+          typeof c.anonKey === 'string' && c.anonKey.length >= 20) {
+        return { url: c.url, key: c.anonKey };
+      }
+    } catch (e) { }
+    return null;
+  }
+  function archive(item, attachUrl) {
+    var cfg = supaCfg();
+    if (!cfg) return Promise.resolve(false);
+    var g = control();
+    var opt = {
+      method: 'POST',
+      keepalive: true,   /* 发送成功后马上就关面板，别让请求被页面收尾掐掉 */
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': cfg.key,
+        'Authorization': 'Bearer ' + cfg.key,
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({
+        sent_at: item.at,
+        page: item.page,
+        body: String(item.text || ''),
+        image: !!(item.image || attachUrl),
+        attachment: attachUrl || null
+      })
+    };
+    if (g.ctl) opt.signal = g.ctl.signal;
+    return guard(fetch(cfg.url + '/rest/v1/feedback', opt), g.ctl, g.timer)
+      .then(function () { return true; });
   }
 
   function deliver(item) {
-    return item.image ? deliverShot(item) : deliverText(item);
+    var send = item.image ? deliverShot(item) : deliverText(item);
+    return send.then(function (res) {
+      /* ntfy 已成功：落库只是备份，失败不回头改判为“没发出去”。 */
+      return archive(item, res && res.attachmentUrl).then(function () { }, function () { });
+    }, function (err) {
+      /* ntfy 被拦/限流/弱网时，只要库写进去了就算送达。 */
+      return archive(item, null).then(function (ok) {
+        if (!ok) throw err;
+      });
+    });
   }
 
   function flush() {
@@ -261,8 +321,8 @@
   /* 副标题只留必要信息：匿名、会公开、多久删、可能归档；再点一句不要写个人信息。
      细则全在隐私页，不在这儿铺。 */
   function subHTML() {
-    return T('匿名免登录；图文公开，文字约 12 小时、附图约 3 小时后自动删；反馈可能整理进公开归档。请勿写个人信息。',
-      'Anonymous; public. Text clears in ~12h, image in ~3h; feedback may be published in a public archive. No personal info. ') +
+    return T('匿名免登录；图文公开，文字约 30 天后清、附图约 3 小时失效；反馈可能整理进公开归档。请勿写个人信息。',
+      'Anonymous; public. Text clears in ~30 days, image link in ~3h; feedback may be published in a public archive. No personal info. ') +
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>';
   }
 
@@ -595,5 +655,5 @@
 
   /* 设置 → 关于、页脚、模考法务行都用它开面板；整站没有常驻浮动按钮。 */
   /* _cleanItem 是队列归一的纯函数，留给行为测试核对旧字段剥离；它不读 DOM。 */
-  window.TDFeedback = { open: open, close: close, _cleanItem: cleanItem, _readQueue: readQueue, _looksPrivate: looksPrivate };
+  window.TDFeedback = { open: open, close: close, _cleanItem: cleanItem, _readQueue: readQueue, _looksPrivate: looksPrivate, _deliver: deliver };
 })();
