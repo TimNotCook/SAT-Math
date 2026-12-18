@@ -33,3 +33,26 @@ test('曲线/柱体仍留在裁剪组内（点标记脱离不影响其它系列�
   const barRect = rects[1];
   assert.ok(barRect > gClip, '柱体被移出裁剪组');
 });
+
+test('全库点图：边缘点都落在 SVG 可视区内，不会被 viewBox 切半', () => {
+  const SPECS = W.TD_FIG_SPECS;
+  let pointSpecs = 0;
+  for (const [id, spec] of Object.entries(SPECS)) {
+    const panels = spec.panels || [spec];
+    const hasPoints = panels.some((p) => (p.series || []).some((s) => s.kind === 'points'));
+    if (!hasPoints) continue;
+    pointSpecs += 1;
+    const html = W.TD_FIG.showFigure({ id });
+    // 每个 <svg> 一段：解析它的 viewBox 宽度与内部圆点 cx，左右各留半径 3 余量。
+    const svgs = html.split(/<svg\b/).slice(1);
+    for (const svg of svgs) {
+      const vb = svg.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/);
+      const width = vb ? Number(vb[1]) : 440;
+      const cxs = [...svg.matchAll(/<circle cx="([\d.]+)"/g)].map((m) => Number(m[1]));
+      for (const cx of cxs) {
+        assert.ok(cx >= 4 && cx <= width - 4, `${id} 边缘点 cx=${cx} 超出 viewBox 宽 ${width}，会被切半`);
+      }
+    }
+  }
+  assert.ok(pointSpecs > 0, '没扫到任何点图规格');
+});
