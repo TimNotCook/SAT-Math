@@ -708,6 +708,7 @@
     out.push('<defs><clipPath id="' + __cid + '"><rect x="' + padL + '" y="' + padT + '" width="' + pw + '" height="' + ph + '"/></clipPath></defs>');
     out.push('<g clip-path="url(#' + __cid + ')">');
     // series
+    var boxSeries = (o.series || []).filter(function (bs) { return bs.kind === 'box'; });
     (o.series || []).forEach(function (s) {
       if (s.kind === 'region') {
         /* Shaded inequality region: a filled polygon in data coordinates.
@@ -759,7 +760,10 @@
         });
       } else if (s.kind === 'box') {
         var lo = PX(s.lo), hi = PX(s.hi), q1x = PX(s.q1), q3x = PX(s.q3), medx = PX(s.med);
-        var midY = padT + ph / 2, bw = 20;
+        var bi = boxSeries.indexOf(s);
+        /* 多组箱线图按行上下排开，不再全部叠在同一中线；单组仍居中。 */
+        var midY = boxSeries.length > 1 ? padT + ph * (bi + 1) / (boxSeries.length + 1) : padT + ph / 2, bw = 20;
+        if (s.label) out.push(txt(padL - 10, midY + 4, s.label, { anchor: 'end', size: 11, fill: INK }));
         out.push('<line x1="' + lo.toFixed(1) + '" y1="' + midY.toFixed(1) + '" x2="' + hi.toFixed(1) + '" y2="' + midY.toFixed(1) + '" stroke="' + INK + '" stroke-width="1.6"/>');
         out.push('<rect x="' + Math.min(q1x, q3x).toFixed(1) + '" y="' + (midY - bw).toFixed(1) + '" width="' + Math.abs(q3x - q1x).toFixed(1) + '" height="' + (bw * 2).toFixed(1) + '" fill="var(--fig-box-soft,rgba(194,65,12,0.12))" stroke="' + INK + '" stroke-width="1.6"/>');
         out.push('<line x1="' + lo.toFixed(1) + '" y1="' + (midY - 6).toFixed(1) + '" x2="' + lo.toFixed(1) + '" y2="' + (midY + 6).toFixed(1) + '" stroke="' + INK + '" stroke-width="1.4"/>');
