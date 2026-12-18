@@ -1,5 +1,6 @@
 (function(){
  'use strict';
+ try{document.documentElement.classList.add('wrong-shell');}catch(e){}
  var A=window.TD_APP;
  /* 题库/核心脚本没出来（弱网、缓存旧资源）时别让整页崩成一张白纸：
     给一句能照做的提示，口径与 index/drill 的降级文案一致。 */
@@ -891,6 +892,12 @@ function importedGroupHtml(){
  }
  function render(){
    document.body.classList.add('wrong-ready');
+   /* 页头副标题：共几道错题、几道还待订正，蓝底标题下先给个总览。 */
+   var heroSub=document.getElementById('wrongHeroSub');
+   if(heroSub){
+     var pendingN=all.filter(function(x){return !x.corrected;}).length;
+     heroSub.textContent=all.length?TT('共 '+all.length+' 道错题 · '+pendingN+' 道待订正',''+all.length+' mistakes · '+pendingN+' to fix'):'';
+   }
    /* 全库 0 条错题：整页只留一句空状态，别拿四张 0 卡 + 筛选条 + 薄弱点凑版面 */
    var totallyEmpty=!all.length;
    ['overview','unitFilter','weakPanel','resultCount'].forEach(function(id){var e=document.getElementById(id);if(!e)return;
@@ -941,7 +948,7 @@ function importedGroupHtml(){
           逐条听时完全分不清题号。aria-label 补上题号，可见文案保持不变。 */
        var qNo=q.no==null?'':String(q.no);
        var viewAria=TT(qNo?'第 '+qNo+' 题 · 查看本题':'查看本题', qNo?'Question '+qNo+' · View question':'View question');
-       return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+(x.corrected?'<span class="wb-flag">'+TT('首答错 · 已订正','Missed first · fixed')+'</span>':'')+'</b><span>'+esc(x.sources.map(sourceEn).join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+'</span></div>'+
+       return'<article class="wrong-card'+(x.corrected?' corrected':'')+'"><div class="wrong-card-head"><div class="wrong-card-tags"><b>'+esc((q.origin==='jiangyi'&&window.TD_JY)?window.TD_JY.sourceLabel(q):TT(sec+' · 第 '+(q.no||'—')+' 题', sec+' · Q'+(q.no||'—')))+'</b>'+(x.corrected?'<span class="wb-flag">'+TT('首答错 · 已订正','Missed first · fixed')+'</span>':'')+'<span class="wrong-tag">'+esc(analysisTitle(a.title).split(' · ')[0])+'</span></div><span class="wrong-card-meta">'+esc(x.sources.map(sourceEn).join(' / '))+(x.date?' · '+esc(fmtDate(x.date)):'')+((x.attempts>1)?TT(' · '+x.attempts+' 次记录',' · '+x.attempts+' attempts'):'')+'</span></div>'+
        figHtml(q)+
        '<p class="wrong-stem"'+stemLangAttr(plainText((T[q.id]||{}).stem||q.stem))+'>'+mathfmt(plainText((T[q.id]||{}).stem||q.stem||TT('题干文字暂缺。','Question text unavailable.')).trim())+'</p>'+
        '<div class="answer-compare"><div><span>'+TT(x.corrected?'首答':'你的答案',x.corrected?'First try':'Your answer')+'</span><b class="your-answer">'+mathfmt(answerLabel(x,false,x.corrected))+'</b>'+

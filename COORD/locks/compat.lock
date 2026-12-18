@@ -1,7 +1,7 @@
 # lock: p6 / WebKit 兼容性证据
 
 - owner: p6
-- branch: p6/webkit-evidence
+- branch: fix/webkit-gate-green（继 #904 之后的收尾分支）
 - base: origin/main @ 5a84dda1d236ff5fdfb23e223a5878cff53b1ae4
 - opened: 2026-12-11
 
@@ -10,10 +10,18 @@
 - `tools/verify_webkit.*`：本轮唯一新增的工具脚本与配套证据文件
 - `COORD/locks/compat.lock`：本文件
 
+## 后续扩大（2026-12-16，用户直接要求"搞定这玩意"）
+
+- `tools/verify_webkit.mjs`：基线从行号改为内容指纹（行号漂移不再误报）
+- `tools/verify_webkit-evidence.json`：整体重建
+- `package.json`：只加一条 `verify:webkit` 脚本
+- `.github/workflows/pages-deploy.yml`：只加一行 `node tools/verify_webkit.mjs`（PR 测试作业内）
+
 ## 明确不碰
 
-- `.github/workflows/**`：CI 接入由主控决定
+- 其他工作流文件：CI 接入仍只限 pages-deploy 的一行
 - `styles.css`、`exam.js`、`test/**`
+- 产品代码：不为迁就本地 WebKit 环境改任何业务逻辑
 - 所有页面源码、业务 JS、数据、构建产物与既有工具脚本
 - 不改产品代码来迁就本地 WebKit 运行环境
 

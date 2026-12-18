@@ -371,7 +371,6 @@ body.exam-page.is-mock .exam-card-title.is-quiz{display:none}
 /* 错题数据没落位前不画空工具条/薄弱点卡，避免首帧空白白条。 */
 body.shell-wrong:not(.wrong-ready) .wrong-toolbar,
 body.shell-wrong:not(.wrong-ready) #weakPanel{display:none!important}
-body.shell-wrong .wrong-toolbar{padding:16px 18px!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;background:var(--paper)!important;box-shadow:var(--shadow-1);margin-bottom:14px!important}
 body.shell-wrong .wrong-toolbar .unit-filter{display:flex;flex-wrap:wrap;gap:8px}
 
 @media(max-width:480px){
@@ -729,10 +728,8 @@ body.exam-page:has(#stage-intro.active) .exam-special-chips{margin-top:10px!impo
   body.exam-page:has(#stage-intro.active) .exam-special-chip{width:100%;justify-content:flex-start}
 }
 /* 错题页也铺同一块灰底，卡片白了才看得出层次 */
-html:has(body.shell-wrong){background:var(--ex-tint,#f5f7fb)!important}
-body.shell-wrong{background:var(--ex-tint,#f5f7fb)!important;min-height:100vh}
+body.shell-wrong{background:linear-gradient(168deg,#3560e8 0%,#4e5fe8 48%,#6a5ae8 100%);min-height:100vh}
 
-body.shell-wrong .empty-panel{border:1px solid var(--ex-line,#e6ebf3)!important;border-radius:14px!important;background:var(--ex-card,#fff)!important;box-shadow:0 1px 2px rgba(15,23,42,.04)!important}
 @media(max-width:560px){
   .quiz-fact+.quiz-fact{margin-left:16px;padding-left:16px}
   body.exam-page:has(#stage-intro.active) #btnStart{width:100%}
@@ -1050,7 +1047,7 @@ html body.shell-wrong .wrap{padding-left:24px;padding-right:24px;max-width:var(-
 /* 各页大标题统一：32px / 800，与模考层同一套字号 */
 html body.site-shell h1{font-size:32px!important;line-height:1.16!important;font-weight:800!important;letter-spacing:-.02em!important}
 html body .drill-select{padding-top:44px!important}
-html body.shell-wrong .wrap{padding-top:44px!important}
+html body.shell-wrong .wrap{padding-top:44px}
 
 /* ---- 磁贴：等高、三列 ---- */
 html body .tile-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;grid-auto-flow:row!important}
@@ -1113,7 +1110,6 @@ html[data-theme="dark"] body #backPractice:hover{color:#8fb2ff!important}
 @media(min-width:641px){
   body.exam-page:not(.is-mock) #backPractice{display:none!important}
 }
-body.shell-wrong .page-head{align-items:center!important}
 
 /* ---- 记录页空态：别把一句话摊进 976 宽的盒子 ---- */
 body.shell-history .hist-empty{padding:0!important;border:0!important;background:transparent!important;box-shadow:none}
@@ -1515,6 +1511,15 @@ html[data-theme="dark"] .drill-clock{background:rgba(255,255,255,.06);border-col
 html[data-theme="dark"] .drill-clock.is-warn{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.35);color:#fbbf24}
 html[data-theme="dark"] .drill-clock.is-over{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.38);color:#f87171}
 html[data-theme="dark"] .drill-clock.is-done{background:transparent;border-color:rgba(255,255,255,.12);color:#9aa6b8}
+/* 专项训练到点停答：题被关上之后，必须让人一眼看出是「到点了」而不是「页面坏了」。
+   说明文字放题面上方，选项整体降透明度并禁用，视觉上和只读态区分开（只读是整页灰）。 */
+.drill-timeout-note{margin:0 0 14px;padding:10px 13px;border:1px solid #f7c9c4;border-radius:10px;
+  background:#fef3f2;color:#b42318;font-size:13px;line-height:1.5}
+.drill-choices.is-locked .drill-choice{opacity:.5;cursor:not-allowed}
+.drill-choices.is-locked .drill-choice.is-selected{opacity:.8}
+html[data-theme="dark"] .drill-timeout-note{background:rgba(248,113,113,.12);
+  border-color:rgba(248,113,113,.36);color:#f87171}
+@media (max-width:400px){.drill-timeout-note{font-size:12.5px;padding:9px 11px}}
 @media (max-width:400px){
   .drill-clock{padding:2px 7px;font-size:12px}
   .drill-clock-icon{display:none}
@@ -1762,9 +1767,7 @@ html body .tile-grid>.tile-section.drill-section-row .tile-empty-badge{
 
 /* 全库 0 条错题时工具栏只剩一颗「图片识别导入」，再套一层白卡就显得空；
    放平成一颗线框按钮，让空状态卡独占版面。 */
-body.shell-wrong .wrong-toolbar.is-quiet{
-  border:0!important;background:transparent!important;box-shadow:none!important;
-  padding:0!important;margin-bottom:18px!important}
+body.shell-wrong .wrong-toolbar.is-quiet{cursor:default}
 
 /* 记录展开后的「本次全部答对 / 暂无补强建议」沿用整页空状态的居中，
    横在卡片中间像一行孤字；只把 hist-body 里的空状态拉回左侧。 */
@@ -1924,9 +1927,6 @@ html body .hist-empty .he-t{text-wrap:balance}
    推到 y=569，首屏完全看不到主按钮。矮屏收紧页头/工具条/卡片上内距并略缩
    装饰图，按钮上移到 515–561（390 为 518–564），首屏完整露出。 */
 @media(max-height:640px){
-  html body.shell-wrong .wrap{padding-top:36px!important}
-  body.shell-wrong .page-head{margin-bottom:8px!important}
-  body.shell-wrong .wrong-toolbar{margin-bottom:8px!important}
   body.shell-wrong .empty-panel{padding-top:32px!important}
   body.shell-wrong .empty-panel .empty-art{width:90px!important;height:auto!important;margin-bottom:2px!important}
 }
@@ -1945,7 +1945,6 @@ html body .hist-empty .he-t{text-wrap:balance}
    换行间距、空态卡上内距，并隐藏装饰图（中文仍保留），按钮上移到
    511–557 / 517–563，首屏完整露出。 */
 @media(max-height:640px){
-  html[lang="en"] body.shell-wrong .page-head{gap:4px!important;padding-bottom:6px!important;margin-bottom:4px!important}
   html[lang="en"] body.shell-wrong .empty-panel{padding-top:8px!important}
   html[lang="en"] body.shell-wrong .empty-panel .empty-art{display:none!important}
 }
@@ -2424,12 +2423,8 @@ html body .drill-stem,html body .wrong-stem,html body .drill-result-stem{
 body.shell-wrong .wrong-toolbar-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:2px}
 body.shell-wrong .wrong-toolbar-copy strong{font-size:14px;color:var(--ex-ink,#1a2d5a);font-weight:700;letter-spacing:.01em}
 body.shell-wrong .wrong-toolbar-copy span{font-size:12.5px;color:var(--sub);line-height:1.5}
-body.shell-wrong .wrong-toolbar .btn{
-  background:var(--ex-card,#fff)!important;color:#1d4ed8!important;border:1px solid var(--ex-line,#c9d9f2)!important;
-  box-shadow:none!important;height:38px!important;min-height:38px!important;padding:0 16px!important;
-  border-radius:10px!important;font-weight:600!important;white-space:nowrap!important}
+
 @media(max-width:640px){
-  body.shell-wrong .wrong-toolbar{gap:10px!important;padding:12px 14px!important}
   body.shell-wrong .wrong-toolbar-copy strong{font-size:13.5px}
   body.shell-wrong .wrong-toolbar-copy span{font-size:12px}
 }
@@ -2481,10 +2476,6 @@ html[data-theme="dark"] body .drill-resume:hover{border-color:#4c6488!important;
 html[data-theme="dark"] body .drill-resume *{color:#9cc0ff!important}
 
 /* 暗色：错题页导入条标题原来写死 #1a2d5a，在深底上等于隐身 */
-html[data-theme="dark"] body.shell-wrong .wrong-toolbar-copy strong{color:#e9eff8!important}
-html[data-theme="dark"] body.shell-wrong .wrong-toolbar-copy span{color:#98a6bc!important}
-html[data-theme="dark"] body.shell-wrong .wrong-toolbar .btn{
-  background:#162032!important;color:#9cc0ff!important;border-color:#3b4c66!important;box-shadow:none!important}
 
 /* 暗色：讲义页底部「怎么用这一页」还是固定白卡，标题深藏青等于隐形 */
 /* 2026-12-03：手机小节卡 1.1 的标题离编号 45px、1.3 卡 57px，肉眼参差。
@@ -2922,7 +2913,7 @@ html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#7da0d0}
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
 .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);box-sizing:border-box;min-height:44px;display:flex;align-items:center;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
-/* 侧栏默认白底只属于桌面；窄屏顶部导航在暗色下仍保持深色，避免一条白杠。
+/* 暗色下窄屏顶部导航也走深色侧栏，避免一条白杠。
    用户主动选了自定义色（data-rail-custom=1）时不再覆盖，让所选颜色贯穿手机。 */
 @media (max-width:899px){
   html[data-theme="dark"][data-rail-custom="0"] .appbar.side-rail{
@@ -3178,6 +3169,100 @@ html[data-lang="en"] body.exam-page.bank-load-failed:not(.is-mock) #introStartCa
   body.shell-wrong .wrong-toolbar .btn{height:44px!important;min-height:44px!important}
   body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn{min-height:44px!important}
   body.shell-wrong .link-btn{min-height:44px;display:inline-flex;align-items:center}
+}
+
+
+
+/* =====================================================================
+   错题回顾 · 清爽精简皮肤（2026-12-16 第二版）
+   浅灰底 + 白卡 + 细描边，只用一种蓝做强调；去掉渐变、彩斑、阴影和装饰。
+   只作用于 body.shell-wrong.wrong-ready；深浅主题同一套变量。
+   ===================================================================== */
+html.wrong-shell{background:#f6f7f9!important}
+html body.site-shell.shell-wrong.wrong-ready{--wb-bg:#f6f7f9;--wb-card:#fff;--wb-line:#e5e7eb;--wb-line-soft:#eef0f3;--wb-ink:#111827;--wb-sub:#6b7280;--wb-meta:#8b93a1;--wb-chip-bg:#eef2ff;--wb-chip-ink:#2f4bd8;--wb-chip2-bg:#ecfdf3;--wb-chip2-ink:#067647;--wb-tag-bg:#fef2f2;--wb-tag-ink:#b42318;--wb-tag-line:#fde2e1;--wb-tag2-bg:#f3f4f6;--wb-tag2-ink:#4b5563;--wb-tag2-line:#e5e7eb;--wb-flag-bg:#ecfdf3;--wb-flag-ink:#067647;--wb-bad-bg:#fef6f6;--wb-bad-line:#fde4e2;--wb-bad-label:#8a5a56;--wb-bad-ink:#b42318;--wb-ok-bg:#f4fbf6;--wb-ok-line:#d6f0de;--wb-ok-label:#3f7356;--wb-ok-ink:#0b7a49;--wb-ok-em:#7b8a82;--wb-cause-bg:#fafafa;--wb-cause-line:#eceef1;--wb-cause-title:#374151;--wb-cause-text:#4b5563;--wb-fix:#2f5be6;--wb-note-bg:#f4fbf6;--wb-note-line:#d6f0de;--wb-note-ink:#2b6446;--wb-foot-line:#eef0f3;--wb-foot-tag-ink:#6b7280;--wb-weak-bg:#f3f6fd;--wb-weak-line:#e6edfb;--wb-weak-ink:#26344f;--wb-weak-em:#2f5be6;--wb-badge-bg:#111827;--wb-badge-ink:#fff;--wb-filter-bg:#fff;--wb-filter-line:#e5e7eb;--wb-filter-ink:#4b5563;--wb-filter-hover-bg:#f3f4f6;--wb-filter-hover-ink:#111827;--wb-pill-bg:#fff;--wb-pill-ink:#374151;--wb-pill-line:#d1d5db;--wb-pill-hover:#f3f4f6;--wb-import-ink:#111827;--wb-import-sub:#6b7280;--wb-on-bg:#f0f4ff;--wb-on-line:#2f5be6;--wb-view-bg:#2f5be6;--wb-view-hover:#2449c7;--wb-view-ink:#fff;background:var(--wb-bg)!important;min-height:100vh;padding-top:0}
+html body.shell-wrong.wrong-ready .wrong-page .page-head{align-items:center;border-bottom:0;padding-bottom:0;margin-bottom:12px}
+html body.shell-wrong.wrong-ready .wrong-hero-copy{min-width:0}
+html body.shell-wrong.wrong-ready .wrong-page h1{color:var(--wb-ink)!important;font-size:28px!important;font-weight:700!important;letter-spacing:-.01em;margin:0!important;text-shadow:none}
+html body.shell-wrong.wrong-ready .wrong-hero-sub{margin:6px 0 0;color:var(--wb-sub)!important;font-size:13.5px;font-weight:500;line-height:1.5}
+html body.shell-wrong.wrong-ready .wrong-hero-sub:empty{display:none}
+html body.shell-wrong.wrong-ready #backPractice{background:var(--wb-pill-bg)!important;color:var(--wb-pill-ink)!important;border:1px solid var(--wb-pill-line)!important;border-radius:10px!important;height:38px!important;min-height:38px!important;padding:0 14px!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important;text-decoration:none;white-space:nowrap}
+html body.shell-wrong.wrong-ready #backPractice:hover{background:var(--wb-pill-hover)!important}
+html body.shell-wrong.wrong-ready #importBar{background:var(--wb-card);border:1px solid var(--wb-line);border-radius:14px;padding:12px 16px;margin:0 0 12px;box-shadow:none;gap:12px;align-items:center}
+html body.shell-wrong.wrong-ready .wrong-toolbar-copy strong{color:var(--wb-import-ink);font-size:14px;font-weight:600}
+html body.shell-wrong.wrong-ready .wrong-toolbar-copy span{color:var(--wb-import-sub);font-size:12.5px}
+html body.shell-wrong.wrong-ready .wrong-toolbar .btn{background:var(--wb-card)!important;color:var(--wb-import-ink)!important;border:1px solid var(--wb-line)!important;border-radius:10px!important;height:36px!important;min-height:36px!important;padding:0 14px!important;font-size:13px!important;font-weight:600!important;white-space:nowrap;box-shadow:none!important}
+html body.shell-wrong.wrong-ready .wrong-toolbar .btn:hover{background:var(--wb-filter-hover-bg)!important}
+html body.shell-wrong.wrong-ready .wrong-overview{gap:10px;margin:14px 0 12px}
+html body.shell-wrong.wrong-ready .unit-stat{display:flex;flex-direction:column;gap:2px;background:var(--wb-card)!important;border:1px solid var(--wb-line)!important;border-radius:12px!important;padding:12px 14px;box-shadow:none!important;cursor:pointer}
+html body.shell-wrong.wrong-ready .unit-stat>span:first-child{color:var(--wb-sub);font-size:11.5px;font-weight:500;width:auto;height:auto;background:transparent}
+html body.shell-wrong.wrong-ready .unit-stat b{color:var(--wb-ink)!important;font-size:22px;font-weight:700;line-height:1.2}
+html body.shell-wrong.wrong-ready .unit-stat em{font-style:normal;color:var(--wb-ok-ink);font-size:11.5px;font-weight:600;margin:0}
+html body.shell-wrong.wrong-ready .unit-stat small{color:var(--wb-sub);font-weight:500;font-size:12px}
+html body.shell-wrong.wrong-ready .unit-stat:hover{border-color:#cfd4dc!important}
+html body.shell-wrong.wrong-ready .unit-stat.on{border-color:var(--wb-on-line)!important;background:var(--wb-on-bg)!important}
+html body.shell-wrong.wrong-ready .wrong-toolbar:not(#importBar){background:transparent;border:0;box-shadow:none;padding:0;margin:0 0 10px;gap:10px}
+html body.shell-wrong.wrong-ready .unit-filter .filter-btn{background:var(--wb-filter-bg)!important;border:1px solid var(--wb-filter-line)!important;color:var(--wb-filter-ink)!important;border-radius:999px!important;padding:6px 14px!important;font-size:13px!important;font-weight:500!important;box-shadow:none!important}
+html body.shell-wrong.wrong-ready .unit-filter .filter-btn:hover{background:var(--wb-filter-hover-bg)!important;color:var(--wb-filter-hover-ink)!important}
+html body.shell-wrong.wrong-ready .unit-filter .filter-btn.on{background:var(--wb-badge-bg)!important;border-color:var(--wb-badge-bg)!important;color:var(--wb-badge-ink)!important;font-weight:600!important}
+html body.shell-wrong.wrong-ready #resultCount{color:var(--wb-sub);font-weight:500;font-size:12.5px}
+html body.shell-wrong.wrong-ready #weakPanel{background:var(--wb-card)!important;border:1px solid var(--wb-line)!important;border-radius:12px!important;padding:12px 16px;margin:0 0 16px;box-shadow:none!important}
+html body.shell-wrong.wrong-ready #weakPanel h2{color:var(--wb-ink)!important;font-size:13.5px;font-weight:600;margin:0 0 6px}
+html body.shell-wrong.wrong-ready .weak-topic{background:transparent;border:0;border-radius:0;padding:0;color:var(--wb-ink);font-weight:500;font-size:13px;gap:4px}
+html body.shell-wrong.wrong-ready .weak-topic em{color:var(--wb-weak-em);font-weight:600}
+html body.shell-wrong.wrong-ready #weakPanel small{color:var(--wb-sub);font-size:12px;font-weight:500}
+html body.shell-wrong.wrong-ready #weakPanel p{margin:0 0 6px;gap:8px}
+html body.shell-wrong.wrong-ready .wrong-unit{margin:22px 0 0}
+html body.shell-wrong.wrong-ready .wrong-unit>h2{color:var(--wb-ink)!important;border-bottom:1px solid var(--wb-line);font-size:16px;font-weight:600;padding:0 0 8px;margin-bottom:12px;text-shadow:none}
+html body.shell-wrong.wrong-ready .wrong-unit>h2 span{background:transparent;color:var(--wb-sub);border-radius:0;padding:0;font-size:12.5px;font-weight:500;margin-left:8px}
+html body.shell-wrong.wrong-ready .wrong-card{position:relative;overflow:hidden;background:var(--wb-card)!important;border:1px solid var(--wb-line)!important;border-left:3px solid #e5484d!important;border-radius:14px!important;padding:16px 18px 14px!important;margin-bottom:12px;box-shadow:none!important}
+html body.shell-wrong.wrong-ready .wrong-card.corrected{border-left-color:#12b76a!important}
+html body.shell-wrong.wrong-ready .wrong-card:hover{border-color:#cfd4dc!important}
+html body.shell-wrong.wrong-ready .wrong-card-head{align-items:center;gap:8px;margin-bottom:0}
+html body.shell-wrong.wrong-ready .wrong-card-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+html body.shell-wrong.wrong-ready .wrong-card-head b{display:inline-block;background:var(--wb-chip-bg);color:var(--wb-chip-ink)!important;font-size:12.5px;font-weight:600;padding:3px 8px;border-radius:6px;letter-spacing:.01em}
+html body.shell-wrong.wrong-ready .wrong-card.corrected .wrong-card-head b{background:var(--wb-chip2-bg);color:var(--wb-chip2-ink)!important}
+html body.shell-wrong.wrong-ready .wrong-card-head .wrong-card-meta{color:var(--wb-meta);font-size:12px;font-weight:500;white-space:nowrap}
+html body.shell-wrong.wrong-ready .wrong-card-head>span{color:var(--wb-meta);font-size:12px;font-weight:500}
+html body.shell-wrong.wrong-ready .wrong-tag{display:inline-block;background:var(--wb-tag-bg);color:var(--wb-tag-ink);border:1px solid var(--wb-tag-line);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;white-space:nowrap}
+html body.shell-wrong.wrong-ready .wrong-card.corrected .wrong-tag{background:var(--wb-tag2-bg);color:var(--wb-tag2-ink);border-color:var(--wb-tag2-line)}
+html body.shell-wrong.wrong-ready .wb-flag{border:0;background:var(--wb-flag-bg);color:var(--wb-flag-ink);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500}
+html body.shell-wrong.wrong-ready .wrong-stem{font-size:15.5px;line-height:1.65;color:var(--wb-ink);margin:12px 0 12px}
+html body.shell-wrong.wrong-ready .answer-compare{gap:10px;margin:0 0 12px}
+html body.shell-wrong.wrong-ready .answer-compare>div{border:1px solid var(--wb-bad-line)!important;border-radius:10px!important;padding:10px 12px;background:var(--wb-bad-bg)!important;box-shadow:none!important}
+html body.shell-wrong.wrong-ready .answer-compare>div:last-child{background:var(--wb-ok-bg)!important;border-color:var(--wb-ok-line)!important}
+html body.shell-wrong.wrong-ready .answer-compare span{font-size:11.5px;font-weight:500;letter-spacing:.02em;color:var(--wb-bad-label)}
+html body.shell-wrong.wrong-ready .answer-compare>div:last-child span{color:var(--wb-ok-label)}
+html body.shell-wrong.wrong-ready .answer-compare b{font-size:15.5px;font-weight:700}
+html body.shell-wrong.wrong-ready .answer-compare>div:first-child b{color:var(--wb-bad-ink)!important}
+html body.shell-wrong.wrong-ready .answer-compare>div:last-child b{color:var(--wb-ok-ink)}
+html body.shell-wrong.wrong-ready .answer-compare em{font-style:normal;font-size:12px;color:var(--wb-ok-em)!important}
+html body.shell-wrong.wrong-ready .cause-box{background:var(--wb-cause-bg)!important;border:1px solid var(--wb-cause-line)!important;border-radius:10px!important;padding:12px 14px;box-shadow:none!important;margin:2px 0 0}
+html body.shell-wrong.wrong-ready .cause-box b{color:var(--wb-cause-title);font-size:13.5px;font-weight:600;margin-bottom:4px}
+html body.shell-wrong.wrong-ready .cause-box p{color:var(--wb-cause-text);font-size:13px;line-height:1.7}
+html body.shell-wrong.wrong-ready .cause-box .fix{color:var(--wb-fix)!important;font-weight:500;margin-top:5px}
+html body.shell-wrong.wrong-ready .wb-note{background:var(--wb-note-bg);border:1px solid var(--wb-note-line);border-radius:8px;padding:8px 10px;color:var(--wb-note-ink);font-size:12.5px}
+html body.shell-wrong.wrong-ready .wrong-card-foot{margin-top:12px;padding-top:10px;border-top:1px solid var(--wb-foot-line);align-items:center;gap:8px;color:var(--wb-sub)}
+html body.shell-wrong.wrong-ready .wrong-card-foot>span:first-child{background:transparent;border-radius:0;padding:0;color:var(--wb-foot-tag-ink);font-size:12.5px;font-weight:500}
+html body.shell-wrong.wrong-ready .wrong-card .link-btn{color:var(--wb-sub);font-weight:500;font-size:12.5px}
+html body.shell-wrong.wrong-ready .wrong-card-actions{margin-left:auto}
+html body.shell-wrong.wrong-ready .wrong-view-link{display:inline-flex;align-items:center;margin-left:0;background:var(--wb-view-bg);color:var(--wb-view-ink)!important;border:0;border-radius:8px;padding:0 14px;height:34px;min-height:34px;font-size:13px;font-weight:600;white-space:nowrap;text-decoration:none;box-shadow:none}
+html body.shell-wrong.wrong-ready .wrong-view-link:hover{background:var(--wb-view-hover)}
+html body.shell-wrong.wrong-ready .wrong-page .empty-panel{background:var(--wb-card)!important;border:1px solid var(--wb-line)!important;border-radius:16px!important;box-shadow:none!important}
+html[data-theme="dark"].wrong-shell{background:#0c0e13!important}
+html[data-theme="dark"] body.site-shell.shell-wrong.wrong-ready{--wb-bg:#0c0e13;--wb-card:#15181f;--wb-line:#262b36;--wb-line-soft:#20242d;--wb-ink:#eef1f5;--wb-sub:#9aa3b2;--wb-meta:#8b94a5;--wb-chip-bg:rgba(122,162,255,.14);--wb-chip-ink:#a9c2ff;--wb-chip2-bg:rgba(74,222,128,.12);--wb-chip2-ink:#86efac;--wb-tag-bg:rgba(248,113,113,.12);--wb-tag-ink:#fca5a5;--wb-tag-line:rgba(248,113,113,.22);--wb-tag2-bg:rgba(255,255,255,.06);--wb-tag2-ink:#a8b2c4;--wb-tag2-line:#2a303c;--wb-flag-bg:rgba(74,222,128,.12);--wb-flag-ink:#86efac;--wb-bad-bg:rgba(248,113,113,.08);--wb-bad-line:rgba(248,113,113,.2);--wb-bad-label:#c9a3a0;--wb-bad-ink:#fca5a5;--wb-ok-bg:rgba(74,222,128,.08);--wb-ok-line:rgba(74,222,128,.2);--wb-ok-label:#9fc7af;--wb-ok-ink:#86efac;--wb-ok-em:#9aa3b2;--wb-cause-bg:#11141a;--wb-cause-line:#222733;--wb-cause-title:#d1d5db;--wb-cause-text:#9ca3af;--wb-fix:#93b4ff;--wb-note-bg:rgba(74,222,128,.08);--wb-note-line:rgba(74,222,128,.2);--wb-note-ink:#a7d9bc;--wb-foot-line:#232833;--wb-foot-tag-ink:#8b94a5;--wb-weak-bg:#171b24;--wb-weak-line:#222733;--wb-weak-ink:#d1d8e6;--wb-weak-em:#93b4ff;--wb-badge-bg:#e8edf7;--wb-badge-ink:#111827;--wb-filter-bg:#15181f;--wb-filter-line:#2a303c;--wb-filter-ink:#a8b2c4;--wb-filter-hover-bg:#1c212b;--wb-filter-hover-ink:#eef1f5;--wb-pill-bg:#15181f;--wb-pill-ink:#cbd3e1;--wb-pill-line:#2a303c;--wb-pill-hover:#1c212b;--wb-import-ink:#eef1f5;--wb-import-sub:#8b94a5;--wb-on-bg:#1a2130;--wb-on-line:#7aa2ff;--wb-view-bg:#3b6cf0;--wb-view-hover:#2f5be0;--wb-view-ink:#fff}
+@media (hover:none),(pointer:coarse){
+  html body.shell-wrong.wrong-ready .wrong-view-link{min-height:44px;height:44px}
+  html body.shell-wrong.wrong-ready #backPractice{min-height:44px!important;height:44px!important}
+}
+@media (max-width:640px){
+  html body.shell-wrong.wrong-ready .wrong-page .page-head{align-items:center;gap:10px}
+  html body.shell-wrong.wrong-ready .wrong-page h1{font-size:24px!important}
+  html body.shell-wrong.wrong-ready .wrong-overview{grid-template-columns:repeat(2,1fr);gap:8px}
+  html body.shell-wrong.wrong-ready .unit-stat{padding:10px 12px}
+  html body.shell-wrong.wrong-ready .wrong-card{padding:14px 14px 12px!important;border-radius:12px!important}
+  html body.shell-wrong.wrong-ready .wrong-card-head .wrong-card-meta{white-space:normal}
+  html body.shell-wrong.wrong-ready .wrong-stem{font-size:15px}
+  html body.shell-wrong.wrong-ready .answer-compare{gap:8px}
 }
 
 /* ==================== bluebook.css ==================== */
@@ -3719,9 +3804,6 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-select-h, .exam-section-title{font-size:14px!important;font-weight:650!important;color:var(--ink)!important;letter-spacing:0!important}
 .panel,.card,.exam-panel,.wrong-card,.unit-stat,.weak-panel,.exam-special-panel,.bb-calc-panel{border:1px solid var(--line)!important;border-radius:12px!important;background:var(--ex-card,#fff)!important;box-shadow:var(--shadow-1)!important}
 .panel:hover, .card:hover, .exam-panel:hover{border-color:var(--ex-line,#c9dcf8)!important;box-shadow:var(--shadow-2)!important;transform:none!important}
-.wrong-card{position:relative;background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--blue)!important;border-radius:var(--radius-lg);box-shadow:var(--shadow-1)}
-.wrong-card.corrected{border-left-color:var(--ok)!important}
-.weak-panel{margin:18px 0 26px;padding:20px 22px;border:1px solid var(--blue-line);border-radius:var(--radius-lg);background:var(--blue-soft)!important;box-shadow:var(--shadow-1);border-color:var(--ex-line,#dbe8ff)!important}
 .drill-unit-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px!important;margin-bottom:36px}
 .drill-unit-button{padding:20px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--ex-card,#fff)!important;text-align:left;font:inherit;cursor:pointer;box-shadow:var(--shadow-1)!important;transition:border-color .15s var(--ease),box-shadow .15s var(--ease),background-color .15s var(--ease);display:flex;flex-direction:column;gap:6px!important;align-items:flex-start;min-height:112px!important}
 .drill-unit-button b{display:block;font-size:12px!important;font-weight:600!important;letter-spacing:.04em!important}
@@ -3748,9 +3830,8 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-result-score strong, .drill-result-score-label, .drill-result-score-sub{color:#fff!important}
 .drill-result-tallies dd{margin:6px 0 0;font-variant-numeric:tabular-nums}
 .unit-stat b{font-variant-numeric:tabular-nums}
-.unit-stat.on{border-color:var(--blue)!important;background:var(--blue-soft)!important}
-.wrong-unit>h2{display:flex;justify-content:space-between;align-items:center;font-size:16px!important;font-weight:800;letter-spacing:.02em;color:var(--ink)!important;border-bottom:1px solid var(--line)!important;padding-bottom:12px;margin-bottom:16px}
-.cause-box{margin-top:6px;border-color:var(--ex-line,#dbe8ff)!important}
+.wrong-unit>h2{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:800;letter-spacing:.02em;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+.cause-box{margin-top:6px;border-color:var(--ex-line,#dbe8ff)}
 .bb-modal-head, .bb-calc-head{background:var(--ex-card,#fff)!important;color:var(--ink)!important;box-shadow:none!important;border-bottom:1px solid var(--line)!important}
 .bb-calc-tabs button{color:var(--sub)!important}
 .bb-calc-tabs button.on{background:var(--blue-soft)!important;color:var(--blue-strong)!important}
@@ -4088,9 +4169,9 @@ body::before{content:none!important}
 .drill-unit-button.on,.exam-special-chip.on,.filter-btn.on{
   background:rgba(37,99,235,.10)!important;border-color:rgba(37,99,235,.4)!important;color:var(--ink)!important;transform:none!important}
 .drill-section-row{margin:0 0 10px!important;padding:14px 18px!important}
-.unit-stat{padding:16px 18px!important}
-.unit-stat span{text-transform:none!important;letter-spacing:.02em!important;font-size:12px!important;font-weight:600!important;}
-.unit-stat small{font-size:12.5px!important;font-weight:500!important;color:var(--sub)!important}
+.unit-stat{padding:16px 18px}
+.unit-stat span{text-transform:none!important;letter-spacing:.02em;font-size:12px;font-weight:600;}
+.unit-stat small{font-size:12.5px;font-weight:500;color:var(--sub)}
 
 /* ---- 大数字：纯色深蓝图字（去多彩渐变） ---- */
 .unit-stat b,.drill-result-score strong,.score-num,.exam-submit-count,
@@ -4200,32 +4281,19 @@ html[data-theme="dark"] body.exam-page .exam-clock{background:transparent!import
   border-bottom:0!important;box-shadow:0 4px 12px rgba(31,45,61,.08)!important}
 .prio-lv,.weak-topic b{background:rgba(37,99,235,.10)!important;color:var(--blue)!important;border-radius:8px!important;
   width:auto!important;height:auto!important;padding:2px 8px!important}
-.weak-panel h2{color:var(--ink)!important}
+.weak-panel h2{color:var(--ink)}
 
 /* ---- 错题回顾页 ---- */
-.wrong-card{padding:22px 24px!important;margin-bottom:14px!important}
-.wrong-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-2)!important}
 /* ---- 首答错、后来改对（2026-12-11 意见箱反馈）----
    原来只在左边留一条 3px 绿线，卡片本体还是「错题」的样子，用户看不出
    「统计说我没错、怎么又进了错题本」。改成整圈绿框 + 头部绿色徽标 + 一句解释。 */
-.wrong-card.corrected{border-color:var(--ok-line)!important;box-shadow:0 0 0 1px var(--ok-soft),var(--shadow-1)!important}
 .wb-flag{margin-left:8px;padding:2px 9px;border:1px solid var(--ok-line);border-radius:999px;background:var(--ok-soft);color:var(--ok);font-size:11.5px;font-weight:600;white-space:nowrap}
 .your-now{display:block;margin-top:6px;font-style:normal;font-size:12.5px;color:var(--ok)}
 .your-last{display:block;margin-top:4px;font-style:normal;font-size:12.5px;color:var(--sub)}
 .your-now b{font-weight:700}
 .wb-note{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--sub)}
 .unit-stat em{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--ok);margin:-2px 0 2px}
-html[data-theme="dark"] .wrong-card.corrected{border-color:rgba(34,197,94,.5)!important;box-shadow:0 0 0 1px rgba(34,197,94,.16),var(--shadow-1)!important}
-.wrong-card.corrected{border-left:3px solid var(--ok)}
-.answer-compare{white-space:pre-wrap;grid-template-columns:1fr 1fr!important;gap:12px!important;margin-bottom:14px!important}
-.answer-compare>div{border:1px solid var(--glass-border)!important;
-  border-radius:12px!important;padding:12px 14px!important}
-.answer-compare div:first-child{background:rgba(220,38,38,.05)!important;border-color:rgba(220,38,38,.2)!important}
-.answer-compare div:last-child{background:rgba(22,163,74,.05)!important;border-color:rgba(22,163,74,.2)!important}
-.answer-compare div:last-child b{color:var(--ok)!important}
-.cause-box{background:rgba(37,99,235,.06)!important;border:0!important;border-left:3px solid var(--blue)!important;
-  border-radius:12px!important;padding:13px 16px!important}
-.cause-box .fix{color:var(--blue-strong)!important}
+.answer-compare{white-space:pre-wrap;grid-template-columns:1fr 1fr!important;gap:12px;margin-bottom:14px}
 
 /* ---- 图片导入面板 ---- */
 .imgimp-drop{border:1.5px dashed rgba(120,140,165,.35)!important;background:rgba(255,255,255,.4)!important;
@@ -4694,7 +4762,6 @@ a:hover{color:var(--blue)}
   border-radius:var(--radius-lg)!important;
   box-shadow:var(--shadow-2),var(--glass-hi)!important}
 .weak-panel,.cause-box,.exam-special-panel{border:1px solid rgba(35,35,40,.10)!important}
-.answer-compare>div{background:rgba(255,255,255,.55)!important}
 
 /* ---------- Directions 弹窗头部：去深蓝黑边，融进透亮玻璃 ----------
    bluebook.css 把 .bb-modal-head 写死成 #12233f + inset 0 3px 0 深色线，
@@ -4743,8 +4810,6 @@ a:hover{color:var(--blue)}
 .drill-section-row:last-child{border-bottom:0!important}
 
 /* 错题页：去掉标题区下边线 + 导入工具条上下细线（用户要求），保留内容与布局 */
-.wrong-page .page-head{border-bottom:0!important}
-.wrong-toolbar{border-top:0!important;border-bottom:0!important}
 
 /* ---------- number typography: Space Grotesk（只给分数/统计数字，题号标签用正文字体） ---------- */
 .drill-result-score strong,.drill-result-tallies dd,.unit-stat b,.score-num{
@@ -4762,8 +4827,8 @@ a:hover{color:var(--blue)}
 .drill-result-score strong{color:var(--blue-strong)!important;font-weight:600!important;letter-spacing:-.01em}
 .drill-result-score-label,.drill-result-score-sub{color:var(--sub)!important}
 .drill-result-tallies dd{color:var(--ink)!important;font-weight:600!important;font-size:22px!important}
-.unit-stat b{color:var(--ink)!important;font-weight:600!important;font-size:24px!important}
-.unit-stat span{color:var(--ex-muted,#8e8e93)!important}
+.unit-stat b{color:var(--ink);font-weight:600;font-size:24px}
+.unit-stat span{color:var(--ex-muted,#8e8e93)}
 .score-num{color:var(--blue-strong)!important;font-weight:600!important}
 .drill-result-row:not(.is-wrong) .drill-result-num{color:var(--ink-2)!important;font-weight:600!important}
 
@@ -6460,11 +6525,11 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-left{
   --rail-active:#eef2f7;--rail-accent:#2f6fed}
 html[data-theme="dark"]{--chrome-foot-ink:#9aa7bd;--chrome-foot-brand:#dfe6f3;--chrome-foot-link:#b7c4da;
   --fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#050507;--fig-region:rgba(122,167,240,.20);--fig-accent-soft:rgba(255,143,90,.24);--fig-box-soft:rgba(255,143,90,.16);
-  /* 侧栏默认白底（2026-12-05 Tim 定稿），不再跟暗黑主题一起变黑；
-     自定义深色由 theme.js 在根节点写 --rail-* 覆盖。 */
-  --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
-  --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
-  --rail-active:#eef2f7;--rail-accent:#2f6fed}
+  /* 侧栏默认色跟随主题：暗黑下走深色侧栏，不再留一条白杠；
+     用户自定义色仍由 theme.js 在根节点写 --rail-* 覆盖。 */
+  --rail-bg:#151619;--rail-ink:#c3cee0;--rail-strong:#ffffff;--rail-muted:#b7c3d4;
+  --rail-icon:#93a4bd;--rail-line:rgba(255,255,255,.10);--rail-hover:rgba(255,255,255,.07);
+  --rail-active:rgba(255,255,255,.12);--rail-accent:#6ea8ff}
 @media (min-width:900px){
   body.has-rail{--rail-w:216px;padding-left:var(--rail-w);transition:padding-left .18s var(--ease)}
   /* 深链首帧直接进答题视图：先不要给侧栏留 216px，否则答题视图一出现会整页左移。

@@ -35,3 +35,6 @@ node_modules/
 /vc-*-stub.js
 /.vc-*-*.html
 /.vc-*-stub.js
+
+# 本地依赖目录（软链或真目录都不入库；不带斜杠才能连符号链接一起忽略）
+node_modules

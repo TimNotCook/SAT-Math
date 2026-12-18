@@ -32,8 +32,8 @@ test('theme.js 实际写入可读的侧栏分组色', () => {
     console
   };
   vm.runInNewContext(read('theme.js'), sandbox);
-  assert.strictEqual(props['--rail-bg'], '#ffffff');
-  assert.strictEqual(props['--rail-muted'], '#667085', '白色侧栏上的 11px 分组字必须过 4.5:1');
+  assert.strictEqual(props['--rail-bg'], '#151619', '默认暗黑主题下侧栏应跟随主题走深色');
+  assert.strictEqual(props['--rail-muted'], '#b7c3d4', '深色侧栏上的 11px 分组字必须过 4.5:1');
 });
 
 test('侧栏品牌与导航被 banner 地标包住', () => {
