@@ -1323,8 +1323,8 @@
     // renderQuestion runs on every choice click, so clear any prior figure first.
     (function () {
       const qEl = document.getElementById('question');
-      const old = qEl.querySelector('.td-figure');
-      if (old) old.remove();
+      const old = qEl.querySelectorAll('.td-figure, .td-figure-pair');
+      old.forEach((n) => n.remove());
       if (window.TD_FIG) {
         const fig = window.TD_FIG.showFigure(q);
         if (fig) {

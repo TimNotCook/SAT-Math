@@ -1818,8 +1818,8 @@
     }
   }
   function insertFigure(q) {
-    var old = els.question.querySelector('.td-figure');
-    if (old) old.remove();
+    var old = els.question.querySelectorAll('.td-figure, .td-figure-pair');
+    old.forEach(function (n) { n.remove(); });
     if (!window.TD_FIG) return;
     var fig = window.TD_FIG.showFigure(q);
     if (!fig) return;
