@@ -595,6 +595,9 @@
     var x = o.x || { min: 0, max: 80, step: 10 }, y = o.y || { min: 0, max: 80, step: 10 };
     var W = o.w || 440, H = o.h || 360;
     var padL = o.padL != null ? o.padL : 60, padR = o.padR != null ? o.padR : 18;
+    if ((o.series || []).some(function (z) { return z.kind === 'box' && z.label; })) {
+      padL = Math.max(padL, 78);
+    }
     var padT = o.padT != null ? o.padT : 26, padB = o.padB != null ? o.padB : 48;
     var pw = W - padL - padR, ph = H - padT - padB;
     function PX(v) { return padL + (v - x.min) / (x.max - x.min) * pw; }
@@ -708,7 +711,7 @@
     out.push('<defs><clipPath id="' + __cid + '"><rect x="' + padL + '" y="' + padT + '" width="' + pw + '" height="' + ph + '"/></clipPath></defs>');
     out.push('<g clip-path="url(#' + __cid + ')">');
     // series
-    (o.series || []).forEach(function (s) {
+    (o.series || []).forEach(function (s, idx) {
       if (s.kind === 'region') {
         /* Shaded inequality region: a filled polygon in data coordinates.
            Put it FIRST in the series list so boundary lines draw on top. */
@@ -758,13 +761,18 @@
             '" fill="' + (s.kind === 'hist' ? 'var(--fig-accent-soft,rgba(194,65,12,0.18))' : ACCENT) + '" stroke="' + ACCENT + '" stroke-width="1.4"/>');
         });
       } else if (s.kind === 'box') {
+        var boxSeries = (o.series || []).filter(function (z) { return z.kind === 'box'; });
+        var bIdx = boxSeries.indexOf(s), bN = boxSeries.length;
+        var midY = bN <= 1 ? padT + ph / 2
+          : padT + ph * (0.30 + (bN > 1 ? bIdx / (bN - 1) : 0) * 0.40);
+        var bw = 18;
         var lo = PX(s.lo), hi = PX(s.hi), q1x = PX(s.q1), q3x = PX(s.q3), medx = PX(s.med);
-        var midY = padT + ph / 2, bw = 20;
         out.push('<line x1="' + lo.toFixed(1) + '" y1="' + midY.toFixed(1) + '" x2="' + hi.toFixed(1) + '" y2="' + midY.toFixed(1) + '" stroke="' + INK + '" stroke-width="1.6"/>');
         out.push('<rect x="' + Math.min(q1x, q3x).toFixed(1) + '" y="' + (midY - bw).toFixed(1) + '" width="' + Math.abs(q3x - q1x).toFixed(1) + '" height="' + (bw * 2).toFixed(1) + '" fill="var(--fig-box-soft,rgba(194,65,12,0.12))" stroke="' + INK + '" stroke-width="1.6"/>');
         out.push('<line x1="' + lo.toFixed(1) + '" y1="' + (midY - 6).toFixed(1) + '" x2="' + lo.toFixed(1) + '" y2="' + (midY + 6).toFixed(1) + '" stroke="' + INK + '" stroke-width="1.4"/>');
         out.push('<line x1="' + hi.toFixed(1) + '" y1="' + (midY - 6).toFixed(1) + '" x2="' + hi.toFixed(1) + '" y2="' + (midY + 6).toFixed(1) + '" stroke="' + INK + '" stroke-width="1.4"/>');
         out.push('<line x1="' + medx.toFixed(1) + '" y1="' + (midY - bw).toFixed(1) + '" x2="' + medx.toFixed(1) + '" y2="' + (midY + bw).toFixed(1) + '" stroke="' + INK + '" stroke-width="1.8"/>');
+        if (s.label) labOut.push(txt(PX(x.min) - 10, midY + 4, s.label, { anchor: 'end', size: 12, fill: INK }));
       }
     });
     // point call-outs
