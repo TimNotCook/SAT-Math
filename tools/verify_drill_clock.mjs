@@ -204,7 +204,12 @@ const roBar = await ev(`(()=>{const b=document.getElementById('drillReadonlyBar'
   return !!(b&&!b.hidden&&btn);})()`);
 if (roBar) ok('交卷后出现「重新作答」入口（前置条件）');
 else bad('没有「重新作答」入口，这一项验不到');
-await ev(`(()=>{window.confirm=()=>true;const b=document.getElementById('btnRedoSection');if(b)b.click();})()`);
+/* 2026-12-19：重新作答改为站内确认弹窗（.td-confirm），点「清空并重做」才执行。 */
+await ev(`(()=>{const b=document.getElementById('btnRedoSection');if(b)b.click();})()`);
+await sleep(350);
+const cfOk = await ev(`(()=>{const ok=document.querySelector('.td-confirm-ok');if(!ok)return false;ok.click();return true;})()`);
+if (cfOk) ok('重新作答先弹站内确认弹窗（不再是原生 confirm）');
+else bad('点「重新作答」没有出现站内确认弹窗');
 await sleep(2500);
 await settle();
 const afterRedo = await readChip();
