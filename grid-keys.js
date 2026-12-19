@@ -68,18 +68,18 @@
     /* 按下时不让按钮抢走焦点：iOS 一失焦就收键盘，
        每点一次负号都要重新弹键盘，输入节奏全断。
        动作直接放在 pointerdown（Safari 对触屏 click 的合成最不可靠），
-       click 只服务键盘 Enter/Space；800ms 内视为同一次按压，不重复执行。 */
-    var last = 0;
+       click 只服务键盘 Enter/Space。指针按出来的 click 的 detail 恒 > 0，
+       键盘触发的是 0：用 detail 区分来源，不再用 800ms 时间窗——
+       按住超过 800ms 松手不会再触发一次，手慢也不会吞掉正常的键盘点击。 */
     b.addEventListener('pointerdown', function (e) {
       e.preventDefault();
-      last = Date.now();
       press();
     });
     b.addEventListener('mousedown', function (e) { e.preventDefault(); });
     b.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
-      if (Date.now() - last < 800) return;
+      if (e.detail > 0) return;
       press();
     });
     return b;

@@ -129,7 +129,7 @@ test('带图反馈把 ntfy 附件地址一起归档，图过期后仍能回看',
   });
   await window.TDFeedback._deliver({
     id: 'a2', at: '2026-12-16T10:00:00.000Z', page: 'wrong.html',
-    text: '统计不对', image: 'blob', imageName: 'x.jpg',
+    text: '统计不对', attachments: [{ blob: 'blob', name: 'x.jpg', type: 'image/jpeg' }],
   });
   const row = JSON.parse(archiveCall(calls).body);
   assert.equal(row.image, true);

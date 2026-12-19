@@ -28,6 +28,7 @@
   var SMALL_EXACT = {
     'tdsat_lang': 1,
     'tdsat_theme': 1,
+    'tdsat_fontsize': 1,
     'tdsat_prefs_v1': 1,
     'tdsat_rail_collapsed': 1,
     /* 首屏就要读：theme.js 解析阶段给侧栏上色，晚一步会先白一层再跳色。 */

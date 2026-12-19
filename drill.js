@@ -226,28 +226,145 @@
     });
     return lockCheckP;
   }
+  /* 站内确认弹窗（替代原生 confirm）：沿用答题页 Directions 的 .bb-modal 外观，
+     遮罩 + 卡片 + 取消/确认两个按钮；Esc/点遮罩 = 取消，焦点先落在「取消」。 */
+  function tdConfirm(title, bodyText, okText, cancelText) {
+    return new Promise(function (resolve) {
+      var layer = document.createElement('div');
+      layer.className = 'bb-modal-layer td-confirm-layer';
+      layer.innerHTML = '<div class="bb-modal-backdrop" data-cf-cancel></div>' +
+        '<section class="bb-modal td-confirm" role="alertdialog" aria-modal="true" aria-labelledby="tdCfTitle" aria-describedby="tdCfBody">' +
+        '<header class="bb-modal-head"><h2 id="tdCfTitle"></h2></header>' +
+        '<div class="td-confirm-body" id="tdCfBody"></div>' +
+        '<div class="td-confirm-foot"><button type="button" class="td-confirm-cancel"></button><button type="button" class="td-confirm-ok"></button></div>' +
+        '</section>';
+      layer.querySelector('#tdCfTitle').textContent = title;
+      layer.querySelector('#tdCfBody').textContent = bodyText;
+      var cancelBtn = layer.querySelector('.td-confirm-cancel');
+      var okBtn = layer.querySelector('.td-confirm-ok');
+      cancelBtn.textContent = cancelText;
+      okBtn.textContent = okText;
+      var prevFocus = null;
+      try { prevFocus = document.activeElement; } catch (e) { }
+      function done(val) {
+        document.removeEventListener('keydown', onKey, true);
+        if (layer.parentNode) layer.parentNode.removeChild(layer);
+        try { document.body.classList.remove('bb-modal-open'); } catch (e) { }
+        if (prevFocus && prevFocus.focus) { try { prevFocus.focus(); } catch (e) { } }
+        resolve(val);
+      }
+      function onKey(ev) {
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); done(false); }
+        else if (ev.key === 'Tab') {
+          var a = document.activeElement;
+          if (ev.shiftKey && a === cancelBtn) { ev.preventDefault(); okBtn.focus(); }
+          else if (!ev.shiftKey && a === okBtn) { ev.preventDefault(); cancelBtn.focus(); }
+        }
+      }
+      layer.addEventListener('click', function (ev) {
+        var t = ev.target;
+        if (t === layer || (t && t.closest && t.closest('[data-cf-cancel]'))) { done(false); return; }
+        if (t && t.closest && t.closest('.td-confirm-ok')) done(true);
+        else if (t && t.closest && t.closest('.td-confirm-cancel')) done(false);
+      });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(layer);
+      try { document.body.classList.add('bb-modal-open'); } catch (e) { }
+      cancelBtn.focus();
+    });
+  }
+
+  var REDO_UNDO_KEY = 'tdsat_redo_undo_v1';
+  var REDO_UNDO_MS = 30000;
+
   function redoSection() {
     if (!section) return;
     var en = document.documentElement.getAttribute('data-lang') === 'en';
-    var msg = en
-      ? 'Redo this section? Current answers and marks will be cleared; your mistake history stays.'
-      : '重新作答会清空本节当前答案和标记；历史错题记录会保留，确定吗？';
-    if (typeof window.confirm === 'function' && !window.confirm(msg)) return;
-    var st = A.secState(section, true);
-    st.answers = {};
-    st.marks = {};
-    st.submitted = false;
-    /* 清空时间点：日志/存档的「只补不减」恢复要认这条线，别把刚清掉的答案补回来。 */
-    st.redoAt = Date.now();
-    delete st.submittedAt;
-    st.cursor = 0;
-    clockClearSection(section);
-    if (!saveDrill()) {
-      drillToast(en ? 'Could not reset this section. Free some browser storage and try again.' : '重新作答没有保存成功：先清理一点浏览器存储，再试。');
-      return;
+    tdConfirm(
+      en ? 'Redo this section?' : '重新作答这一节？',
+      en ? 'Current answers and marks in this section will be cleared. Mistake history stays. You can undo for 30 seconds.'
+        : '本节当前答案和标记会清空；历史错题记录保留。清空后 30 秒内还能点「撤销」恢复。',
+      en ? 'Clear & redo' : '清空并重做',
+      en ? 'Cancel' : '取消'
+    ).then(function (yes) {
+      var sec = section;
+      if (!yes || !sec) return;
+      var st = A.secState(sec, true);
+      /* 先留一份快照：清空后页面刷新到本节第 1 题，底部撤销条凭它恢复。 */
+      try {
+        sessionStorage.setItem(REDO_UNDO_KEY, JSON.stringify({
+          sec: sec, ts: Date.now(), answers: st.answers || {}, marks: st.marks || {},
+          submitted: st.submitted, submittedAt: st.submittedAt, cursor: st.cursor || 0,
+          redoAt: st.redoAt || 0
+        }));
+      } catch (e) { }
+      st.answers = {};
+      st.marks = {};
+      st.submitted = false;
+      /* 清空时间点：日志/存档的「只补不减」恢复要认这条线，别把刚清掉的答案补回来。 */
+      st.redoAt = Date.now();
+      delete st.submittedAt;
+      st.cursor = 0;
+      clockClearSection(sec);
+      if (!saveDrill()) {
+        try { sessionStorage.removeItem(REDO_UNDO_KEY); } catch (e) { }
+        drillToast(en ? 'Could not reset this section. Free some browser storage and try again.' : '重新作答没有保存成功：先清理一点浏览器存储，再试。');
+        return;
+      }
+      if (window.TD_SAVE) window.TD_SAVE.manualSave();
+      gotoAfterFlush(A.secUrl(sec, 1) + '&fresh=' + Date.now());
+    });
+  }
+
+  /* 清空后 30 秒内：底部给一条「撤销」提示条，点一下把清空前的答案/标记原样恢复。 */
+  function showRedoUndo() {
+    var p = new URLSearchParams(location.search);
+    if (!p.get('fresh')) return;
+    var snap = null;
+    try { snap = JSON.parse(sessionStorage.getItem(REDO_UNDO_KEY) || 'null'); } catch (e) { snap = null; }
+    if (!snap || !snap.sec || snap.sec !== section) return;
+    var left = REDO_UNDO_MS - (Date.now() - (Number(snap.ts) || 0));
+    if (left <= 0) { try { sessionStorage.removeItem(REDO_UNDO_KEY); } catch (e) { } return; }
+    var en = document.documentElement.getAttribute('data-lang') === 'en';
+    var bar = document.createElement('div');
+    bar.className = 'td-undo-bar';
+    bar.setAttribute('role', 'status');
+    var txt = document.createElement('span');
+    txt.textContent = en ? 'This section was just cleared.' : '本节刚刚被清空。';
+    var undo = document.createElement('button');
+    undo.type = 'button';
+    undo.className = 'td-undo-btn';
+    undo.textContent = en ? 'Undo' : '撤销';
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'td-undo-x';
+    x.setAttribute('aria-label', en ? 'Dismiss' : '关闭');
+    x.textContent = '✕';
+    bar.appendChild(txt); bar.appendChild(undo); bar.appendChild(x);
+    document.body.appendChild(bar);
+    var timer = 0;
+    function hide() {
+      if (bar.parentNode) bar.parentNode.removeChild(bar);
+      clearTimeout(timer);
+      try { sessionStorage.removeItem(REDO_UNDO_KEY); } catch (e) { }
     }
-    if (window.TD_SAVE) window.TD_SAVE.manualSave();
-    gotoAfterFlush(A.secUrl(section, 1) + '&fresh=' + Date.now());
+    timer = setTimeout(hide, left);
+    x.addEventListener('click', hide);
+    undo.addEventListener('click', function () {
+      var sec = section;
+      var st = A.secState(sec, true);
+      st.answers = snap.answers || {};
+      st.marks = snap.marks || {};
+      st.submitted = !!snap.submitted;
+      if (snap.submittedAt != null) st.submittedAt = snap.submittedAt; else delete st.submittedAt;
+      if (snap.redoAt) st.redoAt = Number(snap.redoAt) || 0; else delete st.redoAt;
+      st.cursor = Number(snap.cursor) || 0;
+      if (saveDrill()) {
+        try { sessionStorage.removeItem(REDO_UNDO_KEY); } catch (e) { }
+        if (window.TD_SAVE) window.TD_SAVE.manualSave();
+        gotoAfterFlush(A.secUrl(sec, Math.max(1, (Number(snap.cursor) || 0) + 1)));
+      }
+    });
   }
 
   function setReadonlyChrome(on) {
@@ -1857,6 +1974,13 @@
     var st = stateFor(section, false);
     var en = EN_LANG();
     els.navTitle.textContent = A.sectionLabel(section);
+    /* 题号盘开着时重绘（比如答完一题刷新已答态）会把旧按钮整体换掉：
+       先记住焦点在第几题，重建后放回同一颗按钮，别让键盘焦点掉回 body。 */
+    var focusedIdx = -1;
+    try {
+      var ae = document.activeElement;
+      if (ae && els.grid.contains(ae) && ae.dataset && ae.dataset.index != null) focusedIdx = Number(ae.dataset.index);
+    } catch (e) { }
     els.grid.innerHTML = questions.map(function (item, n) {
       var answered = st.answers[item.id] && String(st.answers[item.id].v).trim() !== '';
       var marked = !!st.marks[item.id], current = n === index;
@@ -1869,6 +1993,10 @@
         (current ? ' is-current' : '') + '" data-index="' + n + '" aria-label="' + esc(label) + '"' +
         (current ? ' aria-current="step"' : '') + '>' + (n + 1) + '</button>';
     }).join('');
+    if (focusedIdx >= 0 && focusedIdx < questions.length) {
+      var fbtn = els.grid.querySelector('button[data-index="' + focusedIdx + '"]');
+      if (fbtn) { try { fbtn.focus(); } catch (eF) { } }
+    }
     /* 「完成并查看结果」是错的承诺：点它只进检查页，不交卷。而且第 1 题还没答时
        摆一个大按钮，只会让人误以为可以提前结束。改成「检查作答」，至少答过一题才露。 */
     if (els.finish) {
@@ -2156,6 +2284,7 @@
 
   try { sessionStorage.removeItem(LOAD_RETRY_KEY); } catch (e) { }
   A.nav('drill');
+  try { if (!inResultView && inQuestionView) showRedoUndo(); } catch (e) { console.warn('显示撤销条失败', e); }
 
   try {
     if (inResultView) {

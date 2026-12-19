@@ -130,7 +130,7 @@
   // - 启动重试计数 / 写盘探针：纯本机诊断键。
   var NO_SYNC = {
     'tdsat_prefs_v1': 1, 'tdsat_auth_v1': 1,
-    'tdsat_lang': 1, 'tdsat_theme': 1, 'tdsat_rail_tint': 1,
+    'tdsat_lang': 1, 'tdsat_theme': 1, 'tdsat_rail_tint': 1, 'tdsat_fontsize': 1,
     'tdsat_recovery_v1': 1, 'tdsat_boot_retry_v1': 1, 'tdsat_write_probe__': 1,
     'tdsat_guest_owner_v1': 1,
     '__tdsat_write_probe__': 1,
@@ -3805,6 +3805,24 @@
       seg0.appendChild(btn);
     });
     r0.appendChild(seg0); b.appendChild(r0);
+
+    // 字号三档：挂在 html[data-fontsize]，CSS 用 zoom 统一放大（只保存在这台设备）
+    var rF = row('字号', '题干和公式的大小，标准 / 大 / 特大，立即生效；只保存在这台设备。');
+    var segF = el('div', 'td-set-seg');
+    var curF = (window.TDGetFontSize ? window.TDGetFontSize() : 'std');
+    [['std','标准'],['lg','大'],['xl','特大']].forEach(function(pair){
+      var btn = el('button','',pair[1]);
+      btn.type='button';
+      if (curF===pair[0]) btn.setAttribute('data-active','1');
+      btn.onclick=function(){
+        if (window.TDSetFontSize) window.TDSetFontSize(pair[0]);
+        else { try{localStorage.setItem('tdsat_fontsize',pair[0])}catch(e){console.warn('保存字号失败',e)}
+          if(pair[0]==='lg'||pair[0]==='xl')document.documentElement.setAttribute('data-fontsize',pair[0]);else document.documentElement.removeAttribute('data-fontsize'); }
+        renderBody();
+      };
+      segF.appendChild(btn);
+    });
+    rF.appendChild(segF); b.appendChild(rF);
 
     var rTint = row('侧栏颜色', '默认跟随主题（浅色白底、深色深底）；换色只影响左侧导航，文字和选中态会自动配深浅。只保存在这台设备。');
     rTint.classList.add('td-tint-set');

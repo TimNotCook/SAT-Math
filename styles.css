@@ -3728,6 +3728,25 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .exam-section-title{margin:32px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:15px;font-weight:700}
 .bb-modal{position:relative;width:min(720px,100%);max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);overflow:hidden;border:1px solid var(--line)}
 .bb-modal-backdrop{position:absolute;inset:0;background:var(--bb-veil)}
+.td-confirm{width:min(430px,100%)}
+.td-confirm-body{padding:18px 22px 6px;color:var(--ink,#111827);font-size:14px;line-height:1.7}
+.td-confirm-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px 18px}
+.td-confirm-foot button{min-height:40px;padding:0 18px;border-radius:999px;font-family:inherit;font-size:13.5px;font-weight:600;line-height:1;cursor:pointer}
+.td-confirm-cancel{border:1px solid var(--line,#d7dde8);background:transparent;color:var(--sub,#51648a)}
+.td-confirm-cancel:hover{border-color:#9db8e8;color:#1d4ed8}
+.td-confirm-ok{border:1px solid #b42318;background:#b42318;color:#fff}
+.td-confirm-ok:hover{background:#9f1f15}
+html[data-theme="dark"] .td-confirm-cancel{color:#c8ccd4;border-color:rgba(255,255,255,.18)}
+html[data-theme="dark"] .td-confirm-ok{background:#e5484d;border-color:#e5484d;color:#fff}
+/* 设置 → 外观 → 字号：挂着 html[data-fontsize] 时整页按比例放大（含题干/公式/选项卡）。 */
+html[data-fontsize="lg"]{zoom:1.1}
+html[data-fontsize="xl"]{zoom:1.2}
+.td-undo-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;max-width:min(92vw,520px);padding:10px 12px 10px 16px;border-radius:14px;background:var(--ex-card,#fff);border:1px solid var(--line,#d7dde8);box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:13.5px;color:var(--ink,#111827)}
+.td-undo-btn{min-height:34px;padding:0 14px;border:1px solid #1d4ed8;border-radius:999px;background:transparent;color:#1d4ed8;font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer}
+.td-undo-btn:hover{background:rgba(29,78,216,.08)}
+.td-undo-x{width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--sub,#51648a);font-family:inherit;font-size:13px;font-weight:400;line-height:1;cursor:pointer}
+html[data-theme="dark"] .td-undo-bar{background:#15181f;border-color:rgba(255,255,255,.14);color:#e8e8ea}
+html[data-theme="dark"] .td-undo-btn{color:#8ab4ff;border-color:#5b8def}
 /* 暗色下弹窗底 #14161b 与页面底只差一档，遮罩又是深藏青 42%（压不暗深色），整张参考表像
    直接印在页面上，"一层纸"的边界没了。压暗遮罩、把纸提到 #1b1f27、补一圈极淡白描边。 */
 html[data-theme="dark"] body .bb-modal-backdrop,
@@ -6151,6 +6170,16 @@ html[data-theme="dark"] .fb-backdrop{background:rgba(0,0,0,.55)}
   border:1px solid var(--ex-line,#e2e8f0); border-radius:50%; background:var(--ex-card,#fff);
   color:#5b6b82; font-size:12px; font-weight:400; line-height:1; font-family:inherit; cursor:pointer}
 .fb-shot-x:hover { color:#b42318; border-color:#e6b3ae}
+.fb-shots { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px}
+.fb-shot-item { position:relative; display:inline-flex}
+.fb-filechip {
+  display:inline-flex; align-items:center; max-width:200px; height:36px; padding:0 12px;
+  border:1px solid var(--ex-line,#e2e8f0); border-radius:10px; background:var(--ex-tint,#fbfcfe);
+  color:#41536b; font-family:inherit;font-size:12.5px;font-weight:600;line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fb-retry {
+  flex:0 0 auto; height:40px; padding:0 16px; border:1px solid var(--ex-line,#e2e8f0); border-radius:20px;
+  background:transparent; color:#41536b; font-family:inherit;font-size:13px;font-weight:600;line-height:1; cursor:pointer}
+.fb-retry:hover { border-color:#9db8e8; color:#1d4ed8}
 .fb-send {
   flex:0 0 auto; height:44px; padding:0 22px; border:1px solid #1d4ed8; border-radius:999px;
   background:transparent; color:#1d4ed8; font-size:14px; font-weight:600; line-height:1; font-family:inherit; cursor:pointer}
@@ -6950,6 +6979,9 @@ html[data-theme="dark"] .fb-send{color:#8ab4ff;border-color:#5b8def}
 html[data-theme="dark"] .fb-send:hover{background:rgba(91,141,239,.12)}
 html[data-theme="dark"] .fb-shot{background:#0e0e13;border-color:rgba(255,255,255,.14)}
 html[data-theme="dark"] .fb-shot-x{background:#2c2c2e;border-color:rgba(255,255,255,.16);color:#c8ccd4}
+html[data-theme="dark"] .fb-filechip{background:#0e0e13;border-color:rgba(255,255,255,.14);color:#c8ccd4}
+html[data-theme="dark"] .fb-retry{color:#c8ccd4}
+html[data-theme="dark"] .fb-retry:hover{border-color:#5b8def;color:#8ab4ff}
 
 /* 状态记形：已完成打勾、进行中实心小点。11px 的灰字在深底上只有颜色差异时
    仍然难分，加形状后不依赖彩度也能一眼分开。 */
