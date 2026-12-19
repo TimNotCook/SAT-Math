@@ -2996,6 +2996,7 @@ html body .appbar.side-rail .appbar-actions .appbar-fb{border-radius:999px!impor
 html[data-theme="dark"] .drill-question-grid button{background:#2c2c2e!important;color:#f5f5f7!important;border-color:rgba(255,255,255,.14)!important}
 html[data-theme="dark"] .drill-question-grid button:hover{background:#3a3a3c!important;border-color:#5b8cff!important}
 html[data-theme="dark"] .drill-question-grid button.is-answered{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
+html[data-theme="dark"] .drill-question-grid button.is-wrong{background:#e05252!important;border-color:#e05252!important;color:#fff!important}
 html[data-theme="dark"] #questionGrid button.is-current{outline:2px solid #f5f5f7!important;outline-offset:2px}
 /* 题号面板的 scrim 只保留 .drill-nav-backdrop 这一层：layer 本身不再叠第二块底色，
    否则同一屏会有两层遮罩，深色下题干被压成近黑。 */
@@ -3844,6 +3845,8 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .drill-question-grid button{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:8px!important;background:var(--ex-card,#fff)!important;color:var(--bb-ink);font-size:13px;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease);border-color:var(--line)!important}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .drill-question-grid button.is-answered{border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
+/* 交卷后只读回顾：答错的题在题号盘标红，覆盖已答蓝底。 */
+.drill-question-grid button.is-wrong{border-color:var(--bad)!important;background:var(--bad)!important;color:#fff!important}
 .exam-start-main h1{margin:0 0 10px;font-size:clamp(30px,3.4vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
 
 .drill-result-summary, .drill-result-list{border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:var(--shadow-1)!important}

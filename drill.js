@@ -1981,16 +1981,23 @@
       var ae = document.activeElement;
       if (ae && els.grid.contains(ae) && ae.dataset && ae.dataset.index != null) focusedIdx = Number(ae.dataset.index);
     } catch (e) { }
+    /* 交卷后的只读回顾：把答错的题在题号盘标红；作答过程不暴露对错。 */
+    var readonly = isReadonly();
+    var correctMap = {};
+    if (readonly) {
+      gradeSection(section).forEach(function (r) { correctMap[r.q.id] = r.correct; });
+    }
     els.grid.innerHTML = questions.map(function (item, n) {
       var answered = st.answers[item.id] && String(st.answers[item.id].v).trim() !== '';
       var marked = !!st.marks[item.id], current = n === index;
+      var wrong = readonly && answered && !correctMap[item.id];
       var label = en
         ? ('Question ' + (n + 1) + ', ' + (answered ? 'answered' : 'unanswered') +
-          (marked ? ', marked' : '') + (current ? ', current question' : ''))
+          (wrong ? ', incorrect' : '') + (marked ? ', marked' : '') + (current ? ', current question' : ''))
         : ('第 ' + (n + 1) + ' 题，' + (answered ? '已答' : '未答') +
-          (marked ? '，已标记' : '') + (current ? '，当前题' : ''));
+          (wrong ? '，答错' : '') + (marked ? '，已标记' : '') + (current ? '，当前题' : ''));
       return '<button type="button" class="' + (answered ? 'is-answered' : '') + (marked ? ' is-marked' : '') +
-        (current ? ' is-current' : '') + '" data-index="' + n + '" aria-label="' + esc(label) + '"' +
+        (wrong ? ' is-wrong' : '') + (current ? ' is-current' : '') + '" data-index="' + n + '" aria-label="' + esc(label) + '"' +
         (current ? ' aria-current="step"' : '') + '>' + (n + 1) + '</button>';
     }).join('');
     if (focusedIdx >= 0 && focusedIdx < questions.length) {
