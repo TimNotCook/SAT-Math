@@ -1103,6 +1103,43 @@ function importedGroupHtml(){
  document.addEventListener('click',function(e){var b=e.target.closest('[data-unit]');if(!b)return;
    activeUnit=+b.dataset.unit;var p=activeUnit?'?unit='+activeUnit:'';history.replaceState(null,'','wrong.html'+p);render();});
  ensureJyFig();
+ /* 导出错题：当前筛选下的全部错题 → 一个自包含的可打印网页（带 JSON 数据块）。
+    纯本机生成，不走网络；打印/另存为 PDF 都能直接用，JSON 块方便换设备或脚本处理。 */
+ function exportWrong(){
+   var rows=(activeUnit?all.filter(function(x){return x.q.unit===activeUnit;}):all).slice();
+   if(!rows.length){return;}
+   var data=rows.map(function(x){var q=x.q,a=analysis(x);
+     return {id:q.id,unit:q.unit,no:q.no==null?null:q.no,section:q.section||'',topic:topicEn(q),
+       type:q.type||'',stem:plainText((T[q.id]||{}).stem||q.stem),choices:plainChoices((T[q.id]||{}).choices||q.choices),
+       yourAnswer:plainText(answerLabel(x,false)),firstAnswer:x.first||'',
+       correctAnswer:plainText(answerLabel(x,true)),attempts:x.attempts,sources:x.sources.slice(),
+       lastWrongAt:x.date||0,corrected:!!x.corrected,causeTitle:analysisTitle(a.title),causeDetail:a.detail};});
+   var now=new Date(),pad=function(n){return(n<10?'0':'')+n;};
+   var stamp=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+   var H=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+   var body=data.map(function(d,i){
+     var ch=d.choices&&typeof d.choices==='object'?Object.keys(d.choices):[];
+     return '<article><h2>'+(i+1)+'. '+H(d.id)+' · 单元 '+H(d.unit)+(d.no!=null?' · 第 '+H(d.no)+' 题':'')+'</h2>'+
+       '<p class="stem">'+H(d.stem)+'</p>'+
+       (ch.length?'<ul>'+ch.map(function(k){return '<li>'+H(k)+'. '+H(d.choices[k])+'</li>';}).join('')+'</ul>':'')+
+       '<p><b>你的答案：</b><span class="bad">'+H(d.yourAnswer)+'</span>　<b>正确答案：</b><span class="ok">'+H(d.correctAnswer)+'</span></p>'+
+       '<p class="muted">来源：'+H(d.sources.join(' / '))+' · 错 '+d.attempts+' 次'+(d.lastWrongAt?' · 最近 '+H(fmtDate(d.lastWrongAt)):'')+(d.corrected?' · 已订正':'')+'</p>'+
+       (d.causeDetail?'<p class="muted">'+H(d.causeTitle)+'：'+H(d.causeDetail)+'</p>':'')+'</article>';}).join('\n');
+   var html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+     '<title>SAT Math 错题导出 '+stamp+'</title><style>body{font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#111827}h1{font-size:22px}h2{font-size:16px;margin:22px 0 6px}article{border-top:1px solid #e5e7eb;padding-top:6px;break-inside:avoid}.bad{color:#b42318;font-weight:700}.ok{color:#0b7a49;font-weight:700}.muted{color:#6b7280;font-size:13px}.stem{white-space:pre-wrap}ul{margin:4px 0 6px;padding-left:22px}@media print{body{margin:0}}</style></head><body>'+
+     '<h1>SAT Math 错题导出 · '+stamp+' · 共 '+data.length+' 道</h1>'+body+
+     '<script type="application/json" id="wrong-export-json">'+JSON.stringify(data,null,1).replace(/<\//g,'<\\/')+'<\/script></body></html>';
+   try{
+     var blob=new Blob([html],{type:'text/html;charset=utf-8'});
+     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sat-math-wrong-'+stamp+'.html';
+     document.body.appendChild(a);a.click();
+     setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}if(a.parentNode)a.parentNode.removeChild(a);},800);
+     var btn=document.getElementById('btnExportWrong');
+     if(btn){btn.textContent=TT('已导出 '+data.length+' 道 ✓','Exported '+data.length+' ✓');setTimeout(function(){btn.textContent=TT('导出错题','Export');},2400);}
+   }catch(e){console.warn('导出失败',e);var b2=document.getElementById('btnExportWrong');if(b2){b2.textContent=TT('导出失败：浏览器不允许下载','Export blocked');setTimeout(function(){b2.textContent=TT('导出错题','Export');},2400);}}
+ }
+ var expBtn=document.getElementById('btnExportWrong');
+ if(expBtn){expBtn.textContent=TT('导出错题','Export');expBtn.addEventListener('click',exportWrong);}
  render();
 /* 后台上传完成：把这道题从「待上传」换成「云端已保存」，用户不用刷新 */
 window.addEventListener('td-draft-cloud',function(e){

@@ -323,8 +323,8 @@ test('14 页都有 favicon、manifest 与 theme-color，PWA 元信息不缺席',
 test('意见箱附图走 ntfy 附件通道，法务口径与界面一致', () => {
   const fb = fs.readFileSync(path.join(ROOT, 'feedback-box.js'), 'utf8');
   /* 图要真发得出去：只有 PUT + Filename 头才走 ntfy 附件通道，JSON 发布不收文件。 */
-  assert.match(fb, /'Filename': item\.imageName/, '附件上传不再是 PUT + Filename');
-  assert.match(fb, /'Message': rfc2047\(payloadOf\(item\)\)/, '正文没做 RFC2047 编码，中文头会让 fetch 抛 TypeError');
+  assert.match(fb, /'Filename': asciiName\(att\.name, idx\)/, '附件上传不再是 PUT + Filename');
+  assert.match(fb, /'Message': rfc2047\(payloadOf\(item, \{ attachment:/, '正文没做 RFC2047 编码，中文头会让 fetch 抛 TypeError');
   assert.match(fb, /cx\.drawImage\(img/, '没有本机重编码');
   assert.match(fb, /image\/jpeg/, '重编码目标不是 JPEG');
   assert.ok(!/fb-pick|uploadDurable|MAX_SHOTS|dataURLToBlob/.test(fb), '旧的死代码（截图 pick）复活了');
@@ -335,7 +335,7 @@ test('意见箱附图走 ntfy 附件通道，法务口径与界面一致', () =>
   assert.match(priv, /文字约 12 小时过期，附图约 3 小时过期/);
   assert.ok(!/不接收截图/.test(priv), '隐私页还写着不收图，和界面按钮对不上');
   assert.match(priv, /待发队列（localStorage）/, '隐私页没披露意见箱发送失败的本机待发队列');
-  assert.match(fb, /var saved = text \? enqueue/, '意见箱写本机失败时仍会谎称已保存');
+  assert.match(fb, /var saved = !hadAtt && text \? enqueue/, '意见箱写本机失败时仍会谎称已保存');
   assert.match(fb, /本机也写不进/, '本机存储失败没有给用户可执行的替代路径');
   const terms = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
   assert.ok(!/截图只进私密存储/.test(terms));

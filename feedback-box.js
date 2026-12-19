@@ -22,6 +22,8 @@
   var QMAX = 20;
   var MAX_EDGE = 1600;      /* 长边像素：够看清界面问题，又不至于把流量吃光 */
   var MAX_BYTES = 2600 * 1024;
+  var MAX_ATTACH = 4;              /* 一次最多 4 个附件：多图/文件走多条 ntfy 消息依次发 */
+  var MAX_FILE_BYTES = 8 * 1024 * 1024; /* 非图片文件原样发，超过 8MB 不收 */
 
   function T(zh, en) {
     var lang = '';
@@ -104,15 +106,18 @@
   }
 
   /* ── 投递 ─────────────────────────────────────────── */
-  function payloadOf(item) {
-    return JSON.stringify({
+  function payloadOf(item, extra) {
+    var o = {
       kind: 'satmath-feedback',
-      v: 3,
+      v: 4,
       at: item.at,
       page: item.page,
       text: item.text,
-      image: !!item.image
-    });
+      image: !!(item.attachments && item.attachments.length),
+      attachments: (item.attachments || []).map(function (a) { return { name: a.name, type: a.type }; })
+    };
+    if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) o[k] = extra[k];
+    return JSON.stringify(o);
   }
   function control() {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -155,21 +160,27 @@
     return guard(fetch(ENDPOINT, opt), g.ctl, g.timer);
   }
 
+  /* 头部只能是 ASCII：中文文件名原样塞进 Filename 会让 fetch 当场抛 TypeError。 */
+  function asciiName(name, idx) {
+    if (/^[\x20-\x7e]+$/.test(name || '')) return name;
+    var m = /\.([A-Za-z0-9]{1,8})$/.exec(name || '');
+    return 'file-' + idx + (m ? '.' + m[1].toLowerCase() : '');
+  }
   /* 图文：一条 PUT，图当 body、正文进 Message 头。
      ntfy 的 JSON 发布不收文件，只有带 Filename 头的 PUT 才走附件通道；
      附件约 3 小时过期；消息文本按 ntfy 缓存约 12 小时。 */
-  function deliverShot(item) {
+  function deliverShot(item, att, idx, total) {
     var g = control();
     var opt = {
       method: 'PUT',
       headers: {
-        'Filename': item.imageName || 'shot.jpg',
+        'Filename': asciiName(att.name, idx),
         'Title': rfc2047('SAT Math 反馈'),
-        'Message': rfc2047(payloadOf(item)),
+        'Message': rfc2047(payloadOf(item, { attachment: { index: idx, total: total, name: att.name || '', type: att.type || '' } })),
         'Tags': 'inbox_tray',
         'Priority': '3'
       },
-      body: item.image
+      body: att.blob
     };
     if (g.ctl) opt.signal = g.ctl.signal;
     return guard(fetch(ENDPOINT + TOPIC, opt), g.ctl, g.timer).then(function (r) {
@@ -223,11 +234,29 @@
       .then(function () { return true; });
   }
 
+  /* 带附件：先发一条文字消息（payload 里列出附件清单），再逐个附件各发一条 PUT。
+     任何一步失败都 reject，由 submit() 保留输入并给出「重试」。 */
   function deliver(item) {
-    var send = item.image ? deliverShot(item) : deliverText(item);
-    return send.then(function (res) {
+
+    var list = item.attachments || [];
+    var p;
+    if (!list.length) {
+      p = deliverText(item).then(function (res) { return [res && res.attachmentUrl]; });
+    } else {
+      p = deliverText(item).then(function (res) {
+        var urls = [res && res.attachmentUrl];
+        var chain = Promise.resolve();
+        list.forEach(function (att, i) {
+          chain = chain.then(function () { return deliverShot(item, att, i + 1, list.length); })
+            .then(function (r) { urls.push(r && r.attachmentUrl); });
+        });
+        return chain.then(function () { return urls; });
+      });
+    }
+    return p.then(function (urls) {
+      var first = (urls || []).filter(function (u) { return !!u; })[0] || '';
       /* ntfy 已成功：落库只是备份，失败不回头改判为“没发出去”。 */
-      return archive(item, res && res.attachmentUrl).then(function () { }, function () { });
+      return archive(item, first).then(function () { }, function () { });
     }, function (err) {
       /* ntfy 被拦/限流/弱网时，只要库写进去了就算送达。 */
       return archive(item, null).then(function (ok) {
@@ -284,28 +313,25 @@
       img.src = url;
     });
   }
-  function clearShot() {
-    if (shot && shot.url) { try { URL.revokeObjectURL(shot.url); } catch (e) { } }
-    shot = null;
+  function clearShots() {
+    shots.forEach(function (s) { if (s.url) { try { URL.revokeObjectURL(s.url); } catch (e) { } } });
+    shots = [];
   }
   function resetBox() {
     if (textarea) textarea.value = '';
-    piiWarned = false;
-    clearShot();
-    var wrap = panel && panel.querySelector('.fb-shot-wrap');
-    var attachEl = panel && panel.querySelector('.fb-attach');
-    if (wrap) wrap.hidden = true;
-    if (attachEl) attachEl.hidden = false;
+    clearShots();
+    renderShots();
+    if (retryEl) retryEl.hidden = true;
     setStatus('', '');
   }
 
   /* ── UI ───────────────────────────────────────────── */
   var busy = false;
-  var panel, backdrop, textarea, statusEl, sendEl, lastFocus = null;
-  var shot = null;   /* { blob, url, name } */
-  var piiWarned = false;
+  var panel, backdrop, textarea, statusEl, sendEl, retryEl, lastFocus = null;
+  var shots = [];    /* [{ blob, url, name, type, kind:'image'|'file' }] */
+  var renderShots = function () { };
 
-  /* 只做提示，不做拦截：第一次点发送先提醒内容会公开，第二次才真正发出。
+  /* 硬拦截：检测到邮箱/手机号就挡住不发，提示删掉或打码再发。
      复姓、数学数字都不判，只认邮箱和手机号这类最容易被贴进来的联系方式。 */
   function looksPrivate(text) {
     /* 全角邮箱/电话也是用户真会贴进来的形式：先把全角 ASCII 折回半角，
@@ -340,13 +366,10 @@
     }
     if (sendEl) sendEl.textContent = T('发送', 'Send');
     var attachBtn = panel.querySelector('.fb-attach');
-    if (attachBtn) attachBtn.setAttribute('aria-label', T('附图', 'Image'));
+    if (attachBtn) attachBtn.setAttribute('aria-label', T('添加附件', 'Add attachments'));
     var attachTxt = panel.querySelector('.fb-attach span');
-    if (attachTxt) attachTxt.textContent = T('附图', 'Image');
-    var shotImg = panel.querySelector('.fb-shot');
-    if (shotImg) shotImg.alt = T('待发送的附图', 'Attached image');
-    var shotX = panel.querySelector('.fb-shot-x');
-    if (shotX) shotX.setAttribute('aria-label', T('去掉这张图', 'Remove image'));
+    if (attachTxt) attachTxt.textContent = T('附件', 'Attachments');
+    if (retryEl) retryEl.textContent = T('重试', 'Retry');
   }
 
   function build() {
@@ -364,14 +387,12 @@
       '<textarea class="fb-text" maxlength="1200" aria-describedby="fbSub" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +
         T('哪里别扭、卡住、丑，写这儿；可直接粘贴截图。', 'Anything off? Paste a screenshot here.') +
       '"></textarea>' +
-      '<div class="fb-shot-wrap" hidden>' +
-        '<img class="fb-shot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="' + T('待发送的附图', 'Attached image') + '">' +
-        '<button class="fb-shot-x" type="button" aria-label="' + T('去掉这张图', 'Remove image') + '">✕</button>' +
-      '</div>' +
-      '<input class="fb-file" type="file" accept="image/*" hidden>' +
+      '<div class="fb-shots" hidden></div>' +
+      '<input class="fb-file" type="file" accept="image/*,.pdf,.txt,.md,.csv,.json" multiple hidden>' +
       '<div class="fb-foot">' +
-        '<button class="fb-attach" type="button" aria-label="' + T('附图', 'Image') + '">' +
-          CLIP + '<span>' + T('附图', 'Image') + '</span></button>' +
+        '<button class="fb-attach" type="button" aria-label="' + T('添加附件', 'Add attachments') + '">' +
+          CLIP + '<span>' + T('附件', 'Attach') + '</span></button>' +
+        '<button class="fb-retry" type="button" hidden>' + T('重试', 'Retry') + '</button>' +
         '<button class="fb-send" type="button">' + T('发送', 'Send') + '</button></div>' +
       '<div class="fb-status" role="status" aria-live="polite"></div>';
     panel.style.display = 'none';
@@ -421,68 +442,119 @@
       if (t && t.closest && t.closest('[data-td-feedback-open]')) { e.preventDefault(); open(); }
     });
     panel.querySelector('.fb-x').addEventListener('click', close);
-    /* 用户改了字，之前那次“确认公开”的判断就失效，重新提醒一遍。 */
     textarea.addEventListener('input', function () {
-      piiWarned = false;
-      if (statusEl && statusEl.getAttribute('data-kind') === 'warn') setStatus('', '');
+      if (statusEl && statusEl.getAttribute('data-kind') === 'err' && !busy) setStatus('', '');
     });
     sendEl.addEventListener('click', submit);
     var fileEl = panel.querySelector('.fb-file');
     var attachEl = panel.querySelector('.fb-attach');
-    var wrap = panel.querySelector('.fb-shot-wrap');
-    var shotEl = panel.querySelector('.fb-shot');
+    retryEl = panel.querySelector('.fb-retry');
     attachEl.addEventListener('click', function () { fileEl.click(); });
-    function useFile(f) {
-      if (!f) return;
+    retryEl.addEventListener('click', function () {
+      if (busy) return;
+      retryEl.hidden = true;
+      submit();
+    });
+    renderShots = function () {
+      var box = panel && panel.querySelector('.fb-shots');
+      if (!box) return;
+      box.innerHTML = '';
+      if (!shots.length) { box.hidden = true; attachEl.hidden = false; return; }
+      shots.forEach(function (s, i) {
+        var item = document.createElement('div');
+        item.className = 'fb-shot-item';
+        if (s.kind === 'image' && s.url) {
+          var img = document.createElement('img');
+          img.className = 'fb-shot';
+          img.src = s.url;
+          img.alt = T('待发送的附图', 'Attached image');
+          item.appendChild(img);
+        } else {
+          var chip = document.createElement('span');
+          chip.className = 'fb-filechip';
+          chip.textContent = s.name;
+          chip.title = s.name;
+          item.appendChild(chip);
+        }
+        var x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'fb-shot-x';
+        x.setAttribute('aria-label', T('去掉这个附件 ', 'Remove attachment ') + s.name);
+        x.textContent = '✕';
+        x.addEventListener('click', function () {
+          var gone = shots.splice(i, 1)[0];
+          if (gone && gone.url) { try { URL.revokeObjectURL(gone.url); } catch (e) { } }
+          renderShots();
+          setStatus('', '');
+        });
+        item.appendChild(x);
+        box.appendChild(item);
+      });
+      box.hidden = false;
+      attachEl.hidden = shots.length >= MAX_ATTACH;
+    };
+    /* 逐个处理：图片先压（去 EXIF、限体积），其它文件原样带上（≤8MB）。 */
+    function addOne(f) {
+      if (!f) return Promise.resolve();
+      if (shots.length >= MAX_ATTACH) return Promise.reject(new Error('max'));
+      if (!/^image\//.test(f.type || '')) {
+        if (f.size > MAX_FILE_BYTES) return Promise.reject(new Error('file-big'));
+        shots.push({ blob: f, url: '', name: (f.name || ('file-' + (shots.length + 1))).slice(0, 80), type: f.type || 'application/octet-stream', kind: 'file' });
+        renderShots();
+        return Promise.resolve();
+      }
       setStatus('busy', T('正在压图…', 'Compressing…'));
-      shrink(f).then(function (blob) {
-        piiWarned = false;
-        clearShot();
-        shot = { blob: blob, url: URL.createObjectURL(blob), name: 'shot-' + Date.now() + '.jpg' };
-        shotEl.src = shot.url;
-        wrap.hidden = false;
-        attachEl.hidden = true;
-        setStatus('', '');
-      }).catch(function (err) {
-        setStatus('err', (err && err.message === 'too-big')
-          ? T('压完还超 2.6MB，换张图或先裁一下。', 'Still over 2.6MB after compression — try another.')
-          : T('这张图读不出来，换一张。', 'Image could not be read — try another.'));
+      return shrink(f).then(function (blob) {
+        shots.push({ blob: blob, url: URL.createObjectURL(blob), name: 'shot-' + Date.now() + '-' + (shots.length + 1) + '.jpg', type: 'image/jpeg', kind: 'image' });
+        renderShots();
+      });
+    }
+    function useFiles(list) {
+      var arr = Array.prototype.slice.call(list || []);
+      if (!arr.length) return;
+      var failed = '';
+      var p = Promise.resolve();
+      arr.forEach(function (f) {
+        p = p.then(function () { return addOne(f); }).catch(function (err) {
+          var m = err && err.message;
+          if (m === 'max') failed = T('最多附 ' + MAX_ATTACH + ' 个附件。', 'Up to ' + MAX_ATTACH + ' attachments.');
+          else if (m === 'file-big') failed = T('「' + ((f && f.name) || '文件') + '」超过 8MB，没加上。', '"' + ((f && f.name) || 'file') + '" is over 8MB — skipped.');
+          else if (m === 'too-big') failed = T('压完还超 2.6MB，换张图或先裁一下。', 'Still over 2.6MB after compression — try another.');
+          else failed = T('这张图读不出来，换一张。', 'Image could not be read — try another.');
+        });
+      });
+      p.then(function () {
+        if (failed) setStatus('err', failed);
+        else if (statusEl && statusEl.getAttribute('data-kind') === 'busy') setStatus('', '');
       });
     }
     fileEl.addEventListener('change', function () {
-      var f = fileEl.files && fileEl.files[0];
-      fileEl.value = '';   /* 允许再选同一张 */
-      useFile(f);
+      var fs = fileEl.files ? Array.prototype.slice.call(fileEl.files) : [];
+      fileEl.value = '';   /* 允许再选同一批 */
+      useFiles(fs);
     });
-    /* 手机/桌面截图最顺手的是 Ctrl/⌘+V。剪贴板里的图片是 File，和文件选择
-       走同一条压图/发送通道；纯文字粘贴不拦，用户仍可正常编辑。 */
+    /* 手机/桌面截图最顺手的是 Ctrl/⌘+V。剪贴板里可能同时有多张图，全部收下；
+       纯文字粘贴不拦，用户仍可正常编辑。 */
     panel.addEventListener('paste', function (e) {
       var dt = e.clipboardData;
       if (!dt) return;
-      var f = null;
+      var fs = [];
       if (dt.items) {
         for (var i = 0; i < dt.items.length; i++) {
           if (dt.items[i].kind === 'file' && /^image\//.test(dt.items[i].type || '')) {
-            f = dt.items[i].getAsFile();
-            break;
+            var f = dt.items[i].getAsFile();
+            if (f) fs.push(f);
           }
         }
       }
-      if (!f && dt.files && dt.files.length) {
+      if (!fs.length && dt.files && dt.files.length) {
         for (var j = 0; j < dt.files.length; j++) {
-          if (/^image\//.test(dt.files[j].type || '')) { f = dt.files[j]; break; }
+          if (/^image\//.test(dt.files[j].type || '')) fs.push(dt.files[j]);
         }
       }
-      if (!f) return;
+      if (!fs.length) return;
       e.preventDefault();
-      useFile(f);
-    });
-    panel.querySelector('.fb-shot-x').addEventListener('click', function () {
-      piiWarned = false;
-      clearShot();
-      wrap.hidden = true;
-      attachEl.hidden = false;
-      setStatus('', '');
+      useFiles(fs);
     });
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('keydown', function (e) {
@@ -521,7 +593,6 @@
   }
   function open() {
     if (!panel) ready();
-    piiWarned = false;
     /* 面板可能还在等样式放行；从设置/模考法务入口直接点开时不能是 display:none。 */
     try { if (panel && getComputedStyle(panel).position === 'fixed') { panel.style.display = ''; } } catch (e) { }
     try {
@@ -558,22 +629,32 @@
     statusEl.textContent = msg;
   }
 
+  function failReason(err) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return T('当前离线', 'offline');
+    var m = String((err && err.message) || '');
+    if ((err && err.name === 'AbortError') || /abort/i.test(m)) return T('网络超时', 'timed out');
+    if (/^post /.test(m)) return T('服务器返回 ' + m.slice(5), 'server ' + m.slice(5));
+    return T('网络连不上', 'network error');
+  }
+
   function submit() {
     if (busy) return;
     var text = (textarea.value || '').trim();
-    if (!text && !shot) {
-      setStatus('err', T('写点什么，或者附一张图。', 'Write something, or attach an image.'));
+    if (!text && !shots.length) {
+      setStatus('err', T('写点什么，或者加个附件。', 'Write something, or attach a file.'));
       textarea.focus();
       return;
     }
-    if (text && !piiWarned && looksPrivate(text)) {
-      piiWarned = true;
-      setStatus('warn', T('内容里可能有邮箱或手机号，发出去会公开显示；确认要发，再点一次发送。',
-        'This may contain an email or phone number and will be public. Click Send again to confirm.'));
+    /* 疑似邮箱/手机号：硬拦截，不再给「再点一次就发」的口子（公共频道明文广播）。 */
+    if (text && looksPrivate(text)) {
+      setStatus('err', T('内容里有疑似邮箱或手机号，发出去会公开——删掉或打码后再发。',
+        'This looks like an email or phone number and would be public — remove it and try again.'));
+      textarea.focus();
       return;
     }
     busy = true;
     sendEl.disabled = true;
+    if (retryEl) retryEl.hidden = true;
     setStatus('busy', T('正在发送…', 'Sending…'));
 
     var item = {
@@ -581,10 +662,9 @@
       at: new Date().toISOString(),
       page: location.pathname.split('/').pop() || 'index.html',
       text: text,
-      image: shot ? shot.blob : null,
-      imageName: shot ? shot.name : ''
+      attachments: shots.map(function (s) { return { blob: s.blob, name: s.name, type: s.type }; })
     };
-    var hadShot = !!shot;
+    var hadAtt = item.attachments.length > 0;
 
     deliver(item).then(function () {
       busy = false;
@@ -593,24 +673,17 @@
       /* resetBox 会顺手清状态，成功提示必须写在它后面，否则 1.2 秒里是一片空白。 */
       setStatus('ok', T('收到了，谢谢。', 'Got it — thank you.'));
       setTimeout(close, 1400);
-    }).catch(function () {
-      /* 带图的条目进不了队列（Blob 存不下）：只留文字下次重投，并说清图不会跟着走。 */
-      var saved = text ? enqueue({
-        id: item.id, at: item.at, page: item.page, text: item.text
-      }) : false;
+    }).catch(function (err) {
       busy = false;
       sendEl.disabled = false;
-      /* 本机存储也可能满/被禁；写不进去时绝不能还说“已存在本机”。 */
-      if (saved) {
-        resetBox();
-        setStatus('err', hadShot
-          ? T('没发出去：文字已存本机等重试，图不重发。', 'Failed. Text saved for retry; image not resent.')
-          : T('没发出去，已存本机，下次自动重试。', 'Failed. Saved locally; will retry.'));
-      } else {
-        setStatus('err', hadShot && !text
-          ? T('没发出去；图存不进本机，重选一张或补两句文字。', 'Failed. Image cannot be queued — retry or add text.')
-          : T('没发出去，本机也写不进；请复制文字发到 GitHub Issues。', 'Failed, and local storage is unavailable. Copy the text to GitHub Issues.'));
-      }
+      /* 输入原样留着，点「重试」直接再发（附件也还在）。
+         不带附件时顺手把文字排进本机队列，下次打开页面自动补发。 */
+      var saved = !hadAtt && text ? enqueue({ id: item.id, at: item.at, page: item.page, text: item.text }) : false;
+      var why = failReason(err);
+      if (retryEl) retryEl.hidden = false;
+      setStatus('err', (saved
+        ? T('没发出去（' + why + '），已存本机稍后自动重试；也可以点「重试」。', 'Failed (' + why + '). Saved locally for retry — or press Retry.')
+        : T('没发出去（' + why + '），本机也写不进。内容还在这儿，点「重试」再发一次。', 'Failed (' + why + '), and local storage is unavailable. Your text and files are still here — press Retry.')));
     });
   }
 
@@ -655,5 +728,6 @@
 
   /* 设置 → 关于、页脚、模考法务行都用它开面板；整站没有常驻浮动按钮。 */
   /* _cleanItem 是队列归一的纯函数，留给行为测试核对旧字段剥离；它不读 DOM。 */
-  window.TDFeedback = { open: open, close: close, _cleanItem: cleanItem, _readQueue: readQueue, _looksPrivate: looksPrivate, _deliver: deliver };
+  window.TDFeedback = { open: open, close: close, _cleanItem: cleanItem, _readQueue: readQueue, _looksPrivate: looksPrivate, _deliver: deliver,
+    _attachments: function () { return shots.slice(); }, _maxAttach: MAX_ATTACH };
 })();

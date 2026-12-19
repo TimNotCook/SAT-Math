@@ -187,6 +187,8 @@
      比逐个点按钮彻底，但也更狠，所以单独提供、由用户明确点击才执行。 */
   function pruneOthers() {
     var removed = 0;
+    /* 删之前先原样备份要动的三个键（只留最近一次）：误删还能从本机找回。 */
+    write('tdsat_prune_backup_v1', JSON.stringify({ at: Date.now(), app: read(APP), results: read(RESULTS), jy: read(JY) }));
     function drop(obj) {
       Object.keys(obj || {}).forEach(function (k) {
         var v = obj[k];
