@@ -727,9 +727,9 @@ Object.assign(window.TD_FIG_SPECS, {
 
 /* 题包追加（merge_transcribe_fragment.py）：TD_FIG_SPECS */
 Object.assign(window.TD_FIG_SPECS, {
-  "R03-131": {"type":"table","head":["Value","Frequency"],"rows":[["16","10"],["25","1"],["34","10"],["43","4"]]},
-  "R03-132": {"type":"table","head":["Weight (pounds)","Number of colonies"],"rows":[["13","12"],["14","8"],["15","5"],["16","7"],["17","9"],["18","10"],["19","13"],["20","7"]]},
-  "R03-133": {"type":"table","head":["Number of queen ants","Number of colonies"],"rows":[["1","12"],["2","11"],["3","1"],["4","7"],["5","6"]]},
+  "R03-131": {"type":"table","head":["Value","Frequency"],"rows":[["19","7"],["21","1"],["23","7"],["25","4"]]},
+  "R03-132": {"type":"table","head":["Weight (pounds)","Frequency"],"rows":[["13","12"],["14","8"],["15","5"],["16","7"],["17","9"],["18","10"],["19","13"],["20","7"]]},
+  "R03-133": {"type":"table","head":["Number of queen ants","Number of colonies"],"rows":[["1","11"],["2","9"],["3","1"],["4","6"],["5","6"]]},
   "R03-135": {"type":"table",caption:"Percent of Residents Who Earned a Bachelor's Degree or Higher","head":["State","Percent of residents"],"rows":[["State A","21.9%"],["State B","27.9%"],["State C","25.9%"],["State D","19.5%"],["State E","30.1%"],["State F","36.4%"],["State G","35.5%"]]},
   "R03-136": {"type":"table","head":["Score","Group A","Group B"],headGroups:[{"label": "Score Frequencies", "span": 2}],"rows":[["2","1","0"],["3","1","0"],["4","2","0"],["5","1","4"],["6","3","2"],["7","0","0"],["8","0","2"],["9","1","1"],["10","0","2"],["Total","9","11"]]},
   "R03-137": {"type":"table","head":["Data set X","15","15","16","17","17","18","18","19","19"],"rows":[["Data set Y","1","1","2","3","3","4","4","5","5"]]},
