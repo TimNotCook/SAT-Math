@@ -280,11 +280,13 @@
     bar.style.display = on ? 'flex' : 'none';
     view.classList.toggle('q-readonly', !!on);
   }
-  /* 只读模式下把作答区所有按钮/输入框一并禁用（选项、划掉、填空框）——
-     数据层 setAnswer 锁是双保险，这里是让 UI 本身就点不动。 */
+  /* 只读模式下把作答区的选项/填空框禁用——数据层 setAnswer 锁是双保险。
+     划掉（.crossout-toggle）只是草稿标记：不改答案、不进判分、不写 answers，
+     交卷后仍允许来回切换（错题回顾点「查看本题」进来也能把误划的选项取消）。 */
   function applyReadonlyAnswers() {
     if (!isReadonly()) return;
     Array.prototype.forEach.call(els.answers.querySelectorAll('button, input'), function (el) {
+      if (el.classList && el.classList.contains('crossout-toggle')) return;
       el.disabled = true;
       el.setAttribute('aria-disabled', 'true');
     });
@@ -2000,7 +2002,7 @@
     if (event.key === 'Escape' && !els.nav.hidden) { event.preventDefault(); closeNavigator(true); return; }
     if (event.key === 'Tab' && !els.nav.hidden) { trapNavTab(event); return; }
     if (event.repeat || els.questionView.hidden || !section || !questions.length) return;
-    if (isReadonly()) return; /* 交卷锁定：只读模式禁用键盘划掉 */
+    /* 交卷后的只读模式也放行 Shift+1..4：划掉只是草稿标记，不改答案、不影响判分。 */
     var letter = window.TD_CROSSOUT && window.TD_CROSSOUT.keyLetter(event);
     if (!letter || window.TD_CROSSOUT.isEditableTarget(event.target) || (window.ScratchPad && window.ScratchPad.isOpen())) return;
     if (blockingLayerOpen()) return;
