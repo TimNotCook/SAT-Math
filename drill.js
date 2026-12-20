@@ -71,6 +71,7 @@
   var els = {
     selectView: $('selectView'), specialView: $('specialView'),
     questionView: $('questionView'), resultView: $('resultView'), checkView: $('checkView'),
+    stageAnswer: $('stage-answer'),
     boardNav: $('boardNav'), boardPanel: $('boardPanel'),
     specialUnitPicker: $('specialUnitPicker'),
     specialList: $('specialList'), specialResumeSlot: $('specialResumeSlot'),
@@ -90,7 +91,12 @@
     nav: $('questionNav'), navTitle: $('questionNavTitle'), grid: $('questionGrid'), finish: $('btnFinish'),
     checkKicker: $('checkKicker'), checkTitle: $('checkTitle'), checkLead: $('checkLead'),
     checkAnswered: $('checkAnswered'), checkUnanswered: $('checkUnanswered'), checkMarked: $('checkMarked'),
-    checkGrid: $('checkGrid'), checkBack: $('btnCheckBack'), checkSubmit: $('btnCheckSubmit')
+    checkGrid: $('checkGrid'), checkBack: $('btnCheckBack'), checkSubmit: $('btnCheckSubmit'),
+    /* 专项训练官考面：上下文条 / 工具容器 / 时钟组 / 隐藏计时 */
+    faceCtx: $('specialContext'), faceTools: $('specialTools'), faceSection: $('specialSection'),
+    faceClockGroup: $('specialClockGroup'), faceHideTimer: $('specialHideTimer'),
+    clock: $('drillClock'), scratch: $('btnScratch'), reference: $('btnReference'),
+    calculator: $('btnCalculator')
   };
   var RIGHT_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   var WRONG_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
@@ -114,11 +120,208 @@
     b.hidden = !show;
     if (href) b.href = href;
   }
+  /* =====================================================================
+     专项训练 = 官考做题面
+     排查结论（2026-12-20）：官考答题态的皮肤是 styles.css 里 788 条以
+     body.exam-page 作作用域写成的规则；把作用域改成 :is(.exam-page,.special-face)
+     后，专项答题态只要满足三件事就「整页同一张皮」：
+       ① body 上有 special-face；
+       ② 有 #stage-answer（官方皮肤的 :has 钩子）—— drill.html 里已静态包好；
+       ③ 上下文条结构照抄官考（退出 / 板块名 / 计时 / 工具）。
+     所以这里只做状态开关与节点搬家：计算器 / 公式参考 / 草稿三个按钮整颗搬到官考
+     工具条里，监听器跟着节点走，不复制一份逻辑；计时器搬进官考时钟组，倒计时仍由
+     clockPaint 写同一个 #drillClockText。
+     ===================================================================== */
+  var faceOn = false, clockHome = null, faceBuilt = null, faceDetached = [];
+  /* 官考上下文条就在原 .drill-context 上长出来：官方那套皮肤按 .exam-context 写的，
+     加类名即换皮；再按需插入三颗官考结构（退出 / 时钟组 / 工具组），退出时整颗拆掉，
+     不留「隐藏但还在」的半死节点。 */
+  function faceBuildBar() {
+    var bar = document.querySelector('#questionView > .drill-context');
+    if (!bar) return null;
+    if (faceBuilt) return faceBuilt;
+    var inner = bar.querySelector('.drill-context-inner');
+    var right = bar.querySelector('.drill-context-right');
+    var left = bar.querySelector('.drill-context-left');
+    if (!inner || !left) return null;
+    var exit = document.createElement('a');
+    exit.className = 'exam-mobile-exit';
+    exit.id = 'specialExit';
+    exit.href = 'drill.html?board=special';
+    exit.setAttribute('aria-label', '退出本次专项训练，返回专项板块列表');
+    exit.textContent = '← 退出';
+    left.insertBefore(exit, left.firstChild);
+    left.classList.add('exam-context-left');
+    var clockGroup = document.createElement('div');
+    clockGroup.className = 'exam-clock-group';
+    clockGroup.id = 'specialClockGroup';
+    clockGroup.hidden = true;
+    var hideBtn = document.createElement('button');
+    hideBtn.className = 'exam-hide-timer';
+    hideBtn.id = 'specialHideTimer';
+    hideBtn.type = 'button';
+    hideBtn.setAttribute('aria-pressed', 'false');
+    hideBtn.textContent = '隐藏';
+    clockGroup.appendChild(hideBtn);
+    inner.insertBefore(clockGroup, right || null);
+    var tools = document.createElement('div');
+    tools.className = 'exam-context-tools';
+    tools.id = 'specialTools';
+    inner.appendChild(tools);
+    hideBtn.addEventListener('click', function () {
+      clockGroup.classList.toggle('clock-off');
+      faceClockGroupShow();
+    });
+    bar.classList.add('exam-context', 'face-on');
+    if (inner) inner.classList.add('exam-context-inner');
+    if (els.currentSection) {
+      els.currentSection.classList.add('drill-context-title');
+      els.currentSection.dataset.faceDisplay = els.currentSection.getAttribute('style') || '';
+      /* display 要 important（那条隐藏规则是 force 级）；其余三条管「窄屏不换行、超长省略」，
+         窄屏下原规则会强制 white-space:normal 把条撑成两行，顶栏就叠了。 */
+      els.currentSection.style.setProperty('display', 'block', 'important');
+      els.currentSection.style.setProperty('white-space', 'nowrap', 'important');
+      els.currentSection.style.setProperty('overflow', 'hidden', 'important');
+      els.currentSection.style.setProperty('text-overflow', 'ellipsis', 'important');
+      /* 顶栏三段是「退出+板块名 | 时钟 | 工具」，板块名留的是窗口减掉两端的余量，
+         不按 vw 硬切，窄屏才不会被时钟压住。 */
+      var room = Math.max(120, Math.min(520, window.innerWidth - 300));
+      els.currentSection.style.setProperty('max-width', room + 'px', 'important');
+    }
+    /* 官考页没有「选择板块 / 自动保存 / 意见箱」这三样：整颗摘下来，退出时原位放回，
+       不做 display:none —— 那几条规则带 force 级优先级，藏不干净。 */
+    faceDetached = [];
+    var qtools = document.querySelector('#questionView .drill-question-tools');
+    var drop = [right, bar.querySelector('.drill-fb-btn'), qtools];
+    drop.forEach(function (n) {
+      if (!n || !n.parentNode) return;
+      faceDetached.push({ node: n, parent: n.parentNode, next: n.nextSibling });
+      n.parentNode.removeChild(n);
+    });
+    faceBuilt = { bar: bar, exit: exit, clockGroup: clockGroup, hide: hideBtn, tools: tools, left: left, right: right };
+    faceApplyMetrics();
+    return faceBuilt;
+  }
+  function faceTeardownBar() {
+    if (!faceBuilt) return;
+    var f = faceBuilt;
+    faceDetached.forEach(function (d) {
+      try { d.parent.insertBefore(d.node, d.next); } catch (e) { d.parent.appendChild(d.node); }
+    });
+    faceDetached = [];
+    var home = document.querySelector('#questionView .drill-question-tools');
+    [els.calculator, els.reference, els.scratch].forEach(function (b) {
+      if (!b) return;
+      b.classList.remove('exam-tool-link', 'exam-context-tool');
+      if (home) home.appendChild(b);
+    });
+    if (els.clock && clockHome) {
+      clockHome.appendChild(els.clock);
+      els.clock.classList.remove('exam-clock');
+      els.clock.classList.add('drill-clock');
+    }
+    if (f.exit && f.exit.parentNode) f.exit.parentNode.removeChild(f.exit);
+    if (f.clockGroup && f.clockGroup.parentNode) f.clockGroup.parentNode.removeChild(f.clockGroup);
+    if (f.tools && f.tools.parentNode) f.tools.parentNode.removeChild(f.tools);
+    faceClearMetrics();
+    f.bar.classList.remove('exam-context', 'face-on');
+    var inner2 = f.bar.querySelector('.drill-context-inner');
+    if (inner2) inner2.classList.remove('exam-context-inner');
+    if (els.currentSection) {
+      els.currentSection.classList.remove('drill-context-title');
+      ['display', 'white-space', 'overflow', 'text-overflow', 'max-width'].forEach(function (k) {
+        els.currentSection.style.removeProperty(k);
+      });
+      var back = els.currentSection.dataset.faceDisplay;
+      delete els.currentSection.dataset.faceDisplay;
+      if (back) els.currentSection.setAttribute('style', back);
+      else els.currentSection.removeAttribute('style');
+    }
+    faceBuilt = null;
+  }
+  /* 官考答题条的尺寸：宽屏 112px（内容 92 + 蓝带 20），窄屏跟官方一样收到 46。
+     样式表里那两条 68/46 带着 force 级，靠新规则压会涨 !important 预算；
+     inline 的 important 优先级最高且退出就能清干净，不污染样式表。 */
+  function faceApplyMetrics() {
+    if (!faceBuilt) return;
+    var bar = faceBuilt.bar, inner = bar.querySelector('.drill-context-inner');
+    var wide = window.innerWidth > 720;
+    var pairs = [[bar, wide ? '112px' : '46px'], [inner, wide ? '92px' : '46px']];
+    pairs.forEach(function (kv) {
+      var el = kv[0];
+      if (!el) return;
+      el.style.setProperty('height', kv[1], 'important');
+      el.style.setProperty('min-height', kv[1], 'important');
+    });
+  }
+  function faceClearMetrics() {
+    if (!faceBuilt) return;
+    [faceBuilt.bar, faceBuilt.bar.querySelector('.drill-context-inner')].forEach(function (el) {
+      if (!el) return;
+      el.style.removeProperty('height');
+      el.style.removeProperty('min-height');
+    });
+  }
+  function faceClockGroupShow() {
+    if (!faceBuilt) return;
+    var on = !!els.clock && !els.clock.hidden;
+    faceBuilt.clockGroup.hidden = !on;
+    var hidden = faceBuilt.clockGroup.classList.contains('clock-off');
+    faceBuilt.hide.textContent = hidden ? '显示' : '隐藏';
+    faceBuilt.hide.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+  }
+  window.addEventListener('resize', function () {
+    if (faceBuilt) faceApplyMetrics();
+  });
+  function applySpecialFace(on) {
+    on = !!on;
+    if (on && !faceBuilt) faceBuildBar();
+    if (!on && !faceBuilt) { document.body.classList.remove('special-face', 'exam-page'); faceOn = false; return; }
+    if (on === faceOn) {
+      /* 每刷一题 updateFooter 都会走到这儿；上下文条会被整块重绘，官考那几个类名得重新落一遍，
+         否则条会掉回 68px 的普通练习高度，蓝带也就没地方站了。 */
+      if (on && faceBuilt) {
+        faceBuilt.bar.classList.add('exam-context', 'face-on');
+        var inr = faceBuilt.bar.querySelector('.drill-context-inner');
+        if (inr) inr.classList.add('exam-context-inner');
+        if (els.currentSection) els.currentSection.style.setProperty('display', 'block', 'important');
+        faceApplyMetrics();
+        faceClockGroupShow();
+      }
+      return;
+    }
+    faceOn = on;
+    document.body.classList.toggle('special-face', on);
+    document.body.classList.toggle('exam-page', on);
+    if (!on) { faceTeardownBar(); return; }
+    [els.calculator, els.reference, els.scratch].forEach(function (b) {
+      if (!b) return;
+      b.classList.add('exam-tool-link', 'exam-context-tool');
+      faceBuilt.tools.appendChild(b);
+    });
+    if (els.scratch) els.scratch.hidden = false;
+    if (els.clock) {
+      clockHome = els.clock.parentNode;
+      faceBuilt.clockGroup.insertBefore(els.clock, faceBuilt.hide);
+      els.clock.classList.add('exam-clock');
+      els.clock.classList.remove('drill-clock');
+    }
+    faceClockGroupShow();
+  }
+
   function showView(which) {
     if (which !== 'question') clockStop();
+    /* 专项训练（1.7.T1 这类）答题态整页换成官考做题面；单元练习保持原样。 */
+    applySpecialFace(which === 'question' && !!section && A.isSpecialSection(section));
     els.selectView.hidden = which !== 'select';
     els.specialView.hidden = which !== 'special';
     els.questionView.hidden = which !== 'question';
+    /* 官考皮肤按 #stage-answer:not([hidden]) 认「答题态」，这层得跟着 questionView 一起开关，
+       否则回列表/首页时整页仍被当成答题态（暗色下整页会被刷成白纸）。 */
+    if (els.stageAnswer) {
+      els.stageAnswer.hidden = which !== 'question';
+      els.stageAnswer.classList.toggle('active', which === 'question');
+    }
     els.resultView.hidden = which !== 'result';
     els.checkView.hidden = which !== 'check';
     /* 首帧深链占位类用完即弃；答题态由 CSS :has 接管，回列表则恢复 216px。 */
@@ -1096,10 +1299,12 @@
     box.title = EN_LANG()
       ? 'Special drill: ' + n + ' questions × 2:00 = ' + total + ' total, then answers close'
       : '专项训练：共 ' + n + ' 题 × 2 分钟 = 总时限 ' + total + '，到点停止作答';
+    faceClockGroupShow();
   }
   function clockHide() {
     var box = $('drillClock');
     if (box) { box.hidden = true; box.classList.remove('is-warn', 'is-over', 'is-done'); }
+    faceClockGroupShow();
   }
   function clockStop() {
     if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
@@ -1870,6 +2075,8 @@
       els.footerSection.setAttribute('data-sec', section);
       els.currentSection.setAttribute('data-sec', section);
     } catch (eSec) { }
+    applySpecialFace(!!section && A.isSpecialSection(section));
+    faceClockGroupShow();
     els.position.textContent = en
       ? 'Question ' + (index + 1) + ' of ' + questions.length
       : '第 ' + (index + 1) + ' / ' + questions.length + ' 题';

@@ -761,7 +761,7 @@ body.shell-history .hist-empty{border-radius:14px;color:var(--ex-sub,#5b6678)}
    答题台：一条白工具条 + 一张题目卡 + 一条底栏（2026-11-27）
    ============================================================ */
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-context{border-bottom:1px solid var(--ex-line,#e9edf4);background:var(--ex-card,#fff)!important}
-html body.exam-page:not(.is-mock):has(#stage-answer:not([hidden])) .exam-context::after{content:none!important;display:none!important}
+html body.exam-page:not(.is-mock):not(.drill-page):has(#stage-answer:not([hidden])) .exam-context::after{content:none!important;display:none!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{max-width:992px;margin:0 auto;padding:0;min-height:60px}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-context-title{font-size:13px!important;font-weight:700;color:var(--ex-ink,#12233f)}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-meta{font-size:12.5px;color:var(--ex-sub,#5b6678)}
@@ -7432,3 +7432,40 @@ html[data-theme="dark"] .td-grid-sym-key:hover{border-color:#6f9dff;color:#9dc0f
       min-height:min(620px,calc(100vh - 120px))}
   }
 }
+
+/* =====================================================================
+   专项训练 = 官考做题面（2026-12-20）
+   官考答题态那 788 条规则的皮肤作用域已改成 .exam-page，
+   所以专项答题时 body 挂上 special-face 就整页同皮。这里只补「官方没有、专项
+   特有」的几处，且一律不加力压：样式守卫只许降不许升，官方那套已经靠
+   高特异性写死，这里用同层选择器顺位覆盖即可。
+     1) 官考上下文条是另一颗节点（#specialContext），原 .drill-context 让位；
+     2) 计算器 / 公式参考 / 草稿是 drill 自带按钮，搬家时由 JS 补官考类名；
+     3) 官方计时器只有大号等宽数字，没有小沙漏图标；「隐藏」只遮数字不遮按钮。
+   ===================================================================== */
+/* 官考上下文条是 112px = 92px 内容 + 20px 蓝带；专项照抄这三个数。
+   选择器里带 #questionView 是为了把特异性顶到和官考那套（:has 带 id）同级，
+   否则压不住，只能靠加力压，那会涨预算。 */
+body.special-face #questionView .drill-context.exam-context::after{left:0;right:0;bottom:0;height:20px;border-radius:0;background:#1b2a6b;font-size:9px}
+body.special-face #questionView .exam-clock-group{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;margin:0}
+body.special-face #questionView .exam-clock-group[hidden]{display:none}
+body.special-face #questionView .exam-clock-group .exam-clock{display:inline-flex;align-items:center;gap:0;padding:0;border:0;background:none}
+body.special-face #questionView .exam-clock-group .exam-clock svg{display:none}
+body.special-face #questionView .exam-clock-group.clock-off .exam-clock b{visibility:hidden}
+/* 题干左侧要出板块名（官考那儿是 "Section 2, Module 1: Math"）；#currentSection 带 id，
+   正好压过 body:has(#questionView…) .drill-context-title 那条同级隐藏。 */
+/* 答题态多了一层 #stage-answer（官考皮肤按这层写钩子）。这层普通练习也得是
+   「竖向 flex 拉满」，否则底栏不再贴视口底，小字号下会悬在中间。 */
+body.drill-page #questionView>#stage-answer{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+body.drill-page #questionView>#stage-answer>.drill-main{flex:1 1 auto;min-height:0}
+body.special-face #currentSection{display:block}
+body.special-face #questionView .exam-context-left{min-width:0;flex:1 1 auto}
+@media (max-width:640px){
+  body.special-face #questionView .exam-clock-group{flex:0 0 auto;justify-content:flex-end}
+  body.special-face #questionView .exam-context-tools{flex:0 0 auto}
+  /* 手机顶栏只有「退出 / 板块名 / 计时 / 工具」，隐藏计时的按钮没地方站，收掉。 */
+  body.special-face #specialHideTimer{display:none}
+  body.special-face #currentSection{font-size:13px}
+}
+/* 官考作答面没有每项的小叉（划掉答案靠工具条），专项也收起来，保持同一张脸。 */
+body.special-face .drill-choice-row .crossout-toggle{display:none}
