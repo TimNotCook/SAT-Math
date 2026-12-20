@@ -439,9 +439,9 @@ function judge({ result }, evidence) {
       if (h.fallback.status !== 'none') { fallbackCount += 1; continue; }
       seen.set(h.fp, (seen.get(h.fp) || 0) + 1);
       const base = recorded.get(h.fp);
-      if (!base) violations.push({ kind: 'new', feature: id, file: h.file, line: h.line, text: h.text });
+      if (!base) violations.push({ kind: 'new', feature: id, fp: h.fp, file: h.file, line: h.line, text: h.text });
       else if (seen.get(h.fp) > base.count) {
-        violations.push({ kind: 'duplicate', feature: id, file: h.file, line: h.line, text: h.text, baselineCount: base.count });
+        violations.push({ kind: 'duplicate', feature: id, fp: h.fp, file: h.file, line: h.line, text: h.text, baselineCount: base.count });
       }
     }
     stats.push({ id, label: feature.label, ios: feature.iosSafari, total: hits.length, baseline: recorded.size, fallback: fallbackCount });
@@ -500,7 +500,9 @@ function main() {
        这样 PR diff 只有真正新增的那几行。 */
     const seenCount = new Map();
     for (const v of violations) {
-      const fp = fingerprint(v.feature, v.text);
+      /* h.text 是截断后的展示文本（≤120 字），拿它算指纹永远对不上扫描期的整行哈希，
+         --accept 会变成「认领了但下回照样红」。直接用扫描期已经算好的 h.fp。 */
+      const fp = v.fp || fingerprint(v.feature, v.text);
       const f = (evidence.features[v.feature] ||= { label: v.feature, baseline: [], fallback: [] });
       f.baseline ||= [];
       const at = f.baseline.findIndex((b) => b.fp === fp);

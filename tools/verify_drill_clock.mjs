@@ -60,7 +60,7 @@ const settle = async () => { for (let i = 0; i < 80; i++) { if (await ev(`!!wind
 
 /* 读表：文本、状态类、可见性、是否在视口、页面有没有被撑出横向滚动、题面是否已关 */
 const readChip = () => ev(`(()=>{const b=document.getElementById('drillClock');if(!b)return null;
-  const r=b.getBoundingClientRect();const t=document.getElementById('drillClockText');
+  const r=b.getBoundingClientRect();const t=document.getElementById('clockText');
   const choices=[...document.querySelectorAll('.drill-choice')];
   const inputs=[...document.querySelectorAll('#answerArea input, .drill-gridin input')];
   return {text:t?t.textContent.trim():'',cls:b.className,hidden:b.hidden,title:b.title||'',
