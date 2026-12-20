@@ -2141,6 +2141,13 @@
           "line": 1577
         },
         {
+          "fp": "83219aff079b2c76",
+          "count": 1,
+          "sample": "html body.exam-page:not(.is-mock):not(.drill-page):has(#stage-answer:not([hidden])) .exam-context::after{content:none!important;display:none!important}",
+          "file": "styles.css",
+          "line": 764
+        },
+        {
           "fp": "839a0f968ba708fa",
           "count": 1,
           "sample": "body:has(#questionView:not([hidden])) .drill-choice.is-selected .drill-choice-letter,",
