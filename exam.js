@@ -1489,9 +1489,8 @@
         }
       }));
     } else {
-      area.innerHTML = '<div class="drill-gridin"><label for="gridAnswer">' +
-        (EN_LANG() ? 'Answer' : '输入答案') + '</label>' +
-        `<input id="gridAnswer" class="editable" type="text" value="${esc(safeText(a.v).slice(0, 6))}" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6" ${locked ? 'disabled' : ''}>` +
+      area.innerHTML = '<div class="drill-gridin">' +
+        `<input id="gridAnswer" class="editable" aria-label="${EN_LANG() ? 'Answer' : '输入答案'}" type="text" value="${esc(safeText(a.v).slice(0, 6))}" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6" ${locked ? 'disabled' : ''}>` +
         (EN_LANG()
           ? '<p class="drill-input-note"><button type="button" class="exam-spr-link">Student-produced response directions</button></p>'
           : '<p class="drill-input-note">可输入整数、小数或分数，例如 12、4.5 或 3/4。</p>') +

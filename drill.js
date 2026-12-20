@@ -1681,8 +1681,8 @@
       appendLineToggle(els.answers, q);
       return;
     }
-    els.answers.innerHTML = '<div class="drill-gridin"><label for="gridAnswer">输入答案</label>' +
-      '<input id="gridAnswer" type="text" value="' + esc(current) + '" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6">' +
+    els.answers.innerHTML = '<div class="drill-gridin">' +
+      '<input id="gridAnswer" aria-label="输入答案" type="text" value="' + esc(current) + '" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6">' +
       '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
     var gridInput = $('gridAnswer'), gridWarn = $('gridWarn');
     if (gridInput && window.TDGridKeys) window.TDGridKeys.attach(gridInput);
