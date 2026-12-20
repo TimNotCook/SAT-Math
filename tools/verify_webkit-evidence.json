@@ -5181,6 +5181,13 @@
           "line": 1452
         },
         {
+          "fp": "beae5f059d3a2bc3",
+          "count": 1,
+          "sample": "`<input id=\"gridAnswer\" class=\"editable\" aria-label=\"${EN_LANG() ? 'Answer' : '输入答案'}\" type=\"text\" value=\"${esc(safeText(a.v).slice(0, 6))}\" autocomplete=\"off\" spellcheck=\"false\" inputmode=\"decimal\" m",
+          "file": "exam.js",
+          "line": 1493
+        },
+        {
           "fp": "3bf44f029bbbbdbe",
           "count": 1,
           "sample": "'<input class=\"jyGridInput\" data-box=\"' + i + '\" type=\"text\" inputmode=\"decimal\" ' +",
@@ -5221,6 +5228,13 @@
           "sample": "'<input id=\"gridAnswer\" type=\"text\" value=\"' + esc(current) + '\" autocomplete=\"off\" spellcheck=\"false\" inputmode=\"decimal\" maxlength=\"6\">' +",
           "file": "drill.js",
           "line": 1319
+        },
+        {
+          "fp": "e356798590df1b1c",
+          "count": 1,
+          "sample": "'<input id=\"gridAnswer\" aria-label=\"输入答案\" type=\"text\" value=\"' + esc(current) + '\" autocomplete=\"off\" spellcheck=\"false\" inputmode=\"decimal\" maxlength=\"6\">' +",
+          "file": "drill.js",
+          "line": 1685
         }
       ]
     },

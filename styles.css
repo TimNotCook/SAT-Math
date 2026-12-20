@@ -3345,12 +3345,14 @@ html[data-font-scale="large"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-que
 .drill-choice.is-figure{min-height:auto;padding-top:11px;padding-bottom:11px}
 .drill-choice-fig{display:block;max-width:100%;max-height:150px;width:auto;height:auto;margin:2px auto;object-fit:contain;border-radius:6px;background:var(--paper)}
 
-.drill-gridin{max-width:400px}
+/* 官考 Bluebook 填空框：白底、中性灰细边、小圆角、无投影，紧凑宽度只容纳答案 */
+.drill-gridin{max-width:180px}
 .drill-gridin label{display:block;margin:0 0 10px;color:var(--bb-sub);font-size:14px;font-weight:600}
-.drill-gridin input{width:100%;height:54px;padding:0 14px;color:var(--bb-ink);font:inherit;font-size:17px}
+.drill-gridin input{width:160px;min-width:0;height:48px;padding:0 14px;color:var(--bb-ink);font:inherit;font-size:17px;
+  background:var(--ex-card,#fff);border:1px solid #b9c0ca;border-radius:6px}
 .drill-gridin input:hover{border-color:var(--bb-faint)}
 /* 两空 grid-in（练习/模考同款）：两个框竖排，间距与单框一致 */
-.drill-gridin.drill-grid-multi input{margin-bottom:12px;max-width:260px}
+.drill-gridin.drill-grid-multi input{margin-bottom:12px;max-width:220px}
 .drill-gridin.drill-grid-multi input:last-of-type{margin-bottom:0}
 .drill-gridin input:focus{border-color:var(--bb-accent);outline:2px solid var(--bb-accent-soft);outline-offset:0}
 .drill-gridin .drill-input-note{margin:8px 0 0;color:var(--bb-faint);font-size:12.5px}
@@ -4261,8 +4263,8 @@ body.exam-page:has(#stage-submit.active) #clockLabel{display:none}
 .drill-choice[aria-pressed="true"] .drill-choice-letter,.drill-choice[aria-checked="true"] .drill-choice-letter,
 .drill-choice.is-selected .drill-choice-letter{
   background:var(--blue,#2563eb)!important;border-color:var(--blue,#2563eb)!important;color:#fff!important}
-.drill-gridin input{background:var(--ex-card,#fff)!important;border:1px solid var(--line-strong,#cbd5e1)!important;
-  border-radius:12px!important;box-shadow:0 2px 10px rgba(31,45,61,.06)!important}
+.drill-gridin input{background:var(--ex-card,#fff)!important;border:1px solid #b9c0ca!important;
+  border-radius:6px!important;box-shadow:none!important}
 html[data-theme="dark"] .drill-gridin input{
   background:var(--paper,#14161b)!important;color:var(--ink,#e8ecf4)!important;
   border-color:var(--line-strong,#3a4150)!important;box-shadow:none!important}
@@ -7386,7 +7388,7 @@ html[data-theme="dark"] .bb-calc-panel{
    SAT 填空常要 -3/4、-0.5，没有这两个键学生根本打不出答案。
    只包一层横向 flex，不改输入框本身的高度、边框与主题变量。 */
 .td-grid-input-row{display:flex;align-items:center;gap:8px;min-width:0}
-.td-grid-input-row>input{flex:1 1 auto;min-width:0;width:auto}
+.td-grid-input-row>input{flex:0 0 160px;min-width:0}
 .td-grid-sym-keys{display:flex;gap:6px;flex:0 0 auto;align-self:stretch}
 .td-grid-sym-key{display:grid;place-items:center;min-width:40px;min-height:44px;padding:0 10px;
   border:1px solid var(--bb-line,#cbd5e1);border-radius:10px;
