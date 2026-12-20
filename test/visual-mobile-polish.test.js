@@ -467,7 +467,7 @@ test('复查/交卷入口收进题目菜单底部，答题工具条不再挂 Rev
   /* 题号多到超出面板 max-height 时，footer 会被 overflow 裁掉一截：
      320×568 实测按钮下沿 544 > 面板底 534，半个「Review & Submit」看不见。
      底部留白抽成变量，footer 吸底并吃掉这圈留白，滚题号时按钮始终完整。 */
-  assert.match(app, /\.drill-nav-panel\{--qnav-pad-b:26px;[^}]*padding:24px 26px var\(--qnav-pad-b\)/,
+  assert.match(app, /\.drill-nav-panel\{--qnav-pad-b:26px;[^}]*padding:26px 30px var\(--qnav-pad-b\)/,
     '题号面板底部留白没抽成 --qnav-pad-b，吸底操作条贴不到底边');
   const qnavFoot = app.match(/\.drill-nav-panel \.drill-nav-footer\{([^}]*)\}/);
   assert.ok(qnavFoot, '缺少题号面板操作条的吸底规则');
