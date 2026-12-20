@@ -2991,7 +2991,7 @@ html body .appbar.side-rail .appbar-actions .appbar-fb{border-radius:999px!impor
    普通格/悬停/已答/当前分别给实底，别让 var(--blue) 在暗色里再变浅。 */
 html[data-theme="dark"] .drill-question-grid button{background:#2c2c2e!important;color:#f5f5f7!important;border-color:rgba(255,255,255,.14)!important}
 html[data-theme="dark"] .drill-question-grid button:hover{background:#3a3a3c!important;border-color:#5b8cff!important}
-html[data-theme="dark"] .drill-question-grid button.is-answered{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
+html[data-theme="dark"] .drill-question-grid button.is-answered{background:#3b53c9!important;border-color:#3b53c9!important;color:#fff!important}
 html[data-theme="dark"] .drill-question-grid button.is-wrong{background:#e05252!important;border-color:#e05252!important;color:#fff!important}
 html[data-theme="dark"] #questionGrid button.is-current{outline:2px solid #f5f5f7!important;outline-offset:2px}
 /* 题号面板的 scrim 只保留 .drill-nav-backdrop 这一层：layer 本身不再叠第二块底色，
@@ -3361,12 +3361,11 @@ html[data-font-scale="large"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-que
 .drill-page-button:hover{border-color:var(--bb-accent);background:var(--bb-hover)}
 .drill-page-button:disabled svg{opacity:.6}
 .drill-nav-layer{position:fixed;inset:0;z-index:var(--z-float,60);display:grid;place-items:center;padding:24px}
-.drill-nav-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
-.drill-nav-header h2{font-size:17px;font-weight:700}
+.drill-nav-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid var(--bb-official-rule,#e3e5e9)}
+.drill-nav-header h2{font-size:19px;font-weight:500;letter-spacing:-.01em;line-height:1.3;color:var(--bb-official-ink,#1a1a1a)}
 .drill-nav-close{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub)}
 .drill-nav-close:hover{background:var(--bb-hover);color:var(--bb-ink)}
-.drill-question-grid{display:grid;grid-template-columns:repeat(10,44px);justify-content:center;gap:8px}
-.drill-question-grid button.is-marked{box-shadow:inset 0 -3px 0 var(--bb-mark)}
+.drill-question-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px}
 body.drill-nav-open{overflow:hidden}
 .drill-page .formula{border-bottom-color:var(--bb-line-soft)}
 .drill-page .calc button{min-height:42px;border-color:var(--line);border-radius:var(--radius-sm)}
@@ -3749,7 +3748,10 @@ html[data-theme="dark"] body .drill-nav-backdrop{background:rgba(0,0,0,.62)!impo
 html[data-theme="dark"] body .bb-modal,
 html[data-theme="dark"] body .drill-nav-panel{background:#1b1f27!important;border-color:rgba(255,255,255,.10)!important;
   box-shadow:0 28px 70px rgba(0,0,0,.66),0 0 0 1px rgba(255,255,255,.05)!important}
-.drill-nav-panel{--qnav-pad-b:26px;position:relative;width:min(580px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px var(--qnav-pad-b);border-radius:var(--radius-lg);background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
+html[data-theme="dark"] .drill-nav-header{border-bottom-color:rgba(255,255,255,.14)}
+html[data-theme="dark"] .drill-nav-legend i{border-color:rgba(255,255,255,.36);background:#2c2c2e}
+html[data-theme="dark"] .drill-nav-legend i.lg-current{background:#3b53c9;border-color:#3b53c9}
+.drill-nav-panel{--qnav-pad-b:26px;position:relative;width:min(760px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:26px 30px var(--qnav-pad-b);border-radius:6px;background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
 /* 题号面板的内容高度由题量决定：40 题以上在 568 高的手机上会超出 88vh，底部「Review & Submit」
    被 overflow 裁掉一截（320×568 实测按钮下沿 544 > 面板底 534）。让操作条吸底并吃掉面板底部留白，
    滚题号时按钮始终完整可见，也不会在面板底边上悬空一圈。 */
@@ -3836,9 +3838,9 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 
 .drill-choice-letter{border-color:var(--line-strong)!important;}
 
-.drill-question-grid button{width:44px;height:44px;padding:0;border:1px dashed var(--bb-official-line,#9aa3b2);border-radius:8px!important;background:var(--ex-card,#fff)!important;color:var(--bb-ink);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.drill-question-grid button{width:100%;height:38px;padding:0;border:1px solid var(--bb-official-rule,#c9ccd4);border-radius:3px!important;background:var(--ex-card,#fff)!important;color:var(--bb-official-ink,#1a1a1a);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
-.drill-question-grid button.is-answered{border-style:solid!important;border-color:var(--blue)!important;background:var(--blue)!important;color:#fff!important}
+.drill-question-grid button.is-answered{border-color:var(--bb-answer,#2c3f9e)!important;background:var(--bb-answer,#2c3f9e)!important;color:#fff!important}
 /* 交卷后只读回顾：答错的题在题号盘标红，覆盖已答蓝底。 */
 .drill-question-grid button.is-wrong{border-color:var(--bad)!important;background:var(--bad)!important;color:#fff!important}
 .exam-start-main h1{margin:0 0 10px;font-size:clamp(30px,3.4vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
@@ -3983,8 +3985,8 @@ body:not(.special-face) .drill-context-title, body:not(.special-face) .exam-eyeb
 .exam-section-title, .bb-modal-head{border-bottom:1px solid var(--line)!important}
 
 /* 圆角原来吃 --radius（4px，official 那套），390 下两个上角是直角，和站里其它卡片的 16px 不是一套语言 */
-.exam-special-panel, .bb-modal, .drill-nav-panel{border-radius:16px!important;box-shadow:var(--shadow-2)!important}
-@media(max-width:480px){.drill-nav-panel{border-radius:20px 20px 14px 14px!important}}
+.exam-special-panel, .bb-modal{border-radius:16px!important;box-shadow:var(--shadow-2)!important}
+@media(max-width:480px){.drill-nav-panel{border-radius:6px!important}}
 .appbar, .brand, .brand::before, .drill-context, .exam-context, .btn , .drill-choice, .exam-eyebrow, .bb-modal, .drill-nav-panel{text-shadow:none!important}
 .exam-eyebrow{font-size:11.5px!important;letter-spacing:.16em!important;color:var(--blue)!important;font-weight:700!important;margin-bottom:12px!important;display:none!important}
 .drill-select h1, .drill-result h1, .exam-start-main h1, .wrong-page h1{font-size:clamp(30px,3.4vw,38px)!important;font-weight:650!important;letter-spacing:0!important;line-height:1.18!important;color:var(--ink)!important;margin:0 0 12px!important;margin-bottom:10px!important}
@@ -4100,7 +4102,7 @@ body.scratch-on #answerArea{position:relative;z-index:var(--z-panel,65)}
    面板被迫横滑，最右一列贴着裁切边。窄屏改成等分列，按钮跟着格子缩放。 */
 @media (max-width:360px){
   .drill-nav-panel .drill-question-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%;gap:5px}
-  .drill-nav-panel .drill-question-grid button{width:100%!important;height:auto!important;aspect-ratio:1;min-height:34px;font-size:12px!important;padding:0!important}
+  .drill-nav-panel .drill-question-grid button{width:100%!important;height:38px!important;min-height:38px!important;font-size:12px!important;padding:0!important}
   /* 讲义目录的长单元名（Unit 4・教材原题（练习册 P200–207））在 280 下
      比卡片内宽多 6px，最后几个字被截；中文和编号都允许在任意处断行。 */
   .tile-grid .tile-name{overflow-wrap:anywhere!important;word-break:break-word}
@@ -5731,11 +5733,11 @@ body.drill-page .bb-calc-panel{
 
 /* 导航是拿来跳题的，不是拿来交卷的：底部按钮改成次要描边，只读时直接藏。 */
 #questionNav #btnFinish{
-  width:auto!important;min-height:44px!important;padding:0 14px!important;
-  margin:0 auto!important;border:0!important;
-  background:transparent!important;color:var(--blue-strong,#1d4ed8)!important;box-shadow:none!important;
-  font-size:14px!important;font-weight:600!important;border-radius:8px!important}
-#questionNav #btnFinish:hover{background:var(--blue-soft,#eff4ff)!important;border-color:transparent!important}
+  width:auto!important;min-height:32px!important;padding:0 18px!important;
+  margin:0 auto!important;border:1px solid transparent!important;
+  background:var(--blue-soft,#eaf1fe)!important;color:var(--blue-strong,#1d4ed8)!important;box-shadow:none!important;
+  font-size:13px!important;font-weight:500!important;border-radius:999px!important}
+#questionNav #btnFinish:hover{background:#d9e6fd!important}
 #questionNav .drill-nav-footer{display:flex!important;justify-content:center!important;margin-top:14px!important;padding-top:12px!important}
 #btnCalculator.is-disabled{opacity:1!important;cursor:not-allowed!important;color:#93a3b8!important;filter:none!important}
 #btnCalculator.is-disabled:hover{background:transparent!important;color:inherit!important}
@@ -5761,14 +5763,14 @@ html[data-theme="dark"] .td-acct-mini{color:#a9b4c6}
    旧规则把答题态 #btnReview 全局隐藏，不能连菜单里这颗一起藏掉。 */
 html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important;
   align-items:center!important;justify-content:center!important;
-  height:44px!important;min-height:44px!important;padding:0 14px!important;border-radius:8px!important;
-  background:transparent!important;border:0!important;
-  color:var(--blue-strong,#1d4ed8)!important;font-size:14px!important;font-weight:600!important;
+  height:32px!important;min-height:32px!important;padding:0 18px!important;border-radius:999px!important;
+  background:var(--blue-soft,#eaf1fe)!important;border:1px solid transparent!important;
+  color:var(--blue-strong,#1d4ed8)!important;font-size:13px!important;font-weight:500!important;
   letter-spacing:0!important;box-shadow:none!important;transform:none!important}
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{
-  background:transparent!important;border-color:transparent!important;color:#9dc0ff!important}
+  background:rgba(120,160,255,.16)!important;border-color:transparent!important;color:#9dc0ff!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hover{
-  background:var(--blue-soft,#eff4ff)!important;border-color:transparent!important;color:var(--blue-strong,#1d4ed8)!important}
+  background:#d9e6fd!important;border-color:transparent!important;color:var(--blue-strong,#1d4ed8)!important}
 
 /* 2026-12-05 触屏实测（390/320，hasTouch+pointer:coarse）：
    ① 翻页键被前面的 width:46px!important 压住，三字标签实际只有 34.5px 内容宽，
@@ -7472,21 +7474,27 @@ body.special-face .drill-choice-row .crossout-toggle{display:none}
    官方蓝本：白卡、左标题、右上三枚图例（Current / Unanswered / For Review）、
    未答是虚线空心块、已答实心蓝、标记右上角红三角、底部一条细线 + 居中文字链接。
    这里只补图例与标记角标；尺寸与状态色沿用上面的 .drill-question-grid。 */
-.drill-nav-legend{display:flex;align-items:center;gap:16px;margin-left:auto;margin-right:4px;
-  color:var(--bb-official-ink,#3a4250);font-size:11.5px;font-weight:600}
-.drill-nav-legend-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.drill-nav-legend-item i{width:12px;height:12px;border-radius:3px;border:1px dashed var(--bb-official-line,#9aa3b2);
-  background:var(--ex-card,#fff);display:block;flex:0 0 12px}
-.drill-nav-legend-item i.lg-current{border:1px solid var(--blue);background:var(--blue)}
-.drill-nav-legend-item i.lg-marked{border:1px solid var(--bad);position:relative;overflow:visible}
-.drill-nav-legend-item i.lg-marked::after{content:"";position:absolute;top:-3px;right:-3px;width:0;height:0;
-  border-top:6px solid var(--bad);border-left:6px solid transparent}
+.drill-nav-legend{display:flex;align-items:center;gap:22px;margin-left:auto;
+  color:var(--bb-official-sub,#4b5563);font-size:12.5px;font-weight:400}
+.drill-nav-legend-item{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.drill-nav-legend-item i{width:14px;height:14px;border-radius:2px;border:1px solid var(--bb-official-rule,#9aa0aa);
+  background:var(--ex-card,#fff);display:block;flex:0 0 14px}
+.drill-nav-legend-item i.lg-current{border-color:var(--bb-answer,#2c3f9e);background:var(--bb-answer,#2c3f9e)}
+.drill-nav-legend-item i.lg-marked{border:0;background:transparent;position:relative}
+.drill-nav-legend-item i.lg-marked::before{content:"";position:absolute;left:2px;top:1px;width:8px;height:9px;
+  background:var(--bb-flag,#d93025);clip-path:polygon(0 0,100% 10%,100% 55%,0 100%)}
+.drill-nav-legend-item i.lg-marked::after{content:"";position:absolute;left:1px;top:1px;width:1.5px;height:12px;
+  background:var(--bb-flag,#d93025)}
 /* 标记题：红内框 + 右上红三角，和官方 For Review 一致（已答蓝底上也看得见） */
-.drill-question-grid button.is-marked{position:relative;box-shadow:inset 0 0 0 1.5px var(--bad)}
-.drill-question-grid button.is-marked::after{content:"";position:absolute;top:-1px;right:-1px;width:0;height:0;
-  border-top:10px solid var(--bad);border-left:10px solid transparent;border-top-right-radius:7px}
+.drill-question-grid button.is-marked{position:relative}
+.drill-question-grid button.is-marked::after{content:"";position:absolute;top:3px;right:3px;width:9px;height:10px;
+  background:var(--bb-flag,#d93025);clip-path:polygon(0 0,100% 10%,100% 55%,0 100%)}
+.drill-question-grid button.is-marked::before{content:"";position:absolute;top:3px;right:12px;width:1.5px;height:11px;
+  background:var(--bb-flag,#d93025)}
 @media (max-width:600px){
-  .drill-nav-header{flex-wrap:wrap}
-  .drill-nav-header .drill-nav-close{order:2;margin-left:auto}
-  .drill-nav-legend{order:3;width:100%;margin:10px 0 0;gap:14px;font-size:11px}
+  .drill-nav-header{flex-wrap:wrap;padding-right:40px}
+  .drill-nav-header h2{font-size:16px}
+  .drill-nav-close{position:absolute;top:14px;right:10px}
+  .drill-nav-legend{order:3;width:100%;margin:12px 0 0;gap:16px;font-size:12px;justify-content:center}
+  .drill-nav-panel .drill-question-grid{gap:8px}
 }
