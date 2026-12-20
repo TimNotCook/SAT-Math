@@ -1567,6 +1567,13 @@
           "line": 5631
         },
         {
+          "fp": "60c181134c02943f",
+          "count": 1,
+          "sample": "body:not(.special-face):has(#questionView:not([hidden])) #btnScratch{border:1px solid var(--line)!important;background:var(--ex-card,#fff)!important;color:var(--ex-ink,#2b3442)!important;border-radius",
+          "file": "styles.css",
+          "line": 3954
+        },
+        {
           "fp": "612dba49c05dcbde",
           "count": 2,
           "sample": "html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected{",
@@ -2505,6 +2512,13 @@
           "line": 673
         },
         {
+          "fp": "986186988daab46b",
+          "count": 1,
+          "sample": "html body.exam-page:not(.special-face):has(#stage-answer:not([hidden])) .exam-questionbar .drill-mark-button svg{display:none!important}",
+          "file": "styles.css",
+          "line": 2282
+        },
+        {
           "fp": "98a7be9dc9b9639f",
           "count": 1,
           "sample": "html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button span,",
@@ -3002,6 +3016,13 @@
           "line": 2131
         },
         {
+          "fp": "bb016e36cd695ff4",
+          "count": 1,
+          "sample": "html[data-theme=\"dark\"] body:not(.special-face):has(#questionView:not([hidden])) #btnScratch{background:rgba(255,255,255,.10)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!impor",
+          "file": "styles.css",
+          "line": 2877
+        },
+        {
           "fp": "bb438b211520920f",
           "count": 1,
           "sample": "body.exam-page:has(#stage-review.active) #clockLabel,",
@@ -3112,6 +3133,13 @@
           "sample": "body:has(#questionView:not([hidden])) .drill-context-right .bb-tool{min-height:34px;padding:6px 8px;border-radius:8px}",
           "file": "styles.css",
           "line": 2942
+        },
+        {
+          "fp": "c1e885b82f2b0aef",
+          "count": 1,
+          "sample": "html[data-theme=\"dark\"] body:not(.special-face):has(#questionView:not([hidden])) .drill-choice .drill-choice-letter{",
+          "file": "styles.css",
+          "line": 2850
         },
         {
           "fp": "c1f6b0300db4ef23",
@@ -3448,6 +3476,13 @@
           "sample": "html body.exam-page:has(#stage-answer:not([hidden])) .drill-question-tools button{",
           "file": "styles.css",
           "line": 3065
+        },
+        {
+          "fp": "d97dc63cf834e2a9",
+          "count": 1,
+          "sample": "body:not(.special-face):has(#questionView:not([hidden])) .drill-questionbar .drill-mark-button>span{display:none}",
+          "file": "styles.css",
+          "line": 7258
         },
         {
           "fp": "d9a5f66fd75125ff",
@@ -4136,6 +4171,13 @@
           "line": 2771
         },
         {
+          "fp": "fadc603aff013210",
+          "count": 1,
+          "sample": "body:not(.special-face):has(#questionView:not([hidden])) #btnScratch{border:1px solid var(--line)!important;background:var(--ex-card,#fff)!important;color:var(--ex-ink,#2b3442)!important;border-radius",
+          "file": "styles.css",
+          "line": 3954
+        },
+        {
           "fp": "fae4086cf7e11b28",
           "count": 1,
           "sample": "html[data-theme=\"dark\"] body:has(#questionView:not([hidden])) .drill-choice[aria-pressed=\"true\"] .drill-choice-letter,",
@@ -4183,6 +4225,13 @@
           "sample": "body.exam-page:has(#stage-answer:not([hidden])){min-height:calc(100vh - 1px)}",
           "file": "styles.css",
           "line": 7391
+        },
+        {
+          "fp": "fdd707e2c510d554",
+          "count": 1,
+          "sample": "html[data-theme=\"dark\"] body:not(.special-face):has(#questionView:not([hidden])) #btnScratch{background:rgba(255,255,255,.10)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!impor",
+          "file": "styles.css",
+          "line": 2877
         }
       ]
     },

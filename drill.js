@@ -94,7 +94,7 @@
     checkGrid: $('checkGrid'), checkBack: $('btnCheckBack'), checkSubmit: $('btnCheckSubmit'),
     /* 专项训练官考面：上下文条 / 工具容器 / 时钟组 / 隐藏计时 */
     faceCtx: $('specialContext'), faceTools: $('specialTools'), faceSection: $('specialSection'),
-    faceClockGroup: $('specialClockGroup'), faceHideTimer: $('specialHideTimer'),
+    faceClockGroup: $('specialClockGroup'), faceHideTimer: $('btnHideTimer'),
     clock: $('drillClock'), scratch: $('btnScratch'), reference: $('btnReference'),
     calculator: $('btnCalculator')
   };
@@ -130,7 +130,7 @@
        ③ 上下文条结构照抄官考（退出 / 板块名 / 计时 / 工具）。
      所以这里只做状态开关与节点搬家：计算器 / 公式参考 / 草稿三个按钮整颗搬到官考
      工具条里，监听器跟着节点走，不复制一份逻辑；计时器搬进官考时钟组，倒计时仍由
-     clockPaint 写同一个 #drillClockText。
+     clockPaint 写同一个 #clockText（借官考的 id 规则拿 32px）。
      ===================================================================== */
   var faceOn = false, clockHome = null, faceBuilt = null, faceDetached = [];
   /* 官考上下文条就在原 .drill-context 上长出来：官方那套皮肤按 .exam-context 写的，
@@ -158,7 +158,7 @@
     clockGroup.hidden = true;
     var hideBtn = document.createElement('button');
     hideBtn.className = 'exam-hide-timer';
-    hideBtn.id = 'specialHideTimer';
+    hideBtn.id = 'btnHideTimer';
     hideBtn.type = 'button';
     hideBtn.setAttribute('aria-pressed', 'false');
     hideBtn.textContent = '隐藏';
@@ -245,14 +245,24 @@
   function faceApplyMetrics() {
     if (!faceBuilt) return;
     var bar = faceBuilt.bar, inner = bar.querySelector('.drill-context-inner');
-    var wide = window.innerWidth > 720;
-    var pairs = [[bar, wide ? '112px' : '46px'], [inner, wide ? '92px' : '46px']];
+    /* 官方 mock 在 390 窄屏同样是 112/92（那条 .is-mock 的 112!important 不分宽窄），
+       专项照抄，不再分宽窄。 */
+    var pairs = [[bar, '112px'], [inner, '92px']];
     pairs.forEach(function (kv) {
       var el = kv[0];
       if (!el) return;
       el.style.setProperty('height', kv[1], 'important');
       el.style.setProperty('min-height', kv[1], 'important');
     });
+    /* 官考浅色顶栏不是纯白：mock 态那条用 var(--ex-tint,#e7eef8)，专项不是 mock
+       拿不到；样式表里 .drill-context 的纯白底带 force 级，改它要涨 !important 预算，
+       所以同一个表达式 inline 进来，深浅主题各自解析，退出清干净。 */
+    bar.style.setProperty('background', 'var(--ex-tint,#e7eef8)', 'important');
+    /* 官方窄屏顶栏只留「← Exit」+ 居中计时 + 纯图标工具，板块名整颗不出；
+       宽屏才显示 Section/Module 名。跟着 resize 一起换。 */
+    if (els.currentSection) {
+      els.currentSection.style.setProperty('display', window.innerWidth > 640 ? 'block' : 'none', 'important');
+    }
   }
   function faceClearMetrics() {
     if (!faceBuilt) return;
@@ -261,6 +271,7 @@
       el.style.removeProperty('height');
       el.style.removeProperty('min-height');
     });
+    faceBuilt.bar.style.removeProperty('background');
   }
   function faceClockGroupShow() {
     if (!faceBuilt) return;
@@ -284,7 +295,7 @@
         faceBuilt.bar.classList.add('exam-context', 'face-on');
         var inr = faceBuilt.bar.querySelector('.drill-context-inner');
         if (inr) inr.classList.add('exam-context-inner');
-        if (els.currentSection) els.currentSection.style.setProperty('display', 'block', 'important');
+        if (els.currentSection) els.currentSection.style.setProperty('display', window.innerWidth > 640 ? 'block' : 'none', 'important');
         faceApplyMetrics();
         faceClockGroupShow();
       }
@@ -1281,7 +1292,7 @@
     if (box) box.textContent = msg;
   }
   function clockPaint(sec, elapsed, done) {
-    var box = $('drillClock'), out = $('drillClockText');
+    var box = $('drillClock'), out = $('clockText');
     if (!box || !out) return;
     var limit = clockLimitMs(sec);
     if (!limit) { clockHide(); return; }
