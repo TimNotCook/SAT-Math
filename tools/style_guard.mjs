@@ -17,7 +17,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = 'styles.css';
 
-/* 各段落 !important 预算。数字 = 当前实测值，只许往下改。
+/* 2026-12-20：死代码清理时把预算重新对齐到实测值（4140），此前合计 4486，
+   等于留着 346 条可以悄悄回涨的空额。只降不升的规矩现在真的落到每条上。
+   各段落 !important 预算。数字 = 当前实测值，只许往下改。
    迁移一段就同步把这里的数字改小，CI 才会挡住回涨。
    2026-12-05：草稿纸样式从 scratch-pad.js 的内联 <style> 注入收编进唯一入口，
    30 条 !important 随之落到末段（exam-footer 88 → 118）。这是「少一个样式入口」
@@ -25,11 +27,11 @@ const ENTRY = 'styles.css';
    此后该段只许降。 */
 const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css', 'exam-footer.css'];
 const BUDGET = {
-  'app.css': 2604,
-  'bluebook.css': 953,
-  'glass.css': 549,
+  'app.css': 2379,
+  'bluebook.css': 851,
+  'glass.css': 540,
   'site-chrome.css': 0,
-  'feedback-box.css': 262,
+  'feedback-box.css': 252,
   'exam-footer.css': 118,
 };
 
