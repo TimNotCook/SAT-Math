@@ -1261,6 +1261,26 @@
      「复活」用户已经取消的作答。存档槽/云端备份只在显式 recoverAll() 里用：
      它们是更早的快照，自动跑会把用户后来刻意清掉的答案又翻出来。 */
   try { bootRecover(); } catch (e0) { console.warn('启动找回答案失败', e0); }
+  /* 全量题库的二次找回：首题渲染后（或 4 秒兜底）再拉全册分片，补跑一次
+     pinMerge。只排一次，避免启动阶段重复触发全量下载。 */
+  var fullBankRecoveryScheduled = false;
+  function scheduleFullBankRecovery() {
+    if (fullBankRecoveryScheduled) return;
+    fullBankRecoveryScheduled = true;
+    var fired = false;
+    function run() {
+      if (fired) return;
+      fired = true;
+      try {
+        window.TD_LOAD_FULL_BANK().then(function () {
+          try { var late = pinMerge(); if (late) showRecovered(late); } catch (eLate) { }
+        }, function () { });
+      } catch (eLoad) { }
+    }
+    try { document.addEventListener('td:first-question', run, { once: true }); } catch (eEv) { }
+    setTimeout(run, 4000);
+  }
+
   function bootRecover() {
     var bootPinned = 0;
     try { bootPinned = pinMerge(); } catch (ePin) { }
@@ -1268,13 +1288,12 @@
     if (bootPinned + bootRepaired) showRecovered(bootPinned + bootRepaired);
     /* 启动这一刻题库分片常常还没下完：钉子里的题只有 id、认不出答案键，
        于是 pinMerge 会跳过它们（绝不凭空写一个 correct:false）。全量题库
-       一到就再补一次，别让这批作答白等一次刷新。 */
+       一到就再补一次，别让这批作答白等一次刷新。
+       性能：全量题库要把其余单元的 u/t/f 分片全拉下来（弱网下上百 KB），
+       以前在启动关键路径上立刻触发，和首题脚本抢带宽。现在挪到首题画出来
+       之后（列表页走 4 秒兜底）再补这一趟，作答仍在本机持久化，不丢。 */
     else if (typeof window !== 'undefined' && typeof window.TD_LOAD_FULL_BANK === 'function') {
-      try {
-        window.TD_LOAD_FULL_BANK().then(function () {
-          try { var late = pinMerge(); if (late) showRecovered(late); } catch (eLate) { }
-        }, function () { });
-      } catch (eLoad) { }
+      scheduleFullBankRecovery();
     }
     if (!(bootPinned + bootRepaired)) if (typeof setTimeout === 'function') setTimeout(function () {
       try {
