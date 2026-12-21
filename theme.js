@@ -159,6 +159,44 @@
   };
   applyRail(railStored());
 
+  /* 版本自愈（2026-12-21）
+     现象：线上早就换成新版，用户却连着几天看到同一套旧界面——旧版里那条
+     「只读回顾 · 已锁定」横条明明已经删了，他屏幕上还在。
+     原因不在代码，在缓存链：导航超过 SW 的超时窗口就直接读本机 HTML，
+     那一屏里的 script 还带着旧的 ?v=，于是脚本也一路走旧缓存。
+     对策：这一屏的 ?v= 和线上 release.json 对不上时，静默对齐一次。
+     - 每个会话最多对齐一次（key 里存线上版本号，对齐后不再触发，不会循环刷新）
+     - 断网、页面不可见、正在输入框里打字时都不动手，绝不打断作答
+     - 答案本来就随写随存，刷新不会丢 */
+  (function versionSelfHeal() {
+    try {
+      if (navigator.onLine === false) return;
+      var tag = document.querySelector('script[src*="?v="]');
+      var src = tag ? (tag.getAttribute('src') || '') : '';
+      var m = /[?&]v=([a-z0-9]+)/i.exec(src);
+      var mine = m ? m[1] : '';
+      if (!mine) return;
+      var KEY = 'tdsat_version_aligned';
+      var ready = function () {
+        fetch('release.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            var live = d && d.version;
+            if (!live || live === mine) return;
+            try { if (sessionStorage.getItem(KEY) === live) return; } catch (e) { return; }
+            if (document.visibilityState === 'hidden') return;
+            var a = document.activeElement;
+            if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+            try { sessionStorage.setItem(KEY, live); } catch (e) { }
+            location.reload();
+          })
+          .catch(function () { });
+      };
+      if (document.readyState === 'complete') setTimeout(ready, 1200);
+      else window.addEventListener('load', function () { setTimeout(ready, 1200); });
+    } catch (e) { }
+  })();
+
   /* 离线/首屏优化：注册 Service Worker（sw.js）。仅在 https 或 localhost 下注册，
      避免 file:// 或非标准环境下报错；注册失败静默忽略，不影响正常浏览。
      updateViaCache:'none' 让浏览器每次导航都重新校验 sw.js，避免旧 SW 卡住离线更新。 */
