@@ -204,15 +204,17 @@ const roEntry = await ev(`(()=>{const b=document.getElementById('drillReadonlyBa
   const p=document.getElementById('questionPosition');
   const nav=document.getElementById('btnQuestionNav');
   const cg=document.getElementById('specialClockGroup');
+  const ck=document.getElementById('drillClock');
   return {bar:!!b, text:p?p.textContent.trim():'', ro:!!(nav&&nav.dataset.readonly),
-    clockGone:!(cg&&!cg.hidden)};})()`);
+    clockShown:!!(cg&&getComputedStyle(cg).display!=='none'&&ck&&!ck.hidden),
+    clockText:(document.getElementById('clockText')||{}).textContent||''};})()`);
 /* 2026-12-21：题面上那条告示条整个删掉，交卷状态落到「底部题号胶囊 → 已交卷 · 查看结果」。
    这里先确认题面干净（没有 #drillReadonlyBar）、胶囊已经切换成成绩入口。 */
 if (roEntry && !roEntry.bar && roEntry.ro && /已交卷|Submitted/.test(roEntry.text)) ok(`只读态落在底部胶囊上（${roEntry.text}），题面没有多余告示条`);
 else bad(`只读态不对：${JSON.stringify(roEntry)}`);
-/* 交卷后计时没意义，顶栏那颗「隐藏」小胶囊得跟着一起撤，不能孤零零悬在中间。 */
-if (roEntry && roEntry.clockGone) ok('只读态顶栏不再残留「隐藏」计时胶囊');
-else bad(`只读态顶栏还挂着计时组：${JSON.stringify(roEntry)}`);
+/* 交卷后时间不再走，但「还剩多少」要看得见：直接按交卷时刻算静态剩余。 */
+if (roEntry && roEntry.clockShown && /^\d+:\d{2}$/.test(String(roEntry.clockText).trim())) ok(`只读态仍能看到剩余时间（${roEntry.clockText}）`);
+else bad(`只读态看不到剩余时间：${JSON.stringify(roEntry)}`);
 /* 点胶囊应当直接进成绩页，而不是再开一层题号盘。 */
 await ev(`(()=>{const b=document.getElementById('btnQuestionNav');if(b)b.click();})()`);
 await sleep(1800);

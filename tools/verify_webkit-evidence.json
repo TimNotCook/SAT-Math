@@ -1595,6 +1595,13 @@
           "line": 2538
         },
         {
+          "fp": "6161a12f274639ce",
+          "count": 1,
+          "sample": "body:has(#questionView:not([hidden])) .drill-context-inner, body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{height:64px!important;min-height:64px!important;max-width:860px!importan",
+          "file": "styles.css",
+          "line": 3866
+        },
+        {
           "fp": "61beb416c461bf37",
           "count": 1,
           "sample": ".drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))) .td-choicegraph .td-choicesvg{max-width:min(100%,300px)}",
@@ -2680,6 +2687,13 @@
           "line": 2898
         },
         {
+          "fp": "a1c7d7266ae1ab05",
+          "count": 1,
+          "sample": "html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-inner{max-width:860px!important;margin:0 auto!important;padding:0 24px!important;box-sizing:border-box!important;align-items:cen",
+          "file": "styles.css",
+          "line": 771
+        },
+        {
           "fp": "a3e9e5ff19604fd8",
           "count": 1,
           "sample": "'html[data-compact=\"1\"] body:has(#jyQuiz:not([hidden])) .drill-question{padding-top:18px!important;padding-bottom:18px!important}',",
@@ -3616,6 +3630,13 @@
           "sample": ".drill-choices:has(> .drill-choice-row:nth-child(4)):not(:has(> .drill-choice-row > .drill-choice:not(.is-image-option))) > .drill-choice-row:nth-child(2){order:2}",
           "file": "styles.css",
           "line": 3640
+        },
+        {
+          "fp": "de43a174d3bdbc2e",
+          "count": 1,
+          "sample": "html body.exam-page:has(#stage-answer:not([hidden])) .drill-choices{gap:10px!important;max-width:860px!important;margin:0!important}",
+          "file": "styles.css",
+          "line": 2605
         },
         {
           "fp": "de6e4dd5b9b7f711",
