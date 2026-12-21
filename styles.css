@@ -3842,7 +3842,7 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 
 .drill-choice-letter{border-color:var(--line-strong)!important;}
 
-.drill-question-grid button{width:100%;height:auto;aspect-ratio:1/1;padding:0;border:1.5px dashed var(--bb-official-dash,#b3b7bf);border-radius:2px!important;background:var(--ex-card,#fff)!important;color:var(--bb-answer,#2b3bd4);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.drill-question-grid button{width:100%;height:50px;padding:0;border:1.5px dashed var(--bb-official-dash,#b3b7bf);border-radius:2px!important;background:var(--ex-card,#fff)!important;color:var(--bb-answer,#2b3bd4);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .drill-question-grid button.is-answered{border:1.5px solid var(--bb-answer,#2b3bd4)!important;background:var(--bb-answer,#2b3bd4)!important;color:#fff!important}
 /* 交卷后只读回顾：答错的题在题号盘标红，覆盖已答蓝底。 */
@@ -4101,7 +4101,7 @@ body.scratch-on #answerArea{position:relative;z-index:var(--z-panel,65)}
    面板被迫横滑，最右一列贴着裁切边。窄屏改成等分列，按钮跟着格子缩放。 */
 @media (max-width:360px){
   .drill-nav-panel .drill-question-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%;gap:5px}
-  .drill-nav-panel .drill-question-grid button{width:100%!important;height:42px!important;min-height:42px!important;font-size:13px!important;padding:0!important}
+  .drill-nav-panel .drill-question-grid button{width:100%!important;height:44px!important;min-height:44px!important;font-size:13px!important;padding:0!important}
   /* 讲义目录的长单元名（Unit 4・教材原题（练习册 P200–207））在 280 下
      比卡片内宽多 6px，最后几个字被截；中文和编号都允许在任意处断行。 */
   .tile-grid .tile-name{overflow-wrap:anywhere!important;word-break:break-word}
@@ -7502,4 +7502,6 @@ body.special-face .drill-choice-row .crossout-toggle{display:none}
   .drill-nav-close{position:absolute;top:2px;right:6px}
   .drill-nav-legend{order:3;width:100%;margin:12px 0 0;gap:24px;font-size:13px;justify-content:center}
   .drill-nav-panel .drill-question-grid{gap:8px}
+  /* 手机端列宽被钉成 44px，格高跟着改成 44，保持正方格 */
+  .drill-nav-panel .drill-question-grid button{height:44px}
 }
