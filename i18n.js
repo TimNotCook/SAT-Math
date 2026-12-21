@@ -106,6 +106,7 @@
     '完成本板块': 'Finish topic',
     '返回板块列表': 'Back to topics',
     '继续练习本板块': 'Continue this topic',
+    '重新作答本节': 'Start over this section',
     '答错': 'Incorrect',
     '总题数': 'Total',
     '查看错题回顾': 'View Wrong Answers',
@@ -131,7 +132,7 @@
     '交卷': 'Submit',
     '检查': 'Check',
     '已锁定': 'Locked',
-    /* 只读回顾条（drill.js setReadonlyChrome）：整句进 EN，避免只把「已锁定」换掉后
+    /* 只读提示行（drill.js setReadonlyChrome）：整句进 EN，避免只把「已锁定」换掉后
        留下「只读回顾 · Locked」这种中英混排。 */
     '只读回顾 · 已锁定': 'Review only · Locked',
     '查看结果': 'View results',

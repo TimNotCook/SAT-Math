@@ -491,8 +491,9 @@
   var REDO_UNDO_KEY = 'tdsat_redo_undo_v1';
   var REDO_UNDO_MS = 30000;
 
-  function redoSection() {
-    if (!section) return;
+  function redoSection(secArg) {
+    var target = secArg || section;
+    if (!target) return;
     var en = document.documentElement.getAttribute('data-lang') === 'en';
     tdConfirm(
       en ? 'Redo this section?' : '重新作答这一节？',
@@ -501,7 +502,7 @@
       en ? 'Clear & redo' : '清空并重做',
       en ? 'Cancel' : '取消'
     ).then(function (yes) {
-      var sec = section;
+      var sec = target;
       if (!yes || !sec) return;
       var st = A.secState(sec, true);
       /* 先留一份快照：清空后页面刷新到本节第 1 题，底部撤销条凭它恢复。 */
@@ -581,6 +582,21 @@
     });
   }
 
+  /* 成绩页底部那个「继续练习本板块」：本板块已交卷时点进去只会落到只读题面，
+     等于死路；这种情况下直接当「重新作答本节」用，重做入口就不用挤在题面上了。 */
+  function paintPracticeLink(sec) {
+    var a = els.resultPracticeLink;
+    if (!a) return;
+    if (sec && secSubmitted(sec)) {
+      a.href = '#'; a.dataset.redo = '1'; a.dataset.sec = sec;
+      a.textContent = EN_LANG() ? 'Start over this section' : '重新作答本节';
+    } else {
+      a.href = sec ? A.secUrl(sec, 1) : 'drill.html';
+      delete a.dataset.redo;
+      a.textContent = EN_LANG() ? 'Continue this topic' : '继续练习本板块';
+    }
+  }
+
   function setReadonlyChrome(on) {
     var view = els.questionView || document.getElementById('questionView');
     if (!view) return;
@@ -588,24 +604,21 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'drillReadonlyBar';
-      bar.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0 auto 8px;max-width:1080px;' +
-        'padding:6px 10px 6px 12px;background:#fff8ea;color:#7a4d00;border:1px solid #f0dcb6;border-radius:10px;' +
-        'font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';
+      /* 以前是黄底 + 边框 + 橙色实心按钮的告示条，视觉上像一张公告卡片压在题干上方。
+         现在收成一行浅灰小字：只有状态和「查看结果」文字链，不带底色/边框/按钮外观；
+         「重新作答」是破坏性动作，移到成绩页去做，题面上不再露。
+         具体配色/字号全交给 styles.css，这里只留布局，免得 inline 样式压住深色主题。 */
+      bar.className = 'drill-ro-note';
+      bar.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;margin:4px auto 6px;max-width:1080px;padding:0 2px';
       bar.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' +
         /* 英文模式曾只靠 i18n 词块把「已锁定」换成 Locked，剩下「只读回顾 · Locked」
            中英混排；这里按当前语言直接出整句，并把三条串写进 i18n 字典兜住已渲染文本。 */
         '<span class="drill-ro-label">' + (EN_LANG() ? 'Review only · Locked' : '只读回顾 · 已锁定') + '</span>' +
-        '<span class="drill-ro-actions"><a id="drillRoResult" class="drill-ro-link" href="' + resultUrl(section) + '">' + (EN_LANG() ? 'View results' : '查看结果') + '</a>' +
-        '<button type="button" id="btnRedoSection" class="drill-ro-redo">' + (EN_LANG() ? 'Start over' : '重新作答') + '</button></span>';
+        '<span class="drill-ro-actions"><a id="drillRoResult" class="drill-ro-link" href="' + resultUrl(section) + '">' + (EN_LANG() ? 'View results' : '查看结果') + '</a></span>';
       view.insertBefore(bar, view.firstChild);
     }
     var roResult = bar.querySelector('#drillRoResult');
     if (roResult && section) roResult.href = resultUrl(section);
-    var redo = bar.querySelector('#btnRedoSection');
-    if (redo && !redo.dataset.bound) {
-      redo.dataset.bound = '1';
-      redo.addEventListener('click', redoSection);
-    }
     bar.hidden = !on;
     /* 这个条是 inline style display:flex，只设 hidden 会被它自己覆盖，必须同时改 display。 */
     bar.style.display = on ? 'flex' : 'none';
@@ -920,7 +933,7 @@
     els.resultList.innerHTML = '<div class="empty-panel"><p>' +
       (en ? 'You can start this section from question 1.' : '可以从第 1 题重新做一遍这一节。') +
       '</p></div>';
-    els.resultPracticeLink.href = A.secUrl(sec, 1);
+    paintPracticeLink(sec);
     var resultTabsN = $('resultTabs');
     if (resultTabsN) resultTabsN.hidden = true;
     var backN = document.querySelector('#resultView .drill-result-actions .btn.primary');
@@ -1026,7 +1039,7 @@
           (en ? 'View question' : '查看本题') + '</a>' +
         '</article>';
     }).join('');
-    els.resultPracticeLink.href = A.secUrl(sec, 1);
+    paintPracticeLink(sec);
     /* 只看错题开关：本板块没有错题时整组隐藏，避免切过去只剩空白。 */
     var resultTabs = $('resultTabs');
     if (resultTabs) resultTabs.hidden = wrong === 0;
@@ -2280,6 +2293,14 @@
   });
   els.checkBack.addEventListener('click', function () { returnToQuestion(checkReturnIndex); });
   els.checkSubmit.addEventListener('click', submitSection);
+  /* 成绩页的「重新作答本节」（paintPracticeLink 在已交卷时把链接改成这个身份）。 */
+  if (els.resultPracticeLink) {
+    els.resultPracticeLink.addEventListener('click', function (e) {
+      if (this.dataset.redo !== '1') return;
+      e.preventDefault();
+      redoSection(this.dataset.sec || section);
+    });
+  }
   /* 只看错题：切 tab 只切显隐（CSS 收掉对/未答行），不重新渲染整页。 */
   document.querySelectorAll('#resultTabs [data-dtab]').forEach(function (t) {
     t.addEventListener('click', function () { setResultTab(t); });
