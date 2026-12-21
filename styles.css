@@ -7504,8 +7504,7 @@ body.special-face .drill-choice-row .crossout-toggle{display:none}
   background:var(--bb-flag,#a31d24);clip-path:polygon(0 0,100% 12%,100% 55%,0 100%);
   box-shadow:-1.5px 1px 0 0 var(--bb-official-ink,#141414)}
 @media (max-width:600px){
-  .drill-nav-header{flex-wrap:wrap;padding-right:40px}
-  .drill-nav-header h2{font-size:16px}
+  .drill-nav-header h2{padding-right:30px;padding-left:30px;font-size:16px}
   .drill-nav-close{position:absolute;top:14px;right:10px}
   .drill-nav-legend{order:3;width:100%;margin:12px 0 0;gap:24px;font-size:13px;justify-content:center}
   .drill-nav-panel .drill-question-grid{gap:8px}
