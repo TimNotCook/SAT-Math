@@ -3360,8 +3360,8 @@ html[data-font-scale="large"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-que
 .drill-page-button:hover{border-color:var(--bb-accent);background:var(--bb-hover)}
 .drill-page-button:disabled svg{opacity:.6}
 .drill-nav-layer{position:fixed;inset:0;z-index:var(--z-float,60);display:grid;place-items:center;padding:24px}
-.drill-nav-header{display:block;position:relative;text-align:center;margin:0;padding:2px 0 14px;border-bottom:1px solid var(--bb-official-rule,#141414)}
-.drill-nav-header h2{margin:0;padding:4px 40px 12px;border-bottom:1px solid var(--bb-official-rule,#141414);font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.34;color:var(--bb-official-ink,#141414)}
+.drill-nav-header{display:block;position:relative;text-align:center;margin:0;padding:2px 0 0}
+.drill-nav-header h2{margin:0;padding:4px 40px 12px;border-bottom:1px solid var(--bb-official-rule,#141414);font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1.34;color:var(--bb-official-ink,#141414)}
 .drill-nav-close{position:absolute;top:-8px;right:-8px;width:40px;height:40px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub)}
 .drill-nav-close:hover{background:var(--bb-hover);color:var(--bb-ink)}
 .drill-question-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;margin:20px 0 4px}
@@ -3747,13 +3747,13 @@ html[data-theme="dark"] body .drill-nav-backdrop{background:rgba(0,0,0,.62)!impo
 html[data-theme="dark"] body .bb-modal,
 html[data-theme="dark"] body .drill-nav-panel{background:#1b1f27!important;border-color:rgba(255,255,255,.10)!important;
   box-shadow:0 28px 70px rgba(0,0,0,.66),0 0 0 1px rgba(255,255,255,.05)!important}
-html[data-theme="dark"] .drill-nav-header{border-bottom-color:rgba(255,255,255,.14)}
+html[data-theme="dark"] .drill-nav-legend{border-bottom-color:rgba(255,255,255,.22)}
 html[data-theme="dark"] .drill-nav-legend i{border-color:rgba(255,255,255,.5);background:#242428}
 html[data-theme="dark"] .drill-nav-legend i.lg-current{background:#e8ecf3;border-color:#e8ecf3}
 html[data-theme="dark"] .drill-nav-legend i.lg-current::after{background:#1b1f27}
 html[data-theme="dark"] .drill-question-grid button.is-current::before{background:#e8ecf3}
 html[data-theme="dark"] .drill-question-grid button.is-current::after{background:#1b1f27}
-html[data-theme="dark"] .drill-nav-panel{--bb-nav-btn:rgba(255,255,255,.10);--bb-nav-btnline:rgba(255,255,255,.14);--bb-nav-btnink:#a8bcff}
+html[data-theme="dark"] .drill-nav-panel{--bb-nav-btn:transparent;--bb-nav-btnline:#7f9bf0;--bb-nav-btnink:#a8bcff;--bb-nav-btnhover:rgba(127,155,240,.16)}
 html[data-theme="dark"] .drill-nav-legend i.lg-current{background:#3b53c9;border-color:#3b53c9}
 .drill-nav-panel{--qnav-pad-b:24px;position:relative;width:min(640px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px var(--qnav-pad-b);border-radius:10px;background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
 /* 题号面板的内容高度由题量决定：40 题以上在 568 高的手机上会超出 88vh，底部「Review & Submit」
@@ -3842,7 +3842,7 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 
 .drill-choice-letter{border-color:var(--line-strong)!important;}
 
-.drill-question-grid button{width:100%;height:40px;padding:0;border:1.5px dashed var(--bb-official-dash,#b3b7bf);border-radius:2px!important;background:var(--ex-card,#fff)!important;color:var(--bb-answer,#2b3bd4);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.drill-question-grid button{width:100%;height:auto;aspect-ratio:1/1;padding:0;border:1.5px dashed var(--bb-official-dash,#b3b7bf);border-radius:2px!important;background:var(--ex-card,#fff)!important;color:var(--bb-answer,#2b3bd4);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .drill-question-grid button.is-answered{border:1.5px solid var(--bb-answer,#2b3bd4)!important;background:var(--bb-answer,#2b3bd4)!important;color:#fff!important}
 /* 交卷后只读回顾：答错的题在题号盘标红，覆盖已答蓝底。 */
@@ -4103,7 +4103,7 @@ body.scratch-on #answerArea{position:relative;z-index:var(--z-panel,65)}
    面板被迫横滑，最右一列贴着裁切边。窄屏改成等分列，按钮跟着格子缩放。 */
 @media (max-width:360px){
   .drill-nav-panel .drill-question-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%;gap:5px}
-  .drill-nav-panel .drill-question-grid button{width:100%!important;height:38px!important;min-height:38px!important;font-size:12px!important;padding:0!important}
+  .drill-nav-panel .drill-question-grid button{width:100%!important;height:42px!important;min-height:42px!important;font-size:13px!important;padding:0!important}
   /* 讲义目录的长单元名（Unit 4・教材原题（练习册 P200–207））在 280 下
      比卡片内宽多 6px，最后几个字被截；中文和编号都允许在任意处断行。 */
   .tile-grid .tile-name{overflow-wrap:anywhere!important;word-break:break-word}
@@ -5734,11 +5734,11 @@ body.drill-page .bb-calc-panel{
 
 /* 导航是拿来跳题的，不是拿来交卷的：底部按钮改成次要描边，只读时直接藏。 */
 #questionNav #btnFinish{
-  width:auto!important;min-height:38px!important;padding:0 26px!important;
+  width:auto!important;min-height:44px!important;padding:0 30px!important;
   margin:0 auto!important;border:1px solid transparent!important;
-  background:var(--bb-nav-btn,#f1f1f3)!important;border-color:var(--bb-nav-btnline,#e6e7ea)!important;color:var(--bb-nav-btnink,#2b3bd4)!important;box-shadow:none!important;
+  background:var(--bb-nav-btn,#fff)!important;border:1.5px solid var(--bb-nav-btnline,#2b3bd4)!important;color:var(--bb-nav-btnink,#2b3bd4)!important;box-shadow:none!important;
   font-size:15px!important;font-weight:700!important;border-radius:999px!important}
-#questionNav #btnFinish:hover{background:#d9e6fd!important}
+#questionNav #btnFinish:hover{background:var(--bb-nav-btnhover,#eef1fd)!important}
 #questionNav .drill-nav-footer{display:flex!important;justify-content:center!important;margin-top:14px!important;padding-top:12px!important}
 #btnCalculator.is-disabled{opacity:1!important;cursor:not-allowed!important;color:#93a3b8!important;filter:none!important}
 #btnCalculator.is-disabled:hover{background:transparent!important;color:inherit!important}
@@ -5764,14 +5764,14 @@ html[data-theme="dark"] .td-acct-mini{color:#a9b4c6}
    旧规则把答题态 #btnReview 全局隐藏，不能连菜单里这颗一起藏掉。 */
 html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important;
   align-items:center!important;justify-content:center!important;
-  height:38px!important;min-height:38px!important;padding:0 26px!important;border-radius:999px!important;
-  background:var(--bb-nav-btn,#f1f1f3)!important;border:1px solid var(--bb-nav-btnline,#e6e7ea)!important;
+  height:44px!important;min-height:44px!important;padding:0 30px!important;border-radius:999px!important;
+  background:var(--bb-nav-btn,#fff)!important;border:1.5px solid var(--bb-nav-btnline,#2b3bd4)!important;
   color:var(--bb-nav-btnink,#2b3bd4)!important;font-size:15px!important;font-weight:700!important;
   letter-spacing:0!important;box-shadow:none!important;transform:none!important}
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{
-  background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.14)!important;color:#a8bcff!important}
+  background:transparent!important;border-color:#7f9bf0!important;color:#a8bcff!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hover{
-  background:#e6e7ea!important;border-color:#dcdde1!important;color:var(--bb-nav-btnink,#2b3bd4)!important}
+  background:var(--bb-nav-btnhover,#eef1fd)!important;border-color:#1f2fb8!important;color:#1f2fb8!important}
 
 /* 2026-12-05 触屏实测（390/320，hasTouch+pointer:coarse）：
    ① 翻页键被前面的 width:46px!important 压住，三字标签实际只有 34.5px 内容宽，
