@@ -2989,7 +2989,7 @@ html body .appbar.side-rail .appbar-actions .appbar-fb{border-radius:999px!impor
 /* ==================== 2026-12-05 · 第四轮全站审计 ==================== */
 /* 暗色题号格：练习页没有 --ex-card，fallback #fff，白底浅银字等于数字消失。
    普通格/悬停/已答/当前分别给实底，别让 var(--blue) 在暗色里再变浅。 */
-html[data-theme="dark"] .drill-question-grid button{background:#2c2c2e!important;color:#f5f5f7!important;border-color:rgba(255,255,255,.14)!important}
+html[data-theme="dark"] .drill-question-grid button{background:#242428!important;color:#a8bcff!important;border-color:rgba(255,255,255,.28)!important}
 html[data-theme="dark"] .drill-question-grid button:hover{background:#3a3a3c!important;border-color:#5b8cff!important}
 html[data-theme="dark"] .drill-question-grid button.is-answered{background:#3b53c9!important;border-color:#3b53c9!important;color:#fff!important}
 html[data-theme="dark"] .drill-question-grid button.is-wrong{background:#e05252!important;border-color:#e05252!important;color:#fff!important}
@@ -3361,11 +3361,11 @@ html[data-font-scale="large"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-que
 .drill-page-button:hover{border-color:var(--bb-accent);background:var(--bb-hover)}
 .drill-page-button:disabled svg{opacity:.6}
 .drill-nav-layer{position:fixed;inset:0;z-index:var(--z-float,60);display:grid;place-items:center;padding:24px}
-.drill-nav-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid var(--bb-official-rule,#e3e5e9)}
-.drill-nav-header h2{font-size:19px;font-weight:500;letter-spacing:-.01em;line-height:1.3;color:var(--bb-official-ink,#1a1a1a)}
-.drill-nav-close{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub)}
+.drill-nav-header{display:block;position:relative;text-align:center;margin:0;padding:2px 0 14px;border-bottom:1px solid var(--bb-official-rule,#141414)}
+.drill-nav-header h2{margin:0;padding:4px 40px 12px;border-bottom:1px solid var(--bb-official-rule,#141414);font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.34;color:var(--bb-official-ink,#141414)}
+.drill-nav-close{position:absolute;top:-8px;right:-8px;width:40px;height:40px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub)}
 .drill-nav-close:hover{background:var(--bb-hover);color:var(--bb-ink)}
-.drill-question-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px}
+.drill-question-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;margin:20px 0 4px}
 body.drill-nav-open{overflow:hidden}
 .drill-page .formula{border-bottom-color:var(--bb-line-soft)}
 .drill-page .calc button{min-height:42px;border-color:var(--line);border-radius:var(--radius-sm)}
@@ -3497,7 +3497,7 @@ body.drill-nav-open{overflow:hidden}
   .drill-check-stats > div{padding:13px 12px}
   .drill-check-actions .btn{flex:1 1 0;min-width:0}
 }
-.drill-nav-footer{margin-top:18px;padding-top:16px;border-top:1px solid var(--bb-line);text-align:center}
+.drill-nav-footer{margin-top:16px;padding-top:12px;padding-bottom:8px;border-top:1px solid var(--bb-official-rule,#e3e5e9);text-align:center}
 .drill-nav-finish{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--blue-strong,#1d4ed8);font-size:14px;font-weight:600;cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .drill-nav-finish:hover{background:var(--blue-soft)}
 .drill-nav-finish:focus-visible{outline:2px solid var(--bb-accent);outline-offset:2px}
@@ -3749,9 +3749,14 @@ html[data-theme="dark"] body .bb-modal,
 html[data-theme="dark"] body .drill-nav-panel{background:#1b1f27!important;border-color:rgba(255,255,255,.10)!important;
   box-shadow:0 28px 70px rgba(0,0,0,.66),0 0 0 1px rgba(255,255,255,.05)!important}
 html[data-theme="dark"] .drill-nav-header{border-bottom-color:rgba(255,255,255,.14)}
-html[data-theme="dark"] .drill-nav-legend i{border-color:rgba(255,255,255,.36);background:#2c2c2e}
+html[data-theme="dark"] .drill-nav-legend i{border-color:rgba(255,255,255,.5);background:#242428}
+html[data-theme="dark"] .drill-nav-legend i.lg-current{background:#e8ecf3;border-color:#e8ecf3}
+html[data-theme="dark"] .drill-nav-legend i.lg-current::after{background:#1b1f27}
+html[data-theme="dark"] .drill-question-grid button.is-current::before{background:#e8ecf3}
+html[data-theme="dark"] .drill-question-grid button.is-current::after{background:#1b1f27}
+html[data-theme="dark"] .drill-nav-panel{--bb-nav-btn:rgba(255,255,255,.10);--bb-nav-btnline:rgba(255,255,255,.14);--bb-nav-btnink:#a8bcff}
 html[data-theme="dark"] .drill-nav-legend i.lg-current{background:#3b53c9;border-color:#3b53c9}
-.drill-nav-panel{--qnav-pad-b:26px;position:relative;width:min(760px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:26px 30px var(--qnav-pad-b);border-radius:6px;background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
+.drill-nav-panel{--qnav-pad-b:24px;position:relative;width:min(640px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px var(--qnav-pad-b);border-radius:10px;background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
 /* 题号面板的内容高度由题量决定：40 题以上在 568 高的手机上会超出 88vh，底部「Review & Submit」
    被 overflow 裁掉一截（320×568 实测按钮下沿 544 > 面板底 534）。让操作条吸底并吃掉面板底部留白，
    滚题号时按钮始终完整可见，也不会在面板底边上悬空一圈。 */
@@ -3838,9 +3843,9 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 
 .drill-choice-letter{border-color:var(--line-strong)!important;}
 
-.drill-question-grid button{width:100%;height:38px;padding:0;border:1px solid var(--bb-official-rule,#c9ccd4);border-radius:3px!important;background:var(--ex-card,#fff)!important;color:var(--bb-official-ink,#1a1a1a);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.drill-question-grid button{width:100%;height:40px;padding:0;border:1.5px dashed var(--bb-official-dash,#b3b7bf);border-radius:2px!important;background:var(--ex-card,#fff)!important;color:var(--bb-answer,#2b3bd4);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
-.drill-question-grid button.is-answered{border-color:var(--bb-answer,#2c3f9e)!important;background:var(--bb-answer,#2c3f9e)!important;color:#fff!important}
+.drill-question-grid button.is-answered{border:1.5px solid var(--bb-answer,#2b3bd4)!important;background:var(--bb-answer,#2b3bd4)!important;color:#fff!important}
 /* 交卷后只读回顾：答错的题在题号盘标红，覆盖已答蓝底。 */
 .drill-question-grid button.is-wrong{border-color:var(--bad)!important;background:var(--bad)!important;color:#fff!important}
 .exam-start-main h1{margin:0 0 10px;font-size:clamp(30px,3.4vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
@@ -3986,7 +3991,7 @@ body:not(.special-face) .drill-context-title, body:not(.special-face) .exam-eyeb
 
 /* 圆角原来吃 --radius（4px，official 那套），390 下两个上角是直角，和站里其它卡片的 16px 不是一套语言 */
 .exam-special-panel, .bb-modal{border-radius:16px!important;box-shadow:var(--shadow-2)!important}
-@media(max-width:480px){.drill-nav-panel{border-radius:6px!important}}
+@media(max-width:480px){.drill-nav-panel{border-radius:10px!important}}
 .appbar, .brand, .brand::before, .drill-context, .exam-context, .btn , .drill-choice, .exam-eyebrow, .bb-modal, .drill-nav-panel{text-shadow:none!important}
 .exam-eyebrow{font-size:11.5px!important;letter-spacing:.16em!important;color:var(--blue)!important;font-weight:700!important;margin-bottom:12px!important;display:none!important}
 .drill-select h1, .drill-result h1, .exam-start-main h1, .wrong-page h1{font-size:clamp(30px,3.4vw,38px)!important;font-weight:650!important;letter-spacing:0!important;line-height:1.18!important;color:var(--ink)!important;margin:0 0 12px!important;margin-bottom:10px!important}
@@ -5733,10 +5738,10 @@ body.drill-page .bb-calc-panel{
 
 /* 导航是拿来跳题的，不是拿来交卷的：底部按钮改成次要描边，只读时直接藏。 */
 #questionNav #btnFinish{
-  width:auto!important;min-height:32px!important;padding:0 18px!important;
+  width:auto!important;min-height:38px!important;padding:0 26px!important;
   margin:0 auto!important;border:1px solid transparent!important;
-  background:var(--blue-soft,#eaf1fe)!important;color:var(--blue-strong,#1d4ed8)!important;box-shadow:none!important;
-  font-size:13px!important;font-weight:500!important;border-radius:999px!important}
+  background:var(--bb-nav-btn,#f1f1f3)!important;border-color:var(--bb-nav-btnline,#e6e7ea)!important;color:var(--bb-nav-btnink,#2b3bd4)!important;box-shadow:none!important;
+  font-size:15px!important;font-weight:700!important;border-radius:999px!important}
 #questionNav #btnFinish:hover{background:#d9e6fd!important}
 #questionNav .drill-nav-footer{display:flex!important;justify-content:center!important;margin-top:14px!important;padding-top:12px!important}
 #btnCalculator.is-disabled{opacity:1!important;cursor:not-allowed!important;color:#93a3b8!important;filter:none!important}
@@ -5763,14 +5768,14 @@ html[data-theme="dark"] .td-acct-mini{color:#a9b4c6}
    旧规则把答题态 #btnReview 全局隐藏，不能连菜单里这颗一起藏掉。 */
 html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{display:inline-flex!important;
   align-items:center!important;justify-content:center!important;
-  height:32px!important;min-height:32px!important;padding:0 18px!important;border-radius:999px!important;
-  background:var(--blue-soft,#eaf1fe)!important;border:1px solid transparent!important;
-  color:var(--blue-strong,#1d4ed8)!important;font-size:13px!important;font-weight:500!important;
+  height:38px!important;min-height:38px!important;padding:0 26px!important;border-radius:999px!important;
+  background:var(--bb-nav-btn,#f1f1f3)!important;border:1px solid var(--bb-nav-btnline,#e6e7ea)!important;
+  color:var(--bb-nav-btnink,#2b3bd4)!important;font-size:15px!important;font-weight:700!important;
   letter-spacing:0!important;box-shadow:none!important;transform:none!important}
 html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview{
-  background:rgba(120,160,255,.16)!important;border-color:transparent!important;color:#9dc0ff!important}
+  background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.14)!important;color:#a8bcff!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hover{
-  background:#d9e6fd!important;border-color:transparent!important;color:var(--blue-strong,#1d4ed8)!important}
+  background:#e6e7ea!important;border-color:#dcdde1!important;color:var(--bb-nav-btnink,#2b3bd4)!important}
 
 /* 2026-12-05 触屏实测（390/320，hasTouch+pointer:coarse）：
    ① 翻页键被前面的 width:46px!important 压住，三字标签实际只有 34.5px 内容宽，
@@ -7474,27 +7479,34 @@ body.special-face .drill-choice-row .crossout-toggle{display:none}
    官方蓝本：白卡、左标题、右上三枚图例（Current / Unanswered / For Review）、
    未答是虚线空心块、已答实心蓝、标记右上角红三角、底部一条细线 + 居中文字链接。
    这里只补图例与标记角标；尺寸与状态色沿用上面的 .drill-question-grid。 */
-.drill-nav-legend{display:flex;align-items:center;gap:22px;margin-left:auto;
-  color:var(--bb-official-sub,#4b5563);font-size:12.5px;font-weight:400}
-.drill-nav-legend-item{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.drill-nav-legend-item i{width:14px;height:14px;border-radius:2px;border:1px solid var(--bb-official-rule,#9aa0aa);
-  background:var(--ex-card,#fff);display:block;flex:0 0 14px}
-.drill-nav-legend-item i.lg-current{border-color:var(--bb-answer,#2c3f9e);background:var(--bb-answer,#2c3f9e)}
-.drill-nav-legend-item i.lg-marked{border:0;background:transparent;position:relative}
-.drill-nav-legend-item i.lg-marked::before{content:"";position:absolute;left:2px;top:1px;width:8px;height:9px;
-  background:var(--bb-flag,#d93025);clip-path:polygon(0 0,100% 10%,100% 55%,0 100%)}
-.drill-nav-legend-item i.lg-marked::after{content:"";position:absolute;left:1px;top:1px;width:1.5px;height:12px;
-  background:var(--bb-flag,#d93025)}
+.drill-nav-legend{display:flex;align-items:center;justify-content:center;gap:52px;margin:0;
+  padding:14px 0;border-bottom:1px solid var(--bb-official-rule,#141414);
+  color:var(--bb-official-ink,#141414);font-size:15px;font-weight:500}
+.drill-nav-legend-item{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+.drill-nav-legend-item i{position:relative;width:20px;height:20px;display:block;flex:0 0 20px;border-radius:2px;border:1.5px dashed var(--bb-official-dash,#8c9099);background:var(--ex-card,#fff)}
+.drill-nav-legend-item i.lg-current{border:0;background:var(--bb-official-ink,#141414);
+  border-radius:50% 50% 50% 0;transform:rotate(-45deg);margin:0 3px 3px}
+.drill-nav-legend-item i.lg-current::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;
+  border-radius:50%;background:var(--ex-card,#fff);transform:translate(-50%,-50%)}
+.drill-nav-legend-item i.lg-marked{border:0;background:transparent}
+.drill-nav-legend-item i.lg-marked::before{content:"";position:absolute;left:4px;top:1px;width:13px;height:12px;
+  background:var(--bb-flag,#a31d24);clip-path:polygon(0 0,100% 12%,100% 55%,0 100%)}
+.drill-nav-legend-item i.lg-marked::after{content:"";position:absolute;left:1px;top:1px;width:2px;height:16px;
+  background:var(--bb-official-ink,#141414)}
 /* 标记题：红内框 + 右上红三角，和官方 For Review 一致（已答蓝底上也看得见） */
+.drill-question-grid button.is-current{position:relative}
+.drill-question-grid button.is-current::before{content:"";position:absolute;left:1px;top:-13px;width:12px;height:12px;
+  background:var(--bb-official-ink,#141414);border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.drill-question-grid button.is-current::after{content:"";position:absolute;left:5px;top:-9px;width:4px;height:4px;
+  border-radius:50%;background:var(--ex-card,#fff)}
 .drill-question-grid button.is-marked{position:relative}
-.drill-question-grid button.is-marked::after{content:"";position:absolute;top:3px;right:3px;width:9px;height:10px;
-  background:var(--bb-flag,#d93025);clip-path:polygon(0 0,100% 10%,100% 55%,0 100%)}
-.drill-question-grid button.is-marked::before{content:"";position:absolute;top:3px;right:12px;width:1.5px;height:11px;
-  background:var(--bb-flag,#d93025)}
+.drill-question-grid button.is-marked::after{content:"";position:absolute;top:2px;right:2px;width:11px;height:10px;
+  background:var(--bb-flag,#a31d24);clip-path:polygon(0 0,100% 12%,100% 55%,0 100%);
+  box-shadow:-1.5px 1px 0 0 var(--bb-official-ink,#141414)}
 @media (max-width:600px){
   .drill-nav-header{flex-wrap:wrap;padding-right:40px}
   .drill-nav-header h2{font-size:16px}
   .drill-nav-close{position:absolute;top:14px;right:10px}
-  .drill-nav-legend{order:3;width:100%;margin:12px 0 0;gap:16px;font-size:12px;justify-content:center}
+  .drill-nav-legend{order:3;width:100%;margin:12px 0 0;gap:24px;font-size:13px;justify-content:center}
   .drill-nav-panel .drill-question-grid{gap:8px}
 }
