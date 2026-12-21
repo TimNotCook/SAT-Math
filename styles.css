@@ -2877,10 +2877,6 @@ html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .drill-p
 html[data-theme="dark"] body:not(.special-face):has(#questionView:not([hidden])) #btnScratch{background:rgba(255,255,255,.10)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{background:var(--drill-save-bg,rgba(255,255,255,.06))!important;color:var(--drill-save-ink,#e8e8ea)!important;border-color:var(--drill-save-line,rgba(255,255,255,.10))!important}
 
-/* 只读提示暗色版：跟着主题走一行浅灰字，不再单独上色块 */
-html[data-theme="dark"] #drillReadonlyBar{background:none!important;color:#98a0ad!important;border:0!important}
-html[data-theme="dark"] #drillReadonlyBar .drill-ro-link{color:inherit!important;border:0!important;background:none!important}
-html[data-theme="dark"] #drillReadonlyBar .drill-ro-link:hover{color:#e6ebf3!important}
 
 /* =====================================================================
    2026-12-05 · 暗黑主题补齐（#85 只转了卷面，壳层仍是写死浅底）
@@ -5712,26 +5708,13 @@ body.drill-page .bb-calc-panel{
   body.drill-page .bb-calc-panel[data-mode="scientific"] #bbDesmosFrame{zoom:.68}
 }
 
-/* 2026-12-21：只读提示不再用黄底告示条（用户反馈「好丑」）。
-   压成一行浅灰小字，只有状态 +「查看结果」文字链；无底色、无边框、无按钮外观，
-   进页面时几乎看不出多了一块东西。「重新作答」是破坏性动作，改到成绩页做。 */
-#drillReadonlyBar{
-  background:none;border:0;border-radius:0;
-  color:var(--bb-muted,#6b7280);
-  font:12px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-#drillReadonlyBar svg{width:12px;height:12px;flex:0 0 auto;opacity:.8}
-#drillReadonlyBar .drill-ro-label{flex:0 1 auto;min-width:0;font-weight:500;letter-spacing:.01em}
-#drillReadonlyBar .drill-ro-actions{display:flex;align-items:center;gap:12px;margin-left:auto;flex:0 0 auto}
-#drillReadonlyBar .drill-ro-link{
-  display:inline-flex;align-items:center;min-height:24px;padding:0;
-  border:0;background:none;border-radius:0;
-  color:inherit;font:inherit;font-weight:500;
-  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2.5px;
-  cursor:pointer;white-space:nowrap}
-#drillReadonlyBar .drill-ro-link:hover{color:var(--bb-ink,#1f2430)}
-@media (max-width:640px){
-  #drillReadonlyBar{gap:2px 10px!important;padding:0 2px!important}
-}
+/* 2026-12-21：交卷后题面不再挂任何告示条（旧版黄底块 → 淡字 → 直接删）。
+   状态与出口都落在底部题号胶囊上：只读时它显示「已交卷 · 查看结果」，点它进成绩页。
+   胶囊本身沿用原样式，这里只把图标换掉、不再显示题号。 */
+body.q-readonly-mode #btnQuestionNav .drill-nav-icon{display:none}
+/* 这里不是「下拉题号盘」而是一个跳转，箭头留着会骗人。 */
+body.q-readonly-mode #btnQuestionNav::after{display:none}
+body.q-readonly-mode #btnQuestionNav{border-color:var(--ex-line,#d5e0ee)}
 
 /* 导航是拿来跳题的，不是拿来交卷的：底部按钮改成次要描边，只读时直接藏。 */
 #questionNav #btnFinish{

@@ -597,33 +597,39 @@
     }
   }
 
+  /* 交卷后题面上不加任何横条：以前那条黄底告示「只读回顾 · 已锁定」压在题干上方，
+     用户嫌丑，改淡成一行小字仍然只是把丑东西变小。现在整条删掉，
+     状态与出口都落到用户本来就盯着的地方——底部题号胶囊：
+     只读时它从「第 3 / 25 题」变成「已交卷 · 查看结果」，点它直接进成绩页；
+     成绩页里再给「重新作答本节」。题面因此和正常作答一模一样，零多余零件。 */
   function setReadonlyChrome(on) {
     var view = els.questionView || document.getElementById('questionView');
     if (!view) return;
-    var bar = document.getElementById('drillReadonlyBar');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'drillReadonlyBar';
-      /* 以前是黄底 + 边框 + 橙色实心按钮的告示条，视觉上像一张公告卡片压在题干上方。
-         现在收成一行浅灰小字：只有状态和「查看结果」文字链，不带底色/边框/按钮外观；
-         「重新作答」是破坏性动作，移到成绩页去做，题面上不再露。
-         具体配色/字号全交给 styles.css，这里只留布局，免得 inline 样式压住深色主题。 */
-      bar.className = 'drill-ro-note';
-      bar.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;margin:4px auto 6px;max-width:1080px;padding:0 2px';
-      bar.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' +
-        /* 英文模式曾只靠 i18n 词块把「已锁定」换成 Locked，剩下「只读回顾 · Locked」
-           中英混排；这里按当前语言直接出整句，并把三条串写进 i18n 字典兜住已渲染文本。 */
-        '<span class="drill-ro-label">' + (EN_LANG() ? 'Review only · Locked' : '只读回顾 · 已锁定') + '</span>' +
-        '<span class="drill-ro-actions"><a id="drillRoResult" class="drill-ro-link" href="' + resultUrl(section) + '">' + (EN_LANG() ? 'View results' : '查看结果') + '</a></span>';
-      view.insertBefore(bar, view.firstChild);
-    }
-    var roResult = bar.querySelector('#drillRoResult');
-    if (roResult && section) roResult.href = resultUrl(section);
-    bar.hidden = !on;
-    /* 这个条是 inline style display:flex，只设 hidden 会被它自己覆盖，必须同时改 display。 */
-    bar.style.display = on ? 'flex' : 'none';
     view.classList.toggle('q-readonly', !!on);
+    /* 底部胶囊的只读样式挂在 body 上：这里不能用 :has()（会新增 WebKit 兼容指纹），
+       class 老 Safari 也吃得下。 */
+    try { document.body.classList.toggle('q-readonly-mode', !!on); } catch (eB) { }
+    if (els.positionButton) {
+      if (on) els.positionButton.dataset.readonly = '1';
+      else delete els.positionButton.dataset.readonly;
+    }
+    paintReadonlyEntry();
   }
+  /* 底部胶囊文案：只读时换成成绩入口。applyQuestion 每次也会调一次，
+     两边共用，避免换题时被题号覆盖回去。 */
+  function paintReadonlyEntry() {
+    if (!els.position) return;
+    if (isReadonly()) {
+      els.position.textContent = EN_LANG() ? 'Submitted · View results' : '已交卷 · 查看结果';
+      els.position.setAttribute('data-short', EN_LANG() ? 'Results' : '查看结果');
+      if (els.positionButton) {
+        els.positionButton.setAttribute('aria-label', EN_LANG()
+          ? 'Section submitted. Open results.'
+          : '本节已交卷，打开成绩');
+      }
+    }
+  }
+
   /* 只读模式下把作答区的选项/填空框禁用——数据层 setAnswer 锁是双保险。
      划掉（.crossout-toggle）只是草稿标记：不改答案、不进判分、不写 answers，
      交卷后仍允许来回切换（错题回顾点「查看本题」进来也能把误划的选项取消）。 */
@@ -2108,6 +2114,8 @@
     els.positionButton.setAttribute('aria-label', en
       ? 'Question navigator: ' + (index + 1) + ' of ' + questions.length
       : '题目导航：第 ' + (index + 1) + ' / ' + questions.length + ' 题');
+    /* 已交卷的板块：底部胶囊不再报题号，改为成绩入口（写在题号之后，免得被覆盖）。 */
+    paintReadonlyEntry();
     els.number.textContent = String(index + 1);
     /* 板块内标题带板块名（页签/分享卡能看出在哪一板块）；题号不进标题，
        逐题改标题会让标题栏闪。 */
@@ -2255,6 +2263,9 @@
     }
   }
   function openNavigator() {
+    /* 只读时这颗胶囊不是「题号盘」而是「查看成绩」：交卷后跳题盘也改不了答案，
+       没必要再开一层浮层。 */
+    if (isReadonly() && section) { location.href = resultUrl(section); return; }
     /* 只允许一层浮层：开题号盘先广播，草稿/参考/计算器收到会自己关掉。 */
     if (window.TD_UI) {
       try {
