@@ -22,7 +22,8 @@ test('05-002 计算器支持 Esc、焦点归还，窄屏改底部抽屉', () => 
   assert.match(js, /calcAnchor = document\.activeElement/, '计算器没有记录打开前焦点');
   assert.match(js, /calcAnchor\.focus\(\)/, '计算器关闭后没有归还焦点');
   assert.match(css, /@media \(max-width:980px\)[\s\S]{0,300}?\.bb-calc-panel\{left:8px!important;right:8px!important;top:auto!important/, '窄屏没有把计算器改成底部抽屉');
-  assert.match(css, /body\.bb-calc-open \.exam-main\{padding-bottom:calc\(42dvh/, '正文没有为底部抽屉留出空间');
+  /* 官方 Bluebook 的计算器是浮层：盖在卷面上，不推挤、不缩窄正文。 */
+  assert.ok(!css.includes('bb-calc-open'), '计算器又把正文挤开了（官考是浮层覆盖）');
   /* dvh 在 iOS 15.3 及更早直接整条作废：满高与计算器高度都会掉回内容高度。 */
   assert.match(css, /@supports not \(height:100dvh\)[\s\S]{0,900}?body\.drill-page:has\(#questionView:not\(\[hidden\]\)\)\{min-height:calc\(100vh - 1px\)/, '缺 dvh 时答题页没有 vh 兜底');
 });
@@ -36,8 +37,8 @@ test('05-010 计算器键盘不被遮罩截断、窗口不与题干重叠', () =
   assert.match(glass, /\.bb-calc-panel\[data-mode="scientific"\]\{[\s\S]{0,180}?min-height:min\(620px/, '科学模式没有给足 620px 高度');
   assert.match(js, /p\.dataset\.mode = b\.dataset\.calc/, '切换科学/绘图时没有更新面板模式');
   assert.match(js, /p\.dataset\.mode = active/, '打开计算器时没有同步面板模式');
-  assert.ok(glass.includes('margin-right:calc(var(--bb-calc-width,430px) + 40px)!important'), '桌面端打开计算器后题干没有按实际面板宽度避让');
-  assert.match(js, /--bb-calc-width/, '计算器没有同步实际面板宽度');
+  assert.ok(!js.includes('--bb-calc-width'), '计算器又在同步面板宽度去挤压题干');
+  assert.ok(!glass.includes('margin-right:calc(var(--bb-calc-width'), '题干又给计算器让位了');
 });
 
 test('05-004 主弹窗有 dvh 兜底', () => {

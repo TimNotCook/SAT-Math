@@ -543,7 +543,6 @@
           : (calcEn ? 'Collapse calculator' : '收起计算器'));
         btn.textContent = on ? (calcEn ? 'Expand' : '展开') : (calcEn ? 'Collapse' : '收起');
       }
-      syncCalcWidth();
     }
     p._setCalcCollapsed = setCalcCollapsed;
     frame.addEventListener('load', function () {
@@ -576,7 +575,6 @@
           x.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
         p.dataset.mode = b.dataset.calc;
-        syncCalcWidth();
         loadDesmos(b.dataset.calc, true);
       });
     });
@@ -596,8 +594,6 @@
     });
     head.addEventListener('pointerup', function () { drag = null; });
     // Bluebook 允许拖拽右下角手柄调整计算器窗口大小。
-    window.addEventListener('resize', syncCalcWidth);
-    if (typeof ResizeObserver !== 'undefined') { new ResizeObserver(syncCalcWidth).observe(p); }
     var grip = p.querySelector('.bb-calc-grip');
     grip.addEventListener('pointerdown', function (e) {
       e.preventDefault();
@@ -611,7 +607,6 @@
         var h = Math.max(220, Math.min(window.innerHeight - 8, startH + ev.clientY - sy));
         p.style.width = w + 'px';
         p.style.height = h + 'px';
-        syncCalcWidth();
       }
       function onUp() {
         grip.removeEventListener('pointermove', onMove);
@@ -623,19 +618,11 @@
     calcPanel = p;
     return p;
   }
-  function syncCalcWidth() {
-    if (!calcPanel) return;
-    try {
-      document.body.style.setProperty('--bb-calc-width', Math.round(calcPanel.getBoundingClientRect().width) + 'px');
-    } catch (e) { }
-  }
   function closeCalculator() {
     var p = calcPanel;
     if (!p) return;
     p.hidden = true;
     syncExpanded('bbCalcPanel', false);
-    document.body.classList.remove('bb-calc-open');
-    try { document.body.style.removeProperty('--bb-calc-width'); } catch (e) { }
     if (calcAnchor && typeof calcAnchor.focus === 'function') {
       try { calcAnchor.focus(); } catch (e) { }
     }
@@ -650,8 +637,6 @@
     p.hidden = false;
     p._setCalcCollapsed(false);
     syncExpanded('bbCalcPanel', true);
-    document.body.classList.add('bb-calc-open');
-    syncCalcWidth();
     var active = p.querySelector('[data-calc].on').dataset.calc;
     p.dataset.mode = active;
     if (p._loadDesmos) p._loadDesmos(active, false);
