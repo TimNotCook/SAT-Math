@@ -115,11 +115,11 @@ async function toAnswer(ctx, w, h) {
 const SHORT = [[320, 380, '320×380'], [568, 320, '568×320 横屏'], [1024, 600, '1024×600 小窗']];
 /* 当前设计口径（2026-12）：
    - <980 宽：计算器是贴底抽屉，高 min(42dvh,420)，底距 8；
-   - ≥980 宽：贴右浮层，高 min(460,vh-180)，top 100。
+   - ≥980 宽：贴右浮层，高 min(520,vh-170)，top 96（对齐官方 Desmos 浮层尺寸）。
    旧断言还是抽屉改造前的 min(520,vh-260)/top188，属于过期尺子。 */
 function tallExpect(w, h) {
   if (w < 980) { const ph = Math.min(420, h * 0.42); return [ph, h - 8 - ph]; }
-  return [Math.min(460, h - 180), 100];
+  return [Math.min(520, h - 170), 96];
 }
 const TALL = [[320, 700, '320×700'], [1024, 800, '1024×800']];
 
