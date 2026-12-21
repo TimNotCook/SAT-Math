@@ -27,6 +27,19 @@ npm run verify:webkit          # Safari 兼容基线
 npm run budget                 # 每页字节预算
 ```
 
+改 CSS 前后证明「渲染没变」（24 张全页截图逐字节比对，约 3 分钟）：
+
+```bash
+node tools/css_shots.mjs shoot /tmp/css-base      # 改之前
+# …改 styles.css，重跑 build_site.py + preload_site_nav.py…
+node tools/css_shots.mjs shoot /tmp/css-after
+node tools/css_shots.mjs diff /tmp/css-base /tmp/css-after   # 全等才退出 0
+node tools/css_shots.mjs shoot /tmp/css-probe --probe   # 自检：这组图确实能看出样式变化
+```
+
+`!important` 为什么不能批量删、`@layer` 起手要先做什么，见
+`COORD/audits/2026-12-21-important-audit.md`（三条删法都被这套截图否决过）。
+
 一条命令串跑所有真机验收（自动起服务、逐个冷却、汇总谁红在哪一行）：
 
 ```bash

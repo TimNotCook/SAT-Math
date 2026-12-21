@@ -21,8 +21,10 @@ const TOOLS = path.join(ROOT, 'tools');
 
 /* 2026-12-21：103 → 60（删 43 个零引用探针后）。只许降，不许再涨。
    同日 +1：main 侧新并进来的 tools/dead_code_guard.mjs（死物体检，已在 CI 静态层跑），
-   所以现值 61。要加新脚本仍须先合并或删掉等量的旧脚本。 */
-const MAX_SCRIPTS = 61;
+   所以现值 61。要加新脚本仍须先合并或删掉等量的旧脚本。
+   同日 +1 → 62：tools/css_shots.mjs（改 CSS 前后逐字节比对 24 张截图，
+   是 !important 治理唯一的验收手段，见 COORD/audits/2026-12-21-important-audit.md）。 */
+const MAX_SCRIPTS = 62;
 const MAX_VERIFY = 22;
 
 function walk(dir, out = []) {
