@@ -450,6 +450,16 @@
       try { pinCache[k] = localStorage.getItem(k) || ''; } catch (e) { }
     });
   }
+  /* 本机有没有待补回的作答：单题钉子或答案日志至少有一条。两者都没有时，
+     启动不必再把全量题库（约 153KB gzip）拉下来，省一次和首屏抢带宽的全册下载。 */
+  function hasRecoverableRecords() {
+    try { if (pinKeys().length) return true; } catch (e) { }
+    try {
+      var j = JSON.parse(localStorage.getItem(JKEY) || '{}');
+      if (j && typeof j === 'object' && Object.keys(j).length) return true;
+    } catch (e) { }
+    return false;
+  }
   function pinTomb(sid, qid) {
     var k = PIN_PREFIX + sid + '@@' + qid, pack = '#O' + ownerNow() + '#' + PIN_DEAD + '|' + Date.now();
     pinInit();
@@ -1269,7 +1279,7 @@
     /* 启动这一刻题库分片常常还没下完：钉子里的题只有 id、认不出答案键，
        于是 pinMerge 会跳过它们（绝不凭空写一个 correct:false）。全量题库
        一到就再补一次，别让这批作答白等一次刷新。 */
-    else if (typeof window !== 'undefined' && typeof window.TD_LOAD_FULL_BANK === 'function') {
+    else if (hasRecoverableRecords() && typeof window !== 'undefined' && typeof window.TD_LOAD_FULL_BANK === 'function') {
       try {
         window.TD_LOAD_FULL_BANK().then(function () {
           try { var late = pinMerge(); if (late) showRecovered(late); } catch (eLate) { }
