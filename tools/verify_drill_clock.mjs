@@ -200,12 +200,21 @@ await ev(`(async()=>{const A=window.TD_APP;const st=A.secState(${JSON.stringify(
 await sleep(1200);
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=1`);
 await settle();
-const roBar = await ev(`(()=>{const b=document.getElementById('drillReadonlyBar');const btn=document.getElementById('btnRedoSection');
-  return !!(b&&!b.hidden&&btn);})()`);
-if (roBar) ok('交卷后出现「重新作答」入口（前置条件）');
-else bad('没有「重新作答」入口，这一项验不到');
+const roBar = await ev(`(()=>{const b=document.getElementById('drillReadonlyBar');
+  const btn=document.getElementById('btnRedoSection');
+  return {bar:!!(b&&!b.hidden), redoBtn:!!btn, cls:(b&&b.className)||''};})()`);
+/* 2026-12-21：题面上那条黄底告示条改成一行浅灰小字，重做按钮从题面移走，
+   挪到成绩页的「重新作答本节」。这里先确认提示行在、且题面不再挂重做按钮。 */
+if (roBar && roBar.bar && !roBar.redoBtn) ok('交卷后只出现轻提示行，题面不再挂重做按钮（前置条件）');
+else bad(`只读提示不符合预期：${JSON.stringify(roBar)}`);
+await goto(`${BASE}/drill.html?sec=${SPECIAL}&result=1`);
+await settle();
+const redoReady = await ev(`(()=>{const a=document.getElementById('resultPracticeLink');
+  return {found:!!a, redo:!!(a&&a.dataset.redo==='1'), text:a?a.textContent.trim():''};})()`);
+if (redoReady && redoReady.found && redoReady.redo) ok(`成绩页出现「${redoReady.text}」入口（前置条件）`);
+else bad(`成绩页没有重新作答入口：${JSON.stringify(redoReady)}`);
 /* 2026-12-19：重新作答改为站内确认弹窗（.td-confirm），点「清空并重做」才执行。 */
-await ev(`(()=>{const b=document.getElementById('btnRedoSection');if(b)b.click();})()`);
+await ev(`(()=>{const a=document.getElementById('resultPracticeLink');if(a)a.click();})()`);
 await sleep(350);
 const cfOk = await ev(`(()=>{const ok=document.querySelector('.td-confirm-ok');if(!ok)return false;ok.click();return true;})()`);
 if (cfOk) ok('重新作答先弹站内确认弹窗（不再是原生 confirm）');

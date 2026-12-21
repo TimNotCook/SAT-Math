@@ -12,6 +12,7 @@ const src = h.readText(ROOT, 'drill.js');
 const noRecord = h.balancedBlock(src, 'function renderResultNoRecord(sec, en) {');
 const hasRecord = h.balancedBlock(src, 'function hasResultRecord(st) {');
 const renderResult = h.balancedBlock(src, 'function renderResult(sec) {');
+const paintPractice = h.balancedBlock(src, 'function paintPracticeLink(sec) {');
 
 function runResult({ saved, lang }) {
   const calls = { gradeSection: 0, showView: 0, setExit: 0 };
@@ -26,12 +27,13 @@ function runResult({ saved, lang }) {
     resultTotal: { textContent: '' },
     resultNotice: { hidden: false },
     resultList: { innerHTML: '' },
-    resultPracticeLink: { href: '' },
+    resultPracticeLink: { href: '', textContent: '', dataset: {} },
   };
   const ctx = h.runSource([
     noRecord,
     hasRecord,
     renderResult,
+    paintPractice,
     'globalThis.renderResult = renderResult;',
   ].join('\n'), {
     els,
@@ -49,6 +51,8 @@ function runResult({ saved, lang }) {
     },
     gradeSection: () => { calls.gradeSection += 1; return []; },
     isTrueFlag: (v) => !!v,
+    EN_LANG: () => lang === 'en',
+    secSubmitted: () => false,
     setResultTab: () => {},
     boardUrl: () => '/board',
     setExit: () => { calls.setExit += 1; },
@@ -72,6 +76,7 @@ test('空壳记录直接走无记录分支，不计算正确率', () => {
   assert.equal(els.resultFraction.textContent, '无记录');
   assert.match(els.resultLead.textContent, /没有这次练习的记录/);
   assert.equal(els.resultPracticeLink.href, '/section/linear/question/1');
+  assert.equal(els.resultPracticeLink.textContent, '继续练习本板块');
   assert.equal(calls.showView, 1);
 });
 
@@ -86,6 +91,7 @@ test('无记录英文分支保留重做入口与空值展示', () => {
   assert.match(els.resultLead.textContent, /No record of this practice/);
   assert.equal(els.resultFraction.textContent, 'No record');
   assert.equal(els.resultPracticeLink.href, '/section/linear/question/1');
+  assert.equal(els.resultPracticeLink.textContent, 'Continue this topic');
   assert.equal(els.resultRight.textContent, '—');
   assert.equal(els.resultTotal.textContent, '—');
 });

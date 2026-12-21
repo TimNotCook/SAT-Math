@@ -15,9 +15,10 @@ const src = h.readText(ROOT, 'drill.js');
 const noRecord = h.balancedBlock(src, 'function renderResultNoRecord(sec, en) {');
 const hasRecord = h.balancedBlock(src, 'function hasResultRecord(st) {');
 const renderResult = h.balancedBlock(src, 'function renderResult(sec) {');
+const paintPractice = h.balancedBlock(src, 'function paintPracticeLink(sec) {');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function el() { return { textContent: '', innerHTML: '', hidden: false, href: '' }; }
+function el() { return { textContent: '', innerHTML: '', hidden: false, href: '', dataset: {} }; }
 
 function run({ rows, lang = 'zh', saved = { answers: { a: { v: '1' } } } }) {
   const els = {
@@ -37,6 +38,7 @@ function run({ rows, lang = 'zh', saved = { answers: { a: { v: '1' } } } }) {
     noRecord,
     hasRecord,
     renderResult,
+    paintPractice,
     'globalThis.renderResult = renderResult;',
   ].join('\n'), {
     els,
@@ -54,6 +56,8 @@ function run({ rows, lang = 'zh', saved = { answers: { a: { v: '1' } } } }) {
     },
     gradeSection: () => rows,
     isTrueFlag: (v) => !!v,
+    EN_LANG: () => lang === 'en',
+    secSubmitted: () => false,
     setResultTab: () => {},
     boardUrl: () => '/board',
     setExit: () => {},
@@ -157,6 +161,7 @@ test('无记录分支清空上次留下的计数与速查条', () => {
     noRecord,
     hasRecord,
     renderResult,
+    paintPractice,
     'globalThis.renderResult = renderResult;',
   ].join('\n'), {
     els,
@@ -166,6 +171,8 @@ test('无记录分支清空上次留下的计数与速查条', () => {
     A: { secState: () => null, secUrl: () => '/q/1', sectionLabel: () => 'Linear' },
     gradeSection: () => [],
     isTrueFlag: (v) => !!v,
+    EN_LANG: () => false,
+    secSubmitted: () => false,
     setResultTab: () => {},
     boardUrl: () => '/board',
     setExit: () => {},
