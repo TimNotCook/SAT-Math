@@ -15,7 +15,20 @@ window.TD_TEXT=window.TD_TEXT||{};
 var esc=A.esc,T=window.TD_TEXT;
  /* 错题页过去只做中文：英文界面一旦有错题，就会露出「显示 12 道 · 含历史错题与已订正记录」
     「第 5 题」「你的答案」这些中文。这里统一按界面语言出文案。 */
- function isEn(){try{return !!(window.TDI18n&&window.TDI18n.get&&window.TDI18n.get()==='en');}catch(e){return false;}}
+ function isEn() {
+   var w = typeof window !== 'undefined' ? window : globalThis;
+   try {
+     var i = w.TDI18n;
+     if (i && typeof i.get === 'function') return i.get() === 'en';
+   } catch (e) { }
+   try {
+     var ls = w.localStorage && w.localStorage.getItem('tdsat_lang');
+     if (ls) return String(ls).toLowerCase().indexOf('en') === 0;
+   } catch (e) { }
+   try {
+     return /^en/.test(String(w.document.documentElement.getAttribute('lang') || '').toLowerCase());
+   } catch (e) { return false; }
+ }
  function TT(zh,en){return isEn()?en:zh;}
  /* 错题页没有全局 toast：手工记错题、照片失败的提示原来用 alert，
    会打断整页并弹浏览器默认框。这里给一条可自动消失、读屏可播报的轻提示。 */
@@ -338,7 +351,12 @@ function add(map,q,given,source,date,first){
  /* 归属判定：错题本只收这个账号自己做的；租户/换账号留下的别人的记录
     不进卡片（也不静默消失，顶部会写明「另有 N 条来自其他账号」）。 */
  var lastOthers=0;
- function ownerNow(){try{return (window.TD_OWNER&&TD_OWNER.current)?String(TD_OWNER.current()||''):'';}catch(e){return'';}}
+ function ownerNow() {
+   try {
+     var o = (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : '';
+     return o === 'guest' ? '' : o;
+   } catch (e) { return ''; }
+ }
  function dkey(k){try{return (window.TD_OWNER&&TD_OWNER.draftKey)?TD_OWNER.draftKey(k):k;}catch(e){return k;}}
  function ownOf(a){return (window.TD_OWNER&&TD_OWNER.of)?TD_OWNER.of(a):'';}
  function ownMine(a){return (window.TD_OWNER&&TD_OWNER.mine)?TD_OWNER.mine(a):true;}

@@ -53,7 +53,10 @@
   var RESULTS_KEY = 'tdsat_exam_suite_results_v1';
 
   function ownerNow() {
-    try { return (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : ''; } catch (e) { return ''; }
+    try {
+      var o = (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : '';
+      return o === 'guest' ? '' : o;
+    } catch (e) { return ''; }
   }
   function ownerMine(x) {
     try { return !(window.TD_OWNER && typeof window.TD_OWNER.mine === 'function') || window.TD_OWNER.mine(x); } catch (e) { return true; }
@@ -66,8 +69,11 @@
   }
   function strip(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
   function secKey(s) {
+    if (/^L\d+$/.test(s)) return 1000 + parseInt(s.slice(1), 10);
     var p = String(s).split('.');
-    return (+p[0] || 0) * 100 + (+p[1] || 0);
+    var base = (+p[0] || 0) * 100 + (+p[1] || 0);
+    if (p[2]) return base + (parseInt(String(p[2]).replace(/\D/g, ''), 10) || 0) / 100;
+    return base;
   }
 
   /* ---------- 归一化：把数据文件里的题变成判分/渲染都能吃的形状 ---------- */

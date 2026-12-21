@@ -9,12 +9,17 @@
 (function () {
   'use strict';
   function isEn() {
+    var w = typeof window !== 'undefined' ? window : globalThis;
     try {
-      if (window.TDI18n && typeof window.TDI18n.get === 'function') return TDI18n.get() === 'en';
-    } catch (e) {}
+      var i = w.TDI18n;
+      if (i && typeof i.get === 'function') return i.get() === 'en';
+    } catch (e) { }
     try {
-      var lang = localStorage.getItem('tdsat_lang') || (document.documentElement.getAttribute('lang') || '').toLowerCase();
-      return /^en/.test(lang);
+      var ls = w.localStorage && w.localStorage.getItem('tdsat_lang');
+      if (ls) return String(ls).toLowerCase().indexOf('en') === 0;
+    } catch (e) { }
+    try {
+      return /^en/.test(String(w.document.documentElement.getAttribute('lang') || '').toLowerCase());
     } catch (e) { return false; }
   }
   function T(zh, en) { return isEn() ? en : zh; }

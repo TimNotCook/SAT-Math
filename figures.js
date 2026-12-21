@@ -23,8 +23,9 @@
   var FONT = "'Inter', 'Roboto', 'Helvetica Neue', Arial, sans-serif";
 
   function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
   /* 分式在视觉上是上下叠的，读屏器却只会念「2 7」。给 .td-frac 一个
      plain-text 可访问名，同时不改变视觉子节点的结构（测试和旧样式都依赖

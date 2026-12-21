@@ -145,9 +145,17 @@
      这里只在 lang=en 时把 analyze 产出的 cause/fix 换掉。
      标题由 i18n 的字典负责，不在这里重复。 */
   function isEn() {
+    var w = typeof window !== 'undefined' ? window : globalThis;
     try {
-      var g = typeof window !== 'undefined' ? window : globalThis;
-      return !!(g && g.localStorage && g.localStorage.getItem('tdsat_lang') === 'en');
+      var i = w.TDI18n;
+      if (i && typeof i.get === 'function') return i.get() === 'en';
+    } catch (e) { }
+    try {
+      var ls = w.localStorage && w.localStorage.getItem('tdsat_lang');
+      if (ls) return String(ls).toLowerCase().indexOf('en') === 0;
+    } catch (e) { }
+    try {
+      return /^en/.test(String(w.document.documentElement.getAttribute('lang') || '').toLowerCase());
     } catch (e) { return false; }
   }
 

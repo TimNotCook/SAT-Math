@@ -44,8 +44,10 @@
   /* 成绩记录也记归属：错题本会把模考/抽查里的错题算进来，不标记的话
      同一台机器换账号后，别人的卷面错题会算到当前用户头上。 */
   function ownerNow() {
-    try { return (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : ''; }
-    catch (e) { return ''; }
+    try {
+      var o = (window.TD_OWNER && window.TD_OWNER.current) ? String(window.TD_OWNER.current() || '') : '';
+      return o === 'guest' ? '' : o;
+    } catch (e) { return ''; }
   }
   /* 会话也有主人：同一台设备换账号后，不能把上一个账号没做完的卷恢复给下一个人。
      归属模块缺失时放行（旧页面/测试桩），不能因为缺依赖把所有卷判成别人的。 */

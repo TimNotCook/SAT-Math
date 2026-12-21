@@ -184,7 +184,7 @@
   function secKey(s) {
     if (isLegacy(s)) return 1000 + parseInt(s.slice(1), 10);
     var p = s.split('.');
-    var base = (+p[0]) * 100 + (+p[1] || 0);
+    var base = (+p[0] || 0) * 100 + (+p[1] || 0);
     if (p[2]) return base + (parseInt(String(p[2]).replace(/\D/g, ''), 10) || 0) / 100;
     return base;
   }
