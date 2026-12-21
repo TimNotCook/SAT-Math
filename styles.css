@@ -3364,7 +3364,7 @@ html[data-font-scale="large"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-que
 .drill-nav-header h2{margin:0;padding:4px 40px 12px;border-bottom:1px solid var(--bb-official-rule,#141414);font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1.34;color:var(--bb-official-ink,#141414)}
 .drill-nav-close{position:absolute;top:-8px;right:-8px;width:40px;height:40px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--bb-sub)}
 .drill-nav-close:hover{background:var(--bb-hover);color:var(--bb-ink)}
-.drill-question-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;margin:20px 0 4px}
+.drill-question-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:10px;margin:22px 0 6px}
 body.drill-nav-open{overflow:hidden}
 .drill-page .formula{border-bottom-color:var(--bb-line-soft)}
 .drill-page .calc button{min-height:42px;border-color:var(--line);border-radius:var(--radius-sm)}
@@ -3506,13 +3506,10 @@ body.drill-nav-open{overflow:hidden}
 .exam-start-meta span{padding-right:18px;border-right:1px solid var(--line)}
 .exam-start-meta span:last-child{border-right:0}
 
-body.bb-calc-open .exam-main{max-width:min(720px,calc(100% - 480px));margin:0 auto;min-width:0}
-@media (max-width:980px){body.bb-calc-open .exam-main{max-width:100%}}
 /* 05-002：iPad 竖屏（≤980px）计算器不再浮在题干右上方，改成贴底抽屉；
    正文底部让出抽屉高度，滚到底时选项不会被面板永久压住。 */
 /* 短视口（≤640 高）不能套 42dvh 抽屉：会被下面的满高兜底盖掉，只剩 160/134px。 */
 @media (max-width:980px) and (min-height:641px){
-  body.bb-calc-open .exam-main{padding-bottom:calc(42dvh + 24px)!important}
   .bb-calc-panel{left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
     width:auto!important;height:min(42vh,420px)!important;height:min(42dvh,420px)!important;max-height:none!important}
   .bb-calc-panel .bb-calc-head{cursor:default}
@@ -3532,7 +3529,7 @@ body.bb-modal-open{overflow:hidden}
 /* 草稿与计算器也是全屏浮层（fixed inset:0 遮罩），但只有参考/答题卡/更多菜单锁了背景，
    这两层不锁：手机上手指一划，底下的题干在遮罩后面跟着滚，关掉后面板位置还跑了。
    统一成同一套：层开着就不让背景动。 */
-body.scratch-on,body.bb-calc-open{overflow:hidden}
+body.scratch-on{overflow:hidden}
 .bb-directions p{margin:0 0 12px}
 .bb-directions ul{margin:0 0 14px;padding-left:22px}
 .bb-directions li{margin:0 0 5px}
@@ -3755,7 +3752,7 @@ html[data-theme="dark"] .drill-question-grid button.is-current::before{backgroun
 html[data-theme="dark"] .drill-question-grid button.is-current::after{background:#1b1f27}
 html[data-theme="dark"] .drill-nav-panel{--bb-nav-btn:transparent;--bb-nav-btnline:#7f9bf0;--bb-nav-btnink:#a8bcff;--bb-nav-btnhover:rgba(127,155,240,.16)}
 html[data-theme="dark"] .drill-nav-legend i.lg-current{background:#3b53c9;border-color:#3b53c9}
-.drill-nav-panel{--qnav-pad-b:24px;position:relative;width:min(640px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 26px var(--qnav-pad-b);border-radius:10px;background:var(--paper);box-shadow:var(--shadow-3);border:1px solid var(--line)}
+.drill-nav-panel{--qnav-pad-b:24px;position:relative;width:min(600px,100%);max-height:min(700px,88vh);max-height:min(700px,88dvh);overflow:auto;padding:24px 30px var(--qnav-pad-b);border-radius:4px;background:var(--paper);box-shadow:0 10px 40px rgba(0,0,0,.28);border:1px solid var(--line)}
 /* 题号面板的内容高度由题量决定：40 题以上在 568 高的手机上会超出 88vh，底部「Review & Submit」
    被 overflow 裁掉一截（320×568 实测按钮下沿 544 > 面板底 534）。让操作条吸底并吃掉面板底部留白，
    滚题号时按钮始终完整可见，也不会在面板底边上悬空一圈。 */
@@ -3838,11 +3835,11 @@ body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){bac
 .btn, .btn.primary, .exam-page .btn.primary, .exam-submit-button, .drill-page-button.drill-next-button{border-radius:8px!important;font-weight:600!important;box-shadow:none!important}
 .drill-next-button:disabled{background:var(--ex-card,#fff)!important;border-color:var(--line)!important;color:var(--faint)!important}
 .drill-questionbar, .drill-footer{background:var(--ex-card,#fff)!important;border-color:var(--line)!important;box-shadow:none!important}
-.drill-question{outline:none;background:var(--ex-card,#fff)!important;border:1px solid var(--line)!important;border-radius:14px!important;padding:40px 44px 36px;box-shadow:0 2px 12px rgba(16,39,66,.05)!important}
+.drill-question{outline:none;background:var(--ex-card,#fff);border:1px solid var(--line);border-radius:14px;padding:40px 44px 36px;box-shadow:0 2px 12px rgba(16,39,66,.05)}
 
 .drill-choice-letter{border-color:var(--line-strong)!important;}
 
-.drill-question-grid button{width:100%;height:50px;padding:0;border:1.5px dashed var(--bb-official-dash,#b3b7bf);border-radius:2px!important;background:var(--ex-card,#fff)!important;color:var(--bb-answer,#2b3bd4);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.drill-question-grid button{width:100%;height:40px;padding:0;border:1px dashed var(--bb-official-dash,#b3b7bf);border-radius:1px!important;background:var(--ex-card,#fff)!important;color:var(--bb-answer,#2b3bd4);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
 .drill-question-grid button:hover{border-color:var(--blue)!important;background:var(--blue-soft)!important}
 .drill-question-grid button.is-answered{border:1.5px solid var(--bb-answer,#2b3bd4)!important;background:var(--bb-answer,#2b3bd4)!important;color:#fff!important}
 /* 交卷后只读回顾：答错的题在题号盘标红，覆盖已答蓝底。 */
@@ -5660,19 +5657,26 @@ body:has(#questionView:not([hidden])) .drill-save-status.is-error::before{backgr
 html[data-theme="dark"] .drill-save-status.is-error{color:#ff8a80!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status.is-error{
   border-color:rgba(255,138,128,.45)!important;background:#3a1d1d!important;color:#ff8a80!important}
-body:has(#questionView:not([hidden])) .drill-question{max-width:980px!important;margin:0 auto!important;padding:36px 40px 40px!important;border:1px solid var(--ex-line,#e5ecf6)!important;border-radius:18px!important;background:var(--ex-card,#fff)!important;box-shadow:0 18px 50px rgba(15,39,68,.07)!important}
+/* 官考做题页是整张白纸：题干直接落在纸面上，外面没有卡片边、圆角、投影。
+   之前把题干包成 980 宽居中的卡片，跟官方差得最明显的一处就是这个框。 */
+body:has(#questionView:not([hidden])) .drill-main{
+  width:100%;max-width:none;margin:0;
+  padding:6px 24px}
+@media (max-width:640px){
+  body:has(#questionView:not([hidden])) .drill-main{padding-left:16px!important;padding-right:16px!important}
+}
 body:has(#questionView:not([hidden])) .drill-position-button{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0!important;width:max-content!important;max-width:56vw!important;justify-self:start!important}
 body:has(#questionView:not([hidden])) .drill-position-button::after{content:"";flex:0 0 auto;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;opacity:.5;margin-left:1px}
 body:has(#questionView:not([hidden])) .drill-nav-icon{opacity:.7;flex:0 0 auto}
-@media (max-width:640px){body:has(#questionView:not([hidden])) .drill-question{padding:22px 18px 26px!important;border-radius:14px!important}body:has(#questionView:not([hidden])) .drill-nav-icon{display:none}}
+@media (max-width:640px){body:has(#questionView:not([hidden])) .drill-nav-icon{display:none}}
 
 /* 计算器默认窗口原来 430×520，右缘会压住选项末列。桌面端默认缩到 360 宽、
    贴右侧留 16px，选项区（最宽 820px）基本不再被盖；用户仍可拖动/缩放。 */
 body.drill-page .bb-calc-panel{
-  width:min(360px,92vw);
-  height:min(460px,calc(100vh - 180px));
-  height:min(460px,calc(100dvh - 180px));
-  right:16px;
+  width:min(720px,58vw);
+  height:min(520px,calc(100vh - 170px));
+  height:min(520px,calc(100dvh - 170px));
+  right:20px;
   top:96px}
 @media (max-width:720px){
   body.drill-page .bb-calc-panel{width:calc(100vw - 24px);right:12px;top:auto;bottom:86px;height:min(420px,52vh)}
@@ -5684,15 +5688,6 @@ body.drill-page .bb-calc-panel{
     width:min(430px,92vw);
     height:min(620px,calc(100dvh - 120px));
     min-height:min(620px,calc(100dvh - 120px))}
-}
-/* 桌面端计算器打开后，题干区让出右侧面板宽度，避免面板直接盖住题干和选项。
-   1280 宽实测题干卡右缘 1197px、面板左缘 904px，重叠 293px。 */
-@media (min-width:1100px){
-  body.drill-page.bb-calc-open:has(#questionView:not([hidden])) .drill-main{
-    width:auto!important;
-    max-width:860px!important;
-    margin-left:auto!important;
-    margin-right:calc(var(--bb-calc-width,430px) + 40px)!important}
 }
 @media (max-width:720px){
   /* 手机上 64dvh 的抽屉会让科学键盘少两排；科学模式直接给足高度，保证所有键可见。 */
@@ -5830,6 +5825,22 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
        /* 深色主题下图形描边走 --fig-*，打印必须换回纸面配色，否则浅墨落在白纸上等于没画 */
        --fig-ink:#162c46!important;--fig-accent:#c2410c!important;--fig-grid:#e6ebf1!important;--fig-faint:#5b6b7f!important;--fig-dot:#0f2a47!important;--fig-paper:#fbfcfe!important;--fig-halo:#ffffff!important;--fig-region:rgba(22,44,70,.12)!important}
 }
+
+/* 2026-12-21 · 官考做题页＝整张白纸：题干左对齐铺满可用宽度，外面没有卡片。
+   之前 article#question 被模考那条 max-width:720 + margin:auto 抓住，题干缩成居中窄条，
+   跟官方一比就不像。这里用更高特异性把答题态的题干、题号栏一起放开。 */
+html body.drill-page:has(#questionView:not([hidden])) article#question.drill-question,
+html body.drill-page:has(#questionView:not([hidden])) article.drill-question{
+  max-width:920px!important;width:100%;margin:0!important;
+  padding:4px 4px 40px!important;background:transparent;
+  border:0;border-radius:0;box-shadow:none}
+html body.drill-page.special-face:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
+  justify-content:flex-start!important;
+  max-width:920px!important;margin:0!important;height:40px!important;padding:0 0 0 24px!important}
+/* 官考里题号条和题干是贴着的（间隔 ~20px），之前中间空了一百多像素，看着就散。
+   官方题号块下面也没有横线，条子的下边框一起去掉。 */
+html body.drill-page.special-face:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar{
+  margin:0!important;border:0!important;height:auto!important}
 
 /* ==================== site-chrome.css ==================== */
 /* TD SAT Math · 站点身份层样式
@@ -6341,10 +6352,9 @@ html body.exam-page:has(#stage-answer:not([hidden])) article.drill-question{
   max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar{
   background:transparent!important;border:0!important;height:auto!important;padding:0!important}
-html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
+html body.exam-page:not(.drill-page):has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
   max-width:720px!important;width:100%!important;margin:0 auto!important;
   height:54px!important;padding:0 12px!important;
-  background:transparent!important;border-bottom:0!important;
   justify-content:flex-start!important;gap:16px!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #qStem{
   max-width:var(--bb-col)!important}
@@ -6361,7 +6371,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{
   left:0!important;right:0!important}
 @media(max-width:639px){
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-main{padding:14px 14px 96px!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
+  html body.exam-page:not(.drill-page):has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
     max-width:none!important;height:44px!important;padding:0 8px!important}
 }
 
@@ -6513,7 +6523,7 @@ html[data-theme="dark"] body.jy-page #jyBoardCards .jy-card-bar{
 /* 配图直接落在白纸面上，不垫浅蓝底板 */
 
 /* 计算器面板收窄贴右，不压题干与选项 */
-.bb-calc-panel{position:fixed;right:20px;top:100px;z-index:var(--z-panel,65);width:min(380px,88vw);height:min(460px,calc(100vh - 180px));height:min(460px,calc(100dvh - 180px))}
+.bb-calc-panel{position:fixed;right:20px;top:96px;z-index:var(--z-panel,65);width:min(720px,58vw);height:min(520px,calc(100vh - 170px));height:min(520px,calc(100dvh - 170px))}
 
 /* 顶栏与藏青带分离：头部内容（标题/计时/工具）落在上方 inner 区，
    藏青通栏只占底部 20px，不再压住工具图标下的文字标签。 */
