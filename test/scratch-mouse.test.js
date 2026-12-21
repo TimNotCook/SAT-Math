@@ -1,5 +1,7 @@
-/* 草稿板只认电子笔：手指和鼠标只能点按钮、翻页，不能在画布上落墨。
-   2026-11-30 用户明确要求「像之前用电子笔写，而不是用手」。
+/* 草稿板输入口：电子笔和鼠标都能落墨，手指只负责点按钮、翻页。
+   2026-11-30 曾要求「只认电子笔」，但桌面浏览器只有 mouse/触控板，
+   结果电脑版草稿一笔都画不出来只弹「请用电子笔写」，功能等于废的；
+   2026-12-21 用户要求电脑版可用，改为 pen + mouse 可写、手指仍不可写。
    同时保留 WebKit 手掌遮挡时 stylus TouchEvent 的兜底路径。 */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -8,10 +10,12 @@ const path = require('node:path');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'scratch-pad.js'), 'utf8');
 
-test('只有 pointerType === pen 能落墨，鼠标和手指不画', () => {
-  assert.match(SRC, /function isDraw\(e\)\s*\{\s*return isPen\(e\);\s*\}/, 'isDraw 没有收紧到只认电子笔');
-  assert.doesNotMatch(SRC, /pointerType === 'mouse'[\s\S]{0,80}(button === 0|buttons === 1)/, '鼠标仍被允许书写');
-  assert.match(SRC, /请用电子笔写；手指和鼠标只用来点按钮、翻页/, '缺少非电子笔输入提示');
+test('电子笔和鼠标都能落墨，手指不画', () => {
+  assert.match(SRC, /function isMouse\(e\)\s*\{\s*return e\.pointerType === 'mouse';\s*\}/, '鼠标输入没有被识别');
+  assert.match(SRC, /function isDraw\(e\)\s*\{\s*return isPen\(e\) \|\| isMouse\(e\);\s*\}/,
+    'isDraw 没有放开到 pen + mouse（桌面浏览器只有 mouse，草稿会一笔都画不出来）');
+  assert.match(SRC, /isDraw\(e\) \|\| hand/, '手指提示没有跟着 isDraw 一起放行');
+  assert.match(SRC, /手指只用来点按钮、翻页；书写请用笔或鼠标/, '缺少手指输入提示');
 });
 
 test('三个指针事件都继续用 isDraw 门控', () => {

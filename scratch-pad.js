@@ -1,6 +1,8 @@
 /* 草稿板 · GoodNotes 风（v4 · 书写引擎升级）
-   - 只接受电子笔（Apple Pencil/触控笔），手指/鼠标不画
-   - 无白雾、无模糊；书写模式全屏可画（含选项区），「移动」让开画布
+   - 电子笔与鼠标都能写（桌面浏览器只有鼠标）；手指只点按钮、翻页
+   - 无白雾、无模糊；书写模式全屏可画（含选项区）
+   - 「移动」手形：拖动平移页面（网页放大后也能挪），轻点把点击透传给选项/翻页
+   - 滚动时笔迹按 scrollY 补偿，始终钉在原来那道题上
    - 丝滑书写：getCoalescedEvents 高频采样 + 一笔画中间点平滑 + rAF 节流
    - 钢笔可调 3 档粗细（细/中/粗），压感笔锋（支持压力的设备自动生效，轻写细、重写粗）
    - 荧光笔 3 档粗细、整笔橡皮、撤销重做、按题保存
@@ -120,6 +122,13 @@
     var TOOL = function (zh, en) { return langIsEn() ? en : zh; };
     var widthIdx = { pen: 1, marker: 1, eraser: 1 };      // 默认中档
     var store = {}, key = '', undoStack = [], redoStack = [];
+    /* 桌面端把网页放大后，草稿层不能把背景锁死：滚动时画布内容要跟着页面走，
+       否则笔迹会和题干错位（以前 body.scratch-on 直接 overflow:hidden，页面
+       一点都动不了，这就是「缩放后不能移动」）。baseScroll 是当前重绘基准。
+       注意：做题页（drill/exam）真正滚动的是 .drill-main / .exam-main，不是 window
+       ——body 被 height:100dvh + overflow:hidden 钉死，只看 window.scrollY 永远是 0。 */
+    var baseScroll = 0, scrollRaf = 0, scrollStopTimer = 0;
+    var scrollHost = null, scrollHostAt = 0;   // 缓存的滚动容器
     var self, timer = null;
     var penPointerAt = 0;          // 最近一次电子笔 PointerEvent 时间戳
     var penWarnAt = 0;             // 「请用电子笔」提示的节流时间
@@ -154,7 +163,7 @@
         '<div class="mist-row mist-row-act">' +
         '<button type="button" data-undo="1" title="' + T('撤销', 'Undo') + '">' + ICONS.undo + '</button>' +
         '<button type="button" data-redo="1" title="' + T('重做', 'Redo') + '">' + ICONS.redo + '</button>' +
-        '<button type="button" data-hand="1" aria-pressed="false" aria-label="' + T('移动：让开画布，可点选项与翻页', 'Move: get the canvas out of the way') + '" title="' + T('移动：让开画布，可点选项与翻页', 'Move: get the canvas out of the way') + '">' + ICONS.hand + '</button>' +
+        '<button type="button" data-hand="1" aria-pressed="false" aria-label="' + T('移动：拖动平移页面，轻点可选选项与翻页', 'Move: drag to pan the page, tap to pick options or turn pages') + '" title="' + T('移动：拖动平移页面，轻点可选选项与翻页', 'Move: drag to pan the page, tap to pick options or turn pages') + '">' + ICONS.hand + '</button>' +
         '<span class="mist-sep"></span>' +
         '<button type="button" data-clear="1" class="mist-text" title="' + T('清空本题', 'Clear this question') + '">' + TOOL('清空', 'Clear') + '</button>' +
         '<button type="button" data-done="1" class="mist-text mist-done">' + TOOL('完成', 'Done') + '</button>' +
@@ -177,17 +186,53 @@
     toolbar = layer.querySelector('.mist-toolbar');
     hint = layer.querySelector('.mist-hint');
 
+    /* ---------- 滚动容器：找出「现在真正能滚的那个元素」 ----------
+       优先级：文档本身（landing / 讲义 / 错题页）→ 视口内最高的 overflow:auto 容器
+       （做题页是 .drill-main）。缓存 1.5s，滚动/翻页时不至于每次事件都全页 getComputedStyle。 */
+    function docEl() { return document.scrollingElement || document.documentElement; }
+    function findScrollHost() {
+      var now = Date.now();
+      if (scrollHost && document.contains(scrollHost) && now - scrollHostAt < 1500) return scrollHost;
+      var de = docEl();
+      var pick = (de.scrollHeight - de.clientHeight > 2) ? de : null;
+      if (!pick) {
+        var nodes = document.querySelectorAll('main,section,article,div');
+        var best = 0;
+        for (var i = 0; i < nodes.length; i++) {
+          var el = nodes[i];
+          if (el.clientHeight < 120 || el.clientHeight <= best) continue;
+          var cs = getComputedStyle(el);
+          if (cs.overflowY !== 'auto' && cs.overflowY !== 'scroll') continue;
+          if (el.scrollHeight - el.clientHeight <= 2) continue;
+          pick = el; best = el.clientHeight;
+        }
+      }
+      scrollHost = pick || de;
+      scrollHostAt = now;
+      return scrollHost;
+    }
+    function scrollPos() {
+      var h = findScrollHost();
+      return h === docEl() ? (window.scrollY || h.scrollTop || 0) : h.scrollTop;
+    }
+    function scrollToPos(y) {
+      var h = findScrollHost();
+      if (h === docEl()) { try { window.scrollTo(0, y); } catch (e) { } }
+      else h.scrollTop = y;
+    }
+
     function isPen(e) { return e.pointerType === 'pen'; }
-    /* 只认电子笔。鼠标可以拖动画布/点工具，但绝不能在草稿上落墨；
-       手指同理——手指只负责点选项、翻页和工具条。这样草稿里只有笔迹，
-       不会混进手掌、鼠标拖动留下的乱七八糟的线。 */
-    function isDraw(e) { return isPen(e); }
+    function isMouse(e) { return e.pointerType === 'mouse'; }
+    /* 电子笔和鼠标都能写。桌面浏览器只有 mouse / 触控板，原来的「只认电子笔」
+       让电脑版草稿一笔都画不出来，只弹「请用电子笔写」——功能等于废的。
+       手指仍然只负责点按钮、翻页：手掌/指腹落屏会留下莫名其妙的线。 */
+    function isDraw(e) { return isPen(e) || isMouse(e); }
     function penOnlyHint(e) {
-      if (!e || e.pointerType === 'pen' || hand) return;
+      if (!e || isDraw(e) || hand) return;
       var now = Date.now();
       if (now - penWarnAt < 2500) return;
       penWarnAt = now;
-      showHint(T('请用电子笔写；手指和鼠标只用来点按钮、翻页', 'Use the stylus to write; finger and mouse only click buttons'));
+      showHint(T('手指只用来点按钮、翻页；书写请用笔或鼠标', 'Fingers only tap buttons; use a stylus or mouse to write'));
     }
 
     /* ---------- 两条输入路径共用的笔画操作 ---------- */
@@ -203,7 +248,7 @@
     }
     function beginStroke(x, y, p) {
       active = { tool: tool, color: tool === 'marker' ? ink.marker : ink.pen,
-                 sizeIdx: widthIdx[idxOf(tool)], pts: [[x, y, p]] };
+                 sizeIdx: widthIdx[idxOf(tool)], pts: [[x, y, p]], sy: scrollPos() };
       lastSmoothed = { x: x, y: y, p: p };
       clearLive();
     }
@@ -255,9 +300,46 @@
       });
     }
 
-    /* ---------- 主路径：Pointer Events（电子笔） ---------- */
+    /* ---------- 手形模式：抓取式平移 ----------
+       桌面把网页放大后，题干比视口长，鼠标没有「手指拖动」这种天然的平移手势，
+       滚轮又不一定想到。手形模式下按住画布上下拖 = 页面跟手滚动，松手停住；
+       轻点（位移 < 6px）则把点击透传给下面的选项/翻页按钮，等于「让开画布」。 */
+    var pan = null;
+    function beginPan(e) {
+      pan = { id: e.pointerId, y: e.clientY, at: scrollPos(), moved: 0 };
+      try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (ex) { }
+      canvas.classList.add('grabbing');
+    }
+    function movePan(e) {
+      if (!pan || e.pointerId !== pan.id) return;
+      var dy = pan.y - e.clientY;
+      if (Math.abs(dy) > pan.moved) pan.moved = Math.abs(dy);
+      scrollToPos(pan.at + dy);
+    }
+    function endPan(e) {
+      if (!pan) return;
+      var moved = pan.moved, x = e.clientX, y = e.clientY;
+      pan = null;
+      canvas.classList.remove('grabbing');
+      try { if (canvas.releasePointerCapture && e.pointerId != null) canvas.releasePointerCapture(e.pointerId); } catch (ex) { }
+      if (moved < 6) tapThrough(x, y);
+    }
+    function tapThrough(x, y) {
+      var prev = canvas.style.pointerEvents;
+      canvas.style.pointerEvents = 'none';
+      var el = document.elementFromPoint(x, y);
+      canvas.style.pointerEvents = prev;
+      if (!el || el === canvas) return;
+      var hit = el.closest ? (el.closest('button,a,input,select,label,textarea,[role="button"],[data-opt],[data-option]') || el) : el;
+      try {
+        hit.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y, view: window }));
+      } catch (err) { }
+    }
+
+    /* ---------- 主路径：Pointer Events（电子笔 / 鼠标） ---------- */
     canvas.addEventListener('pointerdown', function (e) {
-      if (!open || hand) return;
+      if (!open) return;
+      if (hand) { beginPan(e); return; }
       if (!isDraw(e)) { penOnlyHint(e); return; }
       e.preventDefault();
       penPointerAt = Date.now();
@@ -267,7 +349,9 @@
       beginStroke((e.clientX) / window.innerWidth, (e.clientY) / window.innerHeight, penPressure(e));
     });
     canvas.addEventListener('pointermove', function (e) {
-      if (!open || hand || !isDraw(e)) return;
+      if (!open) return;
+      if (hand) { movePan(e); return; }
+      if (!isDraw(e)) return;
       e.preventDefault();
       penPointerAt = Date.now();
       if (!active) return;
@@ -278,12 +362,15 @@
       }
     });
     canvas.addEventListener('pointerup', function (e) {
-      if (!open || hand || !isDraw(e)) return;
+      if (!open) return;
+      if (hand) { endPan(e); return; }
+      if (!isDraw(e)) return;
       e.preventDefault();
       penPointerAt = Date.now();
       finishStroke();
     });
-    canvas.addEventListener('pointercancel', function () {
+    canvas.addEventListener('pointercancel', function (e) {
+      if (hand) { if (pan) { pan = null; canvas.classList.remove('grabbing'); } return; }
       /* 系统抢走指针（来电、手势）时保留已经画出的部分，别整笔丢弃 */
       if (active) finishStroke(); else { active = null; lastSmoothed = null; }
     });
@@ -380,7 +467,54 @@
       if (b.dataset.tool) { setTool(b.dataset.tool); return; }
     });
 
-    window.addEventListener('resize', function () { sizeCanvas(); rebuild(); });
+    /* 窗口变化（含浏览器缩放到 125%/150%，那会同时改 innerWidth 与 dpr）后重建画布。 */
+    window.addEventListener('resize', function () {
+      if (!open) { sizeCanvas(); return; }
+      sizeCanvas();
+      rebaseStrokes();
+      rebuild();
+    });
+
+    /* ---------- 滚动跟随（桌面放大后可移动的关键） ----------
+       滚动过程中只做一次 CSS 平移，零重绘、跟手不掉帧；
+       停手 180ms 后再把笔迹按新基准真正重画一遍，之后继续滚依然对齐。 */
+    document.addEventListener('scroll', function () {
+      if (!open) return;
+      if (!scrollRaf) {
+        var tick = function () {
+          scrollRaf = 0;
+          if (!open || !canvas) return;
+          var d = baseScroll - scrollPos();
+          canvas.style.transform = d ? 'translateY(' + d + 'px)' : '';
+        };
+        /* 老 WebKit（iOS 6 之前）没有 requestAnimationFrame，降级成 setTimeout，别整个滚动监听挂掉 */
+        scrollRaf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame(tick) : setTimeout(tick, 16);
+      }
+      clearTimeout(scrollStopTimer);
+      scrollStopTimer = setTimeout(function () {
+        if (!open || !canvas) return;
+        var p0 = scrollPos();
+        if (Math.abs(p0 - baseScroll) < 1) return;
+        baseScroll = p0;
+        canvas.style.transform = '';
+        rebuild();
+      }, 180);
+    }, true);
+    /* 草稿层盖住做题页时，滚轮原本落在画布上而不是 .drill-main，页面一像素都不动。
+       这里把滚轮转发给真正的滚动容器；Ctrl+滚轮是浏览器缩放，必须放行。 */
+    canvas.addEventListener('wheel', function (e) {
+      if (!open || e.ctrlKey) return;
+      var h = findScrollHost();
+      if (!h || h === docEl()) return;
+      var max = h.scrollHeight - h.clientHeight;
+      if (max <= 0) return;
+      var d = e.deltaY;
+      if (e.deltaMode === 1) d *= 16; else if (e.deltaMode === 2) d *= h.clientHeight;
+      var next = Math.max(0, Math.min(max, h.scrollTop + d));
+      if (next === h.scrollTop) return;
+      e.preventDefault();
+      h.scrollTop = next;
+    }, { passive: false });
     document.addEventListener('keydown', function (e) {
       if (!open) return;
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
@@ -679,7 +813,7 @@
     function setHand(v) {
       hand = v;
       canvas.classList.toggle('hand', v);
-      showHint(v ? '移动模式：画布已让开，可直接点选项、翻页、开题号导航；点手型图标回到书写' : '');
+      showHint(v ? T('移动模式：拖动可上下平移页面（放大后也能挪），轻点直接点选项、翻页；再点手型图标回到书写', 'Move mode: drag to pan the page, tap to pick options or turn pages; tap the hand icon again to write') : '');
       syncUI();
     }
     function showHint(text) {
@@ -863,6 +997,17 @@
       if (st.tool === 'marker') { strokeSmoothPath(c, st); return; }   // 荧光笔用平滑笔画，保持透明高亮
       stampRange(c, st, 0, st.pts.length - 1, null);                   // 钢笔：变宽度圆点盖章
     }
+    /* 滚动补偿：每笔记住落笔时的 window.scrollY，重绘时整体平移
+       (st.sy - baseScroll) 像素，笔迹就钉在页面上——网页放大后滚到哪，
+       笔迹都还压在原来那道题上，不会跑到别的题去。 */
+    function paintShifted(c, st) {
+      var dy = (st && typeof st.sy === 'number') ? (st.sy - baseScroll) : 0;
+      if (!dy) { paintOn(c, st); return; }
+      c.save();
+      c.translate(0, dy * dpr);
+      paintOn(c, st);
+      c.restore();
+    }
     function render() {
       if (!ctx) return;
       var t0 = performance.now();
@@ -873,7 +1018,7 @@
       } else {
         /* base 尺寸还没跟上（首帧/刚改窗口）：直接画一遍，别空屏 */
         var list = strokes();
-        for (var i = 0; i < list.length; i++) paintOn(ctx, list[i]);
+        for (var i = 0; i < list.length; i++) paintShifted(ctx, list[i]);
       }
       if (active) {
         /* 钢笔分段渲染；荧光笔/橡皮较短，整笔重绘即可（半透明叠加也要求整笔） */
@@ -920,9 +1065,17 @@
       bctx.setTransform(1, 0, 0, 1, 0, 0);
       bctx.clearRect(0, 0, base.width, base.height);
       var list = strokes();
-      for (var i = 0; i < list.length; i++) paintOn(bctx, list[i]);
+      for (var i = 0; i < list.length; i++) paintShifted(bctx, list[i]);
     }
     function rebuild() { rebuildBase(); scheduleRender(); }
+    /* 重新锚定：把「当前视口」当作新的笔迹原点。打开草稿、切题、改窗口大小时调用，
+       这样历史草稿里的 sy（上次落笔时的滚动位置）不会把笔迹甩到别的题上。 */
+    function rebaseStrokes() {
+      baseScroll = scrollPos();
+      if (canvas) canvas.style.transform = '';
+      var list = strokes();
+      for (var i = 0; i < list.length; i++) list[i].sy = baseScroll;
+    }
     function sizeCanvas() {
       /* 1x 屏（外接显示器/旧设备）按 2 倍渲染再由 CSS 缩回，等同于超采样：
          笔迹边缘会细腻一档，这是「发虚」在低 DPI 屏上的直接解法。3x 设备不降级。 */
@@ -940,6 +1093,7 @@
       clearLive();
       var r = canvas.getBoundingClientRect();
       canvasRect = { left: r.left, top: r.top, width: r.width || window.innerWidth, height: r.height || window.innerHeight };
+      canvas.style.transform = '';
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
     function undo() {
@@ -994,6 +1148,7 @@
         captureQid = window.TD_CURRENT_QID || '';
         loadInto();                      // 载入新题已存的历史草稿（若有）
         undoStack.length = 0; redoStack.length = 0;
+        rebaseStrokes();
         rebuild(); syncUI();
       }, 300);
     }
@@ -1020,7 +1175,8 @@
       key = currentKey();
       captureQid = window.TD_CURRENT_QID || '';
       loadInto();                       // 载入该题已保存的草稿（刷新/换设备后恢复）
-      sizeCanvas(); rebuild(); syncUI();
+      scrollHostAt = 0; scrollHost = null;   // 换页/换题后滚动容器可能不是同一个
+      sizeCanvas(); rebaseStrokes(); rebuild(); syncUI();
       layer.classList.add('show');
       document.body.classList.add('scratch-on');
       open = true;
@@ -1044,7 +1200,7 @@
         })();
       }
       watchQuestion();
-      showHint('电子笔直接写；圆点调粗细；手型图标让开画布，可点选项和翻页');
+      showHint(T('笔或鼠标直接写；圆点调粗细；手型图标拖动可平移页面、轻点可点选项和翻页', 'Write with a stylus or mouse; dots set thickness; the hand icon drags to pan and taps to pick options'));
       setTimeout(function () { if (open && !hand) showHint(''); }, 4000);
       if (self.onChange) self.onChange(true);
     }
