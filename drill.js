@@ -275,8 +275,18 @@
   }
   function faceClockGroupShow() {
     if (!faceBuilt) return;
-    var on = !!els.clock && !els.clock.hidden;
+    /* 已交卷的只读回顾态：计时没意义，「隐藏 / 显示」这颗小胶囊只会孤零零悬在
+       顶栏中间（看着像个 bug），整组一起撤掉。 */
+    var roView = els.questionView || document.getElementById('questionView');
+    var readonlyNow = !!(roView && roView.classList.contains('q-readonly'));
+    var on = !!els.clock && !els.clock.hidden && !readonlyNow;
     faceBuilt.clockGroup.hidden = !on;
+    /* 光设 hidden 不够：官考皮肤对这个 group 写了 display:flex，UA 的
+       [hidden]{display:none} 会被它压掉，元素照样画在顶栏中间。内联兜一层。 */
+    try {
+      if (on) faceBuilt.clockGroup.style.removeProperty('display');
+      else faceBuilt.clockGroup.style.setProperty('display', 'none', 'important');
+    } catch (eD) { }
     var hidden = faceBuilt.clockGroup.classList.contains('clock-off');
     faceBuilt.hide.textContent = hidden ? '显示' : '隐藏';
     faceBuilt.hide.setAttribute('aria-pressed', hidden ? 'true' : 'false');
@@ -614,6 +624,8 @@
       else delete els.positionButton.dataset.readonly;
     }
     paintReadonlyEntry();
+    /* 只读进出会让顶栏「计时 + 隐藏」那颗胶囊该不该在场发生变化，顺手刷一次。 */
+    try { faceClockGroupShow(); } catch (eC) { }
   }
   /* 底部胶囊文案：只读时换成成绩入口。applyQuestion 每次也会调一次，
      两边共用，避免换题时被题号覆盖回去。 */
