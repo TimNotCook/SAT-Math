@@ -481,12 +481,14 @@
     document.addEventListener('scroll', function () {
       if (!open) return;
       if (!scrollRaf) {
-        scrollRaf = requestAnimationFrame(function () {
+        var tick = function () {
           scrollRaf = 0;
           if (!open || !canvas) return;
           var d = baseScroll - scrollPos();
           canvas.style.transform = d ? 'translateY(' + d + 'px)' : '';
-        });
+        };
+        /* 老 WebKit（iOS 6 之前）没有 requestAnimationFrame，降级成 setTimeout，别整个滚动监听挂掉 */
+        scrollRaf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame(tick) : setTimeout(tick, 16);
       }
       clearTimeout(scrollStopTimer);
       scrollStopTimer = setTimeout(function () {
