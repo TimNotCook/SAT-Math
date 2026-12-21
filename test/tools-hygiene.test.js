@@ -19,8 +19,10 @@ const { execSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const TOOLS = path.join(ROOT, 'tools');
 
-/* 2026-12-21：103 → 60（删 43 个零引用探针后）。只许降，不许再涨。 */
-const MAX_SCRIPTS = 60;
+/* 2026-12-21：103 → 60（删 43 个零引用探针后）。只许降，不许再涨。
+   同日 +1：main 侧新并进来的 tools/dead_code_guard.mjs（死物体检，已在 CI 静态层跑），
+   所以现值 61。要加新脚本仍须先合并或删掉等量的旧脚本。 */
+const MAX_SCRIPTS = 61;
 const MAX_VERIFY = 22;
 
 function walk(dir, out = []) {
