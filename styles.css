@@ -5711,10 +5711,10 @@ body.drill-page .bb-calc-panel{
 /* 2026-12-21：交卷后题面不再挂任何告示条（旧版黄底块 → 淡字 → 直接删）。
    状态与出口都落在底部题号胶囊上：只读时它显示「已交卷 · 查看结果」，点它进成绩页。
    胶囊本身沿用原样式，这里只把图标换掉、不再显示题号。 */
-body:has(#questionView.q-readonly) #btnQuestionNav .drill-nav-icon{display:none}
+body.q-readonly-mode #btnQuestionNav .drill-nav-icon{display:none}
 /* 这里不是「下拉题号盘」而是一个跳转，箭头留着会骗人。 */
-body:has(#questionView.q-readonly) #btnQuestionNav::after{display:none}
-body:has(#questionView.q-readonly) #btnQuestionNav{border-color:var(--ex-line,#d5e0ee)}
+body.q-readonly-mode #btnQuestionNav::after{display:none}
+body.q-readonly-mode #btnQuestionNav{border-color:var(--ex-line,#d5e0ee)}
 
 /* 导航是拿来跳题的，不是拿来交卷的：底部按钮改成次要描边，只读时直接藏。 */
 #questionNav #btnFinish{

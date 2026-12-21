@@ -606,6 +606,9 @@
     var view = els.questionView || document.getElementById('questionView');
     if (!view) return;
     view.classList.toggle('q-readonly', !!on);
+    /* 底部胶囊的只读样式挂在 body 上：这里不能用 :has()（会新增 WebKit 兼容指纹），
+       class 老 Safari 也吃得下。 */
+    try { document.body.classList.toggle('q-readonly-mode', !!on); } catch (eB) { }
     if (els.positionButton) {
       if (on) els.positionButton.dataset.readonly = '1';
       else delete els.positionButton.dataset.readonly;
