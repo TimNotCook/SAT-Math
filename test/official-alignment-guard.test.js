@@ -90,14 +90,15 @@ test('复查与交卷确认态隐藏注入的设置按钮', () => {
 });
 
 /* ---- A 组：答题面（对照 Bluebook 纯做题态）---- */
-test('答题态题区/选项/题头条/底栏收口到 720px 居中，不拉到屏幕边', () => {
+test('答题态题区/选项/题头条收口到居中轨道（模考 720、专项 860），不拉到屏幕边', () => {
   const answerScope = /#stage-answer:not\(\[hidden\]\)/;
   /* 题区 #question、选项列表、题头条、底栏四条容器都必须有 720 上限并居中 */
   assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*#question\{[^}]*max-width:720px/);
-  /* 专项训练页反过来：官方是整张白纸，题干不能被 720 卡片框住 */
-  assert.match(app, /article#question\.drill-question[^{]*\{[^}]*max-width:920px!important/);
-  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-choices\{[^}]*max-width:720px/);
-  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-questionbar-inner\{[^}]*max-width:720px/);
+  /* 专项训练页：题干是白纸（无卡片框），但整列必须居中——2026-12-21 Tim 反馈
+     「题目统一往左边偏」，起因就是这里只写 max-width:920 + margin:0，右边空一大片 */
+  assert.match(app, /article#question\.drill-question[^{]*\{[^}]*max-width:860px!important[^}]*margin:0 auto!important/);
+  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-choices\{[^}]*max-width:860px/);
+  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-questionbar-inner\{[^}]*max-width:860px/);
   assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-footer-inner\{[^}]*max-width:720px/);
   assert.ok(answerScope.test(app), '答题态作用域选择器缺失');
 });

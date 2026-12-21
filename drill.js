@@ -275,14 +275,11 @@
   }
   function faceClockGroupShow() {
     if (!faceBuilt) return;
-    /* 已交卷的只读回顾态：计时没意义，「隐藏 / 显示」这颗小胶囊只会孤零零悬在
-       顶栏中间（看着像个 bug），整组一起撤掉。 */
-    var roView = els.questionView || document.getElementById('questionView');
-    var readonlyNow = !!(roView && roView.classList.contains('q-readonly'));
-    var on = !!els.clock && !els.clock.hidden && !readonlyNow;
+    var on = !!els.clock && !els.clock.hidden;
     faceBuilt.clockGroup.hidden = !on;
-    /* 光设 hidden 不够：官考皮肤对这个 group 写了 display:flex，UA 的
-       [hidden]{display:none} 会被它压掉，元素照样画在顶栏中间。内联兜一层。 */
+    /* 官考皮肤对这个 group 写了 display:flex!important（绝对定位居中），
+       UA 的 [hidden]{display:none} 压不住它，元素会孤零零悬在顶栏正中。
+       内联兜一层，跟着 hidden 一起开关。 */
     try {
       if (on) faceBuilt.clockGroup.style.removeProperty('display');
       else faceBuilt.clockGroup.style.setProperty('display', 'none', 'important');
@@ -1343,6 +1340,17 @@
       : '专项训练：共 ' + n + ' 题 × 2 分钟 = 总时限 ' + total + '，到点停止作答';
     faceClockGroupShow();
   }
+  /* 静态剩余：用交卷时间当作停表点，不启动计时器。 */
+  function clockPaintStatic(sec) {
+    var limit = clockLimitMs(sec);
+    if (!limit) { clockHide(); return; }
+    var start = clockStartFor(sec);
+    var st = null;
+    try { st = A.secState(sec, true) || null; } catch (e) { st = null; }
+    var end = (st && +st.submittedAt) || Date.now();
+    var elapsed = start ? Math.max(0, end - start) : 0;
+    clockPaint(sec, elapsed, true);
+  }
   function clockHide() {
     var box = $('drillClock');
     if (box) { box.hidden = true; box.classList.remove('is-warn', 'is-over', 'is-done'); }
@@ -1389,7 +1397,9 @@
     var q = questions[idx] || null;
     var limit = clockLimitMs(sec);
     if (!q || fixMode || !clockTimed(sec) || !limit) { clockHide(); return; }
-    if (isReadonly()) { clockHide(); return; }
+    /* 已交卷回看：时间不再走，但「还剩多少」是他要看的，
+       所以直接按交卷那一刻算出静态剩余，别再整块藏起来。 */
+    if (isReadonly()) { clockPaintStatic(sec); return; }
     if (clockOut(sec)) {
       clockPaint(sec, limit, false);
       applyTimeoutLock();

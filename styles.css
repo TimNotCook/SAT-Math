@@ -768,7 +768,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-meta{font-siz
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock b{font-size:21px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock small{font-size:11px;color:#94a3b8;letter-spacing:.02em}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{border:1px solid var(--ex-line,#e4e9f1);background:var(--ex-card,#fff);color:var(--sub);font-weight:600}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-inner{max-width:720px!important;align-items:center!important;display:flex!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-inner{max-width:860px!important;margin:0 auto!important;padding:0 24px!important;box-sizing:border-box!important;align-items:center!important;display:flex!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{font-variant-numeric:tabular-nums}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{height:36px;padding:0 12px;border-radius:999px;font-weight:600;gap:6px}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link{min-height:44px;padding:0 10px;border-radius:999px;font-weight:600;text-decoration:none}
@@ -2602,7 +2602,7 @@ html body.exam-page:has(#stage-answer:not([hidden])) #qStem .drill-choice-text,
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice-text{
   font-family:"Times New Roman",Times,"Iowan Old Style",Georgia,serif!important;
   font-size:17.5px!important;line-height:1.5!important;color:var(--ex-ink,#14181d)!important}
-html body.exam-page:has(#stage-answer:not([hidden])) .drill-choices{gap:10px!important;max-width:720px!important;margin:0 auto!important}
+html body.exam-page:has(#stage-answer:not([hidden])) .drill-choices{gap:10px!important;max-width:860px!important;margin:0!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice:hover{border-color:#8b93a3!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-choice.is-selected{box-shadow:none!important;
 }
@@ -3280,7 +3280,7 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-context option{background:var(--paper);color:var(--bb-ink)}
 .drill-save-status{flex:0 0 auto;font-size:12.5px;color:rgba(238,243,250,.78)}
 .drill-questionbar{height:64px}
-.drill-questionbar-inner{height:64px;max-width:1240px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.drill-questionbar-inner{height:64px;width:min(860px,calc(100% - 32px));max-width:860px;margin:0 auto;padding:0;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .drill-questionbar-left{display:flex;align-items:center;gap:14px;min-width:0}
 .drill-mark-button{min-width:44px;height:40px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border-radius:var(--radius-sm);font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
 .drill-mark-button[aria-pressed="true"]{font-weight:600}
@@ -3372,7 +3372,7 @@ body.drill-nav-open{overflow:hidden}
    `*:focus-visible` 之后并带 !important；原来这条没有 !important，压不住）。 */
 .exam-page .appbar{border-bottom-color:var(--bb-line)}
 .exam-context{overflow:hidden}
-.exam-context-inner{max-width:1240px;margin:0 auto;padding-left:28px;padding-right:28px;gap:16px}
+.exam-context-inner{width:min(860px,calc(100% - 32px));max-width:860px;margin:0 auto;padding-left:0;padding-right:0;gap:16px}
 .exam-context-left{min-width:0;display:flex;align-items:center;gap:16px}
 .exam-clock.warn{border-color:var(--bb-mark);background:rgba(153,99,19,.28)}
 .exam-stage-main{width:min(1080px,calc(100% - 48px));margin:0 auto;padding:44px 0 80px}
@@ -3863,7 +3863,7 @@ body:has(#questionView:not([hidden])) .appbar-inner, body.exam-page:has(#stage-a
 body:has(#questionView:not([hidden])) .appbar .brand, body:has(#questionView:not([hidden])) .appbar .rail-nav, body.exam-page:has(#stage-answer:not([hidden])) .appbar .brand, body.exam-page:has(#stage-answer:not([hidden])) .appbar .rail-nav, body:has(#questionView:not([hidden])) .appbar .td-acct-btn, body.exam-page:has(#stage-answer:not([hidden])) .appbar .td-acct-btn{display:none!important}
 body:has(#questionView:not([hidden])) .appbar .appbar-exit, body.exam-page:has(#stage-answer:not([hidden])) .appbar .appbar-exit{font-size:11px!important;color:var(--ex-sub,#6b7686)!important;border:0!important;background:transparent!important;height:22px!important;padding:0 6px!important}
 body:has(#questionView:not([hidden])) .drill-context, body.exam-page:has(#stage-answer:not([hidden])) .exam-context{height:84px!important;min-height:84px!important;color:var(--bb-official-ink)!important;border:0!important;position:relative!important}
-body:has(#questionView:not([hidden])) .drill-context-inner, body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{height:64px!important;min-height:64px!important;max-width:none!important;padding:0 22px!important;display:grid!important;grid-template-columns:1fr auto 1fr!important;align-items:center!important;gap:12px}
+body:has(#questionView:not([hidden])) .drill-context-inner, body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{height:64px!important;min-height:64px!important;max-width:860px!important;margin:0 auto!important;box-sizing:border-box!important;padding:0 20px!important;display:grid!important;grid-template-columns:1fr auto 1fr!important;align-items:center!important;gap:12px}
 .drill-context-left, .exam-context-left{display:flex;align-items:center;gap:8px;min-width:0}
 .drill-context-title, .exam-context-meta, #contextTitle, #tbSection, #currentSection{font-family:var(--bb-official-ui)!important;font-size:15px!important;font-weight:700!important;color:var(--bb-official-ink)!important;letter-spacing:0!important;text-transform:none!important}
 #tbSection{font-weight:400}
@@ -5656,8 +5656,11 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status
 /* 官考做题页是整张白纸：题干直接落在纸面上，外面没有卡片边、圆角、投影。
    之前把题干包成 980 宽居中的卡片，跟官方差得最明显的一处就是这个框。 */
 body:has(#questionView:not([hidden])) .drill-main{
-  width:100%;max-width:none;margin:0;
-  padding:6px 24px}
+  /* 原来这里是 width:100%;margin:0，把 3291 行的居中轨道整条打掉了，
+     题干就贴着屏幕左缘、右边空一大片（Tim："题目统一往左边偏"）。
+     收回到居中轨道：宽屏上限 860，窄屏留 16px 边，和官考一样居中。 */
+  width:min(860px,calc(100% - 32px));max-width:860px;margin:0 auto;
+  padding:6px 0}
 @media (max-width:640px){
   body:has(#questionView:not([hidden])) .drill-main{padding-left:16px!important;padding-right:16px!important}
 }
@@ -5814,12 +5817,12 @@ html body.exam-page:has(#stage-answer:not([hidden])) #questionNav #btnReview:hov
    跟官方一比就不像。这里用更高特异性把答题态的题干、题号栏一起放开。 */
 html body.drill-page:has(#questionView:not([hidden])) article#question.drill-question,
 html body.drill-page:has(#questionView:not([hidden])) article.drill-question{
-  max-width:920px!important;width:100%;margin:0!important;
-  padding:4px 4px 40px!important;background:transparent;
+  max-width:860px!important;width:100%;margin:0 auto!important;
+  padding:4px 0 40px!important;background:transparent;
   border:0;border-radius:0;box-shadow:none}
 html body.drill-page.special-face:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar-inner{
   justify-content:flex-start!important;
-  max-width:920px!important;margin:0!important;height:40px!important;padding:0 0 0 24px!important}
+  max-width:860px!important;margin:0 auto!important;height:40px!important;padding:0 0 0 20px!important}
 /* 官考里题号条和题干是贴着的（间隔 ~20px），之前中间空了一百多像素，看着就散。
    官方题号块下面也没有横线，条子的下边框一起去掉。 */
 html body.drill-page.special-face:has(#stage-answer:not([hidden])) #stage-answer .drill-questionbar{
