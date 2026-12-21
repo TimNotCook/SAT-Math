@@ -53,8 +53,18 @@ var esc=A.esc,T=window.TD_TEXT;
  }
  function unitName(u){return esc(isEn()?(u.en||u.cn):u.cn);}
  /* Render ^{...} superscripts as real <sup> (same typography as the exam pages). */
- function mathfmt(s){var e=String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-   return e.replace(/\^\{([^{}]*)\}/g,'<sup>$1</sup>');}
+ /* 错题回顾的题干、选项、正确答案都用同一套数学排版：分数叠起来、根号带横线、
+   上下标正常，而不是把 3/4 印成一行斜杠、√2 印成一个孤零零的符号。
+   渲染器本来就在 figures.js（做题页/模考页用的 TD_FIG.fmtMath），错题页也加载了它，
+   直接复用，别在这里维护第二个半成品（以前这里的正则是「只认 ^{}」，所以分数全裸着）。 */
+function mathfmt(s){
+  var raw = String(s==null?'':s);
+  try {
+    if (window.TD_FIG && typeof window.TD_FIG.fmtMath === 'function') return window.TD_FIG.fmtMath(raw);
+  } catch (e) { }
+  var e = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return e.replace(/\^\{([^{}]*)\}/g,'<sup>$1</sup>');
+}
  /* 导入错题来自历史 JSON / 云端合并：stem 可能是对象、数组或数字，不能直接
     .trim()。只把字符串/数字当正文，数组拼成一行，其余当缺省。 */
  function plainText(v){
