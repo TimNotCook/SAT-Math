@@ -40,7 +40,20 @@ export async function startStaticServer(root, { mark = '.verify-marker' } = {}) 
   /* 浏览器验收必须打在发布产物上：仓库根目录没有构建后拆出来的 data/bank/*.js，
      按源码目录跑会静默 404，测试却仍然「通过」——那是在测空壳。 */
   const built = join(root, '_site');
-  if (existsSync(join(built, 'index.html'))) root = built;
+  if (existsSync(join(built, 'index.html'))) {
+    root = built;
+    /* _site 是可变的共享产物：build_site.py 会先整个删掉再重建。
+       和真机验收并行跑过一次（2026-12-21），删到一半、脚本读到残缺的 _site，
+       verify_drill_clock 连红 5 项——看起来像产品坏了，其实是脚手架自己在打架。
+       缺关键文件就直接说清楚，别让它跑成一条看不懂的失败。 */
+    const must = ['index.html', 'drill.js', 'exam.js', 'styles.css'];
+    const missing = must.filter((f) => !existsSync(join(root, f)));
+    if (missing.length) {
+      throw new Error(
+        '发布产物不完整（缺 ' + missing.join('、') + '）：先跑 python3 tools/build_site.py，'
+        + '并且不要在构建进行中同时跑真机验收（_site 会被整个删掉重建）。');
+    }
+  }
   const token = randomBytes(6).toString('hex');
   const markPath = join(root, mark);
   writeFileSync(markPath, token);

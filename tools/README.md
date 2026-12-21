@@ -40,6 +40,10 @@ node tools/css_shots.mjs shoot /tmp/css-probe --probe   # 自检：这组图确�
 `!important` 为什么不能批量删、`@layer` 起手要先做什么，见
 `COORD/audits/2026-12-21-important-audit.md`（三条删法都被这套截图否决过）。
 
+**别在构建进行中同时跑真机验收**：`_site` 是可变的共享产物，`build_site.py` 会先整个删掉再重建。
+并行跑过一次，删到一半、脚本读到残缺的 `_site`，`verify_drill_clock` 连红 5 项 —— 看起来像产品坏了，
+其实是脚手架自己打架。现在 `tools/lib/serve.mjs` 会先检查产物完整性，缺文件直接报「先构建」。
+
 一条命令串跑所有真机验收（自动起服务、逐个冷却、汇总谁红在哪一行）：
 
 ```bash
