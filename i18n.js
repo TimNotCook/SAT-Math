@@ -132,9 +132,8 @@
     '交卷': 'Submit',
     '检查': 'Check',
     '已锁定': 'Locked',
-    /* 只读提示行（drill.js setReadonlyChrome）：整句进 EN，避免只把「已锁定」换掉后
-       留下「只读回顾 · Locked」这种中英混排。 */
-    '只读回顾 · 已锁定': 'Review only · Locked',
+    /* 交卷后的成绩入口（drill.js paintReadonlyEntry）：整句进 EN，避免中英混排。 */
+    '已交卷 · 查看结果': 'Submitted · View results',
     '查看结果': 'View results',
     '重新作答': 'Start over',
     '未作答': 'Unanswered',

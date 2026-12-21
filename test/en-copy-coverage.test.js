@@ -83,15 +83,14 @@ test('官方模考恒英文；抽查标题/日期/题号位置跟界面语言出
      「已锁定」换成 Locked，屏幕上出现「只读回顾 · Locked」中英混排。
      2026-12-21：题面那条黄底告示条收成一行浅灰小字，重做入口移到成绩页，两边都要出英文。 */
   const drill = read('drill.js');
-  const bar = drill.slice(drill.indexOf('function setReadonlyChrome'), drill.indexOf('function setReadonlyChrome') + 1600);
-  assert.match(bar, /EN_LANG\(\) \? 'Review only · Locked' : '只读回顾 · 已锁定'/, '只读提示行标签没按语言分支');
-  assert.match(bar, /EN_LANG\(\) \? 'View results' : '查看结果'/, '「查看结果」没有英文分支');
-  assert.ok(bar.indexOf('btnRedoSection') < 0, '题面又挂回「重新作答」按钮：重做入口只留在成绩页');
+  const entry = drill.slice(drill.indexOf('function paintReadonlyEntry'), drill.indexOf('function paintReadonlyEntry') + 800);
+  assert.match(entry, /EN_LANG\(\) \? 'Submitted · View results' : '已交卷 · 查看结果'/, '只读成绩入口没按语言分支');
+  assert.ok(drill.indexOf('drillReadonlyBar') < 0, '题面又挂回顶部只读告示条：交卷状态只许落在底部胶囊上');
   const practice = drill.slice(drill.indexOf('function paintPracticeLink'), drill.indexOf('function paintPracticeLink') + 700);
   assert.match(practice, /EN_LANG\(\) \? 'Start over this section' : '重新作答本节'/, '成绩页「重新作答本节」没有英文分支');
   assert.match(practice, /EN_LANG\(\) \? 'Continue this topic' : '继续练习本板块'/, '成绩页「继续练习本板块」没有英文分支');
   const i18n = read('i18n.js');
-  for (const [zh, en] of [['只读回顾 · 已锁定', 'Review only · Locked'], ['查看结果', 'View results'], ['重新作答本节', 'Start over this section'], ['继续练习本板块', 'Continue this topic']]) {
+  for (const [zh, en] of [['已交卷 · 查看结果', 'Submitted · View results'], ['重新作答本节', 'Start over this section'], ['继续练习本板块', 'Continue this topic']]) {
     assert.ok(i18n.includes(`'${zh}': '${en}'`), `i18n 字典缺「${zh}」整句英文，旧文本会留中英混排`);
   }
 });

@@ -200,18 +200,21 @@ await ev(`(async()=>{const A=window.TD_APP;const st=A.secState(${JSON.stringify(
 await sleep(1200);
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=1`);
 await settle();
-const roBar = await ev(`(()=>{const b=document.getElementById('drillReadonlyBar');
-  const btn=document.getElementById('btnRedoSection');
-  return {bar:!!(b&&!b.hidden), redoBtn:!!btn, cls:(b&&b.className)||''};})()`);
-/* 2026-12-21：题面上那条黄底告示条改成一行浅灰小字，重做按钮从题面移走，
-   挪到成绩页的「重新作答本节」。这里先确认提示行在、且题面不再挂重做按钮。 */
-if (roBar && roBar.bar && !roBar.redoBtn) ok('交卷后只出现轻提示行，题面不再挂重做按钮（前置条件）');
-else bad(`只读提示不符合预期：${JSON.stringify(roBar)}`);
-await goto(`${BASE}/drill.html?sec=${SPECIAL}&result=1`);
+const roEntry = await ev(`(()=>{const b=document.getElementById('drillReadonlyBar');
+  const p=document.getElementById('questionPosition');
+  const nav=document.getElementById('btnQuestionNav');
+  return {bar:!!b, text:p?p.textContent.trim():'', ro:!!(nav&&nav.dataset.readonly)};})()`);
+/* 2026-12-21：题面上那条告示条整个删掉，交卷状态落到「底部题号胶囊 → 已交卷 · 查看结果」。
+   这里先确认题面干净（没有 #drillReadonlyBar）、胶囊已经切换成成绩入口。 */
+if (roEntry && !roEntry.bar && roEntry.ro && /已交卷|Submitted/.test(roEntry.text)) ok(`只读态落在底部胶囊上（${roEntry.text}），题面没有多余告示条`);
+else bad(`只读态不对：${JSON.stringify(roEntry)}`);
+/* 点胶囊应当直接进成绩页，而不是再开一层题号盘。 */
+await ev(`(()=>{const b=document.getElementById('btnQuestionNav');if(b)b.click();})()`);
+await sleep(1800);
 await settle();
 const redoReady = await ev(`(()=>{const a=document.getElementById('resultPracticeLink');
-  return {found:!!a, redo:!!(a&&a.dataset.redo==='1'), text:a?a.textContent.trim():''};})()`);
-if (redoReady && redoReady.found && redoReady.redo) ok(`成绩页出现「${redoReady.text}」入口（前置条件）`);
+  return {url:location.search, found:!!a, redo:!!(a&&a.dataset.redo==='1'), text:a?a.textContent.trim():''};})()`);
+if (redoReady && /result=1/.test(redoReady.url) && redoReady.found && redoReady.redo) ok(`胶囊直达成绩页，出现「${redoReady.text}」入口（前置条件）`);
 else bad(`成绩页没有重新作答入口：${JSON.stringify(redoReady)}`);
 /* 2026-12-19：重新作答改为站内确认弹窗（.td-confirm），点「清空并重做」才执行。 */
 await ev(`(()=>{const a=document.getElementById('resultPracticeLink');if(a)a.click();})()`);
