@@ -90,7 +90,20 @@
   /* ---------- 四个子板块 ---------- */
   var JY_ARROW = '<svg class="entry-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
   /* 界面当前语言：英文模式下卡片别拼出「0/6 节」这种中英混排。 */
-  function isEn() { var i = window.TDI18n; return !!(i && i.get && i.get() === 'en'); }
+  function isEn() {
+    var w = typeof window !== 'undefined' ? window : globalThis;
+    try {
+      var i = w.TDI18n;
+      if (i && typeof i.get === 'function') return i.get() === 'en';
+    } catch (e) { }
+    try {
+      var ls = w.localStorage && w.localStorage.getItem('tdsat_lang');
+      if (ls) return String(ls).toLowerCase().indexOf('en') === 0;
+    } catch (e) { }
+    try {
+      return /^en/.test(String(w.document.documentElement.getAttribute('lang') || '').toLowerCase());
+    } catch (e) { return false; }
+  }
   /* 讲义结果页一直是中文硬编码：英文界面答完一节，结果页会突然整页中文
      （结果/题答对/错题/你的答案）。这里统一按界面语言出。 */
   function TT(zh, en) { return isEn() ? en : zh; }

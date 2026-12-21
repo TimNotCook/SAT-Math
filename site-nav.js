@@ -20,10 +20,18 @@
   ];
   /* 语言判定优先认 i18n 的强制语言（官方模考本页强制英文），其次本地偏好 / <html lang>。 */
   function isEn() {
+    var w = typeof window !== 'undefined' ? window : globalThis;
     try {
-      if (window.TDI18n && typeof window.TDI18n.get === 'function') return TDI18n.get() === 'en';
-    } catch (e) {}
-    try { return (localStorage.getItem('tdsat_lang') || document.documentElement.getAttribute('lang') || '').toLowerCase().indexOf('en') === 0; } catch (e) { return false; }
+      var i = w.TDI18n;
+      if (i && typeof i.get === 'function') return i.get() === 'en';
+    } catch (e) { }
+    try {
+      var ls = w.localStorage && w.localStorage.getItem('tdsat_lang');
+      if (ls) return String(ls).toLowerCase().indexOf('en') === 0;
+    } catch (e) { }
+    try {
+      return /^en/.test(String(w.document.documentElement.getAttribute('lang') || '').toLowerCase());
+    } catch (e) { return false; }
   }
   function T(zh, en) { return isEn() ? en : zh; }
 

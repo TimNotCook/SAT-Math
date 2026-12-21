@@ -54,9 +54,18 @@
     } catch (e) { /* 老浏览器没有 setSelectionRange 也不影响值 */ }
   }
   function isEn() {
-    var l = document.documentElement.getAttribute('data-lang') ||
-      document.documentElement.getAttribute('lang') || '';
-    return /^en/.test(String(l).toLowerCase());
+    var w = typeof window !== 'undefined' ? window : globalThis;
+    try {
+      var i = w.TDI18n;
+      if (i && typeof i.get === 'function') return i.get() === 'en';
+    } catch (e) { }
+    try {
+      var ls = w.localStorage && w.localStorage.getItem('tdsat_lang');
+      if (ls) return String(ls).toLowerCase().indexOf('en') === 0;
+    } catch (e) { }
+    try {
+      return /^en/.test(String(w.document.documentElement.getAttribute('lang') || '').toLowerCase());
+    } catch (e) { return false; }
   }
   function key(label, text, press) {
     var b = document.createElement('button');
