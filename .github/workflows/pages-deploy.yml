@@ -51,6 +51,9 @@ jobs:
           # Safari 兼容闸：基线用内容指纹，行号漂移不误报；新写一条无兜底的 :has()/dvh/可选链就红。
           # 纯静态、无浏览器，秒级完成，放在最前面先拦住最容易漏的那类改动。
           node tools/verify_webkit.mjs
+          # CSS 注释一旦出现斜杠加星号提前收尾，后面整段规则会被浏览器静默丢弃
+          # （文件能读、构建能过、页面不报错）。纯文本判据，秒级。
+          node tools/verify_css_comments.mjs
           node tools/style_guard.mjs
           node tools/site_guard.mjs
           # 2026-12-05：批斗六项根因的常驻判据（版心/页脚/说明腔/状态色/首屏预算/404/浮层）

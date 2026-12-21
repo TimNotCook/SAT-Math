@@ -7,6 +7,8 @@
     "test": "node --test test/*.test.js",
     "smoke": "node tools/ux_smoke.mjs",
     "smoke:quick": "node tools/ux_smoke.mjs --quick",
+    "verify:answer-face": "node tools/answer_face.mjs",
+    "verify:css-comments": "node tools/verify_css_comments.mjs",
     "size": "node tools/size_budget.mjs --site _site",
     "budget": "node tools/budget/measure.mjs && node tools/budget/check.mjs",
     "one-layer": "node tools/verify_one_layer.mjs",
