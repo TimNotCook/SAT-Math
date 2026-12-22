@@ -100,18 +100,38 @@
     { re: /^4\.4/, fix: '三角函数与单位圆：先定象限与符号，特殊角值记熟，分清角度与弧度。' },
     { re: /^4\./, fix: '把已知量标在图上，确认对应边与角后套公式，先统一单位。' }
   ];
+  /* 2.7 专项下各 Topic 主题不同（T17 比率 / T18 百分比 / T19 分布 / T20 散点 /
+     T21 概率 / T22 误差范围 / T23 论断评估）。只按 section 前缀 2.7 一刀切，会把
+     概率题套上「误差范围」建议。先按 section 里的 T<编号> 精确匹配，再退回大类正则。 */
+  var TOPIC_FIX = {
+    '17': '比率、比例与单位换算：分清部分与总体，先统一单位，比例式交叉相乘 a/b=c/d → ad=bc。',
+    '18': '百分比：百分比 = 部分/总体 × 100%，先确认基准量是谁，别把小数直接当成百分比。',
+    '19': '分布与集中、离散度：先看清问的是均值、中位数、众数还是极差，按频数展开后再算。',
+    '20': '散点图与模型：先读坐标轴刻度与单位，看整体趋势方向，离群点单独看。',
+    '21': '概率与条件概率：概率 = 有利结果/总数，先列全等可能结果，分清放回与不放回、条件范围。',
+    '22': '样本推断与误差范围：结论只能说总体均值落在估计值上下误差区间内，别超出范围。',
+    '23': '统计论断评估：核对样本是否随机、能否代表总体，结论只外推到同类人群。'
+  };
   function sectionFix(section, topic, stem) {
-    var s = String(section || ''), t = String(topic || '') + ' ' + String(stem || '');
+    var s = String(section || '');
+    var t = String(topic || '') + ' ' + String(stem || '');
+    var tm = /\.T(\d+)/.exec(s);
+    if (tm && TOPIC_FIX[tm[1]]) return TOPIC_FIX[tm[1]];
     for (var i = 0; i < FIX_LIB.length; i++) if (FIX_LIB[i].re.test(s)) return FIX_LIB[i].fix;
     if (/斜率|截距|图像|直线/.test(t)) return '先写成 y=mx+b，对照图上两点求斜率和截距。';
     if (/百分比|比例|分数|比率/.test(t)) return '设基准量为 1，写清谁比谁，交叉相乘不跳步。';
     if (/几何|三角形|圆|角度|面积|体积/.test(t)) return '把已知量标在图上，确认对应关系后套公式，注意单位。';
     return '重练该知识点时写出完整步骤，结果代回原题检验，不要只凭估算选答案。';
   }
-  /* 组合：错误类型自查步骤 + 本板块练习建议 */
+  /* 组合：错误类型自查步骤 + 本板块练习建议。
+     题库有专属 hint（本题逐步解法）时，直接用 hint，不再套板块通用套话。 */
   function compose(type, section, topic, stem) {
     var s = sectionFix(section, topic, stem);
     return TYPE_FIX[type] ? TYPE_FIX[type].replace(/。\s*$/, '') + '；' + s : s;
+  }
+  function fixFor(q, type, section, topic, stem) {
+    var h = String((q && q.hint) || '').trim();
+    return h || compose(type, section, topic, stem);
   }
 
   /* ---------- 方程结构拆解（y=mx+b / 指数模型） ---------- */
@@ -284,27 +304,27 @@
       if (Math.abs(a + b) <= Math.max(1e-4, Math.abs(b) * 1e-4) && Math.abs(a - b) > Math.max(1e-3, Math.abs(b) * 1e-3)) {
         return { type: 'sign', title: '符号判断错误',
           cause: '数值绝对值接近，但正负号相反。移项、去括号或定斜率方向时符号搞错了。',
-          fix: compose('sign', section, topic, stem) };
+          fix: fixFor(q, 'sign', section, topic, stem) };
       }
       if (b && Math.abs(a - 1 / b) <= Math.max(1e-3, Math.abs(1 / b) * 1e-3)) {
         return { type: 'reciprocal', title: '倒数或比例关系混淆',
           cause: '你的数值接近正确答案的倒数，分子分母搞反了。',
-          fix: compose('reciprocal', section, topic, stem) };
+          fix: fixFor(q, 'reciprocal', section, topic, stem) };
       }
       var r = ratioOf(a, b);
       if (b && [2, 10, 100, 0.5, 0.1, 0.01].some(function (k) { return Math.abs(r - k) < 0.03; })) {
         return { type: 'factor', title: '倍数 / 单位换算错误',
           cause: '你的答案与正确答案约相差 ' + (Math.abs(r) > 1 ? fmtNum(Math.abs(r)) : (1 / Math.abs(r)).toFixed(1)) + ' 倍，常见于百分比、缩放或单位换算。',
-          fix: compose('factor', section, topic, stem) };
+          fix: fixFor(q, 'factor', section, topic, stem) };
       }
       if (near(a, b, 0.08)) {
         return { type: 'precision', title: '计算精度 / 算术失误',
           cause: '数值接近但不满足判分精度，中间步骤舍入或最后一步算错。',
-          fix: compose('precision', section, topic, stem) };
+          fix: fixFor(q, 'precision', section, topic, stem) };
       }
       return { type: 'concept', title: '计算或公式应用错误 · ' + topic,
         cause: '你的数值（' + given + '）与正确答案（' + showValue(q, correct) + '）不一致，条件转化或公式用错。',
-        fix: compose('concept', section, topic, stem) };
+        fix: fixFor(q, 'concept', section, topic, stem) };
     }
 
     /* ---- 选择题（mcq） ---- */
@@ -349,7 +369,7 @@
         fix: '先统一时间单位，年利率拆成每期利率：(1+r)^(期数)，别直接改底数。' };
       return { type: 'eqStruct', title: '方程形式判断错误 · ' + topic,
         cause: '你选的式子与正确式结构不同：斜率、截距、底数或指数有一项对不上。',
-        fix: compose('eqStruct', section, topic, stem) };
+        fix: fixFor(q, 'eqStruct', section, topic, stem) };
     }
 
     /* 纯数值选项：关系比对（选项必须整体是数字，避免「图1/图2」这类编号被误算） */
@@ -359,33 +379,33 @@
       if (c0 !== 0 && Math.abs(g0 + c0) <= Math.max(1e-6, Math.abs(c0) * 1e-6) && Math.abs(g0 - c0) > 1e-6) {
         return { type: 'sign', title: '符号判断错误',
           cause: '你选的数值与正确选项符号相反，移项 / 去括号 / 定方向时变号出错。',
-          fix: compose('sign', section, topic, stem) };
+          fix: fixFor(q, 'sign', section, topic, stem) };
       }
       if (c0 && Math.abs(g0 - 1 / c0) <= Math.max(1e-3, Math.abs(1 / c0) * 1e-3)) {
         return { type: 'reciprocal', title: '倒数关系混淆',
           cause: '你选的数值是正确选项的倒数，分子分母搞反了。',
-          fix: compose('reciprocal', section, topic, stem) };
+          fix: fixFor(q, 'reciprocal', section, topic, stem) };
       }
       var rr = ratioOf(g0, c0);
       if (c0 && [2, 10, 100, 0.5, 0.1, 0.01].some(function (k) { return Math.abs(rr - k) < 0.03; })) {
         return { type: 'factor', title: '倍数 / 单位换算错误',
           cause: '你的答案与正确答案约相差 ' + (Math.abs(rr) > 1 ? fmtNum(Math.abs(rr)) : (1 / Math.abs(rr)).toFixed(1)) + ' 倍。',
-          fix: compose('factor', section, topic, stem) };
+          fix: fixFor(q, 'factor', section, topic, stem) };
       }
       if (near(g0, c0, 0.08)) {
         return { type: 'precision', title: '计算精度 / 算术失误',
           cause: '数值接近但选错，中间一步算术或舍入出了错。',
-          fix: compose('precision', section, topic, stem) };
+          fix: fixFor(q, 'precision', section, topic, stem) };
       }
       return { type: 'concept', title: '数值判断错误 · ' + topic,
         cause: '你选 ' + given + (gt ? '（' + gt + '）' : '') + '，正确是 ' + correct + (ct ? '（' + ct + '）' : '') + '，条件转化或公式应用有误。',
-        fix: compose('concept', section, topic, stem) };
+        fix: fixFor(q, 'concept', section, topic, stem) };
     }
 
     /* 定性选项（解的个数 / I、II、III 等）：概念未到位 */
     return { type: 'concept', title: '概念判断错误 · ' + topic,
       cause: '你选 ' + given + (gt ? '（' + gt + '）' : '') + '，正确是 ' + correct + (ct ? '（' + ct + '）' : '') + '，该知识点的条件关系没有理清。',
-      fix: compose('concept', section, topic, stem) };
+      fix: fixFor(q, 'concept', section, topic, stem) };
   }
 
   /* ---------- 聚合：本次错题按错因类型分组 ---------- */

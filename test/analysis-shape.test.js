@@ -50,3 +50,17 @@ test('倍数归因里的比值最多两位小数', () => {
   assert.ok(r.cause.includes('倍'), `没走倍数归因：${r.cause}`);
   assert.ok(!/\d+\.\d{6,}/.test(r.cause), `倍数文案印出长浮点：${r.cause}`);
 });
+
+test('2.7.T21 概率题归概率建议，不误配 T22 误差范围', () => {
+  const q = { type: 'grid', answer: '23/60', value: 23 / 60, section: '2.7.T21', topic: '专项练习 · Topic 21' };
+  const r = AN.analyze(q, '99');
+  assert.ok(r.fix.includes('概率'), `T21 没落到概率建议：${r.fix}`);
+  assert.ok(!/误差范围|样本推断/.test(r.fix), `T21 错配成误差范围建议：${r.fix}`);
+});
+
+test('题库有专属 hint 时，解析直接用本题解法，不套板块套话', () => {
+  const q = { type: 'grid', answer: '42', value: 42, section: '2.7.T21', topic: '专项练习 · Topic 21',
+    hint: '9/30 总数 97 million，MTN 占比 0.43：p = 97 × 0.43 = 41.71，四舍五入 ≈ 42。' };
+  const r = AN.analyze(q, '46');
+  assert.equal(r.fix, q.hint, `fix 没优先用专属 hint：${r.fix}`);
+});
