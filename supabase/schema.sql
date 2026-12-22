@@ -62,6 +62,10 @@ create policy feedback_recent_read on public.feedback
 
 create index if not exists feedback_created_idx on public.feedback (created_at desc);
 
+-- 2026-04-28 起 public 新表不再自动暴露给 Data API：必须显式 GRANT，anon /
+-- authenticated 才能经 REST 读写；行级读写条件仍由上面两条 RLS policy 把关。
+grant insert, select on public.feedback to anon, authenticated;
+
 -- 4) 校验（跑完可自查）
 --    select count(*) from pg_tables where tablename = 'progress';  -- 应为 1
 --    select count(*) from pg_tables where tablename = 'feedback';  -- 应为 1
