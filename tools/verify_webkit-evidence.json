@@ -510,6 +510,13 @@
           "line": 2508
         },
         {
+          "fp": "1bc9d05461d7bbca",
+          "count": 1,
+          "sample": "body.exam-page:has(#stage-submit.active) .exam-context-left>:not(.exam-mobile-exit){display:none}",
+          "file": "styles.css",
+          "line": 4206
+        },
+        {
           "fp": "1be0712315144a0a",
           "count": 1,
           "sample": "html[data-theme=\"dark\"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section{color:#b8b8bd!important}",
@@ -3077,6 +3084,13 @@
           "sample": "html[data-theme=\"dark\"] body:not(.special-face):has(#questionView:not([hidden])) #btnScratch{background:rgba(255,255,255,.10)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!impor",
           "file": "styles.css",
           "line": 2877
+        },
+        {
+          "fp": "bb3e1d00850af1d4",
+          "count": 1,
+          "sample": "html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button{",
+          "file": "styles.css",
+          "line": 2509
         },
         {
           "fp": "bb438b211520920f",

@@ -767,7 +767,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-context-title{font-s
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-context-meta{font-size:12.5px;color:var(--ex-sub,#5b6678)}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock b{font-size:21px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock small{font-size:11px;color:#94a3b8;letter-spacing:.02em}
-html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{border:1px solid var(--ex-line,#e4e9f1);background:var(--ex-card,#fff);color:var(--sub);font-weight:600}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar-inner{max-width:860px!important;margin:0 auto!important;padding:0 24px!important;box-sizing:border-box!important;align-items:center!important;display:flex!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-qnumber{font-variant-numeric:tabular-nums}
 html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button{height:36px;padding:0 12px;border-radius:999px;font-weight:600;gap:6px}
@@ -2132,7 +2131,6 @@ html body .exam-mobile-exit{display:none}
   html body.exam-page:has(#stage-answer:not([hidden])) #tbSection{display:none!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-context-title{
     font-size:12.5px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-  html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{display:none!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock b{font-size:17px!important}
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock small{font-size:9.5px!important}
 
@@ -2508,8 +2506,8 @@ html body.exam-page:has(#stage-answer:not([hidden])) .drill-page-button{width:au
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-mark-button,
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-question-tools button,
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link,
-  html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button,
-  html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{min-height:44px!important}
+  html body.exam-page:has(#stage-answer:not([hidden])) .exam-action-button{
+  min-height:44px!important}
 }
 
 /* 2026-12-04 触屏/iPad 底栏：44px 方键塞「上一题」会把三个字折成竖排并溢出到按钮外。
@@ -2586,17 +2584,11 @@ html[data-theme="dark"] body.exam-page:has(#stage-answer:not([hidden])) .drill-p
 /* 「隐藏」按钮原先是 column 组的第三个孩子，28px 计时 + 30px 按钮 = 58px 刚好把顶栏
    60px 撑破，按钮底边压在同一条 1px 分隔线上（1280 截图里像贴纸）。挪到计时器右侧，
    垂直居中，不再参与纵向堆叠。 */
-html body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{
-  position:absolute!important;left:calc(100% + 8px)!important;top:50%!important;
-  transform:translateY(-50%)!important;margin:0!important;height:26px!important;
-  padding:0 10px!important;font-size:11.5px!important;border-radius:999px!important;white-space:nowrap!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #clockText{
   font:700 28px/32px -apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
   color:var(--ex-ink,#14181d)!important;letter-spacing:.5px!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #clockLabel,
 html body.exam-page:has(#stage-answer:not([hidden])) #tbTotal{display:none!important}
-html body.exam-page:has(#stage-answer:not([hidden])) #btnHideTimer{padding:0 10px!important;border-radius:999px!important;
-  border:1px solid #6f7c92!important;background:var(--ex-card,#fff)!important;color:var(--ex-ink,#2a3444)!important;font-weight:600!important}
 
 /* 3. 藏青带通栏贴底，下缘一条白虚线（真机就有这条线） */
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{
@@ -2674,7 +2666,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnReview:ho
 /* 头部：标题加粗到 17，计时 32 */
 html body.exam-page:has(#stage-answer:not([hidden])) #tbSection{font-size:17px!important;font-weight:700!important}
 html body.exam-page:has(#stage-answer:not([hidden])) #clockText{font-size:32px!important;line-height:37px!important}
-html body.exam-page:has(#stage-answer:not([hidden])) #btnHideTimer{height:24px!important;min-height:24px!important;font-size:12px!important;line-height:22px!important}
 
 /* 藏青带：加高到 30，字放大一档；下缘白虚线保留 */
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{
@@ -3521,10 +3512,8 @@ body.drill-nav-open{overflow:hidden}
   .bb-calc-panel .bb-calc-head{cursor:default}
   .bb-calc-panel .bb-calc-grip{display:none}
 }
-.exam-hide-timer:disabled{opacity:.45;cursor:not-allowed}
 .exam-tool-link{min-height:42px;padding:0 10px;cursor:pointer}
 .exam-spr-link{padding:0;border:0;background:transparent;color:var(--bb-accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-body.clock-hidden #clockText{letter-spacing:.12em}
 .bb-modal-layer{position:fixed;inset:0;z-index:var(--z-modal,70);display:grid;place-items:center;padding:24px}
 .bb-modal-head h2{margin:0;font-size:15px;font-weight:700}
 .bb-title-short{display:none}
@@ -3882,7 +3871,6 @@ body:has(#questionView:not([hidden])) .drill-context-inner, body.exam-page:has(#
 .exam-clock, .exam-clock b, .exam-clock small{font-family:var(--bb-official-ui)!important;color:var(--bb-official-ink)!important}
 .exam-clock b.tnum{font-size:15px;font-weight:700}
 .exam-clock small{font-size:11px;color:rgba(220,235,255,.8);font-weight:400!important}
-.exam-hide-timer{border:1px solid var(--bb-official-line)!important;background:var(--ex-card,#fff)!important;color:var(--bb-official-ink);font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:16px!important;font:12px var(--bb-official-ui)!important;padding:4px 12px!important}
 #tbTotal{display:none}
 body:has(#questionView:not([hidden])) .drill-context-inner::after{content:none!important;display:none!important}
 body:has(#questionView:not([hidden])) .drill-questionbar, body.exam-page:has(#stage-answer:not([hidden])) .exam-questionbar{height:52px!important;min-height:52px!important;border:0!important;box-shadow:none!important}
@@ -3967,7 +3955,6 @@ body.exam-page:has(#stage-answer:not([hidden])) .exam-context{height:68px!import
 body.exam-page:has(#stage-answer:not([hidden])) .exam-context-inner{height:46px!important;min-height:46px!important;padding:0 18px!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{content:"THIS IS A PRACTICE TEST";position:absolute;left:28px;right:28px;bottom:6px;height:26px!important;display:flex;align-items:center;justify-content:center;background:#1e2363;border-radius:10px;color:#fff;font:600 10px/1 var(--bb-official-ui);letter-spacing:.12em;font-size:9px!important}
 body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{padding:3px 12px!important}
-body.exam-page:has(#stage-answer:not([hidden])) .exam-hide-timer{padding:3px 10px!important}
 :root{--bb-navy:var(--navy);--bb-accent:var(--blue);--bb-accent-soft:var(--blue-soft);--bb-ink:var(--ink);--bb-sub:var(--sub);--bb-faint:var(--faint);--bb-line:var(--line);--bb-line-soft:var(--line-soft);--bb-hover:var(--wash);--bb-disabled:var(--line);--bb-mark:var(--warn);--bb-context-text:#eaf3ff;--bb-context-line:rgba(120,200,255,.35);--bb-veil:var(--veil);--bb-border:var(--line);--bb-muted:var(--sub);--bb-figure-tint:var(--wash);--frame:transparent;--bb-official-ink:#1a1a1a;--bb-official-line:#9aa3b2;--bb-official-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 body, body.drill-page, body.exam-page, body:has(#questionView:not([hidden])), body:has(#stage-answer:not([hidden])){background-color:var(--ex-card,#fff)!important;background-image:none!important;background-size:auto!important;background-attachment:scroll!important}
 body::before, body::after, body:has(#questionView:not([hidden]))::before, body:has(#questionView:not([hidden]))::after, body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidden]))::after{content:none!important;display:none!important;background:none!important;border:0!important}
@@ -4217,9 +4204,7 @@ body.exam-page:has(#stage-submit.active) .exam-context-inner{width:100%;max-widt
 body.exam-page:has(#stage-review.active) .exam-context-tools,
 body.exam-page:has(#stage-submit.active) .exam-context-tools,
 body.exam-page:has(#stage-review.active) .exam-context-left>:not(.exam-mobile-exit),
-body.exam-page:has(#stage-submit.active) .exam-context-left>:not(.exam-mobile-exit),
-body.exam-page:has(#stage-review.active) #btnHideTimer,
-body.exam-page:has(#stage-submit.active) #btnHideTimer{display:none}
+body.exam-page:has(#stage-submit.active) .exam-context-left>:not(.exam-mobile-exit){display:none}
 body.exam-page:has(#stage-review.active) .exam-mobile-exit,
 body.exam-page:has(#stage-submit.active) .exam-mobile-exit{display:inline-flex!important;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap}
 body.exam-page:has(#stage-review.active) .exam-clock-group,
@@ -4270,7 +4255,7 @@ html[data-theme="dark"] .drill-gridin input{
   border-color:var(--line-strong,#3a4150)!important;box-shadow:none!important}
 html[data-theme="dark"] .drill-gridin input::placeholder{color:#a9b4c6!important;opacity:1}
 html[data-theme="dark"] .drill-gridin input:focus{border-color:#6f9dff!important;outline-color:rgba(111,157,255,.35)!important}
-.drill-mark-button,.drill-question-tools button,.exam-hide-timer,.drill-nav-close,.mist-toolbar button{
+.drill-mark-button,.drill-question-tools button,.drill-nav-close,.mist-toolbar button{
   border-radius:999px!important}
 .drill-mark-button:hover,.drill-question-tools button:hover{background:rgba(255,255,255,.8)!important}
 .mist-toolbar{background:var(--glass-bg,rgba(255,255,255,.6))!important;border:1px solid var(--glass-border)!important;border-radius:14px!important;
@@ -7464,7 +7449,6 @@ body.special-face #questionView .exam-clock-group{flex:1 1 auto;display:flex;ali
 body.special-face #questionView .exam-clock-group[hidden]{display:none}
 body.special-face #questionView .exam-clock-group .exam-clock{display:inline-flex;align-items:center;gap:0;padding:0;border:0;background:none}
 body.special-face #questionView .exam-clock-group .exam-clock svg{display:none}
-body.special-face #questionView .exam-clock-group.clock-off .exam-clock b{visibility:hidden}
 /* 题干左侧要出板块名（官考那儿是 "Section 2, Module 1: Math"）；#currentSection 带 id，
    正好压过 body:has(#questionView…) .drill-context-title 那条同级隐藏。 */
 /* 答题态多了一层 #stage-answer（官考皮肤按这层写钩子）。这层普通练习也得是
@@ -7476,8 +7460,6 @@ body.special-face #questionView .exam-context-left{min-width:0;flex:1 1 auto}
 @media (max-width:640px){
   body.special-face #questionView .exam-clock-group{flex:0 0 auto;justify-content:flex-end}
   body.special-face #questionView .exam-context-tools{flex:0 0 auto}
-  /* 手机顶栏只有「退出 / 板块名 / 计时 / 工具」，隐藏计时的按钮没地方站，收掉。 */
-  body.special-face #btnHideTimer{display:none}
   body.special-face #currentSection{font-size:13px}
 }
 /* 官考作答面没有每项的小叉（划掉答案靠工具条），专项也收起来，保持同一张脸。 */
