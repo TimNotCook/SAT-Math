@@ -3265,6 +3265,64 @@ html[data-theme="dark"] body.site-shell.shell-wrong.wrong-ready{--wb-bg:#0c0e13;
   html body.shell-wrong.wrong-ready .answer-compare{gap:8px}
 }
 
+/* =====================================================================
+   ANS SHELL — 答题态按「真实可见高度」自适应（逻辑在 site-chrome.js 的 TDAnsShell）
+   解决三件事：
+     1) 手机键盘 / 浏览器底栏缩的是 visualViewport，100dvh 不缩，底栏「下一题」被盖住；
+        这里吃 JS 实时写进 --ans-vh 的可见高，底栏永远停在可见区底边。
+     2) 可见高 <640px 挂 .ans-compact、<440px 挂 .ans-cramped：顶栏收成一条矮栏把高度还给题面；
+        底栏按钮尺寸一点不动（仍 44px）。
+     3) 老 WebView 不认 has 选择器时整条 flex 链会失效：下面的 flex 兜底写成普通声明，
+        支持 has 的浏览器里旧的强权声明照旧决定结果（值相同，无副作用），
+        不支持的浏览器里靠特异性接管。
+   放在 app.css 段尾而不是文末：文末属 exam-footer.css 段，那段强权声明预算已满（118/118），
+   而本节必须带强权声明才压得住旧的 has 规则；本段仍有余量，
+   :not(#td-ans)/:not(#td-ans2) 这两个不存在 ID 抬高的特异性足以赢过位置更靠后的旧规则。
+   [class] 与 :not(假 ID) 只用于抬特异性，不是重复自身提权。
+   ===================================================================== */
+html body.ans-shell[class]:not(#td-ans){
+  height:var(--ans-vh,100vh);min-height:0!important;overflow:hidden;
+  position:relative;top:var(--ans-oy,0px)
+}
+html body.ans-shell:not(#td-ans):not(#td-ans2) .drill-footer{position:static!important}
+html body.ans-shell[class].drill-page:not(.special-face):not(#td-ans) .drill-context{display:block!important}
+/* 答题态不需要站点顶部导航；老浏览器隐藏它的规则原本也在 has 选择器里，这里用同等特异性补一条。 */
+html body.ans-shell:not(#td-ans) #appnav{display:none}
+body.ans-shell #questionView,body.ans-shell #stage-answer{
+  display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden
+}
+body.ans-shell .drill-main,body.ans-shell .exam-main{
+  flex:1 1 auto;min-height:0;overflow-y:auto
+}
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .drill-context{
+  height:var(--ctx-h,64px)!important;min-height:var(--ctx-h,64px)!important
+}
+/* 紧凑档里那条藏青通栏（带 "THIS IS A PRACTICE TEST"）会盖住计时器，整条收起。 */
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .drill-context::after{
+  display:none!important
+}
+/* 紧凑档顶栏中间是绝对居中的计时器：左侧标题串太长会压上去，限宽并省略。 */
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .drill-context-left,
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .exam-context-left{
+  max-width:calc(50% - 62px);min-width:0;overflow:hidden
+}
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .drill-context-left>*,
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .exam-context-left>*{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+/* 空间不够时只让中段标题缩，退出和 Directions 按钮保持完整。 */
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .exam-context-left>.exam-context-meta{
+  flex:1 1 0
+}
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .exam-context-left>.exam-mobile-exit,
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .exam-context-left>.exam-directions-link{
+  flex:0 0 auto;overflow:visible;text-overflow:clip
+}
+html body.ans-shell.ans-compact:not(#td-ans):not(#td-ans2) .drill-context-inner{
+  height:100%!important;min-height:0!important;
+  position:relative;flex-direction:row!important;padding-top:0;padding-bottom:0
+}
+
 /* ==================== bluebook.css ==================== */
 /* TD SAT Math - Bluebook surface | consolidated stylesheet
    Pass 2 (dead-code removal + same-selector merge):

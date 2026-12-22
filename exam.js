@@ -1017,6 +1017,7 @@
         try { head.focus({ preventScroll: true }); } catch (e) { head.focus(); }
       }
     }
+    if (window.TDAnsShell) window.TDAnsShell.setActive(name === 'answer');
   }
   /* showStage 只把焦点交给带 tabindex 的标题（复查/交卷/成绩/Directions）。
      答题页故意不抢焦点，但「继续」和题号盘跳题后，被点的按钮已随旧层隐藏，
