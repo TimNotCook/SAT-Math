@@ -1471,21 +1471,48 @@
     }
     return false;
   }
+  /* 恢复时间（保留答案）：只清本套的计时与到点标记，不动已写答案、不动 redoAt。
+     旧逻辑在退出做题页后仍走字扣掉的时间，点这里把本套时间回满、解开锁定接着做。 */
+  function restoreTime(sec) {
+    sec = sec || section;
+    if (!sec || !clockTimed(sec)) return;
+    clockClearSection(sec);
+    clockStop();
+    if (sec === section) {
+      render();
+      clockEnter(sec, index);
+      try { if (!els.nav.hidden) renderNavigator(); } catch (e) { }
+    }
+    clockSay(EN_LANG()
+      ? 'Time restored to full limit. Your answers are kept.'
+      : '本套专项训练时间已恢复，答案已保留，继续作答。');
+    drillToast(AT('时间已恢复（答案保留），接着做就行', 'Time restored — your answers are kept.'));
+  }
   /* 到总时限后的可见状态：选项/输入框禁用，并在题面上方说清是「整套时间用完了」。 */
   function timeoutNote(sec) {
     var p = document.createElement('p');
     p.className = 'drill-timeout-note';
     p.setAttribute('role', 'status');
     var n = clockCount(sec), total = clockFmt(clockLimitMs(sec));
-    p.textContent = AT('本套专项训练共 ' + n + ' 题，总时限 ' + total + '（每题 2 分钟），时间已用完并停止作答。',
+    var span = document.createElement('span');
+    span.textContent = AT('本套专项训练共 ' + n + ' 题，总时限 ' + total + '（每题 2 分钟），时间已用完并停止作答。',
       'This drill set has ' + n + ' questions and a total limit of ' + total + ' (2 minutes each). Time is up, so answers are closed.');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'drill-time-restore';
+    btn.textContent = AT('恢复时间（保留答案）', 'Restore time (keep answers)');
+    btn.addEventListener('click', function () { restoreTime(sec); });
+    p.appendChild(span);
+    p.appendChild(document.createElement('br'));
+    p.appendChild(btn);
     return p;
   }
   function applyTimeoutLock() {
     if (fixMode) return false;
     var q = currentQuestion();
     if (!q || !clockOut(section)) return false;
-    Array.prototype.forEach.call(els.answers.querySelectorAll('button, input'), function (el) {
+    /* 只禁作答控件（选项按钮 + 填空输入）；不能把提示条里的「恢复时间」按钮也一并禁掉。 */
+    Array.prototype.forEach.call(els.answers.querySelectorAll('.drill-choice, input'), function (el) {
       el.disabled = true;
       el.setAttribute('aria-disabled', 'true');
     });
@@ -1494,6 +1521,10 @@
     if (!els.answers.querySelector('.drill-timeout-note')) {
       els.answers.insertBefore(timeoutNote(section), els.answers.firstChild);
     }
+    Array.prototype.forEach.call(els.answers.querySelectorAll('.drill-time-restore'), function (el) {
+      el.disabled = false;
+      el.removeAttribute('aria-disabled');
+    });
     return true;
   }
   /* 后台标签页的 setInterval 会被节流到分钟级：回前台先补一次，别让读数停在旧值。 */
@@ -2299,6 +2330,32 @@
         : '打开检查页，不会直接交卷。';
       var finishFoot = els.finish.parentNode;
       if (finishFoot) finishFoot.hidden = els.finish.hidden;
+    }
+    /* 随时可把本套时间回满（保留答案）：放在题号盘面板底部、不占官考顶栏；
+       到点锁死时题面上方提示条里另有一颗直达按钮。 */
+    var panel = document.querySelector('.drill-nav-panel');
+    if (panel) {
+      var tbtn = document.getElementById('drillTimeRestorePanel');
+      if (!tbtn) {
+        tbtn = document.createElement('button');
+        tbtn.type = 'button';
+        tbtn.id = 'drillTimeRestorePanel';
+        tbtn.className = 'drill-time-restore-panel';
+        tbtn.addEventListener('click', function () {
+          restoreTime(section);
+          try { closeNavigator(false); } catch (eC) { }
+        });
+      }
+      if (clockTimed(section) && !isReadonly() && !fixMode) {
+        tbtn.textContent = en ? 'Restore time to full (keep answers)' : '恢复时间回满（保留答案）';
+        tbtn.title = en
+          ? 'Reset this drill set clock to full limit without clearing answers.'
+          : '把本套剩余时间恢复成整套总时限并重新计时；已写的答案全部保留';
+        if (!tbtn.parentNode) panel.appendChild(tbtn);
+        tbtn.hidden = false;
+      } else if (tbtn.parentNode) {
+        tbtn.parentNode.removeChild(tbtn);
+      }
     }
   }
   function openNavigator() {

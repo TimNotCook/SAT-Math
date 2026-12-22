@@ -268,6 +268,58 @@ const staleOut = await ev(`(()=>{try{const o=JSON.parse(localStorage.getItem('td
 if (staleOut && staleOut !== 'err' && staleOut.live === false) ok(`上一轮的整套停答标记已失效（本轮 run=${staleOut.run}）`);
 else bad(`停答标记仍在本轮生效：${JSON.stringify(staleOut)}`);
 
+/* 9) 恢复时间（保留答案）：锁死后点「恢复时间」→ 解锁、时间回满、已写答案不清、还能继续作答 */
+await ev(`(()=>{const c=document.querySelector('.drill-choice');if(c)c.click();})()`);
+await sleep(1200);
+const beforeLock = await readChip();
+if (beforeLock && beforeLock.selected === 1) ok('恢复测试前置：先答上当前题（1 个选项选中）');
+else bad(`恢复测试前置失败，未选中选项：${JSON.stringify(beforeLock)}`);
+await ev(`(()=>{try{const A=window.TD_APP;const st=A.secState(${JSON.stringify(SPECIAL)},false);const run=(st&&+st.redoAt)||0;
+  const total=((A.CATALOG[${JSON.stringify(SPECIAL)}]||[]).length)*120*1000;
+  localStorage.setItem('tdsat_drill_clock_v2',JSON.stringify({${JSON.stringify(SPECIAL)}:{elapsed:total-500,run:run}}));
+  localStorage.setItem('tdsat_drill_timeout_v2',JSON.stringify({${JSON.stringify(SPECIAL)}:{at:Date.now(),run:run}}));return true;}catch(e){return false;}})()`);
+await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=1`);
+await settle();
+await sleep(800);
+const lockedNow = await readChip();
+if (lockedNow && lockedNow.locked && lockedNow.note && toSec(lockedNow.text) === 0) ok('人为造锁死成功（0:00 + 选项禁用 + 提示）');
+else bad(`造锁死失败：${JSON.stringify(lockedNow)}`);
+const hasRestoreBtn = await ev(`(()=>{const b=document.querySelector('.drill-timeout-note .drill-time-restore');
+  if(!b)return false;const r=b.getBoundingClientRect();b.click();return r.width>0&&r.height>0;})()`);
+if (hasRestoreBtn) ok('超时提示条里出现「恢复时间（保留答案）」按钮并已点击');
+else bad('超时提示条里没有可点的恢复时间按钮');
+await sleep(1200);
+const restored = await readChip();
+if (restored && !restored.locked && !restored.note && !/is-over/.test(restored.cls)) {
+  ok(`恢复后题目解锁、提示撤掉（剩余 ${restored.text}）`);
+} else bad(`恢复后仍未解锁：${JSON.stringify(restored)}`);
+const rs2 = restored && toSec(restored.text);
+if (rs2 != null && rs2 >= infoA.total - 15 && rs2 <= infoA.total) ok(`恢复后剩余时间回满到 ${restored.text}`);
+else bad(`恢复后读数未回满：${restored && restored.text}，期望约 ${fmt(infoA.total)}`);
+if (restored && restored.selected === 1) ok('恢复后已写的答案保留（选中项仍是 1 个）');
+else bad(`恢复把答案清掉了：${JSON.stringify(restored)}`);
+await ev(`(()=>{const cs=[...document.querySelectorAll('.drill-choice')];const c=cs[1]||cs[0];if(c)c.click();})()`);
+await sleep(800);
+const afterClick = await readChip();
+if (afterClick && !afterClick.locked) ok('恢复后可以继续正常作答（点选项无锁阻）');
+else bad('恢复后作答仍被锁');
+
+/* 10) 题号盘底部随时可点的「恢复时间回满」：不需要锁死也能把扣掉的时间回满 */
+await sleep(2500);
+await ev(`(()=>{const b=document.getElementById('btnQuestionNav');if(b)b.click();})()`);
+await sleep(900);
+const panelBtn = await ev(`(()=>{const b=document.getElementById('drillTimeRestorePanel');
+  if(!b||b.hidden)return false;const r=b.getBoundingClientRect();if(r.width<=0)return false;b.click();return true;})()`);
+if (panelBtn) ok('题号盘面板里出现「恢复时间回满（保留答案）」入口并已点击');
+else bad('题号盘里没有恢复时间入口');
+await sleep(1200);
+const panelRestored = await readChip();
+const navClosed = await ev(`(()=>{const n=document.getElementById('questionNav');return !!(n&&n.hidden);})()`);
+const prs = panelRestored && toSec(panelRestored.text);
+if (navClosed && prs != null && prs >= infoA.total - 15 && prs <= infoA.total && panelRestored.selected === 1) {
+  ok(`题号盘回满生效：弹层已关、剩余 ${panelRestored.text}、答案保留`);
+} else bad(`题号盘回满不对：navClosed=${navClosed} chip=${JSON.stringify(panelRestored)}`);
+
 ws.close();
 if (failures.length) { console.error(`FAIL（${failures.length}）`); process.exit(1); }
 console.log('PASS：专项训练整套总计时（总题数 × 2 分钟 / 跨题连续 / 到点整套停答 / 刷新不重开 / 重做归位 / 窄屏）');
