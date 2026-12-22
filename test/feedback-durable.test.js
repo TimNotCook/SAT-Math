@@ -95,7 +95,8 @@ function runFeedback(opts = {}) {
   return { document, window, calls };
 }
 
-const okJson = (j) => () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(j || {}) });
+const okJson = (j) => () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ id: 'ntfy-id-default', ...(j || {}) }) });
+const okNoId = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
 const ok = okJson({});
 const bad = () => Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
 
@@ -109,7 +110,7 @@ test('文字反馈同时进 ntfy 与 Supabase 表', async () => {
   await window.TDFeedback._deliver(item);
 
   assert.equal(calls.length, 2, '应当有两个请求：ntfy + Supabase');
-  assert.ok(calls[0].url.startsWith('https://ntfy.sh'), '第一条应发 ntfy');
+  assert.ok(calls[0].url.startsWith('https://ntfy.envs.net'), '第一条应发主通道 ntfy.envs.net');
   const arch = archiveCall(calls);
   assert.ok(arch, '没有写 Supabase');
   assert.equal(arch.method, 'POST');
@@ -138,7 +139,7 @@ test('带图反馈把 ntfy 附件地址一起归档，图过期后仍能回看',
 
 test('ntfy 被拦但库写成功，仍算送达', async () => {
   const { window, calls } = runFeedback({
-    fetchImpl: (url) => (String(url).startsWith('https://ntfy.sh') ? bad() : ok()),
+    fetchImpl: (url) => (String(url).startsWith('https://ntfy.envs.net') ? bad() : ok()),
   });
   await window.TDFeedback._deliver({ id: 'a3', at: '2026-12-16T10:00:00.000Z', page: 'index.html', text: 'x' });
   assert.equal(calls.length, 2, 'ntfy 失败后必须再试库');
@@ -157,7 +158,57 @@ test('没有云端配置时退回只发 ntfy，不报错', async () => {
   const { window, calls } = runFeedback({ config: false, fetchImpl: ok });
   await window.TDFeedback._deliver({ id: 'a5', at: '2026-12-16T10:00:00.000Z', page: 'index.html', text: 'x' });
   assert.equal(calls.length, 1);
-  assert.ok(calls[0].url.startsWith('https://ntfy.sh'));
+  assert.ok(calls[0].url.startsWith('https://ntfy.envs.net'));
+});
+
+test('假 200 无消息 id 不算送达，且库写 404 不覆盖原始错误', async () => {
+  const { window } = runFeedback({
+    fetchImpl: (url) => String(url).startsWith('https://ntfy.envs.net')
+      ? okNoId()
+      : Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) }),
+  });
+  await assert.rejects(
+    window.TDFeedback._deliver({ id: 'f1', at: '2026-12-22T10:00:00.000Z', page: 'index.html', text: '假成功测试' }),
+    /no message id/,
+    'ntfy 只回空 200 时必须判失败，不能报「收到了」',
+  );
+});
+
+test('主通道网络失败不被库 404 覆盖成「服务器返回 404」', async () => {
+  const { window } = runFeedback({
+    fetchImpl: (url) => String(url).startsWith('https://ntfy.envs.net')
+      ? bad()
+      : Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) }),
+  });
+  await assert.rejects(
+    window.TDFeedback._deliver({ id: 'f2', at: '2026-12-22T10:01:00.000Z', page: 'drill.html', text: '主通道错误保留' }),
+    /post 500/,
+  );
+});
+
+test('带图附件响应缺 attachment.url 时判失败，不把丢图当成功', async () => {
+  const { window } = runFeedback({
+    fetchImpl: (url, opt = {}) => String(url).includes('/rest/v1/feedback')
+      ? bad()
+      : (String(url).startsWith('https://ntfy.envs.net') && opt.method === 'PUT'
+        ? okJson({})()
+        : okJson({ id: 'txt-1' })()),
+  });
+  await assert.rejects(
+    window.TDFeedback._deliver({
+      id: 'f3', at: '2026-12-22T10:02:00.000Z', page: 'wrong.html', text: '图呢',
+      attachments: [{ blob: 'blob', name: 'a.jpg', type: 'image/jpeg' }],
+    }),
+    /attachment not confirmed/,
+  );
+});
+
+test('所有加载意见箱的页面 CSP 都放行主通道 ntfy.envs.net', () => {
+  for (const f of ['drill.html', 'exam.html', 'wrong.html', 'history.html', 'jiangyi.html']) {
+    const html = readFileSync(resolve(ROOT, f), 'utf8');
+    assert.ok(html.includes('feedback-box.js'), f + ' 应含意见箱脚本');
+    assert.ok(html.includes('https://ntfy.envs.net'), f + ' 的 CSP connect-src 未放行 https://ntfy.envs.net');
+  }
 });
 
 test('仓库里不落 Supabase 私钥，表结构与读窗口写在 schema 里', () => {

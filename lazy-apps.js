@@ -148,10 +148,16 @@
   /* 意见箱：入口在页脚和设置面板（site-chrome 注入的 data-td-feedback-open），
      脚本 8KB(gzip) 只在真点开时才下。加载完把这一下点击补回去。 */
   if (hasLazy('feedback-box.js')) {
-    var fbReady = false, fbPending = null;
+    var fbReady = false, fbPending = null, fbWantOpen = false;
     /* 待发队列需要“下次打开自动重试”，但意见箱脚本本身是懒加载的：
        只靠点击会永远不重试。空闲时先看本机队列，只有真有没发出去的文字
        才加载 8KB 脚本；没有队列的页面仍然一个字节都不多下。 */
+    function flushFbWantOpen() {
+      if (!fbWantOpen) return;
+      if (!fbReady || !global.TDFeedback || !global.TDFeedback.open) { fbWantOpen = false; return; }
+      fbWantOpen = false;
+      try { global.TDFeedback.open(); } catch (e) { }
+    }
     function preloadQueued() {
       var hasQueued = false;
       try {
@@ -162,9 +168,10 @@
       if (!hasQueued || fbReady || fbPending) return;
       fbPending = load('feedback-box.js').then(function (ok) {
         fbPending = null;
-        if (ok) fbReady = true;
+        if (ok) { fbReady = true; flushFbWantOpen(); }
+        else fbWantOpen = false;
         return ok;
-      }, function () { fbPending = null; return false; });
+      }, function () { fbPending = null; fbWantOpen = false; return false; });
     }
     /* 用户反馈「意见箱很卡+反应很慢」：本机首开实测 50ms，慢在弱网首点才去下
        10KB(gzip) 脚本，点完要等下载。页面 load 后空闲时预取，首点不再等网络；
@@ -173,9 +180,10 @@
       if (fbReady || fbPending) return;
       fbPending = load('feedback-box.js').then(function (ok) {
         fbPending = null;
-        if (ok) fbReady = true;
+        if (ok) { fbReady = true; flushFbWantOpen(); }
+        else fbWantOpen = false;
         return ok;
-      }, function () { fbPending = null; return false; });
+      }, function () { fbPending = null; fbWantOpen = false; return false; });
     }
     setTimeout(function () {
       if (global.requestIdleCallback) global.requestIdleCallback(preloadIdle, { timeout: 2500 });
@@ -190,12 +198,19 @@
       if (fbReady) return;                     /* 已就绪，交给它自己的 document 监听 */
       e.preventDefault();
       e.stopPropagation();
-      if (fbPending) return;                   /* 正在下，重复点击直接吞掉 */
+      if (fbPending) {
+        /* 预取/队列加载正在下载脚本：记下这次点击，下载完成后补开面板，
+           不再把「正在下载期间的第一下点击」吞掉。 */
+        fbWantOpen = true;
+        return;
+      }
       busy(entry, true);
+      fbWantOpen = true;
       fbPending = load('feedback-box.js').then(function (ok) {
         fbPending = null;
         busy(entry, false);
         if (!ok) {
+          fbWantOpen = false;
           fail('feedback', 'feedback-box.js');
           /* 脚本没下来时不能把点击吞掉：页脚入口本来就是 GitHub Issues 的
              真链接，直接按原链接跳过去，至少让用户还能反馈。 */
@@ -206,10 +221,9 @@
           return;
         }
         fbReady = true;
-        /* site-chrome 可能在下载期间重绘页脚，旧 entry 已脱离文档；
-           补点击必须重新取当前入口，否则用户点一次没反应。 */
-        var fresh = doc.querySelector('[data-td-feedback-open]');
-        try { (fresh || entry).click(); } catch (err) { }
+        /* 直接调 TDFeedback.open()，不重新模拟点击：既避免页脚重绘找不到旧节点，
+           也避免模拟 click 再触发顶栏链接新标签页跳转。 */
+        flushFbWantOpen();
       });
     }, true);
   }

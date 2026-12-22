@@ -1,22 +1,24 @@
 /* TD SAT Math · 意见箱
  *
  * 页脚/设置/模考法务行点开，写两句、能附一张图，直接发走。
- * 文字走 ntfy.sh 的匿名 topic（不用登录、不用账号），站长定时去读。
- * 附图走同一条消息的附件通道：正文在 Message 头，图是 body。
- * ntfy 的消息只留 12 小时，所以同一份内容还会写一行进本站 Supabase 的
- * feedback 表（anon 只写，最近 30 天可读），巡检不再受缓存窗口限制。
+ * 文字与附件都投递到公共 ntfy 节点 ntfy.envs.net 的匿名 topic（不用登录、不用账号）：
+ * ntfy.sh 官方负载均衡已对一切带浏览器 Origin 的请求返回 403（实测确认），网页直连必败；
+ * ntfy.envs.net 完整开放 CORS（ACAO: *），返回真实消息 id 才算送达，绝不把拦截页当成功。
+ * 附图走附件通道：正文 JSON 在 Message 头（RFC 2047 编码），图是 body。
+ * 服务端 feedback-archive 每 20 分钟拉取本 topic，把文字与附件副本归档到公开
+ * feedback-archive 分支（保留 30 天），并把新反馈桥接回 ntfy.sh 同名频道（站长原订阅不变）。
+ * 若 Supabase public.feedback 表已启用，也会顺手写一行库备份（失败不影响投递）。
  *
- * 为什么不上 Supabase Storage：站点只有 anon publishable key，建桶要 service key。
  * 图在本地 canvas 重画一遍再发：顺便削掉 EXIF（含拍摄地点），也压到 2.6MB 以内。
- * 附件在公共频道上，谁都能取，服务端约 3 小时自动删；界面里如实写出来了。
+ * 附件在公共频道上，谁都能取，ntfy 服务端约 3 小时自动删；归档分支保留 30 天，界面与隐私页如实写出。
  *
- * 发不出去不丢：先进 localStorage 队列，下次打开任意页面自动重试。
+ * 发不出去不丢：纯文字先进 localStorage 队列，下次打开任意页面自动重试；带附件的保留在本页供重试。
  */
 (function () {
   'use strict';
 
   var TOPIC = 'satmath-fb-9k4x7m2q';
-  var ENDPOINT = 'https://ntfy.sh/';
+  var ENDPOINT = 'https://ntfy.envs.net/';
   var QKEY = 'tdsat_fb_queue_v1';
   var QBUDGET = 256 * 1024; /* 文字队列上限，超了先丢最老的几条 */
   var QMAX = 20;
@@ -142,7 +144,9 @@
     return '=?UTF-8?B?' + btoa(bin) + '?=';
   }
 
-  /* 文字：一条 JSON 消息 */
+  /* 文字：一条 JSON 消息。
+     必须拿到 ntfy 返回的真实消息 id 才算送达——只回 200 不代表落库
+     （拦截页/代理占位页也可能是 200），无 id 一律按失败处理。 */
   function deliverText(item) {
     var g = control();
     var opt = {
@@ -157,7 +161,12 @@
       })
     };
     if (g.ctl) opt.signal = g.ctl.signal;
-    return guard(fetch(ENDPOINT, opt), g.ctl, g.timer);
+    return guard(fetch(ENDPOINT, opt), g.ctl, g.timer).then(function (r) {
+      return r.json();
+    }).then(function (j) {
+      if (!j || typeof j.id !== 'string' || !j.id) throw new Error('no message id');
+      return { messageId: j.id };
+    });
   }
 
   /* 头部只能是 ASCII：中文文件名原样塞进 Filename 会让 fetch 当场抛 TypeError。 */
@@ -174,6 +183,7 @@
     var opt = {
       method: 'PUT',
       headers: {
+        'Content-Type': att.type || 'application/octet-stream',
         'Filename': asciiName(att.name, idx),
         'Title': rfc2047('SAT Math 反馈'),
         'Message': rfc2047(payloadOf(item, { attachment: { index: idx, total: total, name: att.name || '', type: att.type || '' } })),
@@ -190,14 +200,17 @@
         : {};
     }).then(function (j) {
       var a = j.attachment;
-      return { attachmentUrl: a && typeof a.url === 'string' ? a.url : '' };
+      var url = a && typeof a.url === 'string' ? a.url : '';
+      /* 带附件必须同时拿到消息 id 与附件地址；少一样都不算这张图片送达。 */
+      if (!j || typeof j.id !== 'string' || !j.id || !url) throw new Error('attachment not confirmed');
+      return { attachmentUrl: url, messageId: j.id };
     });
   }
 
-  /* ── 持久层：Supabase ─────────────────────────────── */
-  /* ntfy 只留 12 小时，巡检晚一天就整段读不到。同一份内容再往 Supabase 写一行：
-     表只给 anon insert，最近 30 天可读；这样巡检跟缓存窗口彻底脱钩。
-     库写失败不影响投递——ntfy 成功即算送达，反向也一样，两边都通了才算失败。 */
+  /* ── 持久层备份：Supabase（可选，表建好才生效） ─────────────────────────────── */
+  /* Supabase public.feedback 表存在时（anon insert 权限），主通道成功后顺手多写一行备份；
+     主通道失败时也尝试写库兜底（库真实返回 2xx 才算送达）。表尚未建时 404 静默跳过，
+     绝不把库 404 覆盖成主通道的原始错误，也不影响归档分支的 30 天持久化。 */
   function supaCfg() {
     try {
       var c = window.TD_CLOUD_CONFIG && window.TD_CLOUD_CONFIG.supabase;
@@ -225,7 +238,7 @@
         sent_at: item.at,
         page: item.page,
         body: String(item.text || ''),
-        image: !!(item.image || attachUrl),
+        image: !!(attachUrl || (item.attachments && item.attachments.length)),
         attachment: attachUrl || null
       })
     };
@@ -241,10 +254,10 @@
     var list = item.attachments || [];
     var p;
     if (!list.length) {
-      p = deliverText(item).then(function (res) { return [res && res.attachmentUrl]; });
+      p = deliverText(item).then(function () { return []; });
     } else {
-      p = deliverText(item).then(function (res) {
-        var urls = [res && res.attachmentUrl];
+      p = deliverText(item).then(function () {
+        var urls = [];
         var chain = Promise.resolve();
         list.forEach(function (att, i) {
           chain = chain.then(function () { return deliverShot(item, att, i + 1, list.length); })
@@ -255,12 +268,16 @@
     }
     return p.then(function (urls) {
       var first = (urls || []).filter(function (u) { return !!u; })[0] || '';
-      /* ntfy 已成功：落库只是备份，失败不回头改判为“没发出去”。 */
-      return archive(item, first).then(function () { }, function () { });
+      /* ntfy 已成功：落库只是可选备份，失败不回头改判为“没发出去”。 */
+      return archive(item, first).then(function () { return true; }, function () { return true; });
     }, function (err) {
-      /* ntfy 被拦/限流/弱网时，只要库写进去了就算送达。 */
+      /* 主通道被拦/限流/弱网时，只有库真实写入 2xx 才算兜底送达；
+         库写失败必须抛出主通道原始错误，绝不改判成功、也不掩盖真实原因。 */
       return archive(item, null).then(function (ok) {
-        if (!ok) throw err;
+        if (ok) return true;
+        throw err;
+      }, function () {
+        throw err;
       });
     });
   }
@@ -347,8 +364,8 @@
   /* 副标题只留必要信息：匿名、会公开、多久删、可能归档；再点一句不要写个人信息。
      细则全在隐私页，不在这儿铺。 */
   function subHTML() {
-    return T('匿名免登录；图文公开，文字约 30 天后清、附图约 3 小时失效；反馈可能整理进公开归档。请勿写个人信息。',
-      'Anonymous; public. Text clears in ~30 days, image link in ~3h; feedback may be published in a public archive. No personal info. ') +
+    return T('匿名免登录；图文发到公开频道（文字约 12h、附件约 3h 过期），公开归档保留 30 天；请勿写个人信息。',
+      'Anonymous; public channel (text ~12h, attachment ~3h); public archive keeps 30 days. No personal info. ') +
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>';
   }
 
@@ -681,9 +698,14 @@
       var saved = !hadAtt && text ? enqueue({ id: item.id, at: item.at, page: item.page, text: item.text }) : false;
       var why = failReason(err);
       if (retryEl) retryEl.hidden = false;
-      setStatus('err', (saved
-        ? T('没发出去（' + why + '），已存本机稍后自动重试；也可以点「重试」。', 'Failed (' + why + '). Saved locally for retry — or press Retry.')
-        : T('没发出去（' + why + '），本机也写不进。内容还在这儿，点「重试」再发一次。', 'Failed (' + why + '), and local storage is unavailable. Your text and files are still here — press Retry.')));
+      if (saved) {
+        setStatus('err', T('没发出去（' + why + '），已存本机稍后自动重试；也可以点「重试」。', 'Failed (' + why + '). Saved locally for retry — or press Retry.'));
+      } else if (hadAtt) {
+        setStatus('err', T('没发出去（' + why + '）。带附件的内容只在本页保留、不会后台重发；文字和附件都还在这里，请点「重试」。',
+          'Failed (' + why + '). Messages with attachments stay on this page only — your text and files are still here. Press Retry.'));
+      } else {
+        setStatus('err', T('没发出去（' + why + '），本机也写不进。内容还在这儿，点「重试」再发一次。', 'Failed (' + why + '), and local storage is unavailable. Your text and files are still here — press Retry.'));
+      }
     });
   }
 
