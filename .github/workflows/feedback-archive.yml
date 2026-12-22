@@ -1,12 +1,15 @@
 name: feedback-archive
 
-# 意见箱只靠 ntfy 缓存（12h）撑着，巡检读得稀一点就漏。这里每 6 小时抄一份到
-# feedback-archive 分支：orphan 提交 + force push，只有一份 archive.ndjson，
-# 不堆历史；保留 30 天，过期的自动裁掉。周更的巡检读这个文件即可。
+# 意见箱主通道直投 ntfy.envs.net（ntfy.sh 拦截浏览器 Origin），这里每 20 分钟做三件事：
+# 1) 从 ntfy.envs.net 与 ntfy.sh 拉取反馈，合并去重写进 feedback-archive 分支的 archive.ndjson；
+# 2) 把图片附件下载到该分支的 files/ 目录（ntfy 附件约 3 小时过期，20 分钟一轮能及时抢救），
+#    与文字一样保留 30 天滚动窗口，过期自动清理；
+# 3) 把新反馈桥接回 https://ntfy.sh 同名 topic，站长手机原有的 ntfy 订阅无需更换即可收到通知。
+# 推送方式仍是 orphan 提交 + force push，不堆历史、绝不直推 main。
 
 on:
   schedule:
-    - cron: '7 */6 * * *'
+    - cron: '*/20 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,24 +27,40 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: 取回上一版归档（没有就是第一次跑）
+      - name: 取回上一版归档与已存附件（没有就是第一次跑）
+        env:
+          TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feedback-archive/archive.ndjson" \
-            -o prev.ndjson || echo '上一版还不存在，按空归档处理'
+          rm -rf prev-repo files
+          git clone --quiet --depth 1 --branch feedback-archive \
+            "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" prev-repo || true
+          if [ -f prev-repo/archive.ndjson ]; then
+            cp prev-repo/archive.ndjson prev.ndjson
+          else
+            : > prev.ndjson
+          fi
+          mkdir -p files
+          if [ -d prev-repo/files ]; then
+            cp -r prev-repo/files/. files/
+          fi
+          mkdir -p prev-repo/files
 
-      - name: 抓取并合并
+      - name: 抓取合并、抢救附件并桥接回 ntfy.sh
         run: |
-          python3 tools/feedback_archive.py --merge prev.ndjson --out archive.ndjson --retain-days 30
+          python3 tools/feedback_archive.py \
+            --merge prev.ndjson --out archive.ndjson --retain-days 30 \
+            --files-dir files --bridge
 
       - name: 内容没变就不提交
         id: diff
         run: |
-          if [ -f prev.ndjson ] && cmp -s prev.ndjson archive.ndjson; then
-            echo 'changed=0' >> "$GITHUB_OUTPUT"
-          else
-            echo 'changed=1' >> "$GITHUB_OUTPUT"
+          changed=1
+          if [ -f prev.ndjson ] && cmp -s prev.ndjson archive.ndjson && diff -rq prev-repo/files files >/dev/null 2>&1; then
+            changed=0
           fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
           wc -l archive.ndjson | awk '{print "归档行数：" $1}'
+          find files -maxdepth 1 -type f | wc -l | awk '{print "归档附件文件数：" $1}'
 
       - name: 推到 feedback-archive 分支
         if: steps.diff.outputs.changed == '1'
@@ -53,7 +72,8 @@ jobs:
           cd "$work"
           git init -q
           cp "$GITHUB_WORKSPACE/archive.ndjson" archive.ndjson
-          git add archive.ndjson
+          cp -r "$GITHUB_WORKSPACE/files" files
+          git add archive.ndjson files
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -q -m "feedback archive: $(date -u +%Y-%m-%dT%H:%MZ)"
