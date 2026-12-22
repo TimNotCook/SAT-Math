@@ -39,6 +39,16 @@
     return neg + body;
   };
   const gridTextOk = s => /^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s);
+  /* 官方 SPR 的 Answer Preview：纯展示层，把当前输入按同一套数学格式渲染，
+     3/4 显示成竖分式；半截分式（如 "3/"）按纯文本兜底，绝不碰判分逻辑。 */
+  const updateSprPreview = (root, val) => {
+    const el = root && root.querySelector('.spr-preview-val');
+    if (!el) return;
+    const s = String(val == null ? '' : val).trim();
+    if (!s || s === '-' || /\/$/.test(s)) { el.textContent = s; return; }
+    try { el.innerHTML = (window.TD_FIG && window.TD_FIG.fmtMath) ? window.TD_FIG.fmtMath(s) : s; }
+    catch (e) { el.textContent = s; }
+  };
   // Bluebook-style MM:SS clock — minutes are never wrapped into hours (70 min => "70:00").
   const fmt = ms => { const s = Math.max(0, Math.round((Number(ms) || 0) / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   /* 成绩记录也记归属：错题本会把模考/抽查里的错题算进来，不标记的话
@@ -980,6 +990,7 @@
     const clockGroup = document.querySelector('.exam-clock-group');
     if (clockGroup) clockGroup.hidden = name === 'intro' || name === 'directions';
     document.body.classList.toggle('is-directions', name === 'directions');
+    document.body.classList.toggle('bb-answering', name === 'answer');
     /* 只靠 renderIntro 撤门控不够：恢复/超时直达成绩页时不会走开场，
        结果被 td-preload 一直藏着，骨架也等不到正文。除开场外任何阶段都放行。 */
     if (name !== 'intro') releaseGate();
@@ -1334,7 +1345,7 @@
           w.innerHTML = fig;
           /* 题干写 “shown above / in the table above” 的题，表或图本来在文字上方。
              原来一律插在选项前，表格就跑到题干下面，和 above 自相矛盾（U2-15 实测）。 */
-          const figAbove = /shown\s+(?:above|in\s+the\s+(?:table|graph|figure|chart|scatterplot|bar\s+(?:graph|chart))\s+above)/i.test(rawStem);
+          const figAbove = /shown\s+(?:above|in\s+the\s+(?:table|graph|figure|chart|scatterplot|bar\s+(?:graph|chart))\s+above)|^\s*Note:\s*Figure not drawn to scale\./i.test(rawStem);
           qEl.insertBefore(w.firstChild, figAbove ? $('qStem') : document.getElementById('answerArea'));
         }
       }
@@ -1492,11 +1503,12 @@
       }));
     } else {
       area.innerHTML = '<div class="drill-gridin">' +
-        `<input id="gridAnswer" class="editable" aria-label="${EN_LANG() ? 'Answer' : '输入答案'}" type="text" value="${esc(safeText(a.v).slice(0, 6))}" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6" ${locked ? 'disabled' : ''}>` +
+        '<div class="spr-box-wrap">' + `<input id="gridAnswer" class="editable" aria-label="${EN_LANG() ? 'Answer' : '输入答案'}" type="text" value="${esc(safeText(a.v).slice(0, 6))}" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6" ${locked ? 'disabled' : ''}>` + '</div>' +
         (EN_LANG()
           ? '<p class="drill-input-note"><button type="button" class="exam-spr-link">Student-produced response directions</button></p>'
           : '<p class="drill-input-note">可输入整数、小数或分数，例如 12、4.5 或 3/4。</p>') +
-        '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
+        '<p class="drill-input-warn" id="gridWarn" hidden></p>' +
+        '<div class="spr-preview" aria-hidden="true"><span class="spr-preview-label">Answer Preview:</span><span class="spr-preview-val"></span></div></div>';
       const gridInput = $('gridAnswer'), gridWarn = $('gridWarn');
       if (gridInput && window.TDGridKeys) window.TDGridKeys.attach(gridInput);
       /* 直接限制：负号不计入长度，正文最多 5 个字符；非法字符当场剔除 */
@@ -1514,6 +1526,7 @@
         const raw = event.target.value;
         const v = capGrid(raw);
         if (v !== raw) event.target.value = v;
+        updateSprPreview(area, event.target.value);
         curA().v = v; persist(); renderNavigator(); refreshGridFeedback();
         /* 同 drill：超 5 格被截断必须说一声，否则学生看到的内容与实际记录不一致 */
         if (v !== raw && gridWarn.hidden) {
@@ -1525,6 +1538,7 @@
         }
       });
       refreshGridFeedback();
+      updateSprPreview(area, gridInput.value);
     }
     // line-graph answer toggle (collapsed by default; does not spoil the answer)
     if (window.TD_FIG && window.TD_FIG.hasLine(q)) {

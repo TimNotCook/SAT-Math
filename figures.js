@@ -274,23 +274,45 @@
     return '<span class="stem-eq">' + italicVars(fmtMath(raw)) + '</span>';
   }
 
+  /* 题干按行拆成真段落，排版全部交给 class：
+     罗马数字命题（I. / II. / III.）走悬挂缩进，Team A 这类数据短行收紧行距，
+     句首的 Note: Figure not drawn to scale. 单独成行，落在图正下方居中。 */
+  function proseBlocks(text) {
+    var out = [];
+    String(text || '').split('\n').forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;
+      var cls = 'stem-p';
+      if (/^(?:I|II|III|IV|V|VI)\.\s+/.test(t)) cls += ' stem-roman';
+      else if (/^(?:Team|Group|Row|Column|Batch)\s+[A-Za-z0-9]+\s*:/i.test(t)) cls += ' stem-pair';
+      out.push('<p class="' + cls + '">' + fmtMath(t) + '</p>');
+    });
+    return out.join('');
+  }
   function stemHTML(raw) {
     var s = String(raw || '题干文字暂缺。').trim() || '题干文字暂缺。';
+    var noteHtml = '';
+    var nm = s.match(/^(Note:\s*Figure not drawn to scale\.?)(?=\s|$)/i);
+    if (nm) {
+      noteHtml = '<p class="stem-p stem-note">' + fmtMath(nm[1]) + '</p>';
+      s = s.slice(nm[0].length).trim();
+      if (!s) return noteHtml;
+    }
     var lines = s.split('\n');
     function eqLine(t) {
       return t.length <= 40 && /[=<>]/.test(t) && !/[,.;:?!]/.test(t);
     }
-    if (lines.length < 2) return fmtMath(s);
+    if (lines.length < 2) return noteHtml + proseBlocks(s);
     var lead = 0;
     while (lead < lines.length && lead < 4 && eqLine(lines[lead].trim())) lead++;
-    if (!lead) return fmtMath(s);
+    if (!lead) return noteHtml + proseBlocks(s);
     /* 连续裸公式行是一个整体（方程组/不等式组），必须包成一块：
        真机里它们是一段公式块，行距紧、字重与正文一致，不是两句加粗标语。 */
     var head = '<div class="stem-eq-group">' + lines.slice(0, lead).map(function (t) {
       return mathLine(t);
     }).join('') + '</div>';
     var rest = lines.slice(lead).join('\n').trim();
-    return rest ? head + fmtMath(rest) : head;
+    return noteHtml + head + (rest ? proseBlocks(rest) : '');
   }
 
   // point on a circle, screen degrees (0=east, 90=south, 180=west, 270=north)

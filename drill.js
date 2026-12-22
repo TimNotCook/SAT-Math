@@ -300,6 +300,10 @@
     }
     faceOn = on;
     document.body.classList.toggle('special-face', on);
+    /* 官考皮肤只挂在真的换成官考做题面、且当前停在答题视图的页面上；
+       普通单元练习保留自带顶栏与齿轮实名设置入口。 */
+    document.body.classList.toggle('bb-answering',
+      on && !!els.questionView && !els.questionView.hidden);
     document.body.classList.toggle('exam-page', on);
     if (!on) { faceTeardownBar(); return; }
     [els.calculator, els.reference, els.scratch].forEach(function (b) {
@@ -322,11 +326,14 @@
     /* 专项训练（1.7.T1 这类）答题态整页换成官考做题面；单元练习保持原样。 */
     /* 专项训练整块（3.6.T* 那批 topic 章 + 其他 T 章）共用同一套做题面：
        页面里这些板块原来是两种模板，Tim 直接指出「有些有有些没有」。 */
-    applySpecialFace(which === 'question' && !!section &&
-      (A.isSpecialSection(section) || A.isTopicSection(section)));
+    const officialFace = which === 'question' && !!section &&
+      (A.isSpecialSection(section) || A.isTopicSection(section));
+    applySpecialFace(officialFace);
     els.selectView.hidden = which !== 'select';
     els.specialView.hidden = which !== 'special';
     els.questionView.hidden = which !== 'question';
+    /* 官考皮肤（bb-answering）由 applySpecialFace 统一挂：它会先打 special-face，
+       再按「当前是否停留在答题视图」决定要不要上新皮肤。 */
     /* 官考皮肤按 #stage-answer:not([hidden]) 认「答题态」，这层得跟着 questionView 一起开关，
        否则回列表/首页时整页仍被当成答题态（暗色下整页会被刷成白纸）。 */
     if (els.stageAnswer) {
@@ -1773,10 +1780,20 @@
       return;
     }
     els.answers.innerHTML = '<div class="drill-gridin">' +
-      '<input id="gridAnswer" aria-label="输入答案" type="text" value="' + esc(current) + '" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6">' +
-      '<p class="drill-input-warn" id="gridWarn" hidden></p></div>';
+      '<div class="spr-box-wrap"><input id="gridAnswer" aria-label="输入答案" type="text" value="' + esc(current) + '" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6"></div>' +
+      '<p class="drill-input-warn" id="gridWarn" hidden></p>' +
+      '<div class="spr-preview" aria-hidden="true"><span class="spr-preview-label">Answer Preview:</span><span class="spr-preview-val"></span></div></div>';
     var gridInput = $('gridAnswer'), gridWarn = $('gridWarn');
     if (gridInput && window.TDGridKeys) window.TDGridKeys.attach(gridInput);
+    /* 官方卷面在框下方同一行给 Answer Preview:，3/4 这类分式当场排成竖分式。
+       纯展示，判分仍只认 gridInput 的原始字符串。 */
+    function paintPreview() {
+      var box = els.answers.querySelector('.spr-preview-val');
+      if (!box || !gridInput) return;
+      var s = String(gridInput.value || '').trim();
+      if (!s || s === '-' || s.charAt(s.length - 1) === '/') { box.textContent = s; return; }
+      try { box.innerHTML = window.TD_FIG ? window.TD_FIG.fmtMath(s) : esc(s); } catch (e) { box.textContent = s; }
+    }
     /* 直接限制：负号不计入长度，正文最多 5 个字符；非法字符当场剔除 */
     function capGrid(v) {
       var neg = v.charAt(0) === '-' ? '-' : '';
@@ -1797,6 +1814,7 @@
       var raw = event.target.value;
       var v = capGrid(raw);
       if (v !== raw) event.target.value = v;
+      paintPreview();
       if (await lockedElsewhere()) return;
       queueLiveAnswer(section, q.id, v.trim(), fixMode);
       refreshGridFeedback();
@@ -1811,6 +1829,7 @@
     });
     if (gridInput) gridInput.addEventListener('blur', commitLiveAnswer);
     refreshGridFeedback();
+    paintPreview();
     appendLineToggle(els.answers, q);
   }
   async function toggleChoice(letter) {
@@ -2245,7 +2264,7 @@
     var wrap = document.createElement('div');
     wrap.innerHTML = fig;
     /* 同 exam.js：题干说 “shown above” 时图要落在文字上方，不能一律塞到选项前。 */
-    var figAbove = /shown\s+(?:above|in\s+the\s+(?:table|graph|figure|chart|scatterplot|bar\s+(?:graph|chart))\s+above)/i.test(q.stem || '');
+    var figAbove = /shown\s+(?:above|in\s+the\s+(?:table|graph|figure|chart|scatterplot|bar\s+(?:graph|chart))\s+above)|^\s*Note:\s*Figure not drawn to scale\./i.test(q.stem || '');
     els.question.insertBefore(wrap.firstChild, figAbove ? els.stem : els.answers);
   }
   function appendLineToggle(area, q) {
