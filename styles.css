@@ -7215,4 +7215,30 @@ html body.bb-answering #questionView .stem-roman{padding-left:0!important;text-i
 }
 /* ⑰ 题号条外层不铺整条横带（暗色尤其明显）；暗色里有条同特异度的老规则排在后面，
    这里多挂一个 :has 把 id 权重抬到 2 才能压住它。 */
-html[data-theme="dark"] body.bb-answering #questionView:is(#questionView,#stage-answer) .drill-questionbar{background:transparent!important}
+html[data-theme="dark"] body.bb-answering #questionView .drill-questionbar,
+html[data-theme="dark"] body.bb-answering #stage-answer .drill-questionbar{background:transparent}
+
+/* ⑲ 顶栏工具行必须单行 44px 居中：换行会把整行撑到 132px，下沿压进题号条命中区 */
+html body.bb-answering .exam-context-tools{flex-wrap:nowrap;height:44px;
+  min-height:44px;align-items:center;gap:16px}
+html body.bb-answering .exam-context-tools .exam-tool-link{height:44px;min-height:44px}
+
+/* ⑱ 模考答题面（#stage-answer）：只补官方最关键的四处——衬线题干、题号灰带限宽、
+   左上 Exit 常驻可点、顶栏压在题目之上（不重复整套练习面规则，避免与 exam 自带样式打架） */
+html body.bb-answering #stage-answer #qStem{font-family:Cambria,"Times New Roman",Georgia,serif!important;
+  font-size:17px;line-height:1.4;color:#141414}
+html body.bb-answering #stage-answer .exam-questionbar-inner{max-width:min(760px,100% - 40px);margin:0 auto}
+html body.bb-answering #stage-answer .drill-main{max-width:min(760px,100% - 40px);margin:0 auto}
+html body.bb-answering .drill-context{position:relative;z-index:40}
+html body.bb-answering #btnMobileExamExit{display:inline-flex;align-items:center;
+  min-width:44px;min-height:44px;font-family:var(--bb-official-ui)}
+
+/* ⑳ 模考顶栏与题号灰带的硬约束：顶栏 66px 单行、工具横排、灰带只盖正文列 */
+html body.bb-answering .drill-context{height:66px;min-height:66px;padding:0}
+html body.bb-answering .exam-context-inner{display:flex;flex-direction:row;align-items:center;
+  justify-content:space-between;height:66px;gap:16px}
+html body.bb-answering .exam-context-tools{display:flex;flex-direction:row;align-items:center;
+  justify-content:flex-end;gap:20px;height:44px;min-height:44px;margin:0;padding:0}
+html body.bb-answering #stage-answer .exam-questionbar{display:block;box-sizing:border-box;
+  max-width:min(760px,100% - 40px);width:100%;margin:0 auto;padding:0}
+html body.bb-answering #stage-answer .exam-questionbar .drill-questionbar-inner{display:flex;width:100%;max-width:100%;margin:0}
