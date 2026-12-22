@@ -2557,8 +2557,10 @@ html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context{
 html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context-inner{padding:0 26px!important;grid-template-columns:1fr!important}
 html body.exam-page.is-mock:has(#stage-answer:not([hidden])) #tbSection{
   font-weight:700!important;font-size:16px!important;color:var(--ex-ink,#14181d)!important;letter-spacing:0!important}
+/* 计时原来是 top:0 吊在顶栏顶上，比「退出」高一整行（Tim: 计时要跟退出平行）。
+   改成在顶栏里垂直居中：和左边退出、右边工具同一条水平线。 */
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock-group{
-  position:absolute!important;left:50%!important;top:0!important;transform:translateX(-50%)!important;
+  position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
   display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;width:auto!important}
 html body.exam-page:has(#stage-answer:not([hidden])) .exam-clock{
   background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;display:block!important;min-height:0!important}

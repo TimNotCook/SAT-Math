@@ -330,7 +330,10 @@
   function showView(which) {
     if (which !== 'question') clockPause();
     /* 专项训练（1.7.T1 这类）答题态整页换成官考做题面；单元练习保持原样。 */
-    applySpecialFace(which === 'question' && !!section && A.isSpecialSection(section));
+    /* 专项训练整块（3.6.T* 那批 topic 章 + 其他 T 章）共用同一套做题面：
+       页面里这些板块原来是两种模板，Tim 直接指出「有些有有些没有」。 */
+    applySpecialFace(which === 'question' && !!section &&
+      (A.isSpecialSection(section) || A.isTopicSection(section)));
     els.selectView.hidden = which !== 'select';
     els.specialView.hidden = which !== 'special';
     els.questionView.hidden = which !== 'question';
@@ -1212,7 +1215,12 @@
   var clockTimer = null, clockCur = null;
 
   /* 只有专项训练（X.Y.Tn）计时。A.isSpecialSection 是唯一口径，别再另写一套正则。 */
-  function clockTimed(sec) { return !!(sec && A.isSpecialSection && A.isSpecialSection(sec)); }
+  /* 整套计时跟着「专项训练」这个板块走：3.6.T* 那批 topic 章原来被落下，
+     同一块板块里有的带倒计时有的不带，Tim 说「不要有些有有些没有」。 */
+  function clockTimed(sec) {
+    return !!(sec && ((A.isSpecialSection && A.isSpecialSection(sec)) ||
+      (A.isTopicSection && A.isTopicSection(sec))));
+  }
   function clockRead(key) {
     try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
@@ -2136,7 +2144,7 @@
       els.footerSection.setAttribute('data-sec', section);
       els.currentSection.setAttribute('data-sec', section);
     } catch (eSec) { }
-    applySpecialFace(!!section && A.isSpecialSection(section));
+    applySpecialFace(!!section && (A.isSpecialSection(section) || A.isTopicSection(section)));
     faceClockGroupShow();
     els.position.textContent = en
       ? 'Question ' + (index + 1) + ' of ' + questions.length
