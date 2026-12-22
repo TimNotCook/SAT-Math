@@ -74,10 +74,11 @@ const readChip = () => ev(`(()=>{const b=document.getElementById('drillClock');i
 const toSec = t => { const m = /^(\d+):(\d\d)$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
 const fmt = sec => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 const setInfo = sec => ev(`(()=>{const A=window.TD_APP;const n=((A&&A.CATALOG[${JSON.stringify(sec)}])||[]).length;return {n:n,total:n*120};})()`);
-/* 把整套的起算时刻往前挪到「还差 2 秒到点」；只挪 startAt，run 保持不变。 */
+/* 把整套累计用时推到「还差 2 秒到点」；run 跟着本轮 redoAt，旧形状 startAt 已废弃。 */
 const ageStart = (sec, totalSec) => ev(`(()=>{try{const k='tdsat_drill_clock_v2';const all=JSON.parse(localStorage.getItem(k)||'{}');
-  const one=all[${JSON.stringify(sec)}];if(!one)return null;one.startAt=Date.now()-${JSON.stringify(totalSec)}*1000+2000;
-  localStorage.setItem(k,JSON.stringify(all));return one;}catch(e){return null;}})()`);
+  const st=window.TD_APP&&window.TD_APP.secState(${JSON.stringify(sec)},false);const run=(st&&+st.redoAt)||0;
+  all[${JSON.stringify(sec)}]={elapsed:${JSON.stringify(totalSec)}*1000-2000,run:run};
+  localStorage.setItem(k,JSON.stringify(all));return all[${JSON.stringify(sec)}];}catch(e){return null;}})()`);
 
 await send('Page.enable'); await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: true });
@@ -127,6 +128,28 @@ if (n1 && sn != null && sn < toSec(b2.text) && sn <= infoA.total - 2) {
   ok(`换到下一题不重置，读数接着掉（${b2.text} → ${n1.text}）`);
 } else bad(`换题把整套表重置了：${b2 && b2.text} → ${n1 && n1.text}，总时限 ${fmt(infoA.total)}`);
 if (n1 && n1.vis) ok('换题后整套计时表仍可见');
+
+/* 3b) 退出做题页暂停：离开期间墙上时间不计入，回来从冻结的剩余时间接着走 */
+const readElapsed = () => ev(`(()=>{try{const k='tdsat_drill_clock_v2';const all=JSON.parse(localStorage.getItem(k)||'{}');
+  const one=all[${JSON.stringify(SPECIAL)}];return one&&typeof one.elapsed==='number'?one.elapsed:null;}catch(e){return null;}})()`);
+const e1 = await readElapsed();
+const r1 = await readChip();
+await goto(`${BASE}/drill.html?board=special`);
+await settle();
+await sleep(4000);
+const e2 = await readElapsed();
+if (e1 != null && e2 != null && e2 - e1 <= 2500) {
+  ok(`退出做题页后计时冻结，离开约 4 秒没有被计入（累计 ${Math.round(e1/1000)}s → ${Math.round(e2/1000)}s）`);
+} else bad(`退出后计时还在走：${e1} → ${e2}（应冻结）`);
+await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=1`);
+await settle();
+const e3 = await readElapsed();
+const r2 = await readChip();
+const s2 = r2 && toSec(r2.text);
+const expectRemain = Math.max(0, Math.round((infoA.total * 1000 - (e3 || 0)) / 1000));
+if (r2 && s2 != null && Math.abs(s2 - expectRemain) <= 5 && s2 <= infoA.total - 10) {
+  ok(`重新进入从冻结点接着走，剩余 ${r2.text}（已用 ${Math.round((e3 || 0) / 1000)}s，未重置回满）`);
+} else bad(`恢复后剩余时间不对：${r2 && r2.text}，期望约 ${fmt(expectRemain)}（累计 ${e3}）`);
 
 /* 4) 答完一题表继续走；清空答案也继续走 */
 await ev(`(()=>{const c=document.querySelector('.drill-choice');if(c)c.click();})()`);

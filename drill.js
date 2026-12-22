@@ -328,7 +328,7 @@
   }
 
   function showView(which) {
-    if (which !== 'question') clockStop();
+    if (which !== 'question') clockPause();
     /* 专项训练（1.7.T1 这类）答题态整页换成官考做题面；单元练习保持原样。 */
     applySpecialFace(which === 'question' && !!section && A.isSpecialSection(section));
     els.selectView.hidden = which !== 'select';
@@ -1207,7 +1207,8 @@
   var CLOCK_UNIT_MS = 120 * 1000;
   var CLOCK_START_KEY = 'tdsat_drill_clock_v2';
   var CLOCK_OUT_KEY = 'tdsat_drill_timeout_v2';
-  var CLOCK_STALE_MS = 2 * 60 * 60 * 1000;   /* 两小时前的起算时刻视为上次没做完，重新计时 */
+  /* 计时按「冻结的累计用时」存：退出做题页就停表，离开期间墙上时间不计入；
+     重新进入从冻结点继续，而不是按某个绝对起算时刻一直累计。 */
   var clockTimer = null, clockCur = null;
 
   /* 只有专项训练（X.Y.Tn）计时。A.isSpecialSection 是唯一口径，别再另写一套正则。 */
@@ -1239,8 +1240,8 @@
     var a = st && st.answers && st.answers[qid];
     return !!(a && a.v != null && String(a.v).trim() !== '');
   }
-  /* 起算时刻和到点标记都绑定「某一轮作答」（st.redoAt）：重做会把 redoAt 推到新时间，
-     旧标记即使因异步写盘没删干净也认不出来，重做一定从整套总时限重新开始。 */
+  /* 累计用时和到点标记都绑定「某一轮作答」（st.redoAt）：重做会把 redoAt 推到新时间，
+     旧记录即使因异步写盘没删干净也认不出来，重做一定从整套总时限重新开始。 */
   function clockRun(sec) {
     var st = sec ? A.secState(sec, false) : null;
     return (st && +st.redoAt) || 0;
@@ -1249,16 +1250,17 @@
     var all = clockRead(CLOCK_START_KEY);
     return all && typeof all === 'object' && !Array.isArray(all) ? all : {};
   }
-  function clockStartFor(sec) {
+  /* 读出本套已冻结的累计用时（毫秒）；轮次对不上、或旧版 startAt 形状都按 0 起算。 */
+  function clockLoadElapsed(sec) {
     var one = clockStarts()[sec];
-    if (!one || typeof one.startAt !== 'number') return null;
-    if ((+one.run || 0) !== clockRun(sec)) return null;
-    if (Date.now() - one.startAt >= CLOCK_STALE_MS) return null;
-    return one.startAt;
+    if (!one || typeof one !== 'object') return 0;
+    if ((+one.run || 0) !== clockRun(sec)) return 0;
+    if (typeof one.elapsed === 'number' && isFinite(one.elapsed)) return Math.max(0, one.elapsed);
+    return 0;
   }
-  function clockSetStart(sec, startAt) {
+  function clockSaveElapsed(sec, elapsed) {
     var all = clockStarts();
-    all[sec] = { startAt: startAt, run: clockRun(sec) };
+    all[sec] = { elapsed: Math.max(0, elapsed), run: clockRun(sec) };
     clockWrite(CLOCK_START_KEY, all);
   }
   function clockOuts() {
@@ -1295,7 +1297,7 @@
     all[sec] = { at: Date.now(), run: clockRun(sec) };
     clockWrite(CLOCK_OUT_KEY, all);
   }
-  /* 重新作答：答案清了，整套的起算时刻和到点标记也必须一起清，
+  /* 重新作答：答案清了，整套的累计用时和到点标记也必须一起清，
      否则重做第一题就卡在上一轮的 0:00 锁里。顺手清掉旧版逐题计时的残留键。 */
   function clockClearSection(sec) {
     if (!sec) return;
@@ -1340,16 +1342,11 @@
       : '专项训练：共 ' + n + ' 题 × 2 分钟 = 总时限 ' + total + '，到点停止作答';
     faceClockGroupShow();
   }
-  /* 静态剩余：用交卷时间当作停表点，不启动计时器。 */
+  /* 静态剩余：用冻结的累计用时画表，不启动计时器。 */
   function clockPaintStatic(sec) {
     var limit = clockLimitMs(sec);
     if (!limit) { clockHide(); return; }
-    var start = clockStartFor(sec);
-    var st = null;
-    try { st = A.secState(sec, true) || null; } catch (e) { st = null; }
-    var end = (st && +st.submittedAt) || Date.now();
-    var elapsed = start ? Math.max(0, end - start) : 0;
-    clockPaint(sec, elapsed, true);
+    clockPaint(sec, clockLoadElapsed(sec), true);
   }
   function clockHide() {
     var box = $('drillClock');
@@ -1360,12 +1357,27 @@
     if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
     clockCur = null;
   }
+  /* 当前累计用时：之前冻结的部分 + 进行中这一段。 */
+  function clockElapsedNow() {
+    if (!clockCur) return 0;
+    return clockCur.elapsed + (Date.now() - clockCur.startedAt);
+  }
+  /* 退出做题页：把进行中这一段并入累计用时并落盘，再停表；离开期间不再计时。 */
+  function clockPause() {
+    if (!clockCur) return;
+    var elapsed = clockElapsedNow();
+    var sec = clockCur.sec;
+    clockStop();
+    clockSaveElapsed(sec, elapsed);
+  }
   /* 到点：整套关上。保留已经写下的答案，只禁用之后的作答。 */
   function clockExpire() {
     if (!clockCur) return;
     var cur = clockCur;
+    var elapsed = clockElapsedNow();
     clockStop();
     clockMarkOut(cur.sec);
+    clockSaveElapsed(cur.sec, elapsed);
     if (cur.sec !== section) return;
     clockPaint(cur.sec, clockLimitMs(cur.sec), false);
     clockSay(EN_LANG()
@@ -1374,22 +1386,24 @@
     applyTimeoutLock();
     try { if (!els.nav.hidden) renderNavigator(); } catch (e) { }
   }
-  /* 整套倒计时一直走：答完当前题也不停表，换题也不重置；只剩总时间到点关门。 */
+  /* 整套倒计时在做题页内一直走：答完当前题、换题都不重置；退出做题页才暂停，到点关门。 */
   function clockTick() {
     if (!clockCur) return;
     var sec = clockCur.sec, limit = clockLimitMs(sec);
-    var elapsed = Date.now() - clockCur.startAt;
+    var elapsed = clockElapsedNow();
     if (!limit) { clockHide(); return; }
     if (elapsed >= limit) { clockExpire(); return; }
     var q = currentQuestion();
     var answered = !!(q && sec === section && clockAnswered(sec, q.id));
     clockPaint(sec, elapsed, answered);
+    /* 每秒把累计用时落盘：中途退出/刷新都从这个冻结点接着算。 */
+    clockSaveElapsed(sec, elapsed);
     if (!clockCur.warn30 && limit - elapsed <= 30000) {
       clockCur.warn30 = 1;
       clockSay(EN_LANG() ? '30 seconds left in this drill set.' : '本套专项训练还剩 30 秒，到点会停止作答。');
     }
   }
-  /* 进题不重置：同一轮里跨题共享同一只整套倒计时；刷新从本套起算时刻接着算。
+  /* 进题不重置：同一轮里跨题共享同一只整套倒计时；退出再进从冻结的累计用时接着算。
      非专项训练、订正模式、只读态都不出表。 */
   function clockEnter(sec, idx) {
     clockStop();
@@ -1398,20 +1412,15 @@
     var limit = clockLimitMs(sec);
     if (!q || fixMode || !clockTimed(sec) || !limit) { clockHide(); return; }
     /* 已交卷回看：时间不再走，但「还剩多少」是他要看的，
-       所以直接按交卷那一刻算出静态剩余，别再整块藏起来。 */
+       所以直接按冻结的累计用时画出静态剩余，别再整块藏起来。 */
     if (isReadonly()) { clockPaintStatic(sec); return; }
     if (clockOut(sec)) {
       clockPaint(sec, limit, false);
       applyTimeoutLock();
       return;
     }
-    var now = Date.now();
-    var startAt = clockStartFor(sec);
-    if (startAt == null) {
-      startAt = now;
-      clockSetStart(sec, startAt);
-    }
-    var elapsed = now - startAt;
+    /* 从上次退出时冻结的累计用时接着走，不重新从总时限起算。 */
+    var elapsed = clockLoadElapsed(sec);
     if (elapsed >= limit) {
       clockMarkOut(sec);
       clockPaint(sec, limit, false);
@@ -1419,7 +1428,7 @@
       applyTimeoutLock();
       return;
     }
-    clockCur = { sec: sec, startAt: startAt };
+    clockCur = { sec: sec, elapsed: elapsed, startedAt: Date.now() };
     clockPaint(sec, elapsed, clockAnswered(sec, q.id));
     clockTimer = setInterval(clockTick, 1000);
   }
@@ -1442,9 +1451,9 @@
     if (clockOut(section)) return true;
     var limit = clockLimitMs(section);
     if (!limit) return false;
-    var startAt = clockCur && clockCur.sec === section ? clockCur.startAt : clockStartFor(section);
-    if (startAt != null && Date.now() - startAt >= limit) {
-      if (clockCur && clockCur.sec === section) clockExpire();
+    var elapsed = clockCur ? clockElapsedNow() : clockLoadElapsed(section);
+    if (elapsed >= limit) {
+      if (clockCur) clockExpire();
       else {
         clockMarkOut(section);
         clockPaint(section, limit, false);
