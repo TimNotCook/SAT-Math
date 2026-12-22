@@ -920,8 +920,8 @@
     const main = $('clockText');
     if (main) {
       // Bluebook counts down the current module, not the whole section.
-      main.textContent = document.body.classList.contains('clock-hidden') && modLeft > 5 * 60 * 1000
-        ? '••:••' : fmt(MODE === 'mock' ? modLeft : left);
+      /* 官考上没有「隐藏倒计时」这个动作，时间就一直摆着。 */
+      main.textContent = fmt(MODE === 'mock' ? modLeft : left);
       $('clockLabel').textContent = T('剩余时间', 'Time Remaining');
       $('clockBox').classList.toggle('warn', modLeft <= 5 * 60 * 1000);
       $('tbTotal').textContent = MODE === 'mock'
@@ -929,7 +929,6 @@
         : ((EN_LANG() ? 'Unit ' + QUIZ_UNIT + ' · ' : '单元 ' + QUIZ_UNIT + ' · ')
             + fmt(Math.max(0, now - S.startedAt)) + (EN_LANG() ? ' elapsed' : ' 已用'));
       const warn = modLeft <= 5 * 60 * 1000 && modLeft > 0;
-      $('btnHideTimer').disabled = warn;              // official: timer cannot be hidden in the last 5 minutes
       if (warn && !tick.warned) {
         tick.warned = true;
         toast(MODE === 'mock' ? 'You have 5 minutes remaining in Module ' + S.module + '.' : '剩余 5 分钟。');
@@ -2399,7 +2398,6 @@
   setToolLabel('btnCalculator', 'Calculator', '计算器');
   setToolLabel('btnReference', 'Reference', '公式参考');
   setToolLabel('btnMore', 'More', '更多');
-  $('btnHideTimer').textContent = UI_EN ? 'Hide' : '隐藏';
   $('clockLabel').textContent = UI_EN ? 'Remaining' : '剩余时间';
   if (!OFFICIAL) {
     $('btnDirections').hidden = true;
@@ -2421,17 +2419,6 @@
   });
   $('introDirections').addEventListener('click', event => {
     if (event.target.closest('#btnIntroDirections') && window.TD_UI) window.TD_UI.openModal('dir');
-  });
-  $('btnHideTimer').addEventListener('click', () => {
-    const b = $('btnHideTimer');
-    if (b.disabled) return;
-    const hidden = document.body.classList.toggle('clock-hidden');
-    /* 中文界面点「隐藏」之后，按钮原来会跳成英文 Show——界面语言半路换了，
-       学生还得猜这按钮是干嘛的。文案跟界面语言走；这是个开/关按钮，
-       状态也要让读屏知道（aria-pressed）。 */
-    b.textContent = hidden ? T('显示', 'Show') : T('隐藏', 'Hide');
-    b.setAttribute('aria-pressed', hidden ? 'true' : 'false');
-    tick();
   });
   document.querySelectorAll('[data-rtab]').forEach(t => t.addEventListener('click', () => {
     resultTab = t.dataset.rtab;

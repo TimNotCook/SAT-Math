@@ -16,8 +16,8 @@ test('作答页粗指针：翻页键与位置键抬到 44px', () => {
     '缺少粗指针下 .drill-position-button 的 44px 规则');
 });
 
-test('作答页粗指针：标记/工具/隐藏计时键不低于 44px', () => {
-  assert.match(APP, /\.drill-mark-button,[\s\S]{0,180}?\.exam-tool-link,[\s\S]{0,180}?\.exam-action-button,[\s\S]{0,180}?\.exam-hide-timer\{min-height:44px!important\}/,
+test('作答页粗指针：标记/工具键不低于 44px', () => {
+  assert.match(APP, /\.drill-mark-button,[\s\S]{0,180}?\.exam-tool-link,[\s\S]{0,180}?\.exam-action-button\{\s*min-height:44px!important\}/,
     '工具键没有统一抬到 44px');
 });
 

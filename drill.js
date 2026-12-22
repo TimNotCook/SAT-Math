@@ -94,7 +94,7 @@
     checkGrid: $('checkGrid'), checkBack: $('btnCheckBack'), checkSubmit: $('btnCheckSubmit'),
     /* 专项训练官考面：上下文条 / 工具容器 / 时钟组 / 隐藏计时 */
     faceCtx: $('specialContext'), faceTools: $('specialTools'), faceSection: $('specialSection'),
-    faceClockGroup: $('specialClockGroup'), faceHideTimer: $('btnHideTimer'),
+    faceClockGroup: $('specialClockGroup'),
     clock: $('drillClock'), scratch: $('btnScratch'), reference: $('btnReference'),
     calculator: $('btnCalculator')
   };
@@ -156,22 +156,12 @@
     clockGroup.className = 'exam-clock-group';
     clockGroup.id = 'specialClockGroup';
     clockGroup.hidden = true;
-    var hideBtn = document.createElement('button');
-    hideBtn.className = 'exam-hide-timer';
-    hideBtn.id = 'btnHideTimer';
-    hideBtn.type = 'button';
-    hideBtn.setAttribute('aria-pressed', 'false');
-    hideBtn.textContent = '隐藏';
-    clockGroup.appendChild(hideBtn);
+    /* 官考没有「隐藏计时」这颗按钮，专项也不放：顶栏只留 退出 / 板块名 / 计时 / 工具。 */
     inner.insertBefore(clockGroup, right || null);
     var tools = document.createElement('div');
     tools.className = 'exam-context-tools';
     tools.id = 'specialTools';
     inner.appendChild(tools);
-    hideBtn.addEventListener('click', function () {
-      clockGroup.classList.toggle('clock-off');
-      faceClockGroupShow();
-    });
     bar.classList.add('exam-context', 'face-on');
     if (inner) inner.classList.add('exam-context-inner');
     if (els.currentSection) {
@@ -198,7 +188,7 @@
       faceDetached.push({ node: n, parent: n.parentNode, next: n.nextSibling });
       n.parentNode.removeChild(n);
     });
-    faceBuilt = { bar: bar, exit: exit, clockGroup: clockGroup, hide: hideBtn, tools: tools, left: left, right: right };
+    faceBuilt = { bar: bar, exit: exit, clockGroup: clockGroup, tools: tools, left: left, right: right };
     faceApplyMetrics();
     return faceBuilt;
   }
@@ -287,9 +277,6 @@
       if (on) faceBuilt.clockGroup.style.removeProperty('display');
       else faceBuilt.clockGroup.style.setProperty('display', 'none', 'important');
     } catch (eD) { }
-    var hidden = faceBuilt.clockGroup.classList.contains('clock-off');
-    faceBuilt.hide.textContent = hidden ? '显示' : '隐藏';
-    faceBuilt.hide.setAttribute('aria-pressed', hidden ? 'true' : 'false');
   }
   window.addEventListener('resize', function () {
     if (faceBuilt) faceApplyMetrics();
@@ -323,7 +310,7 @@
     if (els.scratch) els.scratch.hidden = false;
     if (els.clock) {
       clockHome = els.clock.parentNode;
-      faceBuilt.clockGroup.insertBefore(els.clock, faceBuilt.hide);
+      faceBuilt.clockGroup.appendChild(els.clock);
       els.clock.classList.add('exam-clock');
       els.clock.classList.remove('drill-clock');
     }
