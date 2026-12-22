@@ -7165,14 +7165,14 @@ html[data-theme="dark"] body.bb-answering #questionView .drill-position-button,h
 html[data-theme="dark"] body.bb-answering #questionView .td-data-table,
 html[data-theme="dark"] body.bb-answering #questionView .td-data-table{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.14)!important}
 html[data-theme="dark"] body.bb-answering #questionView .td-data-table th,
-html[data-theme="dark"] body.bb-answering #questionView .td-data-table td{border-color:rgba(255,255,255,.14)!important;color:#e8eaef!important}
+html[data-theme="dark"] body.bb-answering #questionView .td-data-table td{border-color:rgba(255,255,255,.14);color:#e8eaef}
 
 /* ⑫ 保存状态与暗色契约：顶栏右上齿轮上的云端保存指示灯 + 暗色做题卷 token */
 /* 保存指示灯：只认 JS 打在 body 上的 save-ok / save-err（不用 :has 探测子节点） */
 body.drill-page.save-ok .drill-context-right .ctx-settings::after{background:#16a34a}
 body.drill-page.save-err .drill-context-right .ctx-settings::after{background:#dc2626}
 html[data-theme="dark"] body.bb-answering{--bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14)}
-html[data-theme="dark"] body.bb-answering .drill-save-status.is-error{background:rgba(255,138,128,.14)!important;border-color:rgba(255,138,128,.45)!important;color:#ff8a80!important}
+html[data-theme="dark"] body.bb-answering .drill-save-status.is-error{background:rgba(255,138,128,.14);border-color:rgba(255,138,128,.45);color:#ff8a80}
 
 /* ⑬ 官方做题页没有站点侧栏：答题态去掉左侧 216px 让位，顶栏自己撑满整宽 */
 /* 只有真的走官考顶栏（exam-context）的答题面才去侧栏/顶条；普通练习仍保留 appbar，
@@ -7229,7 +7229,6 @@ html body.bb-answering .exam-context-tools .exam-tool-link{height:44px;min-heigh
    左上 Exit 常驻可点、顶栏压在题目之上（不重复整套练习面规则，避免与 exam 自带样式打架） */
 html body.bb-answering #stage-answer #qStem{font-family:Cambria,"Times New Roman",Georgia,serif!important;
   font-size:17px;line-height:1.4;color:#141414}
-html body.bb-answering #stage-answer .exam-questionbar-inner{max-width:min(760px,100% - 40px);margin:0 auto}
 html body.bb-answering #stage-answer .drill-main{max-width:min(760px,100% - 40px);margin:0 auto}
 html body.bb-answering .drill-context{position:relative;z-index:40}
 html body.bb-answering #btnMobileExamExit{display:inline-flex;align-items:center;
@@ -7241,8 +7240,9 @@ html body.bb-answering .exam-context-inner{display:flex;flex-direction:row;align
   justify-content:space-between;height:66px;gap:16px}
 html body.bb-answering .exam-context-tools{display:flex;flex-direction:row;align-items:center;
   justify-content:flex-end;gap:20px;height:44px;min-height:44px;margin:0;padding:0}
-html body.bb-answering #stage-answer .exam-questionbar{display:block;box-sizing:border-box;
-  max-width:min(760px,100% - 40px);width:100%;margin:0 auto;padding:0}
-html body.bb-answering #stage-answer .exam-questionbar .drill-questionbar-inner{display:flex;width:100%;max-width:100%;margin:0}
 
 
+
+/* ㉒ 模考答题面的题号灰带也照正文列限宽（旧规则 width:100%!important 会把它拉满 860） */
+html body.bb-answering #stage-answer .drill-questionbar-inner{width:min(760px,100% - 40px)!important;
+  max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
