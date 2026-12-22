@@ -346,4 +346,126 @@
     }
   } catch (ePrint) {}
 
+
+  /* =====================================================================
+     TDAnsShell — 答题态按「真实可见高度」适配（drill / exam 共用）
+     解决三类「下一题不见了 / 看不到题」：
+       1) iOS 键盘弹出或 Safari 底部工具栏遮挡：100dvh 是布局视口高，不会跟着键盘缩。
+          这里用 visualViewport 实时写入 --ans-vh（可见高）和 --ans-oy（顶部偏移），
+          body 高度改成 --ans-vh，底栏自然抬到遮挡物上沿。
+       2) 竖向空间不够时（横屏、键盘弹起）加 .ans-compact / .ans-cramped，压缩顶部两条
+          工具栏的留白，把高度让给题目；底栏按钮尺寸不动（保持 44px 点击面）。
+       3) 老浏览器不认 :has() 时 flex 链会断；本模块直接给 body 挂 .ans-shell，
+          CSS 用普通 class 选择器接管纵向 flex 壳。
+     ===================================================================== */
+  var ansActive = false, ansTimer = 0, ansLastC = null, ansLastR = null;
+  function ansReadVV() {
+    var vv = window.visualViewport;
+    var h = vv && vv.height ? vv.height : (window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 800);
+    var oy = vv && typeof vv.offsetTop === 'number' ? vv.offsetTop : 0;
+    if (h < 200) h = 200;
+    if (oy < 0) oy = 0;
+    return { h: h, oy: oy, scale: (vv && vv.scale) || 1 };
+  }
+  function ansEnsureField() {
+    if (!ansActive) return;
+    var el = document.activeElement;
+    if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+    var main = el.closest ? (el.closest('.drill-main') || el.closest('.exam-main')) : null;
+    if (!main) return;
+    var m = ansReadVV();
+    if (m.scale > 1.05) return;
+    var mr = main.getBoundingClientRect(), r = el.getBoundingClientRect();
+    var bottom = Math.min(mr.bottom, m.h) - 12;
+    if (r.bottom > bottom) main.scrollTop += Math.ceil(r.bottom - bottom);
+    else if (r.top < mr.top + 8) main.scrollTop -= Math.ceil((mr.top + 8) - r.top);
+  }
+  function ansApply() {
+    if (ansTimer) { clearTimeout(ansTimer); ansTimer = 0; }
+    if (!ansActive || !document.body) return;
+    var m = ansReadVV(), b = document.body;
+    var z = 1;
+    try {
+      var rawZ = window.getComputedStyle(document.documentElement).getPropertyValue('--td-font-zoom');
+      var pz = parseFloat(rawZ);
+      if (pz > 0.3 && pz < 3) z = pz;
+    } catch (eZ) {}
+    b.style.setProperty('--ans-vh', Math.round(m.h / z) + 'px');
+    b.style.setProperty('--ans-oy', Math.round(m.oy / z) + 'px');
+    var cramped = m.h < 440, compact = m.h < 640;
+    /* 紧凑档要把顶栏压低，但本来就矮的顶栏（抽查页只有 46px）不该被撑高：
+       取"原有高度"和"目标高度"里小的那个，压过一次之后量到的就是压低值，结果稳定。 */
+    var ctxTarget = cramped ? 52 : 64;
+    var ctxEl = document.querySelector('.drill-context');
+    var ctxNow = ctxEl ? Math.round(ctxEl.getBoundingClientRect().height) : 0;
+    if (ctxNow > 0 && ctxNow < ctxTarget) ctxTarget = ctxNow;
+    var tier = cramped ? 'cramped' : (compact ? 'compact' : 'normal');
+    b.style.setProperty('--ctx-h', ctxTarget + 'px');
+    var changed = (compact !== ansLastC || cramped !== ansLastR);
+    if (compact !== ansLastC) { ansLastC = compact; b.classList.toggle('ans-compact', compact); }
+    if (cramped !== ansLastR) { ansLastR = cramped; b.classList.toggle('ans-cramped', cramped); }
+    if (changed && typeof window.__tdFaceApplyMetrics === 'function') {
+      try { window.__tdFaceApplyMetrics(); } catch (eF) {}
+    }
+    return tier;
+  }
+  function ansSchedule() {
+    if (ansTimer || !ansActive) return;
+    ansTimer = setTimeout(ansApply, 24);
+  }
+  function ansSyncFromDom() {
+    var qv = document.getElementById('questionView'), st = document.getElementById('stage-answer');
+    var on = qv ? !qv.hidden : !!(st && !st.hidden);
+    window.TDAnsShell.setActive(on);
+  }
+  window.TDAnsShell = {
+    setActive: function (on) {
+      on = !!on;
+      var b = document.body;
+      if (!b) return;
+      if (on === ansActive) { if (on) ansApply(); return; }
+      ansActive = on;
+      b.classList.toggle('ans-shell', on);
+      if (on) {
+        ansLastC = null; ansLastR = null;
+        ansApply();
+      } else {
+        if (ansTimer) { clearTimeout(ansTimer); ansTimer = 0; }
+        ansLastC = null; ansLastR = null;
+        b.classList.remove('ans-compact', 'ans-cramped');
+        b.style.removeProperty('--ans-vh');
+        b.style.removeProperty('--ans-oy');
+        b.style.removeProperty('--ctx-h');
+      }
+    },
+    sync: ansApply
+  };
+  (function ansBind() {
+    window.addEventListener('resize', ansSchedule);
+    window.addEventListener('orientationchange', function () { setTimeout(ansSchedule, 120); });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', ansSchedule);
+      window.visualViewport.addEventListener('scroll', ansSchedule);
+    }
+    document.addEventListener('focusin', function (e) {
+      if (!ansActive) return;
+      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) {
+        ansSchedule();
+        setTimeout(function () { ansApply(); ansEnsureField(); }, 340);
+      }
+    });
+    document.addEventListener('focusout', function () { if (ansActive) setTimeout(ansSchedule, 160); });
+    if (typeof MutationObserver === 'function') {
+      var mo = new MutationObserver(function () { ansSyncFromDom(); });
+      function watch() {
+        var nodes = [document.getElementById('questionView'), document.getElementById('stage-answer')];
+        for (var i = 0; i < nodes.length; i++) if (nodes[i]) mo.observe(nodes[i], { attributes: true, attributeFilter: ['hidden'] });
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { watch(); ansSyncFromDom(); });
+      else { watch(); ansSyncFromDom(); }
+    } else if (document.readyState !== 'loading') {
+      ansSyncFromDom();
+    }
+  })();
+
 })(window);

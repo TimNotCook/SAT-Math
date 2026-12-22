@@ -247,7 +247,9 @@
     var bar = faceBuilt.bar, inner = bar.querySelector('.drill-context-inner');
     /* 官方 mock 在 390 窄屏同样是 112/92（那条 .is-mock 的 112!important 不分宽窄），
        专项照抄，不再分宽窄。 */
-    var pairs = [[bar, '112px'], [inner, '92px']];
+    var ansCramped = document.body.classList.contains('ans-cramped');
+    var ansCompact = ansCramped || document.body.classList.contains('ans-compact');
+    var pairs = ansCramped ? [[bar, '52px'], [inner, '52px']] : (ansCompact ? [[bar, '64px'], [inner, '64px']] : [[bar, '112px'], [inner, '92px']]);
     pairs.forEach(function (kv) {
       var el = kv[0];
       if (!el) return;
@@ -264,6 +266,7 @@
       els.currentSection.style.setProperty('display', window.innerWidth > 640 ? 'block' : 'none', 'important');
     }
   }
+  window.__tdFaceApplyMetrics = faceApplyMetrics;
   function faceClearMetrics() {
     if (!faceBuilt) return;
     [faceBuilt.bar, faceBuilt.bar.querySelector('.drill-context-inner')].forEach(function (el) {
@@ -347,6 +350,7 @@
     els.checkView.hidden = which !== 'check';
     /* 首帧深链占位类用完即弃；答题态由 CSS :has 接管，回列表则恢复 216px。 */
     document.body.classList.remove('deep-question');
+    if (window.TDAnsShell) window.TDAnsShell.setActive(which === 'question');
   }
   function fmt(s) { return window.TD_FIG ? window.TD_FIG.fmtMath(s) : esc(s); }
   /* 成绩页「你的答案 / 正确答案」共用的显示函数。
