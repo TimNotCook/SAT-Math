@@ -245,3 +245,24 @@ test('在线归档：附件图片落盘、桥接回 ntfy.sh 幂等不重复，�
     }
   });
 });
+
+test('page 不在本站页面白名单的条目（探测/伪造）不入归档', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fbarch-'));
+  try {
+    const base = { kind: 'satmath-feedback', v: 4, at: '2026-12-22T13:05:06.000Z', text: '巡检连通性探测（非用户反馈）' };
+    const raw = [
+      line('p1', { ...base, page: 'probe.html' }),          // 站点不存在这个页面 → 丢弃
+      line('p2', { ...base, page: '/SAT-Math/drill.html' }),// 部署子路径上报，basename 命中 → 保留
+      line('p3', { ...base, page: 'drill.html', text: '计时器停不下来' }),
+    ].join('\n');
+    writeFileSync(join(dir, 'in.ndjson'), raw);
+    run(dir, ['--input', 'in.ndjson', '--out', 'out.ndjson', '--quiet']);
+    const rows = readFileSync(join(dir, 'out.ndjson'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
+    assert.equal(rows.length, 2, '伪造 page 的探测条目被丢掉，真实页面保留');
+    assert.ok(!rows.some(r => r.page === 'probe.html'), 'probe.html 不该进公开归档');
+    assert.ok(rows.some(r => r.page === '/SAT-Math/drill.html'), '部署在子路径时上报的路径要认');
+    assert.ok(rows.some(r => r.text === '计时器停不下来'), '真实反馈完整保留');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -56,7 +56,22 @@ MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_BRIDGE_PER_RUN = 100
 
 
-def parse_line(line: str):
+def known_pages(root: str | None = None):
+    """站点真实页面白名单：仓库根下的 *.html。
+
+    page 是浏览器上报的 location.pathname，只有本站真实页面才有意义。
+    伪造/垃圾条目（例如探测脚本写的 page="probe.html"）不该进公开归档，
+    否则会靠 merge(prev) 一路传承 30 天。白名单从仓库文件动态推导，
+    新增页面自动生效，不需要改这里。
+    """
+    base = root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        return {name for name in os.listdir(base) if name.endswith(".html")}
+    except OSError:
+        return set()
+
+
+def parse_line(line: str, pages=None):
     """一行 ntfy ndjson → 反馈记录；不是反馈就返回 None。
 
     payload 藏在 message 里，而且是被转义过一次的 JSON 字符串，必须二次解析；
@@ -89,6 +104,10 @@ def parse_line(line: str):
         return None
     page = payload.get("page")
     page = page if isinstance(page, str) and page else ""
+    # 页面白名单：page 非空却不在本站页面里，说明不是本站页面上发出的反馈（伪造/探测），丢弃
+    if page and pages:
+        if os.path.basename(page) not in pages:
+            return None
     at = payload.get("at")
     at = at if isinstance(at, str) and at else ""
 
@@ -357,6 +376,7 @@ def main(argv=None) -> int:
     ap.add_argument("--bridge-url", default=DEFAULT_BRIDGE_URL, help="桥接目标 URL（默认 https://ntfy.sh/）")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
+    pages = known_pages()
 
     fresh = []
     if args.input:
@@ -365,7 +385,7 @@ def main(argv=None) -> int:
         except (OSError, UnicodeError) as exc:
             print(f"读取离线输入失败：{type(exc).__name__}: {exc}", file=sys.stderr)
             return 1
-        fresh = [r for r in (parse_line(l) for l in raw.splitlines()) if r]
+        fresh = [r for r in (parse_line(l, pages) for l in raw.splitlines()) if r]
     else:
         urls = args.source or DEFAULT_SOURCES
         ok_sources = 0
@@ -376,7 +396,7 @@ def main(argv=None) -> int:
             except (urllib.error.URLError, OSError, TimeoutError, ValueError) as exc:
                 print(f"抓取源失败（{url}）：{type(exc).__name__}: {exc}", file=sys.stderr)
                 continue
-            fresh.extend(r for r in (parse_line(l) for l in raw.splitlines()) if r)
+            fresh.extend(r for r in (parse_line(l, pages) for l in raw.splitlines()) if r)
         if ok_sources == 0:
             print("抓取意见箱失败：所有 ntfy 源均不可达", file=sys.stderr)
             return 1
