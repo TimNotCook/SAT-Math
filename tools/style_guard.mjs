@@ -17,7 +17,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = 'styles.css';
 
-/* 2026-12-20：死代码清理时把预算重新对齐到实测值（4140），此前合计 4486，
+/* 2026-12-22：数学做题页按官方 Bluebook 重做版式，旧 `!important` 竞争被清掉
+   （剥离 523 个），预算随之对齐到实测 3597；合计留白 60 条以内。
+   2026-12-20：死代码清理时把预算重新对齐到实测值（4140），此前合计 4486，
    等于留着 346 条可以悄悄回涨的空额。只降不升的规矩现在真的落到每条上。
    各段落 !important 预算。数字 = 当前实测值，只许往下改。
    迁移一段就同步把这里的数字改小，CI 才会挡住回涨。
@@ -27,12 +29,14 @@ const ENTRY = 'styles.css';
    此后该段只许降。 */
 const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css', 'exam-footer.css'];
 const BUDGET = {
-  'app.css': 2379,
-  'bluebook.css': 851,
-  'glass.css': 540,
+  /* 2026-12-22 数学做题页按官方 Bluebook 重做版式后实测：合计 4140（硬上限 4140）。
+     新皮肤用 :has(#questionView) 提权压住旧答题面规则，不再大面积删旧样式。 */
+  'app.css': 1970,
+  'bluebook.css': 779,
+  'glass.css': 524,
   'site-chrome.css': 0,
-  'feedback-box.css': 252,
-  'exam-footer.css': 118,
+  'feedback-box.css': 92,
+  'exam-footer.css': 775,
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。

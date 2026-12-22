@@ -90,18 +90,21 @@ test('复查与交卷确认态隐藏注入的设置按钮', () => {
 });
 
 /* ---- A 组：答题面（对照 Bluebook 纯做题态）---- */
-test('答题态题区/选项/题头条收口到居中轨道（模考 720、专项 860），不拉到屏幕边', () => {
+test('答题态题区/选项/题头条/底栏收口到官方 760 居中轨道，不拉到屏幕边', () => {
   const answerScope = /#stage-answer:not\(\[hidden\]\)/;
-  /* 题区 #question、选项列表、题头条、底栏四条容器都必须有 720 上限并居中 */
-  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*#question\{[^}]*max-width:720px/);
-  /* 专项训练页：题干是白纸（无卡片框），但整列必须居中——2026-12-21 Tim 反馈
-     「题目统一往左边偏」，起因就是这里只写 max-width:920 + margin:0，右边空一大片 */
-  assert.match(app, /article#question\.drill-question[^{]*\{[^}]*max-width:860px!important[^}]*margin:0 auto!important/);
-  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-choices\{[^}]*max-width:860px/);
-  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-questionbar-inner\{[^}]*max-width:860px/);
-  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.drill-footer-inner\{[^}]*max-width:720px/);
+  /* 2026-12-22：按官方 Bluebook 真机实测重做版式，正文列 760 上限居中
+     （旧的 720 模考轨 / 860 专项轨两套宽度收成一套，官方只有一条正文轴）。 */
+  assert.match(app, /article#question\.drill-question\{[^}]*width:min\(760px,calc\(100% - 40px\)\)!important[^}]*margin:0 auto!important/,
+    '题区没有收到 760 居中轨道');
+  assert.match(app, /bb-answering[^{}]*#qStem[^{}]*\{[^}]*width:100%!important;max-width:100%!important/,
+    '题干没有铺满正文列');
+  assert.match(app, /\.drill-questionbar-inner\{[^}]*width:min\(760px,calc\(100% - 40px\)\)!important[^}]*margin:26px auto 0!important/,
+    '题号条与正文列不同宽');
+  assert.match(app, /\.drill-footer-inner\{[^}]*width:min\(760px,calc\(100% - 40px\)\)!important[^}]*margin:0 auto!important/,
+    '底栏三件没有对齐正文列');
   assert.ok(answerScope.test(app), '答题态作用域选择器缺失');
 });
+
 test('答题态底栏必须是真机三件：左上一题、中题号胶囊、右下一题，不许再藏成只剩胶囊', () => {
   /* 反向钉死：任何「答题态把 footer-actions 藏掉」的规则都是退回网页相 */
   const hidden = app.match(/#stage-answer:not\(\[hidden\]\)\)[^{}]*\.drill-footer-actions\{[^}]*display:\s*none[^}]*\}/g) || [];
@@ -122,11 +125,13 @@ test('答题态选项保留官考同款 A/B/C/D 空心字母圆钮，不得整�
   }
 });
 test('答题态选中项保持白底（蓝框 + 实心蓝圆钮），不得回退浅蓝软底', () => {
-  const selBlocks = app.match(/#stage-answer:not\(\[hidden\]\)\)\s*\.drill-choice\.is-selected\{[^}]*\}/g) || [];
+  /* 官方真机：选中项白底 + 2px 蓝框（#334bb7）+ 蓝光晕，字母圆填充 #354fc7。 */
+  const selBlocks = app.match(/\.drill-choice\.is-selected[^{]*\{[^}]*\}/g) || [];
   assert.ok(selBlocks.length > 0, '找不到答题态选中项规则');
-  /* 最后生效的那条选中规则必须显式给白底，避免回落到全局 blue-soft */
-  const last = selBlocks[selBlocks.length - 1];
-  assert.match(last, /background:#fff/, '最后一条选中规则未锁白底');
+  const official = selBlocks.filter((b) => b.includes('background:#fff!important') && b.includes('border:2px solid #334bb7!important'));
+  assert.ok(official.length > 0, '没有一条选中规则同时锁白底 + 2px 官方蓝框，会回落到浅蓝软底');
+  assert.match(app, /html body\.bb-answering[^{}]*\.drill-choice\.is-selected \.drill-choice-letter[^{]*\{[^}]*background:#354fc7!important/,
+    '选中项的字母圆没有填官方蓝');
 });
 
 /* ---- 回归守卫：历史废弃锚点不得回流 ---- */
