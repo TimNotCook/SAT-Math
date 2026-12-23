@@ -175,8 +175,7 @@
       els.currentSection.style.setProperty('text-overflow', 'ellipsis', 'important');
       /* 顶栏三段是「退出+板块名 | 时钟 | 工具」，板块名留的是窗口减掉两端的余量，
          不按 vw 硬切，窄屏才不会被时钟压住。 */
-      var room = Math.max(120, Math.min(520, window.innerWidth - 300));
-      els.currentSection.style.setProperty('max-width', room + 'px', 'important');
+      els.currentSection.style.setProperty('max-width', faceTitleRoom() + 'px', 'important');
     }
     /* 官考页没有「选择板块 / 自动保存 / 意见箱」这三样：整颗摘下来，退出时原位放回，
        不做 display:none —— 那几条规则带 force 级优先级，藏不干净。 */
@@ -229,17 +228,15 @@
     }
     faceBuilt = null;
   }
-  /* 官考答题条的尺寸：宽屏 112px（内容 92 + 蓝带 20），窄屏跟官方一样收到 46。
+  /* 官考答题条的尺寸：宽屏 122px（内容 92 + 蓝带 30），窄屏 116px（92 + 24）。
      样式表里那两条 68/46 带着 force 级，靠新规则压会涨 !important 预算；
      inline 的 important 优先级最高且退出就能清干净，不污染样式表。 */
   function faceApplyMetrics() {
     if (!faceBuilt) return;
     var bar = faceBuilt.bar, inner = bar.querySelector('.drill-context-inner');
-    /* 官方 mock 在 390 窄屏同样是 112/92（那条 .is-mock 的 112!important 不分宽窄），
-       专项照抄，不再分宽窄。 */
     var ansCramped = document.body.classList.contains('ans-cramped');
     var ansCompact = ansCramped || document.body.classList.contains('ans-compact');
-    var pairs = ansCramped ? [[bar, '52px'], [inner, '52px']] : (ansCompact ? [[bar, '64px'], [inner, '64px']] : [[bar, '112px'], [inner, '92px']]);
+    var pairs = ansCramped ? [[bar, '52px'], [inner, '52px']] : (ansCompact ? [[bar, '64px'], [inner, '64px']] : [[bar, window.innerWidth <= 640 ? '116px' : '122px'], [inner, '92px']]);
     pairs.forEach(function (kv) {
       var el = kv[0];
       if (!el) return;
@@ -249,12 +246,18 @@
     /* 官考浅色顶栏不是纯白：mock 态那条用 var(--ex-tint,#e7eef8)，专项不是 mock
        拿不到；样式表里 .drill-context 的纯白底带 force 级，改它要涨 !important 预算，
        所以同一个表达式 inline 进来，深浅主题各自解析，退出清干净。 */
-    bar.style.setProperty('background', 'var(--ex-tint,#e7eef8)', 'important');
-    /* 官方窄屏顶栏只留「← Exit」+ 居中计时 + 纯图标工具，板块名整颗不出；
-       宽屏才显示 Section/Module 名。跟着 resize 一起换。 */
+    bar.style.setProperty('background', 'var(--bb-topbar-bg,#e7eef8)', 'important');
+    /* 板块名宽窄都显示：宽屏在左段，窄屏占顶栏第一行；跟着 resize 一起换显示与可用宽度。 */
     if (els.currentSection) {
-      els.currentSection.style.setProperty('display', window.innerWidth > 640 ? 'block' : 'none', 'important');
+      els.currentSection.style.setProperty('display', 'block', 'important');
+      els.currentSection.style.setProperty('max-width', faceTitleRoom() + 'px', 'important');
     }
+  }
+  function faceTitleRoom() {
+    /* 宽屏「退出 + 板块名 | 计时 | 工具」三段；窄屏第一行是「退出 + 板块名」通栏，留出两侧边距即可。 */
+    return window.innerWidth <= 640
+      ? Math.max(120, window.innerWidth - 120)
+      : Math.max(120, Math.min(520, window.innerWidth - 300));
   }
   window.__tdFaceApplyMetrics = faceApplyMetrics;
   function faceClearMetrics() {
@@ -292,7 +295,7 @@
         faceBuilt.bar.classList.add('exam-context', 'face-on');
         var inr = faceBuilt.bar.querySelector('.drill-context-inner');
         if (inr) inr.classList.add('exam-context-inner');
-        if (els.currentSection) els.currentSection.style.setProperty('display', window.innerWidth > 640 ? 'block' : 'none', 'important');
+        if (els.currentSection) els.currentSection.style.setProperty('display', 'block', 'important');
         faceApplyMetrics();
         faceClockGroupShow();
       }
