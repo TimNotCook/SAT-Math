@@ -681,6 +681,15 @@
     });
   }
   [0, 400, 1200, 2600].forEach(function (ms) { setTimeout(function () { try { hideAnswerGear(); } catch (eGt) { } }, ms); });
+  /* 齿轮是账号模块后插进来的，插入时间不定（实测有 4s 后才出现的）。盯住工具条本身的增删，
+     新节点一进来就重新收一遍，比猜时间点可靠。 */
+  try {
+    var toolsHome = document.querySelector('.drill-context-right.exam-context-tools, #specialTools, .drill-context-right');
+    if (toolsHome) {
+      new MutationObserver(function () { try { hideAnswerGear(); } catch (eGc) { } })
+        .observe(toolsHome, { childList: true, subtree: true });
+    }
+  } catch (eGw) { }
   window.addEventListener('td:auth-changed', function () { try { hideAnswerGear(); } catch (eGh) { } });
 
   /* 官考答题条的文案（退出 / Directions / 草稿·计算器·公式参考 / 更多 / 菜单项 / 底栏用户名）
