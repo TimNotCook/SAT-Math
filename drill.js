@@ -136,6 +136,8 @@
   /* ============================================================
      「示范皮」增量层：作答反馈 / 每题耗时 / 做题轨迹 / 更多菜单
      和 Bluebook 顶底栏共用同一套 .exam-context 骨架，进答题视图即生效（普通单元 + 专项）。
+     官考规矩：答题时不透露对错——反馈行在作答态是中性配色（无 ✓✗ / 无正确答案 / 无平均正确率）、
+     题号盘作答态不亮对错；对错只在交卷后的只读回顾（isReadonly）里出现。
      注：不提供「显示答案」——真考（Bluebook）答题时看不到正确答案，专项训练做题面也不给。
      ============================================================ */
   var TRACK_KEY = 'tdsat_qtrack_v1';   /* { qid: {n, ok, secSum} } 跨次累计的平均耗时/正确率 */
@@ -209,7 +211,9 @@
     s.v = cur;
     if (right !== null) s.ok = right;
   }
-  /* 作答反馈行：✓/✗ 我的答案 + 耗时；平均耗时 + 平均正确率；右侧「做题轨迹」。 */
+  /* 作答反馈行（官考规矩：答题时不透露对错）：
+     作答态只给「我的答案 + 耗时 / 平均耗时 + 做题轨迹」——中性配色、无 ✓✗ 图标、
+     不给「正确答案」、不给「平均正确率」；交卷后的只读回顾（isReadonly）才亮对错。 */
   function paintFeedback() {
     var box = $('ansFeedback');
     if (!box) return;
@@ -219,23 +223,28 @@
     var v = a && a.v != null ? String(a.v).trim() : '';
     if (!v) { box.hidden = true; return; }
     var en = EN_LANG();
-    var right = v ? isRightAnswer(q, v) : null;
+    var readonly = isReadonly();
+    var right = readonly ? isRightAnswer(q, v) : null;
     var l1 = [];
     if (v) {
       l1.push((en ? 'My answer: ' : '我的答案：') + ansText(q, v));
       var s = sess[q.id];
       var secTxt = (s && s.t != null) ? (s.t + (en ? 's' : '秒')) : '—';
       l1.push((en ? 'Time: ' : '耗时：') + secTxt);
+      if (readonly && right === false) l1.push((en ? 'Correct answer: ' : '正确答案：') + ansText(q, q.answer));
     }
     var t = loadTrack()[q.id];
-    var l2 = (t && t.n)
-      ? ((en ? 'Avg time: ' : '平均耗时：') + (t.secSum / t.n).toFixed(1) + (en ? 's' : '秒') +
-        '　' + (en ? 'Avg accuracy: ' : '平均正确率：') + (t.ok / t.n * 100).toFixed(2) + '%')
-      : (en ? 'No average yet — this is the first attempt on this device.' : '平均耗时 / 平均正确率：这题在本机还没有历史记录');
-    var icon = v
+    var l2;
+    if (t && t.n) {
+      l2 = (en ? 'Avg time: ' : '平均耗时：') + (t.secSum / t.n).toFixed(1) + (en ? 's' : '秒');
+      if (readonly) l2 += '　' + (en ? 'Avg accuracy: ' : '平均正确率：') + (t.ok / t.n * 100).toFixed(2) + '%';
+    } else {
+      l2 = en ? 'Avg time: no history on this device yet' : '平均耗时：这题在本机还没有历史记录';
+    }
+    var icon = (readonly && v)
       ? '<span class="ans-fb-icon" aria-hidden="true">' + (right === true ? FB_ICON_OK : (right === false ? FB_ICON_NO : '·')) + '</span>'
       : '';
-    box.className = 'ans-feedback' + (v ? (right === true ? ' is-right' : (right === false ? ' is-wrong' : '')) : '');
+    box.className = 'ans-feedback' + ((readonly && v) ? (right === true ? ' is-right' : (right === false ? ' is-wrong' : '')) : '');
     box.innerHTML =
       '<div class="ans-fb-main">' + icon +
         '<div class="ans-fb-text">' +
@@ -2641,20 +2650,12 @@
       var ae = document.activeElement;
       if (ae && els.grid.contains(ae) && ae.dataset && ae.dataset.index != null) focusedIdx = Number(ae.dataset.index);
     } catch (e) { }
-    /* 示范皮：题号盘作答过程也亮对错（对=蓝、错=红、未答=虚线、标记=角标）；
-       交卷后的只读回顾仍以 gradeSection 为准。 */
+    /* 官考规矩：答题时题号盘只看「已答 / 未答 / 已标记 / 当前」，不亮对错；
+       对错配色（is-correct / is-wrong）只在交卷后的只读回顾里出现。 */
     var readonly = isReadonly();
     var correctMap = {};
     if (readonly) {
       gradeSection(section).forEach(function (r) { correctMap[r.q.id] = r.correct; });
-    } else {
-      questions.forEach(function (item) {
-        var a0 = st.answers[item.id];
-        var v0 = a0 && a0.v != null ? String(a0.v).trim() : '';
-        if (!v0) return;
-        var r0 = isRightAnswer(item, v0);
-        if (r0 !== null) correctMap[item.id] = r0;
-      });
     }
     els.grid.innerHTML = questions.map(function (item, n) {
       var answered = st.answers[item.id] && String(st.answers[item.id].v).trim() !== '';

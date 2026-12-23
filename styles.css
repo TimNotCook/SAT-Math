@@ -3071,6 +3071,7 @@ html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .d
 html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
   padding-bottom:180px!important}
 
+
 /* 2026-12-08：大字号（body zoom 1.12）在 390 先把答题工具条压窄：
    「草稿」被挤成竖排「草/稿」，「计算器」被挤成「计算/器」，看着像坏掉。
    标签锁单行、按钮按内容取宽；320/390 实测仍在一行内。 */
@@ -3474,8 +3475,12 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 html[data-theme="dark"] .td-confirm-cancel{color:#c8ccd4;border-color:rgba(255,255,255,.18)}
 html[data-theme="dark"] .td-confirm-ok{background:#e5484d;border-color:#e5484d;color:#fff}
 /* 设置 → 外观 → 字号：挂着 html[data-fontsize] 时整页按比例放大（含题干/公式/选项卡）。 */
-html[data-fontsize="lg"]{zoom:1.1}
-html[data-fontsize="xl"]{zoom:1.2}
+/* 2026-12-23：Aa 字号按钮和设置面板各用一套属性，但答题壳只认 --td-font-zoom。
+   以前 data-fontsize 只写了 zoom、没写这个变量，壳按 zoom=1 算高度——390×760 点一次 Aa，
+   整页放大 1.1 倍把静态底栏顶到 759（视口 760），再点 1.2 倍到 828，「下一题」直接消失。
+   两档 zoom 与变量必须成对出现，任何新字号档位都要同时补这里。 */
+html[data-fontsize="lg"]{zoom:1.1;--td-font-zoom:1.1}
+html[data-fontsize="xl"]{zoom:1.2;--td-font-zoom:1.2}
 .td-undo-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;max-width:min(92vw,520px);padding:10px 12px 10px 16px;border-radius:14px;background:var(--ex-card,#fff);border:1px solid var(--line,#d7dde8);box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:13.5px;color:var(--ink,#111827)}
 .td-undo-btn{min-height:34px;padding:0 14px;border:1px solid #1d4ed8;border-radius:999px;background:transparent;color:#1d4ed8;font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer}
 .td-undo-btn:hover{background:rgba(29,78,216,.08)}
