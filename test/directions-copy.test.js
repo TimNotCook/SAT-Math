@@ -27,6 +27,16 @@ const OFFICIAL = [
   'percent sign, comma, or dollar sign'
 ];
 
+/* app-ui.js 在加载期就会挂 window 级监听，最小桩给到够用为止 */
+function stubWindow() {
+  const noop = () => {};
+  return {
+    addEventListener: noop, removeEventListener: noop,
+    matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop, addListener: noop, removeListener: noop }),
+    setTimeout, clearTimeout, location: { href: '' }, navigator: { onLine: true }
+  };
+}
+
 function loadDirections() {
   const code = h.readText(ROOT, 'app-ui.js');
   const ctx = h.runSource(code, {}, 'app-ui.js');
@@ -54,4 +64,26 @@ test('方向说明仍然把五条答题卡规则说清楚', () => {
   ];
   const missing = need.filter((re) => !re.test(src)).map(String);
   assert.deepEqual(missing, [], `方向说明丢了这些规则：${missing.join(' / ')}`);
+});
+test('示例表头是自写措辞，不是对方界面的原文', () => {
+  /* EXAMPLES 表头原来是「Answer / Acceptable ways to enter answer /
+     Unacceptable: will NOT receive credit」，逐字取自商业考试 App 的界面；
+     2026-12-23 改成 Value / Entries accepted / Entries rejected。
+     这里跑真源码拿 directionsHTML() 的输出断言，改回原文立刻红。 */
+  const code = h.readText(ROOT, 'app-ui.js');
+  const ctx = h.runSource(code, { window: stubWindow() }, 'app-ui.js');
+  const html = ctx.window.TD_UI.directionsHTML();
+  assert.match(html, /Entries accepted/, '示例表头应使用自写措辞 Entries accepted');
+  assert.match(html, /Entries rejected/, '示例表头应使用自写措辞 Entries rejected');
+  assert.doesNotMatch(html, /Acceptable ways to enter answer/);
+  assert.doesNotMatch(html, /will NOT receive credit/);
+});
+
+test('计算器只嵌公开版 Desmos，不碰考点专用构建', () => {
+  /* /testing/collegeboard/… 是供应商授权给考试机构的构建，第三方站点嵌它违反
+     供应商条款（A25）。这里断言运行时真正会写进 iframe 的地址只来自公开版。 */
+  const code = h.readText(ROOT, 'app-ui.js');
+  const src = code;
+  assert.doesNotMatch(src, /desmos\.com\/testing\//);
+  assert.match(src, /https:\/\/www\.desmos\.com\/calculator/);
 });

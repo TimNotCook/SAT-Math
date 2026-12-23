@@ -1,6 +1,8 @@
-/* TD SAT Math · Bluebook 1:1 shell
-   Presentation-only layer: reshapes the existing DOM into the College Board
-   Bluebook question screen (header + tool labels). No answer/grading logic.
+/* TD SAT Math · test-day layout
+   Presentation-only layer: lays the existing DOM out like a timed-test screen
+   (header + tool labels). It reproduces no particular product's screen — the
+   cues it follows (header row, tool row, clock, answer card) are generic
+   conventions of timed tests. No answer/grading logic.
    Runs on drill.html and exam.html; only touches the active answering state. */
 (function () {
   'use strict';

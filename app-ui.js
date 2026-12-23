@@ -51,8 +51,8 @@
       '<p>' + esc(DIRECTIONS[8]) + '</p>' +
       '<ul>' + bullets.slice(4).map(function (i) { return '<li>' + esc(DIRECTIONS[i]) + '</li>'; }).join('') + '</ul>' +
       '<h3 class="bb-dir-examples">EXAMPLES</h3>' +
-      '<table class="bb-examples"><thead><tr><th>Answer</th><th>Acceptable ways to enter answer</th>' +
-      '<th>Unacceptable: will NOT receive credit</th></tr></thead><tbody>' +
+      '<table class="bb-examples"><thead><tr><th>Value</th><th>Entries accepted</th>' +
+      '<th>Entries rejected</th></tr></thead><tbody>' +
       '<tr><td>3.5</td><td>3.5&nbsp;&nbsp;3.50&nbsp;&nbsp;7/2</td><td>31/2&nbsp;&nbsp;3 1/2</td></tr>' +
       '<tr><td>⅔</td><td>2/3&nbsp;&nbsp;.6666&nbsp;&nbsp;.6667<br>0.666&nbsp;&nbsp;0.667</td><td>.66&nbsp;&nbsp;0.66&nbsp;&nbsp;0.67&nbsp;&nbsp;.67</td></tr>' +
       '<tr><td>–⅓</td><td>–1/3&nbsp;&nbsp;–.3333&nbsp;&nbsp;–0.333</td><td>–.33&nbsp;&nbsp;–0.33</td></tr>' +
@@ -61,7 +61,9 @@
   }
 
   /* ------------------------------------------------------------------
-     REFERENCE SHEET — exact formulas and stated facts from Bluebook
+     REFERENCE SHEET — the formulas and facts a digital math module shows.
+     公式与事实本身不受版权保护，但措辞是自写的：不要再从别人的界面里
+     逐句照搬（2026-12-23 复核，见 docs/legal/ip-risk-register.md）。
      ------------------------------------------------------------------ */
   /* 角度标签必须贴在各自的顶点内侧：原来 60°/30° 都飘在斜边上方的空白里，
      读数时对不上是哪个角（图是直角在左下、上顶点≈55°、右顶点≈35°）。 */
@@ -233,12 +235,15 @@
   }
 
   /* ------------------------------------------------------------------
-     Embedded Desmos — the College Board testing build, floating panel.
+     Embedded Desmos — public builds only, floating panel.
+     以前这里挂的是 /testing/collegeboard/… 那套「考点专用」构建：它只授权给
+     考试机构在其考试环境里用，第三方站点嵌它违反供应商条款，与版权无关也站不住
+     （2026-12-23 改回公开的 /calculator 与 /scientific；离线兜底计算器不变）。
      Only mounted for the caller that opts in (mock exam).
      ------------------------------------------------------------------ */
   var DESMOS = {
-    graphing: 'https://www.desmos.com/testing/collegeboard/graphing?lang=en',
-    scientific: 'https://www.desmos.com/testing/collegeboard/scientific?lang=en'
+    graphing: 'https://www.desmos.com/calculator?lang=en',
+    scientific: 'https://www.desmos.com/scientific?lang=en'
   };
   var calcPanel = null;
   var calcAnchor = null;
