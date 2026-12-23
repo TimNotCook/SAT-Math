@@ -721,6 +721,17 @@
     var msp = f.moreBtn && f.moreBtn.querySelector('span');
     if (msp) msp.textContent = en ? 'More' : '更多';
     if (f.moreBtn) { f.moreBtn.setAttribute('aria-label', en ? 'More options' : '更多'); f.moreBtn.title = en ? 'More' : '更多'; }
+    /* 题号弹层图例是写死在 HTML 里的中文，这里按同一张脸换成英文 */
+    var legend = en ? ['Current', 'Unanswered', 'Marked for Review'] : null;
+    if (legend) {
+      var items = document.querySelectorAll('.drill-nav-legend .drill-nav-legend-item');
+      Array.prototype.forEach.call(items, function (it, i) {
+        if (!legend[i]) return;
+        Array.prototype.forEach.call(it.childNodes, function (n) {
+          if (n.nodeType === 3 && n.textContent.trim()) n.textContent = legend[i];
+        });
+      });
+    }
     var menuText = {
       help: en ? 'Help' : '使用说明',
       settings: en ? 'Settings' : '设置',
@@ -1544,7 +1555,7 @@
       if (st.marks[q.id]) marked++;
     });
     var unanswered = questions.length - answered;
-    els.checkKicker.textContent = A.sectionLabel(section) + ' · ' + (en ? 'Review' : '检查');
+    els.checkKicker.textContent = secLabelText(section) + ' · ' + (en ? 'Review' : '检查');
     els.checkTitle.textContent = en ? 'Check your work' : '检查你的作答';
     els.checkLead.textContent = unanswered
       ? (en
@@ -2348,8 +2359,54 @@
   function FACE_EN() {
     try { return EN_LANG() || document.body.classList.contains('special-drill'); } catch (eFe) { return false; }
   }
+  /* 官考答题面（专项/微专题）照官方卷面一律英文：SAT 是英文考试，这一面不该出现中文标签
+     （题号盘 检查作答、恢复时间回满、上一题/下一题…）。special-drill 由 applySpecialFace 挂。 */
   function EN_LANG() {
-    try { return document.documentElement.getAttribute('data-lang') === 'en'; } catch (e) { return false; }
+    try {
+      if (document.documentElement.getAttribute('data-lang') === 'en') return true;
+      return document.body.classList.contains('special-drill');
+    } catch (e) { return false; }
+  }
+
+  /* 板块名在题库里只有中文（「Topic 5 · 线性不等式」）。官考面要给英文，就只能自己带一张表；
+     表里没有的板块退回「Topic N」，绝不把中文露在英文卷面上。 */
+  var TOPIC_EN = {
+    '1.7.T1': 'Topic 1 · Systems of Linear Equations',
+    '1.7.T2': 'Topic 2 · Linear Equations in One Variable',
+    '1.7.T3': 'Topic 3 · Points, Lines and Desmos',
+    '1.7.T4': 'Topic 4 · Linear Relationships',
+    '1.7.T5': 'Topic 5 · Linear Inequalities',
+    '2.6.T17': 'Topic 17 · Ratios, Rates and Unit Conversion',
+    '2.7.T17': 'Topic 17 · Ratios, Rates and Unit Conversion',
+    '2.6.T18': 'Topic 18 · Percentages',
+    '2.7.T18': 'Topic 18 · Percentages',
+    '2.7.T19': 'Topic 19 · Distributions, Center and Spread',
+    '2.7.T20': 'Topic 20 · Models and Scatterplots',
+    '2.7.T21': 'Topic 21 · Probability and Conditional Probability',
+    '2.7.T22': 'Topic 22 · Sample Inference and Margin of Error',
+    '2.7.T23': 'Topic 23 · Evaluating Statistical Claims',
+    '3.6.T6': 'Topic 6 · Quadratic Functions and Modeling',
+    '3.6.T7': 'Topic 7 · Polynomials and Factors',
+    '3.6.T8': 'Topic 8 · Rational and Radical Expressions',
+    '3.6.T9': 'Topic 9 · Exponents and Radicals',
+    '3.6.T10': 'Topic 10 · Equations and Inequalities in Context',
+    '3.6.T11': 'Topic 11 · Function Notation and Graphs',
+    '3.6.T12': 'Topic 12 · Quadratic Equations and the Discriminant',
+    '3.6.T13': 'Topic 13 · Nonlinear Models',
+    '3.6.T14': 'Topic 14 · Function Graphs',
+    '3.6.T15': 'Topic 15 · Absolute Value',
+    '3.6.T16': 'Topic 16 · Transforming Function Expressions',
+    '4.5.T24': 'Topic 24 · Area and Volume',
+    '4.5.T25': 'Topic 25 · Geometry Review',
+    '4.5.T26': 'Topic 26 · Right Triangles and Trigonometry',
+    '4.5.T27': 'Topic 27 · Circles'
+  };
+  function secLabelText(s) {
+    var raw = A.sectionLabel ? String(A.sectionLabel(s) || '') : String(s || '');
+    if (!EN_LANG() || !s) return raw;
+    if (TOPIC_EN[s]) return TOPIC_EN[s];
+    /* 中文尾巴剥掉，只留「Topic N」这种中性英文，宁可少信息也不混中文 */
+    return raw.replace(/\s*·\s*[^A-Za-z]+$/, '') || raw;
   }
   var saveBase = '本机自动保存';
   var saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
@@ -2650,8 +2707,8 @@
     var boardLink = document.querySelector('#questionView .drill-context-link');
     if (boardLink) boardLink.href = boardUrl(section);
     setExit(boardUrl(section), true);
-    els.footerSection.textContent = A.sectionLabel(section);
-    els.currentSection.textContent = A.sectionLabel(section);
+    els.footerSection.textContent = secLabelText(section);
+    els.currentSection.textContent = secLabelText(section);
     /* 草稿键不能拿这行翻译后的文字当键：切中英文会变成另一个键，学生的笔迹
        看起来就丢了。这里把板块编号留在 data-sec 上，草稿板优先读它。 */
     try {
@@ -2674,7 +2731,7 @@
        逐题改标题会让标题栏闪。 */
     var curQ = questions[index];
     var unitCn = curQ && A.unit ? (A.unit(curQ.unit) || {}).cn : '';
-    document.title = PAGE_TITLE + (unitCn ? ' · U' + curQ.unit + ' ' + unitCn : '') + ' · ' + A.sectionLabel(section);
+    document.title = PAGE_TITLE + (unitCn ? ' · U' + curQ.unit + ' ' + unitCn : '') + ' · ' + secLabelText(section);
     [els.previous, els.next].forEach(function (button, n) {
       var target = n ? next : previous;
       var label = target ? target.label : (n ? (en ? 'Next' : '下一题') : (en ? 'Back' : '上一题'));
@@ -2769,7 +2826,7 @@
   function renderNavigator() {
     var st = stateFor(section, false);
     var en = EN_LANG();
-    els.navTitle.textContent = A.sectionLabel(section) + (en ? ' Questions' : '');
+    els.navTitle.textContent = secLabelText(section) + (en ? ' Questions' : '');
     /* 题号盘开着时重绘（比如答完一题刷新已答态）会把旧按钮整体换掉：
        先记住焦点在第几题，重建后放回同一颗按钮，别让键盘焦点掉回 body。 */
     var focusedIdx = -1;
