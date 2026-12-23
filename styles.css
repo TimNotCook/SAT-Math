@@ -2538,7 +2538,7 @@ html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-footer{
   box-shadow:0 -10px 30px rgba(0,0,0,.35)!important;
   -webkit-backdrop-filter:blur(20px) saturate(150%)!important;backdrop-filter:blur(20px) saturate(150%)!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-questionbar-inner{
-  border-bottom:0!important}
+  border-bottom:1px dashed rgba(255,255,255,.28)!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-question{
   background:transparent!important;
   border-color:rgba(255,255,255,.10)!important;
@@ -3616,7 +3616,7 @@ body:has(#questionView:not([hidden])) .appbar .brand, body:has(#questionView:not
 .exam-clock small{font-size:11px;color:rgba(220,235,255,.8);font-weight:400!important}
 #tbTotal{display:none}
 body:has(#questionView:not([hidden])) .drill-context-inner::after{content:none!important;display:none!important}body:has(#questionView:not([hidden])) .drill-questionbar{height:52px!important;min-height:52px!important;border:0!important;box-shadow:none!important}
-body:has(#questionView:not([hidden])) .drill-questionbar-inner{height:52px!important;max-width:1180px!important;margin:0 auto!important;padding:0 26px!important;border-bottom:0!important}
+body:has(#questionView:not([hidden])) .drill-questionbar-inner{height:52px!important;max-width:1180px!important;margin:0 auto!important;padding:0 26px!important;border-bottom:1px dashed #aeb2b8!important}
 .drill-qnumber{width:26px!important;height:26px!important;display:grid;place-items:center;background:var(--ex-card,#fff)!important;color:var(--blue-strong,var(--ex-ink,#12233f))!important;border:1px solid var(--line-strong,var(--ex-line,#bcd0e8))!important;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:2px!important;box-shadow:none!important;min-width:26px!important;font:700 13px var(--bb-official-ui)!important}
 /* 工具条按钮的字体/字色/边框/底色只在这里给：更早的同类声明一律被这条
    无条件覆盖压掉，属死代码，已删（2026-12-12）。 */

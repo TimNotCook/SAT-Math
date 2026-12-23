@@ -1833,6 +1833,13 @@
           "line": 2601
         },
         {
+          "fp": "6aa511b49aea9e43",
+          "count": 1,
+          "sample": "body:has(#questionView:not([hidden])) .drill-questionbar-inner{height:52px!important;max-width:1180px!important;margin:0 auto!important;padding:0 26px!important;border-bottom:1px dashed #aeb2b8!import",
+          "file": "styles.css",
+          "line": 3619
+        },
+        {
           "fp": "6d34e6c1d1a16bfb",
           "count": 1,
           "sample": "html body.exam-page:has(#stage-answer:not([hidden])) .td-figure{background:transparent!important;border:0!important;box-shadow:none!important}",
