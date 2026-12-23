@@ -54,6 +54,9 @@
   function dressDrill() {
     var bar = document.querySelector('#questionView .drill-context-inner');
     if (!bar || bar.dataset.bb) return;
+    /* 答题面的顶底栏现在由 drill.js 的 faceBuildBar（示范皮）统一装配：
+       这里再重建一次 .bb-toolcluster 会把 Direction/药丸/工具组全清掉。 */
+    if (document.getElementById('btnDirections') || document.getElementById('ansShowAns')) return;
     bar.dataset.bb = '1';
 
     var left = bar.querySelector('.drill-context-left');
