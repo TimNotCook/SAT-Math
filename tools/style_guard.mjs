@@ -29,8 +29,10 @@ const ENTRY = 'styles.css';
    此后该段只许降。 */
 const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css', 'exam-footer.css'];
 const BUDGET = {
-  /* 2026-12-23 示范皮增量（作答反馈行 / 显示答案高亮 / 底栏用户名 / 窄屏工具只留图标）：
-     新增 35 条全部集中在末段，只用来压 bb-answering 旧皮里写死的颜色/显示；预算对齐实测。
+  /* 2026-12-23 示范皮增量（作答反馈行 / 底栏用户名 / 窄屏工具只留图标）：
+     新增集中在末段，只用来压 bb-answering 旧皮里写死的颜色/显示；预算对齐实测。
+     同日按 Tim「官考答题时不告诉对错」删掉「显示答案」开关与对错高亮（7 条 !important），
+     实测 4160，预算仍封顶 4175 不改（只许降）。
      2026-12-22 数学做题页按官方 Bluebook 重做版式后实测：合计 4140（硬上限 4140）。
      新皮肤用 :has(#questionView) 提权压住旧答题面规则，不再大面积删旧样式。 */
   'app.css': 1970,
