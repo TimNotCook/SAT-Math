@@ -1782,7 +1782,7 @@
     els.answers.innerHTML = '<div class="drill-gridin">' +
       '<div class="spr-box-wrap"><input id="gridAnswer" aria-label="输入答案" type="text" value="' + esc(current) + '" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6"></div>' +
       '<p class="drill-input-warn" id="gridWarn" hidden></p>' +
-      '<div class="spr-preview" aria-hidden="true"><span class="spr-preview-label">Answer Preview:</span><span class="spr-preview-val"></span></div></div>';
+      '<div class="spr-preview" aria-hidden="true"><span class="spr-preview-label">' + (EN_LANG() ? 'Answer Preview:' : '答案预览：') + '</span><span class="spr-preview-val"></span></div></div>';
     var gridInput = $('gridAnswer'), gridWarn = $('gridWarn');
     if (gridInput && window.TDGridKeys) window.TDGridKeys.attach(gridInput);
     /* 官方卷面在框下方同一行给 Answer Preview:，3/4 这类分式当场排成竖分式。
