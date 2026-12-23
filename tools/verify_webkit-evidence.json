@@ -531,6 +531,13 @@
           "line": 2508
         },
         {
+          "fp": "1ad1040426397d5c",
+          "count": 1,
+          "sample": ":root{--bb-navy:var(--navy);--bb-accent:var(--blue);--bb-accent-soft:var(--blue-soft);--bb-ink:var(--ink);--bb-sub:var(--sub);--bb-faint:var(--faint);--bb-line:var(--line);--bb-line-soft:var(--line-so",
+          "file": "styles.css",
+          "line": 3692
+        },
+        {
           "fp": "1bc9d05461d7bbca",
           "count": 1,
           "sample": "body.exam-page:has(#stage-submit.active) .exam-context-left>:not(.exam-mobile-exit){display:none}",
@@ -1301,6 +1308,13 @@
           "line": 796
         },
         {
+          "fp": "4c1b6b751a89d9ef",
+          "count": 1,
+          "sample": "body:has(#questionView:not([hidden])) .appbar .brand, body:has(#questionView:not([hidden])) .appbar .rail-nav, body.exam-page:has(#stage-answer:not([hidden])) .appbar .brand, body.exam-page:has(#stage",
+          "file": "styles.css",
+          "line": 3609
+        },
+        {
           "fp": "4c3e3af75659eb18",
           "count": 1,
           "sample": "html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .exam-context-inner{padding:0 26px!important;grid-template-columns:1fr!important}",
@@ -2062,6 +2076,13 @@
           "sample": "body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools>button>span{",
           "file": "styles.css",
           "line": 7082
+        },
+        {
+          "fp": "7a5268c38aa746e9",
+          "count": 1,
+          "sample": "body:has(#questionView:not([hidden])) .drill-questionbar-inner{height:52px!important;max-width:1180px!important;margin:0 auto!important;padding:0 26px!important;border-bottom:0!important}",
+          "file": "styles.css",
+          "line": 3620
         },
         {
           "fp": "7a72c048680bfcc4",
