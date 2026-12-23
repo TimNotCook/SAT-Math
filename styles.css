@@ -7410,19 +7410,6 @@ html body.bb-answering.drill-page #questionView #specialExit:hover,html body.bb-
 /* #1007/官方规矩：专项答题面（special-drill）不放蓝带/药丸/答题说明，只留退出+板块名+计时+工具 */
 html body.bb-answering.drill-page.special-drill .exam-context::after{content:none!important;display:none!important}
 html body.bb-answering.drill-page.special-drill .ans-pills,html body.bb-answering.drill-page.special-drill #btnDirections{display:none!important}
-html body.bb-answering.drill-page .drill-context.exam-context{border-bottom:0!important}
-
-/* 2026-12-23 Tim：专项顶栏太宽大，缩成和下面题目列一样宽（760）、矮一档（56px），更像一条紧凑工具条 */
-@media (min-width:641px){
-  html body.bb-answering.drill-page.special-drill .exam-context{width:min(760px,calc(100% - 48px))!important;margin-left:auto!important;margin-right:auto!important;border-radius:0 0 10px 10px!important;box-shadow:none!important}
-  html body.bb-answering.drill-page.special-drill #questionView .drill-context-inner.exam-context-inner{padding:0 16px 0 18px!important;gap:10px!important}
-  html body.bb-answering.drill-page.special-drill #questionView #specialExit,html body.bb-answering.drill-page.special-drill #stage-answer #specialExit{height:28px!important;min-height:28px!important;padding:0 12px!important;font-size:12px!important}
-  html body.bb-answering.drill-page.special-drill .exam-context-left .drill-context-title,html body.bb-answering.drill-page.special-drill #questionView #currentSection{font-size:15px!important}
-  html body.bb-answering.drill-page.special-drill #clockText{font-size:22px!important}
-  html body.bb-answering.drill-page.special-drill .exam-context-tools{gap:18px!important}
-  html body.bb-answering.drill-page.special-drill .exam-context-tools>button,html body.bb-answering.drill-page.special-drill .exam-context-tool{font-size:12px!important;gap:3px!important}
-  html body.bb-answering.drill-page.special-drill .exam-context-tools>button svg,html body.bb-answering.drill-page.special-drill .exam-context-tool svg{width:18px!important;height:18px!important}
-}
 html body.bb-answering.drill-page .exam-context-left .drill-context-title,html body.bb-answering.drill-page #questionView #currentSection{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:17px!important;font-weight:700!important;line-height:1.25!important;color:#14181f!important;letter-spacing:-.01em!important}
 html body.bb-answering.drill-page #btnDirections{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;height:20px!important;min-height:0!important;padding:0!important;background:none!important;border:0!important;color:#1a1f2c!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:13.5px!important;font-weight:500!important;line-height:1.2!important}
 html body.bb-answering.drill-page #btnDirections:hover{color:#2b47c9!important}
@@ -7483,8 +7470,8 @@ html body.bb-answering.drill-page #questionView .ans-trail-btn{flex:0 0 auto!imp
 html body.bb-answering.drill-page #questionView .ans-trail-btn:hover{background:#223aa8!important}
 
 /* ⑤ 底栏：官方浅蓝 + 长虚线上沿；用户名贴左、深色题号胶囊居中、官方蓝翻页 */
-html body.ans-shell.bb-answering.drill-page #questionView #stage-answer .drill-footer{position:relative!important;background:#e6ecf8!important;border-top:0!important;box-shadow:none!important}
-html body.ans-shell.bb-answering.drill-page #questionView #stage-answer .drill-footer::before{content:""!important;position:absolute!important;left:0!important;right:0!important;top:0!important;height:2px!important;background-image:linear-gradient(to right,#181a1e 0 12px,transparent 12px 18px)!important;background-size:18px 2px!important;background-repeat:repeat-x!important;pointer-events:none!important}
+html body.bb-answering.drill-page #questionView .drill-footer,html body.bb-answering.drill-page #stage-answer .drill-footer{position:relative!important;background:#e6ecf8!important;border-top:0!important;box-shadow:none!important}
+html body.bb-answering.drill-page #questionView .drill-footer::before,html body.bb-answering.drill-page #stage-answer .drill-footer::before{content:""!important;position:absolute!important;left:0!important;right:0!important;top:0!important;height:2px!important;background-image:linear-gradient(to right,#181a1e 0 12px,transparent 12px 18px)!important;background-size:18px 2px!important;background-repeat:repeat-x!important;pointer-events:none!important}
 html body.bb-answering.drill-page #questionView .drill-footer-inner,html body.bb-answering.drill-page #stage-answer .drill-footer-inner{position:relative!important;width:100%!important;max-width:none!important;height:62px!important;margin:0!important;padding:0 28px!important}
 html body.bb-answering.drill-page #questionView #ansUser{position:absolute!important;left:28px!important;top:50%!important;transform:translateY(-50%)!important;max-width:220px!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:14px!important;font-weight:500!important;line-height:1!important;color:#1a2132!important}
 html body.bb-answering.drill-page #questionView #btnQuestionNav,html body.bb-answering.drill-page #stage-answer #btnQuestionNav{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;height:36px!important;min-height:36px!important;margin:0!important;padding:0 18px!important;border:0!important;border-radius:8px!important;background:#1e1e1e!important;color:#fff!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:14.5px!important;font-weight:600!important;line-height:1!important}
