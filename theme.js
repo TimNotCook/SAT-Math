@@ -17,16 +17,18 @@
   }
   apply(curTheme());  // 首屏尽早设定，避免闪屏
 
-  /* 字号三档（标准/大/特大）：挂在根节点上，CSS 只放大答题页的题目内容（题干/选项文字/答案预览），
+  /* 字号五档（标准/大/特大/超大/巨大）：挂在根节点上，CSS 只放大答题页的题目内容（题干/选项文字/答案预览），
      其他界面元素保持原尺寸。
      只保存在这台设备（设置 → 外观 里切换），不进云端档案。 */
   var FS_KEY='tdsat_fontsize';
-  function curFS(){var s=null;try{s=localStorage.getItem(FS_KEY)}catch(e){}return (s==='lg'||s==='xl')?s:'std'}
-  function applyFS(t){if(t==='lg'||t==='xl')root.setAttribute('data-fontsize',t);else if(root.removeAttribute)root.removeAttribute('data-fontsize');else root.setAttribute('data-fontsize','')}
+  var FS_LEVELS=['lg','xl','xxl','xxxl'];
+  function isFS(t){return FS_LEVELS.indexOf(t)>=0}
+  function curFS(){var s=null;try{s=localStorage.getItem(FS_KEY)}catch(e){}return isFS(s)?s:'std'}
+  function applyFS(t){if(isFS(t))root.setAttribute('data-fontsize',t);else if(root.removeAttribute)root.removeAttribute('data-fontsize');else root.setAttribute('data-fontsize','')}
   applyFS(curFS());
   window.TDGetFontSize=function(){return curFS()};
   window.TDSetFontSize=function(t){
-    t=(t==='lg'||t==='xl')?t:'std';
+    t=isFS(t)?t:'std';
     try{localStorage.setItem(FS_KEY,t)}catch(e){console.warn('保存字号失败',e)}
     if(window.TDSync)try{window.TDSync.notify(FS_KEY)}catch(e){console.warn('同步通知未生效',e)}
     applyFS(t);

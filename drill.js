@@ -354,12 +354,20 @@
     }
     if (act === 'exit') { gotoAfterFlush(boardUrl(section)); return; }
   }
+  /* 字号五档的显示名：标准 → 大 → 特大 → 超大 → 巨大（Tim 说特大还不够大，补了后两档） */
+  function FS_LABEL(t) {
+    if (t === 'lg') return AT('大', 'Large');
+    if (t === 'xl') return AT('特大', 'Extra large');
+    if (t === 'xxl') return AT('超大', 'Extra extra large');
+    if (t === 'xxxl') return AT('巨大', 'Huge');
+    return AT('标准', 'Standard');
+  }
   function syncFontBtn() {
     var b = $('ansFontBtn');
     if (!b) return;
     var cur = 'std';
     try { cur = (window.TDGetFontSize && window.TDGetFontSize()) || 'std'; } catch (eFs) { }
-    var name = cur === 'xl' ? AT('特大', 'Extra large') : (cur === 'lg' ? AT('大', 'Large') : AT('标准', 'Standard'));
+    var name = FS_LABEL(cur);
     b.setAttribute('aria-label', AT('切换字号（当前：', 'Change text size (current: ') + name + AT('）', ')'));
     b.title = AT('字号：', 'Text size: ') + name;
     b.setAttribute('data-size', cur);
@@ -371,10 +379,12 @@
       fb.addEventListener('click', function () {
         var cur = 'std';
         try { cur = (window.TDGetFontSize && window.TDGetFontSize()) || 'std'; } catch (eFs) { }
-        var next = cur === 'std' ? 'lg' : (cur === 'lg' ? 'xl' : 'std');
+        var order = ['std', 'lg', 'xl', 'xxl', 'xxxl'];
+        var at = order.indexOf(cur);
+        var next = order[(at < 0 ? 0 : at + 1) % order.length];
         if (window.TDSetFontSize) { try { window.TDSetFontSize(next); } catch (eS) { } }
         syncFontBtn();
-        drillToast(AT('字号已切换：', 'Text size: ') + (next === 'xl' ? AT('特大', 'Extra large') : (next === 'lg' ? AT('大', 'Large') : AT('标准', 'Standard'))));
+        drillToast(AT('字号已切换：', 'Text size: ') + FS_LABEL(next));
       });
     }
     syncFontBtn();
@@ -589,7 +599,10 @@
     var ansCompact = ansCramped || document.body.classList.contains('ans-compact');
     /* 官方 Bluebook：82px 浅蓝顶栏 + 30px 藏青 PRACTICE TEST 带（共 112px）；手机 auto 两行。 */
     var sp = document.body.classList.contains('special-drill');
-    var pairs = (ansCramped || ansCompact) ? [[bar, 'auto'], [inner, 'auto']] : (sp ? [[bar, '56px'], [inner, '56px']] : [[bar, '112px'], [inner, '82px']]);
+    /* 窄屏一律 auto：两行网格（板块名 / 计时器）必须让顶栏按内容长高，
+       否则 56px 硬高会把计时器顶出顶栏、压到题号条上。 */
+    var narrowHdr = window.matchMedia('(max-width:640px)').matches;
+    var pairs = (ansCramped || ansCompact || narrowHdr) ? [[bar, 'auto'], [inner, 'auto']] : (sp ? [[bar, '56px'], [inner, '56px']] : [[bar, '112px'], [inner, '82px']]);
     pairs.forEach(function (kv) {
       var el = kv[0];
       if (!el) return;
