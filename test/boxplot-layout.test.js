@@ -43,6 +43,10 @@ test('R03-121 两组箱线图上下分行、标签齐全，中位数位置与答
   const html = chart(SPECS['R03-121']);
   assert.match(html, />Group 1</);
   assert.match(html, />Group 2</);
+  // 分组标签必须画在 series 裁剪组之外，否则被 clip 矩形切掉、页面上不可见
+  const closeIdx = html.indexOf('</g>');
+  assert.ok(html.indexOf('Group 1') > closeIdx, 'Group 1 标签必须在裁剪组之外，避免被裁掉');
+  assert.ok(html.indexOf('Group 2') > closeIdx, 'Group 2 标签必须在裁剪组之外，避免被裁掉');
 
   const rects = boxRects(html);
   assert.equal(rects.length, 2, '应画出两条箱体');

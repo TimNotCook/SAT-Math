@@ -258,10 +258,10 @@
          落后。真正的跟手是「触点在哪、墨就画到哪」，手抖交给曲线平滑去消化。
          这里只在位移小于 1.2px 时留一点平滑，其余全部 1:1 跟随。
          压力单独做慢平滑，否则细笔会在粗细之间跳。 */
-      var px0 = lastSmoothed ? lastSmoothed.x * window.innerWidth : x * window.innerWidth;
-      var py0 = lastSmoothed ? lastSmoothed.y * window.innerHeight : y * window.innerHeight;
-      var dPx = Math.sqrt((x * window.innerWidth - px0) * (x * window.innerWidth - px0) +
-                          (y * window.innerHeight - py0) * (y * window.innerHeight - py0));
+      var px0 = lastSmoothed ? lastSmoothed.x * canvasRect.width : x * canvasRect.width;
+      var py0 = lastSmoothed ? lastSmoothed.y * canvasRect.height : y * canvasRect.height;
+      var dPx = Math.sqrt((x * canvasRect.width - px0) * (x * canvasRect.width - px0) +
+                          (y * canvasRect.height - py0) * (y * canvasRect.height - py0));
       var k = dPx < 1.2 ? 0.9 : 1;
       var fx = lastSmoothed ? lastSmoothed.x + (x - lastSmoothed.x) * k : x;
       var fy = lastSmoothed ? lastSmoothed.y + (y - lastSmoothed.y) * k : y;
@@ -272,7 +272,7 @@
       }
       lastSmoothed = { x: fx, y: fy, p: ps };   // 必须先更新，否则慢速笔画会被"饿死"
       var last = active.pts[active.pts.length - 1];
-      var dx = (fx - last[0]) * window.innerWidth, dy = (fy - last[1]) * window.innerHeight;
+      var dx = (fx - last[0]) * canvasRect.width, dy = (fy - last[1]) * canvasRect.height;
       if (dx * dx + dy * dy < 0.12) return;   // <0.35px 才丢，慢写一笔一画都留得住
       active.pts.push([fx, fy, ps]);
       scheduleRender();
@@ -346,7 +346,8 @@
       try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (ex) { console.warn('指针捕获未生效', ex); }
       /* 橡皮也走同一套笔画采集：每个擦除点落成一条 destination-out 笔画，
          只擦过的地方（不是整笔消失），撤销/重做/持久化都与笔迹同构。 */
-      beginStroke((e.clientX) / window.innerWidth, (e.clientY) / window.innerHeight, penPressure(e));
+      var n0 = surfaceNorm(e.clientX, e.clientY);
+      beginStroke(n0[0], n0[1], penPressure(e));
     });
     canvas.addEventListener('pointermove', function (e) {
       if (!open) return;
@@ -358,7 +359,8 @@
       var evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
       for (var i = 0; i < evs.length; i++) {
         var ev = evs[i];
-        extendStroke(ev.clientX / window.innerWidth, ev.clientY / window.innerHeight, penPressure(ev));
+        var nn = surfaceNorm(ev.clientX, ev.clientY);
+        extendStroke(nn[0], nn[1], penPressure(ev));
       }
     });
     canvas.addEventListener('pointerup', function (e) {
@@ -379,7 +381,8 @@
     if ('onpointerrawupdate' in window) {
       canvas.addEventListener('pointerrawupdate', function (e) {
         if (!open || hand || !isDraw(e) || !active) return;
-        extendStroke(e.clientX / window.innerWidth, e.clientY / window.innerHeight, penPressure(e));
+        var nr = surfaceNorm(e.clientX, e.clientY);
+        extendStroke(nr[0], nr[1], penPressure(e));
       });
     }
 
@@ -417,8 +420,9 @@
         if (!s) { s = { fallback: false, started: Date.now() }; touchSessions[t.identifier] = s; }
         if (Date.now() - penPointerAt < 500) continue;   // PointerEvent 正常，交给主路径
         s.fallback = true;
-        if (!active) beginStroke(t.clientX / window.innerWidth, t.clientY / window.innerHeight, touchPressure(t));
-        else extendStroke(t.clientX / window.innerWidth, t.clientY / window.innerHeight, touchPressure(t));
+        var nt = surfaceNorm(t.clientX, t.clientY);
+        if (!active) beginStroke(nt[0], nt[1], touchPressure(t));
+        else extendStroke(nt[0], nt[1], touchPressure(t));
       }
     }, { passive: false });
     function handleTouchEnd(e) {
@@ -433,7 +437,8 @@
         if (pointerWorking) continue;
         if (s && !s.fallback) {
           // 轻点（无 move）且 PointerEvent 被吞：补一个单点笔画（橡皮轻点也补）
-          beginStroke(t.clientX / window.innerWidth, t.clientY / window.innerHeight, touchPressure(t));
+          var nt2 = surfaceNorm(t.clientX, t.clientY);
+          beginStroke(nt2[0], nt2[1], touchPressure(t));
         }
         if (active) finishStroke();
       }
@@ -853,6 +858,22 @@
 
     /* ---------- 渲染：一笔画（midpoint 平滑）+ 压感笔锋 + 像素橡皮 ---------- */
     var canvasRect = { left: 0, top: 0, width: 1, height: 1 };   // 缓存画布位置，避免渲染时反复强制布局
+    /* 触点与后备缓冲都以画布自身的边界框为准。字号放大（CSS zoom）时，固定画布的
+       绘制框会被浏览器放大，但指针 clientX/Y 仍在未缩放的视口坐标里；若按
+       innerWidth 归一化、后备又按 innerWidth 算，墨迹就会被再放大一档，离光标一大段。
+       用同一套 rect 同时归一化触点、定后备尺寸，墨就落在触点下面。 */
+    function surfaceRect() {
+      var r = canvas.getBoundingClientRect();
+      return {
+        left: r.left || 0, top: r.top || 0,
+        width: Math.max(1, r.width || window.innerWidth),
+        height: Math.max(1, r.height || window.innerHeight)
+      };
+    }
+    function surfaceNorm(clientX, clientY) {
+      var s = canvasRect.width > 1 ? canvasRect : surfaceRect();
+      return [(clientX - s.left) / s.width, (clientY - s.top) / s.height];
+    }
     function widthCss(st, pt) {
       if (st.tool === 'eraser') return baseWidth('eraser', st.sizeIdx);
       var w = baseWidth(st.tool, st.sizeIdx != null ? st.sizeIdx : 1);
@@ -1078,12 +1099,17 @@
     }
     function sizeCanvas() {
       /* 1x 屏（外接显示器/旧设备）按 2 倍渲染再由 CSS 缩回，等同于超采样：
-         笔迹边缘会细腻一档，这是「发虚」在低 DPI 屏上的直接解法。3x 设备不降级。 */
+         笔迹边缘会细腻一档，这是「发虚」在低 DPI 屏上的直接解法。3x 设备不降级。
+         canvas 是替换元素，inset:0 不会把它拉满，先显式写 style 宽高强制布局，
+         再读 rect 拿绘制框（zoom 下 rect 是被放大后的尺寸），后备按 rect 算。 */
       dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      canvas.style.width = window.innerWidth + 'px';
-      canvas.style.height = window.innerHeight + 'px';
+      var cw0 = Math.max(1, window.innerWidth), ch0 = Math.max(1, window.innerHeight);
+      canvas.style.width = cw0 + 'px';
+      canvas.style.height = ch0 + 'px';
+      var r = surfaceRect();
+      var cw = Math.max(1, Math.round(r.width)), ch = Math.max(1, Math.round(r.height));
+      canvas.width = Math.floor(cw * dpr);
+      canvas.height = Math.floor(ch * dpr);
       /* 离屏 base 与屏幕画布同尺寸同 DPR，drawImage 才能 1:1 拷贝 */
       base.width = canvas.width;
       base.height = canvas.height;
@@ -1091,8 +1117,7 @@
       live.width = canvas.width;
       live.height = canvas.height;
       clearLive();
-      var r = canvas.getBoundingClientRect();
-      canvasRect = { left: r.left, top: r.top, width: r.width || window.innerWidth, height: r.height || window.innerHeight };
+      canvasRect = { left: r.left, top: r.top, width: cw, height: ch };
       canvas.style.transform = '';
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     }

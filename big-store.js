@@ -31,8 +31,6 @@
     'tdsat_fontsize': 1,
     'tdsat_prefs_v1': 1,
     'tdsat_rail_collapsed': 1,
-    /* 首屏就要读：theme.js 解析阶段给侧栏上色，晚一步会先白一层再跳色。 */
-    'tdsat_rail_tint': 1,
     'tdsat_boot_retry_v1': 1,
     'tdsat_recovery_opened': 1,
     'tdsat_salv_hint_v1': 1,
@@ -66,8 +64,8 @@
   }
 
   /* 这几把键以前没进白名单，被搬进了 IndexedDB；启动时把旧值挪回原生层，
-     否则升级后用户自定义的侧栏色/折叠态会像从没设置过。 */
-  var PROMOTED = ['tdsat_rail_tint', 'tdsat_rail_collapsed', 'tdsat_rail_collapsed_v1'];
+     否则升级后侧栏折叠态会像从没设置过。 */
+  var PROMOTED = ['tdsat_rail_collapsed', 'tdsat_rail_collapsed_v1'];
 
   var mem = Object.create(null);       // 大键的内存副本（页面只读这里）
   var readyResolve;

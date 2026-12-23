@@ -12,8 +12,8 @@
     /* 手机状态栏/浏览器 UI 也跟着主题走，否则浅色页面顶一条深蓝边。 */
     var meta=document.querySelector('meta[name="theme-color"]');
     if(meta)meta.setAttribute('content', t==='dark' ? '#0a0a0c' : '#f5f7fa');
-    /* 侧栏默认色跟着主题走；初始化时 RAIL_KEY 还没赋值，由文件末尾那次 applyRail 接管。 */
-    if(typeof applyRail==='function'&&typeof RAIL_KEY!=='undefined'&&RAIL_KEY)applyRail(railStored());
+    /* 侧栏配色始终跟随主题，切换主题时同步刷新侧栏变量。 */
+    if(typeof applyRail==='function')applyRail();
   }
   apply(curTheme());  // 首屏尽早设定，避免闪屏
 
@@ -85,83 +85,24 @@
     apply(t);
   };
 
-  /* 侧栏底色：只作用于左侧导航，用户从「设置 → 外观」选预设或原生取色器。
-     一个底色够用，字色/分隔线/选中态按亮度自动配深浅，避免自定义色把字洗没。 */
+  /* 侧栏与主题共用一套配色：不再支持单独换侧栏底色。旧版存过的自定义色在启动时清掉，
+     避免换过色的设备在切回浅色/暗黑后仍顶着一条不搭的侧栏。 */
   var RAIL_KEY='tdsat_rail_tint';
-  function railStored(){try{return localStorage.getItem(RAIL_KEY)}catch(e){return null}}
-  function normHex(v){
-    v=String(v||'').trim();
-    if(/^#[0-9a-f]{6}$/i.test(v))return v.toLowerCase();
-    if(/^#[0-9a-f]{3}$/i.test(v))return ('#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3]).toLowerCase();
-    return '';
-  }
-  function lum(hex){
-    var c=[1,3,5].map(function(i){var x=parseInt(hex.substr(i,2),16)/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});
-    return .2126*c[0]+.7152*c[1]+.0722*c[2];
-  }
-  var RAIL_LIGHT='#ffffff', RAIL_DARK='#151619';
-  function applyRail(tint){
-    var raw=normHex(tint), t=raw||(curTheme()==='dark'?RAIL_DARK:RAIL_LIGHT), st=root.style;
-    /* 默认色跟随当前主题（浅色白底、暗黑深色侧栏），切换主题时由 apply() 重新调用；
-       只有用户主动选过自定义色时才固定用所选颜色。data-rail-custom 仍供窄屏 CSS 区分。 */
-    root.setAttribute('data-rail-custom',raw?'1':'0');
-    /* 文字色按底色亮度分三档：深底白字、中灰底黑字、浅底深灰字。
-       中灰是极端区：白字和深灰字都可能不到 4.5:1，只有纯黑稳过，
-       所以单独一档，选中态用白色叠加把底提亮，不去压暗。 */
-    var L=lum(t);
-    var p=L<.18?{
+  try{localStorage.removeItem(RAIL_KEY)}catch(e){}
+  function applyRail(){
+    var dark=curTheme()==='dark', t=dark?'#151619':'#ffffff', st=root.style;
+    root.setAttribute('data-rail-custom','0');
+    var p=dark?{
       ink:'#c3cee0',strong:'#ffffff',muted:'#b7c3d4',icon:'#93a4bd',
       line:'rgba(255,255,255,.10)',hover:'rgba(255,255,255,.07)',active:'rgba(255,255,255,.12)',accent:'#6ea8ff'
-    }:L>.56?{
+    }:{
       ink:'#475467',strong:'#0f172a',muted:'#667085',icon:'#7b8794',
       line:'rgba(16,24,40,.10)',hover:'rgba(15,23,42,.06)',active:'rgba(15,23,42,.08)',accent:'#2f6fed'
-    }:{
-      ink:'#000000',strong:'#000000',muted:'#000000',icon:'#000000',
-      line:'rgba(255,255,255,.38)',hover:'rgba(255,255,255,.14)',active:'rgba(255,255,255,.22)',accent:'#000000'
     };
-    /* 仅按亮度分三档不够：饱和黄 #ffcc00 上 11px 分组字 #667085 只有
-       3.29:1；饱和蓝 #3355ff 落在深色档，浅灰字又不够。对每个会承载文字
-       的颜色再按实测对比度兜底，默认白/藏青/墨黑仍保持原来的层次。 */
-    function ratio(a,b){
-      var x=lum(a),y=lum(b);
-      return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
-    }
-    function atLeast(cur,min){
-      if(ratio(cur,t)>=min)return cur;
-      /* 自定义色千变万化，兜底只留纯黑/纯白：无论底色落在哪一档，
-         总有一个达到 WCAG；不再为极端色额外维护一串中间色。 */
-      return ratio('#ffffff',t)>=ratio('#000000',t)?'#ffffff':'#000000';
-    }
-    p.ink=atLeast(p.ink,4.5);
-    p.strong=atLeast(p.strong,4.5);
-    p.muted=atLeast(p.muted,4.5);
-    p.icon=atLeast(p.icon,3);
-    p.accent=atLeast(p.accent,3);
-    /* 选中/悬停是半透明叠层，会改变实际底色；像 #3355ff 这类饱和深蓝，
-       白字在原色上 5.4:1，再叠 12% 白就掉到 4.4:1。叠层后不达标时改用
-       轻微压暗，文字对比反而更稳，选中块也仍然分得出来。 */
-    function mix(bg,fg,a){
-      var out='#';
-      for(var i=1;i<7;i+=2){
-        var v=Math.round(parseInt(fg.substr(i,2),16)*a+parseInt(bg.substr(i,2),16)*(1-a));
-        out+=('0'+v.toString(16)).slice(-2);
-      }
-      return out;
-    }
-    if(L<.18 && ratio(p.strong,mix(t,'#ffffff',.12))<4.5)p.active='rgba(0,0,0,.16)';
-    if(L<.18 && ratio(p.strong,mix(t,'#ffffff',.07))<4.5)p.hover='rgba(0,0,0,.10)';
     st.setProperty('--rail-bg',t);
     Object.keys(p).forEach(function(k){st.setProperty('--rail-'+k,p[k])});
   }
-  window.TDGetRailTint=function(){return normHex(railStored())};
-  window.TDSetRailTint=function(t){
-    t=normHex(t);
-    /* 显式选白也要记住：桌面默认就是白底，但暗色窄屏默认走深色顶栏，
-       只有用户主动选过色（含白色）才让所选颜色贯穿手机。 */
-    try{ t?localStorage.setItem(RAIL_KEY,t):localStorage.removeItem(RAIL_KEY) }catch(e){console.warn('保存侧栏颜色失败',e)}
-    applyRail(t);
-  };
-  applyRail(railStored());
+  applyRail();
 
   /* 版本自愈（2026-12-21）
      现象：线上早就换成新版，用户却连着几天看到同一套旧界面——旧版里那条
