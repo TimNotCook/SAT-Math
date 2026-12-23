@@ -95,7 +95,7 @@
     '草稿板：用笔或鼠标书写；手型图标拖动可平移页面、轻点可点选项': 'Scratch pad: write with a pen or mouse; the hand icon drags to pan and taps to pick options',
 '选择题目的截图': 'Choose a screenshot of the question',
     '关键词，如 4x 或 slope': 'Keywords, e.g. 4x or slope',
-    '上一题': 'Previous',
+    '上一题': 'Back',
     '下一题': 'Next',
     '检查作答': 'Check your work',
     '标记': 'Mark',

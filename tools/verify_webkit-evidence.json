@@ -1098,6 +1098,13 @@
           "line": 4131
         },
         {
+          "fp": "3d7cab9da8fd5c81",
+          "count": 1,
+          "sample": "body:has(#questionView:not([hidden])) .drill-position-button::after{content:\"\";flex:0 0 auto;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rot",
+          "file": "styles.css",
+          "line": 5323
+        },
+        {
           "fp": "3dc73786744d1994",
           "count": 1,
           "sample": "html[data-theme=\"dark\"] body.exam-page:has(#stage-answer:not([hidden])) #stage-answer #btnPrev:disabled{",
@@ -3219,6 +3226,13 @@
           "line": 2131
         },
         {
+          "fp": "b96dbc5a92381691",
+          "count": 1,
+          "sample": "border-radius:999px!important}body:has(#questionView:not([hidden])) .drill-page-button.drill-next-button:hover{",
+          "file": "styles.css",
+          "line": 4133
+        },
+        {
           "fp": "bae55577806dd35b",
           "count": 1,
           "sample": "body:has(#questionView:not([hidden])) .drill-main{padding-left:16px!important;padding-right:16px!important}",
@@ -3581,6 +3595,13 @@
           "sample": "html body.drill-page:has(#questionView:not([hidden])) article#question.drill-question,",
           "file": "styles.css",
           "line": 5824
+        },
+        {
+          "fp": "cd08134913f05ac0",
+          "count": 1,
+          "sample": ".exam-action-button, .exam-submit-button{border-radius:999px!important;font-family:var(--bb-official-ui)!important}body:has(#questionView:not([hidden])) .drill-main{padding:26px 20px 120px!important}b",
+          "file": "styles.css",
+          "line": 3627
         },
         {
           "fp": "cd38f5146af0bf31",
@@ -5121,6 +5142,13 @@
           "line": 6230
         },
         {
+          "fp": "0fec7a89a87ba359",
+          "count": 1,
+          "sample": "html body.bb-answering #questionView .drill-page-button,html body.bb-answering #stage-answer .drill-page-button{display:inline-flex!important;align-items:center!important;justify-content:center!import",
+          "file": "styles.css",
+          "line": 7106
+        },
+        {
           "fp": "11ee408d9d8b49af",
           "count": 1,
           "sample": ".bb-modal-backdrop{position:absolute;inset:0;background:var(--bb-veil)}",
@@ -5184,6 +5212,13 @@
           "line": 7098
         },
         {
+          "fp": "6320fcd6ecad8bd1",
+          "count": 1,
+          "sample": "html body.bb-answering #questionView .drill-position-button,html body.bb-answering #questionView #btnQuestionNav,html body.bb-answering #stage-answer .drill-position-button,html body.bb-answering #sta",
+          "file": "styles.css",
+          "line": 7106
+        },
+        {
           "fp": "6ad112f8783fb9ff",
           "count": 1,
           "sample": "body::before{position:fixed;inset:14px;z-index:-1;pointer-events:none;border:1px solid var(--frame)}",
@@ -5196,6 +5231,13 @@
           "sample": ".mist-layer{position:fixed;inset:0;z-index:var(--z-modal,70);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease,visibility 0s .14s;background:transparent;backdrop-filter:none",
           "file": "styles.css",
           "line": 7049
+        },
+        {
+          "fp": "91999cb18cde67f6",
+          "count": 1,
+          "sample": "html body.bb-answering #questionView #btnQuestionNav,html body.bb-answering #stage-answer #btnQuestionNav{order:2!important;margin:0 auto!important;position:static!important;left:auto!important;top:au",
+          "file": "styles.css",
+          "line": 7193
         },
         {
           "fp": "ad6df4c444ec9a4d",
@@ -5294,6 +5336,13 @@
           "sample": "el.style.cssText = 'position:fixed;inset:0;z-index:var(--z-boot,100);display:flex;align-items:center;justify-content:center;' +",
           "file": "boot-skeleton.js",
           "line": 65
+        },
+        {
+          "fp": "feb72f1b295c134c",
+          "count": 1,
+          "sample": "html body.bb-answering #questionView .drill-position-button,html body.bb-answering #stage-answer .drill-position-button,html body.bb-answering #questionView #btnQuestionNav,html body.bb-answering #sta",
+          "file": "styles.css",
+          "line": 7111
         }
       ]
     },

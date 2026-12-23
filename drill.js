@@ -2171,7 +2171,7 @@
   function relativeTarget(direction) {
     var en = EN_LANG();
     if (direction < 0) {
-      if (index > 0) return { sec: section, index: index - 1, label: en ? 'Previous' : '上一题' };
+      if (index > 0) return { sec: section, index: index - 1, label: en ? 'Back' : '上一题' };
       return null;
     }
     if (index < questions.length - 1) return { sec: section, index: index + 1, label: en ? 'Next' : '下一题' };
@@ -2210,7 +2210,7 @@
     document.title = PAGE_TITLE + (unitCn ? ' · U' + curQ.unit + ' ' + unitCn : '') + ' · ' + A.sectionLabel(section);
     [els.previous, els.next].forEach(function (button, n) {
       var target = n ? next : previous;
-      var label = target ? target.label : (n ? (en ? 'Next' : '下一题') : (en ? 'Previous' : '上一题'));
+      var label = target ? target.label : (n ? (en ? 'Next' : '下一题') : (en ? 'Back' : '上一题'));
       button.disabled = !target;
       button.dataset.sec = target && !target.finish ? target.sec : '';
       button.dataset.index = target && !target.finish ? String(target.index) : '';
