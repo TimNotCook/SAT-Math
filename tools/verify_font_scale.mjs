@@ -47,7 +47,7 @@ const ev = async expr => { const r = await send('Runtime.evaluate', { expression
 const goto = async url => { await send('Page.navigate', { url }); for (let i = 0; i < 100; i++) { await sleep(100); if (await ev('document.readyState') === 'complete') break; } };
 
 async function measure(page, scale, w, h, legacyPrefs) {
-  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
   await goto(`${BASE}/404.html`);
   await ev(`(()=>{
     if (${JSON.stringify(legacyPrefs)}) localStorage.setItem('tdsat_prefs_v1', JSON.stringify({fontScale:'large',compact:true}));
@@ -55,7 +55,18 @@ async function measure(page, scale, w, h, legacyPrefs) {
     if (${JSON.stringify(scale)} === 'std') localStorage.removeItem('tdsat_fontsize');
     else localStorage.setItem('tdsat_fontsize', ${JSON.stringify(scale)});
   })()`);
-  await goto(`${BASE}/${page}`);
+  /* 首屏内联脚本可能在 cloud-account 清属性之前就把 data-font-scale 写上，
+     整页先被放大 12%、等脚本跑完再缩回去。所以这里不只量「落定后」，还把
+     导航后头 600ms 内出现过的属性/zoom 记下来（earlyAttr / earlyZoom）。 */
+  await send('Page.navigate', { url: `${BASE}/${page}` });
+  let earlyAttr = null, earlyZoom = null;
+  for (let i = 0; i < 12; i++) {
+    const snap = await ev(`(()=>{const r=document.documentElement,b=document.body;return {a:r&&r.getAttribute('data-font-scale'),z:b?getComputedStyle(b).zoom:null}})()`);
+    if (snap && snap.a && !earlyAttr) earlyAttr = snap.a;
+    if (snap && snap.z && earlyZoom == null) earlyZoom = snap.z;
+    await sleep(50);
+  }
+  for (let i = 0; i < 150; i++) { await sleep(100); if (await ev('document.readyState') === 'complete') break; }
   for (let i = 0; i < 40; i++) {
     if (await ev(`(()=>{const f=document.querySelector('.drill-footer')||document.querySelector('.aux-legal');const s=document.querySelector('#qStem');return !!f&&f.getBoundingClientRect().height>0&&(!s||s.textContent.trim().length>0)})()`)) break;
     await sleep(100);
@@ -67,20 +78,30 @@ async function measure(page, scale, w, h, legacyPrefs) {
     return {innerH:innerHeight, bodyH:Math.round(b.getBoundingClientRect().height), bodyZoom:getComputedStyle(b).zoom,
       footerTop:r?Math.round(r.top):null, footerBottom:r?Math.round(r.bottom):null,
       fsAttr:root.getAttribute('data-fontsize'), scaleAttr:root.getAttribute('data-font-scale'), compactAttr:root.getAttribute('data-compact'),
+      earlyAttr:${JSON.stringify(earlyAttr)}, earlyZoom:${JSON.stringify(earlyZoom)},
       stemZoom:stem?getComputedStyle(stem).zoom:null, choiceZoom:choice?getComputedStyle(choice).zoom:null,
       overflowX:root.scrollWidth>innerWidth+1}})()`);
 }
 
 await send('Page.enable'); await send('Runtime.enable');
 
-/* 1) 旧 compact / fontScale 偏好必须失效：不整页 zoom、不挂紧凑属性 */
-{
-  const m = await measure('drill.html?sec=1.1&i=1', 'std', 390, 760, true);
-  const tag = '旧偏好清理（fontScale:large + compact:true）';
+/* 1) 旧 compact / fontScale 偏好必须失效：不整页 zoom、不挂紧凑属性
+   2026-12-23：桌面档也要量。老用户 localStorage 里带 fontScale:'large' 时，
+   首屏内联脚本曾把 html[data-font-scale=large] 写上，body zoom 1.12 把
+   官方对齐的 1040 列宽、19px 题干整体放大一圈；只测 390 会漏掉桌面这一档。 */
+for (const [w, h] of [[390, 760], [1440, 900]]) {
+  const m = await measure('drill.html?sec=1.1&i=1', 'std', w, h, true);
+  const tag = `${w}×${h} 旧偏好清理（fontScale:large + compact:true）`;
   if (!m) bad(`${tag} 读不到布局`);
   else {
     if (m.scaleAttr === null && m.compactAttr === null && (m.bodyZoom === '1' || m.bodyZoom === 'normal')) ok(`${tag} 已忽略旧属性`);
     else bad(`${tag} 旧偏好仍在生效 ${JSON.stringify({ scaleAttr: m.scaleAttr, compactAttr: m.compactAttr, bodyZoom: m.bodyZoom })}`);
+    if (m.earlyAttr === null && (m.earlyZoom === '1' || m.earlyZoom === 'normal'))
+      ok(`${tag} 首屏没有被短暂放大（earlyZoom=${m.earlyZoom}）`);
+    else bad(`${tag} 首屏被旧偏好放大过：earlyAttr=${m.earlyAttr} earlyZoom=${m.earlyZoom}`);
+    if (m.footerBottom != null && m.footerBottom <= m.innerH + 2 && m.footerTop > 0) ok(`${tag} 底栏仍在视口内 bottom=${m.footerBottom}/${m.innerH}`);
+    else bad(`${tag} 底栏被顶出视口 ${m.footerTop}..${m.footerBottom}（视口 ${m.innerH}）`);
+    if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
   }
 }
 
