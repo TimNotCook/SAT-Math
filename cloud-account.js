@@ -3793,13 +3793,13 @@
     });
     r0.appendChild(seg0); b.appendChild(r0);
 
-    // 唯一字号档位：与做题页 Aa 按钮共用 tdsat_fontsize，只放大题干/选项，不整页 zoom
-    var rF = row('字号', '题干和公式的大小，标准 / 大 / 特大，立即生效；只保存在这台设备。');
+    // 唯一字号档位（五档）：与做题页 Aa 按钮共用 tdsat_fontsize，只放大题干/选项，不整页 zoom
+    var rF = row('字号', '题干和公式的大小，标准 / 大 / 特大 / 超大 / 巨大，立即生效；只保存在这台设备。');
     var segF = el('div', 'td-set-seg');
     segF.setAttribute('role', 'group');
     segF.setAttribute('aria-label', trText('字号'));
     var curF = (window.TDGetFontSize ? window.TDGetFontSize() : 'std');
-    [['std','标准'],['lg','大'],['xl','特大']].forEach(function(pair){
+    [['std','标准'],['lg','大'],['xl','特大'],['xxl','超大'],['xxxl','巨大']].forEach(function(pair){
       var btn = el('button','',pair[1]);
       btn.type='button';
       if (curF===pair[0]) btn.setAttribute('data-active','1');
@@ -3807,7 +3807,7 @@
       btn.onclick=function(){
         if (window.TDSetFontSize) window.TDSetFontSize(pair[0]);
         else { try{localStorage.setItem('tdsat_fontsize',pair[0])}catch(e){console.warn('保存字号失败',e)}
-          if(pair[0]==='lg'||pair[0]==='xl')document.documentElement.setAttribute('data-fontsize',pair[0]);else document.documentElement.removeAttribute('data-fontsize'); }
+          if(pair[0]!=='std')document.documentElement.setAttribute('data-fontsize',pair[0]);else document.documentElement.removeAttribute('data-fontsize'); }
         renderBodyKeepFocus();
       };
       segF.appendChild(btn);

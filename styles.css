@@ -3464,13 +3464,17 @@ html[data-theme="dark"] .td-confirm-cancel{color:#c8ccd4;border-color:rgba(255,2
 html[data-theme="dark"] .td-confirm-ok{background:#e5484d;border-color:#e5484d;color:#fff}
 /* 设置 → 外观 → 字号 / 答题页 Aa：只放大「题目内容」（题干、选项文字、答案预览）。
    2026-12-23 Tim 明确：题目放大，其他东西（顶栏/题号条/底栏/工具/反馈/选项卡框）保持原本大小，
-   不再整页 zoom（那样会把按钮、底栏一起顶大、顶出视口）。 */
+   不再整页 zoom（那样会把按钮、底栏一起顶大、顶出视口）。
+   2026-12-23 晚：Tim 反馈「特大还是不够大」，档位从三档扩到五档：
+   大 1.1 / 特大 1.25 / 超大 1.5 / 巨大 1.85。 */
 html[data-fontsize="lg"]{--td-q-scale:1.1}
-html[data-fontsize="xl"]{--td-q-scale:1.2}
-html[data-fontsize="lg"] body.drill-page #questionView #qStem,html[data-fontsize="xl"] body.drill-page #questionView #qStem,
-html[data-fontsize="lg"] body.drill-page #questionView .drill-choice-text,html[data-fontsize="xl"] body.drill-page #questionView .drill-choice-text,
-html[data-fontsize="lg"] body.drill-page #questionView .spr-preview,html[data-fontsize="xl"] body.drill-page #questionView .spr-preview,
-html[data-fontsize="lg"] body.drill-page #questionView .ans-fb-detail,html[data-fontsize="xl"] body.drill-page #questionView .ans-fb-detail{zoom:var(--td-q-scale)}
+html[data-fontsize="xl"]{--td-q-scale:1.25}
+html[data-fontsize="xxl"]{--td-q-scale:1.5}
+html[data-fontsize="xxxl"]{--td-q-scale:1.85}
+html[data-fontsize="lg"] body.drill-page #questionView #qStem,html[data-fontsize="xl"] body.drill-page #questionView #qStem,html[data-fontsize="xxl"] body.drill-page #questionView #qStem,html[data-fontsize="xxxl"] body.drill-page #questionView #qStem,
+html[data-fontsize="lg"] body.drill-page #questionView .drill-choice-text,html[data-fontsize="xl"] body.drill-page #questionView .drill-choice-text,html[data-fontsize="xxl"] body.drill-page #questionView .drill-choice-text,html[data-fontsize="xxxl"] body.drill-page #questionView .drill-choice-text,
+html[data-fontsize="lg"] body.drill-page #questionView .spr-preview,html[data-fontsize="xl"] body.drill-page #questionView .spr-preview,html[data-fontsize="xxl"] body.drill-page #questionView .spr-preview,html[data-fontsize="xxxl"] body.drill-page #questionView .spr-preview,
+html[data-fontsize="lg"] body.drill-page #questionView .ans-fb-detail,html[data-fontsize="xl"] body.drill-page #questionView .ans-fb-detail,html[data-fontsize="xxl"] body.drill-page #questionView .ans-fb-detail,html[data-fontsize="xxxl"] body.drill-page #questionView .ans-fb-detail{zoom:var(--td-q-scale)}
 .td-undo-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;max-width:min(92vw,520px);padding:10px 12px 10px 16px;border-radius:14px;background:var(--ex-card,#fff);border:1px solid var(--line,#d7dde8);box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:13.5px;color:var(--ink,#111827)}
 .td-undo-btn{min-height:34px;padding:0 14px;border:1px solid #1d4ed8;border-radius:999px;background:transparent;color:#1d4ed8;font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer}
 .td-undo-btn:hover{background:rgba(29,78,216,.08)}
