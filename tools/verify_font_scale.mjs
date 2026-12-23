@@ -7,7 +7,9 @@
  *   1) 旧 prefs 里存了 fontScale:'large' / compact:true 时不再产生整页 zoom 或紧凑布局；
  *   2) 标准/大/特大下题干与选项按档位缩放，答题底栏仍在视口内、无横向溢出；
  *   3) offline/recover 自包含页在各档位下 body 背景铺满视口；
- *   4) 记录页长题干在截断时有可点击展开入口。
+ *   4) 记录页长题干在截断时有可点击展开入口；
+ *   5) 草稿板落笔必须压在光标下：根节点 zoom（浏览器缩放口径）与「刚滚完就写」
+ *      （滚动跟随残留 translateY）两条最容易错的口径，墨迹包围盒都不许离开光标。
  * 用法：node tools/verify_font_scale.mjs [--base URL]
  */
 import { spawn } from 'node:child_process';
@@ -198,6 +200,173 @@ for (const page of ['offline.html', 'recover.html']) {
   if (c && !c.bad.length) ok(`${cl} 样式表里没有行数 clamp / hover 展开依赖`);
   else bad(`${cl} 样式表仍有截断规则：${(c && c.bad || []).join('；')}`);
   await ev(`localStorage.removeItem('tdsat_exam_suite_results_v1'); localStorage.removeItem('tdsat_fontsize')`);
+}
+
+
+/* 5) 草稿板落笔必须压在光标下 —— 字号/浏览器缩放（根节点 zoom 会把固定画布的绘制框
+   放大、clientX/Y 不动）和「刚滚完就写」（滚动跟随残留 translateY）两条口径最容易错。
+   这里量的是墨迹包围盒还原到屏幕后的位置，静态断言证明不了像素。
+   2026-12-23：字号放大一路已按画布 getBoundingClientRect 归一化修掉；
+   残留平移一路改成「起笔前先落定」（settleScroll），否则新墨会画在平移过的画布上。 */
+{
+  const TOL = 2;
+  const mouse = (type, x, y) => send('Input.dispatchMouseEvent', {
+    type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'mouse'
+  });
+  const setScroll = async y => ev(`(()=>{
+    try{ document.documentElement.style.scrollBehavior='auto'; }catch(e){}
+    try{ window.scrollTo({top:${y},left:0,behavior:'instant'}); }catch(e){ window.scrollTo(0,${y}); }
+    const de=document.scrollingElement||document.documentElement; de.scrollTop=${y};
+    const m=document.querySelector('.drill-main'); if(m) m.scrollTop=${y};
+    return 1;})()`);
+  /* 草稿层打开时页面会被锁滚（body.scratch-on），所以「先滚到位」必须先把草稿板关掉 */
+  const closePad = async () => { await ev(`try{window.ScratchPad&&window.ScratchPad.close()}catch(e){};1`); await sleep(150); };
+  /* 题目短的时候整页不到一屏、滚不动，那样「钉住 / 残留平移」两条用例会变成假绿。
+     页脚后面补一段空白撑出可滚高度（草稿画布是 fixed 全屏层，加高正文不影响坐标口径）。 */
+  const ensureScrollable = async () => ev(`(()=>{
+    const de=document.scrollingElement||document.documentElement;
+    if (de.scrollHeight-de.clientHeight > 400) return 1;
+    const pad=document.createElement('div');
+    pad.id='__scroll_pad'; pad.style.height='1200px';
+    document.body.appendChild(pad);
+    return 2;})()`);
+  /* 滚动没真动起来时后面的「钉住 / 残留平移」全是假绿，所以滚完回读一次 */
+  const scrollNow = async () => ev(`(()=>{
+    const de=document.scrollingElement||document.documentElement;
+    const m=document.querySelector('.drill-main');
+    return {de:Math.round(de.scrollTop||window.scrollY||0), deMax:de.scrollHeight-de.clientHeight,
+      drill:m?Math.round(m.scrollTop):null, drillMax:m?m.scrollHeight-m.clientHeight:null};})()`);
+  /* 草稿纸是懒加载：首点只注入 scratch-pad.js，接管要下一拍，所以按「点→等 isOpen」重试 */
+  const openPad = async () => {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await ev(`(()=>{const b=document.getElementById('btnScratch'); if(b) b.click(); return 1;})()`);
+      for (let i = 0; i < 40; i++) {
+        if (await ev(`!!(window.ScratchPad&&window.ScratchPad.isOpen()&&document.querySelector('.mist-canvas'))`)) return true;
+        await sleep(100);
+      }
+      await sleep(200);
+    }
+    return false;
+  };
+  /* 归一化坐标 × 画布绘制框只是「存储位置」；重绘时还会按 (落笔滚动 − 基准滚动) 平移，
+     画布上若还挂着滚动跟随的 translateY，整张画布连同墨都被挪了，这两段都要算进来。 */
+  const READ_INK = `(()=>{
+    const c=document.querySelector('.mist-canvas'); if(!c) return {missing:true};
+    const r=c.getBoundingClientRect();
+    const d=window.ScratchPad._dbg(); const st=d&&d.lastStroke;
+    if(!st||!st.pts||!st.pts.length) return {noStroke:true};
+    let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+    st.pts.forEach(p=>{ if(p[0]<minX)minX=p[0]; if(p[0]>maxX)maxX=p[0]; if(p[1]<minY)minY=p[1]; if(p[1]>maxY)maxY=p[1]; });
+    const base=d.baseScroll||0, sy=(typeof st.sy==='number')?st.sy:base;
+    const m2=/(?:^|\\s)translateY\\((-?[\\d.]+)px\\)/.exec(c.style.transform||'');
+    const ty=m2?parseFloat(m2[1]):0;
+    const X=v=>+(r.left+v*r.width).toFixed(1), Y=v=>+(r.top+v*r.height+(sy-base)+ty).toFixed(1);
+    return {rect:{w:+r.width.toFixed(1),h:+r.height.toFixed(1)}, tf:c.style.transform||'',
+      ink:{x1:X(minX),x2:X(maxX),y1:Y(minY),y2:Y(maxY)}};
+  })()`;
+  const judge = (tag, m, extra) => {
+    if (!m || m.missing || m.noStroke) { bad(`${tag} 读不到笔迹`); return; }
+    const dx = Math.max(Math.abs(m.ink.x1 - 500), Math.abs(m.ink.x2 - 700));
+    const dy = Math.max(Math.abs(m.ink.y1 - 300), Math.abs(m.ink.y2 - 300));
+    (dx <= TOL && dy <= TOL)
+      ? ok(`${tag} 墨迹压在光标线上（dx=${dx.toFixed(1)} dy=${dy.toFixed(1)} ≤${TOL}px${extra || ''}）`)
+      : bad(`${tag} 墨迹离开光标（dx=${dx.toFixed(1)} dy=${dy.toFixed(1)}${extra || ''}）`);
+  };
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  /* 前面的用例把 prefs.fontScale 设成 small/large（根节点 zoom .92/1.12），
+     不清掉的话「标准档」量到的其实是 1.12 下的绘制框，滚动也跟着变形。 */
+  await goto(`${BASE}/404.html`);
+  await ev(`try{localStorage.removeItem('tdsat_fontsize');localStorage.removeItem('tdsat_prefs_v1')}catch(e){};1`);
+  await ev(`try{document.documentElement.removeAttribute('data-font-scale');document.documentElement.style.zoom=''}catch(e){};1`);
+  await goto(`${BASE}/drill.html`);
+  let ready = false;
+  for (let i = 0; i < 120; i++) {
+    if (await ev(`!!document.getElementById('btnScratch')`)) { ready = true; break; }
+    await sleep(200);
+  }
+  if (!ready) bad('草稿板落笔对齐：做题页没起来（没有草稿按钮）');
+  else {
+    for (const [tag, zoom] of [['1280×800 标准档', 0], ['1280×800 根节点 zoom 1.2', 1.2]]) {
+      await ev(`try{window.ScratchPad&&window.ScratchPad.close()}catch(e){};1`);
+      await ev(`try{document.documentElement.style.zoom=${zoom ? `'${zoom}'` : "''"}}catch(e){};1`);
+      await setScroll(0);
+      await sleep(200);
+      if (!await openPad()) { bad(`${tag} 草稿板没打开`); continue; }
+      await mouse('mousePressed', 500, 300);
+      for (let i = 1; i <= 12; i++) { await mouse('mouseMoved', 500 + 200 * i / 12, 300); await sleep(12); }
+      await mouse('mouseReleased', 700, 300);
+      await sleep(80);
+      const m = await ev(READ_INK);
+      judge(`${tag}：`, m, m && m.rect ? `；画布绘制框 ${m.rect.w}×${m.rect.h}` : '');
+    }
+    /* 滚动后再落笔：墨仍得压在光标线，且再滚一段后笔迹要钉在页面原处 */
+    await closePad();
+    await ev(`try{document.documentElement.style.zoom=''}catch(e){};1`);
+    if (await ensureScrollable() === 2) console.log('    [提示] 做题页不足一屏，已补 1200px 空白撑出可滚高度');
+    await setScroll(300);
+    await sleep(300);
+    if (!await openPad()) bad('滚动后落笔：草稿板没打开');
+    else {
+      await mouse('mousePressed', 500, 300);
+      for (let i = 1; i <= 12; i++) { await mouse('mouseMoved', 500 + 200 * i / 12, 300); await sleep(12); }
+      await mouse('mouseReleased', 700, 300);
+      await sleep(80);
+      const m0 = await ev(READ_INK);
+      judge('滚动 300 后落笔：', m0);
+      const s0 = await scrollNow();
+      if (s0.de !== 300 && s0.drill !== 300) bad(`滚动没落到 300（文档 ${s0.de}/${s0.deMax}，内容区 ${s0.drill}/${s0.drillMax}），后两条用例会失去意义`);
+      if (m0 && m0.ink) {
+        /* 草稿板开着时页面被锁滚（body.scratch-on），只能用产品自己的通道：
+           滚轮事件被画布转发给真正的滚动容器。滚两下共 220px。 */
+        const y0 = m0.ink.y1;
+        const sBefore = await scrollNow();
+        await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 640, y: 400, deltaX: 0, deltaY: 110, button: 'none', buttons: 0, clickCount: 0 });
+        await sleep(60);
+        await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 640, y: 400, deltaX: 0, deltaY: 110, button: 'none', buttons: 0, clickCount: 0 });
+        await sleep(320);   // 停手 180ms 后按新基准重画
+        const sAfter = await scrollNow();
+        const movedBy = (sAfter.de - sBefore.de) || (sAfter.drill - sBefore.drill);
+        const m1 = await ev(READ_INK);
+        const drift = Math.abs(m1.ink.y1 - (y0 - movedBy));
+        if (!movedBy) bad(`滚动补偿：草稿板开着时滚轮没让页面动（${JSON.stringify(sAfter)}）`);
+        else if (drift <= TOL) ok(`滚动补偿仍成立：滚 ${movedBy}px 后笔迹钉在页面原处（偏差 ${drift.toFixed(1)}px）`);
+        else bad(`滚动补偿失效：滚 ${movedBy}px 后笔迹没钉住（偏 ${drift.toFixed(1)}px）`);
+      }
+    }
+    /* 刚滚完就写：手形拖动留下真实 translateY，紧接着在同一拍里落笔 */
+    await ev(`try{window.ScratchPad&&window.ScratchPad.close()}catch(e){};1`);
+    await setScroll(0);
+    await sleep(200);
+    if (!await openPad()) bad('刚滚完就写：草稿板没打开');
+    else {
+      await ev(`document.querySelector('.mist-toolbar [data-hand]').click();1`);
+      await sleep(80);
+      await mouse('mousePressed', 640, 620);
+      for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', 640, 620 - i * 22); await sleep(16); }
+      await mouse('mouseReleased', 640, 444);
+      const res = await ev(`(()=>{
+        const c=document.querySelector('.mist-canvas');
+        const panTf=c.style.transform||'';
+        const pe=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:91,pointerType:'mouse',clientX:x,clientY:y,bubbles:true,cancelable:true,button:0,buttons:1}));
+        document.querySelector('.mist-toolbar [data-hand]').click();
+        const before=c.style.transform||'';
+        pe('pointerdown',500,300);
+        const after=c.style.transform||'';
+        for(let i=1;i<=12;i++) pe('pointermove',500+200*i/12,300);
+        pe('pointerup',700,300);
+        return {panTf, before, after};
+      })()`);
+      await sleep(120);
+      const m = await ev(READ_INK);
+      if (!res.before) bad('刚滚完就写：没造出残留平移（拖动没留下 translateY），这条用例失去意义');
+      else if (res.after) bad(`刚滚完就写：起笔时残留平移没收掉（transform='${res.after}'）`);
+      judge('刚滚完就写（残留 translateY）：', m, res.before ? `；起笔前 '${res.before}' → 起笔后 '${res.after}'` : '');
+    }
+    /* 收尾：把页面缩放还原，别影响后面的用例/截图 */
+    await ev(`try{document.documentElement.style.zoom=''}catch(e){};1`);
+    await ev(`try{window.ScratchPad&&window.ScratchPad.close()}catch(e){};1`);
+  }
 }
 
 ws.close();
