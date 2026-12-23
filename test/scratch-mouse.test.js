@@ -18,11 +18,35 @@ test('电子笔和鼠标都能落墨，手指不画', () => {
   assert.match(SRC, /手指只用来点按钮、翻页；书写请用笔或鼠标/, '缺少手指输入提示');
 });
 
-test('三个指针事件都继续用 isDraw 门控', () => {
+test('三个指针事件都继续用 isDraw 门控；起笔前先把残留平移落定', () => {
   const seg = SRC.slice(SRC.indexOf("canvas.addEventListener('pointerdown'"), SRC.indexOf("canvas.addEventListener('pointercancel'"));
   const guards = seg.match(/!isDraw\(e\)/g) || [];
   assert.equal(guards.length, 3, 'pointerdown/move/up 没有全部走电子笔门控');
   assert.match(seg, /penOnlyHint\(e\)/, 'pointerdown 没给手指/鼠标提示');
+  /* 滚动跟随时画布靠 CSS translateY 临时贴住页面，停手 180ms 才重锚定。
+     在这个窗口里落笔，触点按未平移的 rect 归一化、墨却画在平移过的画布上，
+     整笔偏离光标（最远一整屏），180ms 后又自己跳回去——用户看到的是「笔迹离开光标」。 */
+  /* 滚动时画布靠 CSS translateY 临时贴住页面，停手 180ms 才重锚定。
+     在这个窗口里落笔，触点按未平移的 rect 归一化、墨却画在平移过的画布上，
+     整笔偏离光标（最远一整屏），180ms 后又自己跳回去——用户看到的是「笔迹离开光标」。 */
+  assert.match(SRC, /function settleScroll\(\) \{/,
+    '缺少 settleScroll：滚动跟随的残留 translateY 没有落定就被拿来落笔');
+  assert.match(SRC, /function settleScroll\(\) \{[\s\S]{0,500}canvas\.style\.transform = '';\s*rebuild\(\);/,
+    'settleScroll 没有收掉 translateY 并重画，坐标口径会停在两套');
+  /* 主路径：pointerdown 先落定再归一化，顺序反了就白改 */
+  const down = SRC.slice(SRC.indexOf("canvas.addEventListener('pointerdown'"), SRC.indexOf("canvas.addEventListener('pointermove'"));
+  assert.match(down, /settleScroll\(\);/,
+    'pointerdown 没有在落笔前落定残留平移');
+  assert.ok(down.indexOf('settleScroll()') < down.indexOf('surfaceNorm('),
+    'pointerdown 先归一化后落定，坐标仍然错');
+  /* 兜底路径：WebKit stylus 的 touch 补画也必须先落定 */
+  const touch = SRC.slice(SRC.indexOf("canvas.addEventListener('touchmove'"), SRC.indexOf('function handleTouchEnd'));
+  assert.match(touch, /if \(!active\) settleScroll\(\);/, 'touchmove 补画前没有落定残留平移');
+  const end = SRC.slice(SRC.indexOf('function handleTouchEnd'), SRC.indexOf("canvas.addEventListener('touchend'"));
+  assert.match(end, /settleScroll\(\);\s*var nt2 = surfaceNorm/, 'touchend 补单点笔画前没有落定残留平移');
+  /* 验收脚本靠 debug() 把归一化坐标还原成屏幕像素，baseScroll 必须暴露 */
+  assert.match(SRC, /baseScroll: baseScroll, scroll: scrollPos\(\)/,
+    'debug() 没有暴露 baseScroll，真浏览器验收算不出「屏幕上真实渲染位置」');
 });
 
 test('WebKit 手掌遮挡仍只补 stylus，不补手指', () => {

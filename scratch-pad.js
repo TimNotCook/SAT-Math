@@ -342,6 +342,7 @@
       if (hand) { beginPan(e); return; }
       if (!isDraw(e)) { penOnlyHint(e); return; }
       e.preventDefault();
+      settleScroll();   /* 刚滚过就落笔时先把残留平移收掉，否则整笔偏离光标 */
       penPointerAt = Date.now();
       try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (ex) { console.warn('指针捕获未生效', ex); }
       /* 橡皮也走同一套笔画采集：每个擦除点落成一条 destination-out 笔画，
@@ -420,6 +421,7 @@
         if (!s) { s = { fallback: false, started: Date.now() }; touchSessions[t.identifier] = s; }
         if (Date.now() - penPointerAt < 500) continue;   // PointerEvent 正常，交给主路径
         s.fallback = true;
+        if (!active) settleScroll();
         var nt = surfaceNorm(t.clientX, t.clientY);
         if (!active) beginStroke(nt[0], nt[1], touchPressure(t));
         else extendStroke(nt[0], nt[1], touchPressure(t));
@@ -437,6 +439,7 @@
         if (pointerWorking) continue;
         if (s && !s.fallback) {
           // 轻点（无 move）且 PointerEvent 被吞：补一个单点笔画（橡皮轻点也补）
+          settleScroll();
           var nt2 = surfaceNorm(t.clientX, t.clientY);
           beginStroke(nt2[0], nt2[1], touchPressure(t));
         }
@@ -505,6 +508,23 @@
         rebuild();
       }, 180);
     }, true);
+    /* 起笔前把「滚动跟随」留下的临时平移一次性落定。
+       滚动时画布靠 CSS translateY 临时贴住页面，这时它的视觉位置比
+       getBoundingClientRect()（不含 transform）高/低 d 像素。反过来也一样：
+       在停手 180ms 的窗口里落笔，新墨按未平移的 rect 归一化后却被画在平移过的
+       画布上，整笔就偏出 d 像素（最远能差一整屏），180ms 后重锚定又自己跳回光标下。
+       用户看到的是「笔迹离开光标、然后又跳回来」。起笔先同步落定，坐标口径回到一格。 */
+    function settleScroll() {
+      if (!canvas) return;
+      var p0 = scrollPos();
+      var moved = Math.abs(p0 - baseScroll) >= 1;
+      if (!moved && !canvas.style.transform) return;
+      clearTimeout(scrollStopTimer);
+      scrollStopTimer = 0;
+      if (moved) baseScroll = p0;
+      canvas.style.transform = '';
+      rebuild();
+    }
     /* 草稿层盖住做题页时，滚轮原本落在画布上而不是 .drill-main，页面一像素都不动。
        这里把滚轮转发给真正的滚动容器；Ctrl+滚轮是浏览器缩放，必须放行。 */
     canvas.addEventListener('wheel', function (e) {
@@ -1263,6 +1283,9 @@
       capture: function () { snapshotNow(true); },
       debug: function () {
         return { key: key, keys: Object.keys(store), n: strokes().length, open: open,
+                 /* baseScroll：笔迹重绘时的平移基准（画布视觉原点对应的滚动位置），
+                    验收脚本据此把归一化坐标还原成屏幕上真实的像素位置。 */
+                 baseScroll: baseScroll, scroll: scrollPos(),
                  renderMs: lastRenderMs, renders: renderCount,
                  lastStroke: strokes().length ? strokes()[strokes().length - 1] : null };
       },
