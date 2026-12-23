@@ -1508,7 +1508,7 @@
           ? '<p class="drill-input-note"><button type="button" class="exam-spr-link">Student-produced response directions</button></p>'
           : '<p class="drill-input-note">可输入整数、小数或分数，例如 12、4.5 或 3/4。</p>') +
         '<p class="drill-input-warn" id="gridWarn" hidden></p>' +
-        '<div class="spr-preview" aria-hidden="true"><span class="spr-preview-label">Answer Preview:</span><span class="spr-preview-val"></span></div></div>';
+        '<div class="spr-preview" aria-hidden="true"><span class="spr-preview-label">' + (EN_LANG() ? 'Answer Preview:' : '答案预览：') + '</span><span class="spr-preview-val"></span></div></div>';
       const gridInput = $('gridAnswer'), gridWarn = $('gridWarn');
       if (gridInput && window.TDGridKeys) window.TDGridKeys.attach(gridInput);
       /* 直接限制：负号不计入长度，正文最多 5 个字符；非法字符当场剔除 */
