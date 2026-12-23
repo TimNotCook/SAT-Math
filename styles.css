@@ -768,7 +768,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-tool-link{min-height:
    只剩没人知道的 Shift+1..4。收窄到 .is-mock（真模考）才和这里写的保留口径一致。 */
 html body.exam-page.is-mock:has(#stage-answer:not([hidden])) .crossout-toggle{display:none!important}/* 抽查页顶部：中文单元号 + 中文标题，别中英各半 */
 
-
 /* 成绩报告：同一块灰底、同一套卡片，别让左右两栏一高一矮 */
 html body.exam-page #stage-result .exam-stage-main{max-width:992px!important;margin:0 auto!important;padding:26px 0 120px!important}
 html body.exam-page #stage-result .exam-section-title{font-size:17px!important;font-weight:700!important;border-bottom:0!important;
@@ -1404,10 +1403,8 @@ html body .kp-row:first-child{border-top:0!important}
    （这正是 bluebook.css:678 的原设计，只是被 931 钉死），并让工具组独占第二行、
    按钮间距收紧，375/390 上一行放得下四个按钮（原来 355 > 343 放不下才被挤到第三行）。 */
 
-
 /* 320 再紧一档：可用宽 288px，四个按钮（80/80/63/62 + 3×4 gap = 297）差 9px 放不下，
    Submit 会被挤到第三行。padding 收到 6 后总宽 281，320 上也是整齐的两行。 */
-
 
 /* 练习页（drill）320/375 窄屏：上下文条把「1.1 线性方程与函数图像」压成 31px
    宽、只显示「1.1 …」，板块名完全读不出。右侧 Reference / 退出 / 作答自动保存
@@ -2047,13 +2044,11 @@ html body .exam-mobile-exit{display:none}
 /* 桌面答题态同样撤掉侧栏和全站导航，但「← 退出」此前只在手机显示，
    鼠标用户只能按浏览器后退。641+ 补回同一个链接，保持左上一个出口。 */
 
-
 @media(max-width:640px){
   html body.exam-page:has(#stage-answer:not([hidden])) .exam-context::after{
     display:none!important;content:none!important}
   html body.exam-page:has(#stage-answer:not([hidden])) #tbSection{display:none!important}
 }/* ---- 3. Submit 降权：交卷是危险动作，不该比 Review 更抢眼 ---- */
-
 
 /* ---- 4. 模考开场：标题不再复读，统计不再假装第三个数是题量 ---- */
 html body.exam-page .quiz-module-state{
@@ -2137,7 +2132,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-
   display:none!important;align-items:center!important;justify-content:center!important;
   border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;
   color:var(--sub)!important;font-size:0!important;line-height:1!important;box-shadow:none!important}
-
 
 /* 模考开场把「为什么一进来是英文」说在 Start 旁边，别等用户点完才在页面底下看到。 */
 
@@ -2380,7 +2374,6 @@ html[data-theme="dark"] body .drill-resume *{color:#9cc0ff!important}
 /* 2026-12-04 触屏/iPad 底栏：44px 方键塞「上一题」会把三个字折成竖排并溢出到按钮外。
    平板保持 44 高，但宽度跟文字走；手机仍只留箭头。 */
 
-
 /* ===== 模考答题页：窄屏收紧纵向留白 =====
    实测 807×810 下，题干+图+1 个选项就占满一屏，B/C/D 全被挤到滚动区外，
    整页看上去"大量留白"其实是留白吃掉了选项的可见性。
@@ -2420,7 +2413,6 @@ html body.exam-page:has(#stage-answer:not([hidden])) #tbTotal{display:none!impor
 /* 6. 题区宽度与底部条：居中藏青胶囊题号 + 实心 Next */
 /* 最后一题的「下一题」是 disabled，但颜色仍是实打实的强调蓝、底还多一层浅蓝，
    看起来比可点时更「可点」。点下去没反应，只能以为卡了。统一压到 42% 并去掉底色。 */
-
 
 /* 窄屏收口：考场贴边会让题干和选项顶到屏幕边缘，左右留 16px；
    头部内层要撑满整宽，否则会被 flex 收缩成窄条并居中，标题压到计时上。 */
@@ -2583,7 +2575,6 @@ html[data-theme="dark"] .drill-page-button:disabled{color:#a1a1a8!important}/* �
 html[data-theme="dark"] body:not(.special-face):has(#questionView:not([hidden])) #btnScratch{background:rgba(255,255,255,.10)!important;color:#e8e8ea!important;border-color:rgba(255,255,255,.16)!important}
 html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status{background:var(--drill-save-bg,rgba(255,255,255,.06))!important;color:var(--drill-save-ink,#e8e8ea)!important;border-color:var(--drill-save-line,rgba(255,255,255,.10))!important}
 
-
 /* =====================================================================
    2026-12-05 · 暗黑主题补齐（#85 只转了卷面，壳层仍是写死浅底）
    默认主题已是 dark，但 exam/wrong/history/jiangyi 的壳背景被
@@ -2695,7 +2686,6 @@ body.exam-page #stage-submit:not([hidden]){
   display:flex!important;align-items:center;justify-content:center;
   width:100%;min-height:100vh;min-height:100dvh;padding:24px 16px;box-sizing:border-box}
 body.exam-page #stage-submit .exam-submit-main{width:min(560px,100%);margin:0 auto}/* 模考答题态左上「← 退出」写死 #475569，深色卷面上对比度只有 2:1；顺手把 30px 抬到 34px。 */
-
 
 /* 暗色做题工具条：只剩「草稿」亮着，「标记」「计算器」写死 #3a4250/#2b3442，对比度 1.8/1.5。 */
 html[data-theme="dark"] body.drill-page .drill-mark-button{color:#c9d4e6!important}
@@ -2841,8 +2831,6 @@ html[data-lang="en"] body.exam-page.bank-load-failed:not(.is-mock) #introStartCa
   body.shell-wrong .empty-panel.wrong-empty .empty-actions .btn{min-height:44px!important}
   body.shell-wrong .link-btn{min-height:44px;display:inline-flex;align-items:center}
 }
-
-
 
 /* =====================================================================
    错题回顾 · 清爽精简皮肤（2026-12-16 第二版）
@@ -3032,46 +3020,10 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-main{width:min(860px,calc(100% - 48px));min-height:calc(100dvh - 260px);margin:0 auto;padding:40px 0 112px}
 /* 2026-12-02：手机顶部留白收紧，题干更早出现，减少「上面一大块空」的观感。 */
 @media (max-width:640px){.drill-main{width:calc(100% - 32px);padding:20px 0 88px}}
-/* 大字号：body zoom 1.12 会把 static 底栏推出视口（320 连「下一题」都看不到，
-   1440 底栏也落到 900 以下）。固定底栏贴住视口底部，桌面从侧栏右侧开始；
-   主区补足底部空间，保证最后一项能滚到按钮上方。 */
-/* body zoom 会把 100vh 一起放大，短页面在宽屏大字号下凭空多出一截滚动；
-   这里把最小高度折回去，保证缩放后仍正好铺满视口。 */
-/* 字号缩放唯一实现：首屏 CSS 就按 html 属性缩放 body，不等 cloud-account/theme.js；
-   以前两处各自写 body.style.zoom，晚到时会整页重排（弱网实测 FCP 400ms、缩放 4.1s 才生效）。 */
-html[data-font-scale="large"]{--td-font-zoom:1.12}
-html[data-font-scale="small"]{--td-font-zoom:.92}
-html[data-font-scale="large"] body{zoom:1.12}
-html[data-font-scale="small"] body{zoom:.92}
-/* 2026-12-08：小字号 390×760 实测 body 只有 699px、底栏下面露出 61px 空带。
-   原因是 CSS zoom 会先缩放视口：在 zoom:.92 的 body 上写 min-height:108.6957vh，
-   Chrome 算出来仍是 759px（视觉 699px）；直接给 height:calc(100dvh / .92) 才得到
-   826 逻辑像素/760 视觉像素。长页仍照常滚动（body 的固定高度不裁切溢出内容）。 */
-html[data-font-scale="large"] body{min-height:89.2857vh}
-html[data-font-scale="small"] body{height:calc(100dvh / .92)}
-html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-footer{
-  position:fixed!important;left:var(--rail-w,0px);right:0;bottom:0;z-index:var(--z-footer,15)}
-html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-main{
-  padding-bottom:160px!important}
-html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .drill-footer{
-  position:fixed!important;left:0;right:0;bottom:0;z-index:var(--z-footer,15)}
-html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .exam-main{
-  padding-bottom:180px!important}
-
-
-/* 2026-12-08：大字号（body zoom 1.12）在 390 先把答题工具条压窄：
-   「草稿」被挤成竖排「草/稿」，「计算器」被挤成「计算/器」，看着像坏掉。
-   标签锁单行、按钮按内容取宽；320/390 实测仍在一行内。 */
-html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools>button{
-  flex:0 0 auto;width:auto}
-html[data-font-scale="large"] body:has(#questionView:not([hidden])) .drill-questionbar .drill-question-tools>button>span{
-  white-space:nowrap}
-html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar .drill-question-tools>button,
-html[data-font-scale="large"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-question-tools>button{
-  flex:0 0 auto;width:auto}
-html[data-font-scale="large"] body.exam-page:has(#stage-answer:not([hidden])) .drill-questionbar .drill-question-tools>button>span,
-html[data-font-scale="large"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-question-tools>button>span{
-  white-space:nowrap}
+/* 2026-12-23：全站字号缩放（data-font-scale / body zoom 1.12）已下线，
+   现在唯一的字号方案是 html[data-fontsize] 只放大题目内容（见 3470 行那组），
+   所以这段「给 zoom 1.12 补底栏、补工具条、补 100vh」的规则连同首屏内联的
+   fontScale 应用一起删掉——留着它们等于给一个永远不会成立的属性做补偿。 */
 .drill-choice.is-figure .drill-choice-letter{border-style:dashed}
 .drill-choice.is-figure.is-selected .drill-choice-letter, .drill-choice.is-figure[aria-pressed="true"] .drill-choice-letter, .drill-choice.is-figure[aria-checked="true"] .drill-choice-letter{border-style:solid}
 .drill-choice-placeholder{color:var(--bb-faint);font-style:italic}
@@ -4359,8 +4311,6 @@ body.exam-page:has(#stage-intro.active) .exam-start-main{padding:36px 0 44px;mar
   body .td-acct-btn.floating-settings{top:10px!important;right:16px!important;bottom:auto!important;left:auto!important;z-index:var(--z-float,60)!important}
 }
 
-
-
 /* ==================== glass.css ==================== */
 /* TD SAT Math · Glass HUD — 淡奶白主题（接近纯白零暖意 + 深炭墨强调 + 白玻璃）
    参考 Apple/HUAWEI 官网：极淡奶白底、近黑强调、纯白玻璃卡、中性灰细线。
@@ -5472,7 +5422,6 @@ html body.drill-page:has(#questionView:not([hidden])) article.drill-question{
   border:0;border-radius:0;box-shadow:none}/* 官考里题号条和题干是贴着的（间隔 ~20px），之前中间空了一百多像素，看着就散。
    官方题号块下面也没有横线，条子的下边框一起去掉。 */
 
-
 /* ==================== site-chrome.css ==================== */
 /* TD SAT Math · 站点身份层样式
    只做两件事：一条安静的页脚、一条可关闭的公告条。刻意不抢正文的视觉。 */
@@ -5861,7 +5810,6 @@ html[data-theme="dark"] .fb-status[data-kind="busy"] { color:#aab6c6}
 
 /* 6. 平板/手机：留白按比例缩，手机才满宽；底栏三列网格，谁也不压谁 */
 
-
 @media(max-width:899px){
   html body.exam-page:has(#stage-answer:not([hidden])) .drill-footer-section{display:none!important}
 }
@@ -6065,7 +6013,6 @@ html[data-theme="dark"] body.jy-page #jyBoardCards .jy-card-bar{
 /* 工具簇脱离 inner 的 grid 对齐，固定在头部右侧、垂直居中，
    避免历史 grid 规则把它压到底部、探进藏青通栏压住文字标签。 */
 
-
 /* 2026-12-05 · 答题顶栏三个工具键在手机上只有 24×28，手指点不中。
    顶栏本身有 92px 高，够把命中区抬到 44×44；图标视觉大小不变。 */
 @media(max-width:900px){
@@ -6076,7 +6023,6 @@ html[data-theme="dark"] body.jy-page #jyBoardCards .jy-card-bar{
 /* 题号条：真机 Mark for Review 贴最右，不跟题号挤一起（margin 无竞争，不加 !important） */
 /* 说明入口照真机做成纯文字 + 下拉箭头（按钮壳=网页味） */
 /* 题号条左块铺满，标记才能被 margin-left:auto 推到最右 */
-
 
 /* =====================================================================
    2026-12-05 · 左侧可收起导航（宽屏）/ 顶部横条（窄屏）
@@ -6266,46 +6212,6 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 @media (max-width:360px){
   html[lang="en"] .side-rail .rail-nav a{padding-left:3px;padding-right:3px}
 }
-/* 大字号下 body zoom 让 320 的可用宽度只剩 285px；中文五标签还差 7px，
-   把左右内边距再收 1px，标签不裁切，触控宽度仍有 30px。 */
-@media (max-width:340px){
-  html[data-font-scale="large"] .side-rail .rail-nav a{padding-left:2px;padding-right:2px}
-}
-/* 大字号把 body 整体 zoom 1.12 后，44px 的导航项物理宽变成 49px：
-   375 宽五项要 245px、实际只有 216px，「记录」中心点直接落在齿轮上；
-   390/430 也差 14–19px。把大字号下的最小宽收到 39 CSS px（物理约 43.7px，
-   仍满足 44px 触控），并让 520 以下的大字号顶栏让出品牌位、收到 4px 侧边距，
-   375/390/430 五项都能一行排下；390 的页签仍单行。 */
-@media (max-width:899px){
-  html[data-font-scale="large"] body .appbar.side-rail .rail-nav a{min-width:39px}
-}
-@media (max-width:520px){
-  html[data-font-scale="large"] .side-rail .side-rail-head{display:none!important}
-  html[data-font-scale="large"] body .appbar .appbar-inner{padding-left:4px;padding-right:4px;gap:2px;
-    --td-mobile-appbar-pad:4px;--td-mobile-appbar-gap:2px}
-}
-/* 280 英文大字号：11px 的 History 比中文两字宽 8px，五项在 220px 导航盒里
-   把末项挤出 6px，正好压到右侧齿轮下面（2026-12-07 280×844 实测）。
-   只在这一档收掉英文项的左右内边距；44px 的 min-width 仍保留，触控区不缩水。
-   同一档里三张模式卡各只剩约 74px，四个汉字在 12.5px 下被挤成两行，
-   因此把 padding 收到 6px、字号压回 12px；中文禁止换行，英文允许两行。 */
-@media (max-width:310px){
-  html[data-font-scale="large"][lang="en"] body .appbar.side-rail .appbar-inner{
-    padding-left:2px;padding-right:2px;--td-mobile-appbar-pad:2px}
-  html[data-font-scale="large"][lang="en"] body .appbar.side-rail .rail-nav a{
-    padding-left:0;padding-right:0}
-  html[data-font-scale="large"] body.shell-drill .entry-tile-grid .entry-tile{padding:0 6px!important}
-  html[data-font-scale="large"] body.shell-drill .entry-tile-grid .entry-tile b{font-size:12px!important;white-space:nowrap}
-  /* 英文单词比四个汉字长，280 三列里再压也放不下一行；允许两行，
-     44px 高度仍装得下，避免「Lecture Revie…」被裁掉。 */
-  html[data-font-scale="large"][lang="en"] body.shell-drill .entry-tile-grid .entry-tile b{
-    white-space:normal;line-height:1.25}
-  /* 280 分屏 + 大字号：模考卡两列只剩约 88px，「questions / module」
-     和「minutes / module」会叠在一起；这一档改单列，两个数字块上下排。 */
-  html[data-font-scale="large"] body.exam-page .quiz-card-facts{grid-template-columns:minmax(0,1fr)!important}
-  html[data-font-scale="large"] body.exam-page .quiz-card-facts .quiz-fact{white-space:normal!important}
-}
-
 /* 侧栏是导航，不是文内链接：全局 a:hover 的下划线落在 13.5px 导航字上像一条廉价下画线，
    粗细/位置都不受控（2026-12-05 Tim 截图）。悬停只变色和底。 */
 .appbar.side-rail .rail-nav a,
@@ -6333,7 +6239,6 @@ html[data-theme="dark"] .side-rail .rail-nav a.on{box-shadow:none}
 }/* 底栏三件悬停/按下：靠选择器特异性压住基础态 */
 
 /* Next 绝对定位靠 translateY(-50%) 居中；900 以下按钮已 static，沿用会让按钮上跳、click 落空。 */
-
 
 /* 2026-12-05 模考页头设置入口：44×44，和「返回真题练习」排在同一行；
    手机只留图标，避免 Settings 文字把页头挤成第二行。 */
@@ -7235,8 +7140,6 @@ html body.bb-answering .exam-context-inner{display:flex;flex-direction:row;align
   justify-content:space-between;height:66px;gap:16px}
 html body.bb-answering .exam-context-tools{display:flex;flex-direction:row;align-items:center;
   justify-content:flex-end;gap:20px;height:44px;min-height:44px;margin:0;padding:0}
-
-
 
 /* ㉒ 模考答题面的题号灰带也照正文列限宽（旧规则 width:100%!important 会把它拉满 860） */
 html body.bb-answering #stage-answer .drill-questionbar-inner{width:min(760px,100% - 40px)!important;
