@@ -281,7 +281,8 @@
     if (!document.querySelector('script[data-td-app]')) once();
     document.addEventListener('td:apps-ready', once, { once: true });
     setTimeout(once, 2500);
-    notice();
+    /* 公告不挡首题：notice.json 带 cb 参数每次都走网络，放到首屏后 3s 再取 */
+    setTimeout(notice, 3000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();

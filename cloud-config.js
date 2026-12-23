@@ -59,9 +59,25 @@ window.TD_CLOUD_CONFIG = {
     return !!acctLayer;
   }
   var scheduled = false;
-  function scheduleReconcile() {
-    /* 账号面板还没创建时，整页的文本/节点变化和它无关；先挡掉，
-       避免首屏和答题页每次重绘都排一次查询。 */
+  function touchesAccount(muts) {
+    if (!muts || !muts.length) return true;
+    for (var i = 0; i < muts.length; i++) {
+      var m = muts[i], t = m.target;
+      if (t && t.closest && t.closest('.td-acct-layer, .td-acct-panel')) return true;
+      var add = m.addedNodes || [];
+      for (var j = 0; j < add.length; j++) {
+        var n = add[j];
+        if (!n || n.nodeType !== 1) continue;
+        if ((n.classList && (n.classList.contains('td-acct-layer') || n.classList.contains('td-acct-panel'))) ||
+            (n.querySelector && n.querySelector('.td-acct-layer, .td-acct-panel'))) return true;
+      }
+    }
+    return false;
+  }
+  function scheduleReconcile(muts) {
+    /* 账号面板还没创建、且这批新增节点里也没有账号面板时直接跳过：
+       不扫全页、不查 DOM（秒表每秒跳、打字、公式重绘都不再触发全页 querySelector）。 */
+    if (!touchesAccount(muts)) return;
     if (!panelExists()) return;
     if (scheduled) return;
     scheduled = true;

@@ -6,7 +6,7 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-var VERSION = 'satmath-0fa53d42';
+var VERSION = 'satmath-68ca39b6';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -91,8 +91,20 @@ async function markTime(name) {
   } catch (e) { return 0; }
 }
 
-/* 读路径统一入口：当前桶通过完整性校验就读它，否则回退到最近一次已知可用的旧桶。 */
-async function openRead() {
+/* 读路径统一入口：当前桶通过完整性校验就读它，否则回退到最近一次已知可用的旧桶。
+   一页冷加载会有 40+ 个资源请求几乎同时打进 SW；若每次都扫一遍所有缓存桶、
+   读一遍各桶的 LKG 标记，iPad 上 CacheStorage 磁盘读取会被放大 40 倍。
+   对桶选择结果做 1.5 秒短缓存：只影响「用哪个桶读」，不影响桶里的内容更新。 */
+var readBucketMemo = null, readBucketAt = 0;
+function openRead() {
+  var now = Date.now();
+  if (readBucketMemo && now - readBucketAt < 1500) return readBucketMemo;
+  readBucketAt = now;
+  readBucketMemo = computeReadBucket();
+  readBucketMemo.catch(function () { readBucketMemo = null; });
+  return readBucketMemo;
+}
+async function computeReadBucket() {
   var cur = await caches.open(VERSION);
   try { if (await cur.match(BASE + LKG_MARK)) return cur; } catch (e) {}
   try { if (await cur.match(BASE + CORE_MARK)) return cur; } catch (e) {}
@@ -281,6 +293,10 @@ async function inheritPrevious(c) {
         if (String(req.url).indexOf('__offline-version__') >= 0 ||
             String(req.url).indexOf('__offline-incomplete__') >= 0 ||
             String(req.url).indexOf(LKG_MARK) >= 0) continue;
+        /* 上一版的 ?v=<旧哈希> 副本在新版里永远不会再被请求，抄过来只会让
+           桶从一百条膨胀到几百条、拖慢每次缓存查询。只继承无版本副本，
+           版本键由当前版本按需重新缓存。 */
+        if (String(req.url).indexOf('?v=') >= 0) continue;
         if (await c.match(req)) continue;
         var res = await oc.match(req);
         if (res && res.ok) await c.put(req, res.clone());
@@ -593,16 +609,26 @@ function hasVersionParam(req) {
 }
 
 function matchExact(c, key) {
-  /* Cache.match() 在部分实现/测试桩里会 ignoreSearch 回退到无 query 副本；
-     版本化请求必须确认“这个 ?v= 的键真的在”，否则新 HTML 会配旧 JS。 */
-  if (!c || typeof c.keys !== 'function') return c.match(key);
-  return c.keys().then(function (keys) {
-    var hit = false;
-    for (var i = 0; i < keys.length; i++) {
-      var u = (keys[i] && keys[i].url) || String(keys[i] || '');
-      if (u === key) { hit = true; break; }
+  /* Cache.match() 默认按完整 URL（含 ?v=）精确匹配；真实浏览器里 c.match(key)
+     返回的 Response.url 就是写入时的键。若它已带同一版本号，直接返回，
+     不再每次把所有缓存键（随版本继承膨胀到几百条）c.keys() 全扫一遍。 */
+  var wantV = '';
+  try { wantV = new URL(key).searchParams.get('v') || ''; } catch (eV) { }
+  var direct = c && typeof c.match === 'function' ? c.match(key) : Promise.resolve(undefined);
+  return Promise.resolve(direct).then(function (m) {
+    if (m && m.url) {
+      try { if ((new URL(m.url).searchParams.get('v') || '') === wantV) return m; } catch (eMU) { }
+      if (!wantV) return m;
     }
-    return hit ? c.match(key) : undefined;
+    if (!c || typeof c.keys !== 'function') return m || undefined;
+    return c.keys().then(function (keys) {
+      var hit = false;
+      for (var i = 0; i < keys.length; i++) {
+        var u = (keys[i] && keys[i].url) || String(keys[i] || '');
+        if (u === key) { hit = true; break; }
+      }
+      return hit ? c.match(key) : undefined;
+    }).catch(function () { return m || undefined; });
   }).catch(function () { return undefined; });
 }
 

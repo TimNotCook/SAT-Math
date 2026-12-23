@@ -119,7 +119,7 @@
      卡住的多半是旧缓存/半截加载，不是用户能诊断的东西——别让他自己重进，
      这里到点自动重载一次；第二次还卡才把「重新加载 / 继续等待」摆出来。 */
   var RETRY_KEY = 'tdsat_boot_retry_v1';
-  var shown = !!preset, timer = null, slowTimer = null, retryTimer = null;
+  var shown = !!preset, timer = null, slowTimer = null, retryTimer = null, mo = null, moClass = null;
   if (preset) el.style.display = '';
   function show() {
     if (shown) return;
@@ -139,6 +139,10 @@
     if (retryTimer) clearTimeout(retryTimer), retryTimer = null;
     try { sessionStorage.removeItem(RETRY_KEY); } catch (e) { }   /* 正常打开了，下次还允许自动重载 */
     if (el.parentNode) el.parentNode.removeChild(el);
+    /* 骨架撤掉后立刻解绑全文档观察器：原来一直挂在 documentElement 上，
+       之后每次打字、计时器跳动、草稿/公式重绘都白跑回调并制造 MutationRecord。 */
+    if (mo) { try { mo.disconnect(); } catch (e1) { } mo = null; }
+    if (moClass) { try { moClass.disconnect(); } catch (e2) { } moClass = null; }
   }
   function fallback() {
     /* 重载按钮一直存在于骨架 DOM 里，只是 [hidden]。以前这里拿
@@ -323,13 +327,13 @@
   }
   /* 样式就绪本身不一定改 DOM；单独监听，避免正文早到却被门控永远锁住。 */
   try { window.addEventListener('td:styles-ready', function () { if (contentReady()) hide(); }); } catch (e) { }
-  var mo = new MutationObserver(function () { if (contentReady()) hide(); });
+  mo = new MutationObserver(function () { if (contentReady()) hide(); });
   try { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) { }
   /* td-preload 是 class 变化，不属于 childList；单独盯 html 的 class，
      模考内容真正放出来后立刻撤骨架。 */
   try {
     document.addEventListener('td:style-ready', function () { if (contentReady()) hide(); });
   } catch (e) { }
-  var moClass = new MutationObserver(function () { if (contentReady()) hide(); });
+  moClass = new MutationObserver(function () { if (contentReady()) hide(); });
   try { moClass.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
 })(window);
