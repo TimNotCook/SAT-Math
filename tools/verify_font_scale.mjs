@@ -84,8 +84,9 @@ await send('Page.enable'); await send('Runtime.enable');
 
 /* 2) 三档题目字号：题干/选项缩放、底栏留在视口内、无横向溢出 */
 for (const [w, h] of [[390, 760], [320, 568]]) {
-  for (const scale of ['std', 'lg', 'xl']) {
-    const expected = scale === 'xl' ? 1.2 : (scale === 'lg' ? 1.1 : 1);
+  const FS_EXPECT = { std: 1, lg: 1.1, xl: 1.25, xxl: 1.5, xxxl: 1.85 };
+  for (const scale of ['std', 'lg', 'xl', 'xxl', 'xxxl']) {
+    const expected = FS_EXPECT[scale];
     const m = await measure('drill.html?sec=1.1&i=1', scale, w, h, false);
     const tag = `${w}×${h} 题目字号 ${scale}`;
     if (!m) { bad(`${tag} 读不到布局`); continue; }
