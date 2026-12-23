@@ -1563,9 +1563,9 @@
     $('btnReview').textContent = EN_LANG() ? 'Review & Submit' : '复查与交卷';
     $('btnPrev').disabled = S.idx <= lo;
     $('btnNext').disabled = S.idx >= hi;
-    $('btnPrev').querySelector('.drill-nav-label').textContent = T('上一题', 'Previous');
+    $('btnPrev').querySelector('.drill-nav-label').textContent = T('上一题', 'Back');
     $('btnNext').querySelector('.drill-nav-label').textContent = T('下一题', 'Next');
-    $('btnPrev').setAttribute('aria-label', EN_LANG() ? 'Previous' : '上一题');
+    $('btnPrev').setAttribute('aria-label', EN_LANG() ? 'Back' : '上一题');
     $('btnNext').setAttribute('aria-label', EN_LANG() ? 'Next' : '下一题');
   }
   function renderNavigator() {
