@@ -666,6 +666,17 @@
     if (on && !faceBuilt) faceBuildBar();
     if (!on && !faceBuilt) { document.body.classList.remove('special-face', 'exam-page', 'bb-answering'); faceOn = false; return; }
     var official = on && !!section && (A.isSpecialSection(section) || A.isTopicSection(section));
+    /* 专项/微专题答题时顶栏只留「退出 / 板块名 / 计时 / 工具」：答题说明与单元·板块药丸
+       与标题重复，退出已经能回列表（说明仍可从 更多 → 使用说明 打开），一律不显示。
+       深链首屏里 faceBuildBar 早于 section 落定，条是按「非专项」建出来的，
+       所以这里按最终 section 校正，而不是只在建条时判断。 */
+    if (official && faceBuilt) {
+      if (faceBuilt.dirBtn) faceBuilt.dirBtn.hidden = true;
+      if (faceBuilt.pills) faceBuilt.pills.hidden = true;
+      /* 同一时刻 section 才落定；退出链接若已按 undefined 拼过，这里补回正确板块 */
+      if (faceBuilt.exit) faceBuilt.exit.href = boardUrl(section);
+    }
+    document.body.classList.toggle('special-drill', official);
     if (on === faceOn) {
       if (on && faceBuilt) {
         faceBuilt.bar.classList.add('exam-context', 'face-on');
