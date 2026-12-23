@@ -6954,7 +6954,7 @@ body.special-face #questionView .exam-context-left{min-width:0;flex:1 1 auto}
   body.special-face #currentSection{font-size:13px}
 }
 /* 官考作答面没有每项的小叉（划掉答案靠工具条），专项也收起来，保持同一张脸。 */
-body.special-face .drill-choice-row .crossout-toggle,body.bb-answering .drill-choice-row .crossout-toggle{display:none}
+body.special-face .drill-choice-row .crossout-toggle{display:none}
 
 /* ===== 题号盘 = 官考 Check Your Work 面板（2026-12-20）
    官方蓝本：白卡、左标题、右上三枚图例（Current / Unanswered / For Review）、
