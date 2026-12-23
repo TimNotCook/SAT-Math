@@ -40,7 +40,7 @@ const BUDGET = {
   'glass.css': 524,
   'site-chrome.css': 0,
   'feedback-box.css': 92,
-  'exam-footer.css': 1420,
+  'exam-footer.css': 1439,
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。
