@@ -133,6 +133,16 @@
             var a = document.activeElement;
             if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
             try { sessionStorage.setItem(KEY, live); } catch (e) { }
+            /* 先告诉 SW 这一跳要拿新 HTML（fresh-nav 窗口内 SW 导航预算放宽到 6s），
+               否则 SW 在慢网下又把 1s 前的旧缓存页塞回来，白白多刷一整轮。 */
+            try {
+              var ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+              if (ctl && ctl.postMessage) {
+                ctl.postMessage({ type: 'fresh-nav' });
+                setTimeout(function () { location.reload(); }, 120);
+                return;
+              }
+            } catch (eSw) { }
             location.reload();
           })
           .catch(function () { });

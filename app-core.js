@@ -125,7 +125,7 @@
           })
           .catch(function () { busy = false; });
       }
-      setTimeout(check, 1200);
+      setTimeout(check, 8000);
       document.addEventListener('visibilitychange', check);
     } catch (e) {}
   })();

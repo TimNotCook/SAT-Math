@@ -753,8 +753,40 @@
   }
   try { global.TD_LOAD_APP = loadApp; } catch (e) { }
 
+  /* 业务脚本原本是 <script type="text/plain" data-td-app>，浏览器预加载扫描器
+     会完全忽略它们，必须等 IndexedDB 全量读出 + DOMContentLoaded 之后才开始下载。
+     在 GitHub Pages 单请求 TTFB 300~1500ms 的网络里，这一下就平白多出整整一轮
+     网络往返（实测冷启动第二波业务脚本在首题前干等 1.5~4 秒）。
+     这里在 big-store 一执行就先把它们作为 preload 发出去下载，不执行、不改顺序；
+     等仓库与 DOM 就绪后 injectApps 再按原顺序挂 script，直接命中已下载副本。 */
+  function preloadApps() {
+    try {
+      var tags = document.querySelectorAll('script[data-td-app]:not([data-td-lazy]):not([data-td-after])[src]');
+      if (!tags.length) return;
+      var frag = document.createDocumentFragment(), added = 0;
+      for (var i = 0; i < tags.length; i++) {
+        var href = tags[i].getAttribute('src') || '';
+        if (!href) continue;
+        var full = '';
+        try { full = new URL(href, location.href).href; } catch (eU) { continue; }
+        if (!/^https?:/i.test(full)) continue;
+        try { if (document.querySelector('link[rel="preload"][as="script"][href="' + href.replace(/"/g, '') + '"]')) continue; } catch (eQ) { }
+        var l = document.createElement('link');
+        l.rel = 'preload';
+        l.as = 'script';
+        l.href = href;
+        frag.appendChild(l);
+        added++;
+      }
+      if (added && (document.head || document.documentElement)) {
+        (document.head || document.documentElement).appendChild(frag);
+      }
+    } catch (ePre) { }
+  }
+
   function start() {
     installShim();
+    preloadApps();
     try {
       if (global.BroadcastChannel) {
         channel = new BroadcastChannel('tdsat-bigstore');
