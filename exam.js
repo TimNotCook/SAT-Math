@@ -1516,7 +1516,7 @@
       const refreshGridFeedback = () => {
         if (isLocked(cur().uid)) { gridWarn.hidden = true; gridInput.classList.remove('is-invalid'); return; }
         const s = gridInput.value.trim(); let warn = '';
-        if (s && /[^0-9./\-]/.test(s)) warn = EN_LANG() ? 'Use digits, a decimal point, a slash, or a minus sign only. No %, $, commas, letters, or units.' : '只能输入数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位';
+        if (s && /[^0-9./\-]/.test(s)) warn = EN_LANG() ? 'Each box accepts digits, a decimal point, a slash, or a minus sign only.' : '只能输入数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位';
         else if (s && !/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s)) warn = EN_LANG() ? 'Invalid format. Enter a decimal (e.g., 0.75) or a fraction (e.g., 3/4).' : '格式无效：可写小数（如 0.75）或分数（如 3/4）';
         gridWarn.hidden = !warn; gridWarn.textContent = warn;
         gridInput.classList.toggle('is-invalid', !!warn);

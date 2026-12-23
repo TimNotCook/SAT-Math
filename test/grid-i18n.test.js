@@ -46,7 +46,7 @@ test('英文界面：非法字符与格式错误都出英文提示', () => {
   const illegal = runFeedback('5 meters', 'en');
   assert.equal(illegal.gridWarn.hidden, false);
   assert.equal(illegal.gridWarn.textContent,
-    'Use digits, a decimal point, a slash, or a minus sign only. No %, $, commas, letters, or units.');
+    'Each box accepts digits, a decimal point, a slash, or a minus sign only.');
   assert.deepEqual(illegal.calls.toggles, [['is-invalid', true]]);
 
   const format = runFeedback('1/2/3', 'en');
@@ -66,7 +66,7 @@ test('中文界面写成中文原句，i18n 能把同一句翻成脚本用的英
   assert.equal(zhIllegal.gridWarn.textContent,
     '只能输入数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位');
   assert.equal(i18n.t(zhIllegal.gridWarn.textContent),
-    'Use digits, a decimal point, a slash, or a minus sign only. No %, $, commas, letters, or units.');
+    'Each box accepts digits, a decimal point, a slash, or a minus sign only.');
 
   const zhFormat = runFeedback('1/2/3', 'zh');
   assert.equal(zhFormat.gridWarn.textContent, '格式无效：可写小数（如 0.75）或分数（如 3/4）');
@@ -86,7 +86,7 @@ test('填空说明与讲义确认按钮的中英两条路径一致', () => {
   assert.equal(i18n.t('确定'), 'Submit');
 });
 
-test('（待产品确认）多空题非法字符提示的两条英文路径措辞一致', { todo: '词典比 exam.js 英文分支多一句 No %, $, commas…，属措辞不一致' }, () => {
+test('多空题非法字符提示的两条英文路径措辞一致', () => {
   const fromDict = i18n.t('每一空只能写数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位');
   const fromScript = runFeedback('5 abc', 'en');
   assert.equal(fromDict, fromScript.gridWarn.textContent);
