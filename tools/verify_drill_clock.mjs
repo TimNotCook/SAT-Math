@@ -74,11 +74,45 @@ const readChip = () => ev(`(()=>{const b=document.getElementById('drillClock');i
 const toSec = t => { const m = /^(\d+):(\d\d)$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
 const fmt = sec => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 const setInfo = sec => ev(`(()=>{const A=window.TD_APP;const n=((A&&A.CATALOG[${JSON.stringify(sec)}])||[]).length;return {n:n,total:n*120};})()`);
+/* 大键写入必须确认落盘再导航：`tdsat_drill_clock_v2` / `tdsat_drill_timeout_v2` 不在
+ * big-store 的小键白名单里，走门面写的是内存副本 + 异步 IDB 事务。写完后立刻
+ * Page.navigate，事务可能还没提交，刷新回来的页面从 IDB 读不到种子——读数是真实累计的
+ * 49:2x，后面「0:00 / 选项禁用 / 停答说明」整组断言全假红。2026-12-23 这条在 CI 上
+ * 红过两次（#942、#1023），本地因为快、事务总是先提交，复现不出来。
+ * 做法：写完直读 IndexedDB 的 `kv` 表核对，不一致就再写一遍，最多等 3 秒。 */
+const seedBig = pairs => ev(`(async()=>{const pairs=${JSON.stringify(pairs)};
+  const dbOpen=()=>new Promise(res=>{let r;try{r=indexedDB.open('tdsat_big_v1')}catch(e){res(null);return}
+    r.onerror=()=>res(null);r.onsuccess=()=>res(r.result)});
+  const readAll=db=>new Promise(res=>{const out={};if(!db)return res(out);let left=pairs.length;
+    const done=()=>{ if(--left===0) res(out) };
+    try{const st=db.transaction('kv','readonly').objectStore('kv');
+      pairs.forEach(p=>{const g=st.get(p[0]);
+        g.onsuccess=()=>{const row=g.result;out[p[0]]=row&&row.v!=null?String(row.v):null;done()};
+        g.onerror=()=>{out[p[0]]=null;done()}});
+    }catch(e){res(out)}});
+  const db=await dbOpen();
+  try{
+    for(let i=0;i<20;i++){
+      pairs.forEach(p=>{try{localStorage.setItem(p[0],p[1])}catch(e){}});
+      const got=await readAll(db);
+      if(pairs.every(p=>got[p[0]]===p[1])){try{db&&db.close()}catch(e){};return true}
+      await new Promise(r=>setTimeout(r,150));
+    }
+    try{db&&db.close()}catch(e){}
+    return false;
+  }catch(e){return false}})()`);
+
 /* 把整套累计用时推到「还差 2 秒到点」；run 跟着本轮 redoAt，旧形状 startAt 已废弃。 */
-const ageStart = (sec, totalSec) => ev(`(()=>{try{const k='tdsat_drill_clock_v2';const all=JSON.parse(localStorage.getItem(k)||'{}');
-  const st=window.TD_APP&&window.TD_APP.secState(${JSON.stringify(sec)},false);const run=(st&&+st.redoAt)||0;
-  all[${JSON.stringify(sec)}]={elapsed:${JSON.stringify(totalSec)}*1000-2000,run:run};
-  localStorage.setItem(k,JSON.stringify(all));return all[${JSON.stringify(sec)}];}catch(e){return null;}})()`);
+const ageStart = async (sec, totalSec) => {
+  const seed = await ev(`(()=>{try{const k='tdsat_drill_clock_v2';const all=JSON.parse(localStorage.getItem(k)||'{}');
+    const st=window.TD_APP&&window.TD_APP.secState(${JSON.stringify(sec)},false);const run=(st&&+st.redoAt)||0;
+    all[${JSON.stringify(sec)}]={elapsed:${JSON.stringify(totalSec)}*1000-2000,run:run};
+    return JSON.stringify(all);}catch(e){return null}})()`);
+  if (!seed) return null;
+  const durable = await seedBig([['tdsat_drill_clock_v2', seed]]);
+  if (!durable) return null;
+  try { return JSON.parse(seed)[sec]; } catch (e) { return null; }
+};
 
 await send('Page.enable'); await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: true });
@@ -172,7 +206,9 @@ if (c1 && c2 && toSec(c2.text) < toSec(c1.text) && !/is-over/.test(c2.cls)) {
 } else bad(`清空答案后表停住了：${c1 && c1.text} → ${c2 && c2.text} / ${c2 && c2.cls}`);
 
 /* 5) 整套到总时限：0:00 + 选项全禁用 + 说明 + 点不动 */
-await ageStart(SPECIAL, infoA.total);
+const seeded = await ageStart(SPECIAL, infoA.total);
+if (seeded) ok(`把整套用时种到「还差 2 秒到点」并确认已落盘（run=${seeded.run}）`);
+else bad('没法把整套用时种进仓库（IDB 读不到种子），后面的到点断言不可信');
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=2`);
 await settle();
 await sleep(3200);
@@ -274,10 +310,12 @@ await sleep(1200);
 const beforeLock = await readChip();
 if (beforeLock && beforeLock.selected === 1) ok('恢复测试前置：先答上当前题（1 个选项选中）');
 else bad(`恢复测试前置失败，未选中选项：${JSON.stringify(beforeLock)}`);
-await ev(`(()=>{try{const A=window.TD_APP;const st=A.secState(${JSON.stringify(SPECIAL)},false);const run=(st&&+st.redoAt)||0;
+const lockSeed = await ev(`(()=>{try{const A=window.TD_APP;const st=A.secState(${JSON.stringify(SPECIAL)},false);const run=(st&&+st.redoAt)||0;
   const total=((A.CATALOG[${JSON.stringify(SPECIAL)}]||[]).length)*120*1000;
-  localStorage.setItem('tdsat_drill_clock_v2',JSON.stringify({${JSON.stringify(SPECIAL)}:{elapsed:total-500,run:run}}));
-  localStorage.setItem('tdsat_drill_timeout_v2',JSON.stringify({${JSON.stringify(SPECIAL)}:{at:Date.now(),run:run}}));return true;}catch(e){return false;}})()`);
+  return JSON.stringify([['tdsat_drill_clock_v2',JSON.stringify({${JSON.stringify(SPECIAL)}:{elapsed:total-500,run:run}})],
+    ['tdsat_drill_timeout_v2',JSON.stringify({${JSON.stringify(SPECIAL)}:{at:Date.now(),run:run}})]]);}catch(e){return null}})()`);
+const lockedSeeded = lockSeed ? await seedBig(JSON.parse(lockSeed)) : false;
+if (!lockedSeeded) bad('造锁死前没能把停答标记写进仓库（IDB 读不到），恢复断言不可信');
 await goto(`${BASE}/drill.html?sec=${SPECIAL}&i=1`);
 await settle();
 await sleep(800);
