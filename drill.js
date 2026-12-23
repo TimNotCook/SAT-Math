@@ -655,6 +655,13 @@
   }
   function hideAnswerGear() {
     if (!document.body.classList.contains('special-drill')) return;
+    /* 同一行的「本机自动保存 · 云端未备份」也不上考卷面：真考没有存档提示、这句还是中文，
+       存档细节在 更多 → 设置 里看。这里走 inline important，免得再占样式表的 !important 预算。 */
+    var sv = document.getElementById('saveStatus');
+    if (sv && sv.getAttribute('data-face-hidden') !== '1') {
+      sv.setAttribute('data-face-hidden', '1');
+      sv.style.setProperty('display', 'none', 'important');
+    }
     Array.prototype.forEach.call(document.querySelectorAll('.exam-context-tools .td-acct-btn.ctx-settings, .drill-context-right .td-acct-btn.ctx-settings'), function (g) {
       if (g.getAttribute('data-gear-hidden') === '1') return;
       g.setAttribute('data-gear-hidden', '1');
@@ -667,6 +674,10 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-gear-hidden="1"]'), function (g) {
       g.removeAttribute('data-gear-hidden');
       g.style.removeProperty('display');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-face-hidden="1"]'), function (n) {
+      n.removeAttribute('data-face-hidden');
+      n.style.removeProperty('display');
     });
   }
   [0, 400, 1200, 2600].forEach(function (ms) { setTimeout(function () { try { hideAnswerGear(); } catch (eGt) { } }, ms); });
