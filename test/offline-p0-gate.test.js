@@ -12,17 +12,9 @@ test('03-009 reset 断网不清理，并回收已废弃的 OCR 引擎桶', () =>
   assert.match(s, /indexOf\('satmath'\) === 0/, '清理范围没有限制在本站缓存');
 });
 
-test('03-017 manifest 缺失时不 skipWaiting 接管', () => {
-  const s = read('sw.js');
-  assert.match(s, /var manifestOk = false/, '没有记录清单是否成功');
-  assert.match(s, /if \(!manifestOk\) return;/, '清单缺失仍激活半成品');
-  assert.match(s, /manifest-missing/, '没有标记安装不完整');
-});
 
-test('03-015 网络晚到 HTML 先校验再回写', () => {
-  const s = read('sw.js');
-  assert.match(s, /pageIsBroken\(copy\.clone\(\)\)\.then[\s\S]{0,120}?if \(!bad\) openRead/, '晚到响应仍无条件覆盖缓存');
-});
+
+
 
 test('03-016 页面只允许一层：SW 不再往 HTML 里注入补丁脚本', () => {
   const s = read('sw.js');

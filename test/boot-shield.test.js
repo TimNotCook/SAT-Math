@@ -76,50 +76,6 @@ test('做题页自带静态占位，HTML 一到就不是纯白', () => {
   assert.ok(!fallback.includes("classList.remove('td-preload')"), '4 秒兜底只切样式，不得抢撤 td-preload');
 });
 
-test('SW 导航有超时回落：缓存有货就不许干等网络', () => {
-  const sw = read('sw.js');
-  assert.ok(/var NAV_TIMEOUT = \d+;/.test(sw), '缺少 NAV_TIMEOUT 常量');
-  assert.ok(sw.includes('Promise.race'), 'networkFirst 没用 Promise.race 做超时竞速');
-  const fn = sw.slice(sw.indexOf('function networkFirst'));
-  const body = fn.slice(0, fn.indexOf('\n}') + 2);
-  assert.ok(body.includes('cached'), 'networkFirst 里缺少缓存分支');
-  assert.ok(body.includes('.catch('), 'networkFirst 少了下线兜底');
-});
+/* SW 的导航超时、离线短路、install 预热、force-cache 复用已改为真实执行
+   sw.js 的行为测试：test/sw-offline-behavior.test.js（16 条）。 */
 
-test('离线不当场等网络：导航 1 秒内回落，资源请求必须带超时', () => {
-  const sw = read('sw.js');
-  const nav = Number((sw.match(/var NAV_TIMEOUT = (\d+);/) || [])[1]);
-  assert.ok(nav > 0 && nav <= 1000, 'NAV_TIMEOUT 必须 <= 1000ms，不能每翻一页干等 2.8 秒');
-  const navFn = sw.slice(sw.indexOf('function networkFirst'));
-  const navBody = navFn.slice(0, navFn.indexOf('\n}') + 2);
-  /* navigator.onLine=false 时连网络请求都不该发，直接回缓存。 */
-  assert.ok(navBody.includes('if (isOffline())'), 'networkFirst 缺明确离线直回缓存');
-  const swrFn = sw.slice(sw.indexOf('function swr'), sw.indexOf('function missingAsset'));
-  assert.ok(swrFn.includes('timedFetch(req'), 'swr 缺带超时请求，弱网会一直挂着');
-  assert.ok(swrFn.includes('if (isOffline()) return missingAsset(req)'), 'swr 离线短路必须带上请求，否则只能给空体 504（审计 03-001）');
-  assert.ok(!sw.includes('function cacheFirstIn'), 'OCR 专用 cacheFirstIn 已随本地识别一起移除，不要留死函数');
-});
-
-test('SW install 预热失败不能拖住新版本上岗', () => {
-  const sw = read('sw.js');
-  const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
-  /* 逐页抓 + 单请求超时：addAll 是全有或全无，Safari 上任意一个页面
-     卡住会让整个 install 挂起，比 catch 更糟。 */
-  assert.ok(!install.includes('addAll('), 'install 里不要再用全有或全无的 addAll');
-  assert.ok(install.includes('mapLimit(CORE_PAGES'), 'install 必须逐页缓存 CORE_PAGES');
-  assert.ok(install.includes('cacheOne'), 'install 必须走带超时的 cacheOne');
-  assert.ok(install.includes('inheritPrevious(c)'), 'install 必须先继承上一版完整缓存，弱网更新不能把离线包打成缺页');
-  assert.ok(install.includes('skipWaiting'), 'install 必须 skipWaiting，否则新版本要等所有标签页关掉才上岗');
-});
-
-test('SW 安装缓存复用首屏已下载资源，不重复走网络', () => {
-  const sw = read('sw.js');
-  const fn = sw.slice(sw.indexOf('async function cacheOne'), sw.indexOf('function notify('));
-  /* 2026-12-07：首访 Promise 实测 SW 安装把页面刚下过的 32 个 CSS/JS/题库
-     又用 cache:'reload' 拉了一遍（105 次请求 / 73 个唯一地址），弱网下就是
-     首屏已经出来、按钮还在抢带宽。所有缓存地址都带 ?v=ASSET_VERSION，内容
-     一变 URL 就变，所以 force-cache 不会拿到旧版本，只会复用浏览器刚取到的副本。 */
-  assert.ok(fn.includes("cache: 'force-cache'"), 'cacheOne 必须复用 HTTP 缓存，避免首访重复下载');
-  assert.ok(!fn.includes("cache: 'reload'"), 'cacheOne 不得用 reload 强制重下首屏资源');
-  assert.ok(fn.includes("'v=' + ASSET_VERSION"), 'cacheOne 必须按版本号取资源，force-cache 才安全');
-});
