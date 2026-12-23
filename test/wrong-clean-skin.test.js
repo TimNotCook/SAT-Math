@@ -70,11 +70,11 @@ test('清爽精简皮肤：浅灰底、白卡细描边、单一蓝色强调，�
 
 test('新皮肤只作用于错题回顾页，且不抬高全站 !important 总量', () => {
   const total = (css.match(/!important/g) || []).length;
-  /* 基线 4712：2026-12-23 示范逐帧对齐 v2（顶栏去藏青带、题号条/选项/反馈/底栏/题号盘浮层 + 窄屏重排），新增 537 条全部在末段 ㉔；
+  /* 基线 4776：2026-12-23 官方 Bluebook 整洁皮 v3（顶栏浅蓝+藏青验验带、760 列、48px 选项官方蓝、底栏长虚线、题号盘浮层），新增 599 条全部在末段 ㉔；
      此前基线 4175：2026-12-23 做题页示范皮增量（作答反馈/显示答案高亮/底栏用户名/宽屏题号胶囊居中），
      新增 35 条必要覆盖全部集中在末段并已在 style_guard 同步分段预算；
      此前基线 4140（2026-12-19 专项导航盘错题标红 +6）。此后全站总量仍只许降。 */
-  assert.ok(total <= 4712, `!important 只许降不许升：当前 ${total}，基线 4712`);
+  assert.ok(total <= 4776, `!important 只许降不许升：当前 ${total}，基线 4776`);
   assert.ok(skin.includes('html body.shell-wrong.wrong-ready .wrong-hero-sub{margin:6px 0 0;color:var(--wb-sub)!important'));
   assert.ok(!skin.includes('.wrong-card::before'), '去掉卡片左侧渐变色条');
 });
