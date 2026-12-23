@@ -283,7 +283,7 @@ test('意见箱状态文字在深色主题改用对比度足够的前景色', ()
 test('练习页深色保存失败态不会再被普通暗色规则压成灰字', () => {
   const css = read('styles.css');
   assert.ok(css.includes('html[data-theme="dark"] .drill-save-status.is-error{color:#ff8a80!important}'), '暗色错误态文字色缺失');
-  assert.ok(css.includes('html[data-theme="dark"] body:has(#questionView:not([hidden])) .drill-save-status.is-error'), '答题态暗色错误态背景/边框缺失');
+  assert.ok(css.includes('html[data-theme="dark"] body.td-q-open .drill-save-status.is-error'), '答题态暗色错误态背景/边框缺失');
 });
 test('懒加载浮层不再留下指向不存在目标的 aria-controls', () => {
   const drill = read('drill.html');

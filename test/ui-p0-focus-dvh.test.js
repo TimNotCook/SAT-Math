@@ -25,7 +25,7 @@ test('05-002 计算器支持 Esc、焦点归还，窄屏改底部抽屉', () => 
   /* 官方 Bluebook 的计算器是浮层：盖在卷面上，不推挤、不缩窄正文。 */
   assert.ok(!css.includes('bb-calc-open'), '计算器又把正文挤开了（官考是浮层覆盖）');
   /* dvh 在 iOS 15.3 及更早直接整条作废：满高与计算器高度都会掉回内容高度。 */
-  assert.match(css, /@supports not \(height:100dvh\)[\s\S]{0,900}?body\.drill-page:has\(#questionView:not\(\[hidden\]\)\)\{min-height:calc\(100vh - 1px\)/, '缺 dvh 时答题页没有 vh 兜底');
+  assert.match(css, /@supports not \(height:100dvh\)[\s\S]{0,900}?body\.drill-page\.td-q-open\{min-height:calc\(100vh - 1px\)/, '缺 dvh 时答题页没有 vh 兜底');
 });
 
 test('05-010 计算器键盘不被遮罩截断、窗口不与题干重叠', () => {

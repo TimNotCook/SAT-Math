@@ -4748,6 +4748,11 @@
     /* 模考只让试题区走英文 Bluebook 口径；站点导航和设置面板继续跟用户界面语言，
        避免点一下「模考」就把整站语言改掉。 */
     exposeNotify();
+    /* 设置入口占位齿轮（site-chrome.js）交班：删掉占位再挂完整按钮。 */
+    try {
+      var stubs = document.querySelectorAll('.td-acct-btn.td-acct-stub');
+      for (var si = 0; si < stubs.length; si++) if (stubs[si].parentNode) stubs[si].parentNode.removeChild(stubs[si]);
+    } catch (eStub) { }
     var btn = buildUI();
     mountButton(btn);
     renderBody();

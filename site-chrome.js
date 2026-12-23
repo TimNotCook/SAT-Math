@@ -359,7 +359,7 @@
        3) 老浏览器不认 :has() 时 flex 链会断；本模块直接给 body 挂 .ans-shell，
           CSS 用普通 class 选择器接管纵向 flex 壳。
      ===================================================================== */
-  var ansActive = false, ansTimer = 0, ansLastC = null, ansLastR = null;
+  var ansActive = false, ansTimer = 0, ansLastC = null, ansLastR = null, ansRaf = 0;
   function ansReadVV() {
     var vv = window.visualViewport;
     var h = vv && vv.height ? vv.height : (window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 800);
@@ -410,13 +410,25 @@
     }
     return tier;
   }
+  /* setActive 与视图 MutationObserver 往往在同一帧里先后触发；以前每次都立刻
+     运行 ansApply，会连续强制两次整页布局（iPad 上首题多花 70~100ms）。
+     合并到下一帧只跑一次。 */
+  function ansQueue() {
+    if (ansRaf || !ansActive) return;
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    ansRaf = raf(function () { ansRaf = 0; ansApply(); });
+  }
   function ansSchedule() {
     if (ansTimer || !ansActive) return;
-    ansTimer = setTimeout(ansApply, 24);
+    ansTimer = setTimeout(function () { ansTimer = 0; ansQueue(); }, 24);
   }
   function ansSyncFromDom() {
     var qv = document.getElementById('questionView'), st = document.getElementById('stage-answer');
     var on = qv ? !qv.hidden : !!(st && !st.hidden);
+    /* 把「答题视图可见」落成一个 body class，替代 CSS 里 131 条
+       body:has(#questionView:not([hidden]))：WebKit 对 :has 的样式失效追踪很重，
+       iPad 上每次切题/改 class 都要重新核对整棵 DOM。 */
+    try { if (qv && document.body) document.body.classList.toggle('td-q-open', !qv.hidden); } catch (eQ) { }
     window.TDAnsShell.setActive(on);
   }
   window.TDAnsShell = {
@@ -424,12 +436,12 @@
       on = !!on;
       var b = document.body;
       if (!b) return;
-      if (on === ansActive) { if (on) ansApply(); return; }
+      if (on === ansActive) { if (on) ansQueue(); return; }
       ansActive = on;
       b.classList.toggle('ans-shell', on);
       if (on) {
         ansLastC = null; ansLastR = null;
-        ansApply();
+        ansQueue();
       } else {
         if (ansTimer) { clearTimeout(ansTimer); ansTimer = 0; }
         ansLastC = null; ansLastR = null;
@@ -470,3 +482,130 @@
   })();
 
 })(window);
+
+/* 设置入口占位齿轮（2026-12-23）：cloud-account.js 267KB 不再跟着首题后的第一拍
+   下载；但用户/读屏在列表页、做题页要能立刻看到「设置」入口。这里先挂一颗同款
+   .td-acct-btn 齿轮，点击时才按需拉 cloud-account.js 并打开面板；真正模块启动时
+   会把这颗占位删除并用完整按钮接管。不自动播放动画、不轮询布局。 */
+(function () {
+  'use strict';
+  try {
+    if (window.TD_STUB_GEAR_DONE) return;
+    window.TD_STUB_GEAR_DONE = 1;
+    /* 只有带账号脚本标签的数据页需要；法务/文档页不显示设置齿轮。 */
+    if (!document.querySelector('script[data-td-app][data-td-after]')) return;
+    if (window.TD_ACCOUNT) return;
+    function enNow() {
+      try { if (window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en') return true; } catch (e) { }
+      try { return /^en/.test(String(document.documentElement.lang || '').toLowerCase()); } catch (e2) { return false; }
+    }
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'td-acct-btn td-acct-icon-btn td-acct-stub ctx-settings';
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-controls', 'td-acct-layer');
+    btn.setAttribute('aria-expanded', 'false');
+    function paintLabel() {
+      var label = enNow() ? 'Settings' : '设置';
+      btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span>' + label + '</span>';
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+    }
+    paintLabel();
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
+        try { window.TD_ACCOUNT.open('account'); return; } catch (eO) { }
+      }
+      if (btn.dataset.tdBusy === '1') return;
+      btn.dataset.tdBusy = '1';
+      btn.style.opacity = '0.55';
+      var start = function () {
+        if (typeof window.TD_LOAD_APP !== 'function') { btn.dataset.tdBusy = ''; btn.style.opacity = ''; return; }
+        window.TD_LOAD_APP('cloud-account.js').then(function (ok) {
+          btn.dataset.tdBusy = '';
+          btn.style.opacity = '';
+          if (ok && window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
+            try { window.TD_ACCOUNT.open('account'); } catch (eO2) { }
+          }
+        }, function () { btn.dataset.tdBusy = ''; btn.style.opacity = ''; });
+      };
+      start();
+    });
+    function vis(el) {
+      if (!el || !el.getBoundingClientRect) return false;
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      var cs = getComputedStyle(el);
+      return cs.display !== 'none' && cs.visibility !== 'hidden';
+    }
+    function host() {
+      var mockHead = document.querySelector('.mock-head-actions');
+      if (vis(mockHead)) return { node: mockHead, cls: 'mock-head-settings', first: true };
+      var examCtxNow = document.querySelector('.exam-context-tools');
+      if (examCtxNow && document.body.classList.contains('exam-page') && vis(examCtxNow)) return { node: examCtxNow, cls: 'ctx-settings', first: false };
+      var bar = document.querySelector('#appnav .appbar-actions');
+      var barHost = bar && bar.parentElement;
+      if (barHost && barHost.offsetParent !== null && getComputedStyle(barHost).display !== 'none') return { node: bar, cls: 'ctx-settings', first: true };
+      if (vis(examCtxNow)) return { node: examCtxNow, cls: 'ctx-settings', first: false };
+      var ctx = document.querySelector('.drill-context-right');
+      if (vis(ctx)) return { node: ctx, cls: 'ctx-settings', first: true };
+      var examTools = document.querySelector('.exam-toolbar-actions');
+      if (vis(examTools)) return { node: examTools, cls: 'ctx-settings', first: true };
+      var resultActions = document.querySelector('.drill-result-actions');
+      if (vis(resultActions)) return { node: resultActions, cls: 'ctx-settings', first: false };
+      return null;
+    }
+    function place() {
+      if (window.TD_ACCOUNT || !btn.isConnected && btn.dataset.tdParked !== '1') { /* 模块接管后停止 */ }
+      var h = host();
+      if (!h) {
+        if (document.body && document.body.classList.contains('is-mock')) {
+          btn.classList.remove('ctx-settings', 'floating-settings', 'mock-head-settings');
+          btn.classList.add('floating-settings', 'mock-corner');
+          btn.setAttribute('style', 'position:fixed;top:10px;right:16px;z-index:var(--z-sticky,45);display:flex');
+          if (btn.parentNode !== document.body) document.body.appendChild(btn);
+          return;
+        }
+        if (btn.classList.contains('floating-settings')) { return; }
+        btn.classList.remove('ctx-settings', 'mock-head-settings');
+        btn.classList.add('floating-settings');
+        btn.setAttribute('style', 'position:fixed;top:auto;right:12px;bottom:14px;width:44px;min-width:44px;height:44px;padding:0;justify-content:center;z-index:var(--z-sticky,45);background:var(--paper,#fff);border-radius:50%;box-shadow:var(--shadow-3,0 8px 24px rgba(18,35,63,.16))');
+        if (btn.parentNode !== document.body) document.body.appendChild(btn);
+        return;
+      }
+      btn.style.display = '';
+      if (btn.parentNode !== h.node || btn.classList.contains('floating-settings')) {
+        btn.classList.remove('ctx-settings', 'floating-settings', 'mock-head-settings');
+        btn.classList.add(h.cls);
+        btn.removeAttribute('style');
+      } else if (!btn.classList.contains(h.cls)) btn.classList.add(h.cls);
+      if (btn.parentNode !== h.node) {
+        if (h.node.firstChild) h.node.insertBefore(btn, h.node.firstChild);
+        else h.node.appendChild(btn);
+      }
+    }
+    place();
+    var raf = 0;
+    function schedule() {
+      if (raf) return;
+      raf = requestAnimationFrame(function () { raf = 0; if (window.TD_ACCOUNT) { stop(); return; } place(); });
+    }
+    function stop() {
+      try { mo.disconnect(); } catch (e) { }
+      try { clearInterval(iv); } catch (e2) { }
+    }
+    window.addEventListener('td:settings-host', schedule);
+    window.addEventListener('resize', schedule);
+    var mo = new MutationObserver(schedule);
+    try { mo.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: false }); } catch (e3) { }
+    ['#selectView', '#questionView', '#resultView', '#checkView', '#stage-intro', '#stage-answer', '#stage-review', '#stage-submit', '#stage-result'].forEach(function (sel) {
+      var v = document.querySelector(sel);
+      if (v) { try { mo.observe(v, { attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e4) { } }
+    });
+    var iv = setInterval(function () { if (window.TD_ACCOUNT || !document.documentElement.contains(btn)) stop(); else schedule(); }, 1500);
+    document.addEventListener('td:lang-change', paintLabel);
+    window.addEventListener('td:lang-change', paintLabel);
+  } catch (e) { }
+})();

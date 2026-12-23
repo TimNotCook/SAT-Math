@@ -21,9 +21,9 @@ test('窄屏顶栏工具簇只留图标，标签收起不横溢', () => {
 
   /* 2026-12-08：大字号（body zoom 1.12）在 390 把答题工具条压窄，「草稿」竖排成
      「草/稿」、「计算器」竖排成「计算/器」。标签必须锁单行、按钮按内容取宽。 */
-  assert.match(css, /html\[data-font-scale="large"\] body:has\(#questionView:not\(\[hidden\]\)\) .drill-questionbar .drill-question-tools>button\{[^}]*flex:0 0 auto;width:auto/,
+  assert.match(css, /html\[data-font-scale="large"\] body\.td-q-open \.drill-questionbar \.drill-question-tools>button\{[^}]*flex:0 0 auto;width:auto/,
     '大字号工具条按钮没有按内容取宽');
-  assert.match(css, /html\[data-font-scale="large"\] body:has\(#questionView:not\(\[hidden\]\)\) .drill-questionbar .drill-question-tools>button>span\{[^}]*white-space:nowrap/,
+  assert.match(css, /html\[data-font-scale="large"\] body\.td-q-open \.drill-questionbar \.drill-question-tools>button>span\{[^}]*white-space:nowrap/,
     '大字号工具条标签没有锁单行，390 宽会竖排成「草/稿」');
   assert.match(css, /body\.exam-page:has\(#stage-answer:not\(\[hidden\]\)\) .drill-questionbar .drill-question-tools>button>span[^}]*white-space:nowrap/,
     '抽查页工具条标签没锁单行');

@@ -185,10 +185,30 @@
         return ok;
       }, function () { fbPending = null; fbWantOpen = false; return false; });
     }
+    /* 2026-12-23：首题后 1.5 秒就预取意见箱会跟答题抢 CPU（实测 6x 降速下 46ms
+       主线程 + 样式重算）。改为鼠标/手指靠近或按下入口时才预取，再留一个 12 秒
+       兜底；用户真点开时仍会立刻下载并自动补开面板。 */
+    var fbIntentBound = false;
+    function fbIntent() {
+      if (fbIntentBound) return;
+      fbIntentBound = true;
+      function hit(e) {
+        var t = e && e.target;
+        if (t && t.closest && t.closest('[data-td-feedback-open]')) preloadIdle();
+      }
+      ['mouseover', 'mousedown', 'touchstart', 'keydown'].forEach(function (ev) {
+        try { window.addEventListener(ev, hit, { passive: true, capture: true }); } catch (eEv) { }
+      });
+    }
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('[data-td-feedback-open]')) fbIntent();
+    }, true);
+    fbIntent();
     setTimeout(function () {
-      if (global.requestIdleCallback) global.requestIdleCallback(preloadIdle, { timeout: 2500 });
+      if (global.requestIdleCallback) global.requestIdleCallback(preloadIdle, { timeout: 4000 });
       else preloadIdle();
-    }, 1500);
+    }, 12000);
     setTimeout(preloadQueued, 8000);
     doc.addEventListener('click', function (e) {
       var t = e.target;
