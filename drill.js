@@ -587,8 +587,9 @@
     var bar = faceBuilt.bar, inner = faceBuilt.inner || bar.querySelector('.drill-context-inner');
     var ansCramped = document.body.classList.contains('ans-cramped');
     var ansCompact = ansCramped || document.body.classList.contains('ans-compact');
-    /* 示范皮 v2：顶栏只留一条 64px 浅蓝带（无藏青 PRACTICE TEST 带）；手机两行 96px。 */
-    var pairs = (ansCramped || ansCompact) ? [[bar, 'auto'], [inner, 'auto']] : [[bar, '64px'], [inner, '64px']];
+    /* 官方 Bluebook：82px 浅蓝顶栏 + 30px 藏青 PRACTICE TEST 带（共 112px）；手机 auto 两行。 */
+    var sp = document.body.classList.contains('special-drill');
+    var pairs = (ansCramped || ansCompact) ? [[bar, 'auto'], [inner, 'auto']] : (sp ? [[bar, '82px'], [inner, '82px']] : [[bar, '112px'], [inner, '82px']]);
     pairs.forEach(function (kv) {
       var el = kv[0];
       if (!el) return;
@@ -598,7 +599,7 @@
     /* 官考浅色顶栏不是纯白：mock 态那条用 var(--ex-tint,#e7eef8)，专项不是 mock
        拿不到；样式表里 .drill-context 的纯白底带 force 级，改它要涨 !important 预算，
        所以同一个表达式 inline 进来，深浅主题各自解析，退出清干净。 */
-    bar.style.setProperty('background', 'var(--bb-topbar-bg,#e3ebf6)', 'important');
+    bar.style.setProperty('background', 'var(--bb-topbar-bg,#e6ecf8)', 'important');
     /* 板块名宽窄都显示：宽屏在左段，窄屏占顶栏第一行；跟着 resize 一起换显示与可用宽度。 */
     if (els.currentSection) {
       els.currentSection.style.setProperty('display', 'block', 'important');
