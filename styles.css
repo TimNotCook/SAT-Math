@@ -7262,3 +7262,135 @@ html body.bb-answering .exam-context-tools{display:flex;flex-direction:row;align
 /* ㉒ 模考答题面的题号灰带也照正文列限宽（旧规则 width:100%!important 会把它拉满 860） */
 html body.bb-answering #stage-answer .drill-questionbar-inner{width:min(760px,100% - 40px)!important;
   max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
+
+/* ============================================================
+   ㉓ 「示范皮」增量（2026-12-23）：Direction / 单元·板块药丸 / 显示答案 / 更多菜单 /
+   作答反馈行（✓✗ + 耗时 + 平均耗时/平均正确率 + 做题轨迹）/ 做题轨迹浮层 / 字号码 /
+   底栏用户名 / 保存状态小圆点。新类名没有老规则打架，全部写成普通规则（不加提权标记）；
+   只有压过 bb-answering 老规则的几行（选项对错高亮、底栏 #footerSection、保存点、显示答案激活态）才带。
+   ============================================================ */
+.ans-direction{display:inline-flex;align-items:center;gap:4px;margin:0;padding:0;border:0;background:none;
+  color:#33475e;font:600 12.5px/1.2 Arial,"Helvetica Neue",Roboto,sans-serif;cursor:pointer;white-space:nowrap}
+.ans-direction:hover{color:#1580ef}
+.ans-pills{display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0;margin:0 auto 0 8px}
+.ans-pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;
+  background:#fff;border:1px solid #cfd8ea;color:#1e2465;font:600 13px/1 Arial,"Helvetica Neue",Roboto,sans-serif;
+  text-decoration:none;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.ans-pill:hover{border-color:#1580ef;color:#1580ef;text-decoration:none}
+.ans-pill svg{flex:0 0 12px}
+@media (max-width:900px){.ans-pills{display:none}}
+html[data-theme="dark"] .ans-direction{color:#b9c2d0}
+html[data-theme="dark"] .ans-pill{background:#1f2633;border-color:#3a4558;color:#dbe4f7}
+/* 题号条右端的「A文」字号键 */
+.ans-fontbtn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:34px;height:28px;
+  margin:0 0 0 auto;padding:0;border:1px solid #b9c0ca;border-radius:6px;background:#fff;color:#1e1e1e;
+  font:700 15px/1 Georgia,"Times New Roman",serif;cursor:pointer}
+.ans-fontbtn b{font-weight:400;font-size:11px;margin-left:1px}
+.ans-fontbtn:hover{border-color:#1580ef;color:#1580ef}
+html[data-theme="dark"] .ans-fontbtn{background:#1d2027;border-color:#6b7280;color:#e8eaef}
+/* 顶栏「显示答案」激活态 + 「更多」菜单 */
+html body.bb-answering #questionView #ansShowAns.is-on{color:#1580ef!important}
+.ans-more-menu{position:absolute;right:16px;top:calc(100% - 8px);z-index:60;min-width:176px;padding:6px;
+  border-radius:12px;background:#fff;border:1px solid #d3dcec;box-shadow:0 12px 32px rgba(15,35,70,.18);display:flex;flex-direction:column;gap:2px}
+.ans-more-menu[hidden]{display:none}
+.ans-menu-item{display:flex;align-items:center;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:8px;
+  background:transparent;color:#1e2465;font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  text-align:left;cursor:pointer}
+.ans-menu-item:hover{background:#eef3fb}
+.ans-menu-item.ans-menu-exit{color:#b42318;border-top:1px solid #e6ecf8;border-radius:0 0 8px 8px;margin-top:4px}
+html[data-theme="dark"] .ans-more-menu{background:#1f2532;border-color:#3a4558;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+html[data-theme="dark"] .ans-menu-item{color:#e8eaef}
+html[data-theme="dark"] .ans-menu-item:hover{background:#2a3244}
+html[data-theme="dark"] .ans-menu-item.ans-menu-exit{color:#ff8a80;border-top-color:#33405a}
+/* 显示答案：正确选项描边 + 角标；选错的那个选项红一下 */
+html body.bb-answering #questionView .drill-choice.is-correct{border-color:#1f9d55!important;background:#f2fbf5!important}
+html body.bb-answering #questionView .drill-choice.is-correct .drill-choice-letter{background:#1f9d55!important;border-color:#1f9d55!important;color:#fff!important}
+html body.bb-answering #questionView .drill-choice.is-wrong-pick{border-color:#d64545!important;background:#fdf3f3!important}
+html body.bb-answering #questionView .drill-choice.is-wrong-pick .drill-choice-letter{background:#d64545!important;border-color:#d64545!important;color:#fff!important}
+html[data-theme="dark"] body.bb-answering #questionView .drill-choice.is-correct{background:#15261c!important;border-color:#34c27a!important}
+html[data-theme="dark"] body.bb-answering #questionView .drill-choice.is-wrong-pick{background:#2a1719!important;border-color:#ff8a80!important}
+.ans-choice-badge{margin-left:auto;flex:0 0 auto;padding:2px 8px;border-radius:999px;background:#1f9d55;color:#fff;
+  font:700 11px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap}
+.ans-grid-answer{margin-top:14px;font:700 15px/1.5 Arial,"Helvetica Neue",Roboto,sans-serif;color:#146c3c}
+.ans-grid-answer[hidden]{display:none}
+html[data-theme="dark"] .ans-grid-answer{color:#34c27a}
+/* 作答反馈行 */
+.ans-feedback{margin-top:22px;padding:12px 14px;border:1px solid #d3dcec;border-radius:12px;background:#f7faff;color:#1e2a44}
+.ans-feedback[hidden]{display:none}
+.ans-fb-main{display:flex;align-items:center;gap:12px}
+.ans-fb-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;color:#5b6b82}
+.ans-feedback.is-right .ans-fb-icon{background:#1f9d55;color:#fff}
+.ans-feedback.is-wrong .ans-fb-icon{background:#d64545;color:#fff}
+.ans-fb-text{flex:1 1 auto;min-width:0}
+.ans-fb-l1{font:700 15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:#16213a;overflow-wrap:break-word}
+.ans-feedback.is-right .ans-fb-l1{color:#146c3c}
+.ans-feedback.is-wrong .ans-fb-l1{color:#b42318}
+.ans-fb-l2{margin-top:3px;font:500 12.5px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:#5b6b82}
+.ans-trail-btn{flex:0 0 auto;height:36px;padding:0 16px;border-radius:999px;border:0;background:#1580ef;color:#fff;
+  font:700 13px/1 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.ans-trail-btn:hover{background:#0f6fd8}
+@media (max-width:520px){
+  .ans-fb-main{flex-wrap:wrap}
+  .ans-trail-btn{width:100%}
+}
+html[data-theme="dark"] .ans-feedback{background:#1b2230;border-color:#33405a;color:#e8eaef}
+html[data-theme="dark"] .ans-fb-l1{color:#e8eaef}
+html[data-theme="dark"] .ans-feedback.is-right .ans-fb-l1{color:#5fd699}
+html[data-theme="dark"] .ans-feedback.is-wrong .ans-fb-l1{color:#ff8a80}
+html[data-theme="dark"] .ans-fb-l2{color:#aeb6c4}
+/* 做题轨迹浮层 */
+.ans-sheet-layer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px}
+.ans-sheet-layer[hidden]{display:none}
+.ans-sheet-backdrop{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(15,23,42,.45)}
+.ans-sheet{position:relative;width:min(420px,100%);max-height:min(70vh,560px);display:flex;flex-direction:column;
+  background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(10,20,40,.28);overflow:hidden}
+.ans-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #e2e9f4}
+.ans-sheet-head h2{margin:0;font:700 16px/1.3 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:#16213a}
+.ans-sheet-close{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:50%;
+  background:#eef3fb;color:#33475e;cursor:pointer}
+.ans-trail-list{list-style:none;margin:0;padding:10px 16px 16px;overflow:auto}
+.ans-trail-item{display:flex;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px dashed #e2e9f4;
+  font:500 14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:#1e2a44}
+.ans-trail-t{flex:0 0 auto;font:600 12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#5b6b82}
+.ans-trail-empty{padding:18px 0;color:#5b6b82;font-size:14px}
+html[data-theme="dark"] .ans-sheet{background:#1b2230}
+html[data-theme="dark"] .ans-sheet-head{border-bottom-color:#33405a}
+html[data-theme="dark"] .ans-sheet-head h2{color:#e8eaef}
+html[data-theme="dark"] .ans-sheet-close{background:#2a3244;color:#dbe4f7}
+html[data-theme="dark"] .ans-trail-item{color:#e8eaef;border-bottom-color:#33405a}
+html[data-theme="dark"] .ans-trail-t{color:#aeb6c4}
+/* 底栏：用户名最左 / 隐藏老板块名 / 保存状态收成齿轮右上角一颗状态点 */
+html body.bb-answering #questionView #footerSection{display:none!important}
+.drill-footer-inner{position:relative}
+.ans-user{position:absolute;left:0;top:50%;transform:translateY(-50%);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:600 13px/1 Arial,"Helvetica Neue",Roboto,sans-serif;color:#33475e}
+html body.bb-answering #questionView #btnPrevious{order:3!important}
+html body.bb-answering #questionView #btnNext{order:4!important}
+@media (min-width:641px){
+  html body.bb-answering #questionView #btnQuestionNav{position:absolute!important;left:50%!important;top:50%!important;
+    transform:translate(-50%,-50%)!important;margin:0!important}
+  html body.bb-answering #questionView #btnPrevious{margin-left:auto!important}
+}
+@media (max-width:640px){.ans-user{display:none}}
+html[data-theme="dark"] .ans-user{color:#b9c2d0}
+html body.bb-answering #questionView .drill-context-right .drill-save-status{display:none!important}
+html body.bb-answering #questionView .drill-context-right .ctx-settings{position:relative}
+body.bb-answering.drill-page #questionView .drill-context-right .ctx-settings::after{content:"";position:absolute;top:2px;right:2px;
+  width:7px;height:7px;border-radius:50%;background:#d98a13;box-shadow:0 0 0 2px #e6ecf8;pointer-events:none;z-index:3}
+body.bb-answering.drill-page.save-ok #questionView .drill-context-right .ctx-settings::after{background:#16a34a}
+body.bb-answering.drill-page.save-err #questionView .drill-context-right .ctx-settings::after{background:#dc2626}
+html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-context-right .ctx-settings::after{box-shadow:0 0 0 2px #161b26}
+/* 窄屏顶栏：6 颗工具只留图标，别把顶栏挤横向溢出 */
+@media (max-width:640px){
+  html body.bb-answering #questionView .exam-context-tool>span{display:none!important}
+  html body.bb-answering #questionView .drill-context-right .td-acct-btn.ctx-settings{width:44px!important;height:44px!important;
+    min-width:44px!important;min-height:44px!important;padding:0!important;justify-content:center!important;align-items:center!important}
+  .ans-fontbtn{width:44px;height:44px}
+  .ans-direction{font-size:11px}
+}
+
+/* #995 的 40px 胶囊规则排在 coarse 44px 之后，手机上把 Next 热区又压回 40；
+   这里按触摸/窄屏契约把它补回 44（verify_mobile 热区红线）。 */
+@media (max-width:640px),(pointer:coarse){
+  html body.bb-answering #questionView #btnPrev,html body.bb-answering #questionView #btnPrevious,html body.bb-answering #questionView #btnNext{height:44px!important;min-height:44px!important}
+}

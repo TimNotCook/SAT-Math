@@ -4819,7 +4819,7 @@
   /* 顶栏保存状态只能给一个入口；登录失效时直接开账户页，别让用户自己找齿轮。
      诊断函数也挂在这里：支持/控制台可以用 TD_ACCOUNT.diag(box) 跑一次网络探测，
      不再是一个只存在于源码里的死函数。 */
-  window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); }, diag: runCloudDiag };
+  window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); }, diag: runCloudDiag, name: function () { try { return displayName(); } catch (eNm) { return ''; } } };
 
   function boot() {
     refreshSB();
