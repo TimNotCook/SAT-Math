@@ -11,8 +11,8 @@
  *   1) Git 冲突标记（<<<<<<< / ======= / >>>>>>>）
  *   2) 空的 .js 文件
  *   3) 每个 .js 的语法（node --check）；.mjs 不查，页面脚本都是普通脚本
- *   4) 第三方/品牌暴露的回退闸（docs/legal/ip-risk-register.md 的 A24 / A25）：
- *      不许再引用考试机构专用的 Desmos 构建、不许把「照抄」写成注释
+ *   4) 第三方/品牌暴露的回退闸（A24 / A25）：不许再引用考试机构专用的
+ *      Desmos 构建、不许把「照抄」写成源码注释
  *
  * 用法：
  *   node tools/preflight.mjs          # 直接跑，PASS/FAIL
@@ -46,7 +46,7 @@ for (const f of files) {
   const marker = src.split('\n').find((l) => /^(<<<<<<<|=======|>>>>>>>)/.test(l));
   if (marker) problems.push(`${f}: Git 冲突标记残留「${marker.slice(0, 12)}」`);
   /* 法务回退闸：这两条都是 2026-12-23 清理过的暴露点，回来一次就等于把
-     已经关掉的书面证据重新打开（见 docs/legal/ip-risk-register.md）。 */
+     已经关掉的书面证据重新打开。 */
   if (/desmos\.com\/testing\//.test(src)) {
     problems.push(`${f}: 又引用了考试机构专用的 Desmos 构建（/testing/），第三方站点嵌它违反供应商条款`);
   }
