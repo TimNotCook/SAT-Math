@@ -3474,13 +3474,15 @@ body:has(#stage-answer:not([hidden]))::before, body:has(#stage-answer:not([hidde
 .td-confirm-ok:hover{background:#9f1f15}
 html[data-theme="dark"] .td-confirm-cancel{color:#c8ccd4;border-color:rgba(255,255,255,.18)}
 html[data-theme="dark"] .td-confirm-ok{background:#e5484d;border-color:#e5484d;color:#fff}
-/* 设置 → 外观 → 字号：挂着 html[data-fontsize] 时整页按比例放大（含题干/公式/选项卡）。 */
-/* 2026-12-23：Aa 字号按钮和设置面板各用一套属性，但答题壳只认 --td-font-zoom。
-   以前 data-fontsize 只写了 zoom、没写这个变量，壳按 zoom=1 算高度——390×760 点一次 Aa，
-   整页放大 1.1 倍把静态底栏顶到 759（视口 760），再点 1.2 倍到 828，「下一题」直接消失。
-   两档 zoom 与变量必须成对出现，任何新字号档位都要同时补这里。 */
-html[data-fontsize="lg"]{zoom:1.1;--td-font-zoom:1.1}
-html[data-fontsize="xl"]{zoom:1.2;--td-font-zoom:1.2}
+/* 设置 → 外观 → 字号 / 答题页 Aa：只放大「题目内容」（题干、选项文字、答案预览）。
+   2026-12-23 Tim 明确：题目放大，其他东西（顶栏/题号条/底栏/工具/反馈/选项卡框）保持原本大小，
+   不再整页 zoom（那样会把按钮、底栏一起顶大、顶出视口）。 */
+html[data-fontsize="lg"]{--td-q-scale:1.1}
+html[data-fontsize="xl"]{--td-q-scale:1.2}
+html[data-fontsize="lg"] body.drill-page #questionView #qStem,html[data-fontsize="xl"] body.drill-page #questionView #qStem,
+html[data-fontsize="lg"] body.drill-page #questionView .drill-choice-text,html[data-fontsize="xl"] body.drill-page #questionView .drill-choice-text,
+html[data-fontsize="lg"] body.drill-page #questionView .spr-preview,html[data-fontsize="xl"] body.drill-page #questionView .spr-preview,
+html[data-fontsize="lg"] body.drill-page #questionView .ans-fb-detail,html[data-fontsize="xl"] body.drill-page #questionView .ans-fb-detail{zoom:var(--td-q-scale)}
 .td-undo-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;max-width:min(92vw,520px);padding:10px 12px 10px 16px;border-radius:14px;background:var(--ex-card,#fff);border:1px solid var(--line,#d7dde8);box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:13.5px;color:var(--ink,#111827)}
 .td-undo-btn{min-height:34px;padding:0 14px;border:1px solid #1d4ed8;border-radius:999px;background:transparent;color:#1d4ed8;font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer}
 .td-undo-btn:hover{background:rgba(29,78,216,.08)}
