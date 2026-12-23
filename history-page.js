@@ -864,13 +864,14 @@
     }, 200);
   }
   window.addEventListener('resize', remeasureStems);
-  /* 设置里的字号偏好改的是 body zoom，会改变题干可用宽度；它不触发 resize。
-     紧凑模式只作用于练习页，记录页没有对应布局，这里不监听。等样式落定后
-     按 resize 同一条路径补量，避免后半句被裁掉却没有展开按钮。 */
+  /* 设置里的题目字号（html[data-fontsize]，只放大题干/选项）会改变题干可用宽度，
+     它不触发 resize；旧的整页缩放属性 data-font-scale 已下线（2026-12-23），
+     这里改盯现在真正生效的 data-fontsize。等样式落定后按 resize 同一条路径补量，
+     避免后半句被裁掉却没有展开按钮。 */
   try {
     if (typeof MutationObserver === 'function') {
       new MutationObserver(remeasureStems).observe(document.documentElement, {
-        attributes: true, attributeFilter: ['data-font-scale']
+        attributes: true, attributeFilter: ['data-fontsize']
       });
     }
   } catch (e) { }

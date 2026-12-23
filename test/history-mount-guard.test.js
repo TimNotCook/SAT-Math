@@ -41,9 +41,10 @@ test('截断题干在手机上能原地展开，且字号变化后重新测量',
   assert.ok(s.includes('hist-stem-expand'), '截断题干缺少手机端原地展开入口');
   assert.match(s, /aria-expanded', open \? 'false' : 'true'/, '题干展开没有同步 aria-expanded');
   assert.ok(s.includes('data-full') && s.includes('data-short'), '题干展开没有保存全文/摘要');
-  /* body zoom 改了可容纳宽度，但不一定触发 resize */
+  /* 题目字号（html[data-fontsize]）改了可容纳宽度，但不一定触发 resize；
+     旧的整页缩放属性 data-font-scale 已下线，监听得盯现在真正生效的那个。 */
   assert.ok(s.includes('new MutationObserver'), '缺偏好属性变化后的重新测量');
-  assert.ok(s.includes("attributeFilter: ['data-font-scale']"), '监听范围没有覆盖字号偏好');
+  assert.ok(s.includes("attributeFilter: ['data-fontsize']"), '监听范围没有覆盖现在的题目字号属性');
   assert.match(s, /window\.requestAnimationFrame\(function \(\) \{[\s\S]*?upgradeClippedStems\(box\)/,
     '初次渲染后没有在一帧后复测');
   assert.match(s, /setTimeout\(function \(\) \{\s*if \(box\.isConnected\) upgradeClippedStems\(box\);\s*\}, 300\)/,

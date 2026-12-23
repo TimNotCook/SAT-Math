@@ -2563,13 +2563,6 @@
          不拆成三行（会把底部按钮切掉）：把面板两侧留白从 20/22 收到 10/16，
          每列多出约 12px，三列两行仍能读出每个词。 */
       '@media(max-width:340px){.td-acct-layer{padding:10px}.td-acct-panel{padding:16px;max-height:calc(100dvh - 20px)}html[lang="en"] .td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 3px}}',
-      /* 大字号用 body zoom 放大页面，100dvh 的 max-height 也会被一起放大：
-         390×844 上面板实测 843px，标题顶到 y=1、底部按钮贴屏；320×700 更直接顶出屏幕。
-         给大字号的面板留 120px 的视口余量，让它在缩放后仍能完整居中并内部滚动。 */
-      '@media(max-width:900px){html[data-font-scale="large"] .td-acct-panel{max-height:calc(100dvh - 120px)}}',
-      /* 大字号下六个中文页签在 320 的 266px 内容区里放不下，单行滚动会把「关于」藏掉；
-         改成三列两行，六个页签全部完整可见。390 单行仍放得下，不折行。 */
-      '@media(max-width:360px){html[data-font-scale="large"] .td-set-tabs{flex-wrap:wrap;overflow:visible}html[data-font-scale="large"] .td-set-tab{flex:0 0 calc(33.333% - 2px);padding:7px 2px}}',
       /* 面板最宽 430px，扣掉 padding 后内容只有约 306px；原来到 360px 才堆叠，
          手机（390/414）和窄面板里说明文字被两个按钮挤成三四字一行。改成 560px 前就堆叠：
          说明占满整行，按钮换到下一行按自然宽度排。 */
