@@ -36,8 +36,8 @@ test('dark 做题页整页转黑：题内表格 tint 锁深色（含 :root 展�
   /* 2026-12-07：暗色块里新增了 --drill-save-*，两个 token 不再相邻；
      仍然必须同处一个 dark 块，别用宽松的全文搜索放过。 */
   assert.match(css, /--bb-figure-tint:#1c1c1e;[^}]*--bb-border:rgba\(255,255,255,\.14\);?/);
-  assert.match(css, /html\[data-theme="dark"\] body:has\(#questionView:not\(\[hidden\]\)\)/);
-  assert.match(css, /background:rgba\(255,255,255,\.04\)!important/);
+  assert.match(css, /html\[data-theme="dark"\] body\.td-q-open/);
+  assert.match(css, /background:#141416!important/);
 });
 
 test('dark 模考 answer 页保持 Bluebook 白纸与单层描边按钮', () => {
@@ -151,5 +151,5 @@ test('dark 顶部导航里的账号按钮有深色底', () => {
   assert.match(css, /html\[data-theme="dark"\] #offlineChip\{background:#16181d;color:#e8e8ea;border-color:rgba\(255,255,255,\.18\)/);
   assert.match(css, /\.drill-save-status\{color:#5b6b82!important;background:transparent;border:0\}/, '保存状态胶囊又露出浏览器默认白底');
   assert.match(css, /html\[data-theme="dark"\] \.drill-save-status\{color:#a8a8ad!important\}/, '暗色加载态保存文字太暗');
-  assert.match(css, /body\.drill-page:not\(:has\(#questionView:not\(\[hidden\]\)\)\) #saveStatus\{display:none!important\}/, '答题区未就绪时仍露出假保存状态');
+  assert.match(css, /body\.drill-page:not\(\.td-q-open\) #saveStatus\{display:none!important\}/, '答题区未就绪时仍露出假保存状态');
 });

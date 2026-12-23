@@ -624,15 +624,20 @@
   function loadAfter() {
     if (afterStarted) return;
     afterStarted = true;
-    var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app][data-td-after]'));
+    var tags = Array.prototype.slice.call(document.querySelectorAll('script[data-td-app][data-td-after]:not([data-td-done])'));
     if (!tags.length) return;
+    var injected = false;
     function inject() {
-      var left = tags.length;
+      if (injected) return;
+      injected = true;
+      var todo = tags.filter(function (t) { return !t.getAttribute('data-td-done'); });
+      if (!todo.length) { try { global.dispatchEvent(new Event('td:after-ready')); } catch (e) { } return; }
+      var left = todo.length;
       function one() {
         left--;
         if (!left) { try { global.dispatchEvent(new Event('td:after-ready')); } catch (e) { } }
       }
-      tags.forEach(function (tag) {
+      todo.forEach(function (tag) {
         var s = document.createElement('script');
         s.src = tag.getAttribute('src');
         s.async = true;
@@ -660,13 +665,30 @@
        但它一直 hidden，不能等一个永远不会来的首题事件。 */
     var wantsQuestion = /(?:^|[?&])(?:sec|i)=/.test(location.search);
     var firstReady = !(wantsQuestion && document.querySelector('.drill-question')) || !!global.__TD_FIRST_Q_FIRED;
-    var fired = false;
-    function go() {
-      if (fired) return;
-      fired = true;
-      setTimeout(inject, 280);
+    var armed = false;
+    function arm() {
+      if (armed || !styleReady || !firstReady) return;
+      armed = true;
+      var conn = navigator.connection || {};
+      var stingy = conn.saveData === true || /(^|-)2g$/.test(String(conn.effectiveType || ''));
+      /* 2026-12-23：首题刚画出来就拉 45KB 账号脚本（95ms 解析 + 构建整个设置面板）
+         正好撞在用户点选项/下一题的时候。改成首题后至少等 9 秒，再挑浏览器空闲时
+         加载；设置入口/登录 pill 点起来时会用 TD_LOAD_APP 立即按需加载并打开。 */
+      if (stingy) {
+        var onIntent = function () {
+          try { ['pointerdown', 'keydown', 'focusin'].forEach(function (ev) { window.removeEventListener(ev, onIntent, true); }); } catch (e) { }
+          inject();
+        };
+        try { ['pointerdown', 'keydown', 'focusin'].forEach(function (ev) { window.addEventListener(ev, onIntent, true); }); } catch (e) { }
+        setTimeout(onIntent, 8000);
+        return;
+      }
+      setTimeout(function () {
+        if (typeof global.requestIdleCallback === 'function') global.requestIdleCallback(inject, { timeout: 6000 });
+        else setTimeout(inject, 6000);
+      }, 9000);
     }
-    function maybe() { if (styleReady && firstReady) go(); }
+    function maybe() { arm(); }
     if (!styleReady) {
       window.addEventListener('td:styles-ready', function () { styleReady = true; maybe(); }, { once: true });
     }
@@ -675,26 +697,6 @@
       setTimeout(function () { firstReady = true; maybe(); }, 1800);
     }
     maybe();
-    /* 2026-12-07：账号脚本压缩后线上仍有 121KB，解压 + 解析 + 执行是首屏主线程上
-       最重的一块。原先条件一就绪就 1.2 秒无条件拉，正好落在 TBT 的统计窗口里。
-       现在分级：省流量 / 2G 网络等用户真交互（点、键盘、聚焦）再拉，8 秒兜底；
-       其余网络等浏览器空闲（requestIdleCallback，2.5 秒兜底），把主线程先让给首题。 */
-    var conn = navigator.connection || {};
-    var stingy = conn.saveData === true || /(^|-)2g$/.test(String(conn.effectiveType || ''));
-    if (stingy) {
-      var onIntent = function () {
-        try { ['pointerdown', 'keydown', 'focusin'].forEach(function (ev) { window.removeEventListener(ev, onIntent, true); }); } catch (e) { }
-        go();
-      };
-      try { ['pointerdown', 'keydown', 'focusin'].forEach(function (ev) { window.addEventListener(ev, onIntent, true); }); } catch (e) { }
-      setTimeout(onIntent, 8000);
-      return;
-    }
-    var later = function () {
-      if (typeof global.requestIdleCallback === 'function') global.requestIdleCallback(go, { timeout: 2500 });
-      else setTimeout(go, 2500);
-    };
-    setTimeout(later, 1200);
   }
 
   /* 供账号面板自救：重新插入单个业务脚本（带时间戳绕开旧缓存），
@@ -728,7 +730,7 @@
   var lazyCache = {};
   function loadApp(name) {
     if (lazyCache[name]) return lazyCache[name];
-    var tag = null, all = document.querySelectorAll('script[data-td-app][data-td-lazy]');
+    var tag = null, all = document.querySelectorAll('script[data-td-app][data-td-lazy],script[data-td-app][data-td-after]');
     for (var i = 0; i < all.length; i++) {
       if (String(all[i].getAttribute('src') || '').indexOf(name) >= 0) { tag = all[i]; break; }
     }
@@ -737,7 +739,7 @@
       var s = document.createElement('script');
       s.src = tag.getAttribute('src');
       s.async = true;
-      s.onload = function () { resolve(true); };
+      s.onload = function () { try { tag.setAttribute('data-td-done', '1'); } catch (eD) { } resolve(true); };
       s.onerror = function () {
         delete lazyCache[name];
         try {

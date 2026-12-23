@@ -317,6 +317,26 @@
     if (signin) { node.setAttribute('role', 'button'); node.tabIndex = 0; }
     else { node.removeAttribute('role'); node.removeAttribute('tabindex'); }
   }
+  /* 账号/设置脚本现在延后加载；用户主动点设置时直接从页面里的
+     data-td-after 标签按需拉取，加载完立刻打开对应面板，不等后台空闲。 */
+  function openAccountPanel(tab, failMsg) {
+    tab = tab || 'account';
+    if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
+      try { window.TD_ACCOUNT.open(tab); return true; } catch (eOA) { }
+    }
+    if (typeof window.TD_LOAD_APP === 'function') {
+      window.TD_LOAD_APP('cloud-account.js').then(function (ok) {
+        if (ok && window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
+          try { window.TD_ACCOUNT.open(tab); return; } catch (eOB) { }
+        }
+        if (failMsg) { try { drillToast(typeof failMsg === 'function' ? failMsg() : failMsg); } catch (eOT) { } }
+      }, function () {
+        if (failMsg) { try { drillToast(typeof failMsg === 'function' ? failMsg() : failMsg); } catch (eOT2) { } }
+      });
+      return true;
+    }
+    return false;
+  }
   function pillSecLabel() {
     var s = A.sectionLabel ? String(A.sectionLabel(section) || '') : String(section || '');
     var m = s.match(/^(Topic\s*\d+|\d+(?:\.\d+)+)/i);
@@ -348,7 +368,7 @@
     if (act === 'settings') {
       var gear = document.querySelector('.drill-context-right .td-acct-btn.ctx-settings');
       if (gear) { gear.click(); return; }
-      if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') { try { window.TD_ACCOUNT.open('account'); return; } catch (eA) { } }
+      if (openAccountPanel('account', AT('设置暂不可用：账号模块未加载', 'Settings unavailable: account module not loaded'))) return;
       drillToast(AT('设置暂不可用：账号模块未加载', 'Settings unavailable: account module not loaded'));
       return;
     }
@@ -410,7 +430,7 @@
     u.dataset.bound = '1';
     var openAcct = function () {
       if (!u.classList.contains('ans-user-signin')) return;
-      try { if (window.TD_ACCOUNT && TD_ACCOUNT.open) TD_ACCOUNT.open('account'); } catch (eUA) { }
+      openAccountPanel('account', AT('设置暂不可用：账号模块未加载', 'Settings unavailable: account module not loaded'));
     };
     u.addEventListener('click', openAcct);
     u.addEventListener('keydown', function (evK) { if (evK.key === 'Enter' || evK.key === ' ') { evK.preventDefault(); openAcct(); } });
@@ -419,6 +439,11 @@
   /* 官考上下文条就在原 .drill-context 上长出来：官方那套皮肤按 .exam-context 写的，
      加类名即换皮；再按需插入官考结构（退出 / Direction / 单元板块药丸 / 时钟组 / 新工具），
      退出时整颗拆掉，不留「隐藏但还在」的半死节点。 */
+  /* 视口宽度必须缓存：答题页 DOM 刚改完时读 window.innerWidth 会强制浏览器
+     立刻做整页布局，实测首题在 6x 降速下多花 200ms+，还会连带把后面的
+     faceApplyMetrics/ansApply 拖成多次重排。resize 时再刷新。 */
+  var faceWinW = 1024;
+  try { faceWinW = window.innerWidth || 1024; } catch (eW0) { }
   function faceBuildBar() {
     var bar = document.querySelector('#questionView > .drill-context');
     if (!bar) return null;
@@ -539,11 +564,11 @@
     if (els.currentSection) {
       els.currentSection.classList.add('drill-context-title');
       els.currentSection.dataset.faceDisplay = els.currentSection.getAttribute('style') || '';
-      els.currentSection.style.setProperty('display', window.innerWidth > 640 ? 'block' : 'none', 'important');
+      els.currentSection.style.setProperty('display', faceWinW > 640 ? 'block' : 'none', 'important');
       els.currentSection.style.setProperty('white-space', 'nowrap', 'important');
       els.currentSection.style.setProperty('overflow', 'hidden', 'important');
       els.currentSection.style.setProperty('text-overflow', 'ellipsis', 'important');
-      var room = Math.max(120, Math.min(520, window.innerWidth - 300));
+      var room = Math.max(120, Math.min(520, faceWinW - 300));
       els.currentSection.style.setProperty('max-width', room + 'px', 'important');
     }
     faceBuilt = { bar: bar, inner: inner, exit: exit, dirBtn: dirBtn, pills: pills, clockGroup: clockGroup, tools: right, moreBtn: moreBtn, menu: menu, left: left };
@@ -622,9 +647,9 @@
   }
   function faceTitleRoom() {
     /* 宽屏「退出 + 板块名 | 计时 | 工具」三段；窄屏第一行是「退出 + 板块名」通栏，留出两侧边距即可。 */
-    return window.innerWidth <= 640
-      ? Math.max(120, window.innerWidth - 120)
-      : Math.max(120, Math.min(520, window.innerWidth - 300));
+    return faceWinW <= 640
+      ? Math.max(120, faceWinW - 120)
+      : Math.max(120, Math.min(520, faceWinW - 300));
   }
   window.__tdFaceApplyMetrics = faceApplyMetrics;
   function faceClearMetrics() {
@@ -646,6 +671,7 @@
     } catch (eD) { }
   }
   window.addEventListener('resize', function () {
+    try { faceWinW = window.innerWidth || faceWinW; } catch (eW1) { }
     if (faceBuilt) faceApplyMetrics();
   });
   /* on = 当前是否停在答题视图。答题面（普通单元 + 专项）统一换「示范皮」；
@@ -2567,10 +2593,7 @@
     var c = cloudInfo();
     if (c.kind === 'ok' || c.kind === 'offline') return;
     if (c.kind === 'auth') {
-      if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
-        window.TD_ACCOUNT.open('account');
-        return;
-      }
+      if (openAccountPanel('account', AT('云端登录已失效，请到设置里重新登录。', 'Cloud sign-in expired. Sign in again from Settings.'))) return;
       /* 英文界面下设置按钮的 aria-label 是 “Settings”，按中文文案查会落空；
          优先用类名定位，中文 aria-label 只作兜底。 */
       var authGear = document.querySelector('.td-acct-btn.ctx-settings') || document.querySelector('button[aria-label="设置"]');
@@ -2580,6 +2603,7 @@
     }
     if (c.kind === 'pending') {
       /* 没登录/还没备份时，直接开设置里的账户页，比让用户自己找齿轮快。 */
+      if (openAccountPanel('account', AT('登录后会自动开启云端备份。', 'Cloud backup turns on automatically after you sign in.'))) return;
       var gear = document.querySelector('.td-acct-btn.ctx-settings') || document.querySelector('button[aria-label="设置"]');
       if (gear) { gear.click(); return; }
       drillToast(AT('登录后会自动开启云端备份。', 'Cloud backup turns on automatically after you sign in.'));
@@ -3172,10 +3196,16 @@
       e.stopImmediatePropagation();
       /* 灰态计算器不是死按钮：点击直接把设置开到「练习」页，用户不用自己找入口。
          没有账户模块（脚本未加载/极窄裁剪）时才退回一句 toast。 */
-      if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
-        try { window.TD_ACCOUNT.open('practice'); return; } catch (err) { console.warn('打开练习设置失败', err); }
-      }
       var calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
+      if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
+        try { window.TD_ACCOUNT.open('practice'); return; }
+        catch (err) { console.warn('打开练习设置失败', err); }
+      }
+      if (openAccountPanel('practice', function () {
+        return calcEn
+          ? 'Unit practice starts with the calculator off. Open Settings → Practice to turn it on.'
+          : '单元练习默认关闭计算器；去设置 → 练习，开启「单元练习计算器」。';
+      })) return;
       drillToast(calcEn
         ? 'Unit practice starts with the calculator off. Open Settings → Practice to turn it on.'
         : '单元练习默认关闭计算器；去设置 → 练习，开启「单元练习计算器」。');

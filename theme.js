@@ -26,6 +26,24 @@
   function curFS(){var s=null;try{s=localStorage.getItem(FS_KEY)}catch(e){}return isFS(s)?s:'std'}
   function applyFS(t){if(isFS(t))root.setAttribute('data-fontsize',t);else if(root.removeAttribute)root.removeAttribute('data-fontsize');else root.setAttribute('data-fontsize','')}
   applyFS(curFS());
+  /* 旧版「紧凑模式 / 全站字号缩放」早已下线：cloud-account 现在延迟加载，
+     不能等它来清属性；theme.js 首屏就把旧属性和旧偏好字段清掉，避免页面继续被放大/压窄。 */
+  (function cleanupLegacyPrefs(){
+    try{
+      var raw=localStorage.getItem('tdsat_prefs_v1');
+      if(raw){
+        var p=JSON.parse(raw);
+        if(p&&typeof p==='object'&&('fontScale' in p||'compact' in p)){
+          var keep={};
+          if(p.calcUnit!==undefined)keep.calcUnit=p.calcUnit;
+          localStorage.setItem('tdsat_prefs_v1',JSON.stringify(keep));
+        }
+      }
+    }catch(e){}
+    try{
+      if(root.removeAttribute){root.removeAttribute('data-compact');root.removeAttribute('data-font-scale');}
+    }catch(e2){}
+  })();
   window.TDGetFontSize=function(){return curFS()};
   window.TDSetFontSize=function(t){
     t=isFS(t)?t:'std';
