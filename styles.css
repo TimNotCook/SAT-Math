@@ -7087,6 +7087,10 @@ html body.bb-answering #questionView .td-data-cap,html body.bb-answering #stage-
 /* 答题态整页纸白；Directions 按官方做成文字链（原来是一颗描边按钮，压着藏青带） */
 html body.bb-answering{background:#fff}
 html body.bb-answering #btnDirections{background:none!important;border:0!important;padding:0!important;color:#5a6472;font-size:12px;font-weight:600}
+/* 专项答题面的「设置」齿轮收起来：同一入口在 更多 → 设置里；普通单元练习不动 */
+html body.special-drill .exam-context-tools .td-acct-btn.ctx-settings{display:none}
+/* 底栏用户名：没登录时它是「登录」入口，做成可点 */
+#ansUser.ans-user-signin{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 html body.bb-answering #btnDirections::after{content:"";display:inline-block;width:5px;height:5px;margin-left:6px;vertical-align:1px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
 html body.bb-answering .exam-context{background:#e6ecf8!important;border:0!important;box-shadow:none!important;position:relative!important;height:122px!important;min-height:122px!important;padding:0!important;overflow:visible!important}
 html body.bb-answering .exam-context-inner{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:100%!important;max-width:none!important;height:92px!important;min-height:92px!important;margin:0!important;padding:0 24px!important;box-sizing:border-box!important;grid-template-columns:none!important}
@@ -7398,7 +7402,6 @@ html body.bb-answering.drill-page .exam-context::after{content:none!important;di
 html body.bb-answering.drill-page .exam-context{background:#e3ebf6!important;border:0!important;border-bottom:1px dashed #23262c!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
 html body.bb-answering.drill-page #questionView .drill-context-inner.exam-context-inner{position:relative!important;display:flex!important;width:100%!important;max-width:none!important;margin:0!important;padding:0 24px!important;gap:14px!important;justify-content:space-between!important;align-items:center!important}
 html body.bb-answering.drill-page .exam-context-left{flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important}
-html body.bb-answering.drill-page #specialExit{display:none!important}
 html body.bb-answering.drill-page .exam-context-left .drill-context-title,html body.bb-answering.drill-page #questionView #currentSection{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:15px!important;font-weight:700!important;line-height:1.25!important;color:#131b26!important;letter-spacing:0!important}
 html body.bb-answering.drill-page #btnDirections{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:4px!important;height:18px!important;min-height:0!important;padding:0!important;background:none!important;border:0!important;color:#131b26!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:12px!important;font-weight:500!important;line-height:1.2!important}
 html body.bb-answering.drill-page #btnDirections:hover{color:#2e3cbc!important}

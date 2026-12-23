@@ -308,9 +308,14 @@
     try {
       if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.name === 'function') name = String(window.TD_ACCOUNT.name() || '').trim();
     } catch (eU) { name = ''; }
-    if (!name) name = EN_LANG() ? 'Guest' : '本机用户';
+    /* 登录了就显示昵称；没有账号时给一个能点去登录的入口，不再写「本机用户」这种无名占位。 */
+    var signin = !name;
+    if (signin) name = FACE_EN() ? 'Sign in' : '登录';
     node.textContent = name;
-    node.title = name;
+    node.title = signin ? AT('点击登录 / 注册，答题记录随账号同步', 'Sign in to sync your progress') : name;
+    node.classList.toggle('ans-user-signin', signin);
+    if (signin) { node.setAttribute('role', 'button'); node.tabIndex = 0; }
+    else { node.removeAttribute('role'); node.removeAttribute('tabindex'); }
   }
   function pillSecLabel() {
     var s = A.sectionLabel ? String(A.sectionLabel(section) || '') : String(section || '');
@@ -389,6 +394,17 @@
     }
   }
   window.addEventListener('td:auth-changed', function () { try { refreshAnsUser(); } catch (eU) { } });
+  (function () {
+    var u = $('ansUser');
+    if (!u || u.dataset.bound) return;
+    u.dataset.bound = '1';
+    var openAcct = function () {
+      if (!u.classList.contains('ans-user-signin')) return;
+      try { if (window.TD_ACCOUNT && TD_ACCOUNT.open) TD_ACCOUNT.open('account'); } catch (eUA) { }
+    };
+    u.addEventListener('click', openAcct);
+    u.addEventListener('keydown', function (evK) { if (evK.key === 'Enter' || evK.key === ' ') { evK.preventDefault(); openAcct(); } });
+  })();
 
   /* 官考上下文条就在原 .drill-context 上长出来：官方那套皮肤按 .exam-context 写的，
      加类名即换皮；再按需插入官考结构（退出 / Direction / 单元板块药丸 / 时钟组 / 新工具），
@@ -418,7 +434,8 @@
     dirBtn.className = 'ans-direction';
     dirBtn.setAttribute('aria-haspopup', 'dialog');
     dirBtn.setAttribute('aria-expanded', 'false');
-    dirBtn.innerHTML = '<span>' + (en ? 'Direction' : '答题说明') + '</span>' + UI_CARET;
+    /* 箭头只由样式表 #btnDirections::after 画一颗；这里再插 UI_CARET 会变成两个 ⌄ */
+    dirBtn.innerHTML = '<span>' + (en ? 'Directions' : '答题说明') + '</span>';
     dirBtn.addEventListener('click', function () { try { if (window.TD_UI && TD_UI.openModal) TD_UI.openModal('dir'); } catch (eD) { } });
     left.appendChild(dirBtn);
     /* ③ 中间两颗药丸：单元 / 板块（回选择页） */
@@ -618,6 +635,83 @@
   });
   /* on = 当前是否停在答题视图。答题面（普通单元 + 专项）统一换「示范皮」；
      专项/微专题仍额外挂 special-face / exam-page（官考整页肤色），普通单元不挂。 */
+  /* 专项答题面把「设置」齿轮收起来：它只通往账号/保存设置，做题时既不参与答题又占工具位，
+     同一入口在 更多 → 设置（未登录直达登录面板）。账号模块会 removeAttribute('style') 重排齿轮，
+     所以盯住 style 属性，被擦就立刻补回去（同一帧内，看不到闪）。
+     普通单元练习不动这颗齿轮：它还带保存状态，a11y 用例也拿它当浮层焦点归位的触发按钮。 */
+  var gearWatchers = [];
+  function pinGearOut(g) {
+    var apply = function () {
+      if (!document.body.classList.contains('special-drill')) return;
+      if (g.style.display !== 'none') g.style.setProperty('display', 'none', 'important');
+    };
+    apply();
+    try {
+      var mo = new MutationObserver(apply);
+      mo.observe(g, { attributes: true, attributeFilter: ['style'] });
+      gearWatchers.push(mo);
+    } catch (eGm) { }
+  }
+  function hideAnswerGear() {
+    if (!document.body.classList.contains('special-drill')) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.exam-context-tools .td-acct-btn.ctx-settings, .drill-context-right .td-acct-btn.ctx-settings'), function (g) {
+      if (g.getAttribute('data-gear-hidden') === '1') return;
+      g.setAttribute('data-gear-hidden', '1');
+      pinGearOut(g);
+    });
+  }
+  function unhideAnswerGear() {
+    gearWatchers.forEach(function (mo) { try { mo.disconnect(); } catch (eGd) { } });
+    gearWatchers = [];
+    Array.prototype.forEach.call(document.querySelectorAll('[data-gear-hidden="1"]'), function (g) {
+      g.removeAttribute('data-gear-hidden');
+      g.style.removeProperty('display');
+    });
+  }
+  [0, 400, 1200, 2600].forEach(function (ms) { setTimeout(function () { try { hideAnswerGear(); } catch (eGt) { } }, ms); });
+  window.addEventListener('td:auth-changed', function () { try { hideAnswerGear(); } catch (eGh) { } });
+
+  /* 官考答题条的文案（退出 / Directions / 草稿·计算器·公式参考 / 更多 / 菜单项 / 底栏用户名）
+     统一按 FACE_EN() 重写：建条发生在 section 落定之前，那时还不知道是不是专项。 */
+  function faceRelabel() {
+    if (!faceBuilt) return;
+    var en = FACE_EN();
+    var f = faceBuilt;
+    if (f.exit) f.exit.textContent = en ? '← Exit' : '← 退出';
+    /* 退出胶囊和板块名同一行：这层在部分断点是 display:block/column，胶囊会压到标题上 */
+    if (f.left) {
+      f.left.style.setProperty('display', 'flex', 'important');
+      f.left.style.setProperty('flex-direction', 'row', 'important');
+      f.left.style.setProperty('align-items', 'center', 'important');
+      f.left.style.setProperty('gap', '10px', 'important');
+      f.left.style.setProperty('min-width', '0', 'important');
+    }
+    var dsp = f.dirBtn && f.dirBtn.querySelector('span');
+    if (dsp) dsp.textContent = en ? 'Directions' : '答题说明';
+    [[els.scratch, '草稿', 'Scratch'], [els.calculator, '计算器', 'Calculator'], [els.reference, '公式参考', 'Reference']].forEach(function (t) {
+      var b = t[0];
+      if (!b) return;
+      var lab = b.querySelector('span');
+      if (lab) lab.textContent = en ? t[2] : t[1];
+      b.setAttribute('aria-label', en ? t[2] : t[1]);
+      b.title = en ? t[2] : t[1];
+    });
+    var msp = f.moreBtn && f.moreBtn.querySelector('span');
+    if (msp) msp.textContent = en ? 'More' : '更多';
+    if (f.moreBtn) { f.moreBtn.setAttribute('aria-label', en ? 'More options' : '更多'); f.moreBtn.title = en ? 'More' : '更多'; }
+    var menuText = {
+      help: en ? 'Help' : '使用说明',
+      settings: en ? 'Settings' : '设置',
+      feedback: en ? 'Send feedback' : '意见反馈',
+      exit: en ? 'Save and Exit' : '保存并退出'
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('#ansMoreMenu [data-ans-menu]'), function (it) {
+      var t = menuText[it.getAttribute('data-ans-menu')];
+      if (t) it.textContent = t;
+    });
+    hideAnswerGear();
+    refreshAnsUser();
+  }
   function applySpecialFace(on) {
     on = !!on;
     if (on && !faceBuilt) faceBuildBar();
@@ -628,12 +722,17 @@
        深链首屏里 faceBuildBar 早于 section 落定，条是按「非专项」建出来的，
        所以这里按最终 section 校正，而不是只在建条时判断。 */
     if (official && faceBuilt) {
-      if (faceBuilt.dirBtn) faceBuilt.dirBtn.hidden = true;
-      if (faceBuilt.pills) faceBuilt.pills.hidden = true;
+      /* hidden 属性在这儿压不住样式表里的 display:flex!important（专项面工具条全套带 important），
+         所以真隐藏必须走 inline important，退出时再摘掉。 */
+      [faceBuilt.dirBtn, faceBuilt.pills].forEach(function (n) {
+        if (n) n.style.setProperty('display', 'none', 'important');
+      });
       /* 同一时刻 section 才落定；退出链接若已按 undefined 拼过，这里补回正确板块 */
       if (faceBuilt.exit) faceBuilt.exit.href = boardUrl(section);
     }
     document.body.classList.toggle('special-drill', official);
+    if (!official) unhideAnswerGear();
+    faceRelabel();
     if (on === faceOn) {
       if (on && faceBuilt) {
         faceBuilt.bar.classList.add('exam-context', 'face-on');
@@ -2122,7 +2221,7 @@
     els.answers.innerHTML = '<div class="drill-gridin">' +
       '<div class="spr-box-wrap"><input id="gridAnswer" aria-label="输入答案" type="text" value="' + esc(current) + '" autocomplete="off" spellcheck="false" inputmode="decimal" maxlength="6"></div>' +
       '<p class="drill-input-warn" id="gridWarn" hidden></p>' +
-      '<div class="spr-preview" aria-hidden="true"><span class="spr-preview-label">' + (EN_LANG() ? 'Answer Preview:' : '答案预览：') + '</span><span class="spr-preview-val"></span></div></div>';
+      '<div class="spr-preview" aria-hidden="true"><span class="spr-preview-label">' + (FACE_EN() ? 'Answer Preview:' : '答案预览：') + '</span><span class="spr-preview-val"></span></div></div>';
     var gridInput = $('gridAnswer'), gridWarn = $('gridWarn');
     if (gridInput && window.TDGridKeys) window.TDGridKeys.attach(gridInput);
     /* 官方卷面在框下方同一行给 Answer Preview:，3/4 这类分式当场排成竖分式。
@@ -2221,6 +2320,11 @@
     } catch (e) {
       return { kind: 'pending', hint: '本机已保存；云端状态暂时读不到。' };
     }
+  }
+  /* 官考答题面（专项/微专题）照官方卷面一律英文：站点可以是中文，但做题面不掺中文标签
+     （Back / Next / Answer Preview / Mark for Review…）。special-drill 由 applySpecialFace 挂。 */
+  function FACE_EN() {
+    try { return EN_LANG() || document.body.classList.contains('special-drill'); } catch (eFe) { return false; }
   }
   function EN_LANG() {
     try { return document.documentElement.getAttribute('data-lang') === 'en'; } catch (e) { return false; }
@@ -2499,7 +2603,7 @@
     els.mark.style.display = isReadonly() ? 'none' : '';
     var marked = !!stateFor(section, false).marks[currentQuestion().id];
     els.mark.setAttribute('aria-pressed', String(marked));
-    var en = EN_LANG();
+    var en = FACE_EN();
     els.mark.title = marked ? (en ? 'Unmark question' : '取消标记') : (en ? 'Mark for Review' : '标记本题');
     els.mark.setAttribute('aria-label', marked ? (en ? 'Unmark question' : '取消标记') : (en ? 'Mark for Review' : '标记本题'));
     els.markLabel.textContent = marked ? (en ? 'Marked for Review' : '已标记') : (en ? 'Mark for Review' : '标记');
@@ -2508,7 +2612,7 @@
      last question leads to the result page instead of bleeding into the next
      section. No correctness is shown while answering. */
   function relativeTarget(direction) {
-    var en = EN_LANG();
+    var en = FACE_EN();
     if (direction < 0) {
       if (index > 0) return { sec: section, index: index - 1, label: en ? 'Back' : '上一题' };
       return null;
@@ -2517,7 +2621,9 @@
     return { finish: true, label: en ? 'Check your work' : '检查作答' };
   }
   function updateFooter() {
-    var en = EN_LANG();
+    /* 先把答题面定下来（专项要挂 special-drill），文案才知道该走英文还是中文 */
+    applySpecialFace(!!section && !!els.questionView && !els.questionView.hidden);
+    var en = FACE_EN();
     var previous = relativeTarget(-1), next = relativeTarget(1);
     var boardLink = document.querySelector('#questionView .drill-context-link');
     if (boardLink) boardLink.href = boardUrl(section);
@@ -2530,7 +2636,6 @@
       els.footerSection.setAttribute('data-sec', section);
       els.currentSection.setAttribute('data-sec', section);
     } catch (eSec) { }
-    applySpecialFace(!!section && !!els.questionView && !els.questionView.hidden);
     faceClockGroupShow();
     syncAnsChrome();
     els.position.textContent = en
