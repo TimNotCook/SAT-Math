@@ -3942,12 +3942,14 @@ html[data-theme="dark"] .drill-gridin input:focus{border-color:#6f9dff!important
 html[data-theme="dark"] body.exam-page .exam-clock{background:transparent!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:none!important}
 
 /* ---- 结果 / 报告页 ---- */
-/* 你的答案框：默认中性白玻璃；答对绿。 */
+/* 你的答案框：默认中性白玻璃；答对绿；答错整块红（跟着错题行一起亮红，不能只剩字是红的）。 */
 .drill-result-row:not(.is-wrong) .drill-result-answers>div:first-child b{color:var(--ink)!important}
 .drill-result-answers>div:last-child{background:rgba(22,163,74,.05)!important;border-color:rgba(22,163,74,.18)!important}
 .drill-result-answers{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
-.drill-result-answers>div{border:1px solid var(--glass-border)!important;background:rgba(255,255,255,.55)!important;
+.drill-result-answers>div{border:1px solid var(--glass-border)!important;
   border-radius:12px!important;padding:11px 14px!important}
+.drill-result-answers>div:first-child{background:rgba(255,255,255,.55)}
+.drill-result-row.is-wrong .drill-result-answers>div:first-child{background:#fff2f0;border-color:#f0b4ac!important}
 .drill-result-answers>div:last-child b{color:var(--ok)!important}
 .rev-item.ok .badge{color:var(--ok)!important}
 .rev-item.no .badge{color:var(--bad)!important}
@@ -4923,11 +4925,16 @@ html[data-theme="dark"] .rev-item{
 html[data-theme="dark"] .drill-result-row:hover,
 html[data-theme="dark"] .rev-item:hover{background:rgba(255,255,255,.10)!important}
 html[data-theme="dark"] .drill-result-row .drill-result-answers>div{
-  background:rgba(255,255,255,.06)!important;
   border-color:rgba(255,255,255,.14)!important}
+html[data-theme="dark"] .drill-result-row:not(.is-wrong) .drill-result-answers>div:first-child,
+html[data-theme="dark"] .drill-result-row.is-wrong .drill-result-answers>div:last-child{
+  background:rgba(255,255,255,.06)}
 html[data-theme="dark"] .drill-result-row .drill-result-answers>div:last-child{
   background:rgba(52,199,89,.12)!important;
   border-color:rgba(52,199,89,.38)!important}
+html[data-theme="dark"] .drill-result-row.is-wrong .drill-result-answers>div:first-child{
+  background:rgba(255,80,80,.10);
+  border-color:rgba(255,107,107,.45)!important}
 /* 2026-12-07 axe：深色「正确答案」绿框上的 11px 标签用 --sub #8e8e93，
    在合成背景 #1c2e24 上只有 4.39:1，低于 WCAG AA 的 4.5:1。
    只提亮结果卡里的字段标签，正文/题干和其它 --sub 文案不动。 */
