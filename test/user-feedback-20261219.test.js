@@ -132,3 +132,24 @@ test('已订正卡片的首答也走片段高亮（first=true 取 x.first）', (
   const html = runFrag({ q, given: '3.15', first: '3.14' }, true);
   assert.equal(html, '3.1<mark class="bad-frag">4</mark>');
 });
+
+/* ④ 成绩页错题卡片：反馈「我的答案的那一个板块变红」（12-19 写的留言，离线队列 12-23 才送达）。
+   题号旁「第 N 题 ✗ 错误」红标保持原样；「你的答案」卡片不能只剩文字红、卡面还是中性灰。 */
+const fs = require('node:fs');
+const cssSrc = fs.readFileSync(path.resolve(ROOT, 'styles.css'), 'utf8');
+
+test('成绩页错题行「你的答案」卡片整块变红（浅色 + 暗色），题号旁错误红标保持', () => {
+  const light = cssSrc.match(/\.drill-result-row\.is-wrong \.drill-result-answers>div:first-child\{([^}]*)\}/);
+  assert.ok(light, '缺少错题行「你的答案」卡片红底的浅色规则');
+  assert.match(light[1], /background:#fff2f0/, '浅色错题「你的答案」卡片不是红底');
+  assert.match(light[1], /border-color:#f0b4ac!important/, '浅色错题「你的答案」卡片没有红框（会被边框底色压回中性）');
+  const dark = cssSrc.match(/html\[data-theme="dark"\] \.drill-result-row\.is-wrong \.drill-result-answers>div:first-child\{([^}]*)\}/);
+  assert.ok(dark, '缺少暗色错题「你的答案」卡片红底规则');
+  assert.match(dark[1], /background:rgba\(255,80,80,\.10\)/, '暗色错题「你的答案」卡片不是红底');
+  assert.match(dark[1], /border-color:rgba\(255,107,107,\.45\)!important/, '暗色错题「你的答案」卡片没有红框');
+  /* 答对 / 未答行不能跟着红；「正确答案」卡片仍是绿底。 */
+  assert.doesNotMatch(cssSrc, /\.drill-result-row:not\(\.is-wrong\)[^{]*\{[^}]*#fff2f0/, '答对/未答行也被染红');
+  assert.match(cssSrc, /\.drill-result-answers>div:last-child\{background:rgba\(22,163,74,\.05\)!important/, '「正确答案」绿底丢失');
+  /* 题号旁「✗ 错误」红标保持原样 */
+  assert.match(cssSrc, /\.drill-result-row\.is-wrong \.drill-result-state\{[^}]*color:#b42318/, '题号旁「错误」红标被改掉');
+});
