@@ -103,15 +103,21 @@
          脚本 onload 可能先于 autoAttach 完成。这里主动 attach，再最多等 5s，
          避免「脚本下完了但按钮还是点不开」。 */
       var tries = 0;
-      (function openScratch() {
-        var pad = global.ScratchPad;
-        var b2 = doc.getElementById('btnScratch');
-        try {
-          var inst = pad && (pad.instance || (b2 ? pad.attach(b2) : null));
-          if (inst && inst.toggle) { inst.toggle(); return; }
-        } catch (err) { }
-        if (++tries < 50) setTimeout(openScratch, 100);
-      })();
+      function startOpen() {
+        (function openScratch() {
+          var pad = global.ScratchPad;
+          var b2 = doc.getElementById('btnScratch');
+          try {
+            var inst = pad && (pad.instance || (b2 ? pad.attach(b2) : null));
+            if (inst && inst.toggle) { inst.toggle(); return; }
+          } catch (err) { }
+          if (++tries < 50) setTimeout(openScratch, 100);
+        })();
+      }
+      /* 草稿图片/笔迹启动时不再全罐进内存（big-store 2026-12-23）：点开草稿板前把
+         本机草稿按需读回来，读完再挂载打开，草稿还是原来那张。 */
+      var hp = (global.TD_BIG && typeof global.TD_BIG.hydrateRegen === 'function') ? global.TD_BIG.hydrateRegen() : null;
+      if (hp && typeof hp.then === 'function') hp.then(startOpen, startOpen); else startOpen();
     });
   }, true);
 

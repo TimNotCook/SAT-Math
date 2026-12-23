@@ -680,6 +680,13 @@ function importedGroupHtml(){
  var draftHydrateSeq={};
  function hydrateDraft(q,force,tries){
    if(!q||!q.id)return;
+   /* 草稿图片/笔迹启动时不再驻留内存（big-store 2026-12-23），读错题本时按需回填一次。 */
+   var hp=(window.TD_BIG&&typeof window.TD_BIG.hydrateRegen==='function')?window.TD_BIG.hydrateRegen():null;
+   if(hp&&typeof hp.then==='function'){hp.then(function(){hydrateDraftGo(q,force,tries);},function(){hydrateDraftGo(q,force,tries);});return;}
+   hydrateDraftGo(q,force,tries);
+ }
+ function hydrateDraftGo(q,force,tries){
+   if(!q||!q.id)return;
    var slot=findDraftSlot(q.id);
    if(!slot){
      if((tries||0)<8)setTimeout(function(){hydrateDraft(q,force,(tries||0)+1);},150);

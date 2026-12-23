@@ -1593,7 +1593,11 @@
     /* 模考层（？mode=mock）不开草稿：直接不渲染，避免「禁用但留在 DOM」的半死按钮 */
     if (/[?&]mode=mock/.test(location.search)) return;
     var b = document.getElementById('btnScratch');
-    if (b && !ScratchPad.instance) ScratchPad.attach(b);
+    var go = function () { var b2 = document.getElementById('btnScratch'); if (b2 && !ScratchPad.instance) ScratchPad.attach(b2); };
+    if (!b || ScratchPad.instance) return;
+    /* 草稿图片/笔迹由 big-store 按需回填；等它回来再接管，避免刚打开看到空白草稿。 */
+    var hp = (window.TD_BIG && typeof window.TD_BIG.hydrateRegen === 'function') ? window.TD_BIG.hydrateRegen() : null;
+    if (hp && typeof hp.then === 'function') hp.then(go, go); else go();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { setTimeout(autoAttach, 0); });

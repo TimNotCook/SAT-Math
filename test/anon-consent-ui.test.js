@@ -146,10 +146,10 @@ test('已有交互浮层时先不弹告知，等浮层后面再说', async () =>
 
 test('匿名告知不会叠在设置等全屏浮层上面', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
-  assert.ok(css.includes('body:has(.td-acct-layer[data-open="1"]) #tdsatAnonNotice'),
+  assert.ok(css.includes('body.acct-layer-open #tdsatAnonNotice'),
     '设置面板打开时匿名告知仍可见，形成两层交互浮层');
-  assert.ok(css.includes('body:has(#fbPanel[data-open="1"]) #tdsatAnonNotice'),
+  assert.ok(css.includes('body.fb-panel-open #tdsatAnonNotice'),
     '意见箱打开时匿名告知仍可见');
-  assert.ok(css.includes('body:has(#questionNav:not([hidden])) #tdsatAnonNotice'),
+  assert.ok(css.includes('body.qnav-open #tdsatAnonNotice'),
     '题号浮层打开时匿名告知仍可见');
 });

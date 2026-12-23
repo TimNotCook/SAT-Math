@@ -2732,14 +2732,14 @@
       '.exam-toolbar-actions .td-acct-btn.ctx-settings svg{display:block!important;width:16px;height:16px;stroke-width:1.6}',
       /* 模考/抽查工具条：app.css 把设置收成 38px 幽灵方块（font-size:0 +
          ::before 塞 11px 小字），跟「参考表 / 计算器」完全两种风格，用户反馈
-         找不到入口。这里用同等特异性（:has(#id)）+ 更晚注入赢回来，恢复成
+         找不到入口。这里用同等特异性 + 更晚注入赢回来，恢复成
          同排一致的文字按钮：齿轮图标 + 13px 文字，hover 同参考表。 */
-      'html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings{font-size:13px!important;font-weight:500!important;' +
+      'html body.exam-page.stage-answer-open .exam-toolbar-actions .ctx-settings{font-size:13px!important;font-weight:500!important;' +
       'gap:6px!important;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;' +
       'padding:6px 9px!important;color:#2b3442!important;line-height:1.2!important;white-space:nowrap;order:0!important}',
-      'html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings::before{content:none!important}',
-      'html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings:hover{border-color:#e4e9f1!important;background:#f6f9ff!important;color:#1d4ed8!important}',
-      '@media(max-width:640px){html body.exam-page:has(#stage-answer:not([hidden])) .exam-toolbar-actions .ctx-settings{width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;padding:5px 8px!important}}',
+      'html body.exam-page.stage-answer-open .exam-toolbar-actions .ctx-settings::before{content:none!important}',
+      'html body.exam-page.stage-answer-open .exam-toolbar-actions .ctx-settings:hover{border-color:#e4e9f1!important;background:#f6f9ff!important;color:#1d4ed8!important}',
+      '@media(max-width:640px){html body.exam-page.stage-answer-open .exam-toolbar-actions .ctx-settings{width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;padding:5px 8px!important}}',
       /* 做题视图顶栏版：跟 Reference / 退出 同一排的幽灵按钮 */
       '.drill-context-right .td-acct-btn.ctx-settings{padding:6px 8px!important;margin:0 2px 0 0!important}',
       '@media(max-width:640px){.td-acct-btn{font-size:12px;padding:5px 9px}}',

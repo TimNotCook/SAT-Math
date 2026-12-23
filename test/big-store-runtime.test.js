@@ -179,3 +179,33 @@ test('IDB 可用：启动时把仓库里的旧钉子和原生层漏下的大键�
     '上一次会话漏在原生层的大键要并回仓库，不能当成旧副本删掉');
   assert.equal(h.storage.getItem('tdsat_wrong_v1'), null, '并回去之后原生层副本要清掉');
 });
+
+
+test('草稿图片/笔迹启动时不进内存：按需 hydrateRegen 才读回来，且新写删的键不被旧值盖掉', async () => {
+  const draft = 'data:image/jpeg;base64,' + 'A'.repeat(20000);
+  const strokes = JSON.stringify([{ pts: [[0, 0], [1, 1]] }]);
+  const h = loadBigStore({
+    withIdb: true,
+    scripts: [],
+    idbSeed: {
+      'tdsat_draft_v1_U1-01': draft,
+      'tdsat_draft_vec_v1_U1-01': strokes,
+      'tdsat_scratch_drill_L1-01': JSON.stringify([[0, 0]]),
+      'tdsat_exam_suite_results_v1': 'R'.repeat(400)
+    }
+  });
+  assert.equal(await h.TD_BIG.ready, true);
+  const ls = h.ls();
+  assert.equal(ls.getItem('tdsat_exam_suite_results_v1'), 'R'.repeat(400), '普通大键照常启动即读');
+  assert.equal(ls.getItem('tdsat_draft_v1_U1-01'), null, '草稿图片启动时不驻留内存');
+  assert.equal(h.TD_BIG.hasResident('tdsat_draft_v1_U1-01'), false);
+  assert.equal(h.TD_BIG.hasResident('tdsat_scratch_drill_L1-01'), false);
+  assert.ok(h.TD_BIG.stats().bigChars < 2000, '启动内存不该包含 20KB 的草稿图片');
+
+  // 本次会话里删掉的草稿，回填时不能被 IDB 里的旧值复活
+  ls.removeItem('tdsat_scratch_drill_L1-01');
+  assert.equal(await h.TD_BIG.hydrateRegen(), true);
+  assert.equal(ls.getItem('tdsat_draft_v1_U1-01'), draft, '按需回填后能读到原草稿图片');
+  assert.equal(ls.getItem('tdsat_draft_vec_v1_U1-01'), strokes);
+  assert.equal(ls.getItem('tdsat_scratch_drill_L1-01'), null, '已删的草稿不能被旧副本复活');
+});

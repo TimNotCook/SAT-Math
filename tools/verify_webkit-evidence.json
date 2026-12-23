@@ -4635,11 +4635,25 @@
       "fallback": [],
       "baseline": [
         {
+          "fp": "08b5113b6b18e4b8",
+          "count": 1,
+          "sample": "body.toast-show :is(#offlineChip,#tdFolderChip),",
+          "file": "styles.css",
+          "line": 316
+        },
+        {
           "fp": "269280fbfe052838",
           "count": 1,
           "sample": "body.exam-page :is(#offlineChip,#tdFolderChip){display:none!important}",
           "file": "styles.css",
           "line": 327
+        },
+        {
+          "fp": "3ac12a35bd1af339",
+          "count": 1,
+          "sample": "body.acct-layer-open :is(#offlineChip,#tdFolderChip){display:none!important}",
+          "file": "styles.css",
+          "line": 310
         },
         {
           "fp": "3f6e2a7986378aa7",
@@ -4677,6 +4691,20 @@
           "line": 316
         },
         {
+          "fp": "5b834ed18dcfa0c7",
+          "count": 1,
+          "sample": "body:is(.acct-layer-open, .fb-open, .drill-nav-open, .scratch-on,",
+          "file": "styles.css",
+          "line": 327
+        },
+        {
+          "fp": "5d7f934b4d33f710",
+          "count": 1,
+          "sample": "body.bb-modal-open :is(#offlineChip,#tdFolderChip),",
+          "file": "styles.css",
+          "line": 317
+        },
+        {
           "fp": "65b7ee61cd4bbf36",
           "count": 1,
           "sample": "body:is(:has(.td-acct-layer[data-open=\"1\"]), .fb-open, .drill-nav-open,",
@@ -4703,6 +4731,27 @@
           "sample": ":has(#mwMask:not([hidden]))) :is(#tdSalvage,#tdRecovered,#tdStorageUnsaved,#tdAssetMissing){display:none!important}",
           "file": "styles.css",
           "line": 334
+        },
+        {
+          "fp": "aae5b6100e2fafe4",
+          "count": 1,
+          "sample": "body.calc-panel-open :is(#offlineChip,#tdFolderChip),",
+          "file": "styles.css",
+          "line": 319
+        },
+        {
+          "fp": "b211d2002b831805",
+          "count": 1,
+          "sample": "body.mw-mask-open :is(#offlineChip,#tdFolderChip),",
+          "file": "styles.css",
+          "line": 315
+        },
+        {
+          "fp": "c59c4401782dae60",
+          "count": 1,
+          "sample": "body.img-import-open :is(#offlineChip,#tdFolderChip),",
+          "file": "styles.css",
+          "line": 318
         },
         {
           "fp": "d275b5612da4ab27",
@@ -4733,11 +4782,32 @@
           "line": 315
         },
         {
+          "fp": "ea111c2a0491f8dd",
+          "count": 1,
+          "sample": ".mw-mask-open) :is(#tdSalvage,#tdRecovered,#tdStorageUnsaved,#tdAssetMissing){display:none!important}",
+          "file": "styles.css",
+          "line": 330
+        },
+        {
+          "fp": "ebbc7ece22a963a1",
+          "count": 1,
+          "sample": "body:is(.acct-layer-open, .fb-open, .drill-nav-open,",
+          "file": "styles.css",
+          "line": 334
+        },
+        {
           "fp": "f40bd66acd772892",
           "count": 1,
           "sample": "body:has(.bb-modal-layer:not([hidden])) :is(#offlineChip,#tdFolderChip),",
           "file": "styles.css",
           "line": 321
+        },
+        {
+          "fp": "f44625a25313a49f",
+          "count": 1,
+          "sample": "body.qnav-open :is(#offlineChip,#tdFolderChip),",
+          "file": "styles.css",
+          "line": 314
         }
       ]
     },

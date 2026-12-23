@@ -68,6 +68,8 @@
   var PROMOTED = ['tdsat_rail_collapsed', 'tdsat_rail_collapsed_v1'];
 
   var mem = Object.create(null);       // 大键的内存副本（页面只读这里）
+  var regenLoadedAll = false, regenLoadP = null, regenPrefixP = Object.create(null);
+  var regenTouched = Object.create(null); // 本次会话里新写/删过的 REGEN 键，避免按需回填时拿旧值盖掉
   var readyResolve;
   var ready = new Promise(function (res) { readyResolve = res; });
   function finish(v) { bootDone = true; readyResolve(v); }
@@ -162,7 +164,10 @@
         req.onsuccess = function () {
           var c = req.result;
           if (!c) { resolve(rows); return; }
-          rows.push({ k: c.key, v: c.value && c.value.v });
+          /* 草稿/笔迹大键不读 value：IDB 游标拿到 c.value 就会把这几十 KB~几 MB 的
+             字符串整条从磁盘解码进 JS 内存，启动阶段只要不碰它，开页就跟没有一样快。
+             真正要用时由 hydrateRegen() 单独取。 */
+          if (!REGEN.test(String(c.key || ''))) rows.push({ k: c.key, v: c.value && c.value.v });
           c.continue();
         };
         req.onerror = function () { reject(req.error); };
@@ -293,6 +298,11 @@
         var map = Object.create(null);
         rows.forEach(function (r) {
           if (r.k === META_KEY) return;
+          /* 2026-12-23：草稿 JPEG / 矢量笔迹 / 草稿板笔画（REGEN）动辄几十 KB 到几 MB/条，
+             以前每次开页都把全部行读进 JS 字符串驻留内存，iPad 上数据一多就卡到打不开。
+             这里启动只跳过它们（仍安稳躺在 IndexedDB），哪个页面真要用草稿时再调
+             TD_BIG.hydrateRegen() 按需装入。 */
+          if (REGEN.test(String(r.k || ''))) return;
           map[r.k] = r.v;
         });
         var adds = [];
@@ -305,6 +315,11 @@
             if (!k || !isBig(k)) continue;
             var v = real.getItem(k);
             if (v == null) continue;
+            if (REGEN.test(String(k))) {
+              /* 漏在原生层的旧草稿/笔迹：搬进 IDB 后从原生层删掉，但同样不驻留内存。 */
+              adds.push({ k: k, v: v });
+              continue;
+            }
             map[k] = map[k] == null ? v : mergeValue(k, map[k], v);
             adds.push({ k: k, v: map[k] });
           }
@@ -403,6 +418,7 @@
         return;
       }
       mem[k] = v;
+      if (REGEN.test(k)) regenTouched[k] = 1;
       if (channel) try { channel.postMessage({ k: k, v: v }); } catch (e) { }
       enqueue(k, v);
     },
@@ -414,11 +430,15 @@
         return;
       }
       delete mem[k];
+      if (REGEN.test(k)) regenTouched[k] = 1;
       if (channel) try { channel.postMessage({ k: k, v: null }); } catch (e) { }
       enqueue(k, null);
     },
     clear: function () {
       mem = Object.create(null);
+      regenTouched = Object.create(null);
+      regenLoadedAll = false;
+      regenPrefixP = Object.create(null);
       try { if (real) real.clear(); } catch (e) { }
       Object.keys(pending).forEach(function (k) { delete pending[k]; });
       if (db) tx('readwrite', function (s) { s.clear(); }).catch(function () { });
@@ -810,8 +830,52 @@
     });
   }
 
+  /* 按需把草稿类大键（draft_v1 / draft_vec_v1 / scratch_*）从 IDB 读回内存副本。
+     不传参数读全部；传前缀只读匹配的键。只补「内存里还没有、且本次会话没动过」的键，
+     不会把刚删除/刚写的新草稿盖回旧值。 */
+  function queryRegen(prefix) {
+    return tx('readonly', function (st) {
+      return new Promise(function (resolve, reject) {
+        var out = [], req = st.openCursor();
+        req.onsuccess = function () {
+          var c = req.result;
+          if (!c) { resolve(out); return; }
+          var k = String(c.key || '');
+          if (REGEN.test(k) && (!prefix || k.indexOf(prefix) === 0) && !regenTouched[k]) {
+            var rec = c.value;
+            if (rec && rec.v != null) out.push({ k: k, v: rec.v });
+          }
+          c.continue();
+        };
+        req.onerror = function () { reject(req.error); };
+      });
+    });
+  }
+  function hydrateRegen(prefix) {
+    prefix = prefix ? String(prefix) : '';
+    if (!enabled || !db) return Promise.resolve(false);
+    if (!prefix && regenLoadedAll) return Promise.resolve(true);
+    if (!prefix && regenLoadP) return regenLoadP;
+    if (prefix && regenPrefixP[prefix]) return regenPrefixP[prefix];
+    var run = queryRegen(prefix).then(function (rows) {
+      rows.forEach(function (r) {
+        if (!Object.prototype.hasOwnProperty.call(mem, r.k)) mem[r.k] = r.v;
+      });
+      if (!prefix) regenLoadedAll = true;
+      try { global.dispatchEvent(new CustomEvent('td:regen-ready', { detail: { prefix: prefix, count: rows.length } })); } catch (e) { }
+      return true;
+    }).catch(function () { return false; });
+    if (!prefix) { regenLoadP = run.then(function (ok) { regenLoadP = null; return ok; }); return regenLoadP; }
+    regenPrefixP[prefix] = run.then(function (ok) { delete regenPrefixP[prefix]; return ok; });
+    return regenPrefixP[prefix];
+  }
+  /* 同步判断某个草稿键是否已经装进内存（供垫片 / 调试用）。 */
+  function hasResident(k) { return Object.prototype.hasOwnProperty.call(mem, String(k || '')); }
+
   global.TD_BIG = {
     ready: ready,
+    hydrateRegen: hydrateRegen,
+    hasResident: hasResident,
     /* 写盘失败记账：0 表示到目前为止每次写入都真的落盘了。 */
     writeFailures: 0,
     lastWriteError: '',

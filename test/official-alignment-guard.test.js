@@ -84,14 +84,14 @@ test('顶栏工具文案跟随站点语言，不再静态英文与动态中文�
 
 /* ---- 复查 / 交卷闭环不外露站点设置入口 ---- */
 test('复查与交卷确认态隐藏注入的设置按钮', () => {
-  assert.match(app, /#stage-review:not\(\[hidden\]\)\)\s*\.ctx-settings/);
-  assert.match(app, /#stage-review:not\(\[hidden\]\)\)\s*\.floating-settings/);
-  assert.match(app, /#stage-submit:not\(\[hidden\]\)\)\s*\.floating-settings/);
+  assert.match(app, /html body\.exam-page\.stage-review-open \.ctx-settings/);
+  assert.match(app, /html body\.exam-page\.stage-review-open \.floating-settings/);
+  assert.match(app, /html body\.exam-page\.stage-submit-open \.floating-settings/);
 });
 
 /* ---- A 组：答题面（对照 Bluebook 纯做题态）---- */
 test('答题态题区/选项/题头条/底栏收口到官方 760 居中轨道，不拉到屏幕边', () => {
-  const answerScope = /#stage-answer:not\(\[hidden\]\)/;
+  const answerScope = /body\.exam-page\.stage-answer-open/;
   /* 2026-12-22：按官方 Bluebook 真机实测重做版式，正文列 760 上限居中
      （旧的 720 模考轨 / 860 专项轨两套宽度收成一套，官方只有一条正文轴）。 */
   assert.match(app, /article#question\.drill-question\{[^}]*width:min\(760px,calc\(100% - 40px\)\)!important[^}]*margin:0 auto!important/,
@@ -107,7 +107,7 @@ test('答题态题区/选项/题头条/底栏收口到官方 760 居中轨道，
 
 test('答题态底栏必须是真机三件：左上一题、中题号胶囊、右下一题，不许再藏成只剩胶囊', () => {
   /* 反向钉死：任何「答题态把 footer-actions 藏掉」的规则都是退回网页相 */
-  const hidden = app.match(/#stage-answer:not\(\[hidden\]\)\)[^{}]*\.drill-footer-actions\{[^}]*display:\s*none[^}]*\}/g) || [];
+  const hidden = app.match(/body\.exam-page\.stage-answer-open[^{}]*\.drill-footer-actions\{[^}]*display:\s*none[^}]*\}/g) || [];
   assert.equal(hidden.length, 0, '答题态又把前后题按钮藏起来了');
   for (const sel of ['#btnPrev', '#btnQuestionNav', '#btnNext']) {
     assert.ok(app.includes(sel), `底栏缺少 ${sel}`);
@@ -115,7 +115,7 @@ test('答题态底栏必须是真机三件：左上一题、中题号胶囊、�
   assert.match(app, /exam-footer\.css/);
 });
 test('答题态选项右侧外露的划掉 ✕ 钮已隐藏（仅练习/抽查态保留）', () => {
-  assert.match(app, /#stage-answer:not\(\[hidden\]\)\)\s*\.crossout-toggle\{display:none/);
+  assert.match(app, /html body\.exam-page\.is-mock\.stage-answer-open \.crossout-toggle\{display:none/);
 });
 test('答题态选项保留官考同款 A/B/C/D 空心字母圆钮，不得整行藏起字母圈', () => {
   /* 6610 段必须是显示态，不能出现答题态 .drill-choice-letter{display:none} */

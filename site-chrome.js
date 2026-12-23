@@ -609,3 +609,124 @@
     window.addEventListener('td:lang-change', paintLabel);
   } catch (e) { }
 })();
+
+/* UI 状态镜像（2026-12-23）：styles.css 里原有 200+ 条 :has() 选择器（body:has(#stage-answer...)、
+   body:has(.bb-modal-layer...) 等）。Chromium 上代价不明显，但 WebKit/iPad Safari 会为每条 :has
+   维护失效集合，DOM 一改（切题、开关浮层、点选项）就大面积重算样式，实测就是「卡死」的主嫌。
+   这里用一份极轻的状态同步把可见性/开关状态投影成 body/html 上的类，CSS 改成普通类选择器；
+   仅在 rAF 里合并执行一次，不读布局、不触发重排。 */
+(function () {
+  'use strict';
+  try {
+    var body = document.body, html = document.documentElement;
+    if (!body || !html || window.TD_UI_STATE_BOUND) return;
+    window.TD_UI_STATE_BOUND = 1;
+    var BODY_MAP = [
+      ['stage-answer-open', '#stage-answer:not([hidden])'],
+      ['stage-answer-active', '#stage-answer.active'],
+      ['stage-intro-open', '#stage-intro:not([hidden])'],
+      ['stage-intro-active', '#stage-intro.active'],
+      ['stage-review-open', '#stage-review:not([hidden])'],
+      ['stage-review-active', '#stage-review.active'],
+      ['stage-submit-open', '#stage-submit:not([hidden])'],
+      ['stage-submit-active', '#stage-submit.active'],
+      ['stage-directions-open', '#stage-directions:not([hidden])'],
+      ['result-open', '#resultView:not([hidden])'],
+      ['jy-quiz-open', '#jyQuiz:not([hidden])'],
+      ['img-import-open', '#imgImportPanel:not([hidden])'],
+      ['acct-layer-open', '.td-acct-layer[data-open="1"]'],
+      ['qnav-open', '#questionNav:not([hidden])'],
+      ['bb-modal-open', '.bb-modal-layer:not([hidden])'],
+      ['calc-panel-open', '.bb-calc-panel:not([hidden])'],
+      ['mw-mask-open', '#mwMask'],
+      ['fb-panel-open', '#fbPanel[data-open="1"]'],
+      ['toast-show', '#toast.show'],
+      ['save-cloud-ok', '#saveStatus[data-cloud="ok"]'],
+      ['save-error', '#saveStatus.is-error'],
+      ['folder-chip-on', '#tdFolderChip.is-on'],
+      ['has-salvage', '#tdNoticeHost > #tdSalvage'],
+      ['has-storage-unsaved', '#tdNoticeHost > #tdStorageUnsaved'],
+      ['has-drill-footer', '.drill-footer'],
+      ['q-readonly', '#questionView.q-readonly']
+    ];
+    var HTML_MAP = [
+      ['has-exam-page', 'exam-page'],
+      ['has-shell-drill', 'shell-drill'],
+      ['has-shell-history', 'shell-history'],
+      ['has-jy-page', 'jy-page'],
+      ['has-shell-wrong', 'shell-wrong']
+    ];
+    function toggle(el, cls, on) {
+      if (!el) return;
+      var has = el.classList.contains(cls);
+      if (on && !has) el.classList.add(cls);
+      else if (!on && has) el.classList.remove(cls);
+    }
+    function sync() {
+      var i, n;
+      for (i = 0; i < BODY_MAP.length; i++) {
+        var hit = false;
+        try { hit = !!document.querySelector(BODY_MAP[i][1]); } catch (e) { hit = false; }
+        toggle(body, BODY_MAP[i][0], hit);
+      }
+      for (i = 0; i < HTML_MAP.length; i++) toggle(html, HTML_MAP[i][0], body.classList.contains(HTML_MAP[i][1]));
+      toggle(html, 'has-stage-intro-active', body.classList.contains('stage-intro-active'));
+      /* 结果页面板是否包含各分区，以及分区标题后是否紧跟成绩网格 */
+      var panels = document.querySelectorAll('.exam-panel');
+      for (i = 0; i < panels.length; i++) {
+        var p = panels[i];
+        toggle(p, 'has-res-topics', !!p.querySelector('#resTopics'));
+        toggle(p, 'has-res-types', !!p.querySelector('#resTypes'));
+        toggle(p, 'has-res-units', !!p.querySelector('#resUnits'));
+      }
+      var rgrids = document.querySelectorAll('.res-grid');
+      for (i = 0; i < rgrids.length; i++) toggle(rgrids[i], 'has-res-topics', !!rgrids[i].querySelector('#resTopics'));
+      var titles = document.querySelectorAll('.exam-section-title');
+      for (i = 0; i < titles.length; i++) {
+        var nx = titles[i].nextElementSibling;
+        toggle(titles[i], 'has-next-res-grid', !!(nx && nx.classList && nx.classList.contains('res-grid')));
+      }
+      /* 四行纯文字选项（不含图片选项）：原来用 :has(> row:nth-child(4)):not(:has(...)) */
+      var grps = document.querySelectorAll('.drill-choices');
+      for (i = 0; i < grps.length; i++) {
+        var g = grps[i], rows = 0, hasText = false;
+        for (n = 0; n < g.children.length; n++) {
+          var ch = g.children[n];
+          if (!ch.classList || !ch.classList.contains('drill-choice-row')) continue;
+          rows++;
+          if (ch.querySelector('.drill-choice:not(.is-image-option)')) hasText = true;
+        }
+        toggle(g, 'is-four-plain', rows >= 4 && !hasText);
+      }
+      var rws = document.querySelectorAll('.drill-choice-row');
+      for (i = 0; i < rws.length; i++) toggle(rws[i], 'has-image-option', !!rws[i].querySelector('.drill-choice.is-image-option'));
+      var grows = document.querySelectorAll('.td-grid-input-row');
+      for (i = 0; i < grows.length; i++) {
+        toggle(grows[i], 'has-disabled-input', !!grows[i].querySelector('input:disabled'));
+        toggle(grows[i], 'has-readonly-input', !!grows[i].querySelector('input[readonly]'));
+      }
+      var acts = document.querySelectorAll('.appbar-actions');
+      for (i = 0; i < acts.length; i++) {
+        var empty = false;
+        try { empty = !!acts[i].querySelector(':scope > .appbar-exit[hidden]') && !acts[i].querySelector(':scope > .td-acct-btn'); } catch (e2) { empty = false; }
+        toggle(acts[i], 'is-empty-actions', empty);
+      }
+    }
+    var raf = 0;
+    function schedule() {
+      if (raf) return;
+      if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(function () { raf = 0; sync(); });
+      else { raf = setTimeout(function () { raf = 0; sync(); }, 40); }
+    }
+    sync();
+    /* 供需要「改完状态立刻生效」的交互路径同步调用（如关题号盘后马上把焦点还给刚才那颗按钮；
+       等下一帧 rAF 时按钮还处在隐藏样式里，focus() 会落空）。 */
+    try { window.TD_SYNC_UI = sync; } catch (eS) { }
+    var mo = new MutationObserver(schedule);
+    mo.observe(body, { attributes: true, attributeFilter: ['hidden', 'class', 'data-open', 'data-cloud', 'id'], childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', sync);
+    window.addEventListener('td:settings-host', schedule);
+    /* 选项/分区一次性渲染完后下一帧再兜一次，保证新节点状态跟上 */
+    setTimeout(schedule, 0);
+  } catch (e) { }
+})();

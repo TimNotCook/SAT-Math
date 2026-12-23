@@ -30,12 +30,12 @@ test('讲义卡两列，长板块名换行不省略', () => {
 
 test('模考/抽查页隐藏右下角离线胶囊，别压住选项和开始按钮', () => {
   assert.match(app, /body\.exam-page :is\(#offlineChip,#tdFolderChip\)\{display:none!important\}/);
-  assert.match(app, /body:has\(#tdFolderChip\.is-on\) #offlineChip\{display:none!important\}/);
-  assert.match(app, /body:has\(\.td-acct-layer\[data-open="1"\]\) :is\(#offlineChip,#tdFolderChip\)\{display:none!important\}/);
+  assert.match(app, /body\.folder-chip-on #offlineChip\{display:none!important\}/);
+  assert.match(app, /body\.acct-layer-open :is\(#offlineChip,#tdFolderChip\)\{display:none!important\}/);
 });
 
 test('桌面做题页离线胶囊抬到底栏上方，不压下一题', () => {
-  assert.match(app, /body:has\(\.drill-footer\) #offlineChip\{bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)\}/);
+  assert.match(app, /body\.has-drill-footer #offlineChip\{bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)\}/);
 });
 
 test('手机顶部导航：≤640 换两字短标签，单行不折、当前页顺序不动', () => {
@@ -354,7 +354,7 @@ test('568px 矮屏压缩账号面板留白，英文注册底部不再被切掉',
 
 test('320×568 模考开场 Start 按钮完整落在视口内', () => {
   const css = norm(readFileSync(resolve(ROOT, 'styles.css'), 'utf8'));
-  assert.ok(css.includes('body.exam-page:has(#stage-intro.active) .mock-entry{padding-top:8px!important}'));
+  assert.ok(css.includes('body.exam-page.stage-intro-active .mock-entry{padding-top:8px!important}'));
 });
 
 test('320×568 错题空态主按钮完整落在首屏', () => {
@@ -452,8 +452,8 @@ test('手机答题页：撤全站导航，只留考试上下文条', () => {
      判据锁在「答题态隐藏 #appnav」这条根规则上，而不是各页零散补丁。 */
   const block = app.slice(app.indexOf('答题/复查/交卷/开场说明这些「考试态」页面不挂站点导航'));
   assert.ok(block.length > 0, '缺「考试态隐藏站点导航」规则块');
-  assert.match(block, /body\.exam-page:has\(#stage-answer:not\(\[hidden\]\)\) #appnav/);
-  assert.match(block, /body\.exam-page:has\(#stage-review:not\(\[hidden\]\)\) #appnav/);
+  assert.match(block, /body\.exam-page\.stage-answer-open #appnav/);
+  assert.match(block, /body\.exam-page\.stage-review-open #appnav/);
   assert.match(block, /#appnav\{display:none(?:!important)?\}/, '规则块必须以隐藏 #appnav 收口');
   assert.ok(!app.includes('.site-rail'), 'styles.css 里不该再有 site-rail');
   assert.match(readFileSync(resolve(ROOT, 'exam.html'), 'utf8'), /class="exam-mobile-exit"/);
@@ -563,6 +563,6 @@ test('窄屏错题页文字操作也保持 44px 触控高度', () => {
 
 test('图片导入拖拽区在手机上明确可点击，且空态不叠第二块导入 UI', () => {
   assert.match(app, /\.imgimp-drop\{[^}]*cursor:pointer/, '可点击的拖拽区没有手型光标');
-  assert.match(app, /body\.shell-wrong:has\(#imgImportPanel:not\(\[hidden\]\)\) \.empty-panel\.wrong-empty\{display:none\}/,
+  assert.match(app, /body\.shell-wrong\.img-import-open \.empty-panel\.wrong-empty\{display:none\}/,
     '导入面板展开后空态卡还留着第二套导入入口');
 });

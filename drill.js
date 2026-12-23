@@ -2225,7 +2225,12 @@
       var v = assetVer();
       s.src = 'scratch-pad.js' + (v ? '?v=' + v : '');
       s.onload = function () {
-        try { window.ScratchPad.attach(btn); window.ScratchPad.instance.open(); } catch (e) { }
+        var open = function () {
+          try { window.ScratchPad.attach(btn); window.ScratchPad.instance.open(); } catch (e) { }
+        };
+        /* 草稿图片/笔迹改成就地按需读（big-store hydrateRegen），读完再打开。 */
+        var hp = (window.TD_BIG && typeof window.TD_BIG.hydrateRegen === 'function') ? window.TD_BIG.hydrateRegen() : null;
+        if (hp && typeof hp.then === 'function') hp.then(open, open); else open();
       };
       s.onerror = function () { try { drillToast(AT('草稿纸加载失败，检查网络后重试', 'Sketch pad did not load. Check your connection and try again.')); } catch (e) { } };
       document.head.appendChild(s);
@@ -2963,6 +2968,7 @@
     els.nav.hidden = false;
     if (window.TD_UI && TD_UI.syncExpanded) TD_UI.syncExpanded('questionNav', true);
     document.body.classList.add('drill-nav-open');
+    try { window.TD_SYNC_UI && window.TD_SYNC_UI(); } catch (eSync1) { }
     var current = els.grid.querySelector('.is-current') || els.grid.querySelector('button');
     if (current) current.focus();
   }
@@ -2970,6 +2976,7 @@
     els.nav.hidden = true;
     if (window.TD_UI && TD_UI.syncExpanded) TD_UI.syncExpanded('questionNav', false);
     document.body.classList.remove('drill-nav-open');
+    try { window.TD_SYNC_UI && window.TD_SYNC_UI(); } catch (eSync2) { }
     if (restoreFocus && navOpener) navOpener.focus();
   }
 
