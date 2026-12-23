@@ -7260,10 +7260,11 @@ html body.bb-answering #stage-answer .drill-questionbar-inner{width:min(760px,10
   max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
 
 /* ============================================================
-   ㉓ 「示范皮」增量（2026-12-23）：Direction / 单元·板块药丸 / 显示答案 / 更多菜单 /
+   ㉓ 「示范皮」增量（2026-12-23）：Direction / 单元·板块药丸 / 更多菜单 /
    作答反馈行（✓✗ + 耗时 + 平均耗时/平均正确率 + 做题轨迹）/ 做题轨迹浮层 / 字号码 /
    底栏用户名 / 保存状态小圆点。新类名没有老规则打架，全部写成普通规则（不加提权标记）；
-   只有压过 bb-answering 老规则的几行（选项对错高亮、底栏 #footerSection、保存点、显示答案激活态）才带。
+   只有压过 bb-answering 老规则的几行（底栏 #footerSection、保存点）才带。
+   2026-12-23 晚：按 Tim 反馈「真考不显示答案」下线显示答案按钮及选项对错描边/角标/填空答案行。
    ============================================================ */
 .ans-direction{display:inline-flex;align-items:center;gap:4px;margin:0;padding:0;border:0;background:none;
   color:#33475e;font:600 12.5px/1.2 Arial,"Helvetica Neue",Roboto,sans-serif;cursor:pointer;white-space:nowrap}
@@ -7284,8 +7285,7 @@ html[data-theme="dark"] .ans-pill{background:#1f2633;border-color:#3a4558;color:
 .ans-fontbtn b{font-weight:400;font-size:11px;margin-left:1px}
 .ans-fontbtn:hover{border-color:#1580ef;color:#1580ef}
 html[data-theme="dark"] .ans-fontbtn{background:#1d2027;border-color:#6b7280;color:#e8eaef}
-/* 顶栏「显示答案」激活态 + 「更多」菜单 */
-html body.bb-answering #questionView #ansShowAns.is-on{color:#1580ef!important}
+/* 「更多」菜单 */
 .ans-more-menu{position:absolute;right:16px;top:calc(100% - 8px);z-index:60;min-width:176px;padding:6px;
   border-radius:12px;background:#fff;border:1px solid #d3dcec;box-shadow:0 12px 32px rgba(15,35,70,.18);display:flex;flex-direction:column;gap:2px}
 .ans-more-menu[hidden]{display:none}
@@ -7298,18 +7298,6 @@ html[data-theme="dark"] .ans-more-menu{background:#1f2532;border-color:#3a4558;b
 html[data-theme="dark"] .ans-menu-item{color:#e8eaef}
 html[data-theme="dark"] .ans-menu-item:hover{background:#2a3244}
 html[data-theme="dark"] .ans-menu-item.ans-menu-exit{color:#ff8a80;border-top-color:#33405a}
-/* 显示答案：正确选项描边 + 角标；选错的那个选项红一下 */
-html body.bb-answering #questionView .drill-choice.is-correct{border-color:#1f9d55!important;background:#f2fbf5!important}
-html body.bb-answering #questionView .drill-choice.is-correct .drill-choice-letter{background:#1f9d55!important;border-color:#1f9d55!important;color:#fff!important}
-html body.bb-answering #questionView .drill-choice.is-wrong-pick{border-color:#d64545!important;background:#fdf3f3!important}
-html body.bb-answering #questionView .drill-choice.is-wrong-pick .drill-choice-letter{background:#d64545!important;border-color:#d64545!important;color:#fff!important}
-html[data-theme="dark"] body.bb-answering #questionView .drill-choice.is-correct{background:#15261c!important;border-color:#34c27a!important}
-html[data-theme="dark"] body.bb-answering #questionView .drill-choice.is-wrong-pick{background:#2a1719!important;border-color:#ff8a80!important}
-.ans-choice-badge{margin-left:auto;flex:0 0 auto;padding:2px 8px;border-radius:999px;background:#1f9d55;color:#fff;
-  font:700 11px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap}
-.ans-grid-answer{margin-top:14px;font:700 15px/1.5 Arial,"Helvetica Neue",Roboto,sans-serif;color:#146c3c}
-.ans-grid-answer[hidden]{display:none}
-html[data-theme="dark"] .ans-grid-answer{color:#34c27a}
 /* 作答反馈行 */
 .ans-feedback{margin-top:22px;padding:12px 14px;border:1px solid #d3dcec;border-radius:12px;background:#f7faff;color:#1e2a44}
 .ans-feedback[hidden]{display:none}
