@@ -617,7 +617,8 @@
     o = o || {};
     var x = o.x || { min: 0, max: 80, step: 10 }, y = o.y || { min: 0, max: 80, step: 10 };
     var W = o.w || 440, H = o.h || 360;
-    var padL = o.padL != null ? o.padL : 60, padR = o.padR != null ? o.padR : 18;
+    var boxLabeled = (o.series || []).some(function (bs) { return bs.kind === 'box' && bs.label; });
+    var padL = o.padL != null ? o.padL : (boxLabeled ? 82 : 60), padR = o.padR != null ? o.padR : 18;
     var padT = o.padT != null ? o.padT : 26, padB = o.padB != null ? o.padB : 48;
     var pw = W - padL - padR, ph = H - padT - padB;
     function PX(v) { return padL + (v - x.min) / (x.max - x.min) * pw; }
@@ -733,6 +734,7 @@
     /* 离散点标记不走裁剪：落在坐标轴边缘的点（x=min/max）如果被绘图矩形
        切掉半颗，就会只剩一个逗号状的弧。曲线/柱体/箱体仍留在裁剪组里。 */
     var ptOut = [];
+    var boxLabels = [];
     // series
     var boxSeries = (o.series || []).filter(function (bs) { return bs.kind === 'box'; });
     (o.series || []).forEach(function (s) {
@@ -789,7 +791,7 @@
         var bi = boxSeries.indexOf(s);
         /* 多组箱线图按行上下排开，不再全部叠在同一中线；单组仍居中。 */
         var midY = boxSeries.length > 1 ? padT + ph * (bi + 1) / (boxSeries.length + 1) : padT + ph / 2, bw = 20;
-        if (s.label) out.push(txt(padL - 10, midY + 4, s.label, { anchor: 'end', size: 11, fill: INK }));
+        if (s.label) boxLabels.push(txt(padL - 8, midY + 4, s.label, { anchor: 'end', size: 11, fill: INK }));
         out.push('<line x1="' + lo.toFixed(1) + '" y1="' + midY.toFixed(1) + '" x2="' + hi.toFixed(1) + '" y2="' + midY.toFixed(1) + '" stroke="' + INK + '" stroke-width="1.6"/>');
         out.push('<rect x="' + Math.min(q1x, q3x).toFixed(1) + '" y="' + (midY - bw).toFixed(1) + '" width="' + Math.abs(q3x - q1x).toFixed(1) + '" height="' + (bw * 2).toFixed(1) + '" fill="var(--fig-box-soft,rgba(194,65,12,0.12))" stroke="' + INK + '" stroke-width="1.6"/>');
         out.push('<line x1="' + lo.toFixed(1) + '" y1="' + (midY - 6).toFixed(1) + '" x2="' + lo.toFixed(1) + '" y2="' + (midY + 6).toFixed(1) + '" stroke="' + INK + '" stroke-width="1.4"/>');
@@ -819,6 +821,7 @@
     });
     out.push('</g>');
     out.push(ptOut.join(''));
+    out.push(boxLabels.join(''));
     // labels last: text stays legible even where a boundary line crosses the axis
     labOut.forEach(function (l) { out.push(l); });
     out.push('</svg>');
