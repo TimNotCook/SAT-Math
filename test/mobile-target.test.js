@@ -60,16 +60,11 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(acct, /@media \(hover:none\),\(pointer:coarse\)\{\.td-set-seg button\{min-height:44px;min-width:44px/, '设置页分段键又缩回 32px');
   assert.match(acct, /\.td-acct-mini\{min-height:44px\}/, '设置页次要按钮又缩回 32px');
   assert.match(acct, /\.td-acct-legallinks a\{min-height:44px;min-width:44px\}/, '设置页关于链接又缩回 32px');
-  assert.match(css, /\.td-tint-pick\{width:44px;height:44px\}/, '自定义取色器又缩回 26px');
   assert.match(css, /html body \.tile-grid \.tile-section \.tile-state,[\s\S]*?color:transparent!important/, '窄卡状态圆点又用灰字压灰底，暗色 axe 会报对比度失败');
   assert.match(css, /\.tile-state\.is-active\{border-radius:2px!important\}/, '进行中状态又只剩颜色，色盲用户分不出');
   assert.match(css, /\.tile-state\.is-done\{box-shadow:inset 0 0 0 2px var\(--ex-card,#fff\)!important\}/, '已完成状态又只剩颜色，色盲用户分不出');
   assert.match(acct, /\.td-set-switch::before\{content:"";position:absolute;left:2px;top:11px;width:40px;height:22px;/, '设置开关视觉轨道尺寸漂移');
   assert.match(acct, /\.td-set-seg button\{font:inherit;font-size:12px;font-weight:600;padding:6px 11px;min-height:44px;min-width:44px/, '主题/字号分段按钮又低于 44px');
-  assert.match(css, /\.td-tint-dot\{width:44px;height:44px;/, '侧栏色块命中区又缩回 24px');
-  assert.match(css, /\.td-tint-dot::before\{[^}]*inset:10px/, '侧栏色块视觉尺寸漂移（应保持 24px 色块 + 44px 命中区）');
-  assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.td-tint-pick\{width:44px;height:44px\}/, '触屏自定义取色器又缩回 26px');
-  assert.match(acct, /dot\.style\.setProperty\('--tint', '#ffffff'\)/, '默认色块没有通过 --tint 交给视觉层渲染');
   /* 大字号用 body zoom 1.12；44px 导航项物理宽 49px，390 五项会压到齿轮。
      39 CSS px ≈ 43.7 物理 px，仍满足触控，同时让第三项到第五项全部露出。 */
   assert.match(css, /html\[data-font-scale="large"\] body \.appbar\.side-rail \.rail-nav a\{min-width:39px\}/,

@@ -1,14 +1,13 @@
 #!/usr/bin/env node
-/* tools/verify_font_scale.mjs — 字号缩放下的视口贴合验收
+/* tools/verify_font_scale.mjs — 题目字号档位（tdsat_fontsize）与旧外观偏好清理验收
  *
- * 回归背景：prefs 选「小」时 body{zoom:.92}，答题页应用壳的 100dvh
- * 只有 699 视觉像素，底栏下面露出 61px 空带；offline/recover 两个自包含
- * 页面更短，body 只画到 645/626。此脚本在真实 Chromium 里量：
- *   1) 390×760 小字号：答题页 body 与底栏都必须贴到 760；
- *   2) 320×568 小字号：答题页同样贴底，不能只对大屏生效；
- *   3) offline/recover 小字号：整页背景必须铺满视口；
- *   4) 大字号答题页：底栏仍在视口内，不能被放大顶出屏幕；
- *   5) 全部场景无横向溢出。
+ * 外观页字号已收敛为唯一一套 tdsat_fontsize（标准/大/特大，只放大题目内容，
+ * 与做题页 Aa 按钮同一数据源），旧的 prefs.fontScale 整页 zoom 与 compact 已下线。
+ * 此脚本在真实 Chromium 里量：
+ *   1) 旧 prefs 里存了 fontScale:'large' / compact:true 时不再产生整页 zoom 或紧凑布局；
+ *   2) 标准/大/特大下题干与选项按档位缩放，答题底栏仍在视口内、无横向溢出；
+ *   3) offline/recover 自包含页在各档位下 body 背景铺满视口；
+ *   4) 记录页长题干在截断时有可点击展开入口。
  * 用法：node tools/verify_font_scale.mjs [--base URL]
  */
 import { spawn } from 'node:child_process';
@@ -45,74 +44,78 @@ const send = (method, params = {}) => new Promise(r => { const i = ++mid; pendin
 const ev = async expr => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); return r && r.result ? r.result.value : undefined; };
 const goto = async url => { await send('Page.navigate', { url }); for (let i = 0; i < 100; i++) { await sleep(100); if (await ev('document.readyState') === 'complete') break; } };
 
-async function measure(page, scale, w, h) {
+async function measure(page, scale, w, h, legacyPrefs) {
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
-  /* 先在轻量页写下偏好，再直接打开目标页：测的是「已有小/大字号偏好时首屏」，
-     不依赖 Page.reload({ignoreCache:true})（线上 recover 用 ignoreCache 重载时
-     Chromium 会卡在 readyState=interactive，是测试器自身的假挂起）。 */
   await goto(`${BASE}/404.html`);
-  await ev(`localStorage.setItem('tdsat_prefs_v1', JSON.stringify({fontScale:${JSON.stringify(scale)}}))`);
+  await ev(`(()=>{
+    if (${JSON.stringify(legacyPrefs)}) localStorage.setItem('tdsat_prefs_v1', JSON.stringify({fontScale:'large',compact:true}));
+    else localStorage.removeItem('tdsat_prefs_v1');
+    if (${JSON.stringify(scale)} === 'std') localStorage.removeItem('tdsat_fontsize');
+    else localStorage.setItem('tdsat_fontsize', ${JSON.stringify(scale)});
+  })()`);
   await goto(`${BASE}/${page}`);
-  /* 首屏数据加载完成后 footer 才出现；等它真实有高度再量，避免线上首屏抖动把验收判红。 */
   for (let i = 0; i < 40; i++) {
-    if (await ev(`(()=>{const f=document.querySelector('.drill-footer')||document.querySelector('.aux-legal');return !!f&&f.getBoundingClientRect().height>0})()`)) break;
+    if (await ev(`(()=>{const f=document.querySelector('.drill-footer')||document.querySelector('.aux-legal');const s=document.querySelector('#qStem');return !!f&&f.getBoundingClientRect().height>0&&(!s||s.textContent.trim().length>0)})()`)) break;
     await sleep(100);
   }
   await sleep(350);
   return ev(`(()=>{const b=document.body;const f=document.querySelector('.drill-footer')||document.querySelector('.aux-legal');const r=f&&f.getBoundingClientRect();
-    return {innerH:innerHeight, bodyH:Math.round(b.getBoundingClientRect().height), scrollH:document.documentElement.scrollHeight,
+    const stem=document.querySelector('#qStem'), choice=document.querySelector('.drill-choice-text');
+    const root=document.documentElement;
+    return {innerH:innerHeight, bodyH:Math.round(b.getBoundingClientRect().height), bodyZoom:getComputedStyle(b).zoom,
       footerTop:r?Math.round(r.top):null, footerBottom:r?Math.round(r.bottom):null,
-      zoom:getComputedStyle(b).zoom, overflowX:document.documentElement.scrollWidth>innerWidth+1}})()`);
+      fsAttr:root.getAttribute('data-fontsize'), scaleAttr:root.getAttribute('data-font-scale'), compactAttr:root.getAttribute('data-compact'),
+      stemZoom:stem?getComputedStyle(stem).zoom:null, choiceZoom:choice?getComputedStyle(choice).zoom:null,
+      overflowX:root.scrollWidth>innerWidth+1}})()`);
 }
 
 await send('Page.enable'); await send('Runtime.enable');
-/* 1) 小字号答题页：390×760 与 320×568 都必须把底栏贴到视口底 */
-for (const [w, h] of [[390, 760], [320, 568]]) {
-  const m = await measure('drill.html?sec=1.1&i=1', 'small', w, h);
-  const tag = `${w}×${h} 小字号答题页`;
-  if (!m) { bad(`${tag} 读不到布局`); continue; }
-  if (Math.abs(m.innerH - h) <= 1) ok(`${tag} 视口=${h}`);
-  else bad(`${tag} 视口异常 ${m.innerH}`);
-  if (m.bodyH >= m.innerH - 1) ok(`${tag} body 贴底 ${m.bodyH}/${m.innerH}`); else bad(`${tag} body 悬空 ${m.bodyH}/${m.innerH}`);
-  if (m.footerBottom >= m.innerH - 1 && m.footerBottom <= m.innerH + 1) ok(`${tag} 底栏贴底 ${m.footerBottom}`);
-  else bad(`${tag} 底栏位置异常 ${m.footerBottom}/${m.innerH}`);
-  if (m.footerTop != null && m.footerTop > 0) ok(`${tag} 底栏在视口内`); else bad(`${tag} 底栏不可见 top=${m.footerTop}`);
-  if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
+
+/* 1) 旧 compact / fontScale 偏好必须失效：不整页 zoom、不挂紧凑属性 */
+{
+  const m = await measure('drill.html?sec=1.1&i=1', 'std', 390, 760, true);
+  const tag = '旧偏好清理（fontScale:large + compact:true）';
+  if (!m) bad(`${tag} 读不到布局`);
+  else {
+    if (m.scaleAttr === null && m.compactAttr === null && (m.bodyZoom === '1' || m.bodyZoom === 'normal')) ok(`${tag} 已忽略旧属性`);
+    else bad(`${tag} 旧偏好仍在生效 ${JSON.stringify({ scaleAttr: m.scaleAttr, compactAttr: m.compactAttr, bodyZoom: m.bodyZoom })}`);
+  }
 }
 
-/* 2) 两个自包含短页：普通/小/大字号都必须让 body 背景铺满视口，不能只画到内容高度。
-   普通字号之前实测只有 680/700px；大字号虽然内容会滚动，但 body 仍不能比视口矮。 */
+/* 2) 三档题目字号：题干/选项缩放、底栏留在视口内、无横向溢出 */
+for (const [w, h] of [[390, 760], [320, 568]]) {
+  for (const scale of ['std', 'lg', 'xl']) {
+    const expected = scale === 'xl' ? 1.2 : (scale === 'lg' ? 1.1 : 1);
+    const m = await measure('drill.html?sec=1.1&i=1', scale, w, h, false);
+    const tag = `${w}×${h} 题目字号 ${scale}`;
+    if (!m) { bad(`${tag} 读不到布局`); continue; }
+    if (m.scaleAttr === null) ok(`${tag} 未叠加整页缩放`); else bad(`${tag} 出现 data-font-scale=${m.scaleAttr}`);
+    const sz = Number(m.stemZoom);
+    if (m.stemZoom != null && Math.abs(sz - expected) < 0.02) ok(`${tag} 题干缩放 ${m.stemZoom}`); else bad(`${tag} 题干缩放异常 ${m.stemZoom}`);
+    if (m.footerBottom != null && m.footerBottom <= m.innerH + 2 && m.footerTop > 0) ok(`${tag} 底栏在视口内 bottom=${m.footerBottom}/${m.innerH}`);
+    else bad(`${tag} 底栏被顶出视口 ${m.footerTop}..${m.footerBottom}（视口 ${m.innerH}）`);
+    if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
+  }
+}
+
+/* 3) 两个自包含短页：普通/大/特大下 body 背景都铺满视口 */
 for (const page of ['offline.html', 'recover.html']) {
-  for (const scale of ['normal', 'small', 'large']) {
+  for (const scale of ['std', 'lg', 'xl']) {
     const tag = `${page} ${scale} 字号`;
-    const m = await measure(page, scale, 390, 760);
+    const m = await measure(page, scale, 390, 760, false);
     if (!m) { bad(`${tag} 读不到布局`); continue; }
     if (m.bodyH >= m.innerH - 1) ok(`${tag} body 贴底 ${m.bodyH}/${m.innerH}`); else bad(`${tag} body 悬空 ${m.bodyH}/${m.innerH}`);
     if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
   }
 }
 
-/* 3) 大字号答题页：底栏仍要完整留在视口内，不能被放大顶出去 */
-{
-  const m = await measure('drill.html?sec=1.1&i=1', 'large', 390, 760);
-  const tag = '390×760 大字号答题页';
-  if (!m) bad(`${tag} 读不到布局`);
-  else {
-    if (m.bodyH >= m.innerH - 1) ok(`${tag} body 覆盖视口 ${m.bodyH}/${m.innerH}`); else bad(`${tag} body 不足 ${m.bodyH}/${m.innerH}`);
-    if (m.footerBottom >= m.innerH - 1 && m.footerBottom <= m.innerH + 1) ok(`${tag} 底栏贴底 ${m.footerBottom}`); else bad(`${tag} 底栏位置异常 ${m.footerBottom}/${m.innerH}`);
-    if (!m.overflowX) ok(`${tag} 无横向溢出`); else bad(`${tag} 横向溢出`);
-  }
-}
-
-/* 4) 记录页：大字号下已渲染的题干被裁时必须有可点击展开入口。
-   同时锁住成绩复盘题干不再被 CSS 行数 clamp / hover 截断：这两类问题
-   都曾让后半句题干在没有提示的情况下消失。 */
+/* 4) 记录页：长题干被裁时必须有可点击展开入口（并锁住 clamp / hover 截断回流） */
 {
   const w = 1440, h = 900;
-  const tag = `${w}×${h} 大字号记录页`;
+  const tag = `${w}×${h} 记录页`;
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
   await goto(`${BASE}/404.html`);
-  await ev(`localStorage.setItem('tdsat_prefs_v1', JSON.stringify({fontScale:'large'}))`);
+  await ev(`localStorage.setItem('tdsat_fontsize', 'xl'); localStorage.removeItem('tdsat_prefs_v1')`);
   const stem = '矩形花园的长是宽的三倍，周长是九十六米。如果把宽增加四米、长减少两米，新花园的面积是多少平方米，与原面积相差多少？请写出完整推理过程和每一步的计算依据。'.repeat(3).slice(0, 180);
   const rec = JSON.stringify([{
     mode: 'quiz', date: Date.now(), unit: 1, owner: 'guest', total: 1,
@@ -126,12 +129,8 @@ for (const page of ['offline.html', 'recover.html']) {
     const el = document.querySelector('.hist-wrong-stem');
     const btn = document.querySelector('.hist-stem-expand');
     return {
-      scale: document.documentElement.getAttribute('data-font-scale'),
+      scaleAttr: document.documentElement.getAttribute('data-font-scale'),
       missing: !el,
-      cw: el ? el.clientWidth : 0,
-      sw: el ? el.scrollWidth : 0,
-      ch: el ? el.clientHeight : 0,
-      sh: el ? el.scrollHeight : 0,
       btn: !!btn,
       btnTag: btn ? btn.tagName : '',
       btnRole: btn ? btn.getAttribute('role') : '',
@@ -142,10 +141,8 @@ for (const page of ['offline.html', 'recover.html']) {
   })()`);
   if (!m || m.missing) bad(`${tag} 没有渲染带长题干的记录`);
   else {
-    if (m.scale === 'large') ok(`${tag} 字号偏好已生效`);
-    else bad(`${tag} 字号偏好未生效（${m.scale || '未设置'}）`);
-    if (m.btn) ok(`${tag} 被裁题干有展开按钮（${m.cw}/${m.sw} · ${m.ch}/${m.sh}）`);
-    else bad(`${tag} 被裁题干没有展开按钮`);
+    if (m.scaleAttr === null) ok(`${tag} 没有旧全站缩放属性`); else bad(`${tag} 仍有 data-font-scale=${m.scaleAttr}`);
+    if (m.btn) ok(`${tag} 被裁题干有展开按钮`); else bad(`${tag} 被裁题干没有展开按钮`);
     if (m.btnTag === 'SPAN' && m.btnRole === 'button' && m.btnTab === '0') {
       ok(`${tag} 题干展开是 span + role=button（WebKit clamp 兼容）`);
     } else {
@@ -195,16 +192,15 @@ for (const page of ['offline.html', 'recover.html']) {
   const cl = '成绩复盘题干';
   if (c && c.clamp && c.clamp !== 'none') bad(`${cl} 仍被 -webkit-line-clamp:${c.clamp}`);
   else ok(`${cl} 未使用 -webkit-line-clamp`);
-  if (c && c.display !== '-webkit-box') ok(`${cl} 不是 -webkit-box 截断容器`);
-  else bad(`${cl} 仍用 display:-webkit-box 截断`);
+  if (c && c.display !== '-webkit-box') ok(`${cl} 不是 -webkit-box 截断容器`); else bad(`${cl} 仍用 display:-webkit-box 截断`);
   if (c && (c.overflow === 'visible' || c.overflow === 'auto' || c.overflow === 'clip')) ok(`${cl} 未被 overflow:hidden 裁字`);
   else bad(`${cl} overflow=${c && c.overflow}`);
   if (c && !c.bad.length) ok(`${cl} 样式表里没有行数 clamp / hover 展开依赖`);
   else bad(`${cl} 样式表仍有截断规则：${(c && c.bad || []).join('；')}`);
-  await ev(`localStorage.removeItem('tdsat_exam_suite_results_v1')`);
+  await ev(`localStorage.removeItem('tdsat_exam_suite_results_v1'); localStorage.removeItem('tdsat_fontsize')`);
 }
 
 ws.close();
 if (failures.length) { console.error(`FAIL（${failures.length}）`); process.exit(1); }
-console.log('PASS：字号缩放视口贴合与题干可读性');
+console.log('PASS：题目字号缩放、旧外观偏好清理与题干可读性');
 process.exit(0);
