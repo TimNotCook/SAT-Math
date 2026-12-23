@@ -32,7 +32,7 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
 
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.drill-question-tools \.drill-fb-btn\{height:44px;min-height:44px\}/, '触屏平板意见箱入口又低于 44px');
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?#saveStatus\{min-height:44px\}/, '触屏平板保存状态又低于 44px');
-  assert.match(css, /body\.drill-page\.td-q-open:has\(#saveStatus\[data-cloud="ok"\]\) \.drill-context-right \.ctx-settings::after\{background:#16a34a\}/, '手机隐藏保存状态后，设置键上的已上云绿点丢了');
+  assert.match(css, /body\.drill-page\.td-q-open\.save-cloud-ok \.drill-context-right \.ctx-settings::after\{background:#16a34a\}/, '手机隐藏保存状态后，设置键上的已上云绿点丢了');
   assert.match(css, /@media \(min-width:641px\) and \(hover:none\), \(min-width:641px\) and \(pointer:coarse\)\{[\s\S]*?\.appbar-inner \.brand\{min-height:44px/, '768/1024 触屏品牌链接又缩回 26px 高');
   assert.match(css, /@media \(min-width:641px\) and \(hover:none\), \(min-width:641px\) and \(pointer:coarse\)\{[\s\S]*?\.side-rail \.rail-nav a\{min-height:44px\}/, '触屏平板侧栏导航又缩回 36px 高');
   assert.match(css, /@media \(min-width:641px\) and \(hover:none\), \(min-width:641px\) and \(pointer:coarse\)\{[\s\S]*?\.appbar-fb\{width:44px;height:44px/, '触屏平板侧栏意见箱又缩回 32px');
@@ -52,7 +52,7 @@ test('窄屏/触屏媒体查询把做题页按钮抬到 44px', () => {
   assert.match(css, /@media \(hover:none\),\(pointer:coarse\)\{[\s\S]*?\.mock-directions \.btn\.sm\{min-height:44px\}/, '平板考试说明按钮又缩回 39px');
   assert.match(css, /\.hist-more\{[^}]*min-height:44px/, '记录页的「更多错题」链接又缩回 21px 高');
   assert.match(css, /#imgimpText \{[\s\S]*?font:16px/, '图片导入文本框又回到 14px，iOS 聚焦会缩放');
-  assert.match(css, /:has\(#saveStatus\.is-error\) \.drill-context-right \.ctx-settings::after\{background:#dc2626\}/, '手机设置键上的写入异常红点丢了');
+  assert.match(css, /\.save-error \.drill-context-right \.ctx-settings::after\{background:#dc2626\}/, '手机设置键上的写入异常红点丢了');
   const drill = fs.readFileSync(path.join(ROOT, 'drill.js'), 'utf8');
   assert.match(drill, /answers backed up to cloud[\s\S]*?答案已上云/, '设置键可访问名没有把云端保存状态带给读屏用户');
   const acct = fs.readFileSync(path.join(ROOT, 'cloud-account.js'), 'utf8');

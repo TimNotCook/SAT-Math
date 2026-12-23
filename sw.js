@@ -6,7 +6,7 @@
    - version.json：联网时取最新，离线时回缓存；离线绝不因为版本自检把用户刷掉。
    - 不强制 reload 已打开页面；新 SW 只接管，不打断答题。
 */
-var VERSION = 'satmath-fd5c8ad4';
+var VERSION = 'satmath-804649b9';
 /* 页面里所有资源用 ?v=<hash>，hash 与 SW 版本号的后半段同源。 */
 var ASSET_VERSION = VERSION.replace(/^satmath-/, '');
 /* 离线/弱网导航最多等网络这么久，超时立即用本地缓存。
@@ -433,7 +433,7 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
-    e.respondWith(networkFirst(req));
+    e.respondWith(networkFirst(req, e));
     return;
   }
 
@@ -533,7 +533,7 @@ function goodCached(key, fallback) {
   });
 }
 
-function networkFirst(req) {
+function networkFirst(req, event) {
   var key = cacheKey(req);
   var page = (new URL(req.url)).pathname.split('/').pop() || 'index.html';
   var fallback = page === 'index.html' ? 'drill.html' : page;
@@ -543,28 +543,43 @@ function networkFirst(req) {
   if (isOffline()) {
     return cachedP.then(function (m) { return m || offlineNotice(); });
   }
-  var netP = timedFetch(req, 12000).then(function (res) {
-    if (res && res.ok) {
-      var copy = res.clone();
-      /* 03-015：晚到的网络响应可能是重部署残留/半截 HTML，不能无条件覆盖
-         当前可用副本。先跑和读取侧同一套损坏校验，坏了就丢弃这次回写。 */
-      pageIsBroken(copy.clone()).then(function (bad) {
-        if (!bad) openRead().then(function (c) { c.put(key, copy); });
-      }).catch(function () { });
+  function fetchNet() {
+    return timedFetch(req, 12000).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        /* 03-015：晚到的网络响应可能是重部署残留/半截 HTML，不能无条件覆盖
+           当前可用副本。先跑和读取侧同一套损坏校验，坏了就丢弃这次回写。 */
+        pageIsBroken(copy.clone()).then(function (bad) {
+          if (!bad) openRead().then(function (c) { c.put(key, copy); });
+        }).catch(function () { });
+        return res;
+      }
       return res;
-    }
-    return res;
-  });
-  /* 250ms 只用于「有缓存就先给缓存」；如果这一页根本不在缓存里，
-     不能因为网络正常但慢了 250ms 就把法务页判成离线页。
-     没有缓存时让网络继续跑，最多等到 timedFetch 的 12s 上限，再给离线说明。 */
+    });
+  }
+  /* 2026-12-23：iPad 上仍然「打开很慢」的最后一块等待就是这里——每次导航都先等
+     网络最多 NAV_TIMEOUT(1000ms) 才肯给缓存。只要本机有这一页的可用副本，就立刻
+     回缓存（几十毫秒内出 HTML），同时后台拉一次网络把新版本写回缓存；下一次打开
+     或版本自检就能用上最新版。用户主动要新版本（fresh-nav）时仍走网络优先。 */
+  if (Date.now() >= freshNavUntil) {
+    return cachedP.then(function (m) {
+      if (m) {
+        var bg = fetchNet().catch(function () { return null; });
+        if (event && event.waitUntil) event.waitUntil(bg);
+        return m;
+      }
+      return fetchNet().then(function (res) {
+        if (res && res.ok) return res;
+        return offlineNotice();
+      }).catch(function () { return offlineNotice(); });
+    });
+  }
+  /* fresh-nav：用户明确要新 HTML，必须等网络（最多 6s），拿不到再回缓存。 */
+  var netP = fetchNet();
   var SLOW = {};
-  /* 刚收到「我要新版本」的招呼时，把这份耐心临时拉长到 6s：宁可这一跳慢一点，
-     也要真的把新 HTML 拿回来，而不是又给一份旧缓存把自己刷回旧版。 */
-  var budget = (Date.now() < freshNavUntil) ? 6000 : NAV_TIMEOUT;
   return Promise.race([
     netP,
-    timeout(budget).then(function () {
+    timeout(6000).then(function () {
       return cachedP.then(function (m) { return m || SLOW; });
     })
   ]).then(function (res) {

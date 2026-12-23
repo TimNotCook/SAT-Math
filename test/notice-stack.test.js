@@ -103,7 +103,7 @@ test('提示栈避开顶栏与侧栏，不再盖住设置入口', () => {
     '桌面提示栈没让开左侧栏宽度');
   assert.match(css, /@media\(max-width:899px\)\{#tdNoticeHost\{[^}]*top:calc\(env\(safe-area-inset-top,0px\) \+ 69px\)/,
     '窄屏提示栈仍压住 53–61px 顶栏');
-  assert.match(css, /body:has\(#tdNoticeHost > #tdStorageUnsaved\) \.page-head/,
+  assert.match(css, /body\.has-storage-unsaved \.page-head/,
     '配额提示出现时页面标题没让开，会压住标题');
   assert.match(css, /margin-top:calc\(var\(--td-notice-space,0px\) \+ 12px\)/,
     '标题让位没有按提示实际高度计算，长文案仍会压住标题');

@@ -132,9 +132,9 @@ test('讲义整题矢量图：所有 SVG 都有可访问名，不能裸着 role=
 
 test('讲义暗色顶栏：跟随页面深色，不出现白带', () => {
   const css = read('styles.css');
-  const start = css.indexOf('html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context{');
+  const start = css.indexOf('html[data-theme="dark"] body.jy-page.jy-quiz-open .drill-context{');
   assert.ok(start >= 0, '找不到讲义暗色顶栏规则');
-  const block = css.slice(start, css.indexOf('html[data-theme="dark"] body.jy-page:has(#jyQuiz:not([hidden])) .drill-context-section', start));
+  const block = css.slice(start, css.indexOf('html[data-theme="dark"] body.jy-page.jy-quiz-open .drill-context-section', start));
   assert.match(block, /background:\s*#0b0b0d!important/i, '讲义暗色顶栏仍是白底');
   assert.match(block, /color:\s*#e8e8ea!important/i, '讲义暗色顶栏文字未切到浅色');
 });

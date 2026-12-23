@@ -154,7 +154,7 @@ def t_fab():
 
     assert 'body.drill-nav-open #toast' in css, '题号导航打开时 toast 仍会压在最上层'
     assert 'body.scratch-on #toast' in css, '草稿层打开时 toast 仍会压在最上层'
-    assert 'body:has(#mwMask) #toast' in css, '手工错题弹窗打开时 toast 仍会压在最上层'
+    assert 'body.mw-mask-open #toast' in css, '手工错题弹窗打开时 toast 仍会压在最上层'
 
 # ---------- 八、导航单一来源、登录说明不越界 ----------
 def t_nav_single_source():
