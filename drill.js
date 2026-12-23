@@ -134,12 +134,14 @@
      ===================================================================== */
   var faceOn = false, clockHome = null, faceBuilt = null, faceDetached = [];
   /* ============================================================
-     「示范皮」增量层：作答反馈 / 每题耗时 / 做题轨迹 / 显示答案 / 更多菜单
+     「示范皮」增量层：作答反馈 / 每题耗时 / 做题轨迹 / 更多菜单
      和 Bluebook 顶底栏共用同一套 .exam-context 骨架，进答题视图即生效（普通单元 + 专项）。
+     注：不提供「显示答案」——真考（Bluebook）答题时看不到正确答案，专项训练做题面也不给。
      ============================================================ */
   var TRACK_KEY = 'tdsat_qtrack_v1';   /* { qid: {n, ok, secSum} } 跨次累计的平均耗时/正确率 */
-  var SHOWANS_KEY = 'tdsat_showans';   /* '1' = 显示正确答案 */
   var trackCache = null;
+  /* 旧版「显示答案」开关已下线；清掉本机残留的开关值，免得老用户留在 localStorage 里被回读。 */
+  try { if (window.localStorage) localStorage.removeItem('tdsat_showans'); } catch (eSA) { }
   var sess = {};      /* qid -> {t:首次作答题内秒数, ok:最近判定, v:最近键入值} 仅本次会话 */
   var trail = {};     /* qid -> [{at, kind, val}] 本次会话的操作时间线 */
   var qShownAt = 0;   /* 当前题第一次显示的时间戳，用来算耗时 */
@@ -147,7 +149,6 @@
   var FB_ICON_OK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   var FB_ICON_NO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
   var UI_CARET = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-  var UI_EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   var UI_DOTS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
 
   function loadTrack() {
@@ -175,7 +176,6 @@
     if (q && q.type === 'mcq') return s.toUpperCase();
     return tidyNum(s);
   }
-  function isShowAns() { try { return localStorage.getItem(SHOWANS_KEY) === '1'; } catch (eSA) { return false; } }
   function pushTrail(qid, kind, val) {
     if (!qid) return;
     var arr = trail[qid] || (trail[qid] = []);
@@ -217,8 +217,7 @@
     if (!q || !section) { box.hidden = true; return; }
     var st = stateFor(section, false), a = st && st.answers ? st.answers[q.id] : null;
     var v = a && a.v != null ? String(a.v).trim() : '';
-    var showAll = isShowAns();
-    if (!v && !showAll) { box.hidden = true; return; }
+    if (!v) { box.hidden = true; return; }
     var en = EN_LANG();
     var right = v ? isRightAnswer(q, v) : null;
     var l1 = [];
@@ -228,7 +227,6 @@
       var secTxt = (s && s.t != null) ? (s.t + (en ? 's' : '秒')) : '—';
       l1.push((en ? 'Time: ' : '耗时：') + secTxt);
     }
-    if (showAll) l1.push((en ? 'Correct answer: ' : '正确答案：') + ansText(q, q.answer));
     var t = loadTrack()[q.id];
     var l2 = (t && t.n)
       ? ((en ? 'Avg time: ' : '平均耗时：') + (t.secSum / t.n).toFixed(1) + (en ? 's' : '秒') +
@@ -248,44 +246,6 @@
       '</div>';
     box.hidden = false;
   }
-  /* 「显示答案」：正确选项蓝绿描边 + 角标；选错的选项暗红一下。 */
-  function paintShowAns() {
-    var btn = $('ansShowAns'), on = isShowAns();
-    if (btn) { btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('is-on', on); }
-    var q = currentQuestion();
-    if (!q || !els.answers) return;
-    var ans = (q.type === 'mcq' && q.answer != null) ? String(q.answer).trim().toUpperCase() : '';
-    Array.prototype.forEach.call(els.answers.querySelectorAll('.drill-choice'), function (b) {
-      var letter = String(b.dataset.choice || '').toUpperCase();
-      var isAns = !!(on && ans && letter === ans);
-      var isWrongPick = !!(on && ans && letter !== ans && b.classList.contains('is-selected'));
-      b.classList.toggle('is-correct', isAns);
-      b.classList.toggle('is-wrong-pick', isWrongPick);
-      var badge = b.querySelector('.ans-choice-badge');
-      if (isAns) {
-        if (!badge) { badge = document.createElement('span'); badge.className = 'ans-choice-badge'; b.appendChild(badge); }
-        badge.textContent = EN_LANG() ? 'Answer' : '正确答案';
-      } else if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
-    });
-    var gridAns = document.getElementById('gridCorrectNote');
-    if (q.type === 'grid' && on) {
-      if (!gridAns && els.answers) {
-        gridAns = document.createElement('div');
-        gridAns.id = 'gridCorrectNote'; gridAns.className = 'ans-grid-answer';
-        els.answers.appendChild(gridAns);
-      }
-      if (gridAns) { gridAns.textContent = (EN_LANG() ? 'Correct answer: ' : '正确答案：') + ansText(q, q.answer); gridAns.hidden = false; }
-    } else if (gridAns) { gridAns.hidden = true; }
-    paintFeedback();
-  }
-  function toggleShowAns() {
-    var next = !isShowAns();
-    try { localStorage.setItem(SHOWANS_KEY, next ? '1' : '0'); } catch (eSA) { }
-    var q = currentQuestion();
-    if (q) pushTrail(q.id, next ? 'showans' : 'hideans', '');
-    paintShowAns();
-    drillToast(next ? AT('已显示正确答案（再点一次隐藏）', 'Showing correct answers (tap again to hide)') : AT('已隐藏正确答案', 'Correct answers hidden'));
-  }
   function trailLabel(e) {
     var en = EN_LANG(), v = e.val && e.val.length <= 4 ? e.val.toUpperCase() : e.val;
     switch (e.kind) {
@@ -295,8 +255,6 @@
       case 'clear': return en ? 'Cleared the answer' : '清空答案';
       case 'mark': return en ? 'Marked for review' : '标记本题';
       case 'unmark': return en ? 'Removed the mark' : '取消标记';
-      case 'showans': return en ? 'Turned on Show Answers' : '打开「显示答案」';
-      case 'hideans': return en ? 'Turned off Show Answers' : '关闭「显示答案」';
       default: return e.kind;
     }
   }
@@ -485,7 +443,7 @@
       faceDetached.push({ node: n, parent: n.parentNode, next: n.nextSibling });
       n.parentNode.removeChild(n);
     });
-    /* ⑥ 三颗老工具按钮：草稿 → 显示答案 → 计算器 → 公式参考 → 更多 */
+    /* ⑥ 三颗老工具按钮：草稿 → 计算器 → 公式参考（外加更多菜单） */
     [els.scratch, els.calculator, els.reference].forEach(function (b) {
       if (!b) return;
       b.classList.add('exam-tool-link', 'exam-context-tool');
@@ -498,16 +456,6 @@
       }
     });
     if (els.scratch) els.scratch.hidden = false;
-    /* 显示答案 */
-    var showBtn = document.createElement('button');
-    showBtn.type = 'button';
-    showBtn.id = 'ansShowAns';
-    showBtn.className = 'ans-tool exam-context-tool';
-    showBtn.setAttribute('aria-pressed', String(isShowAns()));
-    showBtn.setAttribute('aria-label', en ? 'Show or hide correct answers' : '显示/隐藏正确答案');
-    showBtn.title = en ? 'Show Answers' : '显示答案';
-    showBtn.innerHTML = UI_EYE + '<span>' + (en ? 'Show Answers' : '显示答案') + '</span>';
-    showBtn.addEventListener('click', toggleShowAns);
     /* 更多菜单 */
     var moreBtn = document.createElement('button');
     moreBtn.type = 'button';
@@ -535,10 +483,10 @@
       else if (ev.target && ev.target.closest && ev.target.closest('[data-td-feedback-open]')) { toggleMoreMenu(false); }
     });
     moreBtn.addEventListener('click', function (ev) { ev.stopPropagation(); toggleMoreMenu(); });
-    /* 按示范的顺序排：草稿、显示答案、计算器、公式参考、更多 */
+    /* 工具顺序：草稿、计算器、公式参考、更多（不再有「显示答案」） */
     var saveNode = right.querySelector('#saveStatus');
     var saveA11y = right.querySelector('#saveStatusA11y');
-    [els.scratch, showBtn, els.calculator, els.reference, moreBtn].forEach(function (b) {
+    [els.scratch, els.calculator, els.reference, moreBtn].forEach(function (b) {
       if (b) right.insertBefore(b, saveNode || null);
     });
     right.appendChild(menu);
@@ -562,7 +510,7 @@
       var room = Math.max(120, Math.min(520, window.innerWidth - 300));
       els.currentSection.style.setProperty('max-width', room + 'px', 'important');
     }
-    faceBuilt = { bar: bar, inner: inner, exit: exit, dirBtn: dirBtn, pills: pills, clockGroup: clockGroup, tools: right, showBtn: showBtn, moreBtn: moreBtn, menu: menu, left: left };
+    faceBuilt = { bar: bar, inner: inner, exit: exit, dirBtn: dirBtn, pills: pills, clockGroup: clockGroup, tools: right, moreBtn: moreBtn, menu: menu, left: left };
     bindAnsExtras();
     faceApplyMetrics();
     return faceBuilt;
@@ -587,7 +535,7 @@
       els.clock.classList.remove('exam-clock');
       els.clock.classList.add('drill-clock');
     }
-    [f.exit, f.dirBtn, f.pills, f.clockGroup, f.showBtn, f.moreBtn, f.menu].forEach(function (n) {
+    [f.exit, f.dirBtn, f.pills, f.clockGroup, f.moreBtn, f.menu].forEach(function (n) {
       if (n && n.parentNode) n.parentNode.removeChild(n);
     });
     if (f.tools) { f.tools.classList.remove('exam-context-tools'); f.tools.removeAttribute('id'); }
@@ -2229,7 +2177,6 @@
       button.classList.toggle('is-selected', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
-    paintShowAns();
     if (!els.nav.hidden) renderNavigator();
   }
   /* 保存状态不能只写「自动保存」：那可能是本机，也可能是云端，用户分不清。
@@ -2639,7 +2586,7 @@
     els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
     updateFooter(); renderAnswers(); applyReadonlyAnswers(); applyTimeoutLock(); updateMark(); refreshSaveStatus();
     insertFigure(q); // geometry figure block (inserted before #answerArea)
-    paintShowAns(); paintFeedback();
+    paintFeedback();
     if (!window.__TD_FIRST_Q_FIRED) {
       window.__TD_FIRST_Q_FIRED = 1;
       /* 等首题真的画到屏幕上再叫账号脚本；在 render 里同步发事件，
