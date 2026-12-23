@@ -69,8 +69,8 @@ test('styles.css 的 !important 只降不升', () => {
      属于单独一单的活。这里先钉死数量：只许降，不许因为图省事又加一条。 */
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   const n = (css.match(/!important/g) || []).length;
-  /* 2026-12-23 官方 Bluebook 整洁皮 v3（㉔）：新增 599 条覆盖，全段集中在 styles.css 末段；基线钉到实测 4804。 */
-  assert.ok(n <= 4804, `styles.css 的 !important 从 4804 涨到 ${n}；要加压级联请先降，别再加`);
+  /* 2026-12-23 官方 Bluebook 整洁皮 v3（㉔）：新增 599 条覆盖，全段集中在 styles.css 末段；基线钉到实测 4785。 */
+  assert.ok(n <= 4785, `styles.css 的 !important 从 4785 涨到 ${n}；要加压级联请先降，别再加`);
 });
 
 test('源码字符串断言型测试只降不升（禁止用假绿堆数量）', () => {
