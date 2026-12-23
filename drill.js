@@ -588,7 +588,8 @@
     var ansCramped = document.body.classList.contains('ans-cramped');
     var ansCompact = ansCramped || document.body.classList.contains('ans-compact');
     /* 官方 Bluebook：82px 浅蓝顶栏 + 30px 藏青 PRACTICE TEST 带（共 112px）；手机 auto 两行。 */
-    var pairs = (ansCramped || ansCompact) ? [[bar, 'auto'], [inner, 'auto']] : [[bar, '112px'], [inner, '82px']];
+    var sp = document.body.classList.contains('special-drill');
+    var pairs = (ansCramped || ansCompact) ? [[bar, 'auto'], [inner, 'auto']] : (sp ? [[bar, '82px'], [inner, '82px']] : [[bar, '112px'], [inner, '82px']]);
     pairs.forEach(function (kv) {
       var el = kv[0];
       if (!el) return;
