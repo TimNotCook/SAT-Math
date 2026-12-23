@@ -205,17 +205,16 @@
 
   /* ---------- preferences（外观，只存这台设备） ---------- */
   var PREFS_KEY = 'tdsat_prefs_v1';
-  var prefs = { fontScale: 'normal', compact: false, calcUnit: false };
-  /* 偏好也可能是字符串 'false'：!! 会把它当开启，紧凑布局/计算器单位被误开。 */
+  var prefs = { calcUnit: false };
+  /* 偏好也可能是字符串 'false'：!! 会把它当开启，计算器单位被误开。
+     紧凑模式与全站字号缩放已下线；loadPrefs 不再读取旧的 compact / fontScale 字段。 */
   function flagKey(v) { return typeof v === 'string' ? v.trim().toLowerCase() : v; }
   function isTrueFlag(v) { v = flagKey(v); return v === true || v === 1 || v === 'true' || v === '1'; }
   function loadPrefs() {
     try {
       var raw = localStorage.getItem(PREFS_KEY);
       if (raw) { var p = JSON.parse(raw); if (p && typeof p === 'object') {
-        prefs.fontScale = p.fontScale || 'normal';
         prefs.calcUnit = isTrueFlag(p.calcUnit);
-        prefs.compact = isTrueFlag(p.compact);
       } }
     } catch (e) { console.warn('读取外观偏好失败', e); }
   }
@@ -225,8 +224,14 @@
   }
   function applyPrefs() {
     var root = document.documentElement;
-    root.setAttribute('data-compact', prefs.compact ? '1' : '0');
-    root.setAttribute('data-font-scale', prefs.fontScale || 'normal');
+    /* 旧版本可能已在本机写过紧凑/全站缩放属性，这里主动清掉，避免页面继续被压窄或放大。 */
+    if (root.removeAttribute) {
+      root.removeAttribute('data-compact');
+      root.removeAttribute('data-font-scale');
+    } else {
+      root.setAttribute('data-compact', '0');
+      root.setAttribute('data-font-scale', 'normal');
+    }
   }
   loadPrefs();
   applyPrefs();
@@ -2727,24 +2732,6 @@
       '.td-nick-row{display:flex;gap:8px;align-items:flex-end;margin-bottom:6px}',
       '.td-nick-row .td-acct-field{flex:1;min-width:0;margin-bottom:0}',
       '.td-nick-save{flex:none;height:38px}',
-      /* 紧凑模式：收紧留白与行高，让一屏看到更多内容 */
-      'html[data-compact="1"] .drill-select-inner,html[data-compact="1"] .drill-result-inner{',
-      'max-width:none!important;padding-top:16px!important}',
-      'html[data-compact="1"] .drill-select-h,html[data-compact="1"] .drill-result-h{font-size:26px!important}',
-      'html[data-compact="1"] .drill-unit-button{padding:12px!important}',
-      'html[data-compact="1"] .appbar-inner,html[data-compact="1"] .drill-context,',
-      'html[data-compact="1"] .drill-questionbar-inner{min-height:48px!important}',
-      /* 紧凑模式原只收紧了选题页/结果页/顶栏，做题页间距没变，开关承诺的“一屏更多题目”落空。
-         这里做题页补三处：上边距 26→14、题干下间距 26→16、选项间距 12→6。只动留白。 */
-      'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-main{padding-top:14px!important;padding-bottom:96px!important}',
-      'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-stem{margin-bottom:16px!important}',
-      'html[data-compact="1"] body:has(#questionView:not([hidden])) .drill-choices{gap:6px!important}',
-      /* 讲义做题页(#jyQuiz)是另一套容器：上面三条只挂 #questionView，
-         实测开了紧凑模式讲义页间距与页高一字不差（题干 26px、上边距 20px、
-         页高 1275px 均不变），开关承诺的「一屏更多题」在讲义里落空。 */
-      'html[data-compact="1"] body:has(#jyQuiz:not([hidden])) .drill-main{padding-top:14px!important;padding-bottom:72px!important}',
-      'html[data-compact="1"] body:has(#jyQuiz:not([hidden])) .drill-stem{margin-bottom:16px!important}',
-      'html[data-compact="1"] body:has(#jyQuiz:not([hidden])) .drill-question{padding-top:18px!important;padding-bottom:18px!important}',
       /* 齿轮图标要显示出来：bluebook.css 有 .td-acct-icon-btn svg{display:none!important}
          的旧规则，把设置按钮的图标在所有页面都藏掉了，只剩一行小字「设置」，
          新用户根本找不到入口。这里只在设置按钮上把图标放回来。 */
@@ -3785,8 +3772,8 @@
 
   function renderAppearanceTab() {
     var b = ui.body;
-    // 主题（从右下角浮动球收进设置）：读写 theme.js 暴露的单一数据源
-    var r0 = row('主题', '淡奶白或暗黑，立即生效并保存。');
+    // 主题：侧栏配色跟随主题，不再单独提供侧栏颜色（读写 theme.js 单一数据源）
+    var r0 = row('主题', '浅色或暗黑，侧栏与主题共用同一配色，立即生效并保存。');
     var seg0 = el('div', 'td-set-seg');
     seg0.setAttribute('role', 'group');
     seg0.setAttribute('aria-label', trText('主题'));
@@ -3806,92 +3793,26 @@
     });
     r0.appendChild(seg0); b.appendChild(r0);
 
-    // 字号三档：挂在 html[data-fontsize]，CSS 用 zoom 统一放大（只保存在这台设备）
+    // 唯一字号档位：与做题页 Aa 按钮共用 tdsat_fontsize，只放大题干/选项，不整页 zoom
     var rF = row('字号', '题干和公式的大小，标准 / 大 / 特大，立即生效；只保存在这台设备。');
     var segF = el('div', 'td-set-seg');
+    segF.setAttribute('role', 'group');
+    segF.setAttribute('aria-label', trText('字号'));
     var curF = (window.TDGetFontSize ? window.TDGetFontSize() : 'std');
     [['std','标准'],['lg','大'],['xl','特大']].forEach(function(pair){
       var btn = el('button','',pair[1]);
       btn.type='button';
       if (curF===pair[0]) btn.setAttribute('data-active','1');
+      btn.setAttribute('aria-pressed', curF===pair[0] ? 'true' : 'false');
       btn.onclick=function(){
         if (window.TDSetFontSize) window.TDSetFontSize(pair[0]);
         else { try{localStorage.setItem('tdsat_fontsize',pair[0])}catch(e){console.warn('保存字号失败',e)}
           if(pair[0]==='lg'||pair[0]==='xl')document.documentElement.setAttribute('data-fontsize',pair[0]);else document.documentElement.removeAttribute('data-fontsize'); }
-        renderBody();
+        renderBodyKeepFocus();
       };
       segF.appendChild(btn);
     });
     rF.appendChild(segF); b.appendChild(rF);
-
-    var rTint = row('侧栏颜色', '默认跟随主题（浅色白底、深色深底）；换色只影响左侧导航，文字和选中态会自动配深浅。只保存在这台设备。');
-    rTint.classList.add('td-tint-set');
-    var tintRow = el('div', 'td-tint-row');
-    tintRow.setAttribute('role', 'group');
-    tintRow.setAttribute('aria-label', trText('侧栏颜色'));
-    var curTint = (window.TDGetRailTint ? window.TDGetRailTint() : '');
-    var tintEN = false;
-    try { tintEN = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
-    var tintPresets = [['', '跟随主题（默认）'], ['#f4f5f7', '浅灰'], ['#f6f1e7', '米白'], ['#eef4ff', '雾蓝'], ['#12233f', '藏青'], ['#151619', '墨黑']];
-    var presetVals = tintPresets.map(function (p) { return p[0]; });
-    tintPresets.forEach(function (pair) {
-      var dot = el('button', 'td-tint-dot');
-      dot.type = 'button';
-      dot.title = pair[1];
-      dot.setAttribute('aria-label', (tintEN ? 'Sidebar color: ' : '侧栏颜色：') + (tintEN ? trText(pair[1]) : pair[1]));
-      dot.setAttribute('aria-pressed', pair[0] === curTint ? 'true' : 'false');
-      if (!pair[0]) { dot.setAttribute('data-default', '1'); dot.style.setProperty('--tint', '#ffffff'); }
-      else dot.style.setProperty('--tint', pair[0]);
-      if (pair[0] === curTint) dot.setAttribute('data-active', '1');
-      dot.onclick = function () {
-        if (window.TDSetRailTint) window.TDSetRailTint(pair[0]);
-        renderBodyKeepFocus();
-      };
-      tintRow.appendChild(dot);
-    });
-    /* 选的是预设（藏青/墨黑…）时，取色器不该把自己染成那个预设色、标签也不该写
-       「自定义 #12233f」：读起来像自定义色等于预设色。只有真的自定义时才高亮并显示 hex。 */
-    var customTint = !!(curTint && presetVals.indexOf(curTint) < 0);
-    var pickWrap = el('label', 'td-tint-pickwrap');
-    var pick = document.createElement('input');
-    pick.type = 'color'; pick.className = 'td-tint-pick';
-    pick.value = customTint ? curTint : '#ffffff';
-    pick.setAttribute('aria-label', (tintEN ? 'Custom sidebar color' : '自定义侧栏颜色') + (customTint ? ' ' + curTint : ''));
-    if (customTint) pickWrap.setAttribute('data-active', '1');
-    pick.addEventListener('input', function () {
-      if (window.TDSetRailTint) window.TDSetRailTint(pick.value);
-    });
-    pick.addEventListener('change', function () { renderBodyKeepFocus(); });
-    pickWrap.appendChild(pick);
-    pickWrap.appendChild(el('span', '', (tintEN ? 'Custom' : '自定义') + (customTint ? ' ' + curTint : '')));
-    tintRow.appendChild(pickWrap);
-    rTint.appendChild(tintRow); b.appendChild(rTint);
-
-    var r1 = row('字号', '调整全站文字大小，立即生效并保存。');
-    var seg = el('div', 'td-set-seg');
-    seg.setAttribute('role', 'group');
-    seg.setAttribute('aria-label', trText('字号'));
-    [['small', '小'], ['normal', '标准'], ['large', '大']].forEach(function (pair) {
-      var btn = el('button', '', pair[1]);
-      btn.type = 'button';
-      if (prefs.fontScale === pair[0]) btn.setAttribute('data-active', '1');
-      btn.setAttribute('aria-pressed', prefs.fontScale === pair[0] ? 'true' : 'false');
-      btn.onclick = function () { prefs.fontScale = pair[0]; savePrefs(); renderBodyKeepFocus(); };
-      seg.appendChild(btn);
-    });
-    r1.appendChild(seg); b.appendChild(r1);
-
-    var r2 = row('紧凑模式', '收紧页面留白，一屏显示更多题目。');
-    var sw = el('button', 'td-set-switch');
-    sw.type = 'button';
-    sw.setAttribute('data-on', prefs.compact ? '1' : '0');
-    sw.setAttribute('aria-label', '紧凑模式');
-    /* 开关是 button，读屏软件靠 role=switch + aria-checked 才知道它「开/关」，
-       只有 data-on 属性对外不可见。 */
-    sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-checked', prefs.compact ? 'true' : 'false');
-    sw.onclick = function () { prefs.compact = !prefs.compact; savePrefs(); renderBodyKeepFocus(); };
-    r2.appendChild(sw); b.appendChild(r2);
 
   }
 

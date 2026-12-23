@@ -1,8 +1,8 @@
-/* test/rail-contrast.test.js — 自定义侧栏底色的文字对比度
+/* test/rail-contrast.test.js — 侧栏配色与主题一致且文字对比度过 WCAG AA
  *
- * 取色器允许任意颜色，亮度分三档并不能保证 WCAG AA：
- * #ffcc00 上的分组字、#3355ff 上的白色选中字都曾低于 4.5:1。
- * 这里在 vm 里跑真实 theme.js，按用户实际会选到的颜色检查每个文字令牌。
+ * 侧栏颜色已并入主题（浅色白底、暗黑深底），不再允许独立自定义色。
+ * 这里在 vm 里跑真实 theme.js，验证旧自定义色 key 会被清掉、切主题后侧栏同步切换、
+ * 两套侧栏色板上的文字/图标/选中叠层都达到对比度要求。
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,14 +14,15 @@ import vm from 'node:vm';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = readFileSync(resolve(ROOT, 'theme.js'), 'utf8');
 
-function makeEnv() {
+function makeEnv(initial = {}) {
   const attrs = {}, props = {};
   const root = {
     style: { setProperty(k, v) { props[k] = v; } },
     setAttribute(k, v) { attrs[k] = String(v); },
+    removeAttribute(k) { delete attrs[k]; },
     getAttribute(k) { return attrs[k] == null ? null : attrs[k]; }
   };
-  const store = new Map();
+  const store = new Map(Object.entries(initial));
   const document = {
     documentElement: root,
     body: { appendChild() {} },
@@ -63,7 +64,7 @@ function makeEnv() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(SRC, sandbox, { filename: 'theme.js' });
-  return { props, set(tint) { sandbox.TDSetRailTint(tint); return props; }, env: sandbox };
+  return { props, attrs, store, env: sandbox };
 }
 
 const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -85,42 +86,37 @@ const over = (fg, bg) => {
   return bg.map((v, i) => Math.round(fg[i] * a + v * (1 - a)));
 };
 
-test('任意侧栏底色上的文字令牌都达到 WCAG AA', () => {
-  const env = makeEnv();
-  const colors = ['#ffffff', '#f4f5f7', '#f6f1e7', '#eef4ff', '#ffcc00', '#00ff00', '#ff8000', '#ff00ff', '#3355ff', '#808080', '#767676', '#12233f', '#151619', '#000000'];
-  for (const color of colors) {
-    const p = env.set(color);
-    const bg = hexRgb(color);
-    assert.equal(p['--rail-bg'], color, color + ' 底色谱变量未生效');
-    for (const role of ['ink', 'strong', 'muted']) {
-      const r = ratio(hexRgb(p['--rail-' + role]), bg);
-      assert.ok(r >= 4.5, `${color} 上 --rail-${role} 对比度 ${r.toFixed(2)}:1`);
-    }
-    for (const role of ['icon', 'accent']) {
-      const r = ratio(hexRgb(p['--rail-' + role]), bg);
-      assert.ok(r >= 3, `${color} 上 --rail-${role} 对比度 ${r.toFixed(2)}:1`);
-    }
-    /* 选中/悬停是半透明叠层，必须按叠后的实际底色复核文字。 */
-    for (const role of ['active', 'hover']) {
-      const r = ratio(hexRgb(p['--rail-strong']), over(rgba(p['--rail-' + role]), bg));
-      assert.ok(r >= 4.5, `${color} 上 --rail-${role} 叠层后对比度 ${r.toFixed(2)}:1`);
-    }
+function assertContrast(p, bgHex) {
+  const bg = hexRgb(bgHex);
+  assert.equal(p['--rail-bg'], bgHex);
+  for (const role of ['ink', 'strong', 'muted']) {
+    const r = ratio(hexRgb(p['--rail-' + role]), bg);
+    assert.ok(r >= 4.5, `${bgHex} 上 --rail-${role} 对比度 ${r.toFixed(2)}:1`);
   }
-});
+  for (const role of ['icon', 'accent']) {
+    const r = ratio(hexRgb(p['--rail-' + role]), bg);
+    assert.ok(r >= 3, `${bgHex} 上 --rail-${role} 对比度 ${r.toFixed(2)}:1`);
+  }
+  for (const role of ['active', 'hover']) {
+    const r = ratio(hexRgb(p['--rail-strong']), over(rgba(p['--rail-' + role]), bg));
+    assert.ok(r >= 4.5, `${bgHex} 上 --rail-${role} 叠层后对比度 ${r.toFixed(2)}:1`);
+  }
+}
 
+test('旧自定义侧栏色启动即清除，侧栏始终跟随主题切换', () => {
+  const h = makeEnv({ tdsat_rail_tint: '#12233f', tdsat_theme: 'dark' });
+  assert.equal(h.store.has('tdsat_rail_tint'), false, '旧 tdsat_rail_tint 没有清掉');
+  assert.equal(h.env.TDSetRailTint, undefined, '不应再暴露独立侧栏换色接口');
+  assert.equal(h.props['--rail-bg'], '#151619');
+  assert.equal(h.attrs['data-rail-custom'], '0');
+  assertContrast(h.props, '#151619');
 
-test('未选自定义色时侧栏底色跟随主题切换，选了自定义色则保持不变', () => {
-  const h = makeEnv();
-  h.env.TDSetTheme('dark');
-  assert.equal(h.props['--rail-bg'], '#151619', '暗黑主题默认侧栏应深色');
-  assert.equal(h.env.document.documentElement.getAttribute('data-rail-custom'), '0');
   h.env.TDSetTheme('light');
-  assert.equal(h.props['--rail-bg'], '#ffffff', '浅色主题默认侧栏应白底');
-  h.env.TDSetRailTint('#12233f');
-  assert.equal(h.props['--rail-bg'], '#12233f');
-  assert.equal(h.env.document.documentElement.getAttribute('data-rail-custom'), '1');
+  assert.equal(h.props['--rail-bg'], '#ffffff', '切浅色后侧栏必须变白底');
+  assert.equal(h.attrs['data-rail-custom'], '0');
+  assertContrast(h.props, '#ffffff');
+
   h.env.TDSetTheme('dark');
-  assert.equal(h.props['--rail-bg'], '#12233f', '自定义侧栏色不受主题切换影响');
-  h.env.TDSetRailTint('');
-  assert.equal(h.props['--rail-bg'], '#151619', '清掉自定义色后重新跟随当前暗黑主题');
+  assert.equal(h.props['--rail-bg'], '#151619', '切回暗黑后侧栏恢复深底');
+  assertContrast(h.props, '#151619');
 });

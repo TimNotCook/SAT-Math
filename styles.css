@@ -2611,8 +2611,7 @@ html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#7da0d0}
 /* ===== 侧栏白底 / 浮层互斥 / 对比度收口 ===== */
 .td-skip{position:fixed;left:12px;top:12px;z-index:var(--z-skip,110);box-sizing:border-box;min-height:44px;display:flex;align-items:center;padding:10px 14px;border-radius:8px;background:#fff;color:#0f2744;font:600 14px/1.2 var(--sans);box-shadow:0 6px 20px rgba(15,39,68,.18);transform:translateY(-180%);transition:transform .15s}
 .td-skip:focus{transform:none;outline:2px solid var(--blue);outline-offset:2px}
-/* 暗色下窄屏顶部导航也走深色侧栏，避免一条白杠。
-   用户主动选了自定义色（data-rail-custom=1）时不再覆盖，让所选颜色贯穿手机。 */
+/* 暗色下窄屏顶部导航也走深色侧栏，与主题保持同一配色。 */
 @media (max-width:899px){
   html[data-theme="dark"][data-rail-custom="0"] .appbar.side-rail{
     --rail-bg:#151619;--rail-ink:#a9b4c6;--rail-strong:#f5f5f7;--rail-muted:#7286a1;
@@ -2620,18 +2619,6 @@ html[data-theme="dark"] .empty-art path[stroke="#8fb3e8"]{stroke:#7da0d0}
     --rail-active:rgba(255,255,255,.09);--rail-accent:#6ea8ff;--appbar-bg:#151619;
     background:#151619;border-color:rgba(255,255,255,.08)
   }
-}
-
-/* 2026-12-06：手机上自定义了深色侧栏色，顶部导航仍套 55% 白玻璃，
-   浅灰字落在近白底上（对比度约 1.6:1），菜单几乎看不见。
-   只要用户选过色，窄屏顶栏就整条用所选底色，字色随亮度走。 */
-@media (max-width:899px){
-  html[data-rail-custom="1"] body .appbar.side-rail{background:var(--rail-bg)!important;border-color:var(--rail-line)!important;color:var(--rail-ink)}
-  html[data-rail-custom="1"] body .appbar.side-rail .brand,
-  html[data-rail-custom="1"] body .appbar.side-rail .brand b{color:var(--rail-strong)!important}
-  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a{color:var(--rail-ink)}
-  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a:hover{color:var(--rail-strong)}
-  html[data-rail-custom="1"] body .appbar.side-rail .rail-nav a.on{color:var(--rail-strong)}
 }
 
 /* 2026-12-05：窄屏做题顶栏「公式参考/退出」只有 25px 高，手指点不准。
@@ -3204,6 +3191,7 @@ body.drill-nav-open{overflow:hidden}
 .drill-context-section{color:var(--bb-context-text);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drill-context-link{color:var(--bb-context-text);font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .drill-result{width:min(860px,calc(100% - 48px));margin:0 auto;padding:52px 0 96px}
+.drill-result-inner{width:100%}
 /* 大屏（侧栏固定 216 之后）结果页原来是一条 860 的窄长条居中于整个窗口，
    左边让出侧栏 + 两侧各 240 空白，看起来像内容被挤到右侧、左边空了一大块。
    这里贴住内容区左缘并放宽，把空白收回到一列。 */
@@ -6438,22 +6426,6 @@ body:has(#questionView:not([hidden])){
 }
 
 /* 设置 → 外观：侧栏配色选择器（样式放主表，避免 cloud-account.js 涨首屏字节） */
-.td-tint-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
-.td-tint-set{flex-direction:column;align-items:flex-start;gap:10px}
-.td-tint-set>div:first-child{width:100%}
-.td-tint-dot{width:44px;height:44px;padding:0;border:0;border-radius:12px;cursor:pointer;flex:none;
-  background:transparent;position:relative}
-.td-tint-dot::before{content:"";position:absolute;inset:10px;border-radius:8px;box-sizing:border-box;
-  border:1px solid rgba(16,24,40,.14);background:var(--tint,#fff)}
-.td-tint-dot[data-default="1"]::before{background:#fff;border-color:rgba(16,24,40,.18)}
-.td-tint-dot[data-active="1"]::before{box-shadow:0 0 0 2px var(--ex-line,#fff),0 0 0 4px var(--blue,#2563eb)}
-.td-tint-pickwrap{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;color:var(--sub,#51648a);cursor:pointer}
-.td-tint-pickwrap span{white-space:nowrap;flex:none}
-.td-tint-pickwrap[data-active="1"] span{color:var(--blue,#2563eb);font-weight:600}
-.td-tint-pick{width:26px;height:26px;padding:0;border:1px dashed rgba(16,24,40,.32);border-radius:8px;
-  background:transparent;cursor:pointer}
-.td-tint-pick::-webkit-color-swatch-wrapper{padding:0}
-.td-tint-pick::-webkit-color-swatch{border:0;border-radius:7px}
 
 /* 2026-12-05 · 模考首屏「开始前 30 秒」：白卡里再套三张灰卡，是同屏第三层。
    收成一张白卡 + 三条用细线分隔的说明，信息不变，层数降到一。 */
@@ -6834,11 +6806,7 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
    （26 + 8×2 + 1×2 边框）回到 44px；不新增 important，也不改小号按钮。 */
 @media (hover:none),(pointer:coarse){
   html body .btn:not(.sm){line-height:26px}
-  /* 设置 → 外观里的取色器只有 26px，触屏上点偏就会选错颜色；自定义 label 也补到
-     44px 高。主题/字号分段按钮同样只有 32px 高，统一抬到 44px。色块本身已是
-     44px 命中区，不再重复声明。 */
-  .td-tint-pick{width:44px;height:44px}
-  .td-tint-pickwrap{min-height:44px}
+  /* 主题/字号分段按钮只有 32px 高，触屏统一抬到 44px。 */
   html body .td-set-seg button{min-height:44px}
 }
 /* 2026-12-07 触屏表单复测：手工错题下拉/答案框 35/33px、取消按钮 30px 宽，
