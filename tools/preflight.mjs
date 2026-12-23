@@ -11,6 +11,8 @@
  *   1) Git 冲突标记（<<<<<<< / ======= / >>>>>>>）
  *   2) 空的 .js 文件
  *   3) 每个 .js 的语法（node --check）；.mjs 不查，页面脚本都是普通脚本
+ *   4) 第三方/品牌暴露的回退闸（A24 / A25）：不许再引用考试机构专用的
+ *      Desmos 构建、不许把「照抄」写成源码注释
  *
  * 用法：
  *   node tools/preflight.mjs          # 直接跑，PASS/FAIL
@@ -43,6 +45,17 @@ for (const f of files) {
   if (!src.trim()) { problems.push(`${f}: 空文件（0 内容）`); continue; }
   const marker = src.split('\n').find((l) => /^(<<<<<<<|=======|>>>>>>>)/.test(l));
   if (marker) problems.push(`${f}: Git 冲突标记残留「${marker.slice(0, 12)}」`);
+  /* 法务回退闸：这两条都是 2026-12-23 清理过的暴露点，回来一次就等于把
+     已经关掉的书面证据重新打开。 */
+  if (/desmos\.com\/testing\//.test(src)) {
+    problems.push(`${f}: 又引用了考试机构专用的 Desmos 构建（/testing/），第三方站点嵌它违反供应商条款`);
+  }
+  {
+    /* 「照抄」性质的自我陈述：只在注释里出现才有意义，但整文件扫也不会误报业务文案 */
+    const banned = [/exact English copy/i, /exact formulas and stated facts/i, /1:1 shell/i];
+    const hit = banned.map((re) => src.match(re)).find(Boolean);
+    if (hit) problems.push(`${f}: 出现承认照抄的注释「${hit[0]}」——这类句子在法律上比代码本身更糟`);
+  }
   /* 文件名带 pid：两个 preflight 并行（本机手动跑 + push hook，或两条并发会话同时推）
      会写到同一个 preflight-<file>，先跑完的那个 unlink 掉它的临时文件，另一个的
      node --check 就报 Cannot find module，把好好的推送挡下来。 */
