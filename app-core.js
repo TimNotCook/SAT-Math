@@ -346,21 +346,33 @@
     if (st.last && st.last.sec && SECTION_ALIAS[st.last.sec]) {
       st.last = { sec: SECTION_ALIAS[st.last.sec], qid: ALIAS[st.last.qid] || st.last.qid, ts: st.last.ts };
     }
-    /* 同一板块内也可能存着别名 id 的 wrongLog（如 TD-15-01 vs U1-12）：
-       键不重映射，wrong-page 按 canonical q.id 查就永远查不到「已订正」。 */
+    /* 同一板块内也可能存着别名 id 的作答/标记/错题（如 TD-15-01 vs U1-12）：
+       键不重映射，stats 按 canonical q.id 查就永远少算一份作答，板块看着没做完；
+       wrong-page 也永远查不到「已订正」。answers / marks / wrongLog 三张表
+       一起按别名归并到 canonical。 */
     Object.keys(st.sections).forEach(function (sec) {
       /* sections 的值可能是 null/字符串/数组（云端合并半截数据）：直接读
-         .wrongLog 会在 null 上 TypeError，整页在启动阶段白屏。非普通对象
+         .answers 会在 null 上 TypeError，整页在启动阶段白屏。非普通对象
          留给 secIn 访问时重建。 */
-      if (!isPlainObject(st.sections[sec])) return;
-      var wl = st.sections[sec].wrongLog;
-      if (!wl) return;
-      var out = {};
-      Object.keys(wl).forEach(function (qid) {
-        var nid = ALIAS[qid] || qid;
-        if (!out[nid]) out[nid] = wl[qid];
+      var rec = st.sections[sec];
+      if (!isPlainObject(rec)) return;
+      ['answers', 'marks', 'wrongLog'].forEach(function (key) {
+        var m = rec[key];
+        if (!isPlainObject(m)) return;
+        var catIds = {};
+        (CATALOG[sec] || []).forEach(function (q) { catIds[q.id] = 1; });
+        var out = {};
+        Object.keys(m).forEach(function (qid) {
+          var nid = ALIAS[qid] || qid;
+          /* 目标题不在本板块（canonical 已归并到讲义/别的板块）：保留旧键，
+             别把作答改名到一个本板块目录里查不到的题上。 */
+          if (nid !== qid && !catIds[nid]) nid = qid;
+          /* canonical 自有键已经在档：别名旧答案不得顶替它。 */
+          if (nid !== qid && Object.prototype.hasOwnProperty.call(m, nid)) return;
+          if (!out[nid]) out[nid] = m[qid];
+        });
+        rec[key] = out;
       });
-      st.sections[sec].wrongLog = out;
     });
     return st;
   }

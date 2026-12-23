@@ -115,6 +115,29 @@ test('迁移旧板块时目标 wrongLog 是字符串/数组，历史错题也不
   assert.strictEqual(threw, null, '目标 wrongLog 是字符串时迁移把页面打崩：' + (threw && threw.message));
 });
 
+test('旧别名 id 的 answers/marks 启动时归并到 canonical，进度不再少算', () => {
+  const { A } = boot({ sections: {
+    '2.7.T18': { answers: { 'R03-070': { v: 'A', correct: true } }, marks: { 'R03-070': true }, wrongLog: {} }
+  } });
+  const st = A.stats('2.7.T18');
+  assert.equal(st.answered, 1);
+  const sec = A.secState('2.7.T18', false);
+  assert.equal(sec.answers['R03-069'].v, 'A');
+  assert.equal(sec.marks['R03-069'], true);
+});
+
+test('别名归并不覆盖已有的 canonical 作答', () => {
+  const { A } = boot({ sections: {
+    '2.7.T18': {
+      answers: { 'R03-070': { v: 'B', correct: false }, 'R03-069': { v: 'A', correct: true } },
+      marks: {}, wrongLog: {}
+    }
+  } });
+  const sec = A.secState('2.7.T18', false);
+  assert.equal(sec.answers['R03-069'].v, 'A', '已有 canonical 作答被别名旧答案覆盖');
+});
+
+
 test('answers 是字符串时仍能写入作答，并修复成对象', () => {
   const { A, store } = boot({ sections: { '1.1': { answers: 'junk', marks: [], wrongLog: 'x' } } });
   const st = A.secState('1.1', true);
