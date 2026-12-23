@@ -81,7 +81,7 @@ test('哪些键算大键：小键白名单之外的 tdsat_ 与第三方键都进
   await h.TD_BIG.ready;
   const small = [
     'tdsat_lang', 'tdsat_theme', 'tdsat_prefs_v1', 'tdsat_rail_collapsed',
-    'tdsat_rail_tint', 'tdsat_boot_retry_v1', 'tdsat_recovery_opened',
+    'tdsat_boot_retry_v1', 'tdsat_recovery_opened',
     'tdsat_salv_hint_v1', 'tdsat_cloud_hint_at', 'tdsat_offline_interest',
     'tdsat_units_hint_v1', '__tdsat_write_probe__'
   ];
@@ -89,6 +89,10 @@ test('哪些键算大键：小键白名单之外的 tdsat_ 与第三方键都进
   for (const k of ['tdsat_exam_suite_results_v1', 'tdsat_wrong_v1', 'tdsat_drafts_v1', 'someoneElseKey']) {
     assert.equal(h.TD_BIG.isBig(k), true, k + ' 应进大仓库，否则继续吃 5MB 配额');
   }
+  /* 「单独换侧栏底色」已在 #1015 随设置面板一起下线：theme.js 启动就 removeItem，
+     没有任何首屏读它的路径，不该再为它保留原生层白名单位置。 */
+  assert.equal(h.TD_BIG.isBig('tdsat_rail_tint'), true,
+    'tdsat_rail_tint 已无首屏读者（#1015 下线该功能），应作为普通历史键进仓库');
   assert.equal(h.TD_BIG.isBig(''), false, '空键不该被当成大键');
 });
 
@@ -165,8 +169,12 @@ test('IDB 可用：启动时把仓库里的旧钉子和原生层漏下的大键�
   assert.equal(ls.getItem('tdpin_@@9-1'), 'D', '旧版本留在仓库里的钉子要搬回同步层，否则刷新后答案没了');
   assert.equal(h.storage.getItem('tdpin_@@9-1'), 'D');
   assert.equal(h.window.indexedDB._data.has('tdpin_@@9-1'), false, '搬回去后要删掉仓库旧副本');
-  assert.equal(h.storage.getItem('tdsat_rail_tint'), '#123456',
-    '侧栏色这类首屏就要读的键要从仓库搬回原生层，否则用户设置像从没生效');
+  /* 自定义侧栏底色已在 #1015 下线：theme.js 启动即 removeItem，没有首屏读者，
+     不需要（也不该）为它做「仓库 → 原生层」的搬迁。 */
+  assert.equal(ls.getItem('tdsat_rail_tint'), '#123456',
+    '已下线键留在仓库里即可，读门面仍能看到旧值但没人消费');
+  assert.equal(h.storage.getItem('tdsat_rail_tint'), null,
+    '已下线键不该被写回原生层占配额');
   assert.equal(ls.getItem('tdsat_wrong_v1'), 'legacy-native',
     '上一次会话漏在原生层的大键要并回仓库，不能当成旧副本删掉');
   assert.equal(h.storage.getItem('tdsat_wrong_v1'), null, '并回去之后原生层副本要清掉');
