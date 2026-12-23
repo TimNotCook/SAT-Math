@@ -89,19 +89,14 @@ test('切字号后 html 属性变化，并且真的发出了 resize 让答题壳
   assert.equal(ctx._listeners.filter(t => t === 'dispatch:resize').length, before + 1, '每次切字号都要重算一次');
 });
 
-test('每个带 zoom 的字号档位都必须同时给出 --td-font-zoom', () => {
+test('Aa 字号只放大题目内容，不再整页 zoom（否则顶栏/底栏会被一起放大）', () => {
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   const blocks = [...css.matchAll(/html\[data-fontsize="[^"]+"\]\{([^}]*)\}/g)];
-  assert.ok(blocks.length >= 2, '没找到 Aa 字号档位的 zoom 规则');
-  let checked = 0;
+  assert.ok(blocks.length >= 2, '没找到 Aa 字号档位规则');
   for (const b of blocks) {
-    const body = b[1];
-    if (!/zoom:/.test(body)) continue;
-    checked++;
-    const zoom = /zoom:\s*([\d.]+)/.exec(body);
-    const zv = /--td-font-zoom:\s*([\d.]+)/.exec(body);
-    assert.ok(zv, `${b[0]} 有 zoom 却没写 --td-font-zoom，答题壳会按 1 算高度、底栏掉出视口`);
-    assert.equal(parseFloat(zoom[1]), parseFloat(zv[1]), `${b[0]} 的 zoom 与 --td-font-zoom 必须同值`);
+    assert.ok(!/zoom:/.test(b[1]), '字号档位不应再给 html 整页 zoom');
+    assert.ok(/--td-q-scale:\s*[\d.]+/.test(b[1]), '字号档位应给出 --td-q-scale');
   }
-  assert.ok(checked >= 2, '只检查到 0–1 档字号规则，选择器可能改名了');
+  assert.ok(/html\[data-fontsize="lg"\] body\.drill-page #questionView #qStem/.test(css), '题干应挂题目字号缩放');
+  assert.ok(/\.drill-choice-text[^{]*\{zoom:var\(--td-q-scale\)\}/.test(css), '选项文字应挂题目字号缩放');
 });

@@ -17,7 +17,8 @@
   }
   apply(curTheme());  // 首屏尽早设定，避免闪屏
 
-  /* 字号三档（标准/大/特大）：挂在根节点上，CSS 用 zoom 统一放大题干、公式、选项。
+  /* 字号三档（标准/大/特大）：挂在根节点上，CSS 只放大答题页的题目内容（题干/选项文字/答案预览），
+     其他界面元素保持原尺寸。
      只保存在这台设备（设置 → 外观 里切换），不进云端档案。 */
   var FS_KEY='tdsat_fontsize';
   function curFS(){var s=null;try{s=localStorage.getItem(FS_KEY)}catch(e){}return (s==='lg'||s==='xl')?s:'std'}
