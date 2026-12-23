@@ -29,6 +29,9 @@
     try{localStorage.setItem(FS_KEY,t)}catch(e){console.warn('保存字号失败',e)}
     if(window.TDSync)try{window.TDSync.notify(FS_KEY)}catch(e){console.warn('同步通知未生效',e)}
     applyFS(t);
+    /* 字号档位带着 zoom 一起变，答题壳（TDAnsShell）缓存的 --ans-vh 是按旧 zoom 折算的，
+       不重算的话底栏会停在放大后的旧位置、被顶出视口。它监听 window resize，这里补一次。 */
+    try{window.dispatchEvent(new Event('resize'))}catch(eR){}
   };
 
   /* 法律/文档静态页不加载 i18n.js，只有页内中英双语和 html[lang]。
