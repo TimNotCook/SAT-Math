@@ -87,7 +87,7 @@
     '关闭提示': 'Dismiss',
     '已保存在本机，联网后同步云端。': 'Saved on this device; it will sync when online.',
     '正在同步云端。': 'Syncing to the cloud.',
-    '草稿、笔迹和离线缓存共用本机空间，满了会自动清理旧草稿。草稿只保存在这台设备，需要留底时在错题卡上点「保存照片」；答题记录不会动。': 'Scratch work, handwriting and offline cache share this device’s storage. When it fills, old scratch work is cleaned up automatically. Scratch work is saved on this device only — use “Save photo” on a wrong-answer card to keep a copy. Your answers are not touched.',
+    '草稿和笔迹会自动随本站账号同步到云端（最近 8 张），登录后不用再点「上云」；未登录时先存本机，登录后自动补传。需留底时也可在错题卡上点「保存照片」；答题记录不会动。': 'Scratch work and strokes sync to the cloud automatically with your site account (latest 8); once signed in there is nothing else to press. Before signing in they are kept on this device and uploaded automatically after you sign in. Use “Save photo” on a wrong-answer card for an extra copy. Answer records are never touched.',
 '打开计算器': 'Open calculator',
     '答题工具栏': 'Question toolbar',
     '考试工具栏': 'Test toolbar',

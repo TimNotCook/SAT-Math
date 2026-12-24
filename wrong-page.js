@@ -612,32 +612,43 @@ function importedGroupHtml(){
    for(var i=0;i<a.length;i++){if(a[i]&&a[i].id===qid)return a[i];}
    return null;
  }
- /* 补传的草稿照片直接存本机草稿库（BigStore 门面 → IndexedDB，配额按磁盘算），
-    不登录任何账号、不进云端队列。 */
+ /* 草稿存进本机草稿库（BigStore 门面 → IndexedDB，配额按磁盘算），
+    cloud-account.js 的云端草稿包会把它随「本站账号」进度自动同步到云端，
+    不再要求登录 WorkBuddy。 */
+ function draftCloudOn(){
+   try{return !!(window.TD_ACCOUNT&&TD_ACCOUNT.signedIn&&TD_ACCOUNT.signedIn());}catch(e){return false;}
+ }
  function saveLocalDraft(qid,data,meta){
    var idx=localDraftIndex().filter(function(x){return x&&x.id!==qid;});
    var m={id:qid,ts:(meta&&meta.ts)||Date.now(),n:(meta&&meta.n)||0,pts:(meta&&meta.pts)||0,bbox:(meta&&meta.bbox)||[0,0,100,100],source:(meta&&meta.source)||'snapshot'};
    idx.push(m);
    while(idx.length>40){var old=idx.shift();try{localStorage.removeItem(dkey('tdsat_draft_v1_'+(old&&old.id)));}catch(e){}}
-   try{localStorage.setItem(dkey('tdsat_draft_v1_'+qid),data);localStorage.setItem(dkey('tdsat_draft_index_v1'),JSON.stringify(idx));return true;}catch(e){return false;}
+   try{localStorage.setItem(dkey('tdsat_draft_v1_'+qid),data);localStorage.setItem(dkey('tdsat_draft_index_v1'),JSON.stringify(idx));}catch(e){return false;}
+   try{if(window.TDDraftPack&&TDDraftPack.touch)TDDraftPack.touch();}catch(e2){}
+   return true;
  }
  function removeLocalDraft(qid){
    try{localStorage.removeItem(dkey('tdsat_draft_v1_'+qid));}catch(e){}
    try{localStorage.removeItem(dkey('tdsat_draft_vec_v1_'+qid));}catch(e){}
    try{localStorage.setItem(dkey('tdsat_draft_index_v1'),JSON.stringify(localDraftIndex().filter(function(x){return !(x&&x.id===qid);})));}catch(e){}
    try{var vix=JSON.parse(localStorage.getItem(dkey('tdsat_draft_vec_index_v1'))||'[]');if(Array.isArray(vix))localStorage.setItem(dkey('tdsat_draft_vec_index_v1'),JSON.stringify(vix.filter(function(x){return !(x&&x.id===qid);})));}catch(e){}
+   try{if(window.TDDraftPack&&TDDraftPack.touch)TDDraftPack.touch();}catch(e3){}
  }
  function draftCard(q,d,meta){
-   var stat=(meta&&meta.source==='upload')?TT('已存本机 · 你补传的照片','Saved on this device · photo you added'):
-     (meta?TT('已存本机 · '+meta.n+' 笔','Saved on this device · '+meta.n+' strokes'):TT('已存本机','Saved on this device'));
+   var cloud=draftCloudOn();
+   var label=(meta&&meta.source==='upload')?TT('你补传的照片','photo you added'):
+     (meta?TT(meta.n+' 笔',meta.n+' strokes'):'');
+   var stat=cloud?(TT('已同步云端','Synced to cloud')+(label?' · '+label:'')):
+     (TT('已存本机','Saved on this device')+(label?' · '+label:'')); 
    var saveBtn=d?'<button type="button" class="link-btn" data-draft-save="1">'+TT('保存照片','Save photo')+'</button>':'';
    var photoTools=(meta&&meta.source==='upload')?'<button type="button" class="link-btn" data-draft-add="1">'+TT('换一张','Replace')+'</button>'+
      '<button type="button" class="link-btn" data-draft-del="1">'+TT('删除照片','Remove photo')+'</button>':'';
+   var cloudBtn=cloud?'':'<button type="button" class="link-btn" data-draft-cloud-login="1">'+TT('登录本站账号同步到云端','Sign in to sync to the cloud')+'</button>';
    return '<div class="draft-review" data-qid="'+esc(q.id)+'" data-draft-ts="'+esc((meta&&meta.ts)||0)+'">'+
      '<div class="draft-review-head"><b>'+TT('你当时的草稿','Your scratch work at the time')+'</b><span>'+esc(stat)+'</span></div>'+
      '<button type="button" class="draft-shot" data-draft-open="1" aria-expanded="false" aria-label="'+TT('放大查看草稿','View scratch work larger')+'">'+draftShotInner(q,d)+'</button>'+
      '<div class="draft-tools"><button type="button" class="btn sm" data-draft-open="1" aria-expanded="false">'+TT('放大查看','View larger')+'</button>'+
-     saveBtn+photoTools+'</div></div>';
+     saveBtn+cloudBtn+photoTools+'</div></div>';
  }
  function draftShotInner(q,d){
    var vec=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(q.id):null;
@@ -1031,10 +1042,10 @@ function importedGroupHtml(){
        var im=new Image();
        im.onload=function(){
          try{
-           var sc=Math.min(1,1200/im.width,1600/im.height),w=Math.max(1,Math.round(im.width*sc)),h=Math.max(1,Math.round(im.height*sc));
+           var sc=Math.min(1,1000/im.width,1400/im.height),w=Math.max(1,Math.round(im.width*sc)),h=Math.max(1,Math.round(im.height*sc));
            var cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d');
            cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);
-           var data=cv.toDataURL('image/jpeg',0.78),ts=Date.now();
+           var data=cv.toDataURL('image/jpeg',0.72),ts=Date.now();
            var meta={id:qid,ts:ts,n:0,pts:0,bbox:[0,0,100,100],source:'upload'};
            /* 只存本机草稿库，不需要登录 WorkBuddy；旧的待传副本顺手清掉。 */
            try{if(window.TD_DRAFT_CLOUD&&TD_DRAFT_CLOUD.dropOutbox)TD_DRAFT_CLOUD.dropOutbox(qid);}catch(e0){}
@@ -1065,6 +1076,8 @@ function importedGroupHtml(){
    }
    var igRestore=e.target.closest('[data-ignore-restore]');
    if(igRestore){writeIgnore({});all=collect();render();e.preventDefault();return;}
+   var cl=e.target.closest('[data-draft-cloud-login]');
+   if(cl){if(window.TD_ACCOUNT&&TD_ACCOUNT.open)TD_ACCOUNT.open('account');else notice(TT('登录入口还在加载，请稍后再点','Sign-in is still loading — try again in a moment'));return;}
    var sv=e.target.closest('[data-draft-save]');
    if(sv){var sbox=sv.closest('.draft-review');var sq=sbox&&sbox.dataset.qid||'';
      var sdata='';try{sdata=localStorage.getItem(dkey('tdsat_draft_v1_'+sq))||'';}catch(e){}
@@ -1081,7 +1094,7 @@ function importedGroupHtml(){
    if(add){draftPhotoQid=add.closest('[data-qid]')&&add.closest('[data-qid]').dataset.qid||'';var inp=ensurePhotoInput();inp.value='';inp.click();return;}
    var del=e.target.closest('[data-draft-del]');
    if(del){var dbox=del.closest('.draft-review');if(!dbox)return;
-     if(!confirm(TT('删除这张草稿照片？本机保存的这张会删掉。','Remove this draft photo? The copy saved on this device will be deleted.')))return;
+     if(!confirm(TT('删除这张草稿照片？云端和本机的这张都会删掉。','Remove this draft photo? It will be deleted from the cloud and this device.')))return;
      var dq=dbox.dataset.qid;
      removeLocalDraft(dq);
      /* 旧版在 WorkBuddy 云端留过副本的，后台顺手标记删除；不加载登录、不拦界面。 */
@@ -1153,6 +1166,7 @@ function importedGroupHtml(){
  if(expBtn){expBtn.textContent=TT('导出错题','Export');expBtn.addEventListener('click',exportWrong);}
  render();
 /* 后台上传完成：把这道题从「待上传」换成「云端已保存」，用户不用刷新 */
+try{window.addEventListener('td:auth-changed',function(){try{var ay=window.scrollY;all=collect();render();window.scrollTo(0,ay);}catch(eR){}});}catch(eL){}
 window.addEventListener('td-draft-cloud',function(e){
   var qid=e&&e.detail&&e.detail.qid;
   if(!qid)return;
