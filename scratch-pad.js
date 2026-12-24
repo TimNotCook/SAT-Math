@@ -646,8 +646,8 @@
       writeDraftIndex(readDraftIndex().filter(function (x) { return x && x.id !== id; }));
       if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.remove) TD_DRAFT_CLOUD.remove(id);
     }
-    /* 只有没加载 draft-cloud.js 时才退回 localStorage；正常路径草稿直接上云，
-       本机仅留一条待上传队列，上传成功由 draft-cloud 删掉图。 */
+    /* 2026-12-24：草稿图一律先存本机（BigStore 透明门面 → IndexedDB，配额按磁盘算），
+       不再要求登录 WorkBuddy 才能保存/上云；换设备要用可在错题卡上「保存照片」带走。 */
     function saveLocalFallback(qid, data, meta) {
       var index = readDraftIndex().filter(function (x) { return x && x.id !== qid; });
       index.push(meta);
@@ -801,11 +801,7 @@
           bbox: [Math.round(minX * 100), Math.round(minY * 100), Math.round(maxX * 100), Math.round(maxY * 100)],
           source: 'snapshot' };
         saveVec(qid, list);
-        if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.put) {
-          TD_DRAFT_CLOUD.put(qid, data, meta, { force: !!force });
-        } else {
-          saveLocalFallback(qid, data, meta);
-        }
+        saveLocalFallback(qid, data, meta);
       } catch (e) { console.warn('[scratch-pad] 草稿快照保存失败:', e); }
     }
     function flushCapture(force) {
@@ -822,12 +818,11 @@
       try { return id ? localStorage.getItem(dkey(DRAFT_KEY + id)) || '' : ''; } catch (e) { return ''; }
     }
     function draftMeta(id) {
-      if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.meta) {
-        var cm = TD_DRAFT_CLOUD.meta(id);
-        if (cm) return cm;
-      }
+      /* 本机索引优先：本机补传的照片比旧云端指针更新，不能拿旧元数据盖掉。 */
       var hit = readDraftIndex().filter(function (x) { return x && x.id === id; })[0];
-      return hit || null;
+      if (hit) return hit;
+      if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.meta) return TD_DRAFT_CLOUD.meta(id) || null;
+      return null;
     }
 
     function setTool(t) {
@@ -1554,12 +1549,12 @@
       try { return id ? localStorage.getItem(dkey('tdsat_draft_v1_' + id)) || '' : ''; } catch (e) { return ''; }
     },
     draftMeta: function (id) {
-      if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.meta) {
-        var cm = TD_DRAFT_CLOUD.meta(id);
-        if (cm) return cm;
-      }
-      try { var a = JSON.parse(localStorage.getItem(dkey('tdsat_draft_index_v1'))); return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.id === id; })[0] || null; }
-      catch (e) { return null; }
+      try {
+        var hit = (JSON.parse(localStorage.getItem(dkey('tdsat_draft_index_v1'))) || []).filter(function (x) { return x && x.id === id; })[0] || null;
+        if (hit) return hit;
+      } catch (e) { }
+      if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.meta) return TD_DRAFT_CLOUD.meta(id) || null;
+      return null;
     },
     capture: function () { if (PAD && PAD.capture) PAD.capture(); },
     vectorFor: function (id) { return readVec(id); },
