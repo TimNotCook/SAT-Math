@@ -67,7 +67,7 @@ test('上云只当副本：uploadOne 不再清掉本机草稿副本', () => {
   assert.doesNotMatch(src.slice(upStart, upEnd), /clearLocalLegacy/, '上传成功后不能删本机草稿');
 });
 
-test('进度云档排除草稿与笔迹键：草稿只在本机，不随作答 payload 上传', () => {
+test('进度云档不直接塞原始草稿/笔迹键：草稿走单独的云端草稿包（见 draft-cloud-sync.test.js）', () => {
   const acct = read('cloud-account.js');
   assert.match(acct, /NO_SYNC_PREFIX = \['tdsat_snap_', 'tdsat_anon_', 'tdsat_ans_cloud_', 'tdsat_draft_', 'tdsat_scratch_'\]/);
   const sp = read('scratch-pad.js');

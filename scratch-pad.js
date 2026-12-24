@@ -21,6 +21,10 @@
     try { return global.TD_OWNER && TD_OWNER.scopeSuffix ? TD_OWNER.scopeSuffix() : ''; }
     catch (e) { return ''; }
   }
+  /* 草稿有变动：让云端草稿包重打并触发自动保存（cloud-account.js 提供 TDDraftPack）。 */
+  function notifyDraftPack() {
+    try { if (global.TDDraftPack && TDDraftPack.touch) TDDraftPack.touch(); } catch (e) { }
+  }
 
   var PENS = ['#1f2328', '#2f5bd7', '#d43d3d'];
   var MARKERS = ['#ffe14d', '#ff9ec4', '#8fe08f'];
@@ -645,6 +649,7 @@
       try { localStorage.removeItem(dkey(DRAFT_KEY + id)); } catch (e) { }
       writeDraftIndex(readDraftIndex().filter(function (x) { return x && x.id !== id; }));
       if (window.TD_DRAFT_CLOUD && TD_DRAFT_CLOUD.remove) TD_DRAFT_CLOUD.remove(id);
+      notifyDraftPack();
     }
     /* 2026-12-24：草稿图一律先存本机（BigStore 透明门面 → IndexedDB，配额按磁盘算），
        不再要求登录 WorkBuddy 才能保存/上云；换设备要用可在错题卡上「保存照片」带走。 */
@@ -667,6 +672,7 @@
         index = index.slice(Math.ceil(index.length / 2));
         try { localStorage.setItem(dkey(DRAFT_KEY + qid), data); writeDraftIndex(index); } catch (e3) { }
       }
+      notifyDraftPack();
     }
     /* ---------- 云端草稿图：按矢量笔迹重画，不放大屏幕截图 ----------
        以前是把主画布裁一块再拉伸，字边缘跟着放大一起糊；视觉模型看到的就是
@@ -1333,6 +1339,7 @@
         delete vecMiss[old.id];
       }
       localStorage.setItem(dkey(VEC_IDX), JSON.stringify(idx));
+      notifyDraftPack();
     } catch (e) { console.warn('[scratch-pad] 矢量草稿保存失败:', e); }
   }
   function readVec(id) {

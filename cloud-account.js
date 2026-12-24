@@ -112,6 +112,7 @@
   /* 会话缓存失效广播：answer-cloud / draft-cloud 各自缓存会话 Promise 5 分钟，
      登出或切号后必须立刻作废，否则新账号会拿旧 uid 上传（审计 04-003）。 */
   function notifyAuthChanged(kind) {
+    draftPackDirty = true;
     try {
       window.dispatchEvent(new CustomEvent('td:auth-changed', { detail: { kind: kind, at: Date.now() } }));
     } catch (e) { }
@@ -151,16 +152,157 @@
     'tdsat_fb_queue_v1': 1, 'tdsat_mail_wait_v1': 1
   };
   /* 带后缀/前缀的键按规则排除，避免每加一个键就漏一个。
-     2026-12-24：草稿图/笔迹（tdsat_draft_* / tdsat_scratch_*）是这台设备的草稿副本，
-     体量大且不是作答；以前草稿回填进内存后会跟着进度 payload 一起上传，把云档撑到几 MB。 */
+     2026-12-24：草稿改走「云端草稿包」（tdsat_draft_pack_v1@o<账号>，见下方 TD_DRAFT_PACK）：
+     只把最近几张草稿打成一个带 ts 的原子包随进度 payload 上云，用本站 Supabase 账号同步，
+     不再要求登录 WorkBuddy；单张原始草稿键（tdsat_draft_v1_* / tdsat_draft_vec_v1_*）和
+     草稿板笔迹（tdsat_scratch_*）仍然只留本机，不直接进 payload（体积大，且多设备逐键合并会打架）。 */
   var NO_SYNC_PREFIX = ['tdsat_snap_', 'tdsat_anon_', 'tdsat_ans_cloud_', 'tdsat_draft_', 'tdsat_scratch_'];
+  var DRAFT_PACK_BASE = 'tdsat_draft_pack_v1';
+  var DRAFT_PACK_MAX = 8;
+  var draftPackDirty = true;
+  var draftPackScope = '';
   function isNoSync(k) {
     if (!k) return false;
     if (NO_SYNC[k]) return true;
+    /* 云端草稿包是唯一允许进进度 payload 的 tdsat_draft_* 键。 */
+    if (k.indexOf('tdsat_draft_pack_v1') === 0) return false;
     for (var i = 0; i < NO_SYNC_PREFIX.length; i++) {
       if (k.indexOf(NO_SYNC_PREFIX[i]) === 0) return true;
     }
     return false;
+  }
+  /* ---------- 云端草稿包（本站账号云同步） ----------
+     为什么是「包」而不是逐键同步：
+       - 进度表是一人一行 jsonb，没有独立草稿桶；包作为 payload 里的一个键原子上传；
+       - 草稿删除要能传开来：包带单调递增 ts，整包按 ts 取新，空包也算墓碑；
+       - 单包限最近 DRAFT_PACK_MAX 张，避免把云档撑到几 MB 被服务端拒收。
+     包内条目：{ t: 时间戳, m: 草稿元数据, d: JPEG/PNG dataURL, v: 矢量笔迹对象 } */
+  function draftScopeSuffixNow() {
+    try { return (window.TD_OWNER && TD_OWNER.scopeSuffix) ? TD_OWNER.scopeSuffix() : ''; }
+    catch (e) { return ''; }
+  }
+  function draftPackKeyNow() { return DRAFT_PACK_BASE + draftScopeSuffixNow(); }
+  function readJsonArr(k) {
+    try { var a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  /* 把当前账号作用域里最新的几张草稿（图 + 矢量 + 元数据）打成一个包。 */
+  function buildDraftPack(allowEmptyTombstone) {
+    var suf = draftScopeSuffixNow();
+    var K = function (n) { return n + suf; };
+    var packKey = DRAFT_PACK_BASE + suf;
+    var metaById = {};
+    readJsonArr(K('tdsat_draft_index_v1')).forEach(function (x) { if (x && x.id) metaById[x.id] = x; });
+    var vecTs = {};
+    readJsonArr(K('tdsat_draft_vec_index_v1')).forEach(function (x) { if (x && x.id) vecTs[x.id] = Number(x.ts) || 0; });
+    var ids = {}, order = [];
+    Object.keys(metaById).forEach(function (id) { if (!ids[id]) { ids[id] = 1; order.push(id); } });
+    Object.keys(vecTs).forEach(function (id) { if (!ids[id]) { ids[id] = 1; order.push(id); } });
+    var rows = [];
+    order.forEach(function (id) {
+      var m = metaById[id] || null, ts = Math.max((m && Number(m.ts)) || 0, vecTs[id] || 0);
+      var d = '', v = null;
+      try { d = localStorage.getItem(K('tdsat_draft_v1_' + id)) || ''; } catch (e) { }
+      try { var vr = localStorage.getItem(K('tdsat_draft_vec_v1_' + id)); if (vr) v = JSON.parse(vr); } catch (e) { }
+      if (!d && !(v && v.strokes && v.strokes.length)) return;
+      if (!m) {
+        var n = (v && v.strokes) ? v.strokes.length : 0;
+        m = { id: id, ts: ts, n: n, source: 'vector' };
+      }
+      rows.push({ id: id, ts: ts, m: m, d: d, v: v });
+    });
+    rows.sort(function (a, b) { return b.ts - a.ts; });
+    rows = rows.slice(0, DRAFT_PACK_MAX);
+    var prev = null;
+    try { prev = JSON.parse(localStorage.getItem(packKey) || 'null'); } catch (e) { }
+    if (!rows.length) {
+      /* 没有草稿：只有「本机确实删了草稿」（touch 显式触发）且以前真有过包，才写空墓碑；
+         页面初始化/快照时本机草稿还没解包不等于删了，绝不能把云端包冲成空包。 */
+      draftPackDirty = false; draftPackScope = suf;
+      if (!allowEmptyTombstone || !prev) return false;
+    }
+    var prevTs = (prev && Number(prev.ts)) || 0;
+    var pack = { v: 1, ts: Math.max(Date.now(), prevTs + 1), items: {} };
+    rows.forEach(function (r) {
+      var it = { t: r.ts, m: r.m };
+      if (r.d) it.d = r.d;
+      if (r.v) it.v = r.v;
+      pack.items[r.id] = it;
+    });
+    try { localStorage.setItem(packKey, JSON.stringify(pack)); } catch (e) { draftPackDirty = false; draftPackScope = suf; return false; }
+    draftPackDirty = false;
+    draftPackScope = suf;
+    return true;
+  }
+  function ensureDraftPack() {
+    var suf = draftScopeSuffixNow();
+    if (!draftPackDirty && draftPackScope === suf) return;
+    buildDraftPack(false);
+  }
+  /* 本机草稿有增删改时调用：重打包并通知云端自动保存（300ms 防抖 → silentPush）。 */
+  function touchDraftPack() {
+    draftPackDirty = true;
+    var built = false;
+    try { built = buildDraftPack(true); } catch (e) { }
+    var key = DRAFT_PACK_BASE + draftScopeSuffixNow();
+    if (built && window.TDSync && typeof TDSync.notify === 'function') { try { TDSync.notify(key); } catch (e2) { } }
+  }
+  /* 收到云端草稿包：把包里的图/矢量写进本机草稿库并合并索引；
+     之前从云同步下来（meta.cloud=1）、现在包里没有了的草稿，视为别的设备删了，一并清掉。
+     本机自己写的不带 cloud 标记，不会被误删。 */
+  function unpackDraftPack(packKey, raw) {
+    if (packKey.indexOf(DRAFT_PACK_BASE) !== 0) return false;
+    var p = null;
+    try { p = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return false; }
+    if (!p || typeof p !== 'object' || !p.items || typeof p.items !== 'object') return false;
+    var suf = packKey.slice(DRAFT_PACK_BASE.length);
+    var K = function (n) { return n + suf; };
+    var idx = readJsonArr(K('tdsat_draft_index_v1'));
+    var vix = readJsonArr(K('tdsat_draft_vec_index_v1'));
+    var seen = {};
+    Object.keys(p.items).forEach(function (id) {
+      var it = p.items[id]; if (!it || !id) return;
+      seen[id] = 1;
+      var cur = null;
+      for (var i = 0; i < idx.length; i++) { if (idx[i] && idx[i].id === id) { cur = idx[i]; break; } }
+      var curTs = cur ? (Number(cur.ts) || 0) : -1;
+      var t = Number(it.t) || 0;
+      if (t < curTs) return; /* 本机这份更新，别拿旧云档盖掉 */
+      try { if (it.d) localStorage.setItem(K('tdsat_draft_v1_' + id), it.d); } catch (e) { }
+      try { if (it.v) localStorage.setItem(K('tdsat_draft_vec_v1_' + id), JSON.stringify(it.v)); } catch (e) { }
+      var m = {};
+      if (it.m && typeof it.m === 'object') Object.keys(it.m).forEach(function (k) { m[k] = it.m[k]; });
+      m.id = id; m.ts = t; m.cloud = 1;
+      if (!m.source) m.source = it.v ? 'vector' : 'snapshot';
+      idx = idx.filter(function (x) { return x && x.id !== id; });
+      idx.push(m);
+      if (it.v) {
+        vix = vix.filter(function (x) { return x && x.id !== id; });
+        vix.push({ id: id, ts: t, cloud: 1 });
+      }
+    });
+    /* 清理别的设备删掉的云同步草稿（只清带 cloud 标记的）。 */
+    idx = idx.filter(function (x) {
+      if (!x || !x.id) return false;
+      if (x.cloud === 1 && !seen[x.id]) {
+        try { localStorage.removeItem(K('tdsat_draft_v1_' + x.id)); } catch (e) { }
+        try { localStorage.removeItem(K('tdsat_draft_vec_v1_' + x.id)); } catch (e) { }
+        return false;
+      }
+      return true;
+    });
+    vix = vix.filter(function (x) {
+      if (!x || !x.id) return false;
+      if (x.cloud === 1 && !seen[x.id]) {
+        try { localStorage.removeItem(K('tdsat_draft_vec_v1_' + x.id)); } catch (e) { }
+        return false;
+      }
+      return true;
+    });
+    try { localStorage.setItem(K('tdsat_draft_index_v1'), JSON.stringify(idx)); } catch (e) { }
+    try { localStorage.setItem(K('tdsat_draft_vec_index_v1'), JSON.stringify(vix)); } catch (e) { }
+    draftPackDirty = true;
+    return true;
   }
   var PROFILE_KEY = 'tdprofile_v1';
   var DRAFT_KEY = 'tdprofile_draft_v1';
@@ -279,9 +421,13 @@
   }
   function snapshot() {
     var out = {}, i, k;
+    try { ensureDraftPack(); } catch (eP) { /* 打包失败不阻断进度快照 */ }
+    var myPack = draftPackKeyNow();
     try {
       for (i = 0; i < localStorage.length; i++) {
         k = localStorage.key(i);
+        /* 只带当前账号作用域的草稿包，别把上一个账号/游客的包带进当前账号云档。 */
+        if (k && k.indexOf(DRAFT_PACK_BASE) === 0 && k !== myPack) continue;
         if (k && k.indexOf(SNAP_PREFIX) === 0 && !isNoSync(k) && !foreignScopedSession(k)) out[k] = localStorage.getItem(k);
       }
     } catch (e) {
@@ -627,6 +773,12 @@
     Object.keys(keep).forEach(function (key) {
       try { localStorage.setItem(key, keep[key]); } catch (e) { failed = true; console.warn('写入本地存储失败', e); }
     });
+    /* 云端草稿包落进本机草稿库（写失败不拖累整份进度恢复）。 */
+    if (!failed) {
+      Object.keys(clean).forEach(function (key) {
+        if (key.indexOf(DRAFT_PACK_BASE) === 0) { try { unpackDraftPack(key, clean[key]); } catch (eD) { } }
+      });
+    }
     if (failed) {
       /* 写到一半失败（例如配额在复制大档案时才满）：把刚才的旧快照写回去，
          不让“恢复”变成半份新档 + 半份空档。written 不依赖再次读盘，
@@ -3896,8 +4048,8 @@
       calcDesc: '打开后，单元练习答题页也会显示计算器按钮；关闭则只有专项训练、单元抽查与模考可用。',
       storageTitle: en ? 'On-device storage' : '本机存储',
       storageDesc: en
-        ? 'Scratch work, strokes and offline cache share this device’s space. When it fills up, the oldest scratch work is cleared first. Scratch work is saved on this device only — use “Save photo” on a wrong-answer card to keep a copy. Answer records are never touched.'
-        : '草稿、笔迹和离线缓存共用本机空间，满了会自动清理旧草稿。草稿只保存在这台设备，需要留底时在错题卡上点「保存照片」；答题记录不会动。',
+        ? 'Scratch work and strokes sync to the cloud automatically with your site account (latest 8); once signed in there is nothing else to press. Before signing in they are kept on this device and uploaded automatically after you sign in. Use “Save photo” on a wrong-answer card for an extra copy. Answer records are never touched.'
+        : '草稿和笔迹会自动随本站账号同步到云端（最近 8 张），登录后不用再点「上云」；未登录时先存本机，登录后自动补传。需留底时也可在错题卡上点「保存照片」；答题记录不会动。',
       folder: {
         desc: folderDesc,
         hasDir: !!(st && st.dir),
@@ -4716,7 +4868,8 @@
   /* 顶栏保存状态只能给一个入口；登录失效时直接开账户页，别让用户自己找齿轮。
      诊断函数也挂在这里：支持/控制台可以用 TD_ACCOUNT.diag(box) 跑一次网络探测，
      不再是一个只存在于源码里的死函数。 */
-  window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); }, diag: runCloudDiag, name: function () { try { return displayName(); } catch (eNm) { return ''; } } };
+  window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); }, diag: runCloudDiag, signedIn: function () { return !!user; }, name: function () { try { return displayName(); } catch (eNm) { return ''; } } };
+  window.TDDraftPack = { touch: touchDraftPack, ensure: ensureDraftPack, build: function () { draftPackDirty = true; return buildDraftPack(true); }, unpack: unpackDraftPack };
 
   function boot() {
     refreshSB();
