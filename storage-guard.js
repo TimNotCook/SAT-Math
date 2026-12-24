@@ -194,34 +194,24 @@
   }
 
   /* 一次把所有可再生缓存清空：草稿（矢量/JPEG/AI 缓存）→ 笔迹 → 同步基线
-     → SW 离线缓存。顺序上前置一步：已登录时先让草稿搬去云端，再删本机副本。
+     → SW 离线缓存。2026-12-24 起草稿只存本机，不再尝试搬去 WorkBuddy 云端。
      答题记录、作答主状态、导入错题一概不动（备考工具的红线）。 */
   function freeAll() {
     var before = totalUsage();
-    var cloudP;
-    try {
-      if (window.TD_DRAFT_CLOUD && window.TD_DRAFT_CLOUD.dropLocalCopies) {
-        cloudP = window.TD_DRAFT_CLOUD.dropLocalCopies()
-          .then(function (r) { return !!(r && r.cleared); })
-          .catch(function () { return false; });
-      } else cloudP = Promise.resolve(false);
-    } catch (e) { cloudP = Promise.resolve(false); }
-    return cloudP.then(function (cloud) {
-      try { if (typeof window.TD_TrimDrafts === 'function') window.TD_TrimDrafts(0); } catch (e) { }
-      dropScratch();
-      try { compactResults(); compactBase(); } catch (e) { }
-      dropBase();
-      return clearSwCaches().then(function (sw) {
-        var after = totalUsage();
-        var localFreed = Math.max(0, before - after);
-        return {
-          before: before, after: after, localFreed: localFreed,
-          swBytes: sw.bytes, swEntries: sw.entries, swCaches: sw.caches,
-          cloud: cloud,
-          /* 展示口径：本机释放（字符数）+ SW 缓存真实字节。 */
-          freed: localFreed + sw.bytes
-        };
-      });
+    try { if (typeof window.TD_TrimDrafts === 'function') window.TD_TrimDrafts(0); } catch (e) { }
+    dropScratch();
+    try { compactResults(); compactBase(); } catch (e) { }
+    dropBase();
+    return clearSwCaches().then(function (sw) {
+      var after = totalUsage();
+      var localFreed = Math.max(0, before - after);
+      return {
+        before: before, after: after, localFreed: localFreed,
+        swBytes: sw.bytes, swEntries: sw.entries, swCaches: sw.caches,
+        cloud: false,
+        /* 展示口径：本机释放（字符数）+ SW 缓存真实字节。 */
+        freed: localFreed + sw.bytes
+      };
     });
   }
 

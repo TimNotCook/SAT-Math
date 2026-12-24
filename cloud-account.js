@@ -150,8 +150,10 @@
        两者都只属于这台设备，不能跟着档案上云，也不能被云端整份替换误删。 */
     'tdsat_fb_queue_v1': 1, 'tdsat_mail_wait_v1': 1
   };
-  /* 带后缀/前缀的键按规则排除，避免每加一个键就漏一个。 */
-  var NO_SYNC_PREFIX = ['tdsat_snap_', 'tdsat_anon_', 'tdsat_ans_cloud_'];
+  /* 带后缀/前缀的键按规则排除，避免每加一个键就漏一个。
+     2026-12-24：草稿图/笔迹（tdsat_draft_* / tdsat_scratch_*）是这台设备的草稿副本，
+     体量大且不是作答；以前草稿回填进内存后会跟着进度 payload 一起上传，把云档撑到几 MB。 */
+  var NO_SYNC_PREFIX = ['tdsat_snap_', 'tdsat_anon_', 'tdsat_ans_cloud_', 'tdsat_draft_', 'tdsat_scratch_'];
   function isNoSync(k) {
     if (!k) return false;
     if (NO_SYNC[k]) return true;
@@ -3894,8 +3896,8 @@
       calcDesc: '打开后，单元练习答题页也会显示计算器按钮；关闭则只有专项训练、单元抽查与模考可用。',
       storageTitle: en ? 'On-device storage' : '本机存储',
       storageDesc: en
-        ? 'Scratch work, strokes and offline cache share this device’s space. When it fills up, the oldest scratch work is cleared first; back drafts up to the cloud before clearing. Answer records are never touched.'
-        : '草稿、笔迹和离线缓存共用本机空间，满了会自动清理旧草稿。清理前先把草稿备份到云端；答题记录不会动。',
+        ? 'Scratch work, strokes and offline cache share this device’s space. When it fills up, the oldest scratch work is cleared first. Scratch work is saved on this device only — use “Save photo” on a wrong-answer card to keep a copy. Answer records are never touched.'
+        : '草稿、笔迹和离线缓存共用本机空间，满了会自动清理旧草稿。草稿只保存在这台设备，需要留底时在错题卡上点「保存照片」；答题记录不会动。',
       folder: {
         desc: folderDesc,
         hasDir: !!(st && st.dir),
@@ -3939,17 +3941,13 @@
     nodes.usageLine = el('div', 'td-acct-storage-usage', '');
     var clean = el('button', 'td-acct-btn2 td-acct-clean', en ? 'Clear cached files' : '清理缓存（保留答题）');
     clean.type = 'button';
-    /* 清缓存不是主操作：做成描边次要按钮，避免和「草稿搬去云端」抢同一个视觉权重。 */
+    /* 清缓存不是主操作：做成描边次要按钮，别和主操作抢视觉权重。 */
     clean.setAttribute('data-neutral', '1');
     clean.onclick = function () { practiceAct.clean(clean, d, nodes); };
-    /* 草稿本体其实早就在 Supabase Storage 里了，本机还留 JPEG/矢量/笔迹好几份。
-       这个按钮把「云端已存」的题的本地副本清掉，等于把草稿整柜搬去云端。 */
-    var move = el('button', 'td-acct-btn2', en ? 'Move scratch work to cloud' : '草稿搬去云端');
-    move.type = 'button';
-    move.onclick = function () { practiceAct.move(move, d, nodes); };
+    /* 草稿已改为只存本机（2026-12-24），不再有「搬去 WorkBuddy 云端」这颗按钮。 */
     r1.appendChild(nodes.usageBar);
     r1.appendChild(nodes.usageLine);
-    r1.appendChild(move); r1.appendChild(clean); advBody.appendChild(r1);
+    r1.appendChild(clean); advBody.appendChild(r1);
     practicePaintUsage(nodes, d);
 
     /* 答案找回：云端旧档覆盖 / 浏览器清理数据 / 配额写盘失败之后，
@@ -4156,21 +4154,6 @@
         clean.disabled = false;
         clean.textContent = en ? 'Cleanup failed — try later' : '清理失败，稍后再试';
       });
-    },
-
-    move: function (move, d, nodes) {
-      var en = d.en;
-      if (!window.TD_DRAFT_CLOUD || !TD_DRAFT_CLOUD.dropLocalCopies) {
-        move.textContent = en ? 'Cloud move is unavailable right now' : '云端搬家暂时不可用';
-        return;
-      }
-      move.disabled = true;
-      move.textContent = en ? 'Moving…' : '正在搬…';
-      TD_DRAFT_CLOUD.dropLocalCopies().then(function (r) {
-        move.disabled = false;
-        if (!r || r.needLogin) { move.textContent = en ? 'Sign in first' : '请先登录再搬'; return; }
-        move.textContent = r.cleared ? (en ? 'Moved to cloud' : '已搬上云端') : (en ? 'No local copy left' : '本机已无副本');
-      }, function () { move.disabled = false; move.textContent = en ? 'Move failed — try later' : '搬家失败，稍后再试'; });
     },
 
     recover: function (d) {

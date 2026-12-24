@@ -1,6 +1,7 @@
 /* 草稿云端存储（WorkBuddy Cloud Storage）
-   目标：草稿图默认存云端，换设备也能取回，错题本里看到的就是云端那份；本机只保留
-   一条元数据指针和「没登录/断网」时的待上传队列，上传成功立刻删掉本地图。
+   2026-12-24 起草稿改为「本机为主」：做题页快照、错题页补传照片都存本机 IndexedDB，
+   不再要求登录 WorkBuddy、也不再自动上传。本模块保留旧版云端草稿的读取（已登录
+   WorkBuddy 的会话能取回以前的云端副本）与兜底上传能力，供历史数据和清理旧副本用。
    路径固定 users/<uid>/satmath/drafts/<qid>__<ts>__<n>__<pts>__<bbox>__<src>.jpg，
    一个用户一个目录，不写公共桶，也不依赖 Supabase 表结构。 */
 (function () {
@@ -308,7 +309,7 @@
         /* 上传期间可能又落了一笔更新的草稿：只删本次这一版，别把新图从队列里抹掉 */
         var cur = readOutbox()[qid];
         if (!cur || Number(cur.meta && cur.meta.ts || 0) <= Number(meta.ts || 0)) dropOutbox(qid);
-        clearLocalLegacy(qid);
+        /* 2026-12-24：本机草稿是主副本（不登录也能看），上云只是副本，不再删本机图。 */
         putIndex(qid, path, meta);
         return path;
       });
@@ -466,6 +467,18 @@
       }).catch(function () { return false; });
     },
     meta: cachedMeta,
+    /* 同步查询：这道题在本机待传队列里还有图吗 / 在云端有旧副本吗。
+       错题页先用它决定要不要去问云端，没登录 WorkBuddy 时完全不发请求、不弹登录。 */
+    pending: function (qid) { var o = readOutbox()[qid]; return !!(o && o.data); },
+    cloudCopy: function (qid) { var ix = readIndex(); return !!(ix && ix[qid] && ix[qid].path); },
+    /* 把旧版留在待传队列里的图取出来（取完即从队列删除），交给本机草稿库收编。 */
+    takeOutbox: function (qid) {
+      var ob = readOutbox(), o = ob[qid];
+      if (!o) return null;
+      delete ob[qid]; writeOutbox(ob);
+      return o.data ? { data: o.data, meta: o.meta || null } : null;
+    },
+    dropOutbox: dropOutbox,
     status: function () { return { pending: Object.keys(readOutbox()).length, signedIn: !!sessionPromise }; },
     signIn: function () {
       loadSdk(function (ok) {
