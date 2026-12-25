@@ -11,7 +11,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-function boot(seed, scope) {
+function boot(seed, scope, timers) {
   const store = Object.assign({}, seed);
   const sandbox = {
     console,
@@ -31,7 +31,7 @@ function boot(seed, scope) {
       body: { style: {}, classList: { add() {}, remove() {} }, appendChild() {} },
       documentElement: { style: {}, classList: { add() {}, remove() {} }, setAttribute() {} },
     },
-    navigator: { language: 'zh' }, setTimeout: () => 1, clearTimeout() {},
+    navigator: { language: 'zh' }, setTimeout: (fn) => { if (timers) timers.push(fn); return timers ? timers.length : 1; }, clearTimeout() {},
     setInterval: () => 1, clearInterval() {}, addEventListener() {}, URLSearchParams, JSON,
   };
   sandbox.window = sandbox;
@@ -125,4 +125,63 @@ test('错题页：草稿状态区分本站账号云同步/未登录，登录按�
   const acct = read('cloud-account.js');
   assert.match(acct, /signedIn: function \(\) \{ return !!user; \}/);
   assert.match(acct, /window\.TDDraftPack = \{/);
+});
+
+
+test('停笔防抖：touch 不再当场重打整包；800ms 后才落盘并通知云端', () => {
+  const suf = '@oU1';
+  seedDraft({}, suf, 'Q1', 100);
+  const store = {};
+  seedDraft(store, suf, 'Q1', 100, 'data:image/jpeg;base64,' + 'A'.repeat(100000));
+  const timers = [];
+  const B = boot(store, suf, timers);
+  B.pack.touch();
+  assert.ok(!B.store['tdsat_draft_pack_v1' + suf], 'touch 当场同步打包了，落笔时会卡主线程');
+  assert.ok(timers.length >= 1, 'touch 没有排防抖定时器');
+  /* 模拟定时器到点 */
+  const fn = timers[timers.length - 1];
+  fn();
+  assert.ok(B.store['tdsat_draft_pack_v1' + suf], '防抖到点后没落包');
+  const p = JSON.parse(B.store['tdsat_draft_pack_v1' + suf]);
+  assert.equal(p.items.Q1.d, 'data:image/jpeg;base64,' + 'A'.repeat(100000));
+});
+
+test('草稿包不再重复携带手写矢量对应的整张截图；补传照片仍保留原图', () => {
+  const suf = '@oU1';
+  const vec = { v: 1, ts: 200, w: 390, h: 844, strokes: [{ t: 'pen', c: '#111', s: 1, p: [[0.1, 0.1, 0.5]] }] };
+  const store = {
+    ['tdsat_draft_v1_QV' + suf]: 'data:image/png;base64,' + 'A'.repeat(300000),
+    ['tdsat_draft_vec_v1_QV' + suf]: JSON.stringify(vec),
+    ['tdsat_draft_v1_QP' + suf]: 'data:image/jpeg;base64,PHOTO',
+    ['tdsat_draft_vec_v1_QP' + suf]: JSON.stringify(vec),
+    ['tdsat_draft_index_v1' + suf]: JSON.stringify([
+      { id: 'QV', ts: 201, n: 1, source: 'snapshot' },
+      { id: 'QP', ts: 202, n: 0, source: 'upload' }
+    ]),
+    ['tdsat_draft_vec_index_v1' + suf]: JSON.stringify([{ id: 'QV', ts: 200 }, { id: 'QP', ts: 200 }])
+  };
+  const B = boot(store, suf);
+  B.pack.build();
+  const p = JSON.parse(B.store['tdsat_draft_pack_v1' + suf]);
+  assert.equal(p.items.QV.d, undefined, '矢量草稿还塞了 300KB 重复截图');
+  assert.ok(p.items.QV.v && p.items.QV.v.strokes.length, '矢量草稿丢了笔迹');
+  assert.equal(p.items.QP.d, 'data:image/jpeg;base64,PHOTO', '补传照片的原图被误删');
+});
+
+test('本地哈希不再逐字符扫描草稿包里的 base64，但包更新仍能被识别', () => {
+  const suf = '@oU1';
+  const big = 'A'.repeat(1500000);
+  const store = {};
+  store['tdsat_draft_pack_v1' + suf] = JSON.stringify({ v: 1, ts: 100, items: { Q1: { t: 1, d: big } } });
+  const B = boot(store, suf);
+  const M = B.M;
+  const h1 = M.localHash();
+  B.store['tdsat_draft_pack_v1' + suf] = JSON.stringify({ v: 1, ts: 101, items: { Q1: { t: 1, d: big } } });
+  const h2 = M.localHash();
+  assert.ok(h1 && h2);
+  assert.notEqual(h1, h2, '草稿包 ts 变了但哈希没变，会漏同步');
+  const src = read('cloud-account.js');
+  assert.doesNotMatch(src.slice(src.indexOf('function snapshot()'), src.indexOf('function localHash()')), /ensureDraftPack\(\)/,
+    'snapshot 里又在轮询路径同步打整包');
+  assert.match(src, /function packHashSig\(v\)/);
 });
