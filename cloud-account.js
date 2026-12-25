@@ -113,6 +113,7 @@
      登出或切号后必须立刻作废，否则新账号会拿旧 uid 上传（审计 04-003）。 */
   function notifyAuthChanged(kind) {
     draftPackDirty = true;
+    scheduleDraftPackBootstrap(800);
     try {
       window.dispatchEvent(new CustomEvent('td:auth-changed', { detail: { kind: kind, at: Date.now() } }));
     } catch (e) { }
@@ -159,7 +160,7 @@
   var NO_SYNC_PREFIX = ['tdsat_snap_', 'tdsat_anon_', 'tdsat_ans_cloud_', 'tdsat_draft_', 'tdsat_scratch_'];
   var DRAFT_PACK_BASE = 'tdsat_draft_pack_v1';
   var DRAFT_PACK_MAX = 8;
-  var draftPackDirty = true;
+  var draftPackDirty = false;
   var draftPackScope = '';
   function isNoSync(k) {
     if (!k) return false;
@@ -209,6 +210,11 @@
         var n = (v && v.strokes) ? v.strokes.length : 0;
         m = { id: id, ts: ts, n: n, source: 'vector' };
       }
+      /* 手写/笔迹快照：矢量本来就能在别的设备原样重画，再塞一份 100KB+ 的
+         PNG/JPEG dataURL 进云端包纯属重复。以前 8 张图能把进度 payload 撑到
+         2MB，iPad 上每 10 秒自动保存都要同步 stringify 一遍，整页卡死。
+         用户补传的照片（source=upload）没有矢量，必须保留 d，否则换设备看不到照片。 */
+      if (v && v.strokes && v.strokes.length && (!m || m.source !== 'upload')) d = '';
       rows.push({ id: id, ts: ts, m: m, d: d, v: v });
     });
     rows.sort(function (a, b) { return b.ts - a.ts; });
@@ -239,13 +245,51 @@
     if (!draftPackDirty && draftPackScope === suf) return;
     buildDraftPack(false);
   }
-  /* 本机草稿有增删改时调用：重打包并通知云端自动保存（300ms 防抖 → silentPush）。 */
+  /* 登录/切号/首次升级：本机已有草稿但云包还不存在（或比草稿旧）时，空闲后补打一次。
+     只补这一回，之后草稿包只由 touch 防抖后的 flush 更新，绝不会在 10 秒轮询里重打。 */
+  var draftBootTimer = null;
+  function scheduleDraftPackBootstrap(delay) {
+    if (draftBootTimer) clearTimeout(draftBootTimer);
+    draftBootTimer = setTimeout(function () {
+      draftBootTimer = null;
+      var suf = draftScopeSuffixNow(), packKey = DRAFT_PACK_BASE + suf;
+      var idx = readJsonArr('tdsat_draft_index_v1' + suf);
+      var vix = readJsonArr('tdsat_draft_vec_index_v1' + suf);
+      if (!idx.length && !vix.length) { draftPackDirty = false; draftPackScope = suf; return; }
+      var need = true, pk = null;
+      try { pk = localStorage.getItem(packKey); } catch (e) { pk = null; }
+      if (pk) {
+        try {
+          var p = JSON.parse(pk), pTs = Number(p && p.ts) || 0, maxTs = 0;
+          idx.concat(vix).forEach(function (x) { var t = Number(x && x.ts) || 0; if (t > maxTs) maxTs = t; });
+          need = maxTs > pTs;
+        } catch (e2) { need = true; }
+      }
+      if (need) { draftPackDirty = true; flushDraftPack(); }
+      else { draftPackDirty = false; draftPackScope = suf; }
+    }, delay == null ? 1200 : delay);
+  }
+  var draftPackTimer = null;
+  /* 本机草稿有增删改时调用：只打脏标记 + 防抖，停笔约 0.8s 后再重打包。
+     以前每落一笔都同步重打整包 + 写盘，2MB 草稿在 iPad 上单次冻结 300ms+。 */
   function touchDraftPack() {
     draftPackDirty = true;
+    if (draftPackTimer) clearTimeout(draftPackTimer);
+    draftPackTimer = setTimeout(function () {
+      draftPackTimer = null;
+      flushDraftPack();
+    }, 800);
+  }
+  function flushDraftPack() {
+    if (draftPackTimer) { clearTimeout(draftPackTimer); draftPackTimer = null; }
+    if (!draftPackDirty) return false;
     var built = false;
-    try { built = buildDraftPack(true); } catch (e) { }
-    var key = DRAFT_PACK_BASE + draftScopeSuffixNow();
-    if (built && window.TDSync && typeof TDSync.notify === 'function') { try { TDSync.notify(key); } catch (e2) { } }
+    try { built = buildDraftPack(true); } catch (e) { built = false; }
+    if (built) {
+        var key = DRAFT_PACK_BASE + draftScopeSuffixNow();
+      if (window.TDSync && typeof TDSync.notify === 'function') { try { TDSync.notify(key); } catch (e2) { } }
+    }
+    return built;
   }
   /* 收到云端草稿包：把包里的图/矢量写进本机草稿库并合并索引；
      之前从云同步下来（meta.cloud=1）、现在包里没有了的草稿，视为别的设备删了，一并清掉。
@@ -401,7 +445,28 @@
     }).sort().forEach(function (k) { out[k] = obj[k]; });
     return out;
   }
-  function hashOf(obj) { return hash(JSON.stringify(canon(obj))); }
+  /* 草稿包里的 d 是 base64 图片，动辄几百 KB~2MB。云端草稿包只要重打，ts 必变，
+     所以参与指纹的只需 ts/长度/首尾片段，不必把整段 base64 逐字符再扫一遍。
+     其余键照旧按完整内容哈希，任何一处答案变化都逃不掉。 */
+  function packHashSig(v) {
+    var s = String(v == null ? '' : v);
+    return s.length + ':' + s.slice(0, 180) + ':' + s.slice(-180);
+  }
+  function hashOf(obj) {
+    var c = canon(obj), keys = Object.keys(c), h = 5385, total = 0;
+    function feed(str) {
+      for (var i = 0; i < str.length; i++) { h = (h * 33) ^ str.charCodeAt(i); total++; }
+    }
+    for (var j = 0; j < keys.length; j++) {
+      var k = keys[j], v = c[k];
+      feed(k); feed('\x1f');
+      if (k.indexOf(DRAFT_PACK_BASE) === 0) feed(packHashSig(v));
+      else if (typeof v === 'string') feed(v);
+      else feed(JSON.stringify(v));
+      feed('\x1e');
+    }
+    return (h >>> 0).toString(36) + ':' + total;
+  }
   /* 按账号分键的模考卷只同步「当前登录账号自己的」。同一台设备上可能留着
      上一个账号的会话键；把它并进新账号的云档，等于把别人的答卷上传到另一个
      账号，既越权也白占配额。旧的无后缀键保留，交给页面按归属迁移。 */
@@ -421,7 +486,8 @@
   }
   function snapshot() {
     var out = {}, i, k;
-    try { ensureDraftPack(); } catch (eP) { /* 打包失败不阻断进度快照 */ }
+    /* 草稿包只由 touch 防抖后的 flushDraftPack 重打；快照这里绝不再顺手同步打包，
+       否则 10 秒轮询又会把整包 stringify 一遍，白做防抖。 */
     var myPack = draftPackKeyNow();
     try {
       for (i = 0; i < localStorage.length; i++) {
@@ -787,7 +853,7 @@
       try { Object.keys(snapshot()).forEach(function (key) { try { localStorage.removeItem(key); } catch (e) {} }); } catch (e) {}
       Object.keys(cur).forEach(function (key) { try { localStorage.setItem(key, cur[key]); } catch (e) { console.warn('回滚本地存储失败', e); } });
       Object.keys(keep).forEach(function (key) { try { localStorage.setItem(key, keep[key]); } catch (e) { console.warn('回滚本地存储失败', e); } });
-      return false;
+        return false;
     }
     return true;
   }
@@ -1599,6 +1665,9 @@
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(async function () {
       pushTimer = null;
+      /* 草稿还在停笔防抖中：等 flushDraftPack 打包完会 notify 再排一轮，
+         别在半成品包上先推一次、白做一次整份合并。 */
+      if (draftPackDirty && draftPackTimer) return;
       if (!user || localHash() === prof.lastSynced) return;
       var ok = await silentPush();
       setStatus(ok ? '进度已自动保存' : '暂时无法保存进度，正在自动重试', ok ? 'ok' : 'warn');
@@ -1614,6 +1683,7 @@
   /* 立刻推一次：切后台/关页面时不再等 300ms 的防抖，减少刚做完就关页面的丢失。 */
   function flushPush() {
     if (!user || !auth()) return;
+    if (draftPackDirty) { try { flushDraftPack(); } catch (eDp) { } }
     if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
     if (localHash() === prof.lastSynced) return;
     silentPush();
@@ -1631,9 +1701,13 @@
     });
   }
   function onLocalWrite(k) {
-    /* 自动设备云档案已经接管未登录场景，不再弹「还没云端账号」的蓝条。 */
+    /* 不进云端 payload 的键（原始草稿、矢量、草稿索引、草稿板笔迹）一律不排推送：
+       以前只判了 NO_SYNC[k]，raw 草稿键漏过去，每落一笔就排一次 schedulePush，
+       300ms 后跑一遍 localHash；旧实现这一步要同步扫完整包 2MB base64，整页就卡死。
+       现在这些键只经由 800ms 防抖的草稿包落盘后以 DRAFT_PACK_BASE 通知一次。 */
+    if (typeof k !== 'string' || k.indexOf(SNAP_PREFIX) !== 0 || isNoSync(k)) return;
     if (!user || !auth()) return;
-    if (typeof k !== 'string' || k.indexOf(SNAP_PREFIX) !== 0 || NO_SYNC[k]) return;
+    if (k.indexOf(DRAFT_PACK_BASE) === 0 && draftPackTimer) return; /* 等草稿打包完成再一起推 */
     schedulePush();
   }
   // 云同步通知总线：各写入点在 localStorage.setItem 后显式调用 window.TDSync.notify(key)。
@@ -4801,6 +4875,7 @@
   async function pullCloudIfChanged(force) {
     var A = auth();
     if (!user || !A || saving || busy || pushTimer || pulling) return;
+    if (draftPackDirty && draftPackTimer) return;
     if (!force && Date.now() - lastPull < 45000) return;
     /* 本机还有没推上去的改动时不拉：合并后立刻可能被本机推送盖掉，也容易打架。 */
     if (localHash() !== prof.lastSynced) return;
@@ -4833,6 +4908,7 @@
   function startAutoSave() {
     setInterval(async function () {
       if (!user || !auth() || saving || busy) return;
+      if (draftPackDirty && draftPackTimer) return;
       if (localHash() === prof.lastSynced) { pullCloudIfChanged(); return; }
       var ok = await silentPush();
       if (ok) setStatus('进度已自动保存', 'ok');
@@ -4869,7 +4945,7 @@
      诊断函数也挂在这里：支持/控制台可以用 TD_ACCOUNT.diag(box) 跑一次网络探测，
      不再是一个只存在于源码里的死函数。 */
   window.TD_ACCOUNT = { open: function (tab) { openPanel(tab || 'account'); }, diag: runCloudDiag, signedIn: function () { return !!user; }, name: function () { try { return displayName(); } catch (eNm) { return ''; } } };
-  window.TDDraftPack = { touch: touchDraftPack, ensure: ensureDraftPack, build: function () { draftPackDirty = true; return buildDraftPack(true); }, unpack: unpackDraftPack };
+  window.TDDraftPack = { touch: touchDraftPack, ensure: ensureDraftPack, flush: flushDraftPack, build: function () { if (draftPackTimer) { clearTimeout(draftPackTimer); draftPackTimer = null; } draftPackDirty = true; return buildDraftPack(true); }, unpack: unpackDraftPack };
 
   function boot() {
     refreshSB();
@@ -4890,6 +4966,7 @@
     openRecoveryOnce();
     bindState();
     startAutoSave();
+    scheduleDraftPackBootstrap(1200);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

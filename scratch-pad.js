@@ -479,6 +479,16 @@
       if (b.dataset.tool) { setTool(b.dataset.tool); return; }
     });
 
+    /* 关页面/切后台：草稿 PNG 还没到空闲时机的话，这里强制补一张。 */
+    window.addEventListener('pagehide', function () {
+      if (!open) return;
+      try { flushCapture(true); } catch (ePH) { }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'hidden' || !open) return;
+      try { flushCapture(true); } catch (eVS) { }
+    });
+
     /* 窗口变化（含浏览器缩放到 125%/150%，那会同时改 innerWidth 与 dpr）后重建画布。 */
     window.addEventListener('resize', function () {
       if (!open) { sizeCanvas(); return; }
@@ -761,6 +771,16 @@
         prev = cur; prevR = curR;
       }
     }
+    /* 停笔后先把矢量笔迹落盘（很便宜），整页重画 + PNG 压缩（iPad 上很贵）
+       拖到更长的空闲或切题/关板/切后台时再做，避免每停一次笔就卡一下。 */
+    function saveVecQuick(force) {
+      var qid = captureQid || window.TD_CURRENT_QID || '';
+      if (!qid || !canvas || !key || !open) return;
+      if (!force && window.TD_CURRENT_QID && qid !== window.TD_CURRENT_QID) return;
+      var list = strokes();
+      if (!list.length) return;
+      try { saveVec(qid, list); } catch (e) { console.warn('[scratch-pad] 矢量草稿保存失败:', e); }
+    }
     function snapshotNow(force) {
       var qid = captureQid || window.TD_CURRENT_QID || '';
       if (!qid || !canvas || !key || !open) return;
@@ -818,7 +838,14 @@
       if (!window.TD_CURRENT_QID) return;
       captureQid = window.TD_CURRENT_QID;
       if (captureTimer) clearTimeout(captureTimer);
-      captureTimer = setTimeout(function () { captureTimer = null; snapshotNow(false); }, 450);
+      /* 停笔 800ms 先存便宜的矢量笔迹；整页 3–4 倍重画 + PNG 压缩
+         （1200×1500 的 toDataURL 在 iPad 上很贵）再等 2.8s 真正空闲才跑。
+         切题/关草稿板/切后台会 flushCapture(true) 强制把 PNG 也落盘。 */
+      captureTimer = setTimeout(function () {
+        captureTimer = null;
+        saveVecQuick(false);
+        captureTimer = setTimeout(function () { captureTimer = null; snapshotNow(false); }, 2800);
+      }, 800);
     }
     function draftFor(id) {
       try { return id ? localStorage.getItem(dkey(DRAFT_KEY + id)) || '' : ''; } catch (e) { return ''; }
