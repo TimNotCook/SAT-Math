@@ -5264,6 +5264,13 @@
           "sample": ".tile-group + .tile-group{content-visibility:visible;contain-intrinsic-size:auto}",
           "file": "styles.css",
           "line": 7377
+        },
+        {
+          "fp": "899248a1639fb45b",
+          "count": 1,
+          "sample": ".wrong-card{content-visibility:auto;contain-intrinsic-size:auto 420px}",
+          "file": "styles.css",
+          "line": 7460
         }
       ]
     },
