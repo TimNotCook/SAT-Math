@@ -595,9 +595,12 @@
       if (raf) return;
       raf = requestAnimationFrame(function () { raf = 0; if (window.TD_ACCOUNT) { stop(); return; } place(); });
     }
+    function stopPoll() {
+      try { clearInterval(iv); } catch (e2) { }
+    }
     function stop() {
       try { mo.disconnect(); } catch (e) { }
-      try { clearInterval(iv); } catch (e2) { }
+      stopPoll();
     }
     window.addEventListener('td:settings-host', schedule);
     window.addEventListener('resize', schedule);
@@ -612,7 +615,10 @@
        无条件重算 host()——错题页上那是每 1.5 秒一次几百毫秒的样式重算。 */
     var pollN = 0;
     var iv = setInterval(function () {
-      if (window.TD_ACCOUNT || !document.documentElement.contains(btn) || !btn.classList.contains('floating-settings') || ++pollN > 4) { stop(); return; }
+      if (window.TD_ACCOUNT || !document.documentElement.contains(btn)) { stop(); return; }
+      /* 轮询只负责「还没挂进工具栏」的兜底；停轮询不能连 MutationObserver 一起停，
+         否则用户在模考页停留几秒后再进入 Directions，齿轮就再也不会被收掉。 */
+      if (!btn.classList.contains('floating-settings') || ++pollN > 4) { stopPoll(); return; }
       schedule();
     }, 1200);
     schedule();
