@@ -537,9 +537,12 @@
       /* 不读 getComputedStyle：错题页几千个节点 + 40 万字节 CSS，每读一次都要
          重算样式；旧版每 1.5s 调七八次，在 iPad 上就是每 1.5 秒卡一下。
          getClientRects() 对 [hidden]/display:none/零尺寸都是空数组，一次就够。 */
-      if (!el || el.hidden || !el.getClientRects) return false;
-      var r = el.getClientRects();
-      return !!(r && r.length);
+      if (!el || el.hidden || !el.getBoundingClientRect) return false;
+      var r = el.getBoundingClientRect();
+      /* 必须同时看宽高：空的 .exam-context-tools 高度为 0，但 getClientRects()
+         仍会返回一个零尺寸矩形，把它当可见会把齿轮自己塞进去撑成 44px，
+         模考 Directions 页就收不掉这个浮钮。 */
+      return r.width > 0 && r.height > 0;
     }
     function host() {
       var mockHead = document.querySelector('.mock-head-actions');
