@@ -365,6 +365,7 @@
             });
           } catch (e10) { }
           mem = map;
+          invalidateKeys();
           finish(true);
           /* 请求持久化：浏览器在磁盘紧张时不会优先清掉学习记录和草稿。 */
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { }); } catch (e5) { }
@@ -382,7 +383,15 @@
   }
 
   /* ---------- localStorage 门面 ---------- */
+  /* 缓存键列表。iPad 上作答多了以后原生层会有几百条单题钉子（tdpin_@@），
+     旧 keys() 每次调用都重扫一遍原生 localStorage；而业务里的
+     for (i=0; i<localStorage.length; i++) localStorage.key(i) 每次迭代都会
+     触发一次 length + 一次 key()，等于每页启动都跑几百×几百次原生 key()，
+     4x CPU 实测单页白卡 1~3 秒。键列表只在写入/删除/清空/跨页消息时失效。 */
+  var keysMemo = null;
+  function invalidateKeys() { keysMemo = null; }
   function keys() {
+    if (keysMemo) return keysMemo;
     var out = [], seen = Object.create(null), i, k;
     if (real) {
       try {
@@ -395,6 +404,7 @@
     for (k in mem) {
       if (Object.prototype.hasOwnProperty.call(mem, k) && !seen[k]) out.push(k);
     }
+    keysMemo = out;
     return out;
   }
   var shim = {
@@ -411,7 +421,7 @@
       try { return real ? real.getItem(k) : null; } catch (e) { return null; }
     },
     setItem: function (k, v) {
-      k = String(k); v = String(v);
+      k = String(k); v = String(v); invalidateKeys();
       if (!isBig(k)) {
         try { if (real) real.setItem(k, v); } catch (e) { throw e; }
         if (k.indexOf(PIN_PREFIX) === 0) delete mem[k];
@@ -423,7 +433,7 @@
       enqueue(k, v);
     },
     removeItem: function (k) {
-      k = String(k);
+      k = String(k); invalidateKeys();
       if (!isBig(k)) {
         try { if (real) real.removeItem(k); } catch (e) { }
         if (k.indexOf(PIN_PREFIX) === 0) delete mem[k];
@@ -435,6 +445,7 @@
       enqueue(k, null);
     },
     clear: function () {
+      invalidateKeys();
       mem = Object.create(null);
       regenTouched = Object.create(null);
       regenLoadedAll = false;
@@ -815,6 +826,7 @@
         channel.onmessage = function (ev) {
           var d = ev && ev.data; if (!d || !d.k || !isBig(d.k)) return;
           if (d.v == null) delete mem[d.k]; else mem[d.k] = String(d.v);
+          invalidateKeys();
           try {
             global.dispatchEvent(new StorageEvent('storage', {
               key: d.k, newValue: d.v == null ? null : String(d.v), storageArea: shim
@@ -823,6 +835,11 @@
         };
       }
     } catch (e) { channel = null; }
+    try {
+      global.addEventListener('storage', function (ev) {
+        if (ev && (ev.storageArea === real || ev.key != null)) invalidateKeys();
+      });
+    } catch (eSt) { }
     ready.then(function () {
       var go = function () { injectApps(); };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
@@ -858,9 +875,11 @@
     if (!prefix && regenLoadP) return regenLoadP;
     if (prefix && regenPrefixP[prefix]) return regenPrefixP[prefix];
     var run = queryRegen(prefix).then(function (rows) {
+      var added = false;
       rows.forEach(function (r) {
-        if (!Object.prototype.hasOwnProperty.call(mem, r.k)) mem[r.k] = r.v;
+        if (!Object.prototype.hasOwnProperty.call(mem, r.k)) { mem[r.k] = r.v; added = true; }
       });
+      if (added) invalidateKeys();
       if (!prefix) regenLoadedAll = true;
       try { global.dispatchEvent(new CustomEvent('td:regen-ready', { detail: { prefix: prefix, count: rows.length } })); } catch (e) { }
       return true;

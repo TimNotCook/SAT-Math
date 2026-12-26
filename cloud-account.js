@@ -4800,7 +4800,22 @@
       if (btn.parentNode !== document.body) document.body.appendChild(btn);
       return true;
     }
-    function place() {
+    var placeSig = '';
+    function viewSig() {
+      /* 不读布局的状态指纹：host() 里的 getClientRects/getComputedStyle 在错题页
+         这种几千节点页面上很贵，视图状态没变时 5 秒轮询不该反复重算。 */
+      var s = (document.body && document.body.className) || '';
+      var ids = ['selectView', 'questionView', 'resultView', 'checkView', 'stage-intro', 'stage-answer', 'stage-review', 'stage-submit', 'stage-result'];
+      for (var i = 0; i < ids.length; i++) {
+        var e = document.getElementById(ids[i]);
+        if (e) s += '|' + (e.hidden ? 'h' : 'v') + (e.className || '');
+      }
+      return s;
+    }
+    function place(force) {
+      var sig = viewSig();
+      if (!force && sig === placeSig && btn.isConnected) return true;
+      placeSig = sig;
       var h = host();
       if (!h) {
         /* 模考开考/成绩等没有工具条的屏：按 Bluebook 把入口固定右上角；
@@ -4826,7 +4841,7 @@
       return true;
     }
     try {
-      window.addEventListener('td:settings-host', function () { try { place(); } catch (e) {} });
+      window.addEventListener('td:settings-host', function () { try { place(true); } catch (e) {} });
     } catch (e) {}
     function attach() {
       // 顶部导航栏由 app-ui.js 渲染进 #appnav（内含 .appbar-inner）。
@@ -4850,7 +4865,7 @@
     setInterval(function () {
       if (document.visibilityState === 'hidden') return;
       place();
-    }, 5000);
+    }, 8000);
     /* 视图切换是 hidden 属性变化，不是子节点变化；只靠定时器会晚一拍。
        监听视图自身，进入题目/交卷/成绩时立即把按钮收回可见工具条。 */
     var viewObs = new MutationObserver(function () { try { place(); } catch (e) {} });

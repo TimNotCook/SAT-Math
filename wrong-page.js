@@ -700,10 +700,10 @@ function importedGroupHtml(){
      vecRO.observe(document.body);
    }catch(e){}
  }
+ var draftSlots=Object.create(null);
  function findDraftSlot(qid){
-   var nodes=document.querySelectorAll('.draft-review[data-qid],.draft-slot[data-qid],.draft-add-row[data-qid]');
-   for(var i=0;i<nodes.length;i++)if(nodes[i].dataset.qid===qid)return nodes[i];
-   return null;
+   var n=draftSlots[qid];
+   return (n&&n.isConnected)?n:null;
  }
  var draftHydrateSeq={};
  function hydrateDraft(q,force,tries){
@@ -727,13 +727,16 @@ function importedGroupHtml(){
      if(seq!==draftHydrateSeq[q.id])return;
      var cur=findDraftSlot(q.id);
      if(!cur)return;
-     cur.outerHTML=html;
-     var card=findDraftSlot(q.id);
-     if(card&&expanded){
+     var tmp=document.createElement('div');tmp.innerHTML=html;
+     var card=tmp.firstElementChild;
+     if(!card)return;
+     if(cur.parentNode)cur.parentNode.replaceChild(card,cur);
+     draftSlots[q.id]=card;
+     if(expanded){
        card.classList.add('expanded');
        card.querySelectorAll('[data-draft-open]').forEach(function(b){b.setAttribute('aria-expanded','true');});
      }
-     paintVecCards(document);
+     paintVecCards(card);
    }
    /* 1) 本机矢量笔迹（比 JPEG 清晰） */
    var vv=(window.ScratchPad&&ScratchPad.vectorFor)?ScratchPad.vectorFor(q.id):null;
@@ -1019,8 +1022,15 @@ function importedGroupHtml(){
        '<div class="wrong-card-foot"><span>'+TT('薄弱点：','Weak spot: ')+esc(topicEn(q))+'</span>'+
        '<button type="button" class="link-btn" data-ignore="'+esc(q.id)+'" title="'+TT('这条不是我做的，从错题本里隐去（不改成绩）','Hide this record — it is not mine (grades untouched)')+'">'+TT('不是我的错题','Not mine')+'</button>'+
        '<div class="wrong-card-actions"><a class="drill-result-jump wrong-view-link" href="'+esc(drillLink(q))+'" aria-label="'+esc(viewAria)+'">'+TT('查看本题','View question')+'</a></div></article>';}).join('')+'</section>';});
-   document.getElementById('wrongList').innerHTML=html+importedHtml;
-   paintVecCards(document);
+   var wl=document.getElementById('wrongList');
+   wl.innerHTML=html+importedHtml;
+   /* 建一次 qid → 草稿槽位 的索引：原来每张卡每次 hydrate/show 都用
+      document.querySelectorAll('.draft-review[data-qid],...') 扫全页，143 张错题
+      就是 2 万多次节点匹配，错题页打开要白卡半秒多。 */
+   draftSlots=Object.create(null);
+   var dnodes=wl.querySelectorAll('.draft-review[data-qid],.draft-slot[data-qid],.draft-add-row[data-qid]');
+   for(var dni=0;dni<dnodes.length;dni++){var dn=dnodes[dni];if(dn&&dn.dataset&&dn.dataset.qid)draftSlots[dn.dataset.qid]=dn;}
+   paintVecCards(wl);
  }
  window.TD_IMPORT_WRONG={importData:importData,importText:function(t){return importData(JSON.parse(t));},
   read:readImport,feedback:feedback,

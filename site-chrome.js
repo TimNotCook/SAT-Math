@@ -534,11 +534,12 @@
       start();
     });
     function vis(el) {
-      if (!el || !el.getBoundingClientRect) return false;
-      var r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return false;
-      var cs = getComputedStyle(el);
-      return cs.display !== 'none' && cs.visibility !== 'hidden';
+      /* 不读 getComputedStyle：错题页几千个节点 + 40 万字节 CSS，每读一次都要
+         重算样式；旧版每 1.5s 调七八次，在 iPad 上就是每 1.5 秒卡一下。
+         getClientRects() 对 [hidden]/display:none/零尺寸都是空数组，一次就够。 */
+      if (!el || el.hidden || !el.getClientRects) return false;
+      var r = el.getClientRects();
+      return !!(r && r.length);
     }
     function host() {
       var mockHead = document.querySelector('.mock-head-actions');
@@ -547,7 +548,7 @@
       if (examCtxNow && document.body.classList.contains('exam-page') && vis(examCtxNow)) return { node: examCtxNow, cls: 'ctx-settings', first: false };
       var bar = document.querySelector('#appnav .appbar-actions');
       var barHost = bar && bar.parentElement;
-      if (barHost && barHost.offsetParent !== null && getComputedStyle(barHost).display !== 'none') return { node: bar, cls: 'ctx-settings', first: true };
+      if (barHost && barHost.offsetParent !== null) return { node: bar, cls: 'ctx-settings', first: true };
       if (vis(examCtxNow)) return { node: examCtxNow, cls: 'ctx-settings', first: false };
       var ctx = document.querySelector('.drill-context-right');
       if (vis(ctx)) return { node: ctx, cls: 'ctx-settings', first: true };
@@ -586,7 +587,9 @@
         else h.node.appendChild(btn);
       }
     }
-    place();
+    /* 首帧不要同步 place()：脚本解析阶段 DOM 还没完，host() 里任何一次
+       getClientRects 都会强制浏览器立刻对整页（错题页 5000+ 节点）做首次
+       布局，实测单这一下就 650ms。放到 rAF 里等浏览器自己排完版再量。 */
     var raf = 0;
     function schedule() {
       if (raf) return;
@@ -604,7 +607,16 @@
       var v = document.querySelector(sel);
       if (v) { try { mo.observe(v, { attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e4) { } }
     });
-    var iv = setInterval(function () { if (window.TD_ACCOUNT || !document.documentElement.contains(btn)) stop(); else schedule(); }, 1500);
+    /* 只在「还没找到宿主、齿轮在右下角悬浮」时短轮询几次；一旦挂进工具栏
+       就停止，之后视图切换由上面的 MutationObserver 负责。不能再每 1.5s
+       无条件重算 host()——错题页上那是每 1.5 秒一次几百毫秒的样式重算。 */
+    var pollN = 0;
+    var iv = setInterval(function () {
+      if (window.TD_ACCOUNT || !document.documentElement.contains(btn) || !btn.classList.contains('floating-settings') || ++pollN > 4) { stop(); return; }
+      schedule();
+    }, 1200);
+    schedule();
+    document.addEventListener('td:apps-ready', schedule);
     document.addEventListener('td:lang-change', paintLabel);
     window.addEventListener('td:lang-change', paintLabel);
   } catch (e) { }

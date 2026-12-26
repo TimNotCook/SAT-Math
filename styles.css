@@ -7454,3 +7454,7 @@ html[data-theme="dark"] body.bb-answering.drill-page #questionView #btnPrev,html
   html[data-theme="dark"] body.bb-answering.drill-page .drill-nav-header h2,html[data-theme="dark"] body.bb-answering.drill-page .drill-nav-legend{color:#e8eaef!important;border-color:#33405a!important}
   html[data-theme="dark"] body.bb-answering.drill-page .drill-nav-panel .drill-question-grid button{background:#232a36!important;border-color:#6b778c!important;color:#e8eaef!important}
 }
+
+/* 错题页 100+ 张卡一次性参与首帧布局，iPad 上首次排版直接 600ms+；
+   屏幕外的卡先跳过布局/绘制，滚到附近浏览器再按 intrinsic-size 展开。 */
+.wrong-card{content-visibility:auto;contain-intrinsic-size:auto 420px}
