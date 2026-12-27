@@ -688,8 +688,10 @@
       sendEl.disabled = false;
       resetBox();
       /* resetBox 会顺手清状态，成功提示必须写在它后面，否则 1.2 秒里是一片空白。 */
-      setStatus('ok', T('收到了，谢谢。', 'Got it — thank you.'));
-      setTimeout(close, 1400);
+      setStatus('ok', T('收到了，谢谢。可以接着写第二条。', 'Got it — thank you. You can keep writing.'));
+      /* 发完不自动关面板：用户要接着写建议（2026-12-27 意见箱）。
+         清空输入框并把焦点放回去，避免下一条打在空处。 */
+      try { textarea.focus(); } catch (eF) { }
     }).catch(function (err) {
       busy = false;
       sendEl.disabled = false;

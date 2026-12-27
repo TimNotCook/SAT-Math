@@ -7458,3 +7458,21 @@ html[data-theme="dark"] body.bb-answering.drill-page #questionView #btnPrev,html
 /* 错题页 100+ 张卡一次性参与首帧布局，iPad 上首次排版直接 600ms+；
    屏幕外的卡先跳过布局/绘制，滚到附近浏览器再按 intrinsic-size 展开。 */
 .wrong-card{content-visibility:auto;contain-intrinsic-size:auto 420px}
+
+/* 2026-12-27 意见箱：草稿板打开时 mist-canvas（z-index:70）压住了官方顶栏——
+   html body.bb-answering .drill-context{z-index:40} 选择器权重更高，把
+   body.scratch-on 的 72 覆盖了，导致 Exit / Save and Exit / More 全点不到。
+   这里用更高权重把顶栏、题号条、底栏重新抬到草稿层之上。 */
+html body.scratch-on.bb-answering .drill-context,
+html body.scratch-on.bb-answering .drill-questionbar{position:relative;z-index:calc(var(--z-modal,70) + 2)}
+html body.scratch-on.bb-answering .drill-footer{z-index:calc(var(--z-modal,70) + 2)}
+
+/* 2026-12-27 意见箱「商标咋都没了」：≤640 顶栏把品牌文字整段 display:none，
+   iPad 分屏/窄窗里只剩一个 Σ± 图标。除超窄手机（≤380px）外保留 SAT Math 字标。 */
+@media (max-width:640px){
+  body .appbar .appbar-inner .brand{flex:0 0 auto;min-width:0;justify-content:flex-start;gap:6px;padding:0 2px}
+  body .appbar .appbar-inner .brand b{display:block;font-size:13px;line-height:1.1;white-space:nowrap}
+}
+@media (max-width:400px){
+  body .appbar .appbar-inner .brand b{display:none}
+}

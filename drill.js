@@ -228,18 +228,24 @@
     var l1 = [];
     if (v) {
       l1.push((en ? 'My answer: ' : '我的答案：') + ansText(q, v));
-      var s = sess[q.id];
-      var secTxt = (s && s.t != null) ? (s.t + (en ? 's' : '秒')) : '—';
-      l1.push((en ? 'Time: ' : '耗时：') + secTxt);
-      if (readonly && right === false) l1.push((en ? 'Correct answer: ' : '正确答案：') + ansText(q, q.answer));
+      /* 作答中只报自己选了什么，不显示耗时/平均耗时（2026-12-27 Tim：
+         “为什么刚刚答完就有 Time，不是考完才有吗？”）。交卷后的只读回顾才亮时间与对错。 */
+      if (readonly) {
+        var s = sess[q.id];
+        var secTxt = (s && s.t != null) ? (s.t + (en ? 's' : '秒')) : '—';
+        l1.push((en ? 'Time: ' : '耗时：') + secTxt);
+        if (right === false) l1.push((en ? 'Correct answer: ' : '正确答案：') + ansText(q, q.answer));
+      }
     }
-    var t = loadTrack()[q.id];
-    var l2;
-    if (t && t.n) {
-      l2 = (en ? 'Avg time: ' : '平均耗时：') + (t.secSum / t.n).toFixed(1) + (en ? 's' : '秒');
-      if (readonly) l2 += '　' + (en ? 'Avg accuracy: ' : '平均正确率：') + (t.ok / t.n * 100).toFixed(2) + '%';
-    } else {
-      l2 = en ? 'Avg time: no history on this device yet' : '平均耗时：这题在本机还没有历史记录';
+    var l2 = '';
+    if (readonly) {
+      var t = loadTrack()[q.id];
+      if (t && t.n) {
+        l2 = (en ? 'Avg time: ' : '平均耗时：') + (t.secSum / t.n).toFixed(1) + (en ? 's' : '秒') +
+          '　' + (en ? 'Avg accuracy: ' : '平均正确率：') + (t.ok / t.n * 100).toFixed(2) + '%';
+      } else {
+        l2 = en ? 'Avg time: no history on this device yet' : '平均耗时：这题在本机还没有历史记录';
+      }
     }
     var icon = (readonly && v)
       ? '<span class="ans-fb-icon" aria-hidden="true">' + (right === true ? FB_ICON_OK : (right === false ? FB_ICON_NO : '·')) + '</span>'
@@ -249,7 +255,7 @@
       '<div class="ans-fb-main">' + icon +
         '<div class="ans-fb-text">' +
           '<div class="ans-fb-l1">' + esc(l1.join('　')) + '</div>' +
-          '<div class="ans-fb-l2">' + esc(l2) + '</div>' +
+          (l2 ? '<div class="ans-fb-l2">' + esc(l2) + '</div>' : '') +
         '</div>' +
         '<button type="button" class="ans-trail-btn" data-ans-trail="1">' + (en ? 'Work trail' : '做题轨迹') + '</button>' +
       '</div>';
@@ -364,16 +370,96 @@
   }
   function onMoreMenuPick(act) {
     toggleMoreMenu(false);
+    if (act === 'fullscreen') { toggleAnsFullscreen(); return; }
     if (act === 'help') { try { if (window.TD_UI && TD_UI.openModal) TD_UI.openModal('dir'); } catch (eM) { } return; }
     if (act === 'settings') {
+      /* 不再去点顶栏那颗在答题页被隐藏的齿轮（草稿板打开时还会被遮住），
+         直接走账号模块的公开入口，全屏/草稿开启时也能打开设置。 */
+      if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
+        try { window.TD_ACCOUNT.open('account'); return; } catch (eSet) { }
+      }
       var gear = document.querySelector('.drill-context-right .td-acct-btn.ctx-settings');
       if (gear) { gear.click(); return; }
       if (openAccountPanel('account', AT('设置暂不可用：账号模块未加载', 'Settings unavailable: account module not loaded'))) return;
       drillToast(AT('设置暂不可用：账号模块未加载', 'Settings unavailable: account module not loaded'));
       return;
     }
-    if (act === 'exit') { gotoAfterFlush(boardUrl(section)); return; }
+    if (act === 'exit') { exitSection(); return; }
   }
+  /* 专项/微专题有「交卷」概念：整套全部作答后点 Exit / Save and Exit 视为交卷，
+     回列表显示已完成，之后只能看成绩、不能再进去改答案（2026-12-27 Tim 反馈）。
+     没做完则照旧保存退出，回列表仍可继续。 */
+  function isTimedSpecial(sec) {
+    if (!sec) return false;
+    try { return !!(A.isSpecialSection && A.isSpecialSection(sec)) || !!(A.isTopicSection && A.isTopicSection(sec)); } catch (e) { return false; }
+  }
+  function allAnsweredIn(sec) {
+    var st = stateFor(sec, false), qs = A.CATALOG[sec] || [];
+    if (!st || !qs.length) return false;
+    return qs.every(function (q) { var a = st.answers[q.id]; return !!(a && String(a.v).trim() !== ''); });
+  }
+  function exitSection() {
+    if (section && isTimedSpecial(section) && !isReadonly() && !fixMode && allAnsweredIn(section)) {
+      submitSection();
+      return;
+    }
+    gotoAfterFlush(boardUrl(section));
+  }
+  /* 全屏：优先调浏览器 Fullscreen API（iPad/桌面浏览器支持时真正隐去浏览器外框），
+     同时无论 API 是否可用都把做题列放宽到 1320（原来固定 1040）并记住状态；
+     再点一次退出。iPad Safari 不支持元素全屏时，仍是可用的宽屏模式。 */
+  var ansWideOn = false;
+  function ansWideEls() {
+    return [].slice.call(document.querySelectorAll(
+      '#questionView .exam-context, #questionView .drill-questionbar-inner, #questionView article#question.drill-question, #questionView .drill-footer-inner'));
+  }
+  function applyAnsWide(on) {
+    ansWideOn = !!on;
+    document.body.classList.toggle('ans-fullscreen', ansWideOn);
+    ansWideEls().forEach(function (el) {
+      var props = ['width', 'max-width'];
+      if (!ansWideOn) { props.forEach(function (k) { el.style.removeProperty(k); }); return; }
+      var w = window.innerWidth <= 640 ? 'calc(100% - 24px)' : 'min(1320px, calc(100% - 48px))';
+      el.style.setProperty('width', w, 'important');
+      el.style.setProperty('max-width', w, 'important');
+    });
+    var item = document.querySelector('#ansMoreMenu [data-ans-menu="fullscreen"]');
+    if (item) {
+      item.setAttribute('aria-pressed', String(ansWideOn));
+      item.textContent = (EN_LANG() ? (ansWideOn ? 'Exit full screen' : 'Full screen') : (ansWideOn ? '退出全屏' : '全屏'));
+    }
+  }
+  function nativeFullscreenEl() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+  }
+  function toggleAnsFullscreen() {
+    if (ansWideOn) {
+      applyAnsWide(false);
+      try {
+        if (nativeFullscreenEl()) {
+          var exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+          if (exitFn) { var pr = exitFn.call(document); if (pr && pr.catch) pr.catch(function () { }); }
+        }
+      } catch (e) { }
+      return;
+    }
+    applyAnsWide(true);
+    try {
+      var root = document.documentElement;
+      var req = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen;
+      if (req && !nativeFullscreenEl()) {
+        var r = req.call(root);
+        if (r && r.catch) r.catch(function () { /* API 被拒：保留宽屏模式 */ });
+      }
+    } catch (e2) { }
+  }
+  /* 用户按 Esc/浏览器手势退出原生全屏时，同步把宽屏列收回去。 */
+  function onFullscreenChange() {
+    if (!nativeFullscreenEl() && ansWideOn) applyAnsWide(false);
+    else if (faceBuilt) { try { faceApplyMetrics(); } catch (e) { } }
+  }
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
   /* 字号五档的显示名：标准 → 大 → 特大 → 超大 → 巨大（Tim 说特大还不够大，补了后两档） */
   function FS_LABEL(t) {
     if (t === 'lg') return AT('大', 'Large');
@@ -460,6 +546,13 @@
     exit.href = boardUrl(section);
     exit.setAttribute('aria-label', AT('退出本次答题，返回板块列表', 'Exit and back to the section list'));
     exit.textContent = en ? '← Exit' : '← 退出';
+    /* 做完所有题点退出 = 交卷，避免回列表还显示「进行中」让人进去改答案。 */
+    exit.addEventListener('click', function (ev) {
+      if (section && isTimedSpecial(section) && !isReadonly() && !fixMode && allAnsweredIn(section)) {
+        ev.preventDefault();
+        submitSection();
+      }
+    });
     left.insertBefore(exit, left.firstChild);
     left.classList.add('exam-context-left');
     /* ② Direction ⌄ —— 点开官考 Directions 弹层 */
@@ -534,6 +627,7 @@
     menu.setAttribute('role', 'menu');
     menu.hidden = true;
     menu.innerHTML =
+      '<button type="button" class="ans-menu-item" role="menuitem" data-ans-menu="fullscreen" aria-pressed="false">' + (en ? 'Full screen' : '全屏') + '</button>' +
       '<button type="button" class="ans-menu-item" role="menuitem" data-ans-menu="help">' + (en ? 'Help' : '使用说明') + '</button>' +
       '<button type="button" class="ans-menu-item" role="menuitem" data-ans-menu="settings">' + (en ? 'Settings' : '设置') + '</button>' +
       '<button type="button" class="ans-menu-item" role="menuitem" data-ans-menu="feedback" data-td-feedback-open="1">' + (en ? 'Send feedback' : '意见反馈') + '</button>' +
@@ -772,6 +866,7 @@
       });
     }
     var menuText = {
+      fullscreen: en ? (document.body.classList.contains('ans-fullscreen') ? 'Exit full screen' : 'Full screen') : (document.body.classList.contains('ans-fullscreen') ? '退出全屏' : '全屏'),
       help: en ? 'Help' : '使用说明',
       settings: en ? 'Settings' : '设置',
       feedback: en ? 'Send feedback' : '意见反馈',
@@ -926,6 +1021,17 @@
         return !!(s && isTrueFlag(s.submitted));
       }).catch(function () { return false; });
     } catch (e) { return Promise.resolve(false); }
+  }
+  /* 同步闸门：界面立刻响应，磁盘里的“别的标签已交卷”检查放后台跑；
+     真正的写盘锁由 A.setAnswer 里同步的 secStateDisk(submitted) 兜底，数据不会被改。
+     以前每个选项/每个键入字符都 await 一次 IndexedDB 读，iPad 上输入发粘。 */
+  function lockGuardSync() {
+    if (isReadonly()) {
+      try { setReadonlyChrome(true); applyReadonlyAnswers(); } catch (eUI) { }
+      return true;
+    }
+    lockedElsewhere();
+    return false;
   }
   function lockedElsewhere() {
     /* 内存里已经判成只读（多半是别的标签刚交卷、广播把状态带过来了）：
@@ -1812,6 +1918,8 @@
      否则重做第一题就卡在上一轮的 0:00 锁里。顺手清掉旧版逐题计时的残留键。 */
   function clockClearSection(sec) {
     if (!sec) return;
+    /* 重做/恢复时间先停掉进行中的这一段，否则离开页面时 pagehide 会把旧用时按新 run 写回去。 */
+    if (clockCur && clockCur.sec === sec) clockStop();
     var starts = clockStarts();
     if (starts[sec]) { delete starts[sec]; clockWrite(CLOCK_START_KEY, starts); }
     var outs = clockOuts();
@@ -1879,6 +1987,10 @@
     var elapsed = clockElapsedNow();
     var sec = clockCur.sec;
     clockStop();
+    /* 磁盘里同一轮的累计用时若更靠后（另一标签页走得更远/刚写入的新值），
+       绝不能用本页较旧的计时把它倒拨回去；只取更大值。 */
+    var prior = clockLoadElapsed(sec);
+    if (prior > elapsed) elapsed = prior;
     clockSaveElapsed(sec, elapsed);
   }
   /* 到点：整套关上。保留已经写下的答案，只禁用之后的作答。 */
@@ -2032,6 +2144,20 @@
   }
   /* 后台标签页的 setInterval 会被节流到分钟级：回前台先补一次，别让读数停在旧值。 */
   document.addEventListener('visibilitychange', function () { if (!document.hidden) clockTick(); });
+  /* 直接关页/点链接退出时 showView 不会跑，以前要等下一次 1 秒 tick 才落盘，
+     急着退出（或 Safari 后台节流）就会丢掉最后一段甚至整段计时，再进来像被重置。
+     离开页面前同步把进行中的一段冻进 tdsat_drill_clock_v2；bfcache 返回时接着走。 */
+  function clockPersistNow() {
+    try { if (clockCur) clockPause(); } catch (eCP) { }
+  }
+  window.addEventListener('pagehide', clockPersistNow);
+  window.addEventListener('beforeunload', clockPersistNow);
+  window.addEventListener('pageshow', function (ev) {
+    if (!ev.persisted) return;
+    if (section && els.questionView && !els.questionView.hidden && !fixMode && !isReadonly() && clockTimed(section)) {
+      try { clockEnter(section, index); } catch (ePS) { }
+    }
+  });
 
   function textFor(q) { return (window.TD_TEXT || {})[q.id] || {}; }
   function stateFor(sec, create) { return A.secState(sec, create) || { answers: {}, marks: {}, cursor: 0 }; }
@@ -2272,10 +2398,10 @@
         var body = neg ? v.slice(1) : v;
         return neg + body.replace(/[^0-9./]/g, '').slice(0, 5);
       };
-      var commitMulti = async function () {
+      var commitMulti = function () {
         var v = multi.map(function (n) { return n.value.trim(); })
           .filter(function (x) { return x !== ''; }).join(', ');
-        if (await lockedElsewhere()) return;
+        if (lockGuardSync()) return;
         /* 敲键阶段只存草稿，不判错、不进错题台账（见 commitLiveAnswer）。 */
         queueLiveAnswer(section, q.id, v, fixMode);
         var bad = multi.some(function (n) { var s = n.value.trim(); return s && !/^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(s); });
@@ -2326,12 +2452,12 @@
       gridWarn.textContent = warn;
       gridInput.classList.toggle('is-invalid', !!warn);
     }
-    gridInput.addEventListener('input', async function (event) {
+    gridInput.addEventListener('input', function (event) {
       var raw = event.target.value;
       var v = capGrid(raw);
       if (v !== raw) event.target.value = v;
       paintPreview();
-      if (await lockedElsewhere()) return;
+      if (lockGuardSync()) return;
       queueLiveAnswer(section, q.id, v.trim(), fixMode);
       refreshGridFeedback();
       /* 5 格截断/剔字不能静默：输入框里看到的是自己打的，存进去的却少了几个字符，
@@ -2348,8 +2474,8 @@
     paintPreview();
     appendLineToggle(els.answers, q);
   }
-  async function toggleChoice(letter) {
-    if (await lockedElsewhere()) return; /* 交卷锁定：只读模式 / 别的标签已交卷都不改答案 */
+  function toggleChoice(letter) {
+    if (lockGuardSync()) return; /* 交卷锁定：只读模式 / 别的标签已交卷都不改答案 */
     if (clockBlocked()) return;         /* 专项训练到点：这题已经关了，点什么都不记 */
     var q = currentQuestion(), st = stateFor(section, false);
     var answer = st.answers[q.id], current = answer ? answer.v : '';
@@ -2362,6 +2488,7 @@
       button.classList.toggle('is-selected', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
+    try { paintFeedback(); } catch (ePF) { }
     if (!els.nav.hidden) renderNavigator();
   }
   /* 保存状态不能只写「自动保存」：那可能是本机，也可能是云端，用户分不清。
@@ -2876,18 +3003,19 @@
       var ae = document.activeElement;
       if (ae && els.grid.contains(ae) && ae.dataset && ae.dataset.index != null) focusedIdx = Number(ae.dataset.index);
     } catch (e) { }
-    /* 官考规矩：答题时题号盘只看「已答 / 未答 / 已标记 / 当前」，不亮对错；
-       对错配色（is-correct / is-wrong）只在交卷后的只读回顾里出现。 */
+    /* 2026-12-27 Tim 明确要求：题号盘里答错的格子要标红（其他已答格子保持蓝），
+       不用等交卷。只标错，不提前把答对格子变绿（绿只用于交卷后的只读回顾）。 */
     var readonly = isReadonly();
     var correctMap = {};
     if (readonly) {
       gradeSection(section).forEach(function (r) { correctMap[r.q.id] = r.correct; });
     }
     els.grid.innerHTML = questions.map(function (item, n) {
-      var answered = st.answers[item.id] && String(st.answers[item.id].v).trim() !== '';
+      var ans = st.answers[item.id];
+      var answered = ans && String(ans.v).trim() !== '';
       var marked = !!st.marks[item.id], current = n === index;
-      var wrong = answered && correctMap[item.id] === false;
-      var right = answered && correctMap[item.id] === true;
+      var wrong = answered && (readonly ? correctMap[item.id] === false : isRightAnswer(item, ans.v) === false);
+      var right = readonly && answered && correctMap[item.id] === true;
       var label = en
         ? ('Question ' + (n + 1) + ', ' + (answered ? 'answered' : 'unanswered') +
           (wrong ? ', incorrect' : (right ? ', correct' : '')) + (marked ? ', marked' : '') + (current ? ', current question' : ''))
