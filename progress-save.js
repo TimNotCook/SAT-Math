@@ -75,10 +75,29 @@
       return true;
     } catch (e) { return false; }
   }
+  /* 存档解析结果按原始串缓存：发一次答案会触发 autosave 的 canWrite + snapshot + 写完校验
+     共三次 inspect，每次都解析 60KB 并重建 1200+ 题摘要；缓存后只有存档串真的变了才重算。 */
+  var inspRaw = null, inspVal = null;
+  function cloneInspect(v) {
+    var o = {};
+    Object.keys(v).forEach(function (k) { o[k] = v[k]; });
+    if (v.position) o.position = { sec: v.position.sec, n: v.position.n };
+    if (v.summary) o.summary = {
+      total: v.summary.total, answered: v.summary.answered, unanswered: v.summary.unanswered,
+      correct: v.summary.correct, percent: v.summary.percent
+    };
+    return o;
+  }
   function inspect() {
     var raw = readRaw();
     if (raw != null && !appReady()) return { status: 'loading' };
-    if (raw == null) return { status: 'absent' };
+    if (raw == null) { inspRaw = null; inspVal = null; return { status: 'absent' }; }
+    if (raw === inspRaw && inspVal) return cloneInspect(inspVal);
+    var v = inspectRaw(raw);
+    inspRaw = raw; inspVal = v;
+    return cloneInspect(v);
+  }
+  function inspectRaw(raw) {
     var d;
     try { d = JSON.parse(raw); }
     catch (e) { return { status: 'corrupt', reason: '存档内容不是有效的 JSON' }; }
@@ -218,9 +237,17 @@
       summary: { total: total, answered: answered, unanswered: total - answered, correct: correct,
         percent: total ? Math.round(answered / total * 100) : 0 }
     };
-    localStorage.setItem(KEY, JSON.stringify(d));
+    var rawOut = JSON.stringify(d);
+    localStorage.setItem(KEY, rawOut);
     if (window.TDSync) try { window.TDSync.notify(KEY); } catch (e) { console.warn('同步通知未生效', e); }
-    return inspect();
+    var out = {
+      status: 'ok', version: VERSION, savedAt: d.savedAt,
+      position: { sec: pos.sec, n: pos.n },
+      summary: { total: total, answered: answered, unanswered: total - answered, correct: correct,
+        percent: total ? Math.round(answered / total * 100) : 0 }
+    };
+    inspRaw = rawOut; inspVal = out;
+    return cloneInspect(out);
   }
 
   /* ---------- save guards: never clobber a bad archive ------------------- */
