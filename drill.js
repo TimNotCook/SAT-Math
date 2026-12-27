@@ -1918,6 +1918,8 @@
      否则重做第一题就卡在上一轮的 0:00 锁里。顺手清掉旧版逐题计时的残留键。 */
   function clockClearSection(sec) {
     if (!sec) return;
+    /* 重做/恢复时间先停掉进行中的这一段，否则离开页面时 pagehide 会把旧用时按新 run 写回去。 */
+    if (clockCur && clockCur.sec === sec) clockStop();
     var starts = clockStarts();
     if (starts[sec]) { delete starts[sec]; clockWrite(CLOCK_START_KEY, starts); }
     var outs = clockOuts();
@@ -1985,6 +1987,10 @@
     var elapsed = clockElapsedNow();
     var sec = clockCur.sec;
     clockStop();
+    /* 磁盘里同一轮的累计用时若更靠后（另一标签页走得更远/刚写入的新值），
+       绝不能用本页较旧的计时把它倒拨回去；只取更大值。 */
+    var prior = clockLoadElapsed(sec);
+    if (prior > elapsed) elapsed = prior;
     clockSaveElapsed(sec, elapsed);
   }
   /* 到点：整套关上。保留已经写下的答案，只禁用之后的作答。 */
