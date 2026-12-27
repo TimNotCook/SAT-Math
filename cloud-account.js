@@ -910,6 +910,17 @@
       Object.keys(Object.assign({}, lo, co)).forEach(function (k) {
         out[k] = deepMerge(lo[k], co[k]);
       });
+      /* 板块对象里 submitted 也是单向锁：任一侧已交卷就保持交卷，
+         除非另一侧有更晚的 redoAt（明确重做）。 */
+      if ('submitted' in out && ('answers' in lo || 'answers' in co)) {
+        var lr = Number(lo.redoAt) || 0, cr = Number(co.redoAt) || 0;
+        var reopened = (isTrueFlag(lo.submitted) === false && lr > (Number(co.submittedAt) || 0)) ||
+          (isTrueFlag(co.submitted) === false && cr > (Number(lo.submittedAt) || 0));
+        if (!reopened && (isTrueFlag(lo.submitted) || isTrueFlag(co.submitted))) {
+          out.submitted = true;
+          out.submittedAt = Math.max(Number(lo.submittedAt) || 0, Number(co.submittedAt) || 0) || lo.submittedAt || co.submittedAt;
+        }
+      }
       return out;
     }
     /* 一边是普通对象、另一边是标量/null：快照容器（sections/answers/marks）
@@ -976,6 +987,17 @@
       put.answers = mergeTsMap(a.answers, c.answers);
       put.wrongLog = mergeTsMap(a.wrongLog, c.wrongLog);
       put.marks = mergeTsMap(a.marks, c.marks);
+      /* 交卷是单向锁：本机/云端任一侧交过卷，合并后必须仍是已完成，
+         否则云端较旧的 submitted:false 会把「已完成」冲回「进行中」，
+         学生又能点进去改答案（2026-12-27 Tim 反馈）。明确点过「重新作答」
+         （redoAt 晚于对方交卷时间）才允许重开。 */
+      var lr = Number(a.redoAt) || 0, cr = Number(c.redoAt) || 0;
+      var reopened = (isTrueFlag(a.submitted) === false && lr > (Number(c.submittedAt) || 0)) ||
+        (isTrueFlag(c.submitted) === false && cr > (Number(a.submittedAt) || 0));
+      if (!reopened && (isTrueFlag(a.submitted) || isTrueFlag(c.submitted))) {
+        put.submitted = true;
+        put.submittedAt = Math.max(Number(a.submittedAt) || 0, Number(c.submittedAt) || 0) || a.submittedAt || c.submittedAt;
+      }
       secs[sec] = put;
     });
     out.sections = secs;

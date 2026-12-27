@@ -380,6 +380,11 @@ function add(map,q,given,source,date,first){
    loadArr('tdsat_exam_suite_results_v1').forEach(function(r){if(!r||typeof r!=='object'||isTrueFlag(r.void)||!ownMine(r))return;
      asArr(r.detail).forEach(function(d){if(!d||typeof d!=='object')return;var g=plainText(d.given);if(g)examSeen[d.id]=g;});});
    A.SECS.forEach(function(s){var st=A.secState(s,false);if(!st)return;
+     /* 专项训练/微专题有明确交卷：整套没做完/没交卷之前不往错题回顾里塞。
+        2026-12-27 Tim 反馈：还没做完错题回顾就出来了——半套题的临时错误不该
+        提前算成最终错题。普通练习/历史档案没有交卷状态，保持原样。 */
+     var timedSpecial=!!((A.isSpecialSection&&A.isSpecialSection(s))||(A.isTopicSection&&A.isTopicSection(s)));
+     if(timedSpecial&&!isTrueFlag(st.submitted))return;
      A.CATALOG[s].forEach(function(q){var a=st.answers[q.id],wl=(st.wrongLog||{})[q.id];
        var src=a&&a.importSrc===IMPORT_MARK?'导入错题':'单元练习';
        if(a&&!ownMine(a)){others++;}
@@ -444,6 +449,10 @@ function add(map,q,given,source,date,first){
    var ign=readIgnore();
    var list=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.q.unit-b.q.unit||b.date-a.date;});
    lastOthers=others;
+   /* 错题回顾只留「现在仍然错」的题：先选错、回来改对的题已经掌握，
+     不再算错题（2026-12-27 Tim 明确要求：我没错的不要进错题回顾）。
+     答错时间/记录仍留在台账里，订正历史不丢。 */
+   list=list.filter(function(x){return !x.corrected;});
    return Object.keys(ign).length?list.filter(function(x){return !ign[x.q.id];}):list;
  }
  function num(s){if(typeof s==='boolean')return null;s=String(s==null?'':s).trim().replace(/[−–]/g,'-').replace(/,/g,'');
