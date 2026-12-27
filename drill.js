@@ -755,9 +755,12 @@
     });
     faceBuilt.bar.style.removeProperty('background');
   }
+  var faceClockGroupOn = null;
   function faceClockGroupShow() {
     if (!faceBuilt) return;
     var on = !!els.clock && !els.clock.hidden;
+    if (faceClockGroupOn === on) return;
+    faceClockGroupOn = on;
     faceBuilt.clockGroup.hidden = !on;
     try {
       if (on) faceBuilt.clockGroup.style.removeProperty('display');
@@ -1797,6 +1800,8 @@
      写失败时内存还在（app-core 已保留），但刷新会丢；提示一次，交卷时更要
      停下来让用户先清理存储，不能直接跳到读旧盘的成绩页。 */
   var drillSaveWarned = false;
+  var saveStatusInit = false;
+  var savePaintKey = '';
   function saveDrill() {
     var ok = A.save();
     if (!ok && !drillSaveWarned) {
@@ -1969,7 +1974,10 @@
   }
   function clockHide() {
     var box = $('drillClock');
-    if (box) { box.hidden = true; box.classList.remove('is-warn', 'is-over', 'is-done'); }
+    if (box) {
+      if (!box.hidden) box.hidden = true;
+      if (box.classList.length || box.getAttribute('style')) { box.classList.remove('is-warn', 'is-over', 'is-done'); }
+    }
     faceClockGroupShow();
   }
   function clockStop() {
@@ -2030,10 +2038,12 @@
      非专项训练、订正模式、只读态都不出表。 */
   function clockEnter(sec, idx) {
     clockStop();
-    clockSweep(sec);
     var q = questions[idx] || null;
     var limit = clockLimitMs(sec);
+    /* 单元练习根本不计时：不进 clockSweep（它会读盘 JSON.parse 时钟状态），
+       也不反复给已隐藏的计时块写 display:none，避免每次作答/切题无谓重算样式。 */
     if (!q || fixMode || !clockTimed(sec) || !limit) { clockHide(); return; }
+    clockSweep(sec);
     /* 已交卷回看：时间不再走，但「还剩多少」是他要看的，
        所以直接按冻结的累计用时画出静态剩余，别再整块藏起来。 */
     if (isReadonly()) { clockPaintStatic(sec); return; }
@@ -2249,9 +2259,12 @@
     questions = A.CATALOG[section];
     index = Math.max(0, Math.min(questions.length - 1, nextIndex));
     if (!syncHistory(replace)) return;
-    A.setCursor(section, index);
-    A.state.last = { sec: section, qid: currentQuestion().id, ts: Date.now() };
-    saveDrill();
+    /* 切题只写一次盘：cursor 与 last 同一次 mutation 落盘，不再 setCursor 后 A.save() 双写整包。 */
+    A.setCursor(section, index, { sec: section, qid: currentQuestion().id, ts: Date.now() });
+    if (bigWriteFailed() && !drillSaveWarned) {
+      drillSaveWarned = true;
+      drillToast(AT('进度保存失败：本地存储不可写，刷新后可能丢失', 'Could not save progress: browser storage is not writable, so refreshing may lose it.'));
+    }
     if (window.TD_SAVE) window.TD_SAVE.autosave();
     setReadonlyChrome(isReadonly());
     var shownQ = questions[index];
@@ -2408,7 +2421,7 @@
         warnM.hidden = !bad;
         warnM.textContent = bad ? '每一空只能写数字、小数点、斜杠和负号，不要带 %、$、逗号、字母或单位' : '';
         multi.forEach(function (n) { n.classList.toggle('is-invalid', bad && !!n.value.trim()); });
-        setSaved();
+        /* 输入阶段只排 800ms 防抖提交，不在这里第二次整包 A.save()；commitLiveAnswer 落盘后刷状态。 */
       };
       multi.forEach(function (n) {
         n.addEventListener('input', function (event) {
@@ -2467,7 +2480,6 @@
         gridWarn.textContent = '答题卡只有 5 格（负号单独占一格），多出来的字符没有记进去；% $ 逗号这类符号也不能输入';
         gridInput.classList.add('is-invalid');
       }
-      setSaved();
     });
     if (gridInput) gridInput.addEventListener('blur', commitLiveAnswer);
     refreshGridFeedback();
@@ -2482,7 +2494,7 @@
     var picked = current === letter ? '' : letter;
     A.setAnswer(section, q.id, picked, fixMode ? { fix: 1 } : null);
     noteAnswer(q, picked);
-    setSaved();
+    afterPersisted();
     Array.prototype.forEach.call(els.answers.querySelectorAll('.drill-choice'), function (button) {
       var selected = button.dataset.choice === picked;
       button.classList.toggle('is-selected', selected);
@@ -2582,6 +2594,7 @@
   var saveBase = '本机自动保存';
   var saveBaseTitle = '每次作答都会自动写入本机，刷新或退出不会丢。';
   var saveBusy = false;
+  var drillSaveWarned = false;
   var gearKind = 'pending', gearError = false, gearTimer = null, gearTries = 0;
   function syncGearSaveLabel(kind, isError) {
     gearKind = kind;
@@ -2678,14 +2691,19 @@
       else if (c.kind === 'warn') title += ' Cloud backup failed; it will retry automatically.';
       else if (c.kind === 'offline') title += ' Offline: answers stay here and back up when you are online.';
     }
+    var finalTitle = title + (EN_LANG() || !c.hint ? '' : ' ' + c.hint) + action;
+    var finalLabel = shown + suffix + (EN_LANG() ? '. ' : '。') + title + (EN_LANG() || !c.hint ? '' : ' ' + c.hint) + action;
+    /* 同一分钟里连续答题，保存状态条的文字/属性完全没变：别每答一题都重写
+       顶栏 DOM 触发整页样式重算。 */
+    var paintKey = finalLabel + '|' + finalTitle + '|' + c.kind + '|' + (isError ? '1' : '0');
+    if (paintKey === savePaintKey) return;
+    savePaintKey = paintKey;
     els.save.textContent = shown + suffix;
-    els.save.title = title + (EN_LANG() || !c.hint ? '' : ' ' + c.hint) + action;
+    els.save.title = finalTitle;
     /* WCAG 2.5.3 label-in-name：可访问名必须以按钮上的可见文案开头。
        原来把详细说明放在最前面，axe 在桌面练习页报 label-content-name-mismatch；
        读屏用户按“已存 14:32”找按钮时也对不上。 */
-    els.save.setAttribute('aria-label',
-      shown + suffix + (EN_LANG() ? '. ' : '。') +
-      title + (EN_LANG() || !c.hint ? '' : ' ' + c.hint) + action);
+    els.save.setAttribute('aria-label', finalLabel);
     els.save.setAttribute('data-cloud', c.kind);
     /* 顶栏齿轮上的保存指示灯只认 body 上的类：ok / err（CSS 不再用 :has 探测子节点） */
     document.body.classList.toggle('save-ok', c.kind === 'ok');
@@ -2763,11 +2781,9 @@
       drillToast(AT('云端重试失败：', 'Cloud retry failed: ') + (e && e.message ? e.message : AT('未知原因', 'unknown reason')));
     }
   }
-  function setSaved() {
-    /* A.save() 现在返回真实写入结果：配额满/无痕下不能再无条件写「已保存」，
-       否则用户刷新后答案没了，还会以为落盘成功。走 saveDrill 复用失败提示。 */
-    var ok = saveDrill();
-    if (bigWriteFailed()) ok = false;
+  /* 落盘后的状态条刷新：写盘已经由 A.setAnswer / A.toggleMark / mutating 接口完成，
+     这里不再第二次 A.save()（一次点选双写整包是卡顿主因）。 */
+  function paintSavedResult(ok) {
     var narrow = (function () { try { return window.matchMedia('(max-width:640px)').matches; } catch (e) { return false; } })();
     var now = new Date();
     var hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
@@ -2781,6 +2797,17 @@
       fixToastShown = true;
       drillToast(AT('已记录订正：回错题本这道会标「已在练习中订正」', 'Correction saved: this question will show as “corrected in practice” in Wrong Answers.'));
     }
+  }
+  function afterPersisted() {
+    paintSavedResult(!bigWriteFailed());
+  }
+  function setSaved() {
+    /* A.save() 现在返回真实写入结果：配额满/无痕下不能再无条件写「已保存」，
+       否则用户刷新后答案没了，还会以为落盘成功。走 saveDrill 复用失败提示。 */
+    var ok = saveDrill();
+    if (bigWriteFailed()) ok = false;
+    /* 失败时 paintSavedResult 会显示「保存失败：本地存储不可写」。 */
+    paintSavedResult(ok);
   }
   function refreshSaveStatus() {
     if (bigWriteFailed()) { paintStorageWriteFailed(); return; }
@@ -2929,6 +2956,7 @@
     var lq = (A.CATALOG[p.sec] || []).filter(function (it) { return it.id === p.qid; })[0];
     if (lq) { noteAnswer(lq, p.v); if (p.sec === section) { try { paintFeedback(); } catch (eP) { } } }
     if (!els.nav.hidden) { try { renderNavigator(); } catch (eN) { } }
+    if (p.sec === section) { try { afterPersisted(); } catch (eSaveUi) { } }
   }
   function queueLiveAnswer(sec, qid, v, fix) {
     if (clockBlocked()) return;   /* 到点关题后，输入框里打的东西一律不落盘 */
@@ -2946,7 +2974,9 @@
     var q = currentQuestion(), text = textFor(q);
     var stemRaw = (text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
     els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
-    updateFooter(); renderAnswers(); applyReadonlyAnswers(); applyTimeoutLock(); updateMark(); refreshSaveStatus();
+    updateFooter(); renderAnswers(); applyReadonlyAnswers(); applyTimeoutLock(); updateMark();
+    /* 存档状态在开机/题库就绪时检查一次即可；切题不再每页解析整份存档 + 重画顶栏。 */
+    if (!saveStatusInit || !window.TD_SAVE) { refreshSaveStatus(); if (window.TD_SAVE) saveStatusInit = true; }
     insertFigure(q); // geometry figure block (inserted before #answerArea)
     paintFeedback();
     if (!window.__TD_FIRST_Q_FIRED) {
@@ -3225,7 +3255,7 @@
     var mq = currentQuestion();
     A.toggleMark(section, mq.id);
     pushTrail(mq.id, stateFor(section, false).marks[mq.id] ? 'mark' : 'unmark', '');
-    setSaved(); updateMark();
+    afterPersisted(); updateMark();
     if (!els.nav.hidden) renderNavigator();
   });
   function offlineBankNotice() {

@@ -3014,7 +3014,7 @@ body.drill-page, body.exam-page{background:var(--bg);color:var(--bb-ink);font:15
 .drill-question-tools{display:flex;align-items:center;gap:4px}
 .drill-question-tools button{min-width:44px;height:36px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--bb-sub);font-size:13px;font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .drill-question-tools button:hover{background:var(--bb-hover);color:var(--bb-ink)}
-.drill-main{width:min(860px,calc(100% - 48px));min-height:calc(100dvh - 260px);margin:0 auto;padding:40px 0 112px}
+.drill-main{width:min(860px,calc(100% - 48px));min-height:calc(100dvh - 260px);margin:0 auto;padding:40px 0 112px;contain:layout style}
 /* 2026-12-02：手机顶部留白收紧，题干更早出现，减少「上面一大块空」的观感。 */
 @media (max-width:640px){.drill-main{width:calc(100% - 32px);padding:20px 0 88px}}
 /* 2026-12-23：全站字号缩放（data-font-scale / body zoom 1.12）已下线，
@@ -6093,15 +6093,18 @@ html[data-theme="dark"]{
   .side-rail .rail-nav a.on .nav-ico{color:var(--rail-accent)}
   .side-rail .nav-short{display:none}
   .side-rail .nav-full{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .side-rail .appbar-actions{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:12px;
+  /* 展开侧栏里设置与意见箱同一行：原来沿用基类 align-items:center 又竖排，
+     固定 32px 的意见箱被居中成第二行，看起来像「设置会歪」。 */
+  .side-rail .appbar-actions{display:flex;flex-direction:row;align-items:center;gap:8px;margin-top:auto;padding-top:12px;
     border-top:1px solid var(--rail-line);flex:0 0 auto}
   /* 模考页没有可退出的上一页，Exit 保持 hidden，但父容器仍会画一条空分隔线。
      没有可见操作时整块收起，避免侧栏底部悬着一根无意义的线。 */
   .side-rail .appbar-actions.is-empty-actions{display:none}
   .side-rail .appbar-actions .td-acct-btn,.side-rail .appbar-actions .appbar-exit{display:inline-flex;align-items:center;
-    justify-content:flex-start;gap:10px;width:100%;box-sizing:border-box;height:auto;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--rail-ink);
+    justify-content:flex-start;gap:10px;width:auto;box-sizing:border-box;height:auto;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--rail-ink);
     /* 底部“退出”不是禁用态：清掉玻璃层的白药丸与边框，只留悬停变亮 */
     background:transparent;border-color:transparent}
+  .side-rail .appbar-actions .td-acct-btn{flex:1 1 auto;min-width:0}
   .side-rail .appbar-actions .td-acct-btn:hover,.side-rail .appbar-actions .appbar-exit:hover{color:var(--rail-strong);background:var(--rail-hover)}
   body.rail-collapsed .side-rail .rail-group,
   body.rail-collapsed .side-rail .brand b,
@@ -6116,9 +6119,9 @@ html[data-theme="dark"]{
   body.rail-collapsed .side-rail .rail-nav{width:100%}
   body.rail-collapsed .side-rail .rail-nav a{justify-content:center;gap:0;padding:10px 0}
   body.rail-collapsed .side-rail-toggle svg{transform:rotate(180deg)}
-  body.rail-collapsed .side-rail .appbar-actions{width:100%}
+  body.rail-collapsed .side-rail .appbar-actions{flex-direction:column;width:100%}
   body.rail-collapsed .side-rail .appbar-actions .td-acct-btn,
-  body.rail-collapsed .side-rail .appbar-actions .appbar-exit{justify-content:center;padding:9px 0}/* 答题/模考进行中：栏宽与内容让位一起收成 0，整块内容占满，和原来顶部条消失一致 */
+  body.rail-collapsed .side-rail .appbar-actions .appbar-exit{flex:0 0 auto;justify-content:center;padding:9px 0;width:100%}/* 答题/模考进行中：栏宽与内容让位一起收成 0，整块内容占满，和原来顶部条消失一致 */
 body.has-rail.td-q-open,body.has-rail.exam-page.stage-review-open,body.has-rail.exam-page.stage-submit-open{--rail-w:0px}
 }
 @media (max-width:899px){

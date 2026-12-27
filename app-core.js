@@ -376,17 +376,31 @@
     });
     return st;
   }
-  function diskState() { return normalize(load()); }
+  /* 归一化后的磁盘态缓存：localStorage 原串没变就直接复用同一份归一化结果。
+     原先每次作答/切题都全量扫描 800+ 条作答、每条重建别名映射与目录字典，
+     一次点击光 normalize 就吃掉几十毫秒；写盘成功后同一份对象就是新盘面。 */
+  var normStateCache = null, normRawCache = null;
+  function diskState() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (eRaw) { }
+    if (raw === normRawCache && normStateCache) return normStateCache;
+    var st;
+    try { st = JSON.parse(raw) || {}; } catch (eParse) { st = {}; }
+    st = normalize(st);
+    normStateCache = st; normRawCache = raw;
+    return st;
+  }
   var S = {};
   var BASE = '{}';            // last state known to be on disk (serialized)
+  var LAST_RAW = null;        // last raw string seen/written for the live key (cheap cross-tab check)
 
   function adoptState(src) {
     Object.keys(S).forEach(function (k) { delete S[k]; });
     Object.keys(src).forEach(function (k) { S[k] = src[k]; });
   }
-  function syncFromDisk(src) {
+  function syncFromDisk(src, raw) {
     adoptState(src);
-    BASE = JSON.stringify(S);
+    BASE = raw != null ? raw : JSON.stringify(S);
   }
   /* 每条作答记归属（谁在这台机器上做的）。见 owner-tag.js：错题本据此只收本人的。 */
   function ownerNow() {
@@ -416,23 +430,27 @@
       return !dev || dev === me;
     } catch (e) { return true; }
   }
+  function journalSecOf(sec) {
+    var a = ((sec || {}).answers) || {}, m = {};
+    Object.keys(a).forEach(function (q) {
+      var x = a[q];
+      /* 作答条目可能是旧版裸值（字符串/数字）：以前只认对象，日志会漏掉
+         这批老答案，主状态一旦被云端旧档顶掉就再也补不回来。 */
+      if (x == null || typeof x === 'function' || Array.isArray(x)) return;
+      if (typeof x !== 'object') { if (String(x).trim()) m[q] = { v: String(x), c: false, t: 0, o: '' }; return; }
+      if (!String(x.v == null ? '' : x.v).trim()) return;
+      var e = { v: String(x.v), c: !!x.correct, t: Number(x.ts) || 0, o: String(x.o || '') };
+      /* 导入错题的标记也要进日志：只补回 v 会丢 importSrc，重试导入时
+         被当成「已有真实作答」而拒绝补写。 */
+      if (x.importSrc) e.src = String(x.importSrc);
+      m[q] = e;
+    });
+    return m;
+  }
   function journalOf(st) {
     var out = {};
     Object.keys((st && st.sections) || {}).forEach(function (id) {
-      var a = ((st.sections[id] || {}).answers) || {}, m = {};
-      Object.keys(a).forEach(function (q) {
-        var x = a[q];
-        /* 作答条目可能是旧版裸值（字符串/数字）：以前只认对象，日志会漏掉
-           这批老答案，主状态一旦被云端旧档顶掉就再也补不回来。 */
-        if (x == null || typeof x === 'function' || Array.isArray(x)) return;
-        if (typeof x !== 'object') { if (String(x).trim()) m[q] = { v: String(x), c: false, t: 0, o: '' }; return; }
-        if (!String(x.v == null ? '' : x.v).trim()) return;
-        var e = { v: String(x.v), c: !!x.correct, t: Number(x.ts) || 0, o: String(x.o || '') };
-        /* 导入错题的标记也要进日志：只补回 v 会丢 importSrc，重试导入时
-           被当成「已有真实作答」而拒绝补写。 */
-        if (x.importSrc) e.src = String(x.importSrc);
-        m[q] = e;
-      });
+      var m = journalSecOf(st.sections[id]);
       if (Object.keys(m).length) out[id] = m;
     });
     return out;
@@ -479,10 +497,11 @@
     try { localStorage.setItem(k, pack); } catch (e) { }
   }
   /* 只增不删：把当前全部作答钉一遍，值或时间变了才写。 */
-  function pinSync(st) {
+  function pinSync(st, onlySids) {
     pinInit();
     var secs = (st && st.sections) || {};
-    Object.keys(secs).forEach(function (sid) {
+    var sids = Array.isArray(onlySids) ? onlySids : Object.keys(secs);
+    sids.forEach(function (sid) {
       var ans = (secs[sid] || {}).answers || {};
       Object.keys(ans).forEach(function (qid) {
         var a = ans[qid], v = a && typeof a === 'object' ? a.v : a;
@@ -554,8 +573,37 @@
     return n;
   }
 
-  function journalWrite(st) {
-    try { localStorage.setItem(JKEY, JSON.stringify(journalOf(st))); } catch (e) { }
+  /* 答案日志按板块缓存序列化片段：作答热路径只重算刚动过的那一节，
+     不再每次把 800+ 条作答全部重新构建、重新 stringify。 */
+  var journalFrags = null;
+  function journalRebuild(st) {
+    var frags = Object.create(null);
+    Object.keys((st && st.sections) || {}).forEach(function (id) {
+      var m = journalSecOf(st.sections[id]);
+      if (Object.keys(m).length) frags[id] = JSON.stringify(m);
+    });
+    return frags;
+  }
+  function journalSerialize(frags) {
+    var out = '{', first = true;
+    Object.keys(frags).forEach(function (id) {
+      if (!first) out += ','; first = false;
+      out += JSON.stringify(id) + ':' + frags[id];
+    });
+    return out + '}';
+  }
+  function journalWrite(st, changedSids) {
+    try {
+      if (!journalFrags) journalFrags = journalRebuild(st);
+      else if (Array.isArray(changedSids)) {
+        changedSids.forEach(function (id) {
+          var m = journalSecOf((st.sections || {})[id]);
+          if (Object.keys(m).length) journalFrags[id] = JSON.stringify(m);
+          else delete journalFrags[id];
+        });
+      } else journalFrags = journalRebuild(st);
+      localStorage.setItem(JKEY, journalSerialize(journalFrags));
+    } catch (e) { journalFrags = null; }
   }
   /* 本机影子快照：主状态被云端旧档整份替换、或被配额写空之后，这里的
      「历史上最全的一份作答」还能把答案捞回来。只存 v/c，体积小、不放草稿。
@@ -599,20 +647,24 @@
     } catch (e) { }
     return ks.sort().reverse();   /* 键名带毫秒时间戳：倒序 = 从新到旧 */
   }
+  function shadowSecOf(sec) {
+    var a = ((sec || {}).answers) || {}, m = {};
+    Object.keys(a).forEach(function (q) {
+      var x = a[q], v;
+      if (x && typeof x === 'object' && !Array.isArray(x)) {
+        v = x.v == null ? '' : String(x.v);
+        if (v.trim()) m[q] = { v: v, c: !!x.correct, o: String(x.o || '') };
+      } else if (typeof x === 'string' || typeof x === 'number') {
+        v = String(x);
+        if (v.trim()) m[q] = { v: v, c: false };
+      }
+    });
+    return m;
+  }
   function shadowOf(st) {
     var out = {};
     Object.keys((st && st.sections) || {}).forEach(function (id) {
-      var a = ((st.sections[id] || {}).answers) || {}, m = {};
-      Object.keys(a).forEach(function (q) {
-        var x = a[q], v;
-        if (x && typeof x === 'object' && !Array.isArray(x)) {
-          v = x.v == null ? '' : String(x.v);
-          if (v.trim()) m[q] = { v: v, c: !!x.correct, o: String(x.o || '') };
-        } else if (typeof x === 'string' || typeof x === 'number') {
-          v = String(x);
-          if (v.trim()) m[q] = { v: v, c: false };
-        }
-      });
+      var m = shadowSecOf(st.sections[id]);
       if (Object.keys(m).length) out[id] = m;
     });
     return out;
@@ -625,22 +677,63 @@
     });
     return n;
   }
-  function shadowWrite(st) {
-    var cur = shadowOf(st), nv = shadowCount(cur);
+  /* 影子快照内存缓存：每次写盘只重算动过的板块，避免 800+ 条作答全量遍历。
+     仍以 localStorage 里的原始串为准做轻量校验，云端/其他标签删改后会重读。 */
+  var shadowCache, shadowRawCache = null;
+  function shadowLoad() {
+    var raw = null;
+    try { raw = localStorage.getItem(SHADOW_KEY) || 'null'; } catch (e) { raw = 'null'; }
+    if (shadowCache !== undefined && raw === shadowRawCache) return shadowCache;
+    shadowRawCache = raw;
+    try {
+      var p = JSON.parse(raw);
+      shadowCache = p && p.sec && typeof p.sec === 'object' ? { t: Number(p.t) || 0, sec: p.sec } : null;
+    } catch (e2) { shadowCache = null; }
+    return shadowCache;
+  }
+  function shadowWrite(st, changedSids) {
+    var prev = shadowLoad(), prevSec = prev ? prev.sec : null;
+    var pn = prev ? shadowCount(prevSec) : -1;
+    if (Array.isArray(changedSids) && prevSec) {
+      var seen = {}, deltas = [], total = pn;
+      changedSids.forEach(function (id) {
+        if (seen[id]) return; seen[id] = 1;
+        var oldM = prevSec[id] || {}, oldN = Object.keys(oldM).length;
+        var newM = shadowSecOf((st.sections || {})[id]), newN = Object.keys(newM).length;
+        total += newN - oldN;
+        deltas.push([id, newM, newN]);
+      });
+      var nv = total;
+      if (!nv) return;
+      if (pn >= nv) {
+        /* 没变多：八成只是在改同一道题的选项，8 秒内不重复整份重写；
+           掉超过 2 条就是被覆盖/被清空，保留旧的那份更全的。 */
+        if (pn > nv + 2) return;
+        if (Date.now() - shadowAt < 8000) return;
+      }
+      deltas.forEach(function (d) { if (d[2]) prevSec[d[0]] = d[1]; else delete prevSec[d[0]]; });
+      shadowAt = Date.now(); prev.t = shadowAt;
+      try {
+        var raw = JSON.stringify({ t: shadowAt, sec: prevSec });
+        localStorage.setItem(SHADOW_KEY, raw);
+        shadowCache = prev; shadowRawCache = raw;
+      } catch (e) { shadowCache = undefined; }
+      return;
+    }
+    var cur = shadowOf(st), nv2 = shadowCount(cur);
     /* 空状态（比如练习页刚初始化）绝不写：否则会把已有的、更全的一份盖掉，
        那正是这次要防的事故。 */
-    if (!nv) return;
-    var prev = null;
-    try { prev = JSON.parse(localStorage.getItem(SHADOW_KEY) || 'null'); } catch (e) { }
-    var pn = prev ? shadowCount(prev) : -1;
-    if (pn >= nv) {
-      /* 没变多：八成只是在改同一道题的选项，8 秒内不重复整份重写；
-         掉超过 2 条就是被覆盖/被清空，保留旧的那份更全的。 */
-      if (pn > nv + 2) return;
+    if (!nv2) return;
+    if (pn >= nv2) {
+      if (pn > nv2 + 2) return;
       if (Date.now() - shadowAt < 8000) return;
     }
     shadowAt = Date.now();
-    try { localStorage.setItem(SHADOW_KEY, JSON.stringify({ t: shadowAt, sec: cur })); } catch (e) { }
+    try {
+      var raw2 = JSON.stringify({ t: shadowAt, sec: cur });
+      localStorage.setItem(SHADOW_KEY, raw2);
+      shadowCache = { t: shadowAt, sec: cur }; shadowRawCache = raw2;
+    } catch (e3) { shadowCache = undefined; }
   }
   var UNIT_HINT_KEY = 'tdsat_units_hint_v1';
   function writeUnitHint(st) {
@@ -746,9 +839,12 @@
     } catch (e3) { }
     try { console.warn('主状态不是合法 JSON：已留底一份再覆盖，日志/影子仍可补答案'); } catch (e4) { }
   }
-  function writeDisk(st) {
+  function writeDisk(st, changedSids, noAnswer) {
     /* 先钉单题（同步落盘），再写整包（异步大仓库）：顺序反了就等于把最后一题押在事务上。 */
-    try { pinSync(st); } catch (ePin) { }
+    if (!noAnswer) {
+      if (Array.isArray(changedSids)) { try { pinSync(st, changedSids); } catch (ePin) { } }
+      else { try { pinSync(st); } catch (ePin) { } }
+    }
     try { guardCorruptLive(); } catch (eGuard) { }
     var prevBase = BASE, ok = true, raw;
     /* 每次落盘前先看水位：接近 5MB 就先做无损压缩/清可再生成缓存。
@@ -760,7 +856,7 @@
     } catch (eRoom) { }
     /* 先写独立答案日志（体积远小于主状态），再写主状态；主状态万一被配额/旧快照
        搞坏，日志还能在下次启动时补回来。 */
-    journalWrite(st);
+    if (!noAnswer) journalWrite(st, changedSids);
     try {
       raw = JSON.stringify(st);
       localStorage.setItem(KEY, raw);
@@ -791,18 +887,23 @@
       if (!ok) try { storageWarn(undefined, 'danger'); } catch (e4) { }
     }
     if (ok) {
-      try { writeUnitHint(st); } catch (eHint) { }
-      shadowWrite(st);
-      try { snapTick(st); } catch (eSnap) { }
+      if (!noAnswer) {
+        try { writeUnitHint(st); } catch (eHint) { }
+        if (!Array.isArray(changedSids) || changedSids.length) shadowWrite(st, changedSids);
+        try { snapTick(st); } catch (eSnap) { }
+      }
       try { if (window.TD_ANSWER_CLOUD && TD_ANSWER_CLOUD.noteSave) TD_ANSWER_CLOUD.noteSave(); } catch (eAcs) { }
       if (window.TDSync) try { window.TDSync.notify(KEY); } catch (e) { console.warn('同步通知未生效', e); }
-      syncFromDisk(st);
+      LAST_RAW = raw;
+      normStateCache = st; normRawCache = raw;
+      syncFromDisk(st, raw);
     } else {
       /* 写盘失败时不能把 S 重置回旧盘：当前作答只活在内存里，重置等于
          把刚才那题静默抹掉。采用新状态但 BASE 保留上次真正落盘的样子，
          下一次 save() 的差异比较仍会把这批未落盘改动重试写出去。 */
       adoptState(st);
       BASE = prevBase;
+      normStateCache = null; normRawCache = null;
     }
     return ok;
   }
@@ -889,13 +990,13 @@
   /* Every mutation re-reads the disk, touches only its own section there and
      writes that fresh object back. Sections another tab added meanwhile
      survive; the callback runs on the disk object, not a stale snapshot. */
-  function mutateSection(id, fn) {
+  function mutateSection(id, fn, noAnswer) {
     id = resolveSec(id);
     if (!CATALOG[id]) return null;
     var D = diskState();
     var st = secIn(D, id);
     var ret = fn(st, D);
-    writeDisk(D);
+    writeDisk(D, [id], !!noAnswer);
     return ret;
   }
 
@@ -907,15 +1008,17 @@
     var disk = diskState(), base;
     try { base = JSON.parse(BASE) || {}; } catch (e) { base = {}; }
     if (JSON.stringify(S.last) !== JSON.stringify(base.last)) disk.last = S.last;
+    var changed = [];
     Object.keys(S.sections || {}).forEach(function (id) {
       var local = JSON.stringify(S.sections[id]);
       var was = base.sections ? JSON.stringify(base.sections[id]) : undefined;
-      if (local !== was) disk.sections[id] = S.sections[id];
+      if (local !== was) { disk.sections[id] = S.sections[id]; changed.push(id); }
     });
-    return writeDisk(disk);
+    return writeDisk(disk, changed);
   }
 
   syncFromDisk(diskState());
+  try { LAST_RAW = localStorage.getItem(KEY); } catch (eLast0) { }
   /* 启动时也补一份单元索引：老用户的主状态已经在 IndexedDB 里，
      第一次打开错题页前没有 hint，只能用全册兜底；这里补上后，
      后续错题页就只拉有记录的单元。 */
@@ -1283,6 +1386,37 @@
      「复活」用户已经取消的作答。存档槽/云端备份只在显式 recoverAll() 里用：
      它们是更早的快照，自动跑会把用户后来刻意清掉的答案又翻出来。 */
   try { bootRecover(); } catch (e0) { console.warn('启动找回答案失败', e0); }
+  /* 只有「钉子属于本页没加载的单元，而且主状态里确实缺这条作答」才值得拉全量题库。
+     以前只要存在任何钉子/日志就拉全册：用户积累了 800+ 条作答后，每次打开单元题
+     都把 4 个单元 12 个分片全部下载执行一遍，首屏和交互都被拖垮。 */
+  function pendingPinsElsewhere() {
+    var need = false;
+    pinKeys().forEach(function (k) {
+      if (need) return;
+      var raw = '';
+      try { raw = localStorage.getItem(k) || ''; } catch (e) { return; }
+      if (!raw) return;
+      var body = k.slice(PIN_PREFIX.length), sep = body.indexOf('@@');
+      if (sep <= 0) return;
+      var sid = body.slice(0, sep), qid = body.slice(sep + 2);
+      var owner = '', tagged = false;
+      if (raw.indexOf('#O') === 0) {
+        var oe = raw.indexOf('#', 2);
+        if (oe >= 2) { owner = raw.slice(2, oe); raw = raw.slice(oe + 1); tagged = true; }
+      }
+      if (!tagged && ownerNow()) return;
+      if (!ownRecord({ o: owner })) return;
+      var bar = raw.lastIndexOf('|'), v = bar > 0 ? raw.slice(0, bar) : raw, ts = Number(raw.slice(bar + 1)) || 0;
+      if (v === PIN_DEAD || !String(v).trim()) return;
+      if (CATALOG[sid]) return; /* 本页已加载：pinMerge 已经处理 */
+      var st = secIn(S, sid, true), cur = st.answers && st.answers[qid];
+      var has = cur && String((cur && cur.v == null ? '' : cur.v) || '').trim();
+      if (has && (Number(cur.ts) || 0) >= ts) return;
+      if (st.redoAt && !(ts > Number(st.redoAt))) return;
+      need = true;
+    });
+    return need;
+  }
   function bootRecover() {
     var bootPinned = 0;
     try { bootPinned = pinMerge(); } catch (ePin) { }
@@ -1291,7 +1425,7 @@
     /* 启动这一刻题库分片常常还没下完：钉子里的题只有 id、认不出答案键，
        于是 pinMerge 会跳过它们（绝不凭空写一个 correct:false）。全量题库
        一到就再补一次，别让这批作答白等一次刷新。 */
-    else if (hasRecoverableRecords() && typeof window !== 'undefined' && typeof window.TD_LOAD_FULL_BANK === 'function') {
+    else if (pendingPinsElsewhere() && typeof window !== 'undefined' && typeof window.TD_LOAD_FULL_BANK === 'function') {
       try {
         window.TD_LOAD_FULL_BANK().then(function () {
           try { var late = pinMerge(); if (late) showRecovered(late); } catch (eLate) { }
@@ -1433,6 +1567,7 @@
        把缺的答案补回来，再同步内存，别让这个标签页整页题变成空白。 */
     try { repairFromJournal(); } catch (err) { console.warn('跨标签页补回答题失败', err); }
     syncFromDisk(diskState());
+    try { LAST_RAW = localStorage.getItem(KEY); } catch (eLast) { }
   });
 
   /* 只删可再生的：旧草稿图/矢量、旧笔迹。答题记录、成绩、导入错题
@@ -1614,9 +1749,16 @@
        已经把最新整包写进 mem，localStorage.getItem 读得到。这里再查一次磁盘
        副本，否则交卷前开着的旧标签能改已交卷的答案（成绩还能被改高）。 */
     if (!(opts && opts.fix)) {
-      var diskCur = null;
-      try { diskCur = secStateDisk(id) || null; } catch (eDisk) { diskCur = null; }
-      if (diskCur && isRightFlag(diskCur.submitted)) return null;
+      /* 跨标签交卷锁：只有磁盘原文确实变了（别的标签/云端写过）才解析整包；
+         本标签刚写过的盘就是 LAST_RAW，S 已是同一份，不再每次点选都 JSON.parse+normalize。 */
+      var rawNow = null;
+      try { rawNow = localStorage.getItem(KEY); } catch (eRaw) { rawNow = null; }
+      if (rawNow && rawNow !== LAST_RAW) {
+        var diskCur = null;
+        try { diskCur = secStateDisk(id) || null; } catch (eDisk) { diskCur = null; }
+        LAST_RAW = rawNow;
+        if (diskCur && isRightFlag(diskCur.submitted)) return null;
+      }
     }
     /* opts.fix：只有错题本「订正本题」传，别的入口照旧锁死。 */
     if (isRightFlag(cur.submitted) && !(opts && opts.fix)) return null;
@@ -1667,7 +1809,12 @@
       return a.correct;
     });
   }
-  function setCursor(id, i) { mutateSection(id, function (st) { st.cursor = i; }); }
+  function setCursor(id, i, last) {
+    mutateSection(id, function (st, D) {
+      st.cursor = i;
+      if (last && typeof last === 'object') D.last = { sec: last.sec || id, qid: last.qid || '', ts: last.ts || Date.now() };
+    }, true);
+  }
   /* 标记/取消「课外完成」。写盘走 mutateSection（磁盘优先），云端同步由
      常规 save→push 链路接管，不需要额外调用。 */
   function markPreDone(id, on) {
@@ -1955,7 +2102,7 @@
     repairFromJournal: repairFromJournal, recoverFromArchive: recoverFromArchive, recoverAll: recoverAll,
     countAnswers: countAnswers, backupSummary: backupSummary, shadowWrite: shadowWrite, answerPack: answerPack,
     snapKeys: snapKeys,
-    clearJournal: function () { try { localStorage.removeItem(JKEY); } catch (e) { } },
+    clearJournal: function () { journalFrags = null; try { localStorage.removeItem(JKEY); } catch (e) { } },
     hasPending: function () { try { return JSON.stringify(S) !== BASE; } catch (e) { return false; } }
   };
 })();
