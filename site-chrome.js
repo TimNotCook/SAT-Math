@@ -692,6 +692,48 @@
       }
       for (i = 0; i < HTML_MAP.length; i++) toggle(html, HTML_MAP[i][0], body.classList.contains(HTML_MAP[i][1]));
       toggle(html, 'has-stage-intro-active', body.classList.contains('stage-intro-active'));
+      /* 非做题页统一 Anki 白底仪表盘皮肤（做题/检查/directions/review/submit/讲义答题一律摘掉）。
+         只看各舞台 hidden 属性，不读布局；由同一 rAF 合并执行。 */
+      var ankiSkin = false, stEl = null;
+      if (body.classList.contains('shell-history') || body.classList.contains('shell-wrong')) {
+        ankiSkin = true;
+      } else if (body.classList.contains('jy-page')) {
+        stEl = document.getElementById('jyQuiz');
+        ankiSkin = !stEl || stEl.hidden;
+      } else if (body.classList.contains('exam-page')) {
+        var introEl = document.getElementById('stage-intro');
+        var resEl = document.getElementById('stage-result');
+        ankiSkin = (!!introEl && !introEl.hidden) || (!!resEl && !resEl.hidden);
+      } else if (body.classList.contains('shell-drill')) {
+        var qEl = document.getElementById('questionView');
+        var cEl = document.getElementById('checkView');
+        ankiSkin = (!qEl || qEl.hidden) && (!cEl || cEl.hidden);
+      }
+      toggle(body, 'ui-anki', ankiSkin);
+      toggle(html, 'td-anki', ankiSkin);
+      /* 侧栏顶部仪表盘指标卡只在皮肤激活时存在于 DOM，做题页侧栏结构与原版逐字一致 */
+      var heroEl = body.querySelector('.side-rail .rail-hero');
+      if (ankiSkin) {
+        if (!heroEl) {
+          var railHead = body.querySelector('.side-rail-head');
+          if (railHead && railHead.parentNode) {
+            heroEl = document.createElement('div');
+            heroEl.className = 'rail-hero';
+            heroEl.setAttribute('aria-hidden', 'true');
+            railHead.parentNode.insertBefore(heroEl, railHead.nextSibling);
+          }
+        }
+        if (heroEl) {
+          var heroLang = (html.getAttribute('lang') || '').indexOf('en') === 0 ? 'en' : 'zh';
+          if (heroEl.getAttribute('data-hero-lang') !== heroLang) {
+            heroEl.setAttribute('data-hero-lang', heroLang);
+            heroEl.innerHTML = '<div class="rail-hero-kicker">' + (heroLang === 'en' ? 'SAT MATH BANK' : 'SAT 数学题库') + '</div>' +
+              '<div class="rail-hero-row"><span class="rail-hero-num">4</span><span class="rail-hero-unit">' + (heroLang === 'en' ? 'Core Domains' : '大核心模块') + '</span></div>';
+          }
+        }
+      } else if (heroEl && heroEl.parentNode) {
+        heroEl.parentNode.removeChild(heroEl);
+      }
       /* 结果页面板是否包含各分区，以及分区标题后是否紧跟成绩网格 */
       var panels = document.querySelectorAll('.exam-panel');
       for (i = 0; i < panels.length; i++) {
