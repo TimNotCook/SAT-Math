@@ -7501,6 +7501,7 @@ html[data-theme="light"] body.ui-anki{
   --ink:#202226;--ex-ink:#202226;--sub:#5f646b;--ex-sub:#5f646b;--faint:#7f858d;--ok:#2e8c62;--bad:#d65d67
 }
 html[data-theme="dark"] body.ui-anki{
+  --blue-strong:#8ce2ed;
   --ak-teal-ink:#5cc8d6;--ak-teal-text:#8ce2ed;--ak-teal-soft:rgba(51,174,191,.16);--ak-teal-line:rgba(51,174,191,.42);
   --ak-green:#6fd0a2;--ak-pink:#f09ba3;--ak-pink-deep:#f5a3ab;--ak-score-ink:#8ce2ed;
   --ak-bg:#141619;--ak-card:#1b1e22;--ak-line:#2d323a;--ak-hairline:#262b32;--ak-track:#2b3037;
@@ -7524,6 +7525,8 @@ html[data-theme="dark"] body.ui-anki.shell-wrong.wrong-ready{
   --wb-ok-ink:var(--ak-green);--wb-note-bg:var(--ak-ok-soft);--wb-note-ink:var(--ak-green)
 }
 html[data-theme="dark"] body.ui-anki.shell-wrong.wrong-ready{--wb-badge-bg:#33aebf;--wb-badge-ink:#0f2529;--wb-view-bg:#33aebf;--wb-view-ink:#0f2529}
+html[data-theme="light"] body.ui-anki .quiz-tab.on .qt-name{color:#177c8a!important}
+html[data-theme="dark"] body.ui-anki .quiz-tab.on .qt-name{color:#5cc8d6!important}
 
 html.td-anki[data-theme="light"]{background:#ffffff}
 html.td-anki[data-theme="dark"]{background:#141619}
