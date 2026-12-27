@@ -6336,9 +6336,9 @@ body.td-q-open{
 
 @media(max-width:639px){/* 手机：三件走 flex 一条线，别用绝对定位（窄屏最容易压在一起） */
 
-  html body.exam-page.stage-answer-open #stage-answer #btnPrev{position:static !important;transform:none !important;order:1 !important;padding:0 8px !important;width:auto !important;min-width:70px !important;height:44px !important;min-height:44px !important;justify-content:center !important;gap:3px;font-size:12.5px !important;color:var(--ex-sub,#475569) !important}
-  html body.exam-page.stage-answer-open #stage-answer #btnQuestionNav{position:static !important;transform:none !important;order:2 !important;margin:0 auto !important;max-width:42vw !important;height:44px !important;min-height:44px !important;padding:0 8px !important;font-size:12.5px !important}
-  html body.exam-page.stage-answer-open #stage-answer #btnNext{position:static !important;transform:none !important;order:3 !important;width:auto !important;min-width:70px !important;height:44px !important;min-height:44px !important;padding:0 8px !important;justify-content:center !important;gap:3px !important;font-size:12.5px !important}
+  html body.exam-page.stage-answer-open #stage-answer #btnPrev{position:static ;transform:none ;order:1 ;padding:0 8px !important;width:auto ;min-width:70px !important;height:44px ;min-height:44px ;justify-content:center ;gap:3px;font-size:12.5px !important;color:var(--ex-sub,#475569) }
+  html body.exam-page.stage-answer-open #stage-answer #btnQuestionNav{position:static ;transform:none ;order:2 ;margin:0 auto ;max-width:42vw ;height:44px ;min-height:44px ;padding:0 8px !important;font-size:12.5px !important}
+  html body.exam-page.stage-answer-open #stage-answer #btnNext{position:static ;transform:none ;order:3 ;width:auto ;min-width:70px !important;height:44px ;min-height:44px ;padding:0 8px !important;justify-content:center ;gap:3px ;font-size:12.5px !important}
 }
 
 /* 设置 → 外观：侧栏配色选择器（样式放主表，避免 cloud-account.js 涨首屏字节） */
@@ -6396,7 +6396,7 @@ html body .tile-state.is-active::before{content:"●";margin-right:4px;font-size
 }
 /* 说明页已经摊开完整说明，不再重复显示“考试说明”入口 */
 body.exam-page.stage-directions-open #btnDirections{display:none}
-html[data-theme="dark"] body.exam-page #stage-submit .exam-submit-count{color:#8fb0ff!important}
+html[data-theme="dark"] body.exam-page #stage-submit .exam-submit-count{color:#8fb0ff}
 
 /* 检查答案：22 题按 11×2 排，答题卡不再被拉成一条空洞长带 */
 
@@ -6434,8 +6434,8 @@ html[data-theme="dark"] .td-data-cap{color:#a7b4c6}
 
 /* 2026-12-05 深色实测：抽查页知识点标签只有 2.2:1 —— .qt-name 用的是 --ex-ink
    （给白底写的深色常量），深色主题没跟着换，整行几乎读不出来。说明按钮 4.5:1 贴线，一并提亮。 */
-html[data-theme="dark"] .qt-name{color:#cbd5e1!important}
-html[data-theme="dark"] body.exam-page .quiz-tab.on .qt-name{color:#8fb6ff!important}
+html[data-theme="dark"] .qt-name{color:#cbd5e1}
+html[data-theme="dark"] body.exam-page .quiz-tab.on .qt-name{color:#8fb6ff}
 /* 2026-12-05 深色抽查开场页：「涵盖考点」整列写死 #55637a（给白底的颜色），深色底上只有 2.2:1。
    改成变量，浅色仍是原值，深色跟主题走。 */
 html[data-theme="dark"]{--quiz-scope-ink:#b9c6d8;--quiz-scope-dot:#6f7f99}
@@ -6471,7 +6471,7 @@ body.scratch-on .mist-layer{background:transparent}
 /* 2026-12-05 草稿纸工具栏曾是第二个样式入口：scratch-pad.js 打开时往 head 里塞一个 <style id="td-scratch-style">，
    和 styles.css 抢同一批 .mist-toolbar 规则（site_guard 的「单一样式入口」也管不到它）。
    现整段搬到这里，顺序与原来一致（原来注入在 head 末尾＝最后生效），行为不变，少一次 DOM 注入与 4.5KB 内联字符串。 */
-.mist-layer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:var(--z-modal,70);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease,visibility 0s .14s;background:transparent;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.mist-layer.show{opacity:1;visibility:visible;transition:opacity .14s ease}.mist-layer:not(.show) .mist-canvas,.mist-layer:not(.show) .mist-toolbar,.mist-layer:not(.show) .mist-hint{pointer-events:none!important}.mist-canvas{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:auto;touch-action:none;cursor:crosshair}.mist-canvas.hand{cursor:grab;touch-action:pan-y}.mist-canvas.grabbing{cursor:grabbing}.mist-toolbar{position:fixed;top:auto;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:auto;  display:flex;gap:4px;align-items:center;padding:6px;border-radius:14px;background:#fff;  box-shadow:0 8px 28px rgba(15,23,42,.12),0 1px 3px rgba(15,23,42,.06);border:1px solid #e7eaf1}.mist-toolbar button{width:36px;height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;  border:1px solid transparent;border-radius:10px;background:transparent;color:#5a6475;cursor:pointer;transition:background .12s ease,color .12s ease}.mist-toolbar button svg{width:19px;height:19px;display:block}.mist-toolbar button:hover{background:#f2f5fa;color:#12233f}.mist-toolbar button.on{background:#e9f0ff;color:#1d4ed8}.mist-toolbar button:disabled{opacity:.3;cursor:default}.mist-toolbar .mist-sw{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d6dbe5}.mist-toolbar .mist-sw.on{box-shadow:0 0 0 2px #1d4ed8}.mist-toolbar .mist-size{width:26px;min-width:26px}.mist-toolbar .mist-size.on{background:#fff;box-shadow:inset 0 0 0 1.5px #c7d8f5;color:#1d4ed8}.mist-toolbar .mist-size::after{content:"";display:block;background:currentColor;border-radius:50%;width:var(--d,6px);height:var(--d,6px)}.mist-toolbar .mist-sep{width:1px;height:22px;background:#e7eaf1;margin:0 4px}.mist-toolbar .mist-text{width:auto;padding:0 12px;font:600 13px/1 -apple-system,system-ui,"PingFang SC",sans-serif}.mist-toolbar .mist-row{display:contents}@media (max-width:520px){.mist-toolbar{top:auto;bottom:calc(104px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;width:calc(100vw - 16px);row-gap:2px;padding:4px;max-height:calc(100vh - 24px);overflow-y:auto}.mist-toolbar .mist-row{display:flex;align-items:center;width:100%;gap:3px}.mist-toolbar .mist-row-draw{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:2px!important}.mist-toolbar .mist-row-draw button{width:100%!important;min-width:0!important;flex:none!important}.mist-toolbar .mist-row-draw .mist-sw{width:24px!important;min-width:24px!important;height:24px!important;justify-self:center}.mist-toolbar .mist-row-draw .mist-size{width:28px!important;min-width:28px!important;justify-self:center}.mist-toolbar .mist-sep{display:none!important}.mist-toolbar .mist-row button{flex:1 1 0;width:auto;min-width:0;height:34px}.mist-toolbar .mist-row .mist-sw{flex:0 0 26px;min-width:26px}.mist-toolbar .mist-row .mist-size{flex:0 0 34px;min-width:34px}.mist-toolbar .mist-row-act .mist-text{flex:1.4 1 0;padding:0 6px}}@media (max-height:420px) and (min-width:521px){.mist-toolbar{top:6px!important;bottom:auto!important;left:4px!important;right:4px!important;transform:none!important;width:auto!important;max-width:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;row-gap:0!important;max-height:none!important;scrollbar-width:none}}@media (any-pointer: coarse){.mist-toolbar .mist-sw,.mist-toolbar .mist-size{position:relative}  .mist-toolbar .mist-sw::before{content:"";position:absolute;top:-5px;right:-5px;bottom:-5px;left:-5px;border-radius:999px}  .mist-toolbar .mist-size::before{content:"";position:absolute;top:-3px;right:-3px;bottom:-3px;left:-3px;border-radius:999px}}.mist-toolbar .mist-done{background:#2563eb;color:#fff}.mist-toolbar .mist-done:hover{background:#1d4ed8;color:#fff}.mist-hint{display:none;position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:none;  font:12px/1.5 -apple-system,system-ui,"PingFang SC",sans-serif;color:#5b6472;background:rgba(255,255,255,.95);  border:1px solid #e7eaf1;border-radius:9px;padding:5px 12px;opacity:0;transition:opacity .14s ease}.mist-hint.show{opacity:1}
+.mist-layer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:var(--z-modal,70);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease,visibility 0s .14s;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}.mist-layer.show{opacity:1;visibility:visible;transition:opacity .14s ease}.mist-layer:not(.show) .mist-canvas,.mist-layer:not(.show) .mist-toolbar,.mist-layer:not(.show) .mist-hint{pointer-events:none}.mist-canvas{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:auto;touch-action:none;cursor:crosshair}.mist-canvas.hand{cursor:grab;touch-action:pan-y}.mist-canvas.grabbing{cursor:grabbing}.mist-toolbar{position:fixed;top:auto;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:auto;  display:flex;gap:4px;align-items:center;padding:6px;border-radius:14px;background:#fff;  box-shadow:0 8px 28px rgba(15,23,42,.12),0 1px 3px rgba(15,23,42,.06);border:1px solid #e7eaf1}.mist-toolbar button{width:36px;height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;  border:1px solid transparent;border-radius:10px;background:transparent;color:#5a6475;cursor:pointer;transition:background .12s ease,color .12s ease}.mist-toolbar button svg{width:19px;height:19px;display:block}.mist-toolbar button:hover{background:#f2f5fa;color:#12233f}.mist-toolbar button.on{background:#e9f0ff;color:#1d4ed8}.mist-toolbar button:disabled{opacity:.3;cursor:default}.mist-toolbar .mist-sw{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d6dbe5}.mist-toolbar .mist-sw.on{box-shadow:0 0 0 2px #1d4ed8}.mist-toolbar .mist-size{width:26px;min-width:26px}.mist-toolbar .mist-size.on{background:#fff;box-shadow:inset 0 0 0 1.5px #c7d8f5;color:#1d4ed8}.mist-toolbar .mist-size::after{content:"";display:block;background:currentColor;border-radius:50%;width:var(--d,6px);height:var(--d,6px)}.mist-toolbar .mist-sep{width:1px;height:22px;background:#e7eaf1;margin:0 4px}.mist-toolbar .mist-text{width:auto;padding:0 12px;font:600 13px/1 -apple-system,system-ui,"PingFang SC",sans-serif}.mist-toolbar .mist-row{display:contents}@media (max-width:520px){.mist-toolbar{top:auto;bottom:calc(104px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;width:calc(100vw - 16px);row-gap:2px;padding:4px;max-height:calc(100vh - 24px);overflow-y:auto}.mist-toolbar .mist-row{display:flex;align-items:center;width:100%;gap:3px}.mist-toolbar .mist-row-draw{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px}.mist-toolbar .mist-row-draw button{width:100%;min-width:0;flex:none}.mist-toolbar .mist-row-draw .mist-sw{width:24px;min-width:24px;height:24px;justify-self:center}.mist-toolbar .mist-row-draw .mist-size{width:28px;min-width:28px;justify-self:center}.mist-toolbar .mist-sep{display:none}.mist-toolbar .mist-row button{flex:1 1 0;width:auto;min-width:0;height:34px}.mist-toolbar .mist-row .mist-sw{flex:0 0 26px;min-width:26px}.mist-toolbar .mist-row .mist-size{flex:0 0 34px;min-width:34px}.mist-toolbar .mist-row-act .mist-text{flex:1.4 1 0;padding:0 6px}}@media (max-height:420px) and (min-width:521px){.mist-toolbar{top:6px;bottom:auto;left:4px;right:4px;transform:none;width:auto;max-width:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;row-gap:0;max-height:none;scrollbar-width:none}}@media (any-pointer: coarse){.mist-toolbar .mist-sw,.mist-toolbar .mist-size{position:relative}  .mist-toolbar .mist-sw::before{content:"";position:absolute;top:-5px;right:-5px;bottom:-5px;left:-5px;border-radius:999px}  .mist-toolbar .mist-size::before{content:"";position:absolute;top:-3px;right:-3px;bottom:-3px;left:-3px;border-radius:999px}}.mist-toolbar .mist-done{background:#2563eb;color:#fff}.mist-toolbar .mist-done:hover{background:#1d4ed8;color:#fff}.mist-hint{display:none;position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:calc(var(--z-modal,70) + 1);pointer-events:none;  font:12px/1.5 -apple-system,system-ui,"PingFang SC",sans-serif;color:#5b6472;background:rgba(255,255,255,.95);  border:1px solid #e7eaf1;border-radius:9px;padding:5px 12px;opacity:0;transition:opacity .14s ease}.mist-hint.show{opacity:1}
 /* 模考/抽查开场不挂站点页脚，但隐私、条款、许可和意见反馈仍要能到。
    只在开场加一行低调入口，答题、复查、交卷阶段不出现，不打扰考场。 */
 
@@ -6516,7 +6516,7 @@ body.td-q-open .drill-questionbar .drill-question-tools>button>span{
   html body.td-q-open #btnReference,
   html body.td-q-open #btnBbExit,
   html body.td-q-open #btnCalculator{
-    height:44px!important}
+    height:44px}
   html body #btnQuestionNav{height:44px}
   html body.exam-page #btnIntroDirections{height:44px}
 }
@@ -6551,7 +6551,7 @@ html[data-theme="dark"] body.drill-page{--ex-sub:#a7b4c6}
 
 /* 桌面端「设置」浮钮在模考/抽查作答页会离开白色侧栏浮在暗色卷面上，
    但白底规则仍按 body.has-rail 生效（侧栏此时 display:none），
-   结果是一块 184×44 的纯白贴纸。只换令牌，不再新增 !important。 */
+   结果是一块 184×44 的纯白贴纸。只换令牌，不再新增 。 */
 html[data-theme="dark"] body.exam-page:not(.is-mock){
   --set-pill-bg:#1c1c1e;
   --set-pill-color:#e8e8ea;
@@ -6895,8 +6895,9 @@ body.special-face .drill-choice-row .crossout-toggle{display:none}
    ============================================================ */
 
 /* ① 卷面容器：正文列 760px 居中，题号条/选项/填空/图全部与之同宽同轴 */
-html body.bb-answering #questionView .drill-main,html body.bb-answering #stage-answer .drill-main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+html body.bb-answering #questionView .drill-main,html body.bb-answering #stage-answer .drill-main{width:100%;max-width:none!important;margin:0;padding:0;background:transparent!important;border:0;box-shadow:none}
 html body.bb-answering #questionView article#question.drill-question,html body.bb-answering #stage-answer article#question.drill-question{display:block!important;width:min(760px,calc(100% - 40px))!important;max-width:min(760px,calc(100% - 40px))!important;margin:0 auto!important;padding:10px 0 40px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+
 html body.bb-answering #questionView #qStem,html body.bb-answering #stage-answer #qStem,html body.bb-answering #questionView .drill-stem,html body.bb-answering #stage-answer .drill-stem{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}
 
 /* ② 题干：Cambria 17px / 1.4 行距；段落、罗马数字悬挂缩进、数据短行、图注 */
@@ -7479,3 +7480,241 @@ html body.scratch-on.bb-answering .drill-footer{z-index:calc(var(--z-modal,70) +
 @media (max-width:400px){
   body .appbar .appbar-inner .brand b{display:none}
 }
+
+/* 非做题页统一仪表盘皮肤（ui-anki 由 site-chrome.js 按可见舞台维护；做题与考试进行态不挂载） */
+
+
+html[data-theme] body.ui-anki{
+  --ak-teal:#33aebf;--ak-teal-ink:#177c8a;--ak-teal-text:#146471;
+  --ak-teal-soft:rgba(51,174,191,.12);--ak-teal-line:#a9dfe6;
+  --ak-green:#2e8c62;--ak-pink:#d65d67;--ak-pink-deep:#b83a46;
+  --ak-radius:18px;
+  --paper:#ffffff;--ex-card:#ffffff;--ex-tint:#ffffff;--wash:#f6f8f9;
+  --line:#e6e8eb;--line-strong:#dfe3e7;--card-line:#e6e8eb;--ex-line:#e6e8eb;--bb-line:#e6e8eb;--bb-line-soft:#edeff2;
+  --blue:#177c8a;--blue-strong:#146471;--blue-soft:rgba(51,174,191,.12);--blue-line:#bfe7ec;
+  --shadow-1:none;--shadow-2:none
+}
+html[data-theme="light"] body.ui-anki{
+  --ak-bg:#ffffff;--ak-card:#ffffff;--ak-line:#e6e8eb;--ak-hairline:#edeff2;--ak-track:#eef0f2;
+  --ak-ink:#202226;--ak-sub:#5f646b;--ak-faint:#7f858d;--ak-soft:#f6f8f9;--ak-hover:#f2f9fa;
+  --ak-ok-soft:#eef8f2;--ak-bad-soft:#fff7f8;--ak-bad-line:#f4d7da;--ak-score-ink:#177c8a;
+  --ink:#202226;--ex-ink:#202226;--sub:#5f646b;--ex-sub:#5f646b;--faint:#7f858d;--ok:#2e8c62;--bad:#d65d67
+}
+html[data-theme="dark"] body.ui-anki{
+  --blue-strong:#8ce2ed;
+  --ak-teal-ink:#5cc8d6;--ak-teal-text:#8ce2ed;--ak-teal-soft:rgba(51,174,191,.16);--ak-teal-line:rgba(51,174,191,.42);
+  --ak-green:#6fd0a2;--ak-pink:#f09ba3;--ak-pink-deep:#f5a3ab;--ak-score-ink:#8ce2ed;
+  --ak-bg:#141619;--ak-card:#1b1e22;--ak-line:#2d323a;--ak-hairline:#262b32;--ak-track:#2b3037;
+  --ak-ink:#f0f2f5;--ak-sub:#b0b6bf;--ak-faint:#8a919b;--ak-soft:#21252b;--ak-hover:#202b30;
+  --ak-ok-soft:rgba(59,159,115,.14);--ak-bad-soft:rgba(214,93,103,.12);--ak-bad-line:rgba(214,93,103,.34);
+  --ink:#f0f2f5;--ex-ink:#f0f2f5;--sub:#b0b6bf;--ex-sub:#b0b6bf;--line:#2d323a;--ex-line:#2d323a;--card-line:#2d323a;--paper:#1b1e22;--ex-card:#1b1e22;--ex-tint:#141619
+}
+html[data-theme="light"] body.ui-anki.shell-wrong.wrong-ready,
+html[data-theme="dark"] body.ui-anki.shell-wrong.wrong-ready{
+  --wb-bg:var(--ak-bg);--wb-card:var(--ak-card);--wb-line:var(--ak-line);--wb-ink:var(--ak-ink);--wb-sub:var(--ak-sub);--wb-meta:var(--ak-faint);
+  --wb-chip-bg:var(--ak-teal-soft);--wb-chip-ink:var(--ak-teal-text);--wb-chip2-bg:var(--ak-ok-soft);--wb-chip2-ink:var(--ak-green);
+  --wb-tag-bg:var(--ak-bad-soft);--wb-tag-ink:var(--ak-pink-deep);--wb-tag-line:var(--ak-bad-line);
+  --wb-tag2-bg:var(--ak-soft);--wb-tag2-ink:var(--ak-sub);--wb-tag2-line:var(--ak-line);
+  --wb-cause-bg:var(--ak-soft);--wb-cause-line:var(--ak-line);--wb-cause-title:var(--ak-ink);--wb-cause-text:var(--ak-sub);
+  --wb-fix:var(--ak-teal-ink);--wb-weak-em:var(--ak-teal-ink);--wb-badge-bg:#177c8a;--wb-badge-ink:#ffffff;
+  --wb-filter-bg:var(--ak-card);--wb-filter-line:var(--ak-line);--wb-filter-ink:var(--ak-sub);--wb-filter-hover-bg:var(--ak-hover);--wb-filter-hover-ink:var(--ak-teal-text);
+  --wb-pill-bg:var(--ak-card);--wb-pill-ink:var(--ak-sub);--wb-pill-line:var(--ak-line);--wb-pill-hover:var(--ak-hover);
+  --wb-on-bg:var(--ak-teal-soft);--wb-on-line:#33aebf;
+  --wb-view-bg:#177c8a;--wb-view-hover:#146471;--wb-view-ink:#ffffff;
+  --wb-import-ink:var(--ak-ink);--wb-import-sub:var(--ak-sub);
+  --wb-ok-ink:var(--ak-green);--wb-note-bg:var(--ak-ok-soft);--wb-note-ink:var(--ak-green)
+}
+html[data-theme="dark"] body.ui-anki.shell-wrong.wrong-ready{--wb-badge-bg:#33aebf;--wb-badge-ink:#0f2529;--wb-view-bg:#33aebf;--wb-view-ink:#0f2529}
+html[data-theme="light"] body.ui-anki .quiz-tab.on .qt-name{color:#177c8a!important}
+html[data-theme="dark"] body.ui-anki .quiz-tab.on .qt-name{color:#5cc8d6!important}
+
+html.td-anki[data-theme="light"]{background:#ffffff}
+html.td-anki[data-theme="dark"]{background:#141619}
+html[data-theme] body.ui-anki{background:var(--ak-bg);background-color:var(--ak-bg);color:var(--ak-ink)}
+html[data-theme] body.ui-anki .appbar.side-rail{background:var(--ak-bg)!important;border-right:1px solid var(--ak-hairline);box-shadow:none!important;color:var(--ak-sub)}
+html[data-theme] body.ui-anki .rail-hero{display:none}
+html[data-theme] body.ui-anki .rail-group{background:transparent;color:var(--ak-faint);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:0;margin:20px 8px 8px;border:0;border-radius:0;box-shadow:none}
+html[data-theme] body.ui-anki .appbar .rail-nav a{background-color:transparent;border-radius:11px;color:var(--ak-sub);font-weight:500;box-shadow:none;border:1px solid transparent}
+html[data-theme] body.ui-anki .appbar .rail-nav a:hover{background-color:var(--ak-hover);color:var(--ak-ink)}
+html[data-theme] body.ui-anki .appbar .rail-nav a.on,
+html[data-theme] body .appbar .rail-nav a.on,
+html[data-theme] body.ui-anki .appbar .rail-nav a.on{background-color:var(--ak-teal-soft);background:var(--ak-teal-soft);color:var(--ak-teal-text);border-color:transparent;font-weight:600;box-shadow:none}
+html[data-theme="dark"] body.ui-anki .appbar .rail-nav a.on{color:#8ce2ed;background-color:rgba(51,174,191,.16)}
+html[data-theme] body.ui-anki .rail-nav a.on::after{display:none;content:none}
+html[data-theme] body.ui-anki .rail-nav a .nav-ico{color:currentColor;opacity:.88}
+html[data-theme] body.ui-anki .rail-nav a.on .nav-ico{opacity:1}
+html[data-theme] body.ui-anki .side-rail .appbar-actions{margin-top:auto;border-top:1px solid var(--ak-hairline);background:transparent;box-shadow:none}
+html[data-theme] body.ui-anki .side-rail .appbar-actions .td-acct-btn,
+html[data-theme] body.ui-anki .side-rail .appbar-actions .appbar-fb{border-radius:10px!important;border:1px solid transparent!important;background:transparent;color:var(--ak-sub)!important;box-shadow:none;text-decoration:none}
+html[data-theme] body.ui-anki .side-rail .appbar-actions .td-acct-btn:hover,
+html[data-theme] body.ui-anki .side-rail .appbar-actions .appbar-fb:hover{background:var(--ak-hover);color:var(--ak-ink)}
+
+@media(min-width:901px){
+  html[data-theme] body.ui-anki.has-rail{--rail-w:256px}
+  html[data-theme] body.ui-anki.has-rail.rail-collapsed{--rail-w:80px}
+  html[data-theme] body.ui-anki .side-rail .appbar-inner{padding:22px 20px 18px;gap:0;background:transparent;border-right:0}
+  html[data-theme] body.ui-anki .side-rail .side-rail-head{padding:0 2px 14px;border-bottom:0;margin:0;background:transparent}
+  html[data-theme] body.ui-anki .side-rail .brand b{font-size:17px;font-weight:700;color:var(--ak-ink)!important;letter-spacing:-.02em}
+  html[data-theme] body.ui-anki .side-rail .brand-mark{width:22px;height:22px;border-radius:6px}
+  html[data-theme] body.ui-anki .side-rail .side-rail-toggle{border-radius:10px;border:1px solid var(--ak-line);background:var(--ak-card);color:var(--ak-sub);box-shadow:none}
+  html[data-theme] body.ui-anki .rail-hero{display:block;padding:8px 4px 22px;border-bottom:1px solid var(--ak-hairline);margin:0 0 6px}
+  html[data-theme] body.ui-anki .rail-hero-kicker{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--ak-sub);text-transform:uppercase}
+  html[data-theme] body.ui-anki .rail-hero-row{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+  html[data-theme] body.ui-anki .rail-hero-num{font-size:54px;line-height:1;font-weight:700;letter-spacing:-.04em;color:var(--ak-ink);font-variant-numeric:tabular-nums}
+  html[data-theme] body.ui-anki .rail-hero-unit{font-size:13px;font-weight:600;color:var(--ak-sub)}
+  html[data-theme] body.ui-anki .side-rail .rail-nav{padding:4px 0;gap:4px}
+  html[data-theme] body.ui-anki .side-rail .rail-nav a{padding:10px 12px;min-height:44px;gap:11px;font-size:14.5px}
+  html[data-theme] body.ui-anki .side-rail .appbar-actions{flex-direction:column;align-items:stretch;padding:14px 0 0;gap:4px;margin-top:14px}
+  html[data-theme] body.ui-anki .side-rail .appbar-actions .td-acct-btn,
+  html[data-theme] body.ui-anki .side-rail .appbar-actions .appbar-fb{width:100%;min-width:0;height:44px;min-height:44px;padding:0 12px;justify-content:flex-start;gap:10px;font-size:13.5px;font-weight:600}
+  html[data-theme] body.ui-anki .side-rail .appbar-actions .appbar-fb .td-sr-only{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:inline;font-size:13.5px;color:inherit;margin:0;padding:0;border:0}
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-inner{padding:20px 10px}
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .side-rail-head{flex-direction:column;padding:0 0 12px}
+  html[data-theme] body.ui-anki.rail-collapsed .rail-hero{display:none}
+  html[data-theme] body.ui-anki.rail-collapsed .rail-group{display:none}
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .rail-nav a{justify-content:center;padding:10px}
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-actions{align-items:center}
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-actions .td-acct-btn,
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-actions .appbar-fb{width:44px;padding:0;justify-content:center}
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-actions .appbar-fb .td-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;display:block}
+}
+
+/* 版心与卡片骨架 */
+html[data-theme] body.ui-anki main.drill-select{width:min(1160px,calc(100% - 64px));max-width:none;margin-left:auto;margin-right:auto;padding:36px 0 72px!important}
+html[data-theme] body.ui-anki .drill-select-inner{max-width:none;padding-left:0;padding-right:0;padding-bottom:24px!important}
+html[data-theme] body.ui-anki .drill-select-hero{margin:0 0 24px;padding:0;background:transparent;border:0;box-shadow:none}
+html[data-theme] body.ui-anki .drill-select-hero h1,
+html[data-theme] body.ui-anki .exam-start-main h1,
+html[data-theme] body.ui-anki .wrong-page h1{color:var(--ak-ink);font-weight:700!important;letter-spacing:-.025em;text-shadow:none}
+html[data-theme] body.ui-anki .drill-select-lead,
+html[data-theme] body.ui-anki .drill-select-sub,
+html[data-theme] body.ui-anki .wrong-hero-sub{color:var(--ak-sub)}
+html[data-theme] body.ui-anki .drill-select-h,
+html[data-theme] body.ui-anki .drill-group-h{color:var(--ak-sub)!important;font-size:12px!important;font-weight:700!important;letter-spacing:.08em;border-bottom:1px solid var(--ak-hairline);background:transparent;padding:0 2px 10px!important;margin:0 0 14px!important;border-radius:0}
+html[data-theme] body.ui-anki .tile-group{margin:0 0 28px;background:transparent;border:0;box-shadow:none;padding:0}
+html[data-theme] body.ui-anki .hero-tiles{gap:14px}
+
+/* 三个入口页签 */
+html[data-theme] body.ui-anki .entry-tile-grid{gap:14px;margin:0 0 30px;background:transparent;border:0;box-shadow:none;padding:0}
+html[data-theme] body.ui-anki .entry-tile-grid .entry-tile{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:14px!important;box-shadow:none;color:var(--ak-ink);min-height:64px;transform:none}
+html[data-theme] body.ui-anki .entry-tile-grid .entry-tile b{color:inherit;font-weight:600!important}
+html[data-theme] body.ui-anki .entry-tile-grid .entry-tile:hover{background:var(--ak-hover);border-color:var(--ak-teal-line);transform:none;box-shadow:none}
+html[data-theme] body.ui-anki .entry-tile-grid .entry-tile.on,
+html[data-theme="dark"] body.ui-anki .entry-tile-grid .entry-tile.on{background:var(--ak-teal-soft)!important;border-color:rgba(51,174,191,.35)!important;color:var(--ak-teal-text);box-shadow:none}
+html[data-theme] body.ui-anki .entry-tile-grid .entry-tile.on b,
+html[data-theme="dark"] body.ui-anki .entry-tile-grid .entry-tile.on b{color:var(--ak-teal-text)!important}
+
+/* 单元与专项磁贴 */
+html[data-theme] body.ui-anki .tile-grid{gap:12px!important}
+html[data-theme] body.ui-anki .tile-grid > a.tile-section,
+html[data-theme] body.ui-anki .tile-grid > a.tile-section.drill-section-row,
+html[data-theme] body.ui-anki .tile-grid > a.tile-section.tile-lg,
+html[data-theme] body.ui-anki .tile-grid > a.tile-section.tile-sm{
+  grid-column:auto;min-height:94px;border-radius:14px!important;border:1px solid var(--ak-line);border-bottom:3px solid var(--ak-track)!important;
+  background:var(--ak-card);background-color:var(--ak-card);box-shadow:none!important;transform:none;padding:30px 16px 14px!important;color:var(--ak-ink)
+}
+html[data-theme] body.ui-anki .tile-grid > a.tile-section:hover{border-color:var(--ak-teal-line);background-color:var(--ak-hover);box-shadow:none;transform:none}
+html[data-theme] body.ui-anki .tile-grid > a.tile-section.is-done{background-color:var(--ak-card);border-bottom-color:var(--ak-teal)}
+html[data-theme] body.ui-anki .tile-grid > a.tile-section.is-active{background-color:var(--ak-card);border-bottom-color:#8fd5de}
+html[data-theme] body.ui-anki .tile-grid .tile-code{top:12px;left:16px;font-size:10.5px!important;font-weight:700;letter-spacing:.05em;color:var(--ak-teal-text)!important;background:var(--ak-teal-soft)!important;padding:2px 7px;border-radius:6px;border:0}
+html[data-theme] body.ui-anki .tile-grid .tile-name{font-size:14.5px;font-weight:600;color:var(--ak-ink);line-height:1.42}
+html[data-theme] body.ui-anki .tile-grid .tile-state{background:transparent}
+html[data-theme] body.ui-anki .tile-grid .tile-empty-badge{border-radius:6px;background:var(--ak-soft);color:var(--ak-sub)}
+html[data-theme] body.ui-anki .empty-panel,
+html[data-theme] body.ui-anki .wrong-empty,
+html[data-theme] body.ui-anki .hist-empty,
+html[data-theme] body.ui-anki .panel,
+html[data-theme] body.ui-anki .card,
+html[data-theme] body.ui-anki .exam-panel,
+html[data-theme] body.ui-anki .exam-table-wrap,
+html[data-theme] body.ui-anki .rev-summary,
+html[data-theme] body.ui-anki .cause-box,
+html[data-theme] body.ui-anki .drill-resume{background:var(--ak-card);background-color:var(--ak-card)!important;border-color:var(--ak-line);border-radius:var(--ak-radius)!important;box-shadow:none!important;color:var(--ak-ink)}
+
+/* 按钮 */
+html[data-theme] body.ui-anki .btn.primary,
+html[data-theme] body.ui-anki .exam-start-main button.primary#btnStart,
+html[data-theme] body.ui-anki #btnStart{background:#177c8a;background-color:#177c8a!important;background-image:none;border-color:#177c8a!important;color:#ffffff!important;box-shadow:none!important;border-radius:12px!important}
+html[data-theme] body.ui-anki .btn.primary:hover,
+html[data-theme] body.ui-anki .exam-start-main button.primary#btnStart:hover,
+html[data-theme] body.ui-anki #btnStart:hover{background:#146471;background-color:#146471;border-color:#146471;transform:none}
+html[data-theme="dark"] body.ui-anki .btn.primary,
+html[data-theme="dark"] body.ui-anki .exam-start-main button.primary#btnStart,
+html[data-theme="dark"] body.ui-anki #btnStart{background:#33aebf;background-color:#33aebf!important;color:#0f2529!important;border-color:#33aebf!important}
+html[data-theme] body.ui-anki .btn:not(.primary):not(.danger):not(.danger-link):not(.ghost-danger):not(.close){box-shadow:none}
+
+/* 成绩页 */
+html[data-theme] body.ui-anki .drill-result-summary,
+html[data-theme] body.ui-anki .drill-result-list{border:1px solid var(--ak-line)!important;border-radius:18px!important;box-shadow:none;background:var(--ak-card);background-color:var(--ak-card)!important}
+html[data-theme] body.ui-anki .drill-result-score{background:var(--ak-teal-soft);background-color:var(--ak-teal-soft)!important;border-right:1px solid var(--ak-hairline)}
+html[data-theme] body.ui-anki .drill-result-score strong,
+html[data-theme] body.ui-anki .drill-result-score #resultAccuracy{color:var(--ak-score-ink)!important}
+html[data-theme] body.ui-anki .drill-result-score-label{color:var(--ak-sub)!important;font-size:11px;letter-spacing:.12em}
+html[data-theme] body.ui-anki .drill-result-score-sub{color:var(--ak-sub)!important}
+html[data-theme] body.ui-anki .drill-result-tallies dt{color:var(--ak-sub);font-size:11px;font-weight:700;letter-spacing:.08em}
+html[data-theme] body.ui-anki .drill-result-tallies dd{font-size:26px;font-weight:700;color:var(--ak-ink)}
+html[data-theme] body.ui-anki .drill-result-tallies div:first-child dd{color:var(--ak-green)!important}
+html[data-theme] body.ui-anki .drill-result-tallies div:nth-child(2) dd{color:var(--ak-pink-deep)!important}
+html[data-theme] body.ui-anki .drill-result-tallies div::before{background:var(--ak-hairline)}
+html[data-theme] body.ui-anki .drill-result-row{background:var(--ak-card);border-color:var(--ak-hairline)}
+html[data-theme] body.ui-anki .drill-result-row.is-wrong{background:var(--ak-bad-soft);background-color:var(--ak-bad-soft)!important;border-color:var(--ak-bad-line)!important}
+html[data-theme] body.ui-anki .drill-miss-chip{border-radius:8px;box-shadow:none}
+html[data-theme] body.ui-anki .tab{border-radius:10px!important;box-shadow:none}
+html[data-theme] body.ui-anki .tab.on{background:var(--ak-teal-soft)!important;color:var(--ak-teal-text)!important;border-color:var(--ak-teal)!important}
+
+/* 模考与抽查入口设置页 */
+html[data-theme] body.ui-anki.exam-page{background:var(--ak-bg);background-color:var(--ak-bg)}
+html[data-theme] body.ui-anki.exam-page .exam-start-main{width:min(1160px,calc(100% - 64px));max-width:none;padding-top:32px;padding-bottom:72px}
+html[data-theme] body.ui-anki .mock-main-card,
+html[data-theme] body.ui-anki #introStartCard,
+html[data-theme] body.ui-anki #introParams,
+html[data-theme] body.ui-anki .mock-directions,
+html[data-theme] body.ui-anki .exam-preflight,
+html[data-theme] body.ui-anki .exam-start-meta > *{
+  background:var(--ak-card);background-color:var(--ak-card);background-image:none;border:1px solid var(--ak-line);border-radius:18px!important;box-shadow:none!important;color:var(--ak-ink)!important
+}
+html[data-theme] body.ui-anki .mock-main-card .exam-card-kicker,
+html[data-theme] body.ui-anki .exam-intro-kicker{color:var(--ak-teal-text)!important;background:var(--ak-teal-soft)!important;border-color:transparent;border-radius:999px!important}
+html[data-theme] body.ui-anki .quiz-fact{color:var(--ak-sub)}
+html[data-theme] body.ui-anki .quiz-fact b{color:var(--ak-ink);font-weight:700;font-size:28px}
+html[data-theme] body.ui-anki .quiz-fact + .quiz-fact{border-left-color:var(--ak-hairline)}
+html[data-theme] body.ui-anki .exam-special-chip{border-radius:999px;border-color:var(--ak-line);background:var(--ak-card);color:var(--ak-sub)!important;box-shadow:none}
+html[data-theme] body.ui-anki .exam-special-chip.on{background:var(--ak-teal-soft);border-color:var(--ak-teal);color:var(--ak-teal-text)}
+html[data-theme] body.ui-anki .exam-section-title,
+html[data-theme] body.ui-anki .exam-panel h2,
+html[data-theme] body.ui-anki .exam-panel h3{color:var(--ak-ink)}
+
+/* 错题回顾与历史记录 */
+html[data-theme] body.ui-anki.shell-wrong,
+html[data-theme] body.ui-anki.shell-wrong.wrong-ready{background:var(--ak-bg);background-color:var(--ak-bg)}
+html[data-theme] body.ui-anki.shell-wrong .wrong-card{border-radius:16px!important}
+html[data-theme] body.ui-anki.shell-wrong .unit-stat{border-radius:14px!important}
+html[data-theme] body.ui-anki.shell-wrong .unit-stat.on{background:var(--ak-teal-soft);border-color:var(--ak-teal)}
+html[data-theme] body.ui-anki.shell-wrong .wrong-hero-sub{color:var(--ak-sub)}
+html[data-theme] body.ui-anki .hist-bar{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:16px;box-shadow:none}
+html[data-theme] body.ui-anki .hist-bar:hover{border-color:var(--ak-teal-line);box-shadow:none;transform:none}
+html[data-theme] body.ui-anki .hist-bar-head{background:transparent;color:var(--ak-ink);border-radius:16px}
+html[data-theme] body.ui-anki .hist-title{color:var(--ak-ink)}
+html[data-theme] body.ui-anki .hist-title small{color:var(--ak-sub)}
+html[data-theme] body.ui-anki .hist-score.good{color:var(--ak-green)}
+html[data-theme] body.ui-anki .hist-score.bad{color:var(--ak-pink-deep)}
+html[data-theme] body.ui-anki .hist-dot.ok{background:var(--ak-green)}
+html[data-theme] body.ui-anki .hist-dot.bad{background:var(--ak-pink)}
+html[data-theme] body.ui-anki .hist-body{border-top-color:var(--ak-hairline)}
+
+@media(max-width:900px){
+  html[data-theme] body.ui-anki main.drill-select,
+  html[data-theme] body.ui-anki.exam-page .exam-start-main{width:calc(100% - 32px);padding-top:24px}
+  html[data-theme] body.ui-anki .side-rail .appbar-inner{border-right:0}
+}
+@media(max-width:640px){
+  html[data-theme] body.ui-anki main.drill-select,
+  html[data-theme] body.ui-anki.exam-page .exam-start-main{width:calc(100% - 24px);padding-top:18px!important}
+  html[data-theme] body.ui-anki .entry-tile-grid{gap:8px!important}
+  html[data-theme] body.ui-anki .entry-tile-grid .entry-tile{padding:10px 10px!important;min-height:54px!important}
+  html[data-theme] body.ui-anki .drill-result-score{border-right:0;border-bottom:1px solid var(--ak-hairline)}
+}
+
+/* 浅色模考/抽查入口画布压掉旧灰底 --ak-exam-body-fix */
+html[data-theme="light"] body.ui-anki.exam-page.shell-exam:not(.bb-answering){background-color:#ffffff!important}
+html[data-theme="dark"] body.ui-anki.exam-page.shell-exam:not(.bb-answering){background-color:var(--ak-bg)!important}

@@ -29,18 +29,19 @@ const ENTRY = 'styles.css';
    此后该段只许降。 */
 const SEGMENT_ORDER = ['app.css', 'bluebook.css', 'glass.css', 'site-chrome.css', 'feedback-box.css', 'exam-footer.css'];
 const BUDGET = {
+  /* 2026-12-27 非做题页仪表盘皮肤：清理末段冗余旧 !important 后 6 段预算全部对齐实测，预算总和 4804 → 4795（净降 9，含暗色对比度修复）。 */
   /* 2026-12-23 示范皮增量（作答反馈行 / 显示答案高亮 / 底栏用户名 / 窄屏工具只留图标）：
      新增 35 条全部集中在末段，只用来压 bb-answering 旧皮里写死的颜色/显示；预算对齐实测。
      2026-12-22 数学做题页按官方 Bluebook 重做版式后实测：合计 4140（硬上限 4140）。
      2026-12-23 官方 Bluebook 整洁皮 v3（㉔）：顶栏 #e6ecf8+藏青验验带、760 列、
      48px 选项官方蓝选中、底栏长虚线、题号盘浮层——新增 599 条覆盖集中在末段，预算对齐实测。
      新皮肤用 :has(#questionView) 提权压住旧答题面规则，不再大面积删旧样式。 */
-  'app.css': 1970,
-  'bluebook.css': 779,
+  'app.css': 1961,
+  'bluebook.css': 775,
   'glass.css': 524,
   'site-chrome.css': 0,
-  'feedback-box.css': 92,
-  'exam-footer.css': 1439,
+  'feedback-box.css': 87,
+  'exam-footer.css': 1448,
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。

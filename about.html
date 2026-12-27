@@ -11,7 +11,7 @@
 
 
 <meta name="theme-color" content="#0a0a0c">
-<link rel="manifest" href="manifest.webmanifest?v=e4b3d2e4">
+<link rel="manifest" href="manifest.webmanifest?v=d0e01cb7">
 <title>关于本站 · About · SAT Math</title><meta name="td-title-en" content="About · SAT Math">
 <meta name="description" content="SAT Math 是什么、由谁维护、数据放在哪里、如何联系我们。"><meta name="td-desc-en" content="About SAT Math: what it is, who maintains it, where data is stored, and how to contact us.">
 <link rel="canonical" href="https://timnotcook.github.io/SAT-Math/about.html">
@@ -93,7 +93,24 @@ html body .doc-page a.back{display:inline-flex;align-items:center;min-height:44p
 main.doc-page>.doc-zh{display:none}
 html[lang^="zh"] main.doc-page>.doc-zh{display:block}
 html[lang^="zh"] main.doc-page>.doc-en{display:none}
-html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style>
+html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}
+
+/* 仪表盘统一风格（白画布、细灰边圆角卡、青蓝强调） */
+html[data-theme="light"] body,html[data-theme="light"]{background:#fff;color:#202020}
+html[data-theme="light"] .doc-page{background:#fff;border:1px solid #ECEFF1;border-radius:20px;box-shadow:none;color:#262626;padding:40px 48px;margin:32px auto 44px}
+html[data-theme="light"] .doc-page h1,html[data-theme="light"] .doc-page h2{color:#202020}
+html[data-theme="light"] .doc-page h1{font-size:30px;letter-spacing:-.02em}
+html[data-theme="light"] .doc-page h2{border-bottom:1px solid #EDEFF0;padding-bottom:8px;margin-top:32px}
+html[data-theme="light"] .doc-page .doc-sub{color:#6E767C}
+html[data-theme="light"] .doc-page a,html[data-theme="light"] .doc-page .back{color:#177C8A}
+html[data-theme="light"] .doc-page th,html[data-theme="light"] .doc-page td{border-color:#EDEFF0}
+html[data-theme="light"] .doc-page th{color:#6E767C;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+html[data-theme="light"] .td-site-foot{background:#fff;border-top-color:#EDEFF0;color:#6E767C}
+html[data-theme="light"] .tdf-brand{color:#202020}
+html[data-theme="light"] .tdf-links a{color:#177C8A}
+@media(max-width:640px){html[data-theme="light"] .doc-page{width:calc(100% - 24px);padding:26px 22px;margin:20px auto 32px}}
+
+</style>
 <script>(function(){try{var l=localStorage.getItem("tdsat_lang");var zh=(l!=="en");document.documentElement.lang=zh?"zh-CN":"en";document.documentElement.setAttribute("data-lang",zh?"zh":"en");}catch(e){}})();</script>
 <!--i18n:en-->
 </head>
@@ -159,6 +176,6 @@ html{background:#0a0a0c}html[data-theme="light"]{background:#f5f7fb}</style>
   <a class="back" href="drill.html">← 返回练习</a>
 </div>
 </main>
-<script defer src="theme.js?v=e4b3d2e4"></script><script defer src="site-chrome.js?v=e4b3d2e4"></script>
+<script defer src="theme.js?v=d0e01cb7"></script><script defer src="site-chrome.js?v=d0e01cb7"></script>
 </body>
 </html>
