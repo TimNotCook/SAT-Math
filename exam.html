@@ -386,7 +386,8 @@ html.td-style-failed #quizUnitName{color:#12233f}
       <h2 class="exam-section-title">逐题结果</h2>
       <div class="exam-tabs">
         <button class="tab on" data-rtab="all" type="button" aria-pressed="true">全部题目</button>
-        <button class="tab" data-rtab="wrong" type="button" aria-pressed="false">只看错题</button>
+        <button class="tab" data-rtab="wrong" id="tabResWrong" type="button" aria-pressed="false">只看错题</button>
+        <button class="tab" data-rtab="marked" id="tabResMarked" type="button" aria-pressed="false">只看标记 <span class="tab-n" id="tabResMarkCount"></span></button>
       </div>
       <div id="resList"></div>
     </main>

@@ -2128,9 +2128,17 @@
        混进来会显示「你的答案 —」，让人以为答错了一道空题。 */
     const hasGiven = allD.some(d => Object.prototype.hasOwnProperty.call(d, 'given'));
     const isBlank = d => hasGiven && !String(d.given == null ? '' : d.given).trim();
-    const list = resultTab === 'wrong' ? allD.filter(d => !isRightFlag(d.correct) && !isBlank(d)) : allD;
+    const list = resultTab === 'wrong' ? allD.filter(d => !isRightFlag(d.correct) && !isBlank(d))
+      : resultTab === 'marked' ? allD.filter(d => isRightFlag(d.marked))
+      : allD;
     const EN = document.documentElement.getAttribute('data-lang') === 'en';
     const AN = window.TD_ANALYSIS;
+    const markedN = allD.filter(d => isRightFlag(d.marked)).length;
+    const wrongN = allD.filter(d => !isRightFlag(d.correct) && !(hasGiven && !String(d.given == null ? '' : d.given).trim())).length;
+    const mkCount = $('tabResMarkCount'); if (mkCount) mkCount.textContent = markedN ? String(markedN) : '';
+    const mkTab = $('tabResMarked'); if (mkTab) mkTab.hidden = markedN === 0;
+    const wrTab = $('tabResWrong'); if (wrTab) wrTab.hidden = wrongN === 0;
+    const tabsWrap = mkTab && mkTab.parentNode; if (tabsWrap && tabsWrap.classList.contains('exam-tabs')) tabsWrap.hidden = markedN === 0 && wrongN === 0;
     $('resList').innerHTML = list.map(d => {
       const did = safeText(d.id) || '—';
       const crossed = window.TD_CROSSOUT ? window.TD_CROSSOUT.list(did) : [];
@@ -2171,8 +2179,9 @@
       <div class="rev-main">
         <div class="rev-line1">
           <b class="rev-q">Q${esc(dPos)}</b>
+          ${isRightFlag(d.marked) ? `<span class="res-mark-badge">${EN ? 'Marked' : '已标记'}</span>` : ''}
           <span class="rev-topic">${EN ? '' : topicNameHtml(dTopic)}</span>
-          <span class="rev-meta">${meta} · ${ptsTxt}${isRightFlag(d.marked) ? (EN ? ' · Marked' : ' · 曾标记') : ''}${d.from === 'wrong' ? (EN ? ' · Previously missed' : ' · 历史错题') : ''}</span>
+          <span class="rev-meta">${meta} · ${ptsTxt}${d.from === 'wrong' ? (EN ? ' · Previously missed' : ' · 历史错题') : ''}</span>
         </div>
         <div class="rev-line2">${EN ? 'Time ' : '用时 '}${fmt(dSeconds * 1000)}${crossed.length ? (EN ? ' · Crossed out ' : ' · 已划掉 ') + crossed.join(', ') : ''}</div>
         <div class="rev-ans">

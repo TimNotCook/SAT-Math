@@ -177,6 +177,7 @@ html,body{margin:0;padding:0}
           <div><dt>答对</dt><dd id="resultRight">0</dd></div>
           <div><dt>答错</dt><dd id="resultWrong">0</dd></div>
           <div><dt>未答</dt><dd id="resultBlank">0</dd></div>
+          <div><dt>已标记</dt><dd id="resultMarked">0</dd></div>
           <div><dt>总题数</dt><dd id="resultTotal">0</dd></div>
         </dl>
       </section>
@@ -191,9 +192,14 @@ html,body{margin:0;padding:0}
         <span class="drill-miss-lead" id="resultMissLead"></span>
         <span class="drill-miss-links" id="resultMissLinks"></span>
       </div>
+      <div class="drill-miss-strip drill-mark-strip" id="resultMarkStrip" hidden>
+        <span class="drill-miss-lead" id="resultMarkLead"></span>
+        <span class="drill-miss-links" id="resultMarkLinks"></span>
+      </div>
       <div class="exam-tabs" id="resultTabs" role="group" aria-label="筛选逐题结果">
         <button class="tab on" data-dtab="all" type="button">全部题目 <span class="tab-n" id="tabCountAll"></span></button>
-        <button class="tab" data-dtab="wrong" type="button">只看错题 <span class="tab-n" id="tabCountWrong"></span></button>
+        <button class="tab" data-dtab="wrong" id="tabWrong" type="button">只看错题 <span class="tab-n" id="tabCountWrong"></span></button>
+        <button class="tab" data-dtab="marked" id="tabMarked" type="button">只看标记 <span class="tab-n" id="tabCountMarked"></span></button>
       </div>
       <div class="drill-result-list" id="resultList"></div>
 

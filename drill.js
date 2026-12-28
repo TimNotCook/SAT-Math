@@ -78,7 +78,7 @@
     resultTitle: $('resultTitle'), resultLead: $('resultLead'),
     resultAccuracy: $('resultAccuracy'), resultFraction: $('resultFraction'),
     resultRight: $('resultRight'), resultWrong: $('resultWrong'),
-    resultBlank: $('resultBlank'), resultTotal: $('resultTotal'),
+    resultBlank: $('resultBlank'), resultTotal: $('resultTotal'), resultMarked: $('resultMarked'),
     resultNotice: $('resultNotice'), resultNoticeText: $('resultNoticeText'),
     resultMissStrip: $('resultMissStrip'), resultMissLead: $('resultMissLead'), resultMissLinks: $('resultMissLinks'),
     resultList: $('resultList'), resultPracticeLink: $('resultPracticeLink'),
@@ -1525,7 +1525,7 @@
       var answered = !!a && String(given).trim() !== '';
       var correct = answered ? A.isCorrect(q, given) : false;
       if (answered) A.refreshVerdict(sec, q.id, given);
-      return { n: n + 1, q: q, given: given, answered: answered, correct: correct };
+      return { n: n + 1, q: q, given: given, answered: answered, correct: correct, marked: !!(st.marks && st.marks[q.id]) };
     });
     return rows;
   }
@@ -1540,6 +1540,7 @@
       x.setAttribute('aria-pressed', x === t);
     });
     $('resultView').classList.toggle('only-wrong', t.dataset.dtab === 'wrong');
+    $('resultView').classList.toggle('only-marked', t.dataset.dtab === 'marked');
   }
   function renderResultNoRecord(sec, en) {
     setResultTab();
@@ -1553,6 +1554,9 @@
     els.resultWrong.textContent = '—';
     els.resultBlank.textContent = '—';
     els.resultTotal.textContent = '—';
+    if (els.resultMarked) els.resultMarked.textContent = '—';
+    var mkStrip0 = $('resultMarkStrip');
+    if (mkStrip0) mkStrip0.hidden = true;
     els.resultNotice.hidden = true;
     if (els.resultMissStrip) els.resultMissStrip.hidden = true;
     if (els.resultMissLead) els.resultMissLead.innerHTML = '';
@@ -1618,6 +1622,26 @@
     var tabAllN = $('tabCountAll'), tabWrongN = $('tabCountWrong');
     if (tabAllN) tabAllN.textContent = String(total);
     if (tabWrongN) tabWrongN.textContent = String(wrong);
+    var markedRows = rows.filter(function (r) { return r.marked; });
+    if (els.resultMarked) els.resultMarked.textContent = String(markedRows.length);
+    var markStrip = $('resultMarkStrip'), markLead = $('resultMarkLead'), markLinks = $('resultMarkLinks');
+    if (markStrip) {
+      if (markedRows.length) {
+        markStrip.hidden = false;
+        if (markLead) markLead.innerHTML = en
+          ? 'Marked for review: <b>' + markedRows.length + '</b> · tap a number to jump there'
+          : '本次标记 <b>' + markedRows.length + '</b> 题 · 点题号直接跳到该题';
+        if (markLinks) markLinks.innerHTML = markedRows.map(function (r) {
+          return '<button type="button" class="drill-miss-chip drill-mark-chip" data-goto="resRow-' + r.n + '" aria-label="' +
+            esc(en ? 'Jump to marked question ' + r.n : '跳到已标记的第 ' + r.n + ' 题') + '">' +
+            (en ? 'Q' + r.n : '第 ' + r.n + ' 题') + '</button>';
+        }).join('');
+      } else {
+        markStrip.hidden = true;
+        if (markLead) markLead.innerHTML = '';
+        if (markLinks) markLinks.innerHTML = '';
+      }
+    }
     var missStrip = els.resultMissStrip || $('resultMissStrip');
     if (missStrip) {
       if (wrong > 0) {
@@ -1653,9 +1677,10 @@
         causeHtml = '<div class="cause-box"><b>' + (en ? 'Why · ' : '错因 · ') + esc(a.title) + '</b><p>' + esc(a.cause) +
           '</p><p class="fix">' + esc(a.fix) + '</p></div>';
       }
-      return '<article class="drill-result-row is-' + state + '"' +
-        (state === 'wrong' ? ' id="resRow-' + r.n + '" tabindex="-1"' : '') + '>' +
+      return '<article class="drill-result-row is-' + state + (r.marked ? ' is-marked' : '') + '"' +
+        ' id="resRow-' + r.n + '" tabindex="-1"' + '>' +
         '<div class="drill-result-row-head"><span class="drill-result-num">' + (en ? 'Question ' + r.n : '第 ' + r.n + ' 题') + '</span>' +
+        (r.marked ? '<span class="res-mark-badge">' + (en ? 'Marked' : '已标记') + '</span>' : '') +
         '<span class="drill-result-state">' + icon + label + '</span></div>' +
         '<p class="drill-result-stem"' + stemLang + ' title="' + esc(stem) + '">' + fmt(stem) + '</p>' +
         '<div class="drill-result-answers"><div><span>' + (en ? 'Your answer' : '你的答案') + '</span><b>' +
@@ -1671,8 +1696,13 @@
     }).join('');
     paintPracticeLink(sec);
     /* 只看错题开关：本板块没有错题时整组隐藏，避免切过去只剩空白。 */
+    var tabCountMarkedN = $('tabCountMarked');
+    if (tabCountMarkedN) tabCountMarkedN.textContent = markedRows.length ? String(markedRows.length) : '';
+    var tabWrongB = $('tabWrong'), tabMarkedB = $('tabMarked');
+    if (tabWrongB) tabWrongB.hidden = wrong === 0;
+    if (tabMarkedB) tabMarkedB.hidden = markedRows.length === 0;
     var resultTabs = $('resultTabs');
-    if (resultTabs) resultTabs.hidden = wrong === 0;
+    if (resultTabs) resultTabs.hidden = wrong === 0 && markedRows.length === 0;
     var back = document.querySelector('#resultView .drill-result-actions .btn.primary');
     if (back) back.href = boardUrl(sec);
     setExit(boardUrl(sec), true);
