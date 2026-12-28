@@ -307,6 +307,12 @@
       return '<button type="button" role="tab" class="dk-tab' + (on ? ' on' : '') + '" data-dk-board="' + esc(k) + '" aria-selected="' + (on ? 'true' : 'false') + '">' + esc((b.querySelector('b') || b).textContent) + '</button>';
     }).join('');
 
+    /* 原面板顶部的提示条（离线未下载 / 题库降级说明）不能丢：原样搬到清单上方 */
+    var notices = '';
+    Array.prototype.forEach.call(panel.children, function (ch) {
+      if (ch.classList && ch.classList.contains('tile-group')) return;
+      notices += '<div class="dk-notice" role="status">' + ch.innerHTML + '</div>';
+    });
     var groups = '', rowsN = 0, answeredN = 0, totalN = 0;
     $$('.tile-group', panel).forEach(function (g) {
       var gh = g.querySelector('.drill-group-h');
@@ -326,7 +332,11 @@
         if (st) { gTotal += st.total; gAns += st.answered; answeredN += st.answered; totalN += st.total; }
         rowsN++;
         var cls = 'dk-row' + (a ? '' : ' is-empty') + (t.classList.contains('is-done') ? ' is-done' : (t.classList.contains('is-active') ? ' is-active' : ''));
-        var tag = empty ? '<span class="dk-tag">' + T('待录入', 'Pending') + '</span>' : '';
+        /* 原始磁贴上的状态徽标（已完成 / 课外完成 / 进行中 / 待录入）照搬，信息不丢 */
+        var tagTxt = stTxt || (empty ? T('待录入', 'Pending') : '');
+        var tag = tagTxt ? '<span class="dk-tag">' + esc(tagTxt) + '</span>' : '';
+        var extraAttr = (a && t.getAttribute('data-result') === '1' ? ' data-result="1"' : '') +
+          (t.getAttribute('data-sec') ? ' data-sec="' + esc(t.getAttribute('data-sec')) + '"' : '');
         var statHtml = st
           ? '<span class="dk-prog"><span class="dk-track"><i style="width:' + pct + '%"></i></span><span class="dk-pct">' + (pct > 0 ? pct + '%' : '') + '</span></span>' +
             '<span class="dk-num dk-num-done">' + (st.answered > 0 ? st.answered : '') + '</span>' +
@@ -335,7 +345,7 @@
           : '<span class="dk-prog"><span class="dk-track"><i style="width:0%"></i></span><span class="dk-pct"></span></span><span class="dk-num dk-num-done"></span><span class="dk-num dk-num-wrong"></span><span class="dk-num dk-num-total">—</span>';
         var innerHtml = '<span class="dk-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2.2"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg></span>' +
           '<span class="dk-main"><b class="dk-code">' + esc(code) + '</b><span class="dk-name">' + esc(name) + '</span>' + tag + '</span>' + statHtml;
-        var attrs = a ? ' href="' + esc(href) + '"' : ' aria-disabled="true"';
+        var attrs = a ? ' href="' + esc(href) + '"' + extraAttr : ' aria-disabled="true"';
         rows += '<' + (a ? 'a' : 'div') + ' class="' + cls + '"' + attrs + '>' + innerHtml + '</' + (a ? 'a' : 'div') + '>';
       });
       var meta = tiles.length ? ('<span class="dk-group-meta">' + T(tiles.length + ' 个板块', tiles.length + ' sections') + (gTotal ? ' · ' + T('已做 ', 'done ') + gAns + ' / ' + gTotal : '') + '</span>') : '';
@@ -345,7 +355,7 @@
     var resumeHtml = resumeHref ? '<a class="dk-resume" href="' + esc(resumeHref) + '"><span class="dk-resume-k">' + T('上次练到', 'Last') + '</span><span class="dk-resume-t">' + esc(resumeTxt) + '</span></a>' : '';
     root.innerHTML =
       '<div class="dk-head"><h1 class="dk-title" id="dkTitle">' + esc(title) + '</h1><div class="dk-tabs" role="tablist" aria-label="' + T('练习类型', 'Practice boards') + '">' + tabs + '</div></div>' +
-      resumeHtml +
+      notices + resumeHtml +
       '<div class="dk-thead" aria-hidden="true"><span class="dk-th-ic"></span><span class="dk-th-main">' + T('板块', 'SECTION') + '</span><span class="dk-th-prog">' + T('进度', 'PROGRESS') + '</span><span class="dk-th-num dk-th-done">' + T('已做', 'DONE') + '</span><span class="dk-th-num dk-th-wrong">' + T('错题', 'MISSED') + '</span><span class="dk-th-num dk-th-total">' + T('题数', 'TOTAL') + '</span></div>' +
       '<div class="dk-groups">' + groups + '</div>' +
       '<div class="dk-cards">' + scoreChart(D) + heatmap(D) + '</div>';
