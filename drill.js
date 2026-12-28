@@ -857,17 +857,18 @@
     var msp = f.moreBtn && f.moreBtn.querySelector('span');
     if (msp) msp.textContent = en ? 'More' : '更多';
     if (f.moreBtn) { f.moreBtn.setAttribute('aria-label', en ? 'More options' : '更多'); f.moreBtn.title = en ? 'More' : '更多'; }
-    /* 题号弹层图例是写死在 HTML 里的中文，这里按同一张脸换成英文 */
-    var legend = en ? ['Current', 'Unanswered', 'Marked for Review'] : null;
-    if (legend) {
-      var items = document.querySelectorAll('.drill-nav-legend .drill-nav-legend-item');
-      Array.prototype.forEach.call(items, function (it, i) {
-        if (!legend[i]) return;
-        Array.prototype.forEach.call(it.childNodes, function (n) {
-          if (n.nodeType === 3 && n.textContent.trim()) n.textContent = legend[i];
-        });
+    /* 题号弹层图例写死在 HTML 里；这里按序换文案，中英都要写（以前只写英文，
+       从英文切回中文会整条图例卡在英文）。2026-12-28 加了 已答/答对/答错 三项。 */
+    var legend = en
+      ? ['Current', 'Answered', 'Unanswered', 'Marked for Review', 'Correct', 'Incorrect']
+      : ['当前', '已答', '未答', '标记', '答对', '答错'];
+    var items = document.querySelectorAll('.drill-nav-legend .drill-nav-legend-item');
+    Array.prototype.forEach.call(items, function (it, i) {
+      if (!legend[i]) return;
+      Array.prototype.forEach.call(it.childNodes, function (n) {
+        if (n.nodeType === 3 && n.textContent.trim()) n.textContent = legend[i];
       });
-    }
+    });
     var menuText = {
       fullscreen: en ? (document.body.classList.contains('ans-fullscreen') ? 'Exit full screen' : 'Full screen') : (document.body.classList.contains('ans-fullscreen') ? '退出全屏' : '全屏'),
       help: en ? 'Help' : '使用说明',
@@ -3063,8 +3064,9 @@
       var ae = document.activeElement;
       if (ae && els.grid.contains(ae) && ae.dataset && ae.dataset.index != null) focusedIdx = Number(ae.dataset.index);
     } catch (e) { }
-    /* 2026-12-27 Tim 明确要求：题号盘里答错的格子要标红（其他已答格子保持蓝），
-       不用等交卷。只标错，不提前把答对格子变绿（绿只用于交卷后的只读回顾）。 */
+    /* 2026-12-28 Tim 推翻 12-27 的做法：做题过程中题号盘不许透露对错（答错的格子
+       标红等于边做边报分），一律只显示「已答=蓝 / 未答=虚线 / 标记=旗 / 当前=定位点」，
+       与官方 Bluebook 一致；交卷后进入只读回顾时，才在同一个题号盘里标红/绿。 */
     var readonly = isReadonly();
     var correctMap = {};
     if (readonly) {
@@ -3074,7 +3076,7 @@
       var ans = st.answers[item.id];
       var answered = ans && String(ans.v).trim() !== '';
       var marked = !!st.marks[item.id], current = n === index;
-      var wrong = answered && (readonly ? correctMap[item.id] === false : isRightAnswer(item, ans.v) === false);
+      var wrong = readonly && answered && correctMap[item.id] === false;
       var right = readonly && answered && correctMap[item.id] === true;
       var label = en
         ? ('Question ' + (n + 1) + ', ' + (answered ? 'answered' : 'unanswered') +
@@ -3098,18 +3100,25 @@
         var a = st.answers[q.id];
         if (a && String(a.v).trim() !== '') answeredCount++;
       });
-      els.finish.hidden = isReadonly() || fixMode || answeredCount === 0;
-      els.finish.textContent = en
-        ? (answeredCount === questions.length ? 'Check your work · all answered' : 'Check your work')
-        : (answeredCount === questions.length ? '检查作答（已全部作答）' : '检查作答');
-      els.finish.title = en
-        ? 'Opens the review page; it does not submit the section.'
-        : '打开检查页，不会直接交卷。';
+      /* 做题中：答过一题才露「检查作答」；交卷后：最底一颗直接通往本板块成绩。 */
+      els.finish.hidden = fixMode || (!isReadonly() && answeredCount === 0);
+      els.finish.textContent = isReadonly()
+        ? (en ? 'View results' : '查看本板块成绩')
+        : (en ? (answeredCount === questions.length ? 'Check your work · all answered' : 'Check your work')
+          : (answeredCount === questions.length ? '检查作答（已全部作答）' : '检查作答'));
+      els.finish.title = isReadonly()
+        ? (en ? 'Open this section\'s results' : '打开本板块成绩')
+        : (en ? 'Opens the review page; it does not submit the section.' : '打开检查页，不会直接交卷。');
       var finishFoot = els.finish.parentNode;
       if (finishFoot) finishFoot.hidden = els.finish.hidden;
     }
     /* 随时可把本套时间回满（保留答案）：放在题号盘面板底部、不占官考顶栏；
        到点锁死时题面上方提示条里另有一颗直达按钮。 */
+    /* 图例跟着可见语义走：做题中只有 当前/未答/标记/已答，交卷后才多出 答对/答错，
+       否则图例里写着「答错」做题时却看不到红格，等于自己打脸。 */
+    var lgOk = document.getElementById('navLegendOk'), lgNo = document.getElementById('navLegendNo');
+    if (lgOk) lgOk.hidden = !isReadonly();
+    if (lgNo) lgNo.hidden = !isReadonly();
     var panel = document.querySelector('.drill-nav-panel');
     if (panel) {
       var tbtn = document.getElementById('drillTimeRestorePanel');
@@ -3136,9 +3145,8 @@
     }
   }
   function openNavigator() {
-    /* 只读时这颗胶囊不是「题号盘」而是「查看成绩」：交卷后跳题盘也改不了答案，
-       没必要再开一层浮层。 */
-    if (isReadonly() && section) { location.href = resultUrl(section); return; }
+    /* 2026-12-28 Tim：交卷后「再在这里显示」对错。只读回顾里照样开题号盘——
+       这一盘此刻就是成绩速览（红=答错、绿=答对、旗=标记），盘底换成「查看成绩」。 */
     /* 只允许一层浮层：开题号盘先广播，草稿/参考/计算器收到会自己关掉。 */
     if (window.TD_UI) {
       try {
@@ -3220,7 +3228,11 @@
     if (event.target.closest && event.target.closest('[data-nav-close]')) { closeNavigator(true); return; }
     if (event.target === els.nav) closeNavigator(true);
     /* 底部「检查作答」以前压根没绑点击。 */
-    if (event.target.closest && event.target.closest('#btnFinish')) { if (!fixMode) openCheck(); return; }
+    if (event.target.closest && event.target.closest('#btnFinish')) {
+      if (fixMode) return;
+      if (isReadonly() && section) { location.href = resultUrl(section); return; }
+      openCheck(); return;
+    }
   });
   els.grid.addEventListener('click', function (event) {
     var button = event.target.closest('button[data-index]');
