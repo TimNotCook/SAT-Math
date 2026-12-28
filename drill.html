@@ -359,8 +359,11 @@ html,body{margin:0;padding:0}
         <h2 id="questionNavTitle">题目导航</h2>
         <div class="drill-nav-legend" aria-hidden="true">
           <span class="drill-nav-legend-item"><i class="lg-current"></i>当前</span>
+          <span class="drill-nav-legend-item"><i class="lg-answered"></i>已答</span>
           <span class="drill-nav-legend-item"><i></i>未答</span>
           <span class="drill-nav-legend-item"><i class="lg-marked"></i>标记</span>
+          <span class="drill-nav-legend-item" id="navLegendOk" hidden><i class="lg-ok"></i>答对</span>
+          <span class="drill-nav-legend-item" id="navLegendNo" hidden><i class="lg-no"></i>答错</span>
         </div>
         <button class="drill-nav-close" type="button" data-nav-close aria-label="关闭题号弹层">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
