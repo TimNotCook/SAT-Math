@@ -2468,8 +2468,14 @@
        「再看一次成绩报告」，按钮也停在「查看成绩报告」上，用户根本无法开新卷。
        等队列落盘再刷新；没有 big-store（IDB 被禁/原生存储）时直接刷新。 */
     let wait = null;
+    let fired = false;
+    const once = () => { if (fired) return; fired = true; go(); };
     try { wait = window.TD_BIG && TD_BIG.flush ? TD_BIG.flush() : null; } catch (e) { wait = null; }
-    if (wait && typeof wait.then === 'function') wait.then(go, go); else go();
+    if (wait && typeof wait.then === 'function') {
+      wait.then(once, once);
+      /* IndexedDB 偶发不 settle 时不能把「再测一次」永久卡住。 */
+      setTimeout(once, 1200);
+    } else once();
   });
   /* 成绩页右上角的 Exit：回题目练习首页。模考成绩页不露站点侧栏（Bluebook 全屏），
      没有这个入口就只能点「Take Another Test」——那会清掉本轮会话，不是「退出」。 */
