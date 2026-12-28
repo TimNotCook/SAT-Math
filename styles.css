@@ -6712,6 +6712,23 @@ html[data-theme="dark"] .td-figsvg [fill="rgba(22,44,70,0.22)"]{fill:rgba(122,16
    规则不加 important 标记；特异性已高于逐题行的常规样式。 */
 .drill-result.only-wrong .drill-result-row.is-right,
 .drill-result.only-wrong .drill-result-row.is-blank{display:none}
+/* 只看标记：结论页要能一眼找出自己标过「复查」的题，不能只有一个小数字。 */
+.drill-result.only-marked .drill-result-row:not(.is-marked){display:none}
+.drill-result.only-marked .drill-result-row.is-marked{display:block}
+/* 标记徽标：成绩页每一行、复盘每一行共用，保证「哪道题我标了」是看得见的标签，
+   而不是埋在 meta 里的一串小字。 */
+.res-mark-badge{display:inline-flex;align-items:center;gap:4px;margin:0 6px 0 2px;padding:1px 8px;border:1px solid #f0c36d;border-radius:999px;background:#fff8e6;color:#8a5a00;font-size:12px;font-weight:700;line-height:18px;white-space:nowrap}
+.res-mark-badge::before{content:"";width:9px;height:9px;border-radius:2px;background:currentColor;opacity:.75}
+/* 标记速查条：与错题速查同形不同色，避免和「错」混成一片红。 */
+.drill-mark-strip{border-color:#f0c36d;border-left-color:#c98a12;background:#fffaf0}
+.drill-mark-strip .drill-miss-lead{color:#8a5a00}
+.drill-mark-chip{border-color:#e6c173;color:#8a5a00}
+.drill-mark-chip:hover{background:#fff3d6}
+.drill-mark-chip:focus-visible{outline-color:#8a5a00}
+html[data-theme="dark"] .res-mark-badge{background:rgba(255,196,84,.14);border-color:rgba(255,196,84,.5);color:#ffd79a}
+html[data-theme="dark"] .drill-mark-strip{background:rgba(255,196,84,.10);border-color:rgba(255,196,84,.45);border-left-color:#ffc454}
+html[data-theme="dark"] .drill-mark-strip .drill-miss-lead{color:#ffd79a}
+html[data-theme="dark"] .drill-mark-chip{background:rgba(255,255,255,.06);border-color:rgba(255,196,84,.45);color:#ffd79a}
 
 /* ==================== 触屏按钮 44px 兜底（2026-12-07） =============
    文件后段的玻璃皮肤把 .btn 的最小高度清零，靠 8px 上下内边距只剩 40.27px；
