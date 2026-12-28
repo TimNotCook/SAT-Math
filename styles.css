@@ -7923,7 +7923,7 @@ html[data-theme] body.ui-anki .dk-group-empty {padding:8px 0;color:var(--ak-sub)
 .fb-title {font-size:18px;font-weight:700;letter-spacing:-.01em}
 .fb-sub {margin-top:4px;font-size:12.5px;line-height:1.5;color:#667085}
 .fb-text {min-height:120px;max-height:240px;border-radius:10px;padding:12px 14px;font-size:14.5px;line-height:1.65;background:#fff;border-color:#d9e1ea}
-.fb-text:focus,.fb-text:focus-visible {border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+.fb-text:focus {border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.12)}
 .fb-foot {margin-top:16px;gap:10px}
 .fb-attach {border:0;background:transparent;padding:0 4px;height:40px;color:#596579}
 .fb-attach:hover {color:#1d4ed8;border:0}
