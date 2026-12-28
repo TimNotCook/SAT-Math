@@ -274,8 +274,14 @@ else bad(`只读态不对：${JSON.stringify(roEntry)}`);
 /* 交卷后时间不再走，但「还剩多少」要看得见：直接按交卷时刻算静态剩余。 */
 if (roEntry && roEntry.clockShown && /^\d+:\d{2}$/.test(String(roEntry.clockText).trim())) ok(`只读态仍能看到剩余时间（${roEntry.clockText}）`);
 else bad(`只读态看不到剩余时间：${JSON.stringify(roEntry)}`);
-/* 点胶囊应当直接进成绩页，而不是再开一层题号盘。 */
+/* 2026-12-28：交卷后点胶囊先开题号盘（这一盘就是成绩速览，见 red/green），
+   盘底「查看本板块成绩 / View results」再进成绩页。 */
 await ev(`(()=>{const b=document.getElementById('btnQuestionNav');if(b)b.click();})()`);
+await sleep(900);
+const navInReadonly = await ev(`(()=>{const n=document.getElementById('questionNav');return !!(n&&!n.hidden);})()`);
+if (navInReadonly) ok('交卷后点胶囊打开题号盘（成绩速览）');
+else bad('交卷后胶囊没有打开题号盘');
+await ev(`(()=>{const b=document.getElementById('btnFinish');if(b&&!b.hidden)b.click();})()`);
 await sleep(1800);
 await settle();
 const redoReady = await ev(`(()=>{const a=document.getElementById('resultPracticeLink');
