@@ -683,7 +683,26 @@
       if (on && !has) el.classList.add(cls);
       else if (!on && has) el.classList.remove(cls);
     }
-    function sync() {
+    /* 仪表盘排版层（dash.js）按需加载：做题/考试进行态不下载，落地页与侧栏才取。
+     版本查询串直接沿用 site-chrome.js 自身的 ?v=，随发布一起换哈希。 */
+  var dashSelf = (document.currentScript && document.currentScript.src) || '';
+  var dashUrl = dashSelf ? dashSelf.replace(/site-chrome\.js(\?[^#]*)?$/, 'dash.js$1') : 'dash.js';
+  var dashFail = 0, dashLoading = false;
+  function dashSync(ankiOn) {
+    if (!ankiOn) {
+      if (window.TD_DASH && window.TD_DASH.teardown) { try { window.TD_DASH.teardown(); } catch (eTd) { } }
+      return;
+    }
+    if (window.TD_DASH && window.TD_DASH.sync) { try { window.TD_DASH.sync(true); } catch (eSync) { } return; }
+    if (dashLoading || dashFail > 2) return;
+    dashLoading = true;
+    var el = document.createElement('script');
+    el.src = dashUrl; el.async = true;
+    el.onload = function () { dashLoading = false; if (window.TD_DASH && window.TD_DASH.sync) { try { window.TD_DASH.sync(true); } catch (eS2) { } } };
+    el.onerror = function () { dashLoading = false; dashFail++; };
+    (document.head || document.documentElement).appendChild(el);
+  }
+  function sync() {
       var i, n;
       for (i = 0; i < BODY_MAP.length; i++) {
         var hit = false;
@@ -711,29 +730,9 @@
       }
       toggle(body, 'ui-anki', ankiSkin);
       toggle(html, 'td-anki', ankiSkin);
-      /* 侧栏顶部仪表盘指标卡只在皮肤激活时存在于 DOM，做题页侧栏结构与原版逐字一致 */
-      var heroEl = body.querySelector('.side-rail .rail-hero');
-      if (ankiSkin) {
-        if (!heroEl) {
-          var railHead = body.querySelector('.side-rail-head');
-          if (railHead && railHead.parentNode) {
-            heroEl = document.createElement('div');
-            heroEl.className = 'rail-hero';
-            heroEl.setAttribute('aria-hidden', 'true');
-            railHead.parentNode.insertBefore(heroEl, railHead.nextSibling);
-          }
-        }
-        if (heroEl) {
-          var heroLang = (html.getAttribute('lang') || '').indexOf('en') === 0 ? 'en' : 'zh';
-          if (heroEl.getAttribute('data-hero-lang') !== heroLang) {
-            heroEl.setAttribute('data-hero-lang', heroLang);
-            heroEl.innerHTML = '<div class="rail-hero-kicker">' + (heroLang === 'en' ? 'SAT MATH BANK' : 'SAT 数学题库') + '</div>' +
-              '<div class="rail-hero-row"><span class="rail-hero-num">4</span><span class="rail-hero-unit">' + (heroLang === 'en' ? 'Core Domains' : '大核心模块') + '</span></div>';
-          }
-        }
-      } else if (heroEl && heroEl.parentNode) {
-        heroEl.parentNode.removeChild(heroEl);
-      }
+      /* 非做题页仪表盘排版层（侧栏 hero / 快捷入口 / 圆环 / 柱图，练习落地页 DECK 清单）：
+         只在皮肤激活时渲染，做题页与原生 DOM 完全一致。 */
+      try { dashSync(ankiSkin); } catch (eDash) { }
       /* 结果页面板是否包含各分区，以及分区标题后是否紧跟成绩网格 */
       var panels = document.querySelectorAll('.exam-panel');
       for (i = 0; i < panels.length; i++) {

@@ -7481,31 +7481,34 @@ html body.scratch-on.bb-answering .drill-footer{z-index:calc(var(--z-modal,70) +
   body .appbar .appbar-inner .brand b{display:none}
 }
 
-/* 非做题页统一仪表盘皮肤（ui-anki 由 site-chrome.js 按可见舞台维护；做题与考试进行态不挂载） */
-
+/* 非做题页 Anki 仪表盘排版 v2（ui-anki 由 site-chrome.js 按可见舞台维护；做题与考试进行态一律不挂载）。
+   版式取自参考图：纯白画布 + 白底细线侧栏（大指标 / 两列导航 / 彩色快捷入口 / 圆环 / 柱图）、
+   主区 DECK 式清单（表头 + 52px 行 + 细进度条 + 绿/粉数字）、底部两张统计卡。 */
 
 html[data-theme] body.ui-anki{
   --ak-teal:#33aebf;--ak-teal-ink:#177c8a;--ak-teal-text:#146471;
-  --ak-teal-soft:rgba(51,174,191,.12);--ak-teal-line:#a9dfe6;
-  --ak-green:#2e8c62;--ak-pink:#d65d67;--ak-pink-deep:#b83a46;
-  --ak-radius:18px;
-  --paper:#ffffff;--ex-card:#ffffff;--ex-tint:#ffffff;--wash:#f6f8f9;
-  --line:#e6e8eb;--line-strong:#dfe3e7;--card-line:#e6e8eb;--ex-line:#e6e8eb;--bb-line:#e6e8eb;--bb-line-soft:#edeff2;
+  --ak-teal-soft:rgba(51,174,191,.12);
+  --paper:#ffffff;--ex-card:#ffffff;--ex-tint:#ffffff;--wash:#f7f8f9;
+  --line:#e7e9ec;--line-strong:#dfe3e7;--card-line:#e7e9ec;--ex-line:#e7e9ec;--bb-line:#e7e9ec;--bb-line-soft:#eef0f2;
   --blue:#177c8a;--blue-strong:#146471;--blue-soft:rgba(51,174,191,.12);--blue-line:#bfe7ec;
   --shadow-1:none;--shadow-2:none
 }
 html[data-theme="light"] body.ui-anki{
-  --ak-bg:#ffffff;--ak-card:#ffffff;--ak-line:#e6e8eb;--ak-hairline:#edeff2;--ak-track:#eef0f2;
-  --ak-ink:#202226;--ak-sub:#5f646b;--ak-faint:#7f858d;--ak-soft:#f6f8f9;--ak-hover:#f2f9fa;
+  --ak-bg:#ffffff;--ak-card:#ffffff;--ak-line:#e7e9ec;--ak-hair:#eef0f2;--ak-track:#edeff1;--ak-grid:#e6e8ea;--ak-axis:#dcdfe2;
+  --ak-ink:#202124;--ak-sub:#5f646b;--ak-faint:#7d848c;--ak-soft:#f6f8f9;--ak-hover:#f6f7f8;--ak-active:#f3f4f5;
+  --ak-ring:#8fdca4;--ak-pink:#d65d67;--ak-pink-deep:#b83a46;--ak-green:#3b9f73;--ak-blue:#7fb3e0;--ak-amber:#e8935a;
+  --ak-hm0:#edeff1;--ak-hm1:#b6e3ea;--ak-hm2:#7dd2dd;--ak-hm3:#4dbfcd;--ak-hm4:#33aebf;
   --ak-ok-soft:#eef8f2;--ak-bad-soft:#fff7f8;--ak-bad-line:#f4d7da;--ak-score-ink:#177c8a;
-  --ink:#202226;--ex-ink:#202226;--sub:#5f646b;--ex-sub:#5f646b;--faint:#7f858d;--ok:#2e8c62;--bad:#d65d67
+  --ink:#202124;--ex-ink:#202124;--sub:#5f646b;--ex-sub:#5f646b;--faint:#7d848c;--ok:#3b9f73;--bad:#d65d67
 }
 html[data-theme="dark"] body.ui-anki{
   --blue-strong:#8ce2ed;
-  --ak-teal-ink:#5cc8d6;--ak-teal-text:#8ce2ed;--ak-teal-soft:rgba(51,174,191,.16);--ak-teal-line:rgba(51,174,191,.42);
-  --ak-green:#6fd0a2;--ak-pink:#f09ba3;--ak-pink-deep:#f5a3ab;--ak-score-ink:#8ce2ed;
-  --ak-bg:#141619;--ak-card:#1b1e22;--ak-line:#2d323a;--ak-hairline:#262b32;--ak-track:#2b3037;
-  --ak-ink:#f0f2f5;--ak-sub:#b0b6bf;--ak-faint:#8a919b;--ak-soft:#21252b;--ak-hover:#202b30;
+  --ak-teal-ink:#5cc8d6;--ak-teal-text:#8ce2ed;--ak-teal-soft:rgba(51,174,191,.16);
+  --ak-pink:#f09ba3;--ak-pink-deep:#f5a3ab;--ak-green:#6fd0a2;--ak-score-ink:#8ce2ed;
+  --ak-bg:#141619;--ak-card:#1b1e22;--ak-line:#2d323a;--ak-hair:#262b32;--ak-track:#2b3037;--ak-grid:#2b3037;--ak-axis:#3a4048;
+  --ak-ink:#f0f2f5;--ak-sub:#b0b6bf;--ak-faint:#8a919b;--ak-soft:#21252b;--ak-hover:#202b30;--ak-active:#1f2a2f;
+  --ak-ring:#6fd0a2;--ak-blue:#7fb3e0;--ak-amber:#e8a06a;
+  --ak-hm0:#232830;--ak-hm1:#1f4f57;--ak-hm2:#256f7b;--ak-hm3:#2f93a2;--ak-hm4:#33aebf;
   --ak-ok-soft:rgba(59,159,115,.14);--ak-bad-soft:rgba(214,93,103,.12);--ak-bad-line:rgba(214,93,103,.34);
   --ink:#f0f2f5;--ex-ink:#f0f2f5;--sub:#b0b6bf;--ex-sub:#b0b6bf;--line:#2d323a;--ex-line:#2d323a;--card-line:#2d323a;--paper:#1b1e22;--ex-card:#1b1e22;--ex-tint:#141619
 }
@@ -7531,188 +7534,298 @@ html[data-theme="dark"] body.ui-anki .quiz-tab.on .qt-name{color:#5cc8d6!importa
 html.td-anki[data-theme="light"]{background:#ffffff}
 html.td-anki[data-theme="dark"]{background:#141619}
 html[data-theme] body.ui-anki{background:var(--ak-bg);background-color:var(--ak-bg);color:var(--ak-ink)}
-html[data-theme] body.ui-anki .appbar.side-rail{background:var(--ak-bg)!important;border-right:1px solid var(--ak-hairline);box-shadow:none!important;color:var(--ak-sub)}
-html[data-theme] body.ui-anki .rail-hero{display:none}
-html[data-theme] body.ui-anki .rail-group{background:transparent;color:var(--ak-faint);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:0;margin:20px 8px 8px;border:0;border-radius:0;box-shadow:none}
-html[data-theme] body.ui-anki .appbar .rail-nav a{background-color:transparent;border-radius:11px;color:var(--ak-sub);font-weight:500;box-shadow:none;border:1px solid transparent}
+
+/* ---------- 侧栏：白底细线仪表盘 ---------- */
+html[data-theme] body.ui-anki .appbar.side-rail{background:var(--ak-bg)!important;border-right:1px solid var(--ak-hair);box-shadow:none!important;color:var(--ak-sub)}
+html[data-theme] body.ui-anki .appbar .rail-nav a{background-color:transparent;border-radius:10px;color:var(--ak-sub);font-weight:500;box-shadow:none}
 html[data-theme] body.ui-anki .appbar .rail-nav a:hover{background-color:var(--ak-hover);color:var(--ak-ink)}
-html[data-theme] body.ui-anki .appbar .rail-nav a.on,
-html[data-theme] body .appbar .rail-nav a.on,
-html[data-theme] body.ui-anki .appbar .rail-nav a.on{background-color:var(--ak-teal-soft);background:var(--ak-teal-soft);color:var(--ak-teal-text);border-color:transparent;font-weight:600;box-shadow:none}
-html[data-theme="dark"] body.ui-anki .appbar .rail-nav a.on{color:#8ce2ed;background-color:rgba(51,174,191,.16)}
+html[data-theme] body.ui-anki .appbar .rail-nav a.on{background-color:var(--ak-active);color:var(--ak-ink);font-weight:600;box-shadow:none}
+html[data-theme="dark"] body.ui-anki .appbar .rail-nav a.on{background-color:var(--ak-active);color:#8ce2ed}
 html[data-theme] body.ui-anki .rail-nav a.on::after{display:none;content:none}
-html[data-theme] body.ui-anki .rail-nav a .nav-ico{color:currentColor;opacity:.88}
-html[data-theme] body.ui-anki .rail-nav a.on .nav-ico{opacity:1}
-html[data-theme] body.ui-anki .side-rail .appbar-actions{margin-top:auto;border-top:1px solid var(--ak-hairline);background:transparent;box-shadow:none}
+html[data-theme] body.ui-anki .rail-nav a .nav-ico{color:currentColor;opacity:.9}
+html[data-theme] body.ui-anki .rail-nav a.on .nav-ico{opacity:1;color:var(--ak-teal-text)}
+html[data-theme] body.ui-anki .side-rail .appbar-actions{margin-top:auto;border-top:1px solid var(--ak-hair);background:transparent;box-shadow:none}
 html[data-theme] body.ui-anki .side-rail .appbar-actions .td-acct-btn,
 html[data-theme] body.ui-anki .side-rail .appbar-actions .appbar-fb{border-radius:10px!important;border:1px solid transparent!important;background:transparent;color:var(--ak-sub)!important;box-shadow:none;text-decoration:none}
 html[data-theme] body.ui-anki .side-rail .appbar-actions .td-acct-btn:hover,
 html[data-theme] body.ui-anki .side-rail .appbar-actions .appbar-fb:hover{background:var(--ak-hover);color:var(--ak-ink)}
 
 @media(min-width:901px){
-  html[data-theme] body.ui-anki.has-rail{--rail-w:256px}
+  html[data-theme] body.ui-anki.has-rail{--rail-w:264px}
   html[data-theme] body.ui-anki.has-rail.rail-collapsed{--rail-w:80px}
-  html[data-theme] body.ui-anki .side-rail .appbar-inner{padding:22px 20px 18px;gap:0;background:transparent;border-right:0}
-  html[data-theme] body.ui-anki .side-rail .side-rail-head{padding:0 2px 14px;border-bottom:0;margin:0;background:transparent}
-  html[data-theme] body.ui-anki .side-rail .brand b{font-size:17px;font-weight:700;color:var(--ak-ink)!important;letter-spacing:-.02em}
+  html[data-theme] body.ui-anki .side-rail .appbar-inner{padding:22px 22px 16px;gap:0;background:transparent;border-right:0}
+  html[data-theme] body.ui-anki .side-rail .side-rail-head{padding:0 2px 10px;border-bottom:0;margin:0;background:transparent;min-height:30px}
+  html[data-theme] body.ui-anki .side-rail .brand b{font-size:15px;font-weight:700;color:var(--ak-ink)!important;letter-spacing:-.01em}
   html[data-theme] body.ui-anki .side-rail .brand-mark{width:22px;height:22px;border-radius:6px}
-  html[data-theme] body.ui-anki .side-rail .side-rail-toggle{border-radius:10px;border:1px solid var(--ak-line);background:var(--ak-card);color:var(--ak-sub);box-shadow:none}
-  html[data-theme] body.ui-anki .rail-hero{display:block;padding:8px 4px 22px;border-bottom:1px solid var(--ak-hairline);margin:0 0 6px}
-  html[data-theme] body.ui-anki .rail-hero-kicker{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--ak-sub);text-transform:uppercase}
-  html[data-theme] body.ui-anki .rail-hero-row{display:flex;align-items:baseline;gap:10px;margin-top:6px}
-  html[data-theme] body.ui-anki .rail-hero-num{font-size:54px;line-height:1;font-weight:700;letter-spacing:-.04em;color:var(--ak-ink);font-variant-numeric:tabular-nums}
-  html[data-theme] body.ui-anki .rail-hero-unit{font-size:13px;font-weight:600;color:var(--ak-sub)}
-  html[data-theme] body.ui-anki .side-rail .rail-nav{padding:4px 0;gap:4px}
-  html[data-theme] body.ui-anki .side-rail .rail-nav a{padding:10px 12px;min-height:44px;gap:11px;font-size:14.5px}
-  html[data-theme] body.ui-anki .side-rail .appbar-actions{flex-direction:column;align-items:stretch;padding:14px 0 0;gap:4px;margin-top:14px}
+  html[data-theme] body.ui-anki .side-rail .side-rail-toggle{border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ak-faint);box-shadow:none;width:32px;height:32px;flex:0 0 32px}
+  html[data-theme] body.ui-anki .side-rail .side-rail-toggle:hover{background:var(--ak-hover);color:var(--ak-ink)}
+  /* 大指标 hero */
+  html[data-theme] body.ui-anki .rail-hero{display:block;padding:14px 2px 22px;border-bottom:1px solid var(--ak-hair);margin:0}
+  html[data-theme] body.ui-anki .rail-hero-kicker{font-size:11px;font-weight:700;letter-spacing:.15em;color:var(--ak-sub);text-transform:uppercase}
+  html[data-theme] body.ui-anki .rail-hero-row{display:flex;align-items:baseline;gap:10px;margin-top:8px}
+  html[data-theme] body.ui-anki .rail-hero-num{font-size:52px;line-height:1;font-weight:700;letter-spacing:-.035em;color:var(--ak-ink);font-variant-numeric:tabular-nums}
+  html[data-theme] body.ui-anki .rail-hero-unit{font-size:13.5px;font-weight:600;color:var(--ak-sub)}
+  /* 两列导航 */
+  html[data-theme] body.ui-anki .side-rail .rail-nav{display:grid;grid-template-columns:1fr 1fr;column-gap:4px;row-gap:2px;flex:0 0 auto;overflow:visible;padding:6px 0 2px}
+  html[data-theme] body.ui-anki .side-rail .rail-group{grid-column:1 / -1;background:transparent;color:var(--ak-faint);font-size:10.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;padding:16px 8px 6px;margin:0;border:0;border-radius:0;box-shadow:none}
+  html[data-theme] body.ui-anki .side-rail .rail-group:first-child{padding-top:16px}
+  html[data-theme] body.ui-anki .side-rail .rail-nav a{display:flex;align-items:center;justify-content:flex-start;gap:9px;height:40px;min-height:40px;padding:0 9px;font-size:14px;font-weight:500;border-radius:10px;white-space:nowrap}
+  html[data-theme] body.ui-anki .side-rail .rail-nav a .nav-ico{width:18px;height:18px;flex:0 0 18px}
+  html[data-theme] body.ui-anki .side-rail .rail-nav a .nav-ico svg{width:18px;height:18px}
+  html[data-theme] body.ui-anki .side-rail .rail-nav a .nav-short{display:none}
+  html[data-theme] body.ui-anki .side-rail .rail-nav a .nav-full{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  /* 快捷入口 / 圆环 / 柱图 */
+  html[data-theme] body.ui-anki .dk-rail-extra{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  html[data-theme] body.ui-anki .dk-rail-extra::-webkit-scrollbar{display:none}
+  html[data-theme] body.ui-anki .dk-rail-sec{padding:18px 2px 18px;border-top:1px solid var(--ak-hair)}
+  html[data-theme] body.ui-anki .dk-sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.15em;color:var(--ak-sub);text-transform:uppercase;margin:0 0 12px}
+  html[data-theme] body.ui-anki .dk-sec-h em{font-style:normal;font-size:11.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ak-teal-text)}
+  html[data-theme] body.ui-anki .dk-quick{display:grid;grid-template-columns:1fr 1fr;gap:4px 2px}
+  html[data-theme] body.ui-anki .dk-quick-a{display:flex;align-items:center;gap:9px;height:38px;padding:0 8px;border-radius:10px;color:var(--ak-sub);font-size:13.5px;font-weight:500;text-decoration:none;white-space:nowrap}
+  html[data-theme] body.ui-anki .dk-quick-a:hover{background:var(--ak-hover);color:var(--ak-ink);text-decoration:none}
+  html[data-theme] body.ui-anki .dk-quick-ico{display:grid;place-items:center;width:18px;height:18px;flex:0 0 18px}
+  html[data-theme] body.ui-anki .dk-quick-a.q-blue .dk-quick-ico{color:var(--ak-blue)}
+  html[data-theme] body.ui-anki .dk-quick-a.q-green .dk-quick-ico{color:#5fbf86}
+  html[data-theme] body.ui-anki .dk-quick-a.q-orange .dk-quick-ico{color:var(--ak-amber)}
+  html[data-theme] body.ui-anki .dk-quick-a.q-pink .dk-quick-ico{color:#e58f96}
+  html[data-theme] body.ui-anki .dk-rings{display:flex;align-items:center;gap:16px}
+  html[data-theme] body.ui-anki .dk-ring-wrap{position:relative;width:102px;height:102px;flex:0 0 102px}
+  html[data-theme] body.ui-anki .dk-ring{display:block;width:102px;height:102px}
+html[data-theme] body.ui-anki .dk-ring .dk-arc-ok{stroke:var(--ak-ring)}
+html[data-theme] body.ui-anki .dk-ring .dk-arc-fix{stroke:var(--ak-teal)}
+html[data-theme] body.ui-anki .dk-ring .dk-arc-bad{stroke:var(--ak-pink)}
+html[data-theme] body.ui-anki .dk-lg .dk-dot-ok{background:var(--ak-ring)}
+html[data-theme] body.ui-anki .dk-lg .dk-dot-fix{background:var(--ak-teal)}
+html[data-theme] body.ui-anki .dk-lg .dk-dot-bad{background:var(--ak-pink)}
+  html[data-theme] body.ui-anki .dk-ring-center{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center}
+  html[data-theme] body.ui-anki .dk-ring-center b{font-size:27px;font-weight:700;letter-spacing:-.03em;color:var(--ak-ink);font-variant-numeric:tabular-nums}
+  html[data-theme] body.ui-anki .dk-legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+  html[data-theme] body.ui-anki .dk-lg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ak-sub);line-height:1.1}
+  html[data-theme] body.ui-anki .dk-lg i{width:9px;height:9px;border-radius:3px;flex:0 0 9px}
+  html[data-theme] body.ui-anki .dk-lg span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html[data-theme] body.ui-anki .dk-lg b{margin-left:auto;color:var(--ak-ink);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+  html[data-theme] body.ui-anki .dk-bars{display:flex;align-items:flex-end;gap:4px;height:38px;padding:0 2px;border-bottom:1px dashed var(--ak-grid)}
+  html[data-theme] body.ui-anki .dk-bars i{flex:1;min-width:0;border-radius:3px;background:var(--ak-track)}
+  html[data-theme] body.ui-anki .dk-bars i.on{background:var(--ak-teal)}
+  html[data-theme] body.ui-anki .dk-bars-x{display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ak-faint);margin-top:6px}
+  /* 底部 设置 / 意见箱 两行 */
+  html[data-theme] body.ui-anki .side-rail .appbar-actions{flex-direction:column;align-items:stretch;padding:12px 0 0;gap:2px;margin-top:0}
   html[data-theme] body.ui-anki .side-rail .appbar-actions .td-acct-btn,
-  html[data-theme] body.ui-anki .side-rail .appbar-actions .appbar-fb{width:100%;min-width:0;height:44px;min-height:44px;padding:0 12px;justify-content:flex-start;gap:10px;font-size:13.5px;font-weight:600}
+  html[data-theme] body.ui-anki .side-rail .appbar-actions .appbar-fb{width:100%;min-width:0;height:40px;min-height:40px;padding:0 10px;justify-content:flex-start;gap:10px;font-size:13.5px;font-weight:600}
   html[data-theme] body.ui-anki .side-rail .appbar-actions .appbar-fb .td-sr-only{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:inline;font-size:13.5px;color:inherit;margin:0;padding:0;border:0}
   html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-inner{padding:20px 10px}
-  html[data-theme] body.ui-anki.rail-collapsed .side-rail .side-rail-head{flex-direction:column;padding:0 0 12px}
-  html[data-theme] body.ui-anki.rail-collapsed .rail-hero{display:none}
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .side-rail-head{flex-direction:column;padding:0 0 10px}
+  html[data-theme] body.ui-anki.rail-collapsed .rail-hero,
+  html[data-theme] body.ui-anki.rail-collapsed .dk-rail-extra,
   html[data-theme] body.ui-anki.rail-collapsed .rail-group{display:none}
-  html[data-theme] body.ui-anki.rail-collapsed .side-rail .rail-nav a{justify-content:center;padding:10px}
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .rail-nav{display:flex;flex-direction:column;align-items:center}
+  html[data-theme] body.ui-anki.rail-collapsed .side-rail .rail-nav a{justify-content:center;padding:10px;width:44px}
   html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-actions{align-items:center}
   html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-actions .td-acct-btn,
   html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-actions .appbar-fb{width:44px;padding:0;justify-content:center}
   html[data-theme] body.ui-anki.rail-collapsed .side-rail .appbar-actions .appbar-fb .td-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;display:block}
 }
 
-/* 版心与卡片骨架 */
-html[data-theme] body.ui-anki main.drill-select{width:min(1160px,calc(100% - 64px));max-width:none;margin-left:auto;margin-right:auto;padding:36px 0 72px!important}
-html[data-theme] body.ui-anki .drill-select-inner{max-width:none;padding-left:0;padding-right:0;padding-bottom:24px!important}
-html[data-theme] body.ui-anki .drill-select-hero{margin:0 0 24px;padding:0;background:transparent;border:0;box-shadow:none}
-html[data-theme] body.ui-anki .drill-select-hero h1,
-html[data-theme] body.ui-anki .exam-start-main h1,
-html[data-theme] body.ui-anki .wrong-page h1{color:var(--ak-ink);font-weight:700!important;letter-spacing:-.025em;text-shadow:none}
-html[data-theme] body.ui-anki .drill-select-lead,
-html[data-theme] body.ui-anki .drill-select-sub,
-html[data-theme] body.ui-anki .wrong-hero-sub{color:var(--ak-sub)}
-html[data-theme] body.ui-anki .drill-select-h,
-html[data-theme] body.ui-anki .drill-group-h{color:var(--ak-sub)!important;font-size:12px!important;font-weight:700!important;letter-spacing:.08em;border-bottom:1px solid var(--ak-hairline);background:transparent;padding:0 2px 10px!important;margin:0 0 14px!important;border-radius:0}
-html[data-theme] body.ui-anki .tile-group{margin:0 0 28px;background:transparent;border:0;box-shadow:none;padding:0}
-html[data-theme] body.ui-anki .hero-tiles{gap:14px}
+html[lang="en"] body.ui-anki .side-rail .rail-nav a .nav-ico{display:none}
+html[lang="en"] body.ui-anki .side-rail .rail-nav a{font-size:13px;padding:0 9px}
 
-/* 三个入口页签 */
-html[data-theme] body.ui-anki .entry-tile-grid{gap:14px;margin:0 0 30px;background:transparent;border:0;box-shadow:none;padding:0}
-html[data-theme] body.ui-anki .entry-tile-grid .entry-tile{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:14px!important;box-shadow:none;color:var(--ak-ink);min-height:64px;transform:none}
-html[data-theme] body.ui-anki .entry-tile-grid .entry-tile b{color:inherit;font-weight:600!important}
-html[data-theme] body.ui-anki .entry-tile-grid .entry-tile:hover{background:var(--ak-hover);border-color:var(--ak-teal-line);transform:none;box-shadow:none}
-html[data-theme] body.ui-anki .entry-tile-grid .entry-tile.on,
-html[data-theme="dark"] body.ui-anki .entry-tile-grid .entry-tile.on{background:var(--ak-teal-soft)!important;border-color:rgba(51,174,191,.35)!important;color:var(--ak-teal-text);box-shadow:none}
-html[data-theme] body.ui-anki .entry-tile-grid .entry-tile.on b,
-html[data-theme="dark"] body.ui-anki .entry-tile-grid .entry-tile.on b{color:var(--ak-teal-text)!important}
+/* ---------- 版心：主区宽列居中，无大标题 ---------- */
+html[data-theme] body.ui-anki main.drill-select{width:100%;max-width:none;margin:0 auto;padding:38px 0 80px!important}
+html[data-theme] body.ui-anki .drill-select-inner{width:100%;max-width:1144px;margin:0 auto;padding:0 32px!important}
+html[data-theme] body.ui-anki .dk-root{width:100%;color:var(--ak-ink)}
+html[data-theme] body.ui-anki #selectView.dk-on .hero-tiles,
+html[data-theme] body.ui-anki #selectView.dk-on #resumeSlot,
+html[data-theme] body.ui-anki #selectView.dk-on #boardNav,
+html[data-theme] body.ui-anki #selectView.dk-on #boardPanel{display:none!important}
 
-/* 单元与专项磁贴 */
-html[data-theme] body.ui-anki .tile-grid{gap:12px!important}
-html[data-theme] body.ui-anki .tile-grid > a.tile-section,
-html[data-theme] body.ui-anki .tile-grid > a.tile-section.drill-section-row,
-html[data-theme] body.ui-anki .tile-grid > a.tile-section.tile-lg,
-html[data-theme] body.ui-anki .tile-grid > a.tile-section.tile-sm{
-  grid-column:auto;min-height:94px;border-radius:14px!important;border:1px solid var(--ak-line);border-bottom:3px solid var(--ak-track)!important;
-  background:var(--ak-card);background-color:var(--ak-card);box-shadow:none!important;transform:none;padding:30px 16px 14px!important;color:var(--ak-ink)
-}
-html[data-theme] body.ui-anki .tile-grid > a.tile-section:hover{border-color:var(--ak-teal-line);background-color:var(--ak-hover);box-shadow:none;transform:none}
-html[data-theme] body.ui-anki .tile-grid > a.tile-section.is-done{background-color:var(--ak-card);border-bottom-color:var(--ak-teal)}
-html[data-theme] body.ui-anki .tile-grid > a.tile-section.is-active{background-color:var(--ak-card);border-bottom-color:#8fd5de}
-html[data-theme] body.ui-anki .tile-grid .tile-code{top:12px;left:16px;font-size:10.5px!important;font-weight:700;letter-spacing:.05em;color:var(--ak-teal-text)!important;background:var(--ak-teal-soft)!important;padding:2px 7px;border-radius:6px;border:0}
-html[data-theme] body.ui-anki .tile-grid .tile-name{font-size:14.5px;font-weight:600;color:var(--ak-ink);line-height:1.42}
-html[data-theme] body.ui-anki .tile-grid .tile-state{background:transparent}
-html[data-theme] body.ui-anki .tile-grid .tile-empty-badge{border-radius:6px;background:var(--ak-soft);color:var(--ak-sub)}
-html[data-theme] body.ui-anki .empty-panel,
-html[data-theme] body.ui-anki .wrong-empty,
-html[data-theme] body.ui-anki .hist-empty,
-html[data-theme] body.ui-anki .panel,
-html[data-theme] body.ui-anki .card,
-html[data-theme] body.ui-anki .exam-panel,
-html[data-theme] body.ui-anki .exam-table-wrap,
-html[data-theme] body.ui-anki .rev-summary,
-html[data-theme] body.ui-anki .cause-box,
-html[data-theme] body.ui-anki .drill-resume{background:var(--ak-card);background-color:var(--ak-card)!important;border-color:var(--ak-line);border-radius:var(--ak-radius)!important;box-shadow:none!important;color:var(--ak-ink)}
+/* 顶行：小写字母距页名 + 平铺页签 */
+html[data-theme] body.ui-anki .dk-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:0 2px 12px;border-bottom:1px solid var(--ak-hair)}
+html[data-theme] body.ui-anki .dk-root .dk-title{font-size:12.5px!important;font-weight:700!important;letter-spacing:.2em!important;text-transform:uppercase;color:var(--ak-sub);margin:0;line-height:1.4;text-shadow:none}
+html[data-theme] body.ui-anki .dk-tabs{display:flex;gap:24px}
+html[data-theme] body.ui-anki .dk-tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:2px 0 6px;margin-bottom:-13px;font-size:13.5px;font-weight:500;color:var(--ak-faint);box-shadow:none;height:auto;min-height:0}
+html[data-theme] body.ui-anki .dk-tab:hover{color:var(--ak-ink);background:none}
+html[data-theme] body.ui-anki .dk-tab.on{color:var(--ak-ink);font-weight:600;border-bottom-color:var(--ak-teal)}
+html[data-theme] body.ui-anki .dk-resume{display:flex;align-items:center;gap:10px;margin:14px 2px 0;padding:9px 12px;width:max-content;max-width:100%;border:1px solid var(--ak-line);border-radius:10px;font-size:13px;color:var(--ak-sub);text-decoration:none}
+html[data-theme] body.ui-anki .dk-resume:hover{border-color:var(--ak-teal);color:var(--ak-ink);text-decoration:none}
+html[data-theme] body.ui-anki .dk-resume-k{color:var(--ak-teal-text);font-weight:700;font-size:12px;letter-spacing:.04em}
+html[data-theme] body.ui-anki .dk-resume-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* 按钮 */
+/* DECK 式清单 */
+html[data-theme] body.ui-anki .dk-thead,
+html[data-theme] body.ui-anki .dk-row{display:grid;grid-template-columns:20px minmax(0,1fr) 224px 60px 60px 60px;align-items:center;column-gap:14px;padding:0 12px}
+html[data-theme] body.ui-anki .dk-thead{margin-top:2px;padding-top:20px;padding-bottom:11px;font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--ak-sub);border-bottom:1px solid var(--ak-hair)}
+html[data-theme] body.ui-anki .dk-th-prog{text-align:left}
+html[data-theme] body.ui-anki .dk-th-num{text-align:right}
+html[data-theme] body.ui-anki .dk-group{margin:0}
+html[data-theme] body.ui-anki .dk-group-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0;padding:24px 12px 8px;font-size:10.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--ak-faint);background:none;border:0}
+html[data-theme] body.ui-anki .dk-group-meta{font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--ak-faint);text-transform:none}
+html[data-theme] body.ui-anki .dk-row{position:relative;height:52px;border-bottom:1px solid var(--ak-hair);color:var(--ak-ink);text-decoration:none;transition:background-color .12s ease}
+html[data-theme] body.ui-anki a.dk-row:hover{background:var(--ak-hover);text-decoration:none}
+html[data-theme] body.ui-anki .dk-row.is-empty{color:var(--ak-faint)}
+html[data-theme] body.ui-anki .dk-ic{display:grid;place-items:center;width:20px;height:20px;color:var(--ak-faint)}
+html[data-theme] body.ui-anki a.dk-row:hover .dk-ic{color:var(--ak-teal-text)}
+html[data-theme] body.ui-anki .dk-main{display:flex;align-items:baseline;gap:9px;min-width:0;white-space:nowrap;overflow:hidden}
+html[data-theme] body.ui-anki .dk-code{font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--ak-faint);flex:0 0 auto;font-variant-numeric:tabular-nums}
+html[data-theme] body.ui-anki .dk-name{font-size:15.5px;font-weight:500;color:var(--ak-ink);overflow:hidden;text-overflow:ellipsis}
+html[data-theme] body.ui-anki .dk-tag{flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ak-teal-text);background:var(--ak-teal-soft);padding:2px 7px;border-radius:6px}
+html[data-theme] body.ui-anki .dk-row.is-done .dk-tag{color:var(--ak-green);background:var(--ak-ok-soft)}
+html[data-theme] body.ui-anki .dk-prog{display:flex;align-items:center;gap:10px;min-width:0}
+html[data-theme] body.ui-anki .dk-track{flex:1;height:4px;border-radius:4px;background:var(--ak-track);overflow:hidden}
+html[data-theme] body.ui-anki .dk-track i{display:block;height:100%;border-radius:4px;background:var(--ak-teal)}
+html[data-theme] body.ui-anki .dk-pct{flex:0 0 36px;text-align:right;font-size:12px;font-weight:600;color:var(--ak-sub);font-variant-numeric:tabular-nums}
+html[data-theme] body.ui-anki .dk-num{text-align:right;font-size:14.5px;font-weight:600;color:var(--ak-sub);font-variant-numeric:tabular-nums}
+html[data-theme] body.ui-anki .dk-num-wrong.has{color:var(--ak-pink)}
+html[data-theme] body.ui-anki .dk-num-total{color:var(--ak-green)}
+html[data-theme] body.ui-anki .dk-num-done{color:var(--ak-ink)}
+html[data-theme] body.ui-anki .dk-group-empty{padding:6px 12px 0;color:var(--ak-sub);font-size:13.5px}
+
+/* 底部两张统计卡 */
+html[data-theme] body.ui-anki .dk-cards{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:22px;margin-top:46px}
+html[data-theme] body.ui-anki .dk-card{min-width:0;background:var(--ak-card);border:1px solid var(--ak-line);border-radius:14px;padding:22px 26px 18px;color:var(--ak-ink)}
+html[data-theme] body.ui-anki .dk-card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+html[data-theme] body.ui-anki .dk-card-kicker{padding-top:5px;font-size:11.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--ak-sub)}
+html[data-theme] body.ui-anki .dk-card-big{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+html[data-theme] body.ui-anki .dk-card-big b{font-size:28px;line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--ak-ink);font-variant-numeric:tabular-nums}
+html[data-theme] body.ui-anki .dk-card-big small{font-size:11px;font-weight:600;color:var(--ak-faint)}
+html[data-theme] body.ui-anki .dk-card-meta{padding-top:6px;font-size:11.5px;font-weight:500;color:var(--ak-faint);text-align:right;line-height:1.5}
+html[data-theme] body.ui-anki .dk-card-meta b{font-size:14px;font-weight:700;color:var(--ak-ink);font-variant-numeric:tabular-nums}
+html[data-theme] body.ui-anki .dk-chart{display:block;width:100%;height:150px;margin-top:24px;overflow:visible}
+html[data-theme] body.ui-anki .dk-chart-x{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--ak-sub);margin-top:8px;padding:0 2px}
+html[data-theme] body.ui-anki .dk-hm-wrap{display:flex;gap:8px;margin-top:18px}
+html[data-theme] body.ui-anki .dk-hm-wk{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));gap:2px;width:22px;flex:0 0 22px;margin-top:17px;height:62px;font-size:9.5px;font-weight:600;color:var(--ak-sub);align-items:center}
+html[data-theme] body.ui-anki .dk-hm-body{flex:1;min-width:0}
+html[data-theme] body.ui-anki .dk-hm-months{display:grid;grid-template-columns:repeat(53,minmax(0,1fr));gap:2px;height:15px;font-size:10px;font-weight:600;color:var(--ak-sub);margin-bottom:3px}
+html[data-theme] body.ui-anki .dk-hm-m{white-space:nowrap;overflow:visible;line-height:1.2}
+html[data-theme] body.ui-anki .dk-hm-grid{display:grid;grid-template-columns:repeat(53,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));grid-auto-flow:column;gap:2px;height:62px}
+html[data-theme] body.ui-anki .dk-hm-c{display:block;border-radius:2.5px;background:var(--ak-hm0)}
+html[data-theme] body.ui-anki .dk-hm-c.lv1{background:var(--ak-hm1)}
+html[data-theme] body.ui-anki .dk-hm-c.lv2{background:var(--ak-hm2)}
+html[data-theme] body.ui-anki .dk-hm-c.lv3{background:var(--ak-hm3)}
+html[data-theme] body.ui-anki .dk-hm-c.lv4{background:var(--ak-hm4)}
+html[data-theme] body.ui-anki .dk-hm-c.is-future{background:transparent}
+
+/* ---------- 通用按钮 / 卡片（非做题页统一扁平细边） ---------- */
 html[data-theme] body.ui-anki .btn.primary,
-html[data-theme] body.ui-anki .exam-start-main button.primary#btnStart,
-html[data-theme] body.ui-anki #btnStart{background:#177c8a;background-color:#177c8a!important;background-image:none;border-color:#177c8a!important;color:#ffffff!important;box-shadow:none!important;border-radius:12px!important}
+html[data-theme] body.ui-anki #btnStart{background:#177c8a;background-color:#177c8a!important;background-image:none;border-color:#177c8a!important;color:#ffffff!important;box-shadow:none!important}
 html[data-theme] body.ui-anki .btn.primary:hover,
-html[data-theme] body.ui-anki .exam-start-main button.primary#btnStart:hover,
 html[data-theme] body.ui-anki #btnStart:hover{background:#146471;background-color:#146471;border-color:#146471;transform:none}
 html[data-theme="dark"] body.ui-anki .btn.primary,
-html[data-theme="dark"] body.ui-anki .exam-start-main button.primary#btnStart,
 html[data-theme="dark"] body.ui-anki #btnStart{background:#33aebf;background-color:#33aebf!important;color:#0f2529!important;border-color:#33aebf!important}
 html[data-theme] body.ui-anki .btn:not(.primary):not(.danger):not(.danger-link):not(.ghost-danger):not(.close){box-shadow:none}
 
-/* 成绩页 */
+/* ---------- 成绩页（板块结果 / 模考结果） ---------- */
 html[data-theme] body.ui-anki .drill-result-summary,
-html[data-theme] body.ui-anki .drill-result-list{border:1px solid var(--ak-line)!important;border-radius:18px!important;box-shadow:none;background:var(--ak-card);background-color:var(--ak-card)!important}
-html[data-theme] body.ui-anki .drill-result-score{background:var(--ak-teal-soft);background-color:var(--ak-teal-soft)!important;border-right:1px solid var(--ak-hairline)}
+html[data-theme] body.ui-anki .drill-result-list,
+html[data-theme] body.ui-anki .exam-panel,
+html[data-theme] body.ui-anki .res-summary,
+html[data-theme] body.ui-anki .rev-summary{border:1px solid var(--ak-line);border-radius:14px;box-shadow:none;background:var(--ak-card);color:var(--ak-ink)}
+html[data-theme] body.ui-anki .drill-result-score{background:var(--ak-teal-soft);border-right:1px solid var(--ak-hair)}
 html[data-theme] body.ui-anki .drill-result-score strong,
-html[data-theme] body.ui-anki .drill-result-score #resultAccuracy{color:var(--ak-score-ink)!important}
-html[data-theme] body.ui-anki .drill-result-score-label{color:var(--ak-sub)!important;font-size:11px;letter-spacing:.12em}
-html[data-theme] body.ui-anki .drill-result-score-sub{color:var(--ak-sub)!important}
+html[data-theme] body.ui-anki .drill-result-score #resultAccuracy{color:var(--ak-score-ink)}
+html[data-theme] body.ui-anki .drill-result-score-label{color:var(--ak-sub);font-size:11px;letter-spacing:.12em}
+html[data-theme] body.ui-anki .drill-result-score-sub{color:var(--ak-sub)}
 html[data-theme] body.ui-anki .drill-result-tallies dt{color:var(--ak-sub);font-size:11px;font-weight:700;letter-spacing:.08em}
 html[data-theme] body.ui-anki .drill-result-tallies dd{font-size:26px;font-weight:700;color:var(--ak-ink)}
-html[data-theme] body.ui-anki .drill-result-tallies div:first-child dd{color:var(--ak-green)!important}
-html[data-theme] body.ui-anki .drill-result-tallies div:nth-child(2) dd{color:var(--ak-pink-deep)!important}
-html[data-theme] body.ui-anki .drill-result-tallies div::before{background:var(--ak-hairline)}
-html[data-theme] body.ui-anki .drill-result-row{background:var(--ak-card);border-color:var(--ak-hairline)}
-html[data-theme] body.ui-anki .drill-result-row.is-wrong{background:var(--ak-bad-soft);background-color:var(--ak-bad-soft)!important;border-color:var(--ak-bad-line)!important}
-html[data-theme] body.ui-anki .drill-miss-chip{border-radius:8px;box-shadow:none}
-html[data-theme] body.ui-anki .tab{border-radius:10px!important;box-shadow:none}
-html[data-theme] body.ui-anki .tab.on{background:var(--ak-teal-soft)!important;color:var(--ak-teal-text)!important;border-color:var(--ak-teal)!important}
+html[data-theme] body.ui-anki .drill-result-tallies div:first-child dd{color:var(--ak-green)}
+html[data-theme] body.ui-anki .drill-result-tallies div:nth-child(2) dd{color:var(--ak-pink-deep)}
+html[data-theme] body.ui-anki .drill-result-tallies div::before{background:var(--ak-hair)}
+html[data-theme] body.ui-anki .drill-result-row{background:var(--ak-card);border-color:var(--ak-hair)}
+html[data-theme] body.ui-anki .drill-result-row.is-wrong{background:var(--ak-bad-soft);border-color:var(--ak-bad-line)}
+html[data-theme] body.ui-anki .tab{border-radius:8px;box-shadow:none}
+html[data-theme] body.ui-anki .tab.on{background:var(--ak-active);color:var(--ak-ink);border-color:var(--ak-teal)}
+html[data-theme] body.ui-anki .drill-select-h{color:var(--ak-faint);font-size:10.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;border-bottom:1px solid var(--ak-hair);background:transparent;padding-bottom:10px}
 
-/* 模考与抽查入口设置页 */
+/* ---------- 模考 / 单元抽查开场 ---------- */
 html[data-theme] body.ui-anki.exam-page{background:var(--ak-bg);background-color:var(--ak-bg)}
-html[data-theme] body.ui-anki.exam-page .exam-start-main{width:min(1160px,calc(100% - 64px));max-width:none;padding-top:32px;padding-bottom:72px}
+html[data-theme] body.ui-anki.exam-page .exam-start-main{width:100%;max-width:1080px;margin:0 auto;padding:38px 32px 72px}
+html[data-theme] body.ui-anki.exam-page .mock-entry-head{align-items:center;border-bottom:1px solid var(--ak-hair);padding-bottom:14px;margin-bottom:26px}
+html[data-theme] body.ui-anki.exam-page .mock-entry-head h1,
+html[data-theme] body.ui-anki.exam-page #introTitle{font-size:12.5px!important;font-weight:700!important;letter-spacing:.2em!important;text-transform:uppercase;color:var(--ak-sub);margin:0;line-height:1.4;text-shadow:none}
+html[data-theme] body.ui-anki.exam-page .mock-entry-head #backPractice{background:transparent;border:1px solid var(--ak-line);color:var(--ak-sub);font-size:13px;font-weight:600;border-radius:9px;height:38px;min-height:38px;padding:0 12px}
+html[data-theme] body.ui-anki.exam-page .mock-entry-head #backPractice:hover{border-color:var(--ak-teal);color:var(--ak-ink)}
 html[data-theme] body.ui-anki .mock-main-card,
 html[data-theme] body.ui-anki #introStartCard,
 html[data-theme] body.ui-anki #introParams,
 html[data-theme] body.ui-anki .mock-directions,
 html[data-theme] body.ui-anki .exam-preflight,
 html[data-theme] body.ui-anki .exam-start-meta > *{
-  background:var(--ak-card);background-color:var(--ak-card);background-image:none;border:1px solid var(--ak-line);border-radius:18px!important;box-shadow:none!important;color:var(--ak-ink)!important
+  background:var(--ak-card);background-color:var(--ak-card);background-image:none;border:1px solid var(--ak-line);border-radius:14px;box-shadow:none;color:var(--ak-ink)
 }
-html[data-theme] body.ui-anki .mock-main-card .exam-card-kicker,
-html[data-theme] body.ui-anki .exam-intro-kicker{color:var(--ak-teal-text)!important;background:var(--ak-teal-soft)!important;border-color:transparent;border-radius:999px!important}
+html[data-theme] body.ui-anki.exam-page .mock-main-card .exam-card-kicker{color:var(--ak-teal-ink)!important;background:var(--ak-teal-soft)!important;border:0;border-radius:6px!important;min-height:0!important;height:auto!important;padding:3px 8px!important;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 html[data-theme] body.ui-anki .quiz-fact{color:var(--ak-sub)}
-html[data-theme] body.ui-anki .quiz-fact b{color:var(--ak-ink);font-weight:700;font-size:28px}
-html[data-theme] body.ui-anki .quiz-fact + .quiz-fact{border-left-color:var(--ak-hairline)}
-html[data-theme] body.ui-anki .exam-special-chip{border-radius:999px;border-color:var(--ak-line);background:var(--ak-card);color:var(--ak-sub)!important;box-shadow:none}
+html[data-theme] body.ui-anki .quiz-fact b{color:var(--ak-ink);font-weight:700;font-size:30px;letter-spacing:-.02em}
+html[data-theme] body.ui-anki .quiz-fact + .quiz-fact{border-left-color:var(--ak-hair)}
+html[data-theme] body.ui-anki .exam-special-chip{border-radius:8px;border-color:var(--ak-line);background:var(--ak-card);color:var(--ak-sub);box-shadow:none}
 html[data-theme] body.ui-anki .exam-special-chip.on{background:var(--ak-teal-soft);border-color:var(--ak-teal);color:var(--ak-teal-text)}
 html[data-theme] body.ui-anki .exam-section-title,
 html[data-theme] body.ui-anki .exam-panel h2,
 html[data-theme] body.ui-anki .exam-panel h3{color:var(--ak-ink)}
+html[data-theme] body.ui-anki .exam-preflight-head h2{font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--ak-sub)}
+html[data-theme] body.ui-anki .exam-preflight-item b{color:var(--ak-faint);font-size:11px;font-weight:700;letter-spacing:.08em}
 
-/* 错题回顾与历史记录 */
+/* ---------- 错题回顾 / 历史记录：表格化扁平行 ---------- */
 html[data-theme] body.ui-anki.shell-wrong,
 html[data-theme] body.ui-anki.shell-wrong.wrong-ready{background:var(--ak-bg);background-color:var(--ak-bg)}
-html[data-theme] body.ui-anki.shell-wrong .wrong-card{border-radius:16px!important}
-html[data-theme] body.ui-anki.shell-wrong .unit-stat{border-radius:14px!important}
-html[data-theme] body.ui-anki.shell-wrong .unit-stat.on{background:var(--ak-teal-soft);border-color:var(--ak-teal)}
-html[data-theme] body.ui-anki.shell-wrong .wrong-hero-sub{color:var(--ak-sub)}
-html[data-theme] body.ui-anki .hist-bar{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:16px;box-shadow:none}
-html[data-theme] body.ui-anki .hist-bar:hover{border-color:var(--ak-teal-line);box-shadow:none;transform:none}
-html[data-theme] body.ui-anki .hist-bar-head{background:transparent;color:var(--ak-ink);border-radius:16px}
+html[data-theme] body.ui-anki.shell-wrong .wrong-page{max-width:1080px;width:100%;margin:0 auto;padding:38px 32px 72px}
+html[data-theme] body.ui-anki.shell-wrong .wrong-page h1{font-size:12px!important;font-weight:700!important;letter-spacing:.2em!important;text-transform:uppercase;color:var(--ak-sub)!important;line-height:1.4}
+html[data-theme] body.ui-anki.shell-wrong .page-head{align-items:center;border-bottom:1px solid var(--ak-hair);padding-bottom:14px;margin-bottom:22px}
+html[data-theme] body.ui-anki.shell-wrong .wrong-hero-sub{color:var(--ak-sub)!important}
+html[data-theme] body.ui-anki.shell-wrong.wrong-ready .wrong-card{background:transparent!important;border:0!important;border-left:0!important;border-bottom:1px solid var(--ak-hair)!important;border-radius:0!important;padding:20px 8px 18px!important;margin:0}
+html[data-theme] body.ui-anki.shell-wrong.wrong-ready .wrong-card:hover{border-color:var(--ak-hair)!important;background:var(--ak-hover)!important}
+html[data-theme] body.ui-anki.shell-wrong.wrong-ready .unit-stat{background:transparent!important;border:0!important;border-bottom:1px solid var(--ak-hair)!important;border-radius:0!important;padding:12px 6px!important}
+html[data-theme] body.ui-anki.shell-wrong .unit-stat.on{background:var(--ak-teal-soft)!important;border-bottom-color:var(--ak-teal)!important}
+html[data-theme] body.ui-anki.shell-wrong.wrong-ready #weakPanel{background:var(--ak-card)!important;border:1px solid var(--ak-line)!important;border-radius:14px!important}
+html[data-theme] body.ui-anki.shell-wrong.wrong-ready .wrong-page .empty-panel{background:var(--ak-card)!important;border:1px solid var(--ak-line)!important;border-radius:14px!important}
+html[data-theme] body.ui-anki .hist-bar{background:transparent;border:0;border-bottom:1px solid var(--ak-hair);border-radius:0;box-shadow:none;margin:0}
+html[data-theme] body.ui-anki .hist-bar-head{background:transparent;color:var(--ak-ink);border-radius:0;padding-left:8px;padding-right:8px}
+html[data-theme] body.ui-anki .hist-bar:hover{background:var(--ak-hover);border-color:var(--ak-hair);box-shadow:none;transform:none}
 html[data-theme] body.ui-anki .hist-title{color:var(--ak-ink)}
 html[data-theme] body.ui-anki .hist-title small{color:var(--ak-sub)}
 html[data-theme] body.ui-anki .hist-score.good{color:var(--ak-green)}
 html[data-theme] body.ui-anki .hist-score.bad{color:var(--ak-pink-deep)}
 html[data-theme] body.ui-anki .hist-dot.ok{background:var(--ak-green)}
 html[data-theme] body.ui-anki .hist-dot.bad{background:var(--ak-pink)}
-html[data-theme] body.ui-anki .hist-body{border-top-color:var(--ak-hairline)}
+html[data-theme] body.ui-anki .hist-body{border-top-color:var(--ak-hair)}
+html[data-theme] body.ui-anki .drill-select-hero h1{font-size:12.5px!important;font-weight:700!important;letter-spacing:.2em!important;text-transform:uppercase;color:var(--ak-sub);line-height:1.4;margin:0}
+html[data-theme] body.ui-anki .drill-select-hero{padding-bottom:14px;border-bottom:1px solid var(--ak-hair);margin-bottom:22px}
+html[data-theme] body.ui-anki .hist-empty{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:14px;box-shadow:none}
+html[data-theme] body.ui-anki .hist-empty .he-t{color:var(--ak-ink)}
+html[data-theme] body.ui-anki .hist-empty .he-d{color:var(--ak-sub)}
 
-@media(max-width:900px){
-  html[data-theme] body.ui-anki main.drill-select,
-  html[data-theme] body.ui-anki.exam-page .exam-start-main{width:calc(100% - 32px);padding-top:24px}
-  html[data-theme] body.ui-anki .side-rail .appbar-inner{border-right:0}
+@media(min-width:641px) and (max-width:900px){
+  html[data-theme] body.ui-anki main.drill-select{padding:24px 0 56px!important}
+  html[data-theme] body.ui-anki .drill-select-inner{padding:0 18px!important}
+  html[data-theme] body.ui-anki.exam-page .exam-start-main{padding:24px 18px 56px}
+  html[data-theme] body.ui-anki.shell-wrong .wrong-page{padding:24px 18px 56px}
+  html[data-theme] body.ui-anki .dk-thead,
+  html[data-theme] body.ui-anki .dk-row{grid-template-columns:20px minmax(0,1fr) 132px 46px 46px 46px;column-gap:10px;padding:0 4px}
+  html[data-theme] body.ui-anki .dk-cards{grid-template-columns:minmax(0,1fr);gap:16px}
 }
 @media(max-width:640px){
-  html[data-theme] body.ui-anki main.drill-select,
-  html[data-theme] body.ui-anki.exam-page .exam-start-main{width:calc(100% - 24px);padding-top:18px!important}
-  html[data-theme] body.ui-anki .entry-tile-grid{gap:8px!important}
-  html[data-theme] body.ui-anki .entry-tile-grid .entry-tile{padding:10px 10px!important;min-height:54px!important}
-  html[data-theme] body.ui-anki .drill-result-score{border-right:0;border-bottom:1px solid var(--ak-hairline)}
+  html[data-theme] body.ui-anki main.drill-select{padding:20px 0 56px!important}
+  html[data-theme] body.ui-anki .drill-select-inner{padding:0 16px!important}
+  html[data-theme] body.ui-anki.exam-page .exam-start-main{padding:20px 16px 56px}
+  html[data-theme] body.ui-anki.shell-wrong .wrong-page{padding:20px 16px 56px}
+  html[data-theme] body.ui-anki .side-rail .rail-hero,
+  html[data-theme] body.ui-anki .side-rail .dk-rail-extra{display:none!important}
+  html[data-theme] body.ui-anki .dk-head{flex-direction:column;align-items:flex-start;gap:10px}
+  html[data-theme] body.ui-anki .dk-tabs{width:100%;overflow-x:auto;gap:22px;scrollbar-width:none}
+  html[data-theme] body.ui-anki .dk-tab{white-space:nowrap;margin-bottom:0;padding:2px 0 6px}
+  html[data-theme] body.ui-anki .dk-resume-k{flex:0 0 auto;white-space:nowrap}
+  html[data-theme] body.ui-anki .dk-thead,
+  html[data-theme] body.ui-anki .dk-row{grid-template-columns:0 minmax(0,1fr) 68px 26px 26px 30px;column-gap:6px;padding:0 2px}
+  html[data-theme] body.ui-anki .dk-ic{width:0;overflow:hidden;visibility:hidden}
+  html[data-theme] body.ui-anki .dk-prog{gap:4px}
+  html[data-theme] body.ui-anki .dk-pct{flex-basis:26px;font-size:11px}
+  html[data-theme] body.ui-anki .dk-num{font-size:13px}
+  html[data-theme] body.ui-anki .dk-cards{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:30px}
+  html[data-theme] body.ui-anki .dk-name{font-size:14px}
+  html[data-theme] body.ui-anki .dk-card{padding:18px 16px 14px}
+  html[data-theme] body.ui-anki .dk-hm-wrap{overflow-x:auto}
+  html[data-theme] body.ui-anki .dk-hm-body{min-width:420px}
+  html[data-theme] body.ui-anki .dk-hm-wk{display:none}
+  html[data-theme] body.ui-anki .dk-card-h{flex-direction:column;gap:8px}
+  html[data-theme] body.ui-anki .dk-card-meta{text-align:left}
 }
 
 /* 浅色模考/抽查入口画布压掉旧灰底 --ak-exam-body-fix */
