@@ -1738,16 +1738,9 @@
   /* 写盘队列没落地就跳走，等于把这一笔赌在浏览器肯不肯给事务收尾上：
      成绩页读回旧状态，再把旧状态存一遍，交卷/重做都会静默失效。统一走这里。 */
   function gotoAfterFlush(url) {
-    var done = false;
-    var go = function () {
-      if (done) return;
-      done = true;
-      location.href = url;
-    };
+    var go = function () { location.href = url; };
     if (window.TD_BIG && typeof TD_BIG.flush === 'function') {
-      try { TD_BIG.flush().then(go, go); } catch (e) { go(); return; }
-      /* IndexedDB 偶发不 settle 时不能让交卷按钮死等：最多等 1.2s，随后照常跳转。 */
-      setTimeout(go, 1200);
+      TD_BIG.flush().then(go).catch(go);
     } else { go(); }
   }
   function submitSection() {

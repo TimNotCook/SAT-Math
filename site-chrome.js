@@ -683,26 +683,7 @@
       if (on && !has) el.classList.add(cls);
       else if (!on && has) el.classList.remove(cls);
     }
-    /* 仪表盘排版层（dash.js）按需加载：做题/考试进行态不下载，落地页与侧栏才取。
-     版本查询串直接沿用 site-chrome.js 自身的 ?v=，随发布一起换哈希。 */
-  var dashSelf = (document.currentScript && document.currentScript.src) || '';
-  var dashUrl = dashSelf ? dashSelf.replace(/site-chrome\.js(\?[^#]*)?$/, 'dash.js$1') : 'dash.js';
-  var dashFail = 0, dashLoading = false;
-  function dashSync(ankiOn) {
-    if (!ankiOn) {
-      if (window.TD_DASH && window.TD_DASH.teardown) { try { window.TD_DASH.teardown(); } catch (eTd) { } }
-      return;
-    }
-    if (window.TD_DASH && window.TD_DASH.sync) { try { window.TD_DASH.sync(true); } catch (eSync) { } return; }
-    if (dashLoading || dashFail > 2) return;
-    dashLoading = true;
-    var el = document.createElement('script');
-    el.src = dashUrl; el.async = true;
-    el.onload = function () { dashLoading = false; if (window.TD_DASH && window.TD_DASH.sync) { try { window.TD_DASH.sync(true); } catch (eS2) { } } };
-    el.onerror = function () { dashLoading = false; dashFail++; };
-    (document.head || document.documentElement).appendChild(el);
-  }
-  function sync() {
+    function sync() {
       var i, n;
       for (i = 0; i < BODY_MAP.length; i++) {
         var hit = false;
@@ -711,28 +692,6 @@
       }
       for (i = 0; i < HTML_MAP.length; i++) toggle(html, HTML_MAP[i][0], body.classList.contains(HTML_MAP[i][1]));
       toggle(html, 'has-stage-intro-active', body.classList.contains('stage-intro-active'));
-      /* 非做题页统一 Anki 白底仪表盘皮肤（做题/检查/directions/review/submit/讲义答题一律摘掉）。
-         只看各舞台 hidden 属性，不读布局；由同一 rAF 合并执行。 */
-      var ankiSkin = false, stEl = null;
-      if (body.classList.contains('shell-history') || body.classList.contains('shell-wrong')) {
-        ankiSkin = true;
-      } else if (body.classList.contains('jy-page')) {
-        stEl = document.getElementById('jyQuiz');
-        ankiSkin = !stEl || stEl.hidden;
-      } else if (body.classList.contains('exam-page')) {
-        var introEl = document.getElementById('stage-intro');
-        var resEl = document.getElementById('stage-result');
-        ankiSkin = (!!introEl && !introEl.hidden) || (!!resEl && !resEl.hidden);
-      } else if (body.classList.contains('shell-drill')) {
-        var qEl = document.getElementById('questionView');
-        var cEl = document.getElementById('checkView');
-        ankiSkin = (!qEl || qEl.hidden) && (!cEl || cEl.hidden);
-      }
-      toggle(body, 'ui-anki', ankiSkin);
-      toggle(html, 'td-anki', ankiSkin);
-      /* 非做题页仪表盘排版层（侧栏 hero / 快捷入口 / 圆环 / 柱图，练习落地页 DECK 清单）：
-         只在皮肤激活时渲染，做题页与原生 DOM 完全一致。 */
-      try { dashSync(ankiSkin); } catch (eDash) { }
       /* 结果页面板是否包含各分区，以及分区标题后是否紧跟成绩网格 */
       var panels = document.querySelectorAll('.exam-panel');
       for (i = 0; i < panels.length; i++) {

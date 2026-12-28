@@ -364,7 +364,8 @@
   /* 副标题只留必要信息：匿名、会公开、多久删、可能归档；再点一句不要写个人信息。
      细则全在隐私页，不在这儿铺。 */
   function subHTML() {
-    return T('匿名 · 公开归档（30 天） · 勿写个人信息 · ', 'Anonymous · public archive (30 days) · no personal info · ') +
+    return T('匿名免登录；图文发到公开频道（文字约 12h、附件约 3h 过期），公开归档保留 30 天；请勿写个人信息。',
+      'Anonymous; public channel (text ~12h, attachment ~3h); public archive keeps 30 days. No personal info. ') +
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">' + T('隐私说明', 'Privacy') + '</a>';
   }
 
@@ -378,7 +379,7 @@
     if (x) x.setAttribute('aria-label', T('关闭', 'Close'));
     if (textarea) {
       textarea.setAttribute('aria-label', T('意见内容', 'Feedback text'));
-      textarea.setAttribute('placeholder', T('写下遇到的问题或建议…', 'What could be better?'));
+      textarea.setAttribute('placeholder', T('哪里别扭、卡住、丑，写这儿；可直接粘贴截图。', 'Anything off? Paste a screenshot here.'));
     }
     if (sendEl) sendEl.textContent = T('发送', 'Send');
     var attachBtn = panel.querySelector('.fb-attach');
@@ -401,7 +402,7 @@
         '<button class="fb-x" type="button" aria-label="' + T('关闭', 'Close') + '">✕</button>' +
       '</div>' +
       '<textarea class="fb-text" maxlength="1200" aria-describedby="fbSub" aria-label="' + T('意见内容', 'Feedback text') + '" placeholder="' +
-        T('写下遇到的问题或建议…', 'What could be better?') +
+        T('哪里别扭、卡住、丑，写这儿；可直接粘贴截图。', 'Anything off? Paste a screenshot here.') +
       '"></textarea>' +
       '<div class="fb-shots" hidden></div>' +
       '<input class="fb-file" type="file" accept="image/*,.pdf,.txt,.md,.csv,.json" multiple hidden>' +
@@ -657,21 +658,21 @@
     if (busy) return;
     var text = (textarea.value || '').trim();
     if (!text && !shots.length) {
-      setStatus('err', T('写点内容或加个附件。', 'Write a note or attach a file.'));
+      setStatus('err', T('写点什么，或者加个附件。', 'Write something, or attach a file.'));
       textarea.focus();
       return;
     }
     /* 疑似邮箱/手机号：硬拦截，不再给「再点一次就发」的口子（公共频道明文广播）。 */
     if (text && looksPrivate(text)) {
-      setStatus('err', T('内容含疑似邮箱或手机号，删掉后再发（会公开）。',
-        'Remove any email or phone number first — feedback is public.'));
+      setStatus('err', T('内容里有疑似邮箱或手机号，发出去会公开——删掉或打码后再发。',
+        'This looks like an email or phone number and would be public — remove it and try again.'));
       textarea.focus();
       return;
     }
     busy = true;
     sendEl.disabled = true;
     if (retryEl) retryEl.hidden = true;
-    setStatus('busy', T('发送中…', 'Sending…'));
+    setStatus('busy', T('正在发送…', 'Sending…'));
 
     var item = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -687,7 +688,7 @@
       sendEl.disabled = false;
       resetBox();
       /* resetBox 会顺手清状态，成功提示必须写在它后面，否则 1.2 秒里是一片空白。 */
-      setStatus('ok', T('已收到，谢谢。', 'Got it — thank you.'));
+      setStatus('ok', T('收到了，谢谢。可以接着写第二条。', 'Got it — thank you. You can keep writing.'));
       /* 发完不自动关面板：用户要接着写建议（2026-12-27 意见箱）。
          清空输入框并把焦点放回去，避免下一条打在空处。 */
       try { textarea.focus(); } catch (eF) { }
@@ -700,11 +701,12 @@
       var why = failReason(err);
       if (retryEl) retryEl.hidden = false;
       if (saved) {
-        setStatus('err', T('没发出去（' + why + '），已存本机稍后重试。', 'Failed (' + why + '). Saved locally to retry.'));
+        setStatus('err', T('没发出去（' + why + '），已存本机稍后自动重试；也可以点「重试」。', 'Failed (' + why + '). Saved locally for retry — or press Retry.'));
       } else if (hadAtt) {
-        setStatus('err', T('没发出去（' + why + '）。内容还在，点「重试」。', 'Failed (' + why + '). Your text and files are still here — press Retry.'));
+        setStatus('err', T('没发出去（' + why + '）。带附件的内容只在本页保留、不会后台重发；文字和附件都还在这里，请点「重试」。',
+          'Failed (' + why + '). Messages with attachments stay on this page only — your text and files are still here. Press Retry.'));
       } else {
-        setStatus('err', T('没发出去（' + why + '），本机也写不进；内容还在，点「重试」。', 'Failed (' + why + '), and local storage is unavailable. Your text and files are still here — press Retry.'));
+        setStatus('err', T('没发出去（' + why + '），本机也写不进。内容还在这儿，点「重试」再发一次。', 'Failed (' + why + '), and local storage is unavailable. Your text and files are still here — press Retry.'));
       }
     });
   }
