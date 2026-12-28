@@ -6039,7 +6039,7 @@ html[data-theme="dark"] body.jy-page #jyBoardCards .jy-card-bar{
   --rail-icon:#7b8794;--rail-line:rgba(16,24,40,.07);--rail-hover:rgba(15,23,42,.05);
   --rail-active:#eef2f7;--rail-accent:#2f6fed}
 html[data-theme="dark"]{
-  --fig-ink:#d7e2f2;--fig-accent:#ff8f5a;--fig-grid:#2b3240;--fig-faint:#93a2b8;--fig-dot:#e8eef8;--fig-paper:#12151c;--fig-halo:#050507;--fig-region:rgba(122,167,240,.20);--fig-accent-soft:rgba(255,143,90,.24);--fig-box-soft:rgba(255,143,90,.16);
+  --fig-ink:#eef3fb;--fig-accent:#ff9d6b;--fig-grid:#3a4353;--fig-faint:#c9d4e4;--fig-dot:#f2f6fc;--fig-paper:#12151c;--fig-halo:#050507;--fig-region:rgba(130,175,245,.24);--fig-accent-soft:rgba(255,157,107,.28);--fig-box-soft:rgba(255,157,107,.24);
   /* 侧栏默认色跟随主题：暗黑下走深色侧栏，不再留一条白杠；
      用户自定义色仍由 theme.js 在根节点写 --rail-* 覆盖。 */
   --rail-bg:#151619;--rail-ink:#c3cee0;--rail-strong:#ffffff;--rail-muted:#b7c3d4;
