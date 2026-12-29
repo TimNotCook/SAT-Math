@@ -403,7 +403,7 @@
       s.paper = built.instances.map(x => ({ uid: x.uid, id: x.id, module: 1, from: x.from, repeat: x.repeat }));
       s.plan = plan;
       s.quizMeta = { summary: built.summary, weakTopics: built.weakTopics.map(w => ({ key: w.key, topic: w.topic, count: w.count, ids: w.ids })), bankSize: plan.bankSize };
-      s.durationSec = C.practiceDurationSec(s.cfg, plan.total);
+      s.durationSec = Math.max(1, plan.total || 0) * 120;   // 单元抽查固定：每题 2 分钟，不跟随练习时长设置
       s.diagnostic = built.diagnostic;
     }
     s.paper.forEach(x => { s.answers[x.uid] = { v: '', marked: false, spent: 0, locked: false }; });
@@ -440,9 +440,9 @@
   function renderQuizDirections() {
     var sheet = document.querySelector('.exam-directions-sheet');
     if (!sheet || MODE === 'mock') return;
-    var secs = Number(S && S.durationSec) || 1900;
-    var mm = Math.floor(secs / 60), ss = secs % 60;
     var total = (S && S.plan && S.plan.total) || (S && S.paper && S.paper.length) || 20;
+    var secs = Number(S && S.durationSec) || total * 120;
+    var mm = Math.floor(secs / 60), ss = secs % 60;
     if (EN_LANG()) {
       sheet.innerHTML =
         '<h1>Directions</h1>' +
