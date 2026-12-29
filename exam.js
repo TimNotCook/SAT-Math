@@ -855,6 +855,11 @@
     const fixed = repairSaved(saved);
     if (fixed.status === 'ok') {
       const s = fixed.session;
+      /* 旧版存档里抽查时长沿用练习设置（例如 20 题 31:40）。还没开考的抽查
+         按现行口径每题 2 分钟重算，避免旧存档把开场页时限钉死成旧值。 */
+      if (MODE === 'quiz' && !s.startedAt && s.plan && Number(s.plan.total) > 0) {
+        s.durationSec = Number(s.plan.total) * 120;
+      }
       /* 补齐后的字段写回磁盘，下一次刷新不用再修一遍 */
       save(KEY_SESSION, s);
       adopt(s);
