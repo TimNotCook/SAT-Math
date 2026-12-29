@@ -4141,7 +4141,9 @@
     }
     return {
       en: en,
-      calcDesc: '打开后，单元练习答题页也会显示计算器按钮；关闭则只有专项训练、单元抽查与模考可用。',
+      calcDesc: en
+        ? 'On: unit practice and unit quizzes show the calculator too. Off: only topic drills and the official mock test have it (the two boards Bluebook itself allows).'
+        : '打开后，单元练习与单元抽查的答题页也显示计算器；关闭则只剩专项训练和模考（这两处是官方考试形态，官方本来就有计算器）。',
       storageTitle: en ? 'On-device storage' : '本机存储',
       storageDesc: en
         ? 'Scratch work and strokes sync to the cloud automatically with your site account (latest 8); once signed in there is nothing else to press. Before signing in they are kept on this device and uploaded automatically after you sign in. Use “Save photo” on a wrong-answer card for an extra copy. Answer records are never touched.'
