@@ -994,9 +994,11 @@
     /* 只靠 renderIntro 撤门控不够：恢复/超时直达成绩页时不会走开场，
        结果被 td-preload 一直藏着，骨架也等不到正文。除开场外任何阶段都放行。 */
     if (name !== 'intro') releaseGate();
-    /* 计算器只在答题阶段出现；抽查与模考均可用，其它阶段收起。 */
+    /* 计算器只在答题阶段出现；模考（官方 Bluebook 本身就允许）恒可用，
+       单元抽查跟「设置 → 练习 → 单元练习计算器」走：没开就整个不出现，
+       不再留灰按钮（2026-12-29 Tim）。其它阶段一律收起。 */
     const calcBtn = $('btnCalculator');
-    if (calcBtn) calcBtn.hidden = name !== 'answer';
+    if (calcBtn) calcBtn.hidden = name !== 'answer' || !calcAllowedInMode();
     /* 开考前（开场页 / Directions）不放出「公式参考」「More」：
        More 会打开题目导航，里面直接能「Review & Submit → Submit」，
        等于没点 Start the test 就能把空的 Module 1 交掉（0/22 计入成绩）。
@@ -2412,12 +2414,31 @@
   /* 工具文案跟随站点语言设置：中文/英文界面各自一致，不再一半英文一半中文。
      Directions 仅官方模考可见；计算器在抽查与模考都可用。 */
   const UI_EN = EN_LANG();
+  /* 单元抽查与单元练习同一套开关：tdsat_prefs_v1.calcUnit，默认关。
+     用函数声明而不是 const 箭头：setStage 可能先于这一行执行（TDZ 会直接抛）。 */
+  function calcAllowedInMode() {
+    if (MODE === 'mock') return true;
+    try {
+      const raw = localStorage.getItem('tdsat_prefs_v1');
+      const p = raw ? JSON.parse(raw) : null;
+      return !!(p && p.calcUnit);
+    } catch (e) { return false; }
+  }
   const setToolLabel = (id, en, zh) => {
     const el = $(id); if (!el) return;
     const s = el.querySelector('span') || el;
     s.textContent = UI_EN ? en : zh;
     el.setAttribute('aria-label', UI_EN ? en : zh);
   };
+  try {
+    window.addEventListener('td:prefs', function () {
+      if (window.TD_UI && typeof window.TD_UI.closeCalculator === 'function' && !calcAllowedInMode()) {
+        try { window.TD_UI.closeCalculator(); } catch (e) { }
+      }
+      const b = $('btnCalculator');
+      if (b) b.hidden = document.body.classList.contains('bb-answering') ? !calcAllowedInMode() : true;
+    });
+  } catch (e) { console.warn('监听计算器设置失败', e); }
   setToolLabel('btnCalculator', 'Calculator', '计算器');
   setToolLabel('btnReference', 'Reference', '公式参考');
   setToolLabel('btnMore', 'More', '更多');

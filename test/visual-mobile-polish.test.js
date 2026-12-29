@@ -283,7 +283,7 @@ test('320 图片识别登录状态用 balance，避免「别）」孤字成行',
      第二个图右缘被裁。改成容器分宽 + 最大 132，间距 16。 */
   assert.match(app, /@media\(max-width:400px\)\{[\s\S]*?\.bb-ref-triangles>div\{flex:1 1 0;[\s\S]*?max-width:132px[\s\S]*?\.bb-ref-triangles \.bb-fig\{width:100%;max-width:132px;height:auto\}/);
   assert.match(app, /#imgimpText \{[^}]*background:var\(--paper\);[^}]*border:1px solid var\(--line\);[^}]*border-radius:8px;/);
-  assert.match(app, /@media\(max-width:900px\)\{[\s\S]*?\.exam-context-tool\{[^}]*width:auto!important;min-width:44px!important;height:44px!important/);
+  assert.match(app, /@media\(max-width:900px\)\{[\s\S]*?\.exam-context-tool:not\(\[hidden\]\)\{[^}]*width:auto!important;min-width:44px!important;height:44px!important/);
   assert.match(app, /#btnQuestionNav\{[^}]*max-width:42vw/);
 });
 

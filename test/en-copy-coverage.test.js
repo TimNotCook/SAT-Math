@@ -64,11 +64,14 @@ test('题库胶囊：整条按语言重写，且不依赖 HTML 里的额外节�
   assert.ok(!s.includes("$('bankPillUnit')"), '题库胶囊又依赖 exam.html 里的 bankPillUnit 节点');
 });
 
-test('灰态计算器入口：视觉禁用，但读屏能听到“点按去设置开启”', () => {
+test('单元练习计算器：设置没开就整个隐藏，不留灰按钮', () => {
   const s = read('drill.js');
-  assert.ok(s.includes("Calculator off. Opens Settings, Practice, to turn it on."), '英文读屏标签没说明灰态入口去哪');
-  assert.ok(s.includes('计算器未启用。点按打开设置，在练习页开启。'), '中文读屏标签没说明灰态入口去哪');
-  assert.ok(s.includes('calcBtn.removeAttribute(\'aria-disabled\')'), '又把 aria-disabled 加回来，点击会被读屏/自动化吞掉');
+  assert.ok(s.includes('calcBtn.hidden = !allow;'), '计算器又跟可见性脱钩（未开启时会漏出按钮）');
+  assert.ok(!s.includes('Calculator off. Opens Settings, Practice, to turn it on.'), '灰态引导文案又回来了：Tim 要的是不显示，不是灰按钮');
+  assert.ok(!s.includes('计算器未启用。点按打开设置，在练习页开启。'), '中文灰态引导文案又回来了');
+  const ex = read('exam.js');
+  assert.match(ex, /calcBtn\.hidden = name !== 'answer' \|\| !calcAllowedInMode\(\)/, '单元抽查没按设置开关收起计算器');
+  assert.match(ex, /if \(MODE === 'mock'\) return true;/, '模考（官方允许计算器）被误关');
 });
 
 test('官方模考恒英文；抽查标题/日期/题号位置跟界面语言出', () => {
@@ -200,11 +203,8 @@ test('答题选项组/单元标签/设置入口：aria 与提示走 i18n，不�
   }
 });
 
-test('灰态计算器点击直达设置练习页，且有中英文兜底提示', () => {
+test('计算器 title 跟语言切换；允许时才给「打开计算器」', () => {
   const s = read('drill.js');
-  assert.match(s, /window\.TD_ACCOUNT\.open\('practice'\)/, '灰态计算器没有直达设置练习页');
-  assert.match(s, /catch \(err\)[^\n]*打开练习设置失败/, '打开设置失败没有兜底日志');
-  assert.ok(s.includes("'Unit practice starts with the calculator off. Open Settings → Practice to turn it on.'"),
-    '英文界面仍显示中文禁用提示');
   assert.ok(s.includes("? 'Open calculator' : '打开计算器'"), '计算器 title 没跟语言切换');
+  assert.ok(!s.includes("window.TD_ACCOUNT.open('practice')"), '未开启时的「点灰按钮跳设置」拦截又回来了');
 });

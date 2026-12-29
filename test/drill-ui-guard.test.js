@@ -15,7 +15,7 @@ test('练习页 bindTools 前检查 TD_UI 是否存在', () => {
 
 test('关闭计算器走 TD_UI 的 closeCalculator，不再查不存在的 window.U', () => {
   assert.doesNotMatch(JS, /window\.U\s*&&/, '还在用 window.U 作判断；app-ui 只暴露 window.TD_UI');
-  assert.match(JS, /!allow && U && typeof U\.closeCalculator === 'function'/,
+  assert.match(JS, /if \(!allow\) \{[\s\S]*?if \(U && typeof U\.closeCalculator === 'function'\)/,
     '没有用 TD_UI.closeCalculator 关闭已打开的计算器');
 });
 
