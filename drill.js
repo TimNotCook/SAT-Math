@@ -2256,31 +2256,25 @@
     var calcBtn = $('btnCalculator');
     if (!calcBtn) return;
     var allow = calcAllowedNow();
-    /* 以前不允许时直接 hidden：手机单元练习顶部只剩「公式参考 / 退出 / 状态 / 草稿」，
-       用户以为计算器没了。现在保留灰色按钮，点它给一句「去设置 → 练习开启」。 */
-    calcBtn.hidden = false;
-    calcBtn.classList.toggle('is-disabled', !allow);
-    /* 只保留视觉灰态；不要 aria-disabled=true——读屏和自动化会把点击吞掉，
-       用户就看不到「去设置开启」的解释了。点击仍由 calcAllowedNow() 把关。 */
+    /* 2026-12-29 Tim：单元练习里没在设置里开过，就不许出现计算器——
+       不是灰按钮、不是提示文案，是整个不显示。点灰按钮还要人再跳设置的引导
+       本身就是噪音。专项训练 / 模考风板块（官方本来就有计算器）和设置已开的
+       单元练习才露出来。 */
+    calcBtn.hidden = !allow;
     calcBtn.removeAttribute('aria-disabled');
-    var calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
-    /* 灰态不是一个真正不可用的控件：点它会打开设置。把「为什么灰、点去哪」写进
-       可访问名，读屏用户才不会把它当成坏掉的按钮直接跳过。 */
-    if (allow) {
+    if (calcBtn.classList) calcBtn.classList.remove('is-disabled');
+    if (!allow) {
+      /* 面板开着时把设置关掉，浮层必须跟着消失，不能留一层挡住题目。 */
+      if (U && typeof U.closeCalculator === 'function') {
+        try { U.closeCalculator(); } catch (e) { console.warn('关闭计算器失败', e); }
+      }
       calcBtn.removeAttribute('aria-label');
-    } else {
-      calcBtn.setAttribute('aria-label', calcEn
-        ? 'Calculator off. Opens Settings, Practice, to turn it on.'
-        : '计算器未启用。点按打开设置，在练习页开启。');
+      calcBtn.title = '';
+      return;
     }
-    calcBtn.title = allow
-      ? (calcEn ? 'Open calculator' : '打开计算器')
-      : (calcEn
-        ? 'Unit practice starts with the calculator off. Open Settings → Practice to turn it on.'
-        : '单元练习默认关闭计算器；点此打开设置 → 练习，开启「单元练习计算器」。');
-    if (!allow && U && typeof U.closeCalculator === 'function') {
-      try { U.closeCalculator(); } catch (e) { console.warn('关闭计算器失败', e); }
-    }
+    var calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
+    calcBtn.removeAttribute('aria-label');
+    calcBtn.title = calcEn ? 'Open calculator' : '打开计算器';
   }
 
   function applyQuestion(nextSection, nextIndex, replace, focusQuestion) {
@@ -3392,32 +3386,9 @@
   if (U && typeof U.bindTools === 'function') {
     U.bindTools({ reference: 'btnReference', calculator: 'btnCalculator', allowCalculator: true });
   } else { console.warn('app-ui 未加载，练习页工具按钮暂不可用'); }
-  /* 计算器按钮不让 app-ui 隐藏；禁用态也要点得动，才能把「去设置开启」说出来。
-     用捕获阶段拦在 openCalculator 前面，允许时完全放行。 */
-  (function () {
-    var c = $('btnCalculator');
-    if (!c) return;
-    c.addEventListener('click', function (e) {
-      if (calcAllowedNow()) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      /* 灰态计算器不是死按钮：点击直接把设置开到「练习」页，用户不用自己找入口。
-         没有账户模块（脚本未加载/极窄裁剪）时才退回一句 toast。 */
-      var calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en');
-      if (window.TD_ACCOUNT && typeof window.TD_ACCOUNT.open === 'function') {
-        try { window.TD_ACCOUNT.open('practice'); return; }
-        catch (err) { console.warn('打开练习设置失败', err); }
-      }
-      if (openAccountPanel('practice', function () {
-        return calcEn
-          ? 'Unit practice starts with the calculator off. Open Settings → Practice to turn it on.'
-          : '单元练习默认关闭计算器；去设置 → 练习，开启「单元练习计算器」。';
-      })) return;
-      drillToast(calcEn
-        ? 'Unit practice starts with the calculator off. Open Settings → Practice to turn it on.'
-        : '单元练习默认关闭计算器；去设置 → 练习，开启「单元练习计算器」。');
-    }, true);
-  })();
+  /* 计算器按钮的显示完全交给 applyCalcVisibility()：设置没开就 hidden，
+     没有「灰按钮点一下跳设置」那条中间态（2026-12-29 Tim 要求）。
+     允许时点击直接由 app-ui 的 openCalculator 接管，这里不再拦事件。 */
   applyCalcVisibility();
   try {
     window.addEventListener('td:prefs', function () { applyCalcVisibility(); });
