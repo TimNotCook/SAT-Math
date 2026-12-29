@@ -150,7 +150,6 @@
   var ansShownQid = ''; /* 上一次「进入本题」记到哪题，避免重复 render 重复记 */
   var FB_ICON_OK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   var FB_ICON_NO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-  var UI_CARET = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   var UI_DOTS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
 
   function loadTrack() {
@@ -343,22 +342,8 @@
     }
     return false;
   }
-  function pillSecLabel() {
-    var s = A.sectionLabel ? String(A.sectionLabel(section) || '') : String(section || '');
-    var m = s.match(/^(Topic\s*\d+|\d+(?:\.\d+)+)/i);
-    if (m) return m[1];
-    return s.split('·')[0].trim();
-  }
   function syncAnsChrome() {
-    var en = EN_LANG();
-    var unit = 0;
-    try { unit = A.UNIT_OF ? A.UNIT_OF(section) : (parseInt(section, 10) || 0); } catch (ePU) { unit = parseInt(section, 10) || 0; }
-    var pu = $('ansPillUnitText'), ps = $('ansPillSecText');
-    if (pu) pu.textContent = (en ? 'Unit ' : '单元 ') + unit;
-    if (ps) ps.textContent = pillSecLabel();
-    var pua = $('ansPillUnit'), psa = $('ansPillSec');
-    if (pua) pua.href = 'drill.html?board=unit&unit=' + unit;
-    if (psa) psa.href = boardUrl(section);
+    /* #1049：顶栏药丸删掉后这里只负责刷新账号头像那一小块。 */
     refreshAnsUser();
   }
   function toggleMoreMenu(force) {
@@ -566,19 +551,15 @@
     dirBtn.innerHTML = '<span>' + (en ? 'Directions' : '答题说明') + '</span>';
     dirBtn.addEventListener('click', function () { try { if (window.TD_UI && TD_UI.openModal) TD_UI.openModal('dir'); } catch (eD) { } });
     left.appendChild(dirBtn);
-    /* ③ 中间两颗药丸：单元 / 板块（回选择页） */
-    var pills = document.createElement('div');
-    pills.className = 'ans-pills';
-    pills.id = 'ansPills';
-    pills.innerHTML =
-      '<a class="ans-pill" id="ansPillUnit" href="drill.html"><span id="ansPillUnitText"></span>' + UI_CARET + '</a>' +
-      '<a class="ans-pill" id="ansPillSec" href="drill.html"><span id="ansPillSecText"></span>' + UI_CARET + '</a>';
-    /* ④ 时钟组 */
+    /* ③ 中段不再放控件：#1049 删掉了原来那两颗「单元 N ⌄ / 1.1 ⌄」药丸 ——
+       看着像下拉，其实只是 <a href> 跳回选择页，与左侧「退出」完全重叠
+       （退出已 gotoAfterFlush(boardUrl(section))，专项答完还会自动交卷），
+       当前板块名左侧 #currentSection 已经写着，只重复信息还误导点击。
+       ④ 时钟组（专项才有内容，其余板块整组 hidden） */
     var clockGroup = document.createElement('div');
     clockGroup.className = 'exam-clock-group';
     clockGroup.id = 'specialClockGroup';
     clockGroup.hidden = true;
-    inner.insertBefore(pills, right || null);
     inner.insertBefore(clockGroup, right || null);
     /* ⑤ 右侧工具组：原 .drill-context-right 直接当 host（云账号齿轮自己会找进来） */
     if (!right) {
@@ -665,7 +646,7 @@
       var room = Math.max(120, Math.min(520, faceWinW - 300));
       els.currentSection.style.setProperty('max-width', room + 'px', 'important');
     }
-    faceBuilt = { bar: bar, inner: inner, exit: exit, dirBtn: dirBtn, pills: pills, clockGroup: clockGroup, tools: right, moreBtn: moreBtn, menu: menu, left: left };
+    faceBuilt = { bar: bar, inner: inner, exit: exit, dirBtn: dirBtn, clockGroup: clockGroup, tools: right, moreBtn: moreBtn, menu: menu, left: left };
     bindAnsExtras();
     faceApplyMetrics();
     return faceBuilt;
@@ -690,7 +671,7 @@
       els.clock.classList.remove('exam-clock');
       els.clock.classList.add('drill-clock');
     }
-    [f.exit, f.dirBtn, f.pills, f.clockGroup, f.moreBtn, f.menu].forEach(function (n) {
+    [f.exit, f.dirBtn, f.clockGroup, f.moreBtn, f.menu].forEach(function (n) {
       if (n && n.parentNode) n.parentNode.removeChild(n);
     });
     if (f.tools) { f.tools.classList.remove('exam-context-tools'); f.tools.removeAttribute('id'); }
@@ -722,6 +703,20 @@
        否则 56px 硬高会把计时器顶出顶栏、压到题号条上。 */
     var narrowHdr = window.matchMedia('(max-width:640px)').matches;
     var pairs = (ansCramped || ansCompact || narrowHdr) ? [[bar, 'auto'], [inner, 'auto']] : (sp ? [[bar, '56px'], [inner, '56px']] : [[bar, '112px'], [inner, '82px']]);
+    /* 手机（≤640）顶栏是 auto 两行，藏青 PRACTICE TEST 带却仍是「贴底 30px 绝对定位」：
+       不替它留出这 30px，蓝带就盖在「退出 / 板块名 / 工具」这一行上（390 实测重叠）。
+       宽屏靠 112px = 82 + 30 显式写死，所以只有 auto 这一支要补 padding-bottom。 */
+    var bandOn = narrowHdr && !sp && !(ansCramped || ansCompact);   /* 只有会画那条蓝带时才留位 */
+    if (bar) {
+      if (bandOn) bar.style.setProperty('padding-bottom', '30px', 'important');
+      else bar.style.removeProperty('padding-bottom');
+    }
+    /* 手机第一行只有「退出 + 板块名」的宽度，第三个「答题说明」挤进来会被裁成半个字；
+       窄屏不摆它，说明仍可从 更多 → 使用说明 打开（与专项同口径）。 */
+    if (faceBuilt && faceBuilt.dirBtn) {
+      if (narrowHdr || faceOfficial) faceBuilt.dirBtn.style.setProperty('display', 'none', 'important');
+      else faceBuilt.dirBtn.style.removeProperty('display');
+    }
     pairs.forEach(function (kv) {
       var el = kv[0];
       if (!el) return;
@@ -745,6 +740,7 @@
       ? Math.max(120, faceWinW - 120)
       : Math.max(120, Math.min(520, faceWinW - 300));
   }
+  var faceOfficial = false;   /* 专项/微专题官考面：顶上说明键一律不摆 */
   window.__tdFaceApplyMetrics = faceApplyMetrics;
   function faceClearMetrics() {
     if (!faceBuilt) return;
@@ -754,6 +750,7 @@
       el.style.removeProperty('min-height');
     });
     faceBuilt.bar.style.removeProperty('background');
+    faceBuilt.bar.style.removeProperty('padding-bottom');
   }
   var faceClockGroupOn = null;
   function faceClockGroupShow() {
@@ -888,14 +885,15 @@
     if (on && !faceBuilt) faceBuildBar();
     if (!on && !faceBuilt) { document.body.classList.remove('special-face', 'exam-page', 'bb-answering'); faceOn = false; return; }
     var official = on && !!section && (A.isSpecialSection(section) || A.isTopicSection(section));
-    /* 专项/微专题答题时顶栏只留「退出 / 板块名 / 计时 / 工具」：答题说明与单元·板块药丸
+    /* 专项/微专题答题时顶栏只留「退出 / 板块名 / 计时 / 工具」：答题说明
        与标题重复，退出已经能回列表（说明仍可从 更多 → 使用说明 打开），一律不显示。
        深链首屏里 faceBuildBar 早于 section 落定，条是按「非专项」建出来的，
        所以这里按最终 section 校正，而不是只在建条时判断。 */
+    faceOfficial = !!official;
     if (official && faceBuilt) {
       /* hidden 属性在这儿压不住样式表里的 display:flex!important（专项面工具条全套带 important），
          所以真隐藏必须走 inline important，退出时再摘掉。 */
-      [faceBuilt.dirBtn, faceBuilt.pills].forEach(function (n) {
+      [faceBuilt.dirBtn].forEach(function (n) {
         if (n) n.style.setProperty('display', 'none', 'important');
       });
       /* 同一时刻 section 才落定；退出链接若已按 undefined 拼过，这里补回正确板块 */
