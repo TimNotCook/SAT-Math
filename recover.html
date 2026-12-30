@@ -15,7 +15,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SAT Math">
 <title>找回我的作答 · SAT Math</title><meta name="td-title-en" content="Recover my answers · SAT Math"><meta name="robots" content="noindex">
-<style>*{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;min-height:100vh;background:#f5f7fb;color:#16243a;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+<style>@font-face{font-family:"MiSans";font-style:normal;font-weight:100 900;font-display:swap;src:url("fonts/MiSans-cn-common.woff2?v=m1") format("woff2");unicode-range:U+00B7,U+2014-2026,U+3000-300D,U+4E00-54CD,U+5668-578B,U+586B-59CB,U+5B50-5C5E,U+5DE5-6062,U+610F,U+6210-63D0,U+6536-68C0,U+6982,U+6A21-6A2A,U+6B21-6EE1,U+7070-7167,U+7247-72EC,U+7387-7406,U+751F-7559,U+767B-7740,U+77E5-786E,U+793A,U+79BB-7BB1,U+7C7B-7CFB,U+7EA6-7F6E,U+7FFB-8054,U+80FD-811A,U+81EA-8349,U+843D,U+84DD,U+85CF,U+884C-88C1,U+8981-8A00,U+8BA1-8C61,U+8D1F-8DF3,U+8EAB,U+8F6E-91CF,U+94AE-9762,U+9875-9898,U+9996,U+9A8C-9AD8,U+9ED1-9F50,U+FF01-FF5E}
+@font-face{font-family:"MiSans";font-style:normal;font-weight:100 900;font-display:swap;src:url("fonts/MiSans-cn-rest.woff2?v=m1") format("woff2");unicode-range:U+4E01-507F,U+513F-55E6,U+566A-5ACC,U+5B63-5D4C,U+5DE1-695A,U+69DB-6A61,U+6B20-6F14,U+6FB3-6FC0,U+704C-7483,U+751A-7D2F,U+7E41-84B8,U+853D-8584,U+865A-86CB,U+878D,U+8861-88F8,U+897F-89C9,U+8B66-8C46,U+8D1D-8E2A,U+8EBA,U+8F66-90BB,U+91C7-91D1,U+9488-955C,U+95E8-975E,U+97F3-98DE,U+9970-9999,U+9A6C-9AA8,U+9B54,U+9EBB-9F84}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;min-height:100vh;background:#f5f7fb;color:#16243a;font:15px/1.65 MiSans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 .wrap{max-width:760px;margin:0 auto}.card{background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 8px 30px rgba(15,39,68,.06)}
 h1{font-size:22px;margin:0 0 8px}p{color:#5b6b80;margin:8px 0}.muted{font-size:13px;color:#667085}
 /* 当前地址是整段不可断的 URL；280 宽实测 #noteLine 的 scrollWidth 218 / clientWidth 206，
@@ -23,7 +25,7 @@ h1{font-size:22px;margin:0 0 8px}p{color:#5b6b80;margin:8px 0}.muted{font-size:1
 #recoverUrl{word-break:break-all;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #eef2f8;text-align:left}th{color:#667085;font-weight:500;white-space:nowrap}td:nth-child(2),th:nth-child(2){white-space:nowrap}th:nth-child(2){width:48px}
 @media(max-width:360px){table{table-layout:fixed}td,th{overflow-wrap:anywhere}th:nth-child(2),td:nth-child(2){width:44px}}
-.big{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:600 15px/1.4 system-ui,-apple-system,"PingFang SC",sans-serif;cursor:pointer;margin:8px 8px 0 0}
+.big{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:600 15px/1.4 MiSans,system-ui,-apple-system,"PingFang SC",sans-serif;cursor:pointer;margin:8px 8px 0 0}
 .ghost{background:#fff;color:#2563eb;border:1px solid #cbd9ee}.big:disabled{opacity:.45;cursor:not-allowed}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#e8f1ff;color:#2563eb;font-size:12px;margin-left:6px}
 .ok{color:#0f7a4d}.warn{color:#b45309}.err{color:#b42318}
@@ -55,7 +57,7 @@ html[data-theme="dark"] .aux-legal{color:#9aa8bc;border-color:rgba(255,255,255,.
   html[data-theme="dark"] :focus-visible { outline-color: #7fa8ff; }
 </style></head><body>
 <main class="wrap">
-  <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px/1.4 system-ui,-apple-system,'PingFang SC',sans-serif">← 返回题目练习</a>
+  <a id="backLink" href="drill.html" style="display:inline-flex;align-items:center;min-height:44px;margin:2px 0 4px;color:#2563eb;text-decoration:none;font:600 13px/1.4 MiSans,system-ui,-apple-system,'PingFang SC',sans-serif">← 返回题目练习</a>
   <div class="card">
     <h1 id="pageTitle">找回我的作答</h1>
     <p id="pageIntro">这个页面只读本机浏览器里的 SAT Math 数据，不会上传、不会删除原有记录。找到后可以合并回练习进度。</p>

@@ -1,0 +1,9 @@
+MiSans — 小米字体，免费商用（含商用发布与网页嵌入）
+官方：https://hyperos.mi.com/font/    下载包：https://hyperos.mi.com/font-download/MiSans.zip
+本目录下的 MiSans-cn-common.woff2 / MiSans-cn-rest.woff2 来自官方包内「可变字体/MiSansVF.ttf」，
+用 fontTools.subset 按本站实际中文用字裁剪为两片 woff2（保留 wght 100–900 可变轴），
+未改动字形，仅做子集化与 woff2 压缩。
+
+裁剪范围（仅中文，不含拉丁/数字/数学符号，英文仍走 Arial / Cambria / Space Grotesk）：
+- 汉字 U+4E00–U+9FFF 中本站实际出现的 1469 字（常用 512 字 → common 片，其余 → rest 片）
+- CJK 标点 U+3000–U+303F、全角标点 U+FF01–U+FF5E、U+2018–U+201D、U+2026、U+2014、U+00B7

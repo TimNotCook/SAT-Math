@@ -86,5 +86,8 @@
  "vendor/cloud/workbuddy-cloud-sdk.js",
  "version.json",
  "wrong-page.js",
- "wrong.html"
+ "wrong.html",
+ "fonts/MiSans-cn-common.woff2",
+ "fonts/MiSans-cn-rest.woff2",
+ "fonts/MiSans-LICENSE.txt"
 ]
