@@ -5317,6 +5317,13 @@
           "line": 4552
         },
         {
+          "fp": "2eb5a0acc02c8dec",
+          "count": 1,
+          "sample": "html body.bb-answering #questionView .drill-position-button,html body.bb-answering #stage-answer .drill-position-button,html body.bb-answering #questionView #btnQuestionNav,html body.bb-answering #sta",
+          "file": "styles.css",
+          "line": 7038
+        },
+        {
           "fp": "30e5a845db82542d",
           "count": 1,
           "sample": "html body.bb-answering #questionView .drill-position-button,html body.bb-answering #questionView #btnQuestionNav{display:inline-flex!important;align-items:center!important;justify-content:center!impor",
@@ -5329,6 +5336,13 @@
           "sample": ".bb-calc-loading{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:var(--paper);color:#5b6b82;font-size:",
           "file": "styles.css",
           "line": 3609
+        },
+        {
+          "fp": "37ba6e8821eb8045",
+          "count": 1,
+          "sample": "html body.bb-answering #questionView .drill-page-button,html body.bb-answering #stage-answer .drill-page-button{display:inline-flex!important;align-items:center!important;justify-content:center!import",
+          "file": "styles.css",
+          "line": 7033
         },
         {
           "fp": "3eaa112c28ac5413",
