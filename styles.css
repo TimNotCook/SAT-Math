@@ -7337,8 +7337,8 @@ html body.bb-answering.drill-page #clockText{font:700 21px/25px Roboto,"Helvetic
 html body.bb-answering.drill-page .hideOrShowBtn{all:unset!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:60px!important;height:20px!important;border:1px solid #000!important;border-radius:15px!important;color:#000!important;font:600 13px/18px Roboto,"Helvetica Neue",Arial,sans-serif!important;cursor:pointer!important}
 html body.bb-answering.drill-page #specialClockGroup.clock-hidden .exam-clock svg{display:block!important;width:24px!important;height:24px!important}
 html body.bb-answering.drill-page #specialClockGroup.clock-hidden #clockText{display:none!important}
+html body.bb-answering.drill-page #specialTools #btnScratch{color:#000!important}
 html body.bb-answering.drill-page .exam-context-tools{display:flex!important;align-items:center!important;justify-content:flex-end!important;height:100%!important;margin:0!important;padding:0 35px 0 0!important;gap:19px!important}
-html body.bb-answering.drill-page #specialTools #btnScratch{display:none!important}
 html body.bb-answering.drill-page .exam-context-tools>button,
 html body.bb-answering.drill-page .exam-context-tool{all:unset!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:55px!important;color:#000!important;font:500 12px/1.1 Roboto,"Helvetica Neue",Arial,sans-serif!important;gap:4px!important;cursor:pointer!important}
 html body.bb-answering.drill-page .exam-context-tools>button svg,
