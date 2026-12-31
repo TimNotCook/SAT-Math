@@ -355,6 +355,7 @@
   }
   function onMoreMenuPick(act) {
     toggleMoreMenu(false);
+    if (act === 'scratch') { if (els.scratch) { try { els.scratch.click(); } catch (eSc) { } } return; }
     if (act === 'fullscreen') { toggleAnsFullscreen(); return; }
     if (act === 'help') { try { if (window.TD_UI && TD_UI.openModal) TD_UI.openModal('dir'); } catch (eM) { } return; }
     if (act === 'settings') {
@@ -608,6 +609,7 @@
     menu.setAttribute('role', 'menu');
     menu.hidden = true;
     menu.innerHTML =
+      '<button type="button" class="ans-menu-item" role="menuitem" data-ans-menu="scratch">' + (en ? 'Scratch' : '草稿') + '</button>' +
       '<button type="button" class="ans-menu-item" role="menuitem" data-ans-menu="fullscreen" aria-pressed="false">' + (en ? 'Full screen' : '全屏') + '</button>' +
       '<button type="button" class="ans-menu-item" role="menuitem" data-ans-menu="help">' + (en ? 'Help' : '使用说明') + '</button>' +
       '<button type="button" class="ans-menu-item" role="menuitem" data-ans-menu="settings">' + (en ? 'Settings' : '设置') + '</button>' +
@@ -634,6 +636,20 @@
       els.clock.classList.add('exam-clock');
       els.clock.classList.remove('drill-clock');
     }
+    var hideBtn = document.createElement('button');
+    hideBtn.type = 'button';
+    hideBtn.id = 'btnHideClock';
+    hideBtn.className = 'hideOrShowBtn';
+    hideBtn.textContent = en ? 'Hide' : '隐藏';
+    hideBtn.setAttribute('aria-label', en ? 'Hide timer' : '隐藏计时');
+    hideBtn.setAttribute('aria-pressed', 'false');
+    hideBtn.addEventListener('click', function () {
+      var hidden = clockGroup.classList.toggle('clock-hidden');
+      hideBtn.textContent = en ? (hidden ? 'Show' : 'Hide') : (hidden ? '显示' : '隐藏');
+      hideBtn.setAttribute('aria-label', en ? (hidden ? 'Show timer' : 'Hide timer') : (hidden ? '显示计时' : '隐藏计时'));
+      hideBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+    });
+    clockGroup.appendChild(hideBtn);
     bar.classList.add('exam-context', 'face-on');
     inner.classList.add('exam-context-inner');
     if (els.currentSection) {
@@ -646,7 +662,7 @@
       var room = Math.max(120, Math.min(520, faceWinW - 300));
       els.currentSection.style.setProperty('max-width', room + 'px', 'important');
     }
-    faceBuilt = { bar: bar, inner: inner, exit: exit, dirBtn: dirBtn, clockGroup: clockGroup, tools: right, moreBtn: moreBtn, menu: menu, left: left };
+    faceBuilt = { bar: bar, inner: inner, exit: exit, dirBtn: dirBtn, clockGroup: clockGroup, hideBtn: hideBtn, tools: right, moreBtn: moreBtn, menu: menu, left: left };
     bindAnsExtras();
     faceApplyMetrics();
     return faceBuilt;
@@ -671,7 +687,7 @@
       els.clock.classList.remove('exam-clock');
       els.clock.classList.add('drill-clock');
     }
-    [f.exit, f.dirBtn, f.clockGroup, f.moreBtn, f.menu].forEach(function (n) {
+    [f.exit, f.dirBtn, f.clockGroup, f.hideBtn, f.moreBtn, f.menu].forEach(function (n) {
       if (n && n.parentNode) n.parentNode.removeChild(n);
     });
     if (f.tools) { f.tools.classList.remove('exam-context-tools'); f.tools.removeAttribute('id'); }
@@ -702,7 +718,7 @@
     /* 窄屏一律 auto：两行网格（板块名 / 计时器）必须让顶栏按内容长高，
        否则 56px 硬高会把计时器顶出顶栏、压到题号条上。 */
     var narrowHdr = window.matchMedia('(max-width:640px)').matches;
-    var pairs = (ansCramped || ansCompact || narrowHdr) ? [[bar, 'auto'], [inner, 'auto']] : (sp ? [[bar, '56px'], [inner, '56px']] : [[bar, '112px'], [inner, '82px']]);
+    var pairs = (ansCramped || ansCompact || narrowHdr) ? [[bar, 'auto'], [inner, 'auto']] : [[bar, '76px'], [inner, '76px']];
     /* 手机（≤640）顶栏是 auto 两行，藏青 PRACTICE TEST 带却仍是「贴底 30px 绝对定位」：
        不替它留出这 30px，蓝带就盖在「退出 / 板块名 / 工具」这一行上（390 实测重叠）。
        宽屏靠 112px = 82 + 30 显式写死，所以只有 auto 这一支要补 padding-bottom。 */
@@ -714,9 +730,10 @@
     /* 手机第一行只有「退出 + 板块名」的宽度，第三个「答题说明」挤进来会被裁成半个字；
        窄屏不摆它，说明仍可从 更多 → 使用说明 打开（与专项同口径）。 */
     if (faceBuilt && faceBuilt.dirBtn) {
-      if (narrowHdr || faceOfficial) faceBuilt.dirBtn.style.setProperty('display', 'none', 'important');
+      if (narrowHdr) faceBuilt.dirBtn.style.setProperty('display', 'none', 'important');
       else faceBuilt.dirBtn.style.removeProperty('display');
     }
+    faceApplyLeftLayout();
     pairs.forEach(function (kv) {
       var el = kv[0];
       if (!el) return;
@@ -726,13 +743,24 @@
     /* 官考浅色顶栏不是纯白：mock 态那条用 var(--ex-tint,#e7eef8)，专项不是 mock
        拿不到；样式表里 .drill-context 的纯白底带 force 级，改它要涨 !important 预算，
        所以同一个表达式 inline 进来，深浅主题各自解析，退出清干净。 */
-    bar.style.setProperty('background', 'var(--bb-topbar-bg,#e6ecf8)', 'important');
+    bar.style.setProperty('background', '#e6eef8', 'important');
     bar.style.setProperty('border-bottom', '0', 'important');
     /* 板块名宽窄都显示：宽屏在左段，窄屏占顶栏第一行；跟着 resize 一起换显示与可用宽度。 */
     if (els.currentSection) {
       els.currentSection.style.setProperty('display', 'block', 'important');
       els.currentSection.style.setProperty('max-width', faceTitleRoom() + 'px', 'important');
     }
+  }
+  function faceApplyLeftLayout() {
+    if (!faceBuilt || !faceBuilt.left) return;
+    var narrow = window.matchMedia('(max-width:640px)').matches;
+    var L = faceBuilt.left;
+    L.style.setProperty('display', 'flex', 'important');
+    L.style.setProperty('flex-direction', narrow ? 'row' : 'column', 'important');
+    L.style.setProperty('align-items', narrow ? 'center' : 'flex-start', 'important');
+    L.style.setProperty('justify-content', narrow ? 'flex-start' : 'center', 'important');
+    L.style.setProperty('gap', narrow ? '8px' : '5px', 'important');
+    L.style.setProperty('min-width', '0', 'important');
   }
   function faceTitleRoom() {
     /* 宽屏「退出 + 板块名 | 计时 | 工具」三段；窄屏第一行是「退出 + 板块名」通栏，留出两侧边距即可。 */
@@ -834,12 +862,11 @@
     var f = faceBuilt;
     if (f.exit) f.exit.textContent = en ? '← Exit' : '← 退出';
     /* 退出胶囊和板块名同一行：这层在部分断点是 display:block/column，胶囊会压到标题上 */
-    if (f.left) {
-      f.left.style.setProperty('display', 'flex', 'important');
-      f.left.style.setProperty('flex-direction', 'row', 'important');
-      f.left.style.setProperty('align-items', 'center', 'important');
-      f.left.style.setProperty('gap', '10px', 'important');
-      f.left.style.setProperty('min-width', '0', 'important');
+    faceApplyLeftLayout();
+    if (f.hideBtn) {
+      var clockHidden = f.clockGroup && f.clockGroup.classList.contains('clock-hidden');
+      f.hideBtn.textContent = en ? (clockHidden ? 'Show' : 'Hide') : (clockHidden ? '显示' : '隐藏');
+      f.hideBtn.setAttribute('aria-pressed', clockHidden ? 'true' : 'false');
     }
     var dsp = f.dirBtn && f.dirBtn.querySelector('span');
     if (dsp) dsp.textContent = en ? 'Directions' : '答题说明';
@@ -867,6 +894,7 @@
       });
     });
     var menuText = {
+      scratch: en ? 'Scratch' : '草稿',
       fullscreen: en ? (document.body.classList.contains('ans-fullscreen') ? 'Exit full screen' : 'Full screen') : (document.body.classList.contains('ans-fullscreen') ? '退出全屏' : '全屏'),
       help: en ? 'Help' : '使用说明',
       settings: en ? 'Settings' : '设置',
@@ -891,11 +919,6 @@
        所以这里按最终 section 校正，而不是只在建条时判断。 */
     faceOfficial = !!official;
     if (official && faceBuilt) {
-      /* hidden 属性在这儿压不住样式表里的 display:flex!important（专项面工具条全套带 important），
-         所以真隐藏必须走 inline important，退出时再摘掉。 */
-      [faceBuilt.dirBtn].forEach(function (n) {
-        if (n) n.style.setProperty('display', 'none', 'important');
-      });
       /* 同一时刻 section 才落定；退出链接若已按 undefined 拼过，这里补回正确板块 */
       if (faceBuilt.exit) faceBuilt.exit.href = boardUrl(section);
     }
