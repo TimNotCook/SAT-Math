@@ -1574,6 +1574,8 @@
     $('btnNext').querySelector('.drill-nav-label').textContent = T('下一题', 'Next');
     $('btnPrev').setAttribute('aria-label', EN_LANG() ? 'Back' : '上一题');
     $('btnNext').setAttribute('aria-label', EN_LANG() ? 'Next' : '下一题');
+    /* 分式/根号/上划线升级成 MathML（LaTeX 式数学排版）；老浏览器里原样跳过 */
+    if (window.TD_FIG && window.TD_FIG.upgradeMath) { try { window.TD_FIG.upgradeMath(document.getElementById('question')); } catch (eMML) { } }
   }
   function renderNavigator() {
     const [lo, hi] = range();

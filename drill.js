@@ -973,6 +973,7 @@
     if (window.TDAnsShell) window.TDAnsShell.setActive(which === 'question');
   }
   function fmt(s) { return window.TD_FIG ? window.TD_FIG.fmtMath(s) : esc(s); }
+  function upMml(el){try{if(el&&window.TD_FIG&&window.TD_FIG.upgradeMath)window.TD_FIG.upgradeMath(el)}catch(e){}}
   /* 成绩页「你的答案 / 正确答案」共用的显示函数。
      以前填空题没作答时会拿题目的 q.value（一个给评分用的近似小数）冒充学生的答案，
      屏幕上就出现「Your answer −0.5555555555555556」这种谁也认不出的东西，
@@ -1717,6 +1718,7 @@
           (en ? 'View question' : '查看本题') + '</a>' +
         '</article>';
     }).join('');
+    try{if(window.TD_FIG&&window.TD_FIG.upgradeMath)window.TD_FIG.upgradeMath(els.resultList)}catch(e){}
     paintPracticeLink(sec);
     /* 只看错题开关：本板块没有错题时整组隐藏，避免切过去只剩空白。 */
     var tabCountMarkedN = $('tabCountMarked');
@@ -2586,9 +2588,7 @@
   }
   /* 官考答题面（专项/微专题）照官方卷面一律英文：站点可以是中文，但做题面不掺中文标签
      （Back / Next / Answer Preview / Mark for Review…）。special-drill 由 applySpecialFace 挂。 */
-  function FACE_EN() {
-    try { return EN_LANG() || document.body.classList.contains('special-drill'); } catch (eFe) { return false; }
-  }
+  function FACE_EN(){return true}  // 2026-12-31：做题页 chrome 一律英文
   /* 官考答题面（专项/微专题）照官方卷面一律英文：SAT 是英文考试，这一面不该出现中文标签
      （题号盘 检查作答、恢复时间回满、上一题/下一题…）。special-drill 由 applySpecialFace 挂。 */
   function EN_LANG() {
@@ -2928,7 +2928,7 @@
     var en = FACE_EN();
     els.mark.title = marked ? (en ? 'Unmark question' : '取消标记') : (en ? 'Mark for Review' : '标记本题');
     els.mark.setAttribute('aria-label', marked ? (en ? 'Unmark question' : '取消标记') : (en ? 'Mark for Review' : '标记本题'));
-    els.markLabel.textContent = marked ? (en ? 'Marked for Review' : '已标记') : (en ? 'Mark for Review' : '标记');
+    els.markLabel.textContent = en ? 'Mark for Review' : (marked ? '已标记' : '标记');
   }
   /* A section is one self-contained block: navigation stays inside it and the
      last question leads to the result page instead of bleeding into the next
@@ -3066,10 +3066,12 @@
     var stemRaw = (text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
     els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
     updateFooter(); renderAnswers(); applyReadonlyAnswers(); applyTimeoutLock(); updateMark(); syncGridSplit(q);
+    try{if(window.TD_UI&&window.TD_UI.refreshCalcPush)window.TD_UI.refreshCalcPush()}catch(eCP){}
     /* 存档状态在开机/题库就绪时检查一次即可；切题不再每页解析整份存档 + 重画顶栏。 */
     if (!saveStatusInit || !window.TD_SAVE) { refreshSaveStatus(); if (window.TD_SAVE) saveStatusInit = true; }
     insertFigure(q); // geometry figure block (inserted before #answerArea)
     paintFeedback();
+    upMml(els.question);
     if (!window.__TD_FIRST_Q_FIRED) {
       window.__TD_FIRST_Q_FIRED = 1;
       /* 等首题真的画到屏幕上再叫账号脚本；在 render 里同步发事件，

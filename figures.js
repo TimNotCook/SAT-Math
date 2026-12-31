@@ -1433,5 +1433,40 @@
     return html + '</span>';
   }
 
-  window.TD_FIG = { showFigure: showFigure, lineAnswer: lineAnswer, hasLine: hasLine, fmtMath: fmtMath, stemHTML: stemHTML, fmtChoice: fmtChoice, choiceGraph: choiceGraph, chart: chart, get TD_CHOICE_TABLE_STACK() { return window.TD_CHOICE_TABLE_STACK; } };
+  /* 2026-12-31：分式/根式 → MathML */
+  var MNS='http://www.w3.org/1998/Math/MathML';
+  function mEl(t,c){var e=document.createElementNS(MNS,t);if(c!=null)e.textContent=c;return e}
+  function hc(n,c){return !!(n&&n.nodeType===1&&n.classList&&n.classList.contains(c))}
+  function im(n){return hc(n,'td-frac')||hc(n,'td-sqrt')||hc(n,'td-overline')}
+  function kd(n){return Array.prototype.slice.call(n.childNodes)}
+  function rw(a){if(a.length===1)return a[0];var r=mEl('mrow');a.forEach(function(x){r.appendChild(x)});return r}
+  var MTOK=/(\d+(?:[.,]\d+)*|[A-Za-z\u0391-\u03c9]|\s+|[^\w\s])/g;
+  function bM(nodes){var out=[],i,n,tag,sc,p,t,k;
+    for(i=0;i<nodes.length;i++){n=nodes[i];
+      if(n.nodeType===3){t=n.nodeValue.split(MTOK);for(k=0;k<t.length;k++){p=t[k];if(p&&!/^\s+$/.test(p))out.push(mEl(/^\d/.test(p)?'mn':(/^[A-Za-z\u0391-\u03c9]$/.test(p)?'mi':(p.length===1?'mo':'mtext')),p))}continue}
+      if(n.nodeType!==1)continue;
+      tag=n.tagName.toLowerCase();
+      if(im(n))out.push(nd(n));
+      else if(tag==='sup'||tag==='sub'){sc=mEl(tag==='sup'?'msup':'msub');sc.appendChild(out.length?out.pop():mEl('mrow'));sc.appendChild(rw(bM(kd(n))));out.push(sc)}
+      else if(tag==='i'||tag==='em')out.push(mEl('mi',n.textContent));
+      else if(tag!=='br')out=out.concat(bM(kd(n)));}
+    return out}
+  function nd(el){var a,b,r;
+    if(hc(el,'td-frac')){r=mEl('mfrac');a=el.querySelector('.td-num');b=el.querySelector('.td-den');r.appendChild(rw(a?bM(kd(a)):[]));r.appendChild(rw(b?bM(kd(b)):[]));return r}
+    if(hc(el,'td-sqrt')){r=mEl('msqrt');a=el.querySelector('.td-radicand');(a?bM(kd(a)):[]).forEach(function(x){r.appendChild(x)});return r}
+    r=mEl('mover');r.setAttribute('accent','true');r.appendChild(rw(bM(kd(el))));r.appendChild(mEl('mo','\u203E'));return r}
+  function upgradeMath(root){
+    if(!root||!root.querySelectorAll)return root;
+    try{if(!(document.createElementNS(MNS,'mfrac') instanceof window.Element))return root}catch(e){return root}
+    try{var hits=root.querySelectorAll('.td-frac,.td-sqrt,.td-overline');
+      for(var i=0;i<hits.length;i++){var el=hits[i],p=el.parentNode,nested=false,math,lb;
+        for(;p&&p!==root&&p.nodeType===1;p=p.parentNode)if(im(p)){nested=true;break}
+        if(nested)continue;
+        math=mEl('math');lb=el.getAttribute('aria-label');if(lb)math.setAttribute('aria-label',lb);
+        try{if(el.closest('.stem-eq'))math.setAttribute('displaystyle','true')}catch(e2){}
+        math.appendChild(nd(el));el.parentNode.replaceChild(math,el)}}
+    catch(e3){}
+    return root}
+
+  window.TD_FIG = { showFigure: showFigure, lineAnswer: lineAnswer, hasLine: hasLine, fmtMath: fmtMath, stemHTML: stemHTML, fmtChoice: fmtChoice, choiceGraph: choiceGraph, chart: chart, upgradeMath: upgradeMath, get TD_CHOICE_TABLE_STACK() { return window.TD_CHOICE_TABLE_STACK; } };
 })();
