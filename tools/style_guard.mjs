@@ -40,7 +40,7 @@ const BUDGET = {
   'glass.css': 524,
   'site-chrome.css': 0,
   'feedback-box.css': 92,
-  'exam-footer.css': 1439,
+  'exam-footer.css': 1754, /* 2026-12-31 ㉔ 蒲公英 NSAT 做题面 v2：流式 70% 列、填空左右分栏、X² 工具图标、排除钮外置与 Element-UI 题号盘，实测 1754 */
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。

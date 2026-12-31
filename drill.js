@@ -355,7 +355,7 @@
   }
   function onMoreMenuPick(act) {
     toggleMoreMenu(false);
-    if (act === 'scratch') { if (els.scratch) { try { els.scratch.click(); } catch (eSc) { } } return; }
+    if (act === 'scratch') { if (els.scratch) { try { if (faceBuilt && faceBuilt.moreBtn) faceBuilt.moreBtn.focus({ preventScroll: true }); els.scratch.click(); } catch (eSc) { } } return; }
     if (act === 'fullscreen') { toggleAnsFullscreen(); return; }
     if (act === 'help') { try { if (window.TD_UI && TD_UI.openModal) TD_UI.openModal('dir'); } catch (eM) { } return; }
     if (act === 'settings') {
@@ -549,7 +549,7 @@
     dirBtn.setAttribute('aria-haspopup', 'dialog');
     dirBtn.setAttribute('aria-expanded', 'false');
     /* 箭头只由样式表 #btnDirections::after 画一颗；这里再插 UI_CARET 会变成两个 ⌄ */
-    dirBtn.innerHTML = '<span>' + (en ? 'Directions' : '答题说明') + '</span>';
+    dirBtn.innerHTML = '<span>' + (en ? 'Direction' : '答题说明') + '</span>';
     dirBtn.addEventListener('click', function () { try { if (window.TD_UI && TD_UI.openModal) TD_UI.openModal('dir'); } catch (eD) { } });
     left.appendChild(dirBtn);
     /* ③ 中段不再放控件：#1049 删掉了原来那两颗「单元 N ⌄ / 1.1 ⌄」药丸 ——
@@ -869,7 +869,7 @@
       f.hideBtn.setAttribute('aria-pressed', clockHidden ? 'true' : 'false');
     }
     var dsp = f.dirBtn && f.dirBtn.querySelector('span');
-    if (dsp) dsp.textContent = en ? 'Directions' : '答题说明';
+    if (dsp) dsp.textContent = en ? 'Direction' : '答题说明';
     [[els.scratch, '草稿', 'Scratch'], [els.calculator, '计算器', 'Calculator'], [els.reference, '公式参考', 'Reference']].forEach(function (t) {
       var b = t[0];
       if (!b) return;
@@ -884,13 +884,14 @@
     /* 题号弹层图例写死在 HTML 里；这里按序换文案，中英都要写（以前只写英文，
        从英文切回中文会整条图例卡在英文）。2026-12-28 加了 已答/答对/答错 三项。 */
     var legend = en
-      ? ['Current', 'Answered', 'Unanswered', 'Marked for Review', 'Correct', 'Incorrect']
-      : ['当前', '已答', '未答', '标记', '答对', '答错'];
+      ? { current: 'Current', unanswered: 'Unanswered', marked: 'For Review', ok: 'Correct', no: 'Incorrect' }
+      : { current: '当前', unanswered: '未答', marked: '标记', ok: '答对', no: '答错' };
     var items = document.querySelectorAll('.drill-nav-legend .drill-nav-legend-item');
-    Array.prototype.forEach.call(items, function (it, i) {
-      if (!legend[i]) return;
+    Array.prototype.forEach.call(items, function (it) {
+      var key = it.getAttribute('data-lg');
+      if (!key || !legend[key]) return;
       Array.prototype.forEach.call(it.childNodes, function (n) {
-        if (n.nodeType === 3 && n.textContent.trim()) n.textContent = legend[i];
+        if (n.nodeType === 3 && n.textContent.trim()) n.textContent = legend[key];
       });
     });
     var menuText = {
@@ -3015,12 +3016,56 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) commitLiveAnswer(); });
   } catch (eLive) { }
 
+  var SPR_DIR_HTML = '<div class="pgy-dir-content">' +
+    '<b class="pgy-dir-title">Student-produced response directions</b>' +
+    '<ul class="pgy-dir-list">' +
+    '<li>If you find <strong>more than one correct answer</strong>, enter only one answer.</li>' +
+    '<li>You can enter up to 5 characters for a <strong>positive</strong> answer and up to 6 characters (including the negative sign) for a <strong>negative</strong> answer.</li>' +
+    '<li>If your answer is a <strong>fraction</strong> that doesn&#39;t fit in the provided space, enter the decimal equivalent.</li>' +
+    '<li>If your answer is a <strong>decimal</strong> that doesn&#39;t fit in the provided space, enter it by truncating or rounding at the fourth digit.</li>' +
+    '<li>If your answer is a <strong>mixed number</strong> (such as <span class="pgy-mixed"><span>3</span><span class="pgy-frac"><span>1</span><span>2</span></span></span>), enter it as an improper fraction (7/2) or its decimal equivalent (3.5).</li>' +
+    '<li>Don&#39;t enter <strong>symbols</strong> such as a percent sign, comma, or dollar sign.</li>' +
+    '</ul>' +
+    '<img class="pgy-dir-example" src="icons/spr-directions-example.png" alt="Examples of acceptable and unacceptable student-produced responses">' +
+    '</div>';
+  /* 填空题（student-produced response）按蒲公英 NSAT 参考页：左 50% 常驻答题说明，
+     5px 拖拽分隔条，右栏题号带/题干/输入框；选择题没有左栏，正文按 70% 流式居中。 */
+  function syncGridSplit(q) {
+    var stage = document.getElementById('stage-answer');
+    if (!stage) return;
+    var numeric = !!(q && q.type !== 'mcq') && !isReadonly() && !fixMode;
+    var wide = true;
+    try { wide = !window.matchMedia || window.matchMedia('(min-width: 641px)').matches; } catch (eW) { }
+    var on = numeric && wide;
+    if (on) {
+      if (!stage.querySelector('.pgy-split-dir')) {
+        var aside = document.createElement('aside');
+        aside.className = 'pgy-split-dir';
+        aside.setAttribute('aria-label', 'Student-produced response directions');
+        aside.innerHTML = SPR_DIR_HTML;
+        var div = document.createElement('div');
+        div.className = 'pgy-split-divider';
+        div.setAttribute('aria-hidden', 'true');
+        div.innerHTML = '<span class="pgy-split-grip"></span>';
+        stage.insertBefore(div, stage.firstChild);
+        stage.insertBefore(aside, div);
+      }
+      stage.classList.add('pgy-split');
+    } else {
+      stage.classList.remove('pgy-split');
+    }
+  }
+  try {
+    window.addEventListener('resize', function () {
+      try { syncGridSplit(currentQuestion()); } catch (eR) { }
+    });
+  } catch (eRs) { }
   function render() {
     commitLiveAnswer();
     var q = currentQuestion(), text = textFor(q);
     var stemRaw = (text.stem || q.stem || '题干文字暂缺。').trim() || '题干文字暂缺。';
     els.stem.innerHTML = window.TD_FIG ? (window.TD_FIG.stemHTML ? window.TD_FIG.stemHTML(stemRaw) : window.TD_FIG.fmtMath(stemRaw)) : esc(stemRaw);
-    updateFooter(); renderAnswers(); applyReadonlyAnswers(); applyTimeoutLock(); updateMark();
+    updateFooter(); renderAnswers(); applyReadonlyAnswers(); applyTimeoutLock(); updateMark(); syncGridSplit(q);
     /* 存档状态在开机/题库就绪时检查一次即可；切题不再每页解析整份存档 + 重画顶栏。 */
     if (!saveStatusInit || !window.TD_SAVE) { refreshSaveStatus(); if (window.TD_SAVE) saveStatusInit = true; }
     insertFigure(q); // geometry figure block (inserted before #answerArea)
@@ -3119,8 +3164,7 @@
       els.finish.hidden = fixMode || (!isReadonly() && answeredCount === 0);
       els.finish.textContent = isReadonly()
         ? (en ? 'View results' : '查看本板块成绩')
-        : (en ? (answeredCount === questions.length ? 'Check your work · all answered' : 'Check your work')
-          : (answeredCount === questions.length ? '检查作答（已全部作答）' : '检查作答'));
+        : (en ? 'Go to Review Page' : '检查作答');
       els.finish.title = isReadonly()
         ? (en ? 'Open this section\'s results' : '打开本板块成绩')
         : (en ? 'Opens the review page; it does not submit the section.' : '打开检查页，不会直接交卷。');
