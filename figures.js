@@ -1340,9 +1340,27 @@
      题库里只能存成一行串（"x: 0, 5, 10; y: 14, 21, 28"、"x=3,y=21; x=5,y=47; ..."、
      "c = 3m; c + m = 28"）。直接印成一行既不像原题，也不好读。这里按串的形状
      还原成真正的表格 / 联立式，做不到就原样退回 fmtMath。 */
+  /* 左大括号 + 两行：原书里 systems of equations / inequalities 的排法 */
+  function systemHtml(a, b) {
+    return '<span class="td-choice-system"><span class="td-choice-brace" aria-hidden="true"></span>' +
+      '<span class="td-choice-system-lines">' +
+      '<span class="td-choice-eq">' + fmtMath(a) + '</span>' +
+      '<span class="td-choice-eq">' + fmtMath(b) + '</span>' +
+      '</span></span>';
+  }
+
   function fmtChoice(raw, id) {
     var s = String(raw == null ? '' : raw).trim();
     if (!s) return fmtMath(raw);
+    /* 形状 0（2026-12-31）：数据用 \n 分行写的联立式（方程组 / 不等式组）。
+       以前只认 ";" 和 "→"，换行原样落进 fmtMath 后被折成一行——
+       "7.35d + 6.2s ≤ 300" + "d ≥ 2s" 会显示成 "≤ 300 d ≥ 2s"，选项读起来像错题。
+       现在按原书排法渲染成左侧大括号 + 上下两行。约束条件收得紧（两行、都不长、
+       都带比较符），免得把两行普通文案的选项也套进大括号。 */
+    var nl = s.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (nl.length === 2 && nl.every(function (p) { return p.length <= 32 && /[≤≥<>＝=]/.test(p); })) {
+      return systemHtml(nl[0], nl[1]);
+    }
     var t = s.replace(/\s*(?:→|->)\s*/g, '; ');
     var parts = t.split(';').map(function (x) { return x.trim(); }).filter(Boolean);
     if (parts.length < 2) return fmtMath(raw);
@@ -1381,11 +1399,7 @@
     /* 形状 3：两段方程（原书带大括号的联立式） */
     var eqRe = /^[^=]+=[^=]+$/;
     if (parts.length === 2 && parts.every(function (p) { return eqRe.test(p); })) {
-      return '<span class="td-choice-system"><span class="td-choice-brace" aria-hidden="true"></span>' +
-        '<span class="td-choice-system-lines">' +
-        '<span class="td-choice-eq">' + fmtMath(parts[0]) + '</span>' +
-        '<span class="td-choice-eq">' + fmtMath(parts[1]) + '</span>' +
-        '</span></span>';
+      return systemHtml(parts[0], parts[1]);
     }
     return fmtMath(raw);
   }
