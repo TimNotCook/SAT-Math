@@ -1040,6 +1040,8 @@ function importedGroupHtml(){
    var dnodes=wl.querySelectorAll('.draft-review[data-qid],.draft-slot[data-qid],.draft-add-row[data-qid]');
    for(var dni=0;dni<dnodes.length;dni++){var dn=dnodes[dni];if(dn&&dn.dataset&&dn.dataset.qid)draftSlots[dn.dataset.qid]=dn;}
    paintVecCards(wl);
+   /* 分式/根号/上划线升级成 MathML（LaTeX 式数学排版）；老浏览器里原样跳过 */
+   if(window.TD_FIG&&window.TD_FIG.upgradeMath){try{window.TD_FIG.upgradeMath(wl);}catch(eMML){}}
  }
  window.TD_IMPORT_WRONG={importData:importData,importText:function(t){return importData(JSON.parse(t));},
   read:readImport,feedback:feedback,

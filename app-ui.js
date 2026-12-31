@@ -241,9 +241,10 @@
      （2026-12-23 改回公开的 /calculator 与 /scientific；离线兜底计算器不变）。
      Only mounted for the caller that opts in (mock exam).
      ------------------------------------------------------------------ */
+  /* 2026-12-31：nobranding 去水印；面板 445px(<450 窄版)不出登录提示 */
   var DESMOS = {
-    graphing: 'https://www.desmos.com/calculator?lang=en',
-    scientific: 'https://www.desmos.com/scientific?lang=en'
+    graphing: 'https://www.desmos.com/calculator?lang=en&nobranding',
+    scientific: 'https://www.desmos.com/scientific?lang=en&nobranding'
   };
   var calcPanel = null;
   var calcAnchor = null;
@@ -288,11 +289,11 @@
     p.setAttribute('aria-modal', 'true');
     var calcEn = false;
     try { calcEn = !!(window.TDI18n && window.TDI18n.get && window.TDI18n.get() === 'en'); } catch (e) {}
+    try { if (/drill-page|exam-page/.test(document.body.className)) calcEn = true; } catch (e) {}
     p.setAttribute('aria-label', calcEn ? 'Calculator' : '计算器');
     p.innerHTML = '<header class="bb-calc-head">' +
       '<div class="bb-calc-tabs"><button type="button" data-calc="graphing" class="on" aria-pressed="true">' + (calcEn ? 'Graphing' : '绘图') + '</button>' +
       '<button type="button" data-calc="scientific" aria-pressed="false">' + (calcEn ? 'Scientific' : '科学') + '</button></div>' +
-      '<button type="button" class="bb-calc-collapse" data-calc-collapse aria-expanded="true" aria-label="' + (calcEn ? 'Collapse calculator' : '收起计算器') + '">' + (calcEn ? 'Collapse' : '收起') + '</button>' +
       '<button type="button" class="bb-calc-close" data-calc-close aria-label="' + (calcEn ? 'Close calculator' : '关闭计算器') + '">' + (calcEn ? 'Close' : '关闭') + '</button></header>' +
       '<div class="bb-calc-body" id="bbCalcBody"><iframe id="bbDesmosFrame" title="' + (calcEn ? 'Desmos Calculator' : 'Desmos 计算器') + '" allowfullscreen referrerpolicy="no-referrer"></iframe>' +
       '<div class="bb-calc-loading" id="bbCalcLoading" role="status" aria-live="polite">' +
@@ -538,18 +539,6 @@
     }
     p._hideLocalCalc = hideLocalCalc;
     p._showCalcOffline = showCalcOffline;
-    function setCalcCollapsed(on) {
-      p.dataset.collapsed = on ? '1' : '0';
-      var btn = p.querySelector('[data-calc-collapse]');
-      if (btn) {
-        btn.setAttribute('aria-expanded', on ? 'false' : 'true');
-        btn.setAttribute('aria-label', on
-          ? (calcEn ? 'Expand calculator' : '展开计算器')
-          : (calcEn ? 'Collapse calculator' : '收起计算器'));
-        btn.textContent = on ? (calcEn ? 'Expand' : '展开') : (calcEn ? 'Collapse' : '收起');
-      }
-    }
-    p._setCalcCollapsed = setCalcCollapsed;
     frame.addEventListener('load', function () {
       if (!frame.src || frame.src === 'about:blank') return;
       /* 断网时 iframe 的错误页也会触发 load：只有探活通过、由我们主动发起的
@@ -568,9 +557,6 @@
     p._showCalcLoading = showCalcLoading;
     p.querySelector('[data-calc-close]').addEventListener('click', function () {
       closeCalculator();
-    });
-    p.querySelector('[data-calc-collapse]').addEventListener('click', function () {
-      setCalcCollapsed(p.dataset.collapsed !== '1');
     });
     p.querySelectorAll('[data-calc]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -596,9 +582,11 @@
       p.style.left = Math.max(0, Math.min(window.innerWidth - 120, e.clientX - drag.dx)) + 'px';
       p.style.top = Math.max(0, Math.min(window.innerHeight - 60, e.clientY - drag.dy)) + 'px';
       p.style.right = 'auto';
+      calcPush();
     });
     head.addEventListener('pointerup', function () { drag = null; });
     // Bluebook 允许拖拽右下角手柄调整计算器窗口大小。
+    // 上限 445：超过 Desmos 窄版断点 450 会弹登录提示
     var grip = p.querySelector('.bb-calc-grip');
     grip.addEventListener('pointerdown', function (e) {
       e.preventDefault();
@@ -608,14 +596,16 @@
       var sx = e.clientX, sy = e.clientY;
       grip.setPointerCapture(e.pointerId);
       function onMove(ev) {
-        var w = Math.max(280, Math.min(window.innerWidth - 8, startW + ev.clientX - sx));
+        var w = Math.max(280, Math.min(445, startW + ev.clientX - sx));
         var h = Math.max(220, Math.min(window.innerHeight - 8, startH + ev.clientY - sy));
         p.style.width = w + 'px';
         p.style.height = h + 'px';
+        calcPush();
       }
       function onUp() {
         grip.removeEventListener('pointermove', onMove);
         grip.removeEventListener('pointerup', onUp);
+        calcPush();
       }
       grip.addEventListener('pointermove', onMove);
       grip.addEventListener('pointerup', onUp);
@@ -623,10 +613,40 @@
     calcPanel = p;
     return p;
   }
+  /* 2026-12-31：计算器占哪半边，题就让到另一半 */
+  function calcPush(){
+    var st=document.getElementById('stage-answer'),p=calcPanel,W=window.innerWidth;
+    if(!st)return;
+    var els=[st,st.querySelector('#question'),st.querySelector('.drill-questionbar-inner')];
+    var on=p&&!p.hidden&&W>=980&&document.body.classList.contains('drill-page');
+    var r=on&&p.getBoundingClientRect(),left=0,right=0;
+    if(r&&r.width){if((r.left+r.right)/2>W/2)right=Math.round(W-r.left+16);else left=Math.round(r.right+16)}
+    var cap=Math.max(0,W-560);   // 至少给题留 560px
+    if(left>cap)left=cap; if(right>cap)right=cap;
+    if(!left&&!right){els.forEach(function(el){if(el)['width','max-width','margin-left'].forEach(function(k){if(el.style.getPropertyValue(k))el.style.removeProperty(k)})});return}
+    var avail=W-left-right,w,ml;
+    if(st.classList.contains('pgy-split')){
+      st.style.setProperty('width',avail+'px','important');
+      st.style.setProperty('margin-left',left+'px','important');
+      w=Math.max(240,Math.floor(avail/2)-65);
+    }else{
+      st.style.removeProperty('width'); st.style.removeProperty('margin-left');
+      w=Math.max(300,Math.min(Math.round((W-60)*0.7),avail-48));
+      ml=left+Math.round((avail-w)/2);
+    }
+    els.slice(1).forEach(function(el){
+      if(!el)return;
+      el.style.setProperty('width',w+'px','important');
+      el.style.setProperty('max-width','none','important');
+      if(ml!=null)el.style.setProperty('margin-left',ml+'px','important');
+    });
+  }
+  window.addEventListener('resize', function () { try { calcPush(); } catch (e) { } });
   function closeCalculator() {
     var p = calcPanel;
     if (!p) return;
     p.hidden = true;
+    try { calcPush(); } catch (e) { }
     syncExpanded('bbCalcPanel', false);
     if (calcAnchor && typeof calcAnchor.focus === 'function') {
       try { calcAnchor.focus(); } catch (e) { }
@@ -640,10 +660,10 @@
     try { calcAnchor = document.activeElement; } catch (e) { calcAnchor = null; }
     announce('calc');
     p.hidden = false;
-    p._setCalcCollapsed(false);
     syncExpanded('bbCalcPanel', true);
     var active = p.querySelector('[data-calc].on').dataset.calc;
     p.dataset.mode = active;
+    try { calcPush(); } catch (e) { }
     if (p._loadDesmos) p._loadDesmos(active, false);
     var closeBtn = p.querySelector('[data-calc-close]');
     if (closeBtn) { try { closeBtn.focus(); } catch (e) { } }
@@ -697,7 +717,8 @@
     announce: announce,
     onOther: onOther,
     syncExpanded: syncExpanded,
-    bindTools: bindTools
+    bindTools: bindTools,
+    refreshCalcPush: calcPush
   };
 
   onOther('ref', closeModal);
