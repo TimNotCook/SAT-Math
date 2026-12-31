@@ -45,6 +45,9 @@
  "feedback-box.js",
  "figures.js",
  "folder-backup.js",
+ "fonts/MiSans-LICENSE.txt",
+ "fonts/MiSans-cn-common.woff2",
+ "fonts/MiSans-cn-rest.woff2",
  "fonts/OFL.txt",
  "fonts/SpaceGrotesk-VF.woff2",
  "grade-core.js",
@@ -86,8 +89,5 @@
  "vendor/cloud/workbuddy-cloud-sdk.js",
  "version.json",
  "wrong-page.js",
- "wrong.html",
- "fonts/MiSans-cn-common.woff2",
- "fonts/MiSans-cn-rest.woff2",
- "fonts/MiSans-LICENSE.txt"
+ "wrong.html"
 ]

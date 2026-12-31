@@ -7100,7 +7100,7 @@ html[data-theme="dark"] body.bb-answering #questionView .td-data-table td,html[d
 /* 保存指示灯：只认 JS 打在 body 上的 save-ok / save-err（不用 :has 探测子节点） */
 body.drill-page.save-ok .drill-context-right .ctx-settings::after{background:#16a34a}
 body.drill-page.save-err .drill-context-right .ctx-settings::after{background:#dc2626}
-html[data-theme="dark"] body.bb-answering{--bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14); --bb-topbar-bg:#161b26}
+html[data-theme="dark"] body.bb-answering{--bb-figure-tint:#1c1c1e; --bb-border:rgba(255,255,255,.14); --bb-topbar-bg:#e6eef8}
 html[data-theme="dark"] body.bb-answering .drill-save-status.is-error{background:rgba(255,138,128,.14);border-color:rgba(255,138,128,.45);color:#ff8a80}
 
 /* ⑬ 官方做题页没有站点侧栏：答题态去掉左侧 216px 让位，顶栏自己撑满整宽 */
@@ -7299,105 +7299,164 @@ html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-contex
 }
 
 /* ============================================================
-   ㉔ 官方 Bluebook 整洁皮 + 示范模版结构 v3（2026-12-23）
-   —— 按 College Board Bluebook 官考截图像素采样：顶栏 #e6ecf8 + 细虚线、
-   下挂藏青 "THIS IS A PRACTICE TEST" 圆角带（#1a2263 / 30px / 左右缩进 40px）、
-   标题 17px、正文列 760、题号条 36px #ededed + 纯黑题号块 + 长虚线、
-   选项 48px/16px 间距/8px 圆角/官方蓝 #2b47c9 选中（无外发光）、
-   底栏 #e6ecf8 + 长虚线上沿、深色题号胶囊 + 官方蓝胶囊翻页。
-   示范录屏只取「模版结构」：单元/板块药丸、反馈行、做题轨迹、更多菜单、浮层题号盘。
+   ㉔ 做题页：蒲公英教育 NSAT 做题面复刻（2026-12-31）
+   —— 按参考页（pgy.shanmaostar.com NSAT 答题页）逐项采样：顶栏 76px #e6eef8 +
+   1.5px 长虚线；正文列 854px；题号灰带 854×36 #f0f0f0；题干 Times 18/25；
+   选项卡片 90% 宽/52 高/圆角 10 #666；25px 字母圆；选中蓝 #324dc7；
+   底栏 65px #e6eef8；用户名 19px 加粗；题号钮 170×35 黑底圆角 7；翻页 80×40 #324dc7。
    作用域只挂 html body.bb-answering.drill-page（不影响 exam.html 模考/抽查）。
    ============================================================ */
-/* ① 顶栏：官考察验条 */
-html body.bb-answering.drill-page .exam-context{background:#e6ecf8!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
-html body.bb-answering.drill-page:not(.special-drill) .exam-context::after{content:"THIS IS A PRACTICE TEST"!important;display:block!important;position:absolute!important;left:40px!important;right:40px!important;bottom:0!important;top:auto!important;height:30px!important;line-height:30px!important;margin:0!important;padding:0!important;background:#1a2263!important;color:#fff!important;border:0!important;border-radius:0 0 10px 10px!important;font-family:MiSans,Arial,"Helvetica Neue",Roboto,sans-serif!important;font-size:12px!important;font-weight:700!important;letter-spacing:.12em!important;text-align:center!important;z-index:0!important}
-html body.bb-answering.drill-page #questionView .drill-context-inner.exam-context-inner{position:relative!important;display:flex!important;width:100%!important;max-width:none!important;margin:0!important;padding:0 28px 0 32px!important;gap:14px!important;justify-content:space-between!important;align-items:center!important;border-bottom:1px dashed #181a1e!important}
-html body.bb-answering.drill-page .exam-context-left{gap:12px!important;min-width:0!important}
-html body.bb-answering.drill-page #questionView #specialExit,html body.bb-answering.drill-page #stage-answer #specialExit{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;height:32px!important;min-height:32px!important;padding:0 14px!important;border:1px solid #5b6578!important;border-radius:999px!important;background:#fff!important;color:#1a2132!important;font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:13px!important;font-weight:600!important;line-height:1!important;text-decoration:none!important;white-space:nowrap!important}
-html body.bb-answering.drill-page #questionView #specialExit:hover,html body.bb-answering.drill-page #stage-answer #specialExit:hover{border-color:#2b47c9!important;color:#2b47c9!important}
-/* #1007/官方规矩：专项答题面（special-drill）不放蓝带/药丸/答题说明，只留退出+板块名+计时+工具 */
-html body.bb-answering.drill-page.special-drill .exam-context::after{content:none!important;display:none!important}
-html body.bb-answering.drill-page .drill-context.exam-context{border-bottom:0!important}
+/* ① 浅色做题面与共通字体 */
+html body.bb-answering.drill-page{background:#fff!important;color:#000!important}
+html body.bb-answering.drill-page #questionView,
+html body.bb-answering.drill-page #stage-answer,
+html body.bb-answering.drill-page .drill-main,
+html body.bb-answering.drill-page .drill-questionbar{background:#fff!important}
+html body.bb-answering.drill-page #clockText,
+html body.bb-answering.drill-page #btnQuestionNav{font-family:Roboto,"Helvetica Neue",Arial,sans-serif!important}
+html body.bb-answering.drill-page #qStem,
+html body.bb-answering.drill-page .drill-choice-text{font-family:"Times New Roman",Times,serif!important}
 
-/* 2026-12-23 Tim：专项顶栏太宽大，缩成和下面题目列一样宽（760）、矮一档（56px），更像一条紧凑工具条 */
+/* ② 顶栏基础：全宽浅蓝、左标题/Direction、中计时/Hide、右工具 */
+html body.bb-answering.drill-page .drill-context.exam-context{background:var(--bb-topbar-bg,#e6eef8)!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#000!important;position:relative!important;overflow:visible!important}
+html body.bb-answering.drill-page .drill-context.exam-context::after{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;bottom:-1.5px!important;height:1.5px!important;background:repeating-linear-gradient(90deg,#000 0,#000 15px,transparent 15px,transparent 17px)!important;border-radius:0!important;pointer-events:none!important}
+html body.bb-answering.drill-page #questionView .drill-context-inner.exam-context-inner{position:relative!important;display:flex!important;width:100%!important;margin:0!important;padding:0!important;gap:0!important;justify-content:space-between!important;align-items:center!important;border-bottom:0!important}
+html body.bb-answering.drill-page .drill-context-left.exam-context-left{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;height:100%!important;gap:5px!important;margin:0!important;padding:0 0 0 30px!important}
+html body.bb-answering.drill-page #questionView #specialExit,
+html body.bb-answering.drill-page #stage-answer #specialExit{display:none!important}
+html body.bb-answering.drill-page .exam-context-left .drill-context-title,
+html body.bb-answering.drill-page #questionView #currentSection{font:700 19px/22px Roboto,"Helvetica Neue",Arial,sans-serif!important;color:#000!important;margin:0!important;max-width:100%!important}
+html body.bb-answering.drill-page #btnDirections{all:unset!important;display:inline-flex!important;align-items:center!important;gap:4px!important;height:20px!important;color:#000!important;font:600 14px/20px Roboto,"Helvetica Neue",Arial,sans-serif!important;cursor:pointer!important}
+html body.bb-answering.drill-page #btnDirections::after{all:unset!important;content:""!important;display:inline-block!important;width:10px!important;height:8px!important;background:#000!important;clip-path:polygon(0 0,100% 0,50% 100%)!important;margin-left:4px!important}
+html body.bb-answering.drill-page .exam-clock-group,
+html body.bb-answering.drill-page #specialClockGroup{position:static!important;transform:none!important;flex:0 0 33.333%!important;width:33.333%!important;height:100%!important;margin:0!important;padding:8px 0 0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important}
+html body.bb-answering.drill-page #specialClockGroup[hidden]{display:none!important}
+html body.bb-answering.drill-page .exam-clock{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:80px!important;height:25px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+html body.bb-answering.drill-page .exam-clock svg{display:none!important}
+html body.bb-answering.drill-page #clockText{font:700 21px/25px Roboto,"Helvetica Neue",Arial,sans-serif!important;color:#000!important}
+html body.bb-answering.drill-page .hideOrShowBtn{all:unset!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:60px!important;height:20px!important;border:1px solid #000!important;border-radius:15px!important;color:#000!important;font:600 13px/18px Roboto,"Helvetica Neue",Arial,sans-serif!important;cursor:pointer!important}
+html body.bb-answering.drill-page #specialClockGroup.clock-hidden .exam-clock svg{display:block!important;width:24px!important;height:24px!important}
+html body.bb-answering.drill-page #specialClockGroup.clock-hidden #clockText{display:none!important}
+html body.bb-answering.drill-page .exam-context-tools{display:flex!important;align-items:center!important;justify-content:flex-end!important;height:100%!important;margin:0!important;padding:0 35px 0 0!important;gap:19px!important}
+html body.bb-answering.drill-page #specialTools #btnScratch{display:none!important}
+html body.bb-answering.drill-page .exam-context-tools>button,
+html body.bb-answering.drill-page .exam-context-tool{all:unset!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:55px!important;color:#000!important;font:500 12px/1.1 Roboto,"Helvetica Neue",Arial,sans-serif!important;gap:4px!important;cursor:pointer!important}
+html body.bb-answering.drill-page .exam-context-tools>button svg,
+html body.bb-answering.drill-page .exam-context-tool svg{width:23px!important;height:23px!important;display:block!important}
+html body.bb-answering.drill-page .exam-context-tools>button span,
+html body.bb-answering.drill-page .exam-context-tool span{font-size:12px!important;line-height:1.1!important;font-weight:500!important}
+
+/* ③ 题号灰带 + 题号块 + 标记 + 字号钮 */
+html body.bb-answering.drill-page #questionView .drill-questionbar,
+html body.bb-answering.drill-page #stage-answer .drill-questionbar{height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+html body.bb-answering.drill-page #questionView .drill-questionbar-inner,
+html body.bb-answering.drill-page #stage-answer .drill-questionbar-inner{position:relative!important;width:min(854px,calc(100% - 48px))!important;max-width:none!important;height:36px!important;min-height:36px!important;margin:21.5px auto 0!important;padding:0!important;display:flex!important;align-items:flex-start!important;justify-content:space-between!important;background:#f0f0f0!important;border:0!important;box-shadow:none!important}
+html body.bb-answering.drill-page #questionView .drill-questionbar-inner::after,
+html body.bb-answering.drill-page #stage-answer .drill-questionbar-inner::after{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;top:36px!important;height:1.5px!important;background:repeating-linear-gradient(90deg,#000 0,#000 15px,transparent 15px,transparent 17px)!important;pointer-events:none!important}
+html body.bb-answering.drill-page #questionView .drill-questionbar-left{display:flex!important;align-items:center!important;height:35px!important;gap:10px!important;min-width:0!important}
+html body.bb-answering.drill-page #questionView .drill-qnumber,
+html body.bb-answering.drill-page #stage-answer .drill-qnumber{display:flex!important;align-items:center!important;justify-content:center!important;width:30px!important;min-width:30px!important;height:35px!important;min-height:35px!important;margin:0!important;padding:0!important;background:#000!important;color:#fff!important;border:0!important;border-radius:0!important;font:700 18px/35px "Times New Roman",Times,serif!important}
+html body.bb-answering.drill-page #questionView #btnMark{all:unset!important;display:inline-flex!important;align-items:center!important;gap:3px!important;width:143px!important;height:35px!important;color:#000!important;font:400 15px/35px Arial,Helvetica,sans-serif!important;cursor:pointer!important}
+html body.bb-answering.drill-page #questionView #btnMark svg{width:20px!important;height:25px!important;stroke-width:1.25!important;color:#000!important}
+html body.bb-answering.drill-page #questionView #markLabel{font:400 15px Arial,Helvetica,sans-serif!important;color:#000!important}
+html body.bb-answering.drill-page #questionView #btnMark[aria-pressed="true"] svg{color:#324dc7!important;stroke:#324dc7!important}
+html body.bb-answering.drill-page #questionView #btnMark[aria-pressed="true"] #markLabel{color:#324dc7!important}
+html body.bb-answering.drill-page .ans-fontbtn{all:unset!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:48px!important;height:35px!important;margin-left:auto!important;background:#efefef!important;cursor:pointer!important}
+html body.bb-answering.drill-page .ans-fontbtn span{all:unset!important;display:flex!important;align-items:center!important;justify-content:center!important;width:28px!important;height:26px!important;border-radius:5px!important;background:#1f3fa8!important;color:#fff!important;font:700 11px/1 Arial,Helvetica,sans-serif!important}
+
+/* ④ 正文/题干/选项：Times New Roman + 52 高卡片 + 25 字母圆 */
+html body.bb-answering.drill-page #questionView .drill-main,
+html body.bb-answering.drill-page #stage-answer .drill-main{display:flex!important;flex-direction:column!important;flex:1 1 auto!important;width:100%!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff!important;overflow-y:auto!important}
+html body.bb-answering.drill-page #questionView article#question.drill-question,
+html body.bb-answering.drill-page #questionView #stage-answer article#question.drill-question{width:min(854px,calc(100% - 48px))!important;max-width:min(854px,calc(100% - 48px))!important;margin:0 auto!important;padding:11.5px 0 48px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html body.bb-answering.drill-page #questionView #qStem,
+html body.bb-answering.drill-page #stage-answer #qStem{width:90%!important;max-width:none!important;margin:0!important;padding:0!important;font:400 18px/25px "Times New Roman",Times,serif!important;color:#000!important;white-space:pre-wrap!important}
+html body.bb-answering.drill-page #questionView #qStem p,
+html body.bb-answering.drill-page #questionView #qStem .stem-eq-group,
+html body.bb-answering.drill-page #questionView #qStem .stem-eq{font-family:"Times New Roman",Times,serif!important;font-weight:400!important;color:#000!important}
+html body.bb-answering.drill-page #questionView #qStem .stem-eq-group{font-size:18px!important;line-height:25px!important;margin:0!important}
+html body.bb-answering.drill-page #questionView .drill-choices,
+html body.bb-answering.drill-page #stage-answer .drill-choices{display:flex!important;flex-direction:column!important;gap:0!important;margin:0!important;max-width:none!important}
+html body.bb-answering.drill-page #questionView .drill-choice-row,
+html body.bb-answering.drill-page #stage-answer .drill-choice-row{position:relative!important;margin:10px 0 0!important}
+html body.bb-answering.drill-page #questionView .drill-choice-row .drill-choice,
+html body.bb-answering.drill-page #stage-answer .drill-choice-row .drill-choice{display:flex!important;align-items:center!important;width:calc(90% + 2px)!important;min-height:52px!important;height:auto!important;margin:2px 0 2px 2px!important;padding:5px 12px 5px 10px!important;gap:15px!important;background:#fff!important;border:1px solid #666!important;border-radius:10px!important;box-shadow:none!important;color:#000!important;cursor:pointer!important}
+html body.bb-answering.drill-page #questionView .drill-choice.is-selected,
+html body.bb-answering.drill-page #stage-answer .drill-choice.is-selected,
+html body.bb-answering.drill-page #questionView .drill-choice[aria-checked="true"],
+html body.bb-answering.drill-page #stage-answer .drill-choice[aria-checked="true"]{background:#fff!important;border:2px solid #324dc7!important;box-shadow:none!important;padding:4px 11px 4px 9px!important}
+html body.bb-answering.drill-page #questionView .drill-choice-letter,
+html body.bb-answering.drill-page #stage-answer .drill-choice-letter{all:unset!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 25px!important;width:25px!important;height:25px!important;opacity:1!important;border:2px solid #505050!important;border-radius:50%!important;background:#efefef!important;color:#000!important;font:600 13.33px/1 Arial,Helvetica,sans-serif!important}
+html body.bb-answering.drill-page #questionView .drill-choice.is-selected .drill-choice-letter,
+html body.bb-answering.drill-page #stage-answer .drill-choice.is-selected .drill-choice-letter,
+html body.bb-answering.drill-page #questionView .drill-choice[aria-checked="true"] .drill-choice-letter,
+html body.bb-answering.drill-page #stage-answer .drill-choice[aria-checked="true"] .drill-choice-letter{background:#324dc7!important;border-color:#324dc7!important;color:#fff!important}
+html body.bb-answering.drill-page #questionView .drill-choice-text,
+html body.bb-answering.drill-page #stage-answer .drill-choice-text{flex:1!important;min-width:0!important;margin:0!important;padding:0!important;font:400 17px/40px "Times New Roman",Times,serif!important;color:#000!important}
+html body.bb-answering.drill-page #questionView .drill-choice.is-image-option,
+html body.bb-answering.drill-page #stage-answer .drill-choice.is-image-option{display:block!important;position:relative!important;height:auto!important;min-height:120px!important;padding:10px 10px 8px!important}
+html body.bb-answering.drill-page #questionView .drill-choice.is-image-option .drill-choice-text,
+html body.bb-answering.drill-page #stage-answer .drill-choice.is-image-option .drill-choice-text{margin-top:26px!important;line-height:1.4!important}
+
+/* ⑤ 选项右侧划掉按钮：40 圆圈字母 + 斜线 */
+html body.bb-answering.drill-page #questionView .drill-choice-row .crossout-toggle,
+html body.bb-answering.drill-page #stage-answer .drill-choice-row .crossout-toggle{all:unset!important;display:grid!important;place-items:center!important;position:absolute!important;right:26px!important;top:50%!important;transform:translateY(-50%)!important;width:45px!important;height:45px!important;cursor:pointer!important;z-index:2!important}
+html body.bb-answering.drill-page #questionView .drill-choice-row .crossout-toggle svg,
+html body.bb-answering.drill-page #stage-answer .drill-choice-row .crossout-toggle svg{display:none!important}
+html body.bb-answering.drill-page #questionView .drill-choice-row .crossout-toggle::before,
+html body.bb-answering.drill-page #stage-answer .drill-choice-row .crossout-toggle::before{content:attr(data-crossout)!important;position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;margin:0!important;border:1.5px solid #505050!important;border-radius:50%!important;background:#fff!important;color:#000!important;font:600 13px/1 Arial,Helvetica,sans-serif!important;box-sizing:border-box!important}
+html body.bb-answering.drill-page #questionView .drill-choice-row .crossout-toggle::after,
+html body.bb-answering.drill-page #stage-answer .drill-choice-row .crossout-toggle::after{content:""!important;position:absolute!important;left:50%!important;top:50%!important;width:32px!important;height:1.5px!important;background:#505050!important;transform:translate(-50%,-50%) rotate(45deg)!important;pointer-events:none!important}
+html body.bb-answering.drill-page #questionView .drill-choice.is-crossed .drill-choice-text,
+html body.bb-answering.drill-page #stage-answer .drill-choice.is-crossed .drill-choice-text{color:#6b6b6b!important;text-decoration:line-through!important;text-decoration-color:#6b6b6b!important}
+
+/* ⑥ 底栏：65px 浅蓝 + 长虚线上沿；用户名 / 黑题号钮 / 两枚蓝翻页 */
+html body.bb-answering.drill-page #questionView .drill-footer,
+html body.bb-answering.drill-page #stage-answer .drill-footer{position:relative!important;height:65px!important;min-height:65px!important;margin:0!important;padding:0!important;background:#e6eef8!important;border:0!important;box-shadow:none!important;flex:0 0 65px!important}
+html body.bb-answering.drill-page #questionView .drill-footer::before,
+html body.bb-answering.drill-page #stage-answer .drill-footer::before{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;top:0!important;height:1.5px!important;background:repeating-linear-gradient(90deg,#000 0,#000 15px,transparent 15px,transparent 17px)!important;pointer-events:none!important}
+html body.bb-answering.drill-page #questionView .drill-footer-inner,
+html body.bb-answering.drill-page #stage-answer .drill-footer-inner{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;max-width:none!important;height:65px!important;margin:0!important;padding:0 40px!important;gap:0!important;grid-template-columns:none!important}
+html body.bb-answering.drill-page #questionView #ansUser{all:unset!important;position:static!important;display:block!important;flex:0 0 calc(30vw - 40px)!important;max-width:calc(30vw - 40px)!important;font:700 19px/65px Roboto,"Helvetica Neue",Arial,sans-serif!important;color:#000!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body.bb-answering.drill-page #questionView #footerSection{display:none!important}
+html body.bb-answering.drill-page #questionView #btnQuestionNav,
+html body.bb-answering.drill-page #stage-answer #btnQuestionNav{all:unset!important;position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:170px!important;height:35px!important;border-radius:7px!important;background:#000!important;color:#fff!important;font:500 15px/1 Roboto,"Helvetica Neue",Arial,sans-serif!important;cursor:pointer!important}
+html body.bb-answering.drill-page #questionView #btnQuestionNav .drill-nav-icon,
+html body.bb-answering.drill-page #stage-answer #btnQuestionNav .drill-nav-icon,
+html body.bb-answering.drill-page #questionView #btnQuestionNav::after,
+html body.bb-answering.drill-page #stage-answer #btnQuestionNav::after{display:none!important}
+html body.bb-answering.drill-page #questionView .drill-footer-actions,
+html body.bb-answering.drill-page #stage-answer .drill-footer-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:15px!important;margin-left:auto!important}
+html body.bb-answering.drill-page #questionView .drill-page-button,
+html body.bb-answering.drill-page #stage-answer .drill-page-button,
+html body.bb-answering.drill-page #questionView #btnPrev,
+html body.bb-answering.drill-page #stage-answer #btnPrev,
+html body.bb-answering.drill-page #questionView #btnPrevious,
+html body.bb-answering.drill-page #stage-answer #btnPrevious,
+html body.bb-answering.drill-page #questionView #btnNext,
+html body.bb-answering.drill-page #stage-answer #btnNext{all:unset!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:80px!important;height:40px!important;border-radius:20px!important;background:#324dc7!important;color:#fff!important;font:500 15px/1 Roboto,"Helvetica Neue",Arial,sans-serif!important;cursor:pointer!important}
+html body.bb-answering.drill-page #questionView #btnPrev:disabled,
+html body.bb-answering.drill-page #questionView #btnPrevious:disabled,
+html body.bb-answering.drill-page #stage-answer #btnPrev:disabled,
+html body.bb-answering.drill-page #stage-answer #btnPrevious:disabled{opacity:.42!important}
+
+/* 深色主题下参考页仍保持浅色纸张：压掉前面暗色块残留的字色与工具色 */
+html body.bb-answering.drill-page #specialTools #btnCalculator,
+html body.bb-answering.drill-page #specialTools #btnReference,
+html body.bb-answering.drill-page #specialTools #ansMore{color:#000!important;font-family:Roboto,"Helvetica Neue",Arial,sans-serif!important}
+html[data-theme] body.bb-answering.drill-page #questionView #qStem,
+html[data-theme] body.bb-answering.drill-page #questionView #qStem .stem-p,
+html[data-theme] body.bb-answering.drill-page #questionView #qStem .stem-eq,
+html[data-theme] body.bb-answering.drill-page #questionView #qStem .stem-eq-group{color:#000!important}
+
+html body.bb-answering.drill-page:not(.q-readonly-mode) #questionView .ans-feedback{display:none!important}
+
+/* ⑦ 桌面几何：854 列、90% 选项卡、33.333% 三列顶栏 */
 @media (min-width:641px){
-  html body.bb-answering.drill-page.special-drill .exam-context{width:min(1040px,calc(100% - 48px))!important;margin-left:auto!important;margin-right:auto!important;border-radius:0 0 10px 10px!important;box-shadow:none!important}
-  html body.bb-answering.drill-page.special-drill #questionView .drill-context-inner.exam-context-inner{padding:0 16px 0 18px!important;gap:10px!important}
-  html body.bb-answering.drill-page.special-drill #questionView #specialExit,html body.bb-answering.drill-page.special-drill #stage-answer #specialExit{height:28px!important;min-height:28px!important;padding:0 12px!important;font-size:12px!important}
-  html body.bb-answering.drill-page.special-drill .exam-context-left .drill-context-title,html body.bb-answering.drill-page.special-drill #questionView #currentSection{font-size:15px!important}
-  html body.bb-answering.drill-page.special-drill #clockText{font-size:22px!important}
-  html body.bb-answering.drill-page.special-drill .exam-context-tools{gap:18px!important}
-  html body.bb-answering.drill-page.special-drill .exam-context-tools>button,html body.bb-answering.drill-page.special-drill .exam-context-tool{font-size:12px!important;gap:3px!important}
-  html body.bb-answering.drill-page.special-drill .exam-context-tools>button svg,html body.bb-answering.drill-page.special-drill .exam-context-tool svg{width:18px!important;height:18px!important}
-}
-html body.bb-answering.drill-page .exam-context-left .drill-context-title,html body.bb-answering.drill-page #questionView #currentSection{font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:17px!important;font-weight:700!important;line-height:1.25!important;color:#14181f!important;letter-spacing:-.01em!important}
-html body.bb-answering.drill-page #btnDirections{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;height:20px!important;min-height:0!important;padding:0!important;background:none!important;border:0!important;color:#1a1f2c!important;font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:13.5px!important;font-weight:500!important;line-height:1.2!important}
-html body.bb-answering.drill-page #btnDirections:hover{color:#2b47c9!important}
-html body.bb-answering.drill-page #btnDirections::after{display:inline-block!important;width:5px!important;height:5px!important;margin-left:2px!important;vertical-align:1px!important;border-right:1.6px solid currentColor!important;border-bottom:1.6px solid currentColor!important;transform:rotate(45deg)!important}
-/* 模版药丸：官考 Hide 药丸那种白底细描边 */
-html body.bb-answering.drill-page .exam-clock-group{position:static!important;transform:none!important;flex:0 0 auto!important;margin:0 0 0 14px!important}
-html body.bb-answering.drill-page #clockText{font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:26px!important;font-weight:700!important;line-height:1!important;color:#14181f!important;letter-spacing:0!important}
-/* 右侧工具：官考的细线图标 + 13px 标签，留白更大 */
-html body.bb-answering.drill-page .exam-context-tools{flex:1 1 0%!important;justify-content:flex-end!important;gap:26px!important}
-html body.bb-answering.drill-page .exam-context-tools>button,html body.bb-answering.drill-page .exam-context-tool{font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:13px!important;font-weight:500!important;line-height:1.1!important;color:#1c2333!important;gap:5px!important}
-html body.bb-answering.drill-page .exam-context-tools>button svg,html body.bb-answering.drill-page .exam-context-tool svg{width:20px!important;height:20px!important}
-html body.bb-answering.drill-page #questionView .drill-context-right .ctx-settings::after{display:none!important;content:none!important}
-
-/* ② 题号条：36px #ededed 灰带 + 纯黑题号块 + 纯文字标记 + 长虚线 */
-html body.bb-answering.drill-page #questionView .drill-questionbar-inner,html body.bb-answering.drill-page #stage-answer .drill-questionbar-inner{width:min(1040px,calc(100% - 48px))!important;max-width:none!important;height:36px!important;min-height:36px!important;margin:30px auto 0!important;background:#ededed!important;border-bottom:0!important}
-html body.bb-answering.drill-page #questionView .drill-questionbar-inner::after,html body.bb-answering.drill-page #stage-answer .drill-questionbar-inner::after{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;top:36px!important;height:2px!important;background-image:linear-gradient(to right,#181a1e 0 12px,transparent 12px 18px)!important;background-size:18px 2px!important;background-repeat:repeat-x!important;pointer-events:none!important;z-index:1!important}
-html body.bb-answering.drill-page #questionView .drill-questionbar-left{height:36px!important;gap:10px!important}
-html body.bb-answering.drill-page #questionView .drill-qnumber,html body.bb-answering.drill-page #stage-answer .drill-qnumber{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;background:#1e1e1e!important;font-family:MiSans,Arial,"Helvetica Neue",Roboto,sans-serif!important;font-size:17px!important;font-weight:700!important}
-html body.bb-answering.drill-page #questionView #btnMark{height:36px!important;min-height:36px!important;min-width:0!important;gap:8px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#1a1c21!important;font-size:15px!important;font-weight:400!important}
-html body.bb-answering.drill-page #questionView #btnMark svg{width:13px!important;height:17px!important;stroke-width:1.7!important}
-html body.bb-answering.drill-page #questionView #markLabel{font-family:MiSans,Arial,"Helvetica Neue",Roboto,sans-serif!important;font-size:15px!important;font-weight:400!important;color:inherit!important}
-html body.bb-answering.drill-page #questionView #btnMark[aria-pressed="true"] svg{color:#b3261e!important;stroke:#b3261e!important}
-html body.bb-answering.drill-page #questionView #btnMark[aria-pressed="true"] #markLabel{color:#b3261e!important;font-weight:600!important}
-html body.bb-answering.drill-page .ans-fontbtn{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:32px!important;height:26px!important;margin:0 0 0 auto!important;align-self:center!important;padding:0!important;border:1px solid #a2a7b0!important;border-radius:3px!important;background:#f4f5f7!important;color:#22262e!important;font:MiSans,Arial,"Helvetica Neue",Roboto,sans-serif!important;letter-spacing:-.02em!important}
-html body.bb-answering.drill-page .ans-fontbtn:hover{border-color:#2b47c9!important;color:#2b47c9!important}
-html body.bb-answering.drill-page .ans-fontbtn span{font-size:13px!important}
-
-/* ③ 正文列 760；题干 Cambria 17px；选项 48px 官考灰框 / 官方蓝选中 */
-html body.bb-answering.drill-page #questionView .drill-main,html body.bb-answering.drill-page #questionView #stage-answer .drill-main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
-html body.bb-answering.drill-page #questionView article#question.drill-question,html body.bb-answering.drill-page #questionView #stage-answer article#question.drill-question{width:min(1040px,calc(100% - 48px))!important;max-width:min(1040px,calc(100% - 48px))!important;margin-left:auto!important;margin-right:auto!important;padding:12px 0 48px!important}
-html body.bb-answering.drill-page #questionView #qStem,html body.bb-answering.drill-page #stage-answer #qStem{font-family:MiSans,Cambria,"Times New Roman",Georgia,serif!important;font-size:19px!important;line-height:1.5!important;color:#141414!important}
-html body.bb-answering.drill-page #questionView .drill-choices,html body.bb-answering.drill-page #stage-answer .drill-choices{display:flex!important;flex-direction:column!important;gap:16px!important;margin:20px 0 0!important}
-html body.bb-answering.drill-page #questionView .drill-choices.is-table-choices,html body.bb-answering.drill-page #stage-answer .drill-choices.is-table-choices{gap:16px!important}
-html body.bb-answering.drill-page #questionView .drill-choice,html body.bb-answering.drill-page #stage-answer .drill-choice{min-height:56px!important;gap:16px!important;padding:12px 16px!important;background:#fff!important;border:1px solid #6d6d6d!important;border-radius:8px!important;box-shadow:none!important;color:#141414!important}
-html body.bb-answering.drill-page #questionView .drill-choice:hover,html body.bb-answering.drill-page #stage-answer .drill-choice:hover{border-color:#4a4a4a!important;background:#fff!important;box-shadow:none!important}
-html body.bb-answering.drill-page #questionView .drill-choice.is-selected,html body.bb-answering.drill-page #stage-answer .drill-choice.is-selected,html body.bb-answering.drill-page #questionView .drill-choice[aria-checked="true"],html body.bb-answering.drill-page #stage-answer .drill-choice[aria-checked="true"]{background:#fff!important;border:2px solid #2b47c9!important;box-shadow:none!important;padding:7px 15px!important}
-html body.bb-answering.drill-page #questionView .drill-choice-letter,html body.bb-answering.drill-page #stage-answer .drill-choice-letter{flex:0 0 26px!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:26px!important;min-height:26px!important;max-height:26px!important;border:1.5px solid #5f5f5f!important;border-radius:50%!important;background:#fff!important;color:#1f1f1f!important;font-family:MiSans,Arial,"Helvetica Neue",Roboto,sans-serif!important;font-size:14px!important;font-weight:600!important}
-html body.bb-answering.drill-page #questionView .drill-choice.is-selected .drill-choice-letter,html body.bb-answering.drill-page #stage-answer .drill-choice.is-selected .drill-choice-letter,html body.bb-answering.drill-page #questionView .drill-choice[aria-checked="true"] .drill-choice-letter,html body.bb-answering.drill-page #stage-answer .drill-choice[aria-checked="true"] .drill-choice-letter{background:#2b47c9!important;border-color:#2b47c9!important;color:#fff!important}
-html body.bb-answering.drill-page #questionView .drill-choice-text,html body.bb-answering.drill-page #stage-answer .drill-choice-text{font-family:MiSans,Cambria,"Times New Roman",Georgia,serif!important;font-size:18px!important;line-height:1.45!important;color:#141414!important}
-/* 官考面没有「划掉 ✕」；只在 drill 答题态收起（exam 抽查/模考不受影响） */
-html body.bb-answering.drill-page #questionView .crossout-toggle,html body.bb-answering.drill-page #stage-answer .crossout-toggle{display:none!important}
-
-/* ④ 模版反馈行：官方配色，克制无卡片 */
-html body.bb-answering.drill-page #questionView .ans-feedback{margin-top:14px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#1a1f2c!important}
-html body.bb-answering.drill-page #questionView .ans-fb-main{display:flex!important;align-items:flex-start!important;gap:8px!important}
-html body.bb-answering.drill-page #questionView .ans-fb-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 18px!important;width:18px!important;height:18px!important;margin-top:2px!important;border-radius:0!important;background:none!important}
-html body.bb-answering.drill-page #questionView .ans-feedback.is-right .ans-fb-icon{background:none!important;color:#1f8a4c!important}
-html body.bb-answering.drill-page #questionView .ans-feedback.is-wrong .ans-fb-icon{background:none!important;color:#c62828!important}
-html body.bb-answering.drill-page #questionView .ans-fb-icon svg{width:18px!important;height:18px!important}
-html body.bb-answering.drill-page #questionView .ans-fb-l1{font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:14px!important;font-weight:500!important;line-height:1.5!important;color:#1a1f2c!important}
-html body.bb-answering.drill-page #questionView .ans-feedback.is-right .ans-fb-l1,html body.bb-answering.drill-page #questionView .ans-feedback.is-wrong .ans-fb-l1{color:#1a1f2c!important}
-html body.bb-answering.drill-page #questionView .ans-fb-l2{margin-top:2px!important;font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:13px!important;font-weight:400!important;line-height:1.5!important;color:#3d4554!important}
-html body.bb-answering.drill-page #questionView .ans-trail-btn{flex:0 0 auto!important;align-self:flex-start!important;margin-left:auto!important;height:30px!important;padding:0 16px!important;border:0!important;border-radius:999px!important;background:#2b47c9!important;color:#fff!important;font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:12.5px!important;font-weight:700!important;line-height:1!important}
-html body.bb-answering.drill-page #questionView .ans-trail-btn:hover{background:#223aa8!important}
-
-/* ⑤ 底栏：官方浅蓝 + 长虚线上沿；用户名贴左、深色题号胶囊居中、官方蓝翻页 */
-html body.ans-shell.bb-answering.drill-page #questionView #stage-answer .drill-footer{position:relative!important;background:#e6ecf8!important;border-top:0!important;box-shadow:none!important}
-html body.ans-shell.bb-answering.drill-page #questionView #stage-answer .drill-footer::before{content:""!important;position:absolute!important;left:0!important;right:0!important;top:0!important;height:2px!important;background-image:linear-gradient(to right,#181a1e 0 12px,transparent 12px 18px)!important;background-size:18px 2px!important;background-repeat:repeat-x!important;pointer-events:none!important}
-html body.bb-answering.drill-page #questionView .drill-footer-inner,html body.bb-answering.drill-page #stage-answer .drill-footer-inner{position:relative!important;width:100%!important;max-width:none!important;height:62px!important;margin:0!important;padding:0 28px!important}
-html body.bb-answering.drill-page #questionView #ansUser{position:absolute!important;left:28px!important;top:50%!important;transform:translateY(-50%)!important;max-width:220px!important;font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:14px!important;font-weight:500!important;line-height:1!important;color:#1a2132!important}
-html body.bb-answering.drill-page #questionView #btnQuestionNav,html body.bb-answering.drill-page #stage-answer #btnQuestionNav{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;height:36px!important;min-height:36px!important;margin:0!important;padding:0 18px!important;border:0!important;border-radius:8px!important;background:#1e1e1e!important;color:#fff!important;font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:14.5px!important;font-weight:600!important;line-height:1!important}
-html body.bb-answering.drill-page #questionView #btnQuestionNav .drill-nav-icon,html body.bb-answering.drill-page #stage-answer #btnQuestionNav .drill-nav-icon{display:none!important}
-html body.bb-answering.drill-page #questionView #btnQuestionNav::after,html body.bb-answering.drill-page #stage-answer #btnQuestionNav::after{content:""!important;display:inline-block!important;width:6px!important;height:6px!important;margin-top:3px!important;border-left:1.7px solid #fff!important;border-top:1.7px solid #fff!important;transform:rotate(45deg)!important}
-html body.bb-answering.drill-page #questionView #btnPrev,html body.bb-answering.drill-page #questionView #btnPrevious,html body.bb-answering.drill-page #questionView #btnNext,html body.bb-answering.drill-page #stage-answer #btnPrev,html body.bb-answering.drill-page #stage-answer #btnPrevious,html body.bb-answering.drill-page #stage-answer #btnNext{height:38px!important;min-height:38px!important;padding:0 24px!important;background:#2b47c9!important;color:#fff!important;border:0!important;border-radius:999px!important;font-family:MiSans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif!important;font-size:15px!important;font-weight:600!important}
-html body.bb-answering.drill-page #questionView #btnPrev:hover,html body.bb-answering.drill-page #questionView #btnPrevious:hover,html body.bb-answering.drill-page #questionView #btnNext:hover,html body.bb-answering.drill-page #stage-answer #btnPrev:hover,html body.bb-answering.drill-page #stage-answer #btnPrevious:hover,html body.bb-answering.drill-page #stage-answer #btnNext:hover{background:#223aa8!important}
-html body.bb-answering.drill-page #questionView #btnPrev:disabled,html body.bb-answering.drill-page #questionView #btnPrevious:disabled,html body.bb-answering.drill-page #stage-answer #btnPrev:disabled,html body.bb-answering.drill-page #stage-answer #btnPrevious:disabled{background:#2b47c9!important;color:#fff!important;opacity:.42!important}
-@media (max-width:640px),(pointer:coarse){
-  html body.bb-answering.drill-page #questionView #btnPrev,html body.bb-answering.drill-page #questionView #btnPrevious,html body.bb-answering.drill-page #questionView #btnNext{height:44px!important;min-height:44px!important}
+  html body.bb-answering.drill-page .drill-context.exam-context{width:100%!important;max-width:none!important;height:76px!important;min-height:76px!important}
+  html body.bb-answering.drill-page #questionView .drill-context-inner.exam-context-inner{height:76px!important;min-height:76px!important;max-width:none!important;flex-direction:row!important}
+  html body.bb-answering.drill-page .drill-context-left.exam-context-left{flex:0 0 33.333%!important;width:33.333%!important}
+  html body.bb-answering.drill-page .exam-context-tools{flex:0 0 33.333%!important;width:33.333%!important;flex-direction:row!important}
 }
 
 /* ⑥ 模版题号盘：贴底栏上方的白卡浮层（官方蓝 #2b47c9 / 红旗 #c62828） */
@@ -7430,57 +7489,59 @@ html body.bb-answering.drill-page #questionView #btnPrev:disabled,html body.bb-a
   html body.bb-answering.drill-page .drill-nav-panel .drill-nav-finish:hover{background:#f2f5ff!important}
 }
 
-/* ⑥b 窄屏：顶栏两行网格（标题+说明 / 工具，计时独占一行），验验带改静态 24px */
+/* ⑧ 窄屏适配：顶栏两行、正文贴边、底栏隐藏用户名，保持 320/390 不横向溢出 */
 @media (max-width:640px){
-  html body.bb-answering.drill-page #questionView .drill-context-inner.exam-context-inner{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"left tools" "clock clock"!important;align-items:center!important;justify-content:stretch!important;padding:4px 12px 6px!important;gap:2px 6px!important}
-  html body.bb-answering.drill-page .exam-context::after{position:static!important;height:24px!important;line-height:24px!important;margin:0 12px 2px!important;border-radius:0 0 8px 8px!important;font-size:10.5px!important;letter-spacing:.1em!important}
-  html body.bb-answering.drill-page .exam-context-left{grid-area:left!important;min-width:0!important;gap:6px!important}
-  html body.bb-answering.drill-page #questionView #specialExit,html body.bb-answering.drill-page #stage-answer #specialExit{height:28px!important;min-height:28px!important;padding:0 9px!important;font-size:11px!important}
-  html body.bb-answering.drill-page .exam-context-tools{grid-area:tools!important;justify-self:end!important;gap:10px!important}
-  html body.bb-answering.drill-page .exam-clock-group{grid-area:clock!important;justify-self:center!important}
-  html body.bb-answering.drill-page .exam-context-left .drill-context-title,html body.bb-answering.drill-page #questionView #currentSection{font-size:15px!important;max-width:100%!important}
-  html body.bb-answering.drill-page .exam-context-tools>button,html body.bb-answering.drill-page .exam-context-tool{gap:2px!important;padding:0 4px!important;min-width:0!important}
-  html body.bb-answering.drill-page .exam-context-tools>button span,html body.bb-answering.drill-page .exam-context-tool span{font-size:10px!important;line-height:1.1!important}
-  html body.bb-answering.drill-page .exam-context-tools>button svg,html body.bb-answering.drill-page .exam-context-tool svg{width:17px!important;height:17px!important}
-  html body.bb-answering.drill-page .ans-fontbtn{width:32px!important;height:26px!important;align-self:center!important}
-  html body.bb-answering.drill-page .drill-questionbar-left{gap:8px!important}
-  html body.bb-answering.drill-page #questionView article#question.drill-question,html body.bb-answering.drill-page #questionView #stage-answer article#question.drill-question{width:calc(100% - 32px)!important;max-width:calc(100% - 32px)!important;padding:6px 0 28px!important}
-  html body.bb-answering.drill-page #questionView .drill-questionbar-inner,html body.bb-answering.drill-page #stage-answer .drill-questionbar-inner{width:calc(100% - 32px)!important;margin-top:20px!important}
-  html body.bb-answering.drill-page #questionView .drill-footer-inner,html body.bb-answering.drill-page #stage-answer .drill-footer-inner{height:62px!important;padding:0 12px!important}
-  html body.bb-answering.drill-page #questionView #btnQuestionNav,html body.bb-answering.drill-page #stage-answer #btnQuestionNav{position:static!important;left:auto!important;top:auto!important;transform:none!important;order:0!important;margin:0 auto 0 0!important;height:32px!important;min-height:32px!important;padding:0 12px!important;font-size:12.5px!important;flex:0 0 auto!important}
-  html body.bb-answering.drill-page #questionView #btnPrev,html body.bb-answering.drill-page #questionView #btnPrevious,html body.bb-answering.drill-page #stage-answer #btnPrev,html body.bb-answering.drill-page #stage-answer #btnPrevious{order:1!important;margin-left:0!important;min-width:0!important;padding:0 14px!important;font-size:14px!important}
-  html body.bb-answering.drill-page #questionView #btnNext,html body.bb-answering.drill-page #stage-answer #btnNext{order:2!important;min-width:0!important;padding:0 14px!important;font-size:14px!important}
-  html body.bb-answering.drill-page #questionView .drill-footer-actions,html body.bb-answering.drill-page #stage-answer .drill-footer-actions{display:contents!important}
-  html body.bb-answering.drill-page #questionView .drill-footer-inner,html body.bb-answering.drill-page #stage-answer .drill-footer-inner{gap:8px!important}
+  html body.bb-answering.drill-page .drill-context.exam-context{width:100%!important;height:auto!important;min-height:0!important}
+  html body.bb-answering.drill-page .drill-context.exam-context::after{display:none!important;content:none!important}
+  html body.bb-answering.drill-page #questionView .drill-context-inner.exam-context-inner{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"left tools" "clock clock"!important;height:auto!important;min-height:0!important;padding:6px 10px!important;gap:4px 8px!important}
+  html body.bb-answering.drill-page .drill-context-left.exam-context-left{grid-area:left!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;width:auto!important;height:auto!important;gap:8px!important;padding:0!important}
+  html body.bb-answering.drill-page .exam-context-left .drill-context-title,
+  html body.bb-answering.drill-page #questionView #currentSection{font-size:14px!important;line-height:1.2!important;max-width:calc(100vw - 190px)!important}
+  html body.bb-answering.drill-page .exam-context-tools{grid-area:tools!important;width:auto!important;height:auto!important;flex-direction:row!important;gap:8px!important;padding:0!important}
+  html body.bb-answering.drill-page .exam-context-tools>button,
+  html body.bb-answering.drill-page .exam-context-tool{width:40px!important;font-size:9.5px!important;gap:2px!important}
+  html body.bb-answering.drill-page .exam-context-tools>button svg,
+  html body.bb-answering.drill-page .exam-context-tool svg{width:18px!important;height:18px!important}
+  html body.bb-answering.drill-page .exam-context-tools>button span,
+  html body.bb-answering.drill-page .exam-context-tool span{font-size:9.5px!important}
+  html body.bb-answering.drill-page .exam-clock-group,
+  html body.bb-answering.drill-page #specialClockGroup{grid-area:clock!important;flex-direction:row!important;justify-content:center!important;width:auto!important;height:25px!important;padding:0!important;gap:8px!important}
+  html body.bb-answering.drill-page #clockText{font-size:18px!important;line-height:25px!important}
+  html body.bb-answering.drill-page .hideOrShowBtn{width:52px!important;font-size:12px!important}
+  html body.bb-answering.drill-page #questionView .drill-questionbar-inner,
+  html body.bb-answering.drill-page #stage-answer .drill-questionbar-inner{width:calc(100% - 24px)!important;margin:12px auto 0!important}
+  html body.bb-answering.drill-page #questionView article#question.drill-question,
+  html body.bb-answering.drill-page #questionView #stage-answer article#question.drill-question{width:calc(100% - 24px)!important;max-width:calc(100% - 24px)!important;padding:10px 0 28px!important}
+  html body.bb-answering.drill-page #questionView #qStem,
+  html body.bb-answering.drill-page #stage-answer #qStem{width:100%!important;font-size:17px!important;line-height:25px!important}
+  html body.bb-answering.drill-page #questionView #qStem .stem-eq-group{font-size:17px!important;line-height:25px!important}
+  html body.bb-answering.drill-page #questionView .drill-choice-row .drill-choice,
+  html body.bb-answering.drill-page #stage-answer .drill-choice-row .drill-choice{width:calc(100% - 48px)!important;padding:5px 10px!important;gap:12px!important}
+  html body.bb-answering.drill-page #questionView .drill-choice.is-selected,
+  html body.bb-answering.drill-page #stage-answer .drill-choice.is-selected,
+  html body.bb-answering.drill-page #questionView .drill-choice[aria-checked="true"],
+  html body.bb-answering.drill-page #stage-answer .drill-choice[aria-checked="true"]{padding:4px 9px!important}
+  html body.bb-answering.drill-page #questionView .drill-choice-text,
+  html body.bb-answering.drill-page #stage-answer .drill-choice-text{font-size:17px!important;line-height:25px!important}
+  html body.bb-answering.drill-page #questionView .drill-choice-row .crossout-toggle,
+  html body.bb-answering.drill-page #stage-answer .drill-choice-row .crossout-toggle{right:0!important;width:44px!important;height:44px!important}
+  html body.bb-answering.drill-page #questionView .drill-footer-inner,
+  html body.bb-answering.drill-page #stage-answer .drill-footer-inner{height:65px!important;padding:0 12px!important;gap:8px!important}
+  html body.bb-answering.drill-page #questionView #ansUser{display:none!important}
+  html body.bb-answering.drill-page #questionView #btnQuestionNav,
+  html body.bb-answering.drill-page #stage-answer #btnQuestionNav{all:unset!important;position:static!important;transform:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;height:44px!important;padding:0 12px!important;border-radius:7px!important;background:#000!important;color:#fff!important;font:500 12.5px/1 Roboto,Arial,sans-serif!important;cursor:pointer!important}
+  html body.bb-answering.drill-page #questionView .drill-footer-actions,
+  html body.bb-answering.drill-page #stage-answer .drill-footer-actions{gap:8px!important}
+  html body.bb-answering.drill-page #questionView .drill-page-button,
+  html body.bb-answering.drill-page #stage-answer .drill-page-button,
+  html body.bb-answering.drill-page #questionView #btnPrev,
+  html body.bb-answering.drill-page #stage-answer #btnPrev,
+  html body.bb-answering.drill-page #questionView #btnPrevious,
+  html body.bb-answering.drill-page #stage-answer #btnPrevious,
+  html body.bb-answering.drill-page #questionView #btnNext,
+  html body.bb-answering.drill-page #stage-answer #btnNext{width:64px!important;height:44px!important;font-size:13px!important}
 }
 
-/* ⑦ 暗色：同一套官考几何，换高对比深色 */
-html[data-theme="dark"] body.bb-answering.drill-page .exam-context{background:#161b26!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-context-inner.exam-context-inner{border-bottom-color:#3a4356!important}
-html[data-theme="dark"] body.bb-answering.drill-page .exam-context-left .drill-context-title,html[data-theme="dark"] body.bb-answering.drill-page #questionView #currentSection,html[data-theme="dark"] body.bb-answering.drill-page #btnDirections,html[data-theme="dark"] body.bb-answering.drill-page #clockText,html[data-theme="dark"] body.bb-answering.drill-page .exam-context-tools>button,html[data-theme="dark"] body.bb-answering.drill-page .exam-context-tool{color:#e8eaef!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView #specialExit,html[data-theme="dark"] body.bb-answering.drill-page #stage-answer #specialExit{background:#1f2633!important;border-color:#6b778c!important;color:#e8eaef!important}
-html[data-theme="dark"] body.bb-answering.drill-page .ans-fontbtn{background:#2a3140!important;border-color:#6b778c!important;color:#e8eaef!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-questionbar-inner,html[data-theme="dark"] body.bb-answering.drill-page #stage-answer .drill-questionbar-inner{background:#2a2f3a!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-questionbar-inner::after,html[data-theme="dark"] body.bb-answering.drill-page #stage-answer .drill-questionbar-inner::after{background-image:linear-gradient(to right,#c9d1d9 0 12px,transparent 12px 18px)!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView #btnMark,html[data-theme="dark"] body.bb-answering.drill-page #questionView #markLabel{color:#e8eaef!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView #btnMark[aria-pressed="true"] svg{color:#ff8a80!important;stroke:#ff8a80!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView #btnMark[aria-pressed="true"] #markLabel{color:#ff8a80!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-choice{background:#1d2027!important;border-color:#8b93a3!important;color:#e8eaef!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-choice.is-selected,html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-choice[aria-checked="true"]{background:#1d2027!important;border-color:#7f93ff!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-choice-letter{background:#1d2027!important;border-color:#c9d1d9!important;color:#e8eaef!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-choice.is-selected .drill-choice-letter{background:#3f5be0!important;border-color:#3f5be0!important;color:#fff!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-choice-text{color:#e8eaef!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .ans-feedback{background:transparent!important;border:0!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .ans-fb-l1,html[data-theme="dark"] body.bb-answering.drill-page #questionView .ans-fb-l2,html[data-theme="dark"] body.bb-answering.drill-page #questionView .ans-feedback.is-right .ans-fb-l1,html[data-theme="dark"] body.bb-answering.drill-page #questionView .ans-feedback.is-wrong .ans-fb-l1{color:#e8eaef!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView .drill-footer{background:#161b26!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView #ansUser{color:#e8eaef!important}
-html[data-theme="dark"] body.bb-answering.drill-page #questionView #btnPrev,html[data-theme="dark"] body.bb-answering.drill-page #questionView #btnPrevious,html[data-theme="dark"] body.bb-answering.drill-page #questionView #btnNext{background:#3f52e0!important}
-@media (min-width:641px){
-  html[data-theme="dark"] body.bb-answering.drill-page .drill-nav-panel{background:#1b2230!important;border-color:#33405a!important}
-  html[data-theme="dark"] body.bb-answering.drill-page .drill-nav-panel::after{background:#1b2230!important;border-color:#33405a!important}
-  html[data-theme="dark"] body.bb-answering.drill-page .drill-nav-header h2,html[data-theme="dark"] body.bb-answering.drill-page .drill-nav-legend{color:#e8eaef!important;border-color:#33405a!important}
-  html[data-theme="dark"] body.bb-answering.drill-page .drill-nav-panel .drill-question-grid button:not(.is-answered):not(.is-wrong):not(.is-correct){background:#232a36!important;border-color:#6b778c!important;color:#e8eaef!important}
-}
 
 /* 错题页 100+ 张卡一次性参与首帧布局，iPad 上首次排版直接 600ms+；
    屏幕外的卡先跳过布局/绘制，滚到附近浏览器再按 intrinsic-size 展开。 */
