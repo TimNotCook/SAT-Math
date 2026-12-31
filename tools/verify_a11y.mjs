@@ -403,20 +403,26 @@ async function pressEsc() {
 }
 await goto(`${BASE}/drill.html?unit=1&sec=1.1&i=1`);
 await sleep(1100);
-for (const [name, trigger, openSel] of [
+for (const [name, trigger, openSel, backSel] of [
   ['reference', '#btnReference', '.bb-modal-layer:not([hidden])'],
   ['nav', '#btnQuestionNav', '#questionNav:not([hidden])'],
-  ['scratch', '#btnScratch', 'body.scratch-on'],
+  /* 蒲公英皮肤顶栏只留 Calculator / Reference / More（官方无 Scratch 图标），
+     草稿改从 More 菜单进入；关闭后焦点按菜单触发逻辑回到 More。 */
+  ['scratch', '#ansMore', 'body.scratch-on', '#ansMore'],
   ['settings', 'button.td-acct-btn', '.td-acct-layer[data-open="1"]'],
 ]) {
-  const clicked = await realClick(trigger);
+  let clicked = await realClick(trigger);
+  if (clicked && name === 'scratch') {
+    await sleep(250);
+    clicked = await realClick('#ansMoreMenu [data-ans-menu="scratch"]');
+  }
   await sleep(650);
   const opened = clicked && await ev(`!!document.querySelector(${JSON.stringify(openSel)})`);
   await pressEsc();
   await sleep(450);
   const st = await ev(`(()=>{const a=document.activeElement;
     return {stillOpen:!!document.querySelector(${JSON.stringify(openSel)}),
-      back: a === document.querySelector(${JSON.stringify(trigger)}),
+      back: a === document.querySelector(${JSON.stringify(backSel || trigger)}),
       active: a ? (a.id || String(a.className || '').slice(0, 24) || a.tagName) : 'null'}})()`);
   check(`focus-${name}`, 'Esc 关掉浮层', !!opened && !st.stillOpen, opened ? (!st.stillOpen ? 'closed' : 'STILL OPEN') : 'trigger not clickable');
   check(`focus-${name}`, '关闭后焦点回到触发按钮', st.back, st.active);

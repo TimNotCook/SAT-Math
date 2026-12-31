@@ -85,7 +85,10 @@ const LAYERS = [
   {
     name: 'scratch', id: 'tdScratchLayer',
     visible: `(function(){var n=document.getElementById('tdScratchLayer'); if(!n)return false; var r=n.getBoundingClientRect(); var s=getComputedStyle(n); return r.width>4&&r.height>4&&s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)!==0;})()`,
-    open: `(function(){var b=document.getElementById('btnScratch'); if(!b||b.hidden)return false; var r=b.getBoundingClientRect(); if(r.width<4)return false; b.click(); return true;})()`,
+    /* 蒲公英皮肤顶栏按官方只留 Calculator / Reference / More，草稿按钮 CSS 隐藏但
+       仍在 DOM 并由 More 菜单触发；这里直接点它是为了验证单层互斥（用户在真实界面
+       经由 More→Scratch 进入，Esc/互斥逻辑同一套）。 */
+    open: `(function(){var b=document.getElementById('btnScratch'); if(!b||b.hidden)return false; b.click(); return true;})()`,
   },
   {
     name: 'imgimport', id: 'imgImportPanel',
