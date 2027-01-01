@@ -391,28 +391,13 @@
   var otpCountdownTimer = null;
   var activeTab = 'account'; // account | appearance | practice | about
 
-  /* ---------- preferences（外观，只存这台设备） ---------- */
-  var PREFS_KEY = 'tdsat_prefs_v1';
-  var prefs = { calcUnit: false };
-  /* 偏好也可能是字符串 'false'：!! 会把它当开启，计算器单位被误开。
-     紧凑模式与全站字号缩放已下线；loadPrefs 不再读取旧的 compact / fontScale 字段。 */
+  /* 偏好也可能是字符串 'false'：!! 会把它当开启。 */
   function flagKey(v) { return typeof v === 'string' ? v.trim().toLowerCase() : v; }
   function isTrueFlag(v) { v = flagKey(v); return v === true || v === 1 || v === 'true' || v === '1'; }
-  function loadPrefs() {
-    try {
-      var raw = localStorage.getItem(PREFS_KEY);
-      if (raw) { var p = JSON.parse(raw); if (p && typeof p === 'object') {
-        prefs.calcUnit = isTrueFlag(p.calcUnit);
-      } }
-    } catch (e) { console.warn('读取外观偏好失败', e); }
-  }
-  function savePrefs() {
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { console.warn('保存外观偏好失败', e); }
-    applyPrefs();
-  }
-  function applyPrefs() {
+  /* 旧版本曾在本机写过紧凑 / 全站缩放属性，这里主动清掉，避免页面继续被压窄或放大。
+     外观偏好已全部下线（字号走 tdsat_fontsize、主题走 tdsat_theme），tdsat_prefs_v1 不再读写。 */
+  function clearLegacyPrefs() {
     var root = document.documentElement;
-    /* 旧版本可能已在本机写过紧凑/全站缩放属性，这里主动清掉，避免页面继续被压窄或放大。 */
     if (root.removeAttribute) {
       root.removeAttribute('data-compact');
       root.removeAttribute('data-font-scale');
@@ -421,9 +406,8 @@
       root.setAttribute('data-font-scale', 'normal');
     }
   }
-  loadPrefs();
-  applyPrefs();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyPrefs);
+  clearLegacyPrefs();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', clearLegacyPrefs);
 
   /* ---------- helpers ---------- */
   function el(tag, cls, text) {
@@ -2669,7 +2653,10 @@
        “密码或邮箱不对”，像是刚才又输错了一次。 */
     setError('');
     unlockBodyScroll();
-    if (ui.btn && ui.btn.focus) ui.btn.focus();
+    /* 焦点还给入口按钮；做题页的齿轮被收起（display:none）时退到 更多（#ansMore），
+       键盘用户关掉设置不会掉回页面开头。 */
+    if (ui.btn && ui.btn.getClientRects && ui.btn.getClientRects().length) { if (ui.btn && ui.btn.focus) ui.btn.focus(); }
+    else { var backMore = document.getElementById('ansMore'); if (backMore && backMore.focus) backMore.focus(); }
   }
 
   /* 与题号盘/草稿/计算器/意见箱共用一条互斥协议（app-ui.js 的 TD_UI）。
@@ -4108,7 +4095,6 @@
     try { folderState = (folderApi && folderApi.state) ? folderApi.state() : null; } catch (e5) { folderState = null; }
     return {
       en: langEn(),
-      calcUnit: !!prefs.calcUnit,
       folderApi: folderApi,
       folderState: folderState,
       folderPending: !folderApi && !practiceFolderDone && !!document.querySelector('script[src*="folder-backup.js"]'),
@@ -4141,9 +4127,6 @@
     }
     return {
       en: en,
-      calcDesc: en
-        ? 'On: unit practice and unit quizzes show the calculator too. Off: only topic drills and the official mock test have it (the two boards Bluebook itself allows).'
-        : '打开后，单元练习与单元抽查的答题页也显示计算器；关闭则只剩专项训练和模考（这两处是官方考试形态，官方本来就有计算器）。',
       storageTitle: en ? 'On-device storage' : '本机存储',
       storageDesc: en
         ? 'Scratch work and strokes sync to the cloud automatically with your site account (latest 8); once signed in there is nothing else to press. Before signing in they are kept on this device and uploaded automatically after you sign in. Use “Save photo” on a wrong-answer card for an extra copy. Answer records are never touched.'
@@ -4162,16 +4145,6 @@
   function practiceView(d, m) {
     var b = ui.body;
     var en = m.en;
-    var r0 = row('单元练习计算器', m.calcDesc);
-    var sw = el('button', 'td-set-switch');
-    sw.type = 'button';
-    sw.setAttribute('data-on', d.calcUnit ? '1' : '0');
-    sw.setAttribute('aria-label', '单元练习计算器');
-    sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-checked', d.calcUnit ? 'true' : 'false');
-    sw.onclick = function () { practiceAct.calcUnit(sw); };
-    r0.appendChild(sw); b.appendChild(r0);
-
     var advBody = el('div', 'td-adv-body');
     var adv = el('details', 'td-advanced');
     var advSum = el('summary', '', '高级：本机存储、找回与云端钥匙');
@@ -4371,13 +4344,6 @@
 
   /* ---------- 练习页：点击回调 ---------- */
   var practiceAct = {
-    calcUnit: function (sw) {
-      prefs.calcUnit = !prefs.calcUnit;
-      savePrefs();
-      try { window.dispatchEvent(new CustomEvent('td:prefs')); } catch (e) { console.warn('通知计算器设置失败', e); }
-      renderBodyKeepFocus();
-    },
-
     clean: function (clean, d, nodes) {
       var en = d.en;
       clean.disabled = true;

@@ -798,14 +798,16 @@
   });
   /* on = 当前是否停在答题视图。答题面（普通单元 + 专项）统一换「示范皮」；
      专项/微专题仍额外挂 special-face / exam-page（官考整页肤色），普通单元不挂。 */
-  /* 专项答题面把「设置」齿轮收起来：它只通往账号/保存设置，做题时既不参与答题又占工具位，
+  /* 做题页（单元练习 + 专项）把「设置」齿轮收起来：它只通往账号/保存设置，做题时既不参与答题又占工具位，
      同一入口在 更多 → 设置（未登录直达登录面板）。账号模块会 removeAttribute('style') 重排齿轮，
-     所以盯住 style 属性，被擦就立刻补回去（同一帧内，看不到闪）。
-     普通单元练习不动这颗齿轮：它还带保存状态，a11y 用例也拿它当浮层焦点归位的触发按钮。 */
+     所以盯住 style 属性，被擦就立刻补回去（同一帧内，看不到闪）。 */
+  function answerOn() {
+    return !!(els.questionView && !els.questionView.hidden);
+  }
   var gearWatchers = [];
   function pinGearOut(g) {
     var apply = function () {
-      if (!document.body.classList.contains('special-drill')) return;
+      if (!answerOn()) return;
       if (g.style.display !== 'none') g.style.setProperty('display', 'none', 'important');
     };
     apply();
@@ -816,13 +818,15 @@
     } catch (eGm) { }
   }
   function hideAnswerGear() {
-    if (!document.body.classList.contains('special-drill')) return;
-    /* 同一行的「本机自动保存 · 云端未备份」也不上考卷面：真考没有存档提示、这句还是中文，
+    if (!answerOn()) return;
+    /* 专项卷面的「本机自动保存 · 云端未备份」也不上考卷面：真考没有存档提示、这句还是中文，
        存档细节在 更多 → 设置 里看。这里走 inline important，免得再占样式表的 !important 预算。 */
-    var sv = document.getElementById('saveStatus');
-    if (sv && sv.getAttribute('data-face-hidden') !== '1') {
-      sv.setAttribute('data-face-hidden', '1');
-      sv.style.setProperty('display', 'none', 'important');
+    if (document.body.classList.contains('special-drill')) {
+      var sv = document.getElementById('saveStatus');
+      if (sv && sv.getAttribute('data-face-hidden') !== '1') {
+        sv.setAttribute('data-face-hidden', '1');
+        sv.style.setProperty('display', 'none', 'important');
+      }
     }
     Array.prototype.forEach.call(document.querySelectorAll('.exam-context-tools .td-acct-btn.ctx-settings, .drill-context-right .td-acct-btn.ctx-settings'), function (g) {
       if (g.getAttribute('data-gear-hidden') === '1') return;
@@ -2264,26 +2268,18 @@
     }
   }
 
-  /* 计算器可见性：专项训练/单元抽查/模考固定可用；单元练习由设置里的开关控制。 */
-  function calcUnitAllowed() {
-    try {
-      var raw = localStorage.getItem('tdsat_prefs_v1');
-      var p = raw ? JSON.parse(raw) : null;
-      return !!(p && p.calcUnit);
-    } catch (e) { return false; }
-  }
+  /* 计算器可见性：只有专项训练/微专题（官方考试形态）才有计算器；
+     单元练习一律不出现（2027-01-01 Tim：单元练习里面不能有计算器）。 */
   function calcAllowedNow() {
-    return !!(section && (A.isSpecialSection(section) || A.isTopicSection(section) || calcUnitAllowed()));
+    return !!(section && (A.isSpecialSection(section) || A.isTopicSection(section)));
   }
   function applyCalcVisibility() {
     if (!section) return;
     var calcBtn = $('btnCalculator');
     if (!calcBtn) return;
     var allow = calcAllowedNow();
-    /* 2026-12-29 Tim：单元练习里没在设置里开过，就不许出现计算器——
-       不是灰按钮、不是提示文案，是整个不显示。点灰按钮还要人再跳设置的引导
-       本身就是噪音。专项训练 / 模考风板块（官方本来就有计算器）和设置已开的
-       单元练习才露出来。 */
+    /* 单元练习不出现计算器：不是灰按钮、不是提示文案，是整个不显示。
+       只有专项训练 / 微专题（官方本来就有计算器）才露出来。 */
     calcBtn.hidden = !allow;
     calcBtn.removeAttribute('aria-disabled');
     if (calcBtn.classList) calcBtn.classList.remove('is-disabled');

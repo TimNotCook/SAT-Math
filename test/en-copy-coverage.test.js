@@ -64,14 +64,21 @@ test('题库胶囊：整条按语言重写，且不依赖 HTML 里的额外节�
   assert.ok(!s.includes("$('bankPillUnit')"), '题库胶囊又依赖 exam.html 里的 bankPillUnit 节点');
 });
 
-test('单元练习计算器：设置没开就整个隐藏，不留灰按钮', () => {
+test('单元练习没有计算器：按钮整颗隐藏，CSS 也不许把 hidden 再撑出来', () => {
   const s = read('drill.js');
-  assert.ok(s.includes('calcBtn.hidden = !allow;'), '计算器又跟可见性脱钩（未开启时会漏出按钮）');
-  assert.ok(!s.includes('Calculator off. Opens Settings, Practice, to turn it on.'), '灰态引导文案又回来了：Tim 要的是不显示，不是灰按钮');
-  assert.ok(!s.includes('计算器未启用。点按打开设置，在练习页开启。'), '中文灰态引导文案又回来了');
+  assert.ok(s.includes('calcBtn.hidden = !allow;'), '计算器又跟可见性脱钩（单元练习会漏出按钮）');
+  assert.match(s, /function calcAllowedNow\(\) \{\s*return !!\(section && \(A\.isSpecialSection\(section\) \|\| A\.isTopicSection\(section\)\)\);/, '单元练习又冒出计算器：只有专项训练/微专题才允许');
+  assert.ok(!s.includes('calcUnit'), '单元练习计算器偏好又回来了');
+  const css = read('styles.css');
+  assert.ok(css.includes('html body.bb-answering.drill-page .exam-context-tools>button:not([hidden]),'), '工具簇 >button 规则会把 [hidden] 的计算器又 display:flex 出来');
+  assert.ok(css.includes('html body.bb-answering.drill-page .exam-context-tool:not([hidden]){all:unset!important'), '.exam-context-tool 规则会把 [hidden] 的计算器又撑出来');
   const ex = read('exam.js');
-  assert.match(ex, /calcBtn\.hidden = name !== 'answer' \|\| !calcAllowedInMode\(\)/, '单元抽查没按设置开关收起计算器');
-  assert.match(ex, /if \(MODE === 'mock'\) return true;/, '模考（官方允许计算器）被误关');
+  assert.match(ex, /calcBtn\.hidden = name !== 'answer' \|\| !calcAllowedInMode\(\)/, '单元抽查没收起计算器');
+  assert.match(ex, /function calcAllowedInMode\(\) \{ return MODE === 'mock'; \}/, '只有官方模考才有计算器');
+  /* 2027-01-01 Tim：做题页（含单元练习）不能有设置齿轮；入口在 更多 → 设置。 */
+  assert.ok(css.includes('html body.bb-answering.drill-page .exam-context-tools .td-acct-btn.ctx-settings{display:none}'), '做题页设置齿轮又显示出来了');
+  assert.match(s, /function hideAnswerGear\(\) \{\s*if \(!answerOn\(\)\) return;/, 'hideAnswerGear 还只看专项训练：单元练习会把齿轮放出来');
+  assert.match(s, /function pinGearOut\(g\) \{\s*var apply = function \(\) \{\s*if \(!answerOn\(\)\) return;/, 'pinGearOut 还只认 special-drill');
 });
 
 test('官方模考恒英文；抽查标题/日期/题号位置跟界面语言出', () => {

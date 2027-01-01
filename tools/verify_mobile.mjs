@@ -148,19 +148,21 @@ for (const [w, h, tag] of [[375, 812, '375'], [320, 568, '320']]) {
   check(tag, '底栏题号/上一题/下一题互不重叠',
     !!(foot && foot.qr <= foot.pl && foot.pr <= foot.nl),
     foot ? `题号右 ${foot.qr} / 上一题左 ${foot.pl}，宽 ${foot.qw}` : '缺底栏按钮');
-  /* 设置入口曾经浮在右下角，320 下正好压住选项/底栏；必须停在答题顶栏工具簇里。
+  /* 2027-01-01 Tim：做题页（含单元练习）不能有设置入口，单元练习也不能有计算器。
+     齿轮此前停靠答题顶栏（更早浮在右下角压住选项/底栏）；现在整颗收起，入口只在 更多 → 设置。
      cloud-account.js 约 240KB，刻意 data-td-after="idle" 延后挂载；慢网下 2s 才出现，
      这里等它挂上再量，避免把「还没来」误判成「没入口」。 */
   for (let i = 0; i < 40; i++) {
-    if (await ev(`!!document.querySelector('.drill-page .td-acct-btn')`)) break;
+    if (await ev(`!!(document.querySelector('.drill-page .td-acct-btn') && window.TD_ACCOUNT)`)) break;
     await sleep(100);
   }
   const gear = await ev(`(()=>{const b=document.querySelector('.drill-page .td-acct-btn'); if(!b) return null;
-    const r=b.getBoundingClientRect();
-    return {floating:b.classList.contains('floating-settings'), inCtx:!!b.closest('.drill-context-right'),
-      w:Math.round(r.width), h:Math.round(r.height), top:Math.round(r.top)};})()`);
-  check(tag, '设置入口停靠答题顶栏（不压题目/底栏）',
-    gear && !gear.floating && gear.inCtx && gear.w >= 44 && gear.h >= 44, JSON.stringify(gear));
+    const r=b.getBoundingClientRect(); const cs=getComputedStyle(b);
+    return {shown:r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden', floating:b.classList.contains('floating-settings')};})()`);
+  check(tag, '做题页不出现设置入口（不压题目/底栏）', !!(gear && !gear.shown), JSON.stringify(gear));
+  const calcBtn = await ev(`(()=>{const b=document.getElementById('btnCalculator'); if(!b) return null;
+    const r=b.getBoundingClientRect(); return {hidden:!!b.hidden, shown:r.width>0&&r.height>0&&getComputedStyle(b).display!=='none'};})()`);
+  check(tag, '单元练习不出现计算器', !!(calcBtn && calcBtn.hidden && !calcBtn.shown), JSON.stringify(calcBtn));
   await shot(tag + '-drill');
 
   /* ---------- 3. 错题回顾页：卡片不被顶出屏幕 ---------- */
