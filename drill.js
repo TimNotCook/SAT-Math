@@ -665,6 +665,7 @@
     faceBuilt = { bar: bar, inner: inner, exit: exit, dirBtn: dirBtn, clockGroup: clockGroup, hideBtn: hideBtn, tools: right, moreBtn: moreBtn, menu: menu, left: left };
     bindAnsExtras();
     faceApplyMetrics();
+    syncDirectionBtn();
     return faceBuilt;
   }
   function faceTeardownBar() {
@@ -728,11 +729,9 @@
       else bar.style.removeProperty('padding-bottom');
     }
     /* 手机第一行只有「退出 + 板块名」的宽度，第三个「答题说明」挤进来会被裁成半个字；
-       窄屏不摆它，说明仍可从 更多 → 使用说明 打开（与专项同口径）。 */
-    if (faceBuilt && faceBuilt.dirBtn) {
-      if (narrowHdr) faceBuilt.dirBtn.style.setProperty('display', 'none', 'important');
-      else faceBuilt.dirBtn.style.removeProperty('display');
-    }
+       窄屏不摆它，说明仍可从 更多 → 使用说明 打开（与专项同口径）。
+       分栏页（左边已常驻 directions 栏）也由同一个开关收起，两边别各改各的。 */
+    syncDirectionBtn();
     faceApplyLeftLayout();
     pairs.forEach(function (kv) {
       var el = kv[0];
@@ -3026,6 +3025,35 @@
     '</div>';
   /* 填空题（student-produced response）按蒲公英 NSAT 参考页：左 50% 常驻答题说明，
      5px 拖拽分隔条，右栏题号带/题干/输入框；选择题没有左栏，正文按 70% 流式居中。 */
+  /* 2027-01-01 Tim：分隔条可拖到底、两栏跟着变（列宽由 calcPush 按 --pgy-cols 算）。 */
+  window.__tdSplitRatio = 0.5;
+  function bindSplitDrag(st) {
+    var div = st.querySelector('.pgy-split-divider');
+    if (!div || div.dataset.dragBound) return;
+    div.dataset.dragBound = '1';
+    var drag = null, push = function () { try { TD_UI.refreshCalcPush(); } catch (eS) { } };
+    function set(L) { var b = st.__splitBase || 0; if (b > 0) { window.__tdSplitRatio = Math.max(0, Math.min(1, L / b)); push(); } }
+    div.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      drag = { x: e.clientX, l: st.__splitL || 0 };
+      try { div.setPointerCapture(e.pointerId); } catch (eP) { }
+      e.preventDefault();
+      document.body.classList.add('pgy-split-dragging');
+    });
+    div.addEventListener('pointermove', function (e) { if (drag) set(drag.l + e.clientX - drag.x); });
+    function end(e) { if (!drag) return; drag = null; try { div.releasePointerCapture(e.pointerId); } catch (eP) { } document.body.classList.remove('pgy-split-dragging'); }
+    div.addEventListener('pointerup', end);
+    div.addEventListener('pointercancel', end);
+  }
+  /* 有左 directions 栏（分栏）就收起左上角 Direction；选择题保留，窄屏收起。 */
+  function syncDirectionBtn() {
+    var b = document.getElementById('btnDirections');
+    if (!b) return;
+    var st = document.getElementById('stage-answer'), narrow = false;
+    try { narrow = !!(window.matchMedia && window.matchMedia('(max-width:640px)').matches); } catch (e) { }
+    if ((st && st.classList.contains('pgy-split')) || narrow) b.style.setProperty('display', 'none', 'important');
+    else b.style.removeProperty('display');
+  }
   function syncGridSplit(q) {
     var stage = document.getElementById('stage-answer');
     if (!stage) return;
@@ -3047,9 +3075,12 @@
         stage.insertBefore(aside, div);
       }
       stage.classList.add('pgy-split');
+      bindSplitDrag(stage);
     } else {
       stage.classList.remove('pgy-split');
     }
+    try { TD_UI.refreshCalcPush(); } catch (eC) { }
+    syncDirectionBtn();
   }
   try {
     window.addEventListener('resize', function () {
@@ -3114,7 +3145,8 @@
   function renderNavigator() {
     var st = stateFor(section, false);
     var en = EN_LANG();
-    els.navTitle.textContent = secLabelText(section) + (en ? ' Questions' : '');
+    /* 2027-01-01 Tim：题号盘标题要和页面左上角的板块名一字不差，别再挂 “ Questions”。 */
+    els.navTitle.textContent = secLabelText(section);
     /* 题号盘开着时重绘（比如答完一题刷新已答态）会把旧按钮整体换掉：
        先记住焦点在第几题，重建后放回同一颗按钮，别让键盘焦点掉回 body。 */
     var focusedIdx = -1;

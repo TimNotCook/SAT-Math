@@ -613,32 +613,36 @@
     calcPanel = p;
     return p;
   }
-  /* 2026-12-31：计算器占哪半边，题就让到另一半 */
+  /* 计算器占哪半边题让另一半；2027-01-01：能盖左说明栏、绝不盖题，底栏不动；分栏五列（L/5/G/Q/补满）也在这算。 */
   function calcPush(){
     var st=document.getElementById('stage-answer'),p=calcPanel,W=window.innerWidth;
     if(!st)return;
-    var els=[st,st.querySelector('#question'),st.querySelector('.drill-questionbar-inner')];
-    var on=p&&!p.hidden&&W>=980&&document.body.classList.contains('drill-page');
-    var r=on&&p.getBoundingClientRect(),left=0,right=0;
-    if(r&&r.width){if((r.left+r.right)/2>W/2)right=Math.round(W-r.left+16);else left=Math.round(r.right+16)}
-    var cap=Math.max(0,W-560);   // 至少给题留 560px
-    if(left>cap)left=cap; if(right>cap)right=cap;
-    if(!left&&!right){els.forEach(function(el){if(el)['width','max-width','margin-left'].forEach(function(k){if(el.style.getPropertyValue(k))el.style.removeProperty(k)})});return}
-    var avail=W-left-right,w,ml;
+    var qe=st.querySelector('#question'),be=st.querySelector('.drill-questionbar-inner');
+    function clr(el){if(el)['width','max-width','margin-left'].forEach(function(k){if(el.style.getPropertyValue(k))el.style.removeProperty(k)})}
+    var c=p&&!p.hidden&&W>=980&&document.body.classList.contains('drill-page')&&p.getBoundingClientRect();
+    if(!c||!c.width)c=null;
     if(st.classList.contains('pgy-split')){
-      st.style.setProperty('width',avail+'px','important');
-      st.style.setProperty('margin-left',left+'px','important');
-      w=Math.max(240,Math.floor(avail/2)-65);
-    }else{
-      st.style.removeProperty('width'); st.style.removeProperty('margin-left');
-      w=Math.max(300,Math.min(Math.round((W-60)*0.7),avail-48));
-      ml=left+Math.round((avail-w)/2);
+      clr(qe);clr(be);
+      var SW=st.clientWidth||W,Aw=SW,G=0,mid=c?(c.left+c.right)/2:0;
+      if(c&&mid>SW/2)Aw=Math.max(0,Math.min(SW,Math.round(c.left-16)));
+      var base=Math.max(0,Aw-5),ratio=window.__tdSplitRatio==null?0.5:window.__tdSplitRatio;
+      var L=Math.max(0,Math.min(base,Math.round(ratio*base)));
+      if(c&&mid<=SW/2&&Math.round(c.right+16)>L+5)G=Math.round(c.right+16)-L-5;
+      var Q=Math.max(0,Aw-L-5-G);
+      st.__splitBase=base;st.__splitL=L;
+      st.style.setProperty('--pgy-cols',L+'px 5px '+G+'px '+Q+'px '+Math.max(0,SW-L-5-G-Q)+'px');
+      return;
     }
-    els.slice(1).forEach(function(el){
+    if(st.style.getPropertyValue('--pgy-cols'))st.style.removeProperty('--pgy-cols');
+    var left=0,right=0;
+    if(c){if((c.left+c.right)/2>W/2)right=Math.round(W-c.left+16);else left=Math.round(c.right+16)}
+    if(!left&&!right){clr(qe);clr(be);return}
+    var avail=Math.max(0,W-left-right),w=Math.min(Math.round((W-60)*0.7),Math.max(0,avail-48)),ml=left+Math.round((avail-w)/2);
+    [qe,be].forEach(function(el){
       if(!el)return;
       el.style.setProperty('width',w+'px','important');
       el.style.setProperty('max-width','none','important');
-      if(ml!=null)el.style.setProperty('margin-left',ml+'px','important');
+      el.style.setProperty('margin-left',ml+'px','important');
     });
   }
   window.addEventListener('resize', function () { try { calcPush(); } catch (e) { } });

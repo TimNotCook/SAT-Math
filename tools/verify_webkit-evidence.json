@@ -5971,6 +5971,13 @@
           "line": 621
         },
         {
+          "fp": "3c8b98988f084baf",
+          "count": 1,
+          "sample": "div.addEventListener('pointerdown', function (e) {",
+          "file": "drill.js",
+          "line": 3036
+        },
+        {
           "fp": "4c826288464724c2",
           "count": 1,
           "sample": "head.addEventListener('pointermove', function (e) {",
@@ -5990,6 +5997,13 @@
           "sample": "grip.removeEventListener('pointerup', onUp);",
           "file": "app-ui.js",
           "line": 618
+        },
+        {
+          "fp": "5b496dd8bca821ed",
+          "count": 1,
+          "sample": "div.addEventListener('pointermove', function (e) { if (drag) set(drag.l + e.clientX - drag.x); });",
+          "file": "drill.js",
+          "line": 3043
         },
         {
           "fp": "67205a2602a1a799",
@@ -6018,6 +6032,13 @@
           "sample": "canvas.addEventListener('pointerdown', function (e) {",
           "file": "scratch-pad.js",
           "line": 259
+        },
+        {
+          "fp": "b341d7fce58d40cc",
+          "count": 1,
+          "sample": "div.addEventListener('pointerup', end);",
+          "file": "drill.js",
+          "line": 3045
         },
         {
           "fp": "b972dbc67d4b1b21",
