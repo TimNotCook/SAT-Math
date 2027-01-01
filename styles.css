@@ -7336,7 +7336,7 @@ html body.bb-answering.drill-page #specialTools #btnScratch{display:none!importa
 html body.bb-answering.drill-page .exam-context-tools>button svg,
 html body.bb-answering.drill-page .exam-context-tool svg{width:23px!important;height:23px!important;display:block!important;color:#000!important}
 html body.bb-answering.drill-page #specialTools #btnReference svg{display:none!important}
-html body.bb-answering.drill-page #specialTools #btnReference::before{content:"x²"!important;display:block!important;width:23px!important;height:23px!important;font:700 19px/23px "Times New Roman",Times,serif!important;text-align:center!important;color:#000!important;letter-spacing:-1px!important}
+html body.bb-answering.drill-page #specialTools #btnReference::before{content:"x²"!important;display:block!important;width:26px!important;height:23px!important;font:700 30px/23px "Times New Roman",Times,serif!important;text-align:center!important;color:#000!important;letter-spacing:-1px!important}
 html body.bb-answering.drill-page .exam-context-tools>button span,
 html body.bb-answering.drill-page .exam-context-tool span{font-size:12px!important;line-height:1.1!important;font-weight:500!important}
 
@@ -7461,15 +7461,17 @@ html body.bb-answering.drill-page #stage-answer .spr-preview-val{display:inline-
 /* ⑧ 填空题左右分栏（≥641）：左 50% 说明 + 5px #888 分隔条；右栏题面流 */
 .pgy-split-dir,.pgy-split-divider{display:none!important}
 @media (min-width:641px){
-  html body.bb-answering.drill-page #stage-answer.pgy-split{display:grid!important;grid-template-columns:50% 5px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) 65px!important;flex:1 1 auto!important;min-height:0!important;height:100%!important;overflow:hidden!important}
-  html body.bb-answering.drill-page #stage-answer.pgy-split .pgy-split-dir{display:block!important;grid-column:1!important;grid-row:1 / 3!important;min-height:0!important;overflow-y:auto!important;background:#fff!important;padding:20px 30px 0!important;box-sizing:border-box!important;text-align:left!important;font:400 17px/25px "Times New Roman",Times,serif!important;color:#000!important}
-  html body.bb-answering.drill-page #stage-answer.pgy-split .pgy-split-divider{display:block!important;grid-column:2!important;grid-row:1 / 3!important;background:#888!important;position:relative!important}
+  html body.bb-answering.drill-page #stage-answer.pgy-split{display:grid!important;grid-template-columns:var(--pgy-cols,50% 5px minmax(0,1fr))!important;grid-template-rows:auto minmax(0,1fr) 65px!important;flex:1 1 auto!important;min-height:0!important;height:100%!important;overflow:hidden!important}
+  html body.bb-answering.drill-page #stage-answer.pgy-split .pgy-split-dir{display:block!important;grid-column:1!important;grid-row:1 / 3!important;min-height:0!important;overflow-y:auto!important;background:#fff!important;padding:20px min(30px,6%) 0!important;box-sizing:border-box!important;text-align:left!important;font:400 17px/25px "Times New Roman",Times,serif!important;color:#000!important}
+  html body.bb-answering.drill-page #stage-answer.pgy-split .pgy-split-divider{display:block!important;grid-column:2!important;grid-row:1 / 3!important;background:#888!important;position:relative!important;cursor:col-resize;touch-action:none}
   html body.bb-answering.drill-page #stage-answer.pgy-split .pgy-split-grip{position:absolute!important;top:150px!important;left:50%!important;transform:translateX(-50%)!important;width:14px!important;height:28px!important;background:url("data:image/svg+xml,%3Csvg width='14' height='28' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='.5' y='.5' width='13' height='27' rx='2.5' fill='%231E1E1E' stroke='%23fff'/%3E%3Cpath d='M2 14L6 9v10L2 14ZM12 14L8 19V9l4 5Z' fill='%23fff'/%3E%3C/svg%3E") center/14px 28px no-repeat!important;pointer-events:none!important}
-  html body.bb-answering.drill-page #stage-answer.pgy-split .drill-questionbar{grid-column:3!important;grid-row:1!important}
-  html body.bb-answering.drill-page #stage-answer.pgy-split .drill-main{grid-column:3!important;grid-row:2!important;overflow-y:auto!important;min-height:0!important}
+  html body.bb-answering.drill-page #stage-answer.pgy-split .pgy-split-divider::after{content:"";position:absolute;left:-5px;right:-5px;top:0;bottom:0}
+  body.pgy-split-dragging{cursor:col-resize;user-select:none;-webkit-user-select:none}
+  html body.bb-answering.drill-page #stage-answer.pgy-split .drill-questionbar{grid-column:4!important;grid-row:1!important}
+  html body.bb-answering.drill-page #stage-answer.pgy-split .drill-main{grid-column:4!important;grid-row:2!important;overflow-y:auto!important;min-height:0!important}
   html body.bb-answering.drill-page #stage-answer.pgy-split .drill-footer{grid-column:1 / -1!important;grid-row:3!important}
-  html body.bb-answering.drill-page #stage-answer.pgy-split .drill-questionbar-inner{width:calc(50vw - 65px)!important;margin:20px 0 0 30px!important}
-  html body.bb-answering.drill-page #stage-answer.pgy-split article#question.drill-question{width:calc(50vw - 65px)!important;max-width:none!important;margin:0 0 0 30px!important}
+  html body.bb-answering.drill-page #stage-answer.pgy-split .drill-questionbar-inner{width:auto!important;margin:20px 30px 0!important}
+  html body.bb-answering.drill-page #stage-answer.pgy-split article#question.drill-question{width:auto!important;max-width:none!important;margin:0 30px!important}
 }
 .pgy-dir-title{display:block!important;font:700 21px/25px "Times New Roman",Times,serif!important;color:#000!important}
 .pgy-dir-list{margin:8px 0 0!important;padding-left:28px!important;list-style:disc!important}
@@ -7489,14 +7491,14 @@ html body.bb-answering.drill-page .drill-nav-header{display:block!important;posi
 html body.bb-answering.drill-page .drill-nav-header h2{margin:0!important;padding:0 30px 25px!important;border:0!important;border-bottom:1px solid #666!important;font:700 19px/1.35 "Roboto Medium",Roboto,"Helvetica Neue",Arial,sans-serif!important;color:#1e1e1e!important}
 html body.bb-answering.drill-page .drill-nav-close{position:absolute!important;top:0!important;right:-20px!important;width:30px!important;height:30px!important;padding:0!important;border:0!important;background:#fff!important;color:#333!important;display:grid!important;place-items:center!important}
 html body.bb-answering.drill-page .drill-nav-close svg{width:24px!important;height:24px!important;pointer-events:none!important}
-html body.bb-answering.drill-page .drill-nav-legend{display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;height:35px!important;margin:5px 20px 0!important;padding:0!important;border-bottom:1px solid #666!important;font:400 13.33px/30px Arial,Helvetica,sans-serif!important;color:#000!important}
-html body.bb-answering.drill-page .drill-nav-legend-item{display:inline-flex!important;align-items:center!important;height:30px!important;margin:0 0 0 10px!important;font:400 13.33px/30px Arial,Helvetica,sans-serif!important;color:#000!important}
+html body.bb-answering.drill-page .drill-nav-legend{display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;height:35px!important;margin:5px 0 0!important;padding:0!important;border-bottom:1px solid #666!important;font:400 13.33px/30px Arial,Helvetica,sans-serif!important;color:#000!important}
+html body.bb-answering.drill-page .drill-nav-legend-item{display:inline-flex!important;align-items:center!important;gap:4px;height:30px!important;margin:0 0 0 26px!important;font:400 13.33px/30px Arial,Helvetica,sans-serif!important;color:#000!important}
 html body.bb-answering.drill-page .drill-nav-legend-item[hidden]{display:none!important}
 html body.bb-answering.drill-page .drill-nav-legend-item:first-child{margin-left:0!important}
-html body.bb-answering.drill-page .drill-nav-legend-item i:not(.lg-current){display:inline-block!important;width:20px!important;height:20px!important;flex:0 0 20px!important;margin:0 5px 0 0!important;border:0!important;border-radius:0!important;background:none!important}
-html body.bb-answering.drill-page .drill-nav-legend-item i.lg-current{width:16px;height:16px;flex:0 0 16px;margin:0 5px 0 0;background:radial-gradient(circle,#fff 0 22%,#141414 23%)!important}
-html body.bb-answering.drill-page .drill-nav-legend-item i.lg-unanswered{border:1px dashed #999!important;width:18px!important;height:18px!important;flex-basis:18px!important;margin-right:7px!important;box-sizing:border-box!important}
-html body.bb-answering.drill-page .drill-nav-legend-item i.lg-marked{width:16px!important;height:20px!important;flex-basis:16px!important;margin-right:7px!important;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 2h16v21l-8-5.5L4 23z' fill='%23c13244'/></svg>") center/15px 19px no-repeat!important}
+html body.bb-answering.drill-page .drill-nav-legend-item i:not(.lg-current){display:inline-block!important;width:20px!important;height:20px!important;flex:0 0 20px!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important}
+html body.bb-answering.drill-page .drill-nav-legend-item i.lg-current{width:16px;height:16px;flex:0 0 16px;margin:0;background:radial-gradient(circle,#fff 0 22%,#141414 23%)!important}
+html body.bb-answering.drill-page .drill-nav-legend-item i.lg-unanswered{border:1px dashed #999!important;width:18px!important;height:18px!important;flex-basis:18px!important;margin-right:0!important;box-sizing:border-box!important}
+html body.bb-answering.drill-page .drill-nav-legend-item i.lg-marked{width:16px!important;height:20px!important;flex-basis:16px!important;margin-right:0!important;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 2h16v21l-8-5.5L4 23z' fill='%23c13244'/></svg>") center/15px 19px no-repeat!important}
 html body.bb-answering.drill-page .drill-nav-legend-item i.lg-ok{width:16px!important;height:16px!important;flex-basis:16px!important;background:#1a7f4b!important}
 html body.bb-answering.drill-page .drill-nav-legend-item i.lg-no{width:16px!important;height:16px!important;flex-basis:16px!important;background:#c62828!important}
 html body.bb-answering.drill-page .drill-question-grid{display:grid!important;grid-template-columns:repeat(11,40px)!important;grid-auto-rows:50px!important;align-content:flex-start!important;width:460px!important;max-width:100%!important;height:200px!important;max-height:200px!important;margin:5px 20px 0!important;padding:0!important;gap:0!important;overflow-y:auto!important;justify-content:flex-start!important;box-sizing:border-box!important}
@@ -7514,7 +7516,7 @@ html[data-theme="dark"] body.bb-answering.drill-page #questionNav #btnFinish{dis
 html body.bb-answering.drill-page .drill-nav-panel .drill-nav-finish:hover,
 html body.bb-answering.drill-page #questionNav #btnFinish:hover,
 html[data-theme="dark"] body.bb-answering.drill-page #questionNav #btnFinish:hover{padding:0!important;border:2px solid #1e1e1e!important}
-html body.bb-answering.drill-page .drill-time-restore-panel{display:block!important;margin:6px auto 0!important;padding:0!important;height:16px!important;border:0!important;background:transparent!important;color:#666!important;font:400 11px/16px Arial,Helvetica,sans-serif!important;text-decoration:underline!important;cursor:pointer!important}
+html body.bb-answering.drill-page .drill-time-restore-panel{display:block!important;margin:4px auto 0!important;padding:0!important;height:18px!important;border:0!important;background:transparent!important;color:#666!important;font:400 13px/18px Arial,Helvetica,sans-serif!important;text-decoration:underline!important;cursor:pointer!important}
 
 /* ⑩ 深色主题仍保持纸白做题面 */
 html[data-theme] body.bb-answering.drill-page #questionView #qStem,
@@ -7536,7 +7538,7 @@ html body.bb-answering.drill-page:not(.q-readonly-mode) #questionView .ans-feedb
   html body.bb-answering.drill-page .exam-context-tool{width:40px!important;margin:0!important;font-size:9.5px!important;gap:2px!important}
   html body.bb-answering.drill-page .exam-context-tools>button svg,
   html body.bb-answering.drill-page .exam-context-tool svg{width:18px!important;height:18px!important}
-  html body.bb-answering.drill-page #specialTools #btnReference::before{width:18px!important;height:18px!important;font-size:15px!important;line-height:18px!important}
+  html body.bb-answering.drill-page #specialTools #btnReference::before{width:22px!important;height:18px!important;font-size:24px!important;line-height:18px!important}
   html body.bb-answering.drill-page .exam-context-tools>button span,
   html body.bb-answering.drill-page .exam-context-tool span{font-size:9.5px!important}
   html body.bb-answering.drill-page .exam-clock-group,
