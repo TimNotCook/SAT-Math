@@ -623,7 +623,7 @@
     if(!c||!c.width)c=null;
     if(st.classList.contains('pgy-split')){
       clr(qe);clr(be);
-      var SW=st.clientWidth||W,Aw=SW,G=0,mid=c?(c.left+c.right)/2:0;
+      var SW=document.documentElement.clientWidth||W,Aw=SW,G=0,mid=c?(c.left+c.right)/2:0;
       if(c&&mid>SW/2)Aw=Math.max(0,Math.min(SW,Math.round(c.left-16)));
       var base=Math.max(0,Aw-5),ratio=window.__tdSplitRatio==null?0.5:window.__tdSplitRatio;
       var L=Math.max(0,Math.min(base,Math.round(ratio*base)));

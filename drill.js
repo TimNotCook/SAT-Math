@@ -3025,7 +3025,7 @@
     '</div>';
   /* 填空题（student-produced response）按蒲公英 NSAT 参考页：左 50% 常驻答题说明，
      5px 拖拽分隔条，右栏题号带/题干/输入框；选择题没有左栏，正文按 70% 流式居中。 */
-  /* 2027-01-01 Tim：分隔条可拖到底、两栏跟着变（列宽由 calcPush 按 --pgy-cols 算）。 */
+  /* 分隔条可拖，列宽由 calcPush 写 --pgy-cols。 */
   window.__tdSplitRatio = 0.5;
   function bindSplitDrag(st) {
     var div = st.querySelector('.pgy-split-divider');
