@@ -10,31 +10,34 @@ const src = h.readText(ROOT, 'cloud-account.js');
 const setup = [
   h.balancedBlock(src, 'function flagKey(v) {'),
   h.balancedBlock(src, 'function isTrueFlag(v) {'),
-  'var prefs = { calcUnit: false };',
-  'var p = { compact: \'true\', fontScale: \'large\', calcUnit: \'1\' };',
-  h.lineContaining(src, 'prefs.calcUnit = isTrueFlag(p.calcUnit);'),
   'globalThis.isTrueFlag = isTrueFlag;',
-  'globalThis.prefs = prefs;',
 ].join('\n');
 
 const ctx = h.runSource(setup, {}, 'cloud-account-prefs.js');
 
-test('外观偏好 calcUnit 是字符串 "false" 时不能当开启', () => {
+test('布尔标记按字符串 true 解析', () => {
   assert.equal(ctx.isTrueFlag('false'), false);
   assert.equal(ctx.isTrueFlag('true'), true);
   assert.equal(ctx.isTrueFlag('1'), true);
-  assert.equal(ctx.prefs.calcUnit, true);
-  assert.equal(ctx.prefs.compact, undefined, '紧凑模式字段已下线');
-  assert.equal(ctx.prefs.fontScale, undefined, '旧全站 fontScale 字段不再进入 prefs');
+});
+
+/* 2027-01-01 Tim：单元练习里面不能有计算器。原来「设置 → 练习 → 单元练习计算器」
+   的开关与 tdsat_prefs_v1.calcUnit 偏好整条下线，练习页不再读写这份偏好。 */
+test('单元练习计算器开关已下线：practiceRead 不再读 calcUnit 偏好', () => {
+  assert.ok(!/calcUnit/.test(src), 'cloud-account.js 还在读写 calcUnit 偏好');
+  assert.ok(!/loadPrefs|savePrefs/.test(src), 'cloud-account.js 还留着外观偏好读写');
+  assert.ok(!/tdsat_prefs_v1/.test(h.readText(ROOT, 'drill.js')), 'drill.js 还在读 tdsat_prefs_v1');
+  assert.ok(!/calcUnit/.test(h.readText(ROOT, 'exam.js')), 'exam.js 还在读 calcUnit');
+  assert.ok(!/calcUnit/.test(h.readText(ROOT, 'theme.js')), 'theme.js 还留着 calcUnit 兜底');
+  assert.ok(/localStorage\.removeItem\('tdsat_prefs_v1'\)/.test(h.readText(ROOT, 'theme.js')),
+    'theme.js 没把旧版 tdsat_prefs_v1 残留清掉');
 });
 
 test('旧版 compact / fontScale 偏好不会再写回 html 属性', () => {
-  const loadStart = src.indexOf('function loadPrefs()');
-  const loadEnd = src.indexOf('function savePrefs()', loadStart);
-  const applyStart = src.indexOf('function applyPrefs()');
-  const applyEnd = src.indexOf('loadPrefs();', applyStart);
-  assert.ok(loadStart >= 0 && applyStart >= 0);
-  const body = src.slice(loadStart, loadEnd) + src.slice(applyStart, applyEnd);
+  const start = src.indexOf('function clearLegacyPrefs()');
+  const end = src.indexOf('clearLegacyPrefs();', start);
+  assert.ok(start >= 0 && end > start, 'cloud-account.js 缺 clearLegacyPrefs');
+  const body = src.slice(start, end);
   assert.doesNotMatch(body, /prefs\.compact|prefs\.fontScale/);
   assert.match(body, /removeAttribute\('data-compact'\)/);
   assert.match(body, /removeAttribute\('data-font-scale'\)/);

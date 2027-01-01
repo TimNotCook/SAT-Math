@@ -57,7 +57,10 @@ const LAYERS = [
   {
     name: 'account', id: 'td-acct-layer',
     visible: `String((document.getElementById('td-acct-layer')||{dataset:{}}).dataset.open||'')==='1'`,
-    open: `(function(){var b=[].slice.call(document.querySelectorAll('.td-acct-btn')).filter(function(x){var r=x.getBoundingClientRect();return r.width>4&&r.height>4&&!x.hidden;})[0]; if(!b)return false; b.click(); return true;})()`,
+    /* 做题页的齿轮已收起（2027-01-01）：从 更多 → 设置 打开，同一条真实入口。 */
+    open: `(function(){var b=[].slice.call(document.querySelectorAll('.td-acct-btn')).filter(function(x){var r=x.getBoundingClientRect();return r.width>4&&r.height>4&&!x.hidden;})[0]; if(b){b.click(); return true;}
+      var m=document.getElementById('ansMore'); if(m&&m.getClientRects().length){m.click(); var it=document.querySelector('#ansMoreMenu [data-ans-menu="settings"]'); if(it){it.click(); return true;}}
+      return false;})()`,
   },
   {
     name: 'feedback', id: 'fbPanel',
@@ -145,7 +148,7 @@ async function coverPage(tag, url, readyExpr, prepare, mode = 'chain') {
   if (!(await waitFor(readyExpr, 30000))) { fails.push(`${tag} → 页面 30s 未就绪`); return; }
   /* 设置层由云账号脚本建（data-td-after="idle"）：首题画完它才到。
      不等它就把 account 判成「这页没有」，覆盖率会悄悄掉一半。 */
-  await waitFor(`(function(){var b=[].slice.call(document.querySelectorAll('.td-acct-btn')).filter(function(x){var r=x.getBoundingClientRect();return r.width>4&&r.height>4;})[0];return !!(b&&window.TD_ACCOUNT);})()`, 15000);
+  await waitFor(`(function(){return !!(document.querySelector('.td-acct-btn')&&window.TD_ACCOUNT);})()`, 15000);
   await sleep(800);
 
   const openable = [];

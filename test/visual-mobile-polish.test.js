@@ -203,12 +203,6 @@ test('答题页题号占位不留英文初始值（中文界面读屏会念到�
   assert.ok(!/Question 1 of 22/.test(html), 'exam.html 仍写死英文题号');
 });
 
-test('设置面板保留的开关声明 role=switch 与 aria-checked', () => {
-  /* 紧凑模式开关已删；剩余开关（如单元练习计算器）仍是 <button>，只有 data-on 时读屏软件念不出「开/关」。 */
-  assert.ok(accjs.split("setAttribute('role', 'switch')").length >= 2, '开关没有 role=switch');
-  assert.ok(accjs.split("setAttribute('aria-checked',").length >= 2, '开关没有 aria-checked');
-});
-
 test('错题页单元标签走中英分流，中文界面不再出现 UNIT 1', () => {
   assert.ok(!/'>UNIT '|'UNIT ' \+ u\.id/.test(wrongjs), '错题页仍写死 UNIT N');
   assert.ok(wrongjs.split("TT('单元 ','Unit ')").length >= 4, '三处单元标签没有都走 TT() 分流');

@@ -409,12 +409,14 @@ for (const [name, trigger, openSel, backSel] of [
   /* 蒲公英皮肤顶栏只留 Calculator / Reference / More（官方无 Scratch 图标），
      草稿改从 More 菜单进入；关闭后焦点按菜单触发逻辑回到 More。 */
   ['scratch', '#ansMore', 'body.scratch-on', '#ansMore'],
-  ['settings', 'button.td-acct-btn', '.td-acct-layer[data-open="1"]'],
+  /* 2027-01-01 Tim：做题页（含单元练习）不能有设置齿轮，设置改从 More → 设置 进入；
+     关闭后焦点同样回到 More。 */
+  ['settings', '#ansMore', '.td-acct-layer[data-open="1"]', '#ansMore'],
 ]) {
   let clicked = await realClick(trigger);
-  if (clicked && name === 'scratch') {
+  if (clicked && (name === 'scratch' || name === 'settings')) {
     await sleep(250);
-    clicked = await realClick('#ansMoreMenu [data-ans-menu="scratch"]');
+    clicked = await realClick(`#ansMoreMenu [data-ans-menu="${name}"]`);
   }
   await sleep(650);
   const opened = clicked && await ev(`!!document.querySelector(${JSON.stringify(openSel)})`);

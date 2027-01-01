@@ -239,7 +239,6 @@
     '调整全站文字大小，立即生效并保存。': 'Adjust text size across the site. Applies instantly and is saved.',
     '紧凑模式': 'Compact mode',
     '收紧页面留白，一屏显示更多题目。': 'Tighten spacing to fit more questions on screen.',
-'单元练习计算器': 'Calculator in Unit Practice',
 '找回我的答案': 'Restore my answers',
     '进度被旧档案覆盖或浏览器清理时，从本机备份把缺的作答补回来；只补空缺，不改动已有的答案。': 'If an older archive or browser cleanup wiped progress, pull missing answers back from backups on this device — gaps are filled, existing answers are never changed.',
     '开始找回': 'Restore now',
@@ -775,8 +774,6 @@
     '验证码不对或已过期，请重新获取。': 'The code is wrong or has expired. Request a new one.',
 
     /* 设置面板 · 练习 / 关于 */
-    '打开后，单元练习答题页也会显示计算器按钮；关闭则只有专项训练、单元抽查与模考可用。':
-      'When on, the calculator also appears in Unit Practice; when off it is available only in Targeted Practice, Unit Quiz and Practice Test.',
     '登录后每位用户都有独立的学习档案，进度自动保存、自动跟随。':
       'Each signed-in user gets a separate study profile; progress saves and follows automatically.',
     '登录完全自愿，不登录也能做题、模考和保存本机进度；图片识别需单独登录 WorkBuddy Cloud。':
