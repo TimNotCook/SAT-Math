@@ -7659,109 +7659,80 @@ html body.bb-answering.drill-page #specialTools>#ansMore svg{width:23px!importan
 math{font-family:"Latin Modern Math","STIX Two Math","STIXGeneral","Cambria Math","Times New Roman",Times,serif;font-size:1.02em}
 math mtext{font-family:inherit}
 
-/* ==================== 2027-01-02 · 去 AI 味：纸墨印刷风 ====================
-   问题：整套亮蓝/靛蓝强调色、淡蓝底、蓝环胶囊按钮、浮起白卡 + 大圆角 + 柔光阴影，
-   是典型「AI 生成模板」观感。这次只改呈现层（纯 CSS 覆盖），不动 DOM、脚本和任何
-   交互逻辑；作用域锁在站点外壳 body.site-shell 且非做题态
-   （:not(.bb-answering):not(.jy-quiz-open)），做题页官方卷面一行不碰。
-   方案：暖纸底 + 炭墨字 + 细线分隔 + 衬线标题 + 方角实心墨色主按钮，不用渐变、不用投影。 */
-html[data-theme="light"],
-html[data-theme="dark"]{
-  --font-ed:ui-serif,"New York","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;
+/* ==================== 2027-01-02 · 原风格升级：蓝白 · 简洁 ====================
+   回到原来的蓝白学术风，在它上面做减法：同一套蓝（收到 #1d4ed8 一档）、同一块灰底、
+   白卡只留 1px 细线不再浮起投影、圆角收到 8/12、按钮统一方角 8px 的主实底/次描边两档、
+   标题从 800 粗黑收到 700。只改呈现层（纯 CSS 覆盖），不动 DOM / 脚本 / 任何交互逻辑；
+   作用域锁在站点外壳 body.site-shell 且非做题态（:not(.bb-answering):not(.jy-quiz-open)），
+   做题页官方卷面一行不碰。 */
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open){
+  --radius:8px;--radius-sm:6px;--radius-lg:12px;--radius-pill:6px;
+  --shadow-1:none;--shadow-2:none;
 }
 html[data-theme="light"] body.site-shell:not(.bb-answering):not(.jy-quiz-open){
-  --ink:#1c1b18;--ink-2:#3a3832;--sub:#5f5a50;--faint:#8a8376;
-  --line:#ddd6c8;--line-soft:#ebe5d9;--line-strong:#c8c0af;--card-line:#e2dbcd;
-  --bg:#f4f1e9;--paper:#fffdf8;--wash:#eee9dd;--navy:#1c1b18;
-  --blue:#1c1b18;--blue-strong:#1c1b18;--blue-soft:#ece6d8;--blue-line:#c8c0af;
-  --link:#8a4b2c;
-  --ok:#2f6b4f;--ok-soft:#e8f0e9;--ok-line:#bcd2c2;
-  --warn:#8a6414;--warn-soft:#f6efdc;--warn-line:#e3d3ac;
-  --bad:#a8322a;--bad-soft:#f8e9e6;
-  --veil:rgba(28,27,24,.42);
-  --appbar-bg:#fffdf8;
-  --shadow-1:none;--shadow-2:none;--shadow-3:0 16px 40px rgba(28,27,24,.16);
-  --radius:5px;--radius-sm:4px;--radius-lg:7px;--radius-pill:5px;
-  --glass-bg:#fffdf8;--glass-bg-strong:#fffdf8;--glass-border:#e2dbcd;--glass-hi:none;
-  --ex-card:#fffdf8;--ex-tint:#f1ece0;--ex-soft:#f1ece0;--ex-line:#e2dbcd;--ex-ink:#1c1b18;--ex-sub:#5f5a50;--ex-muted:#8a8376;
-  --rail-bg:#fffdf8;--rail-ink:#57524a;--rail-strong:#1c1b18;--rail-muted:#8a8376;
-  --rail-icon:#716b60;--rail-line:#e6e0d3;--rail-hover:#f2ede2;--rail-active:#ece6d8;--rail-accent:#1c1b18;
+  --ink:#12233f;--ink-2:#2c3e5c;--sub:#586981;--faint:#8391a6;
+  --line:#e2e7ee;--line-soft:#eef2f7;--line-strong:#ccd6e4;--card-line:#e2e7ee;
+  --bg:#f5f6f8;--paper:#ffffff;--wash:#eff2f7;--navy:#12233f;
+  --blue:#1d4ed8;--blue-strong:#1a44c2;--blue-soft:#edf2fc;--blue-line:#c3d1e9;
+  --link:#1d4ed8;
+  --ok:#157a4c;--ok-soft:#edf6f1;--ok-line:#bcdcca;
+  --warn:#8a6414;--warn-soft:#f8f2e2;--warn-line:#e2d4b0;
+  --bad:#b42318;--bad-soft:#fbf0ee;
+  --veil:rgba(15,23,42,.40);
+  --appbar-bg:#ffffff;
+  --glass-bg:#ffffff;--glass-bg-strong:#ffffff;--glass-border:#e2e7ee;--glass-hi:none;
+  --ex-card:#ffffff;--ex-tint:#f5f6f8;--ex-soft:#eff2f7;--ex-line:#e2e7ee;--ex-ink:#12233f;--ex-sub:#586981;--ex-muted:#8391a6;
+  --rail-bg:#ffffff;--rail-ink:#475467;--rail-strong:#0f172a;--rail-muted:#667085;
+  --rail-icon:#7b8794;--rail-line:#e6eaf0;--rail-hover:#f3f5f8;--rail-active:#edf1f7;--rail-accent:#1d4ed8;
+}
+html[data-theme="light"] body.site-shell.shell-wrong.wrong-ready{
+  --wb-bg:#f5f6f8;--wb-line:#e2e7ee;--wb-chip-bg:#edf2fc;--wb-chip-ink:#1d4ed8;
+  --wb-fix:#1d4ed8;--wb-weak-em:#1d4ed8;--wb-on-line:#1d4ed8;--wb-view-bg:#1d4ed8;--wb-view-hover:#1a44c2;
+}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open){
   background:var(--bg)!important;background-image:none!important;color:var(--ink)!important;
 }
-html[data-theme="dark"] body.site-shell:not(.bb-answering):not(.jy-quiz-open){
-  --ink:#ece8de;--ink-2:#cfc9bc;--sub:#a39c8e;--faint:#7d766a;
-  --line:#353129;--line-soft:#29251f;--line-strong:#474135;--card-line:#363128;
-  --bg:#171613;--paper:#1f1d19;--wash:#26231d;--navy:#ece8de;
-  --blue:#ece8de;--blue-strong:#f5f1e6;--blue-soft:#2b271f;--blue-line:#4a4337;
-  --link:#d6a47c;
-  --ok:#8fc9a6;--ok-soft:rgba(143,201,166,.12);--ok-line:rgba(143,201,166,.30);
-  --warn:#d9b25f;--warn-soft:rgba(217,178,95,.12);--warn-line:rgba(217,178,95,.28);
-  --bad:#ef8b80;--bad-soft:rgba(239,139,128,.12);
-  --veil:rgba(0,0,0,.58);
-  --appbar-bg:#1f1d19;
-  --shadow-1:none;--shadow-2:none;--shadow-3:0 16px 40px rgba(0,0,0,.55);
-  --radius:5px;--radius-sm:4px;--radius-lg:7px;--radius-pill:5px;
-  --glass-bg:#1f1d19;--glass-bg-strong:#24211c;--glass-border:#363128;--glass-hi:none;
-  --ex-card:#1f1d19;--ex-tint:#26221b;--ex-soft:#26221b;--ex-line:#363128;--ex-ink:#ece8de;--ex-sub:#a39c8e;--ex-muted:#7d766a;
-  --rail-bg:#1b1a17;--rail-ink:#b3ac9e;--rail-strong:#f1ede2;--rail-muted:#8a8377;
-  --rail-icon:#938c7f;--rail-line:rgba(236,232,222,.10);--rail-hover:rgba(236,232,222,.06);--rail-active:rgba(236,232,222,.10);--rail-accent:#ece8de;
-  background:var(--bg)!important;background-image:none!important;color:var(--ink)!important;
-}
-/* ---- 标题：衬线正文体，去掉 800 粗黑与负字距 ---- */
+/* ---- 标题：降一档到 700，去掉 800 粗黑 ---- */
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) h1,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) h2,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) h3{
-  font-family:var(--font-ed)!important;font-weight:600!important;letter-spacing:0!important;color:var(--ink)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) h1{
-  font-size:clamp(26px,2.3vw,31px)!important;line-height:1.24!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hero-tiles h1{
-  font-size:clamp(26px,2.3vw,31px)!important;line-height:1.24!important;font-weight:600!important;letter-spacing:0!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hero-deco{display:none!important}
-/* ---- 侧栏：白纸一列，选中项只留暖底 + 左侧墨线，名牌换衬线 ---- */
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .side-rail{border-right:1px solid var(--rail-line)!important;box-shadow:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .side-rail .brand b{
-  font-family:var(--font-ed)!important;font-size:16.5px!important;font-weight:600!important;letter-spacing:0!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .side-rail .rail-nav a{border-radius:4px}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .side-rail .rail-nav a.on{box-shadow:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .side-rail .rail-group{letter-spacing:.14em;font-size:10.5px}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .side-rail .side-rail-toggle{border-radius:4px}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .side-rail .appbar-actions .td-acct-btn,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .side-rail .appbar-actions .appbar-exit{
-  background:transparent!important;border-color:transparent!important;border-radius:4px!important;box-shadow:none!important}
-/* ---- 内容列与页头 ---- */
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .page-head{border-bottom:1px solid var(--line)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .page-head p{color:var(--sub)!important}
-/* ---- 落地页：三个入口磁贴 → 细线方卡；当前项反白为墨色实底 ---- */
+  font-size:clamp(24px,2.4vw,30px)!important;line-height:1.22!important;font-weight:700!important;letter-spacing:-.015em!important;color:var(--ink)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-card-title,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #mockCardTitle,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-unit-name,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #quizUnitName{
+  font-weight:700!important;letter-spacing:-.01em!important}
+/* ---- 三个入口：白底细线；当前项一整块实蓝 ---- */
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile{
-  border:1px solid var(--line)!important;border-radius:6px!important;background:var(--paper)!important;box-shadow:none!important;transform:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile:hover{border-color:var(--ink-2)!important;transform:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile.on{background:var(--ink)!important;border-color:var(--ink)!important}
+  border:1px solid var(--line)!important;border-radius:12px!important;background:var(--paper)!important;box-shadow:none!important;transform:none!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile:hover{border-color:var(--blue-line)!important;transform:none!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile b{font-weight:600!important;letter-spacing:0!important;color:var(--ink)}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile .entry-arrow{color:var(--faint)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile.on,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile.on:hover{
+  background:var(--blue)!important;border-color:var(--blue)!important;box-shadow:none!important;transform:none!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile.on b{color:var(--paper)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile.on .entry-arrow{color:var(--paper)!important;opacity:.7}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile b{font-weight:600!important;letter-spacing:.005em}
-/* ---- 板块磁贴：平铺细线卡，无阴影无上浮，hover 只收紧边框 ---- */
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-section{
-  border:1px solid var(--line)!important;border-radius:6px!important;background:var(--paper)!important;
-  box-shadow:none!important;transform:none!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .entry-tile.on .entry-arrow{color:var(--paper)!important;opacity:.82}
+/* ---- 单元磁贴：平铺细线卡，hover 只收边框 ---- */
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-section,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-section.drill-section-row{
+  border:1px solid var(--line)!important;border-radius:12px!important;background:var(--paper)!important;box-shadow:none!important;transform:none!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-section:hover{
-  border-color:var(--ink-2)!important;background:var(--paper)!important;box-shadow:none!important;transform:none!important}
+  border-color:var(--blue-line)!important;background:var(--paper)!important;box-shadow:none!important;transform:none!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-section.is-empty:hover{border-color:var(--line)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .tile-code{color:var(--faint)!important;letter-spacing:.08em!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .tile-name{font-weight:600!important;color:var(--ink)}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .tile-state{color:var(--sub)!important;letter-spacing:.06em!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .tile-state.is-active{color:var(--ink)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .tile-code{color:var(--faint)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .tile-name{font-weight:600!important;color:var(--ink)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .tile-state{color:var(--sub)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .tile-state.is-active{color:var(--blue)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .tile-state.is-done{color:var(--ok)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-empty-badge{
-  border-radius:3px!important;background:var(--wash)!important;color:var(--sub)!important;border:1px solid var(--line)}
+  border-radius:6px!important;background:var(--wash)!important;color:var(--sub)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-grid .drill-group-h,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .tile-group .drill-group-h{
-  font-family:var(--font-ed)!important;font-weight:600!important;font-size:13.5px!important;letter-spacing:.04em!important;
-  color:var(--ink-2)!important;border-bottom:1px solid var(--line-soft);padding-bottom:6px}
+  font-size:12px!important;font-weight:700!important;letter-spacing:.06em!important;color:var(--sub)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .drill-resume{
-  background:var(--paper)!important;border:1px solid var(--line-strong)!important;color:var(--ink)!important;
-  border-radius:5px!important;box-shadow:none!important;font-weight:600!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .drill-resume:hover{border-color:var(--ink)!important;box-shadow:none!important}
-/* ---- 面板 / 卡片 / 统计条：白纸 + 1px 细线，全部去投影去圆角 ---- */
+  background:var(--paper)!important;border:1px solid var(--line)!important;border-radius:10px!important;color:var(--blue)!important;box-shadow:none!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .drill-resume:hover{border-color:var(--blue-line)!important;box-shadow:none!important}
+/* ---- 面板 / 卡片 / 统计：白底 1px 细线，去投影去上浮 ---- */
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .panel,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .card,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-panel,
@@ -7773,42 +7744,47 @@ html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .drill-un
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .unit-stat,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .mock-main-card,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .mock-stats,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .mock-directions,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-preflight,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .empty-panel,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-empty,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-bar,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tabs{
-  background:var(--paper)!important;border:1px solid var(--line)!important;border-radius:7px!important;box-shadow:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .weak-panel{border-color:var(--line)!important}
+  background:var(--paper)!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .panel:hover,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .card:hover,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .wrong-card:hover,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-panel:hover,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .unit-stat:hover{
-  border-color:var(--ink-2)!important;box-shadow:none!important;transform:none!important}
-/* ---- 按钮：去蓝环胶囊，次级白纸细边，主按钮墨色实底方角 ---- */
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .unit-stat:hover,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-bar:hover{
+  border-color:var(--blue-line)!important;box-shadow:none!important;transform:none!important}
+/* ---- 按钮：32 档 → 主实底蓝 / 次白底描边，统一 8px 方角 ---- */
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .empty-actions .btn,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .empty-panel .btn.primary,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-empty .btn,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn.big,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) button.big{
-  border-radius:5px!important;box-shadow:none!important;background:var(--paper)!important;
-  border:1px solid var(--line-strong)!important;color:var(--ink)!important;
-  font-weight:600!important;letter-spacing:.01em!important}
+  border-radius:8px!important;box-shadow:none!important;background:var(--paper)!important;
+  border:1px solid var(--line-strong)!important;color:var(--ink)!important;font-weight:600!important;letter-spacing:0!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn:hover,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .empty-actions .btn:hover,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-empty .btn:hover,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn.big:hover,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) button.big:hover{
-  background:var(--wash)!important;border-color:var(--ink)!important;color:var(--ink)!important;box-shadow:none!important;filter:none!important}
+  background:var(--wash)!important;border-color:var(--blue-line)!important;color:var(--ink)!important;box-shadow:none!important;filter:none!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn.primary,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #btnStart{
-  background:var(--ink)!important;border:1px solid var(--ink)!important;color:var(--paper)!important;
-  border-radius:5px!important;box-shadow:none!important;filter:none!important;
-  height:44px!important;padding:0 24px!important;font-weight:600!important;letter-spacing:.01em!important}
+  background:var(--blue)!important;border:1px solid var(--blue)!important;color:#fff!important;
+  border-radius:8px!important;box-shadow:none!important;filter:none!important;
+  height:44px!important;padding:0 24px!important;font-weight:600!important;letter-spacing:0!important}
+html[data-theme="dark"] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn.primary,
+html[data-theme="dark"] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #btnStart{color:var(--paper)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn.primary:hover,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #btnStart:hover{
-  background:var(--ink-2)!important;border-color:var(--ink-2)!important;color:var(--paper)!important;box-shadow:none!important;filter:none!important}
+  background:var(--blue-strong)!important;border-color:var(--blue-strong)!important;color:#fff!important;box-shadow:none!important;filter:none!important}
+html[data-theme="dark"] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn.primary:hover,
+html[data-theme="dark"] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #btnStart:hover{color:var(--paper)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #btnStart:disabled{
   background:var(--wash)!important;border-color:var(--line)!important;color:var(--faint)!important;box-shadow:none!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn.danger{
@@ -7820,138 +7796,99 @@ html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .btn:focu
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #btnStart:focus,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) a:focus,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) button:focus{
-  outline:2px solid var(--ink)!important;outline-offset:2px!important;box-shadow:none!important}
-/* ---- 模考介绍页：小标签改细框编号章，数字收细，范围选择改方角 ---- */
+  outline:2px solid var(--blue)!important;outline-offset:2px!important;box-shadow:none!important}
+/* ---- 模考介绍页：小标签退成纯文字蓝标，数字收一档，范围选项方角 ---- */
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-card-kicker{
-  border-radius:3px!important;background:transparent!important;color:var(--sub)!important;
-  border:1px solid var(--line-strong);padding:3px 9px!important;font-weight:600!important;letter-spacing:.14em!important}
+  min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  color:var(--blue)!important;font-weight:700!important;letter-spacing:.14em!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-fact b,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-card-facts .quiz-fact b{
-  font-weight:600!important;letter-spacing:0!important;color:var(--ink)!important}
+  font-size:26px!important;font-weight:700!important;letter-spacing:-.01em!important;color:var(--ink)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-fact,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-card-facts .quiz-fact span,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-card-facts .quiz-fact small{color:var(--sub)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-scope li{color:var(--ink-2)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tabs{background:transparent!important;border:0!important;padding:0!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tabs{background:transparent!important;border:0!important;border-radius:0!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tab{
-  border-radius:4px!important;border:1px solid var(--line)!important;background:var(--paper)!important;box-shadow:none!important}
+  border-radius:8px!important;border:1px solid var(--line)!important;background:var(--paper)!important;box-shadow:none!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tab.on,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tab[aria-selected="true"]{
-  background:var(--ink)!important;border-color:var(--ink)!important}
+  background:var(--blue)!important;border-color:var(--blue)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tab.on .qt-name,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tab.on *{color:var(--paper)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tab.on *{color:#fff!important}
+html[data-theme="dark"] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tab.on .qt-name,
+html[data-theme="dark"] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-tab.on *{color:var(--paper)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-special-chip{
-  border-radius:4px!important;border-color:var(--line)!important;background:var(--paper)!important;color:var(--ink-2)!important}
+  border-radius:8px!important;border-color:var(--line)!important;background:var(--paper)!important;color:var(--ink-2)!important;box-shadow:none!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-special-chip.on,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-special-chip[aria-pressed="true"]{
-  background:var(--ink)!important;border-color:var(--ink)!important;color:var(--paper)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-card-title,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #mockCardTitle,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .quiz-unit-name,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #quizUnitName{
-  font-family:var(--font-ed)!important;font-weight:600!important;letter-spacing:0!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .exam-preflight,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .mock-directions{border-color:var(--line)!important;background:var(--paper)!important;box-shadow:none!important;border-radius:7px!important}
+  background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
 /* ---- 意见箱浮层 ---- */
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #fbPanel{
   background:var(--paper)!important;border:1px solid var(--line)!important;color:var(--ink)!important;
-  border-radius:8px!important;box-shadow:0 18px 40px rgba(28,27,24,.18)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-title{font-family:var(--font-ed)!important;font-weight:600!important;letter-spacing:0!important}
+  border-radius:12px!important;box-shadow:0 18px 44px rgba(15,23,42,.18)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-sub{color:var(--sub)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-sub a{color:var(--link)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-backdrop{background:rgba(28,27,24,.42)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-x{color:var(--sub)!important;border-radius:4px!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-x{border-radius:6px!important;color:var(--sub)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-x:hover{background:var(--wash)!important;color:var(--ink)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-text{
-  background:var(--paper)!important;border:1px solid var(--line-strong)!important;border-radius:5px!important;color:var(--ink)!important}
+  background:var(--paper)!important;border:1px solid var(--line-strong)!important;border-radius:8px!important;color:var(--ink)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-text::placeholder{color:var(--faint)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-text:focus,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-text:focus{
-  border-color:var(--ink)!important;box-shadow:none!important;background:var(--paper)!important}
+  border-color:var(--blue)!important;box-shadow:none!important;background:var(--paper)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-attach{
-  background:transparent!important;border:1px solid var(--line-strong)!important;border-radius:4px!important;
-  color:var(--ink)!important;box-shadow:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-attach:hover{border-color:var(--ink)!important;color:var(--ink)!important;background:var(--wash)!important}
+  background:transparent!important;border:1px solid var(--line-strong)!important;border-radius:8px!important;color:var(--ink)!important;box-shadow:none!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-attach:hover{border-color:var(--blue-line)!important;color:var(--ink)!important;background:var(--wash)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-send{
-  background:var(--ink)!important;border:1px solid var(--ink)!important;color:var(--paper)!important;
-  border-radius:4px!important;box-shadow:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-send:hover{background:var(--ink-2)!important;border-color:var(--ink-2)!important;color:var(--paper)!important}
-/* ---- 记录 / 错题：细线方卡与圆点改小，链接回墨色 ---- */
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-bar:hover{border-color:var(--ink-2)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-bar.open{border-color:var(--ink-2)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-more{color:var(--ink)!important;text-decoration:underline;text-underline-offset:3px}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-wrong-row{border-radius:4px!important;background:var(--wash)!important;border-color:var(--line)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-sub{color:var(--sub)!important}
+  background:var(--blue)!important;border:1px solid var(--blue)!important;color:#fff!important;border-radius:8px!important;box-shadow:none!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .fb-send:hover{background:var(--blue-strong)!important;border-color:var(--blue-strong)!important;color:#fff!important}
+/* ---- 记录 / 错题：链接回蓝，周卡收边 ---- */
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-more{color:var(--blue)!important;text-decoration:none}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-more:hover{text-decoration:underline;text-underline-offset:3px}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-bar.open{border-color:var(--blue-line)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-wrong-row{border-radius:8px!important;background:var(--wash)!important;border-color:var(--line)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #backPractice{color:var(--sub)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #backPractice:hover{color:var(--ink)!important}
 /* ---- 设置 / 账号面板（cloud-account.js 注入） ---- */
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-panel{
   background:var(--paper)!important;border:1px solid var(--line)!important;color:var(--ink)!important;
-  border-radius:8px!important;box-shadow:0 20px 50px rgba(28,27,24,.20)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-panel *{border-color:var(--line)}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-tab.on{color:var(--ink)!important;border-bottom-color:var(--ink)!important}
-
-/* ---- 去 AI 味 · 第二轮补齐：空状态插画、设置/账号面板硬编码蓝、齿轮按钮 ---- */
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .empty-art rect{fill:var(--wash)!important;stroke:var(--line-strong)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .empty-art circle{fill:var(--wash)!important;stroke:var(--line-strong)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .wrong-empty .empty-art path{stroke:var(--line-strong)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-empty .empty-art path:first-of-type{stroke:var(--ink-2)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-empty .empty-art path:nth-of-type(2){stroke:var(--line-strong)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-empty .he-t{
-  font-family:var(--font-ed)!important;font-weight:600!important;letter-spacing:0!important;color:var(--ink)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .mock-head-settings,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .floating-settings{
-  background:var(--paper)!important;border:1px solid var(--line-strong)!important;color:var(--ink)!important;
-  border-radius:5px!important;box-shadow:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .mock-head-settings:hover,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .floating-settings:hover{border-color:var(--ink)!important;background:var(--wash)!important;color:var(--ink)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-x{border-radius:4px!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-head{border-radius:7px 7px 0 0!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-set-row{border-bottom-color:var(--line-soft)!important}
+  border-radius:12px!important;box-shadow:0 20px 48px rgba(15,23,42,.20)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-tab.on{color:var(--blue)!important;border-bottom-color:var(--blue)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-x{border-radius:6px!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-input{
-  border:1px solid var(--line-strong)!important;border-radius:5px!important;background:var(--paper)!important;color:var(--ink)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-input:focus{outline:none!important;border-color:var(--ink)!important;box-shadow:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-primary{
-  background:var(--ink)!important;border:1px solid var(--ink)!important;color:var(--paper)!important;
-  border-radius:5px!important;font-weight:600!important;box-shadow:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-primary:hover{
-  background:var(--ink-2)!important;border-color:var(--ink-2)!important;color:var(--paper)!important}
+  border:1px solid var(--line-strong)!important;border-radius:8px!important;background:var(--paper)!important;color:var(--ink)!important;box-shadow:none!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-input:focus{outline:none!important;border-color:var(--blue)!important;box-shadow:none!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-primary,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-btn2{
-  background:var(--ink)!important;border:1px solid var(--ink)!important;color:var(--paper)!important;border-radius:5px!important;font-weight:600!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-btn2:hover{background:var(--ink-2)!important;border-color:var(--ink-2)!important}
+  background:var(--blue)!important;border:1px solid var(--blue)!important;color:#fff!important;
+  border-radius:8px!important;font-weight:600!important;box-shadow:none!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-primary:hover,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-btn2:hover{
+  background:var(--blue-strong)!important;border-color:var(--blue-strong)!important;color:#fff!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-btn2[data-neutral="1"]{
   background:transparent!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-btn2[data-neutral="1"]:hover{background:var(--wash)!important;border-color:var(--ink)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-btn2[data-neutral="1"]:hover{background:var(--wash)!important;border-color:var(--blue-line)!important;color:var(--ink)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-linkbtn,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-link,
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-legallinks a{color:var(--link)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-human-ok{
-  border:1px solid var(--line-strong)!important;background:var(--wash)!important;color:var(--ink)!important;border-radius:4px!important}
+  border:1px solid var(--line)!important;background:var(--wash)!important;color:var(--ink)!important;border-radius:6px!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-status,
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-err{border-radius:4px!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-status{
-  background:var(--wash)!important;color:var(--sub)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-err{border-radius:6px!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-status{background:var(--wash)!important;color:var(--sub)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-acct-mailaddr{
-  background:var(--wash)!important;border-color:var(--line-strong)!important;border-radius:4px!important;color:var(--ink)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-set-seg{border-color:var(--line)!important;border-radius:4px!important}
+  background:var(--wash)!important;border-color:var(--line)!important;border-radius:6px!important;color:var(--ink)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-set-seg{border-color:var(--line)!important;border-radius:8px!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-set-seg button[data-active="1"]{
-  background:var(--ink)!important;color:var(--paper)!important;box-shadow:none!important}
+  background:var(--blue)!important;color:#fff!important;box-shadow:none!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-set-switch::before{background:var(--line-strong)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-set-switch[data-on="1"]::before{background:var(--ink)!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-set-switch[data-on="1"]::before{background:var(--blue)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-set-switch::after{background:var(--paper)!important;box-shadow:0 0 0 1px var(--line-strong)!important}
 html[data-theme="dark"] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-set-switch[data-on="1"]::after{background:var(--bg)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-storage-bar{background:var(--wash)!important;border-radius:3px!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-storage-bar i{background:var(--ink)!important;border-radius:3px!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-storage-bar{background:var(--wash)!important;border-radius:4px!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-storage-bar i{background:var(--blue)!important;border-radius:4px!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-storage-bar[data-level="warn"] i{background:var(--warn)!important}
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-storage-bar[data-level="bad"] i{background:var(--bad)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-advanced summary::before{color:var(--faint)!important}
-
-
-/* ---- 去 AI 味 · 第三轮：暗色里被 id/发光规则压住的亮蓝，与键盘跳转条 ---- */
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) #introKicker{
-  color:var(--sub)!important;border-color:var(--line-strong)!important;background:transparent!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .hist-empty a{color:var(--link)!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-skip{
-  background:var(--paper)!important;color:var(--ink)!important;border:1px solid var(--line-strong)!important;
-  border-radius:4px!important;box-shadow:none!important}
-html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .td-skip:focus{outline:2px solid var(--ink)!important;outline-offset:2px!important}
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .mock-head-settings,
+html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .floating-settings{
+  background:var(--paper)!important;border:1px solid var(--line)!important;color:var(--ink)!important;
+  border-radius:8px!important;box-shadow:none!important}
