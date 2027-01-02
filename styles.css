@@ -7892,3 +7892,14 @@ html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .mock-hea
 html[data-theme] body.site-shell:not(.bb-answering):not(.jy-quiz-open) .floating-settings{
   background:var(--paper)!important;border:1px solid var(--line)!important;color:var(--ink)!important;
   border-radius:8px!important;box-shadow:none!important}
+
+/* 2027-01-02 Tim：专项训练表格选项（x｜y 表）右缘顶出选项卡圆角边框。
+   根因：做题页复刻皮肤把 .drill-choice 固定成 width:calc(90% + 2px)，行宽又由内容撑成自适应，
+   内容永远比卡片宽 10%，文字能换行不显眼，display:table 的小表不能折行，直接压到边框上。
+   表格选项改回按内容定宽（width:auto），叉号跟着卡片右缘外移；≤640 窄屏原规则不变。 */
+@media(min-width:641px){
+  html body.bb-answering.drill-page #questionView .drill-choices.is-table-choices .drill-choice-row .drill-choice,
+  html body.bb-answering.drill-page #stage-answer .drill-choices.is-table-choices .drill-choice-row .drill-choice{width:auto!important}
+  html body.bb-answering.drill-page #questionView .drill-choices.is-table-choices .drill-choice-row .crossout-toggle,
+  html body.bb-answering.drill-page #stage-answer .drill-choices.is-table-choices .drill-choice-row .crossout-toggle{left:calc(100% + 12px)!important}
+}
