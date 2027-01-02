@@ -40,7 +40,7 @@ const BUDGET = {
   'glass.css': 524,
   'site-chrome.css': 0,
   'feedback-box.css': 92,
-  'exam-footer.css': 1757, /* 2026-12-31 ㉔ 蒲公英 NSAT 做题面 v2：流式 70% 列、填空左右分栏、X² 工具图标、排除钮外置与 Element-UI 题号盘，实测 1757 */
+  'exam-footer.css': 2062, /* 2027-01-02 ㉕ 全站去 AI 味（非做题页纸墨印刷风覆盖层 + 三轮补齐，作用域排除 bb-answering / jy-quiz-open，不动做题面），实测 2062（含第三轮 11 条）；此前 2026-12-31 ㉔ 蒲公英 NSAT 做题面 v2 为 1757 */
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。
