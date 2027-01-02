@@ -586,7 +586,7 @@
     });
     head.addEventListener('pointerup', function () { drag = null; });
     // Bluebook 允许拖拽右下角手柄调整计算器窗口大小。
-    // 上限 445：超过 Desmos 窄版断点 450 会弹登录提示
+    // 宽度不设上限，限视口内
     var grip = p.querySelector('.bb-calc-grip');
     grip.addEventListener('pointerdown', function (e) {
       e.preventDefault();
@@ -596,8 +596,8 @@
       var sx = e.clientX, sy = e.clientY;
       grip.setPointerCapture(e.pointerId);
       function onMove(ev) {
-        var w = Math.max(280, Math.min(445, startW + ev.clientX - sx));
-        var h = Math.max(220, Math.min(window.innerHeight - 8, startH + ev.clientY - sy));
+        var w = Math.max(280, Math.min((p.style.left && p.style.left !== 'auto' ? innerWidth - r.left : r.right) - 8, startW + ev.clientX - sx));
+        var h = Math.max(220, Math.min(innerHeight - r.top - 8, startH + ev.clientY - sy));
         p.style.width = w + 'px';
         p.style.height = h + 'px';
         calcPush();

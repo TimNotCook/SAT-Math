@@ -40,7 +40,7 @@ const BUDGET = {
   'glass.css': 524,
   'site-chrome.css': 0,
   'feedback-box.css': 92,
-  'exam-footer.css': 2002, /* 2027-01-02 ㉕ 原风格升级（简洁蓝白）：非做题页纸面去投影/细线方角/实蓝主按钮覆盖层，实测 2002；此前 2026-12-31 ㉔ 蒲公英 NSAT 做题面 v2 为 1757 */
+  'exam-footer.css': 2009, /* 2027-01-02 ㉖ 做题页小修：专训末题「Check your work」按钮改自适应宽不折行（+7 条 !important），实测 2009；此前 2027-01-02 ㉕ 原风格升级（简洁蓝白）覆盖层实测 2002，2026-12-31 ㉔ 蒲公英 NSAT 做题面 v2 为 1757 */
 };
 
 /* 断点白名单：max-width 与 min-width 各一张表，值必须成套（B / B+1）。

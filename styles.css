@@ -7431,7 +7431,7 @@ html body.bb-answering.drill-page #stage-answer #btnPrev,
 html body.bb-answering.drill-page #questionView #btnPrevious,
 html body.bb-answering.drill-page #stage-answer #btnPrevious,
 html body.bb-answering.drill-page #questionView #btnNext,
-html body.bb-answering.drill-page #stage-answer #btnNext{all:unset!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:80px!important;height:40px!important;border-radius:20px!important;background:#324dc7!important;color:#fff!important;font:500 15px/1 "Roboto Medium",Roboto,"Helvetica Neue",Arial,sans-serif!important;cursor:pointer!important}
+html body.bb-answering.drill-page #stage-answer #btnNext{all:unset!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:80px!important;padding:0 18px!important;box-sizing:border-box!important;white-space:nowrap!important;height:40px!important;border-radius:20px!important;background:#324dc7!important;color:#fff!important;font:500 15px/1 "Roboto Medium",Roboto,"Helvetica Neue",Arial,sans-serif!important;cursor:pointer!important}
 html body.bb-answering.drill-page #questionView #btnPrev svg,
 html body.bb-answering.drill-page #questionView #btnPrevious svg,
 html body.bb-answering.drill-page #questionView #btnNext svg{display:none!important}
@@ -7573,7 +7573,7 @@ html body.bb-answering.drill-page:not(.q-readonly-mode) #questionView .ans-feedb
   html body.bb-answering.drill-page #questionView #btnPrevious,
   html body.bb-answering.drill-page #stage-answer #btnPrevious,
   html body.bb-answering.drill-page #questionView #btnNext,
-  html body.bb-answering.drill-page #stage-answer #btnNext{width:64px!important;height:44px!important;font-size:13px!important}
+  html body.bb-answering.drill-page #stage-answer #btnNext{width:auto!important;min-width:64px!important;padding:0 12px!important;height:44px!important;font-size:13px!important}
   html body.bb-answering.drill-page .drill-nav-panel{width:calc(100vw - 40px)!important;max-width:calc(100vw - 24px)!important;bottom:70px!important;max-height:78vh!important;overflow-y:auto!important}
   html body.bb-answering.drill-page .drill-question-grid{width:100%!important;grid-template-columns:repeat(auto-fill,40px)!important;height:auto!important;max-height:200px!important;margin-left:0!important;margin-right:0!important}
 }

@@ -74,8 +74,9 @@ test('新皮肤只作用于错题回顾页，且不抬高全站 !important 总�
      此前基线 4175：2026-12-23 做题页示范皮增量（作答反馈/显示答案高亮/底栏用户名/宽屏题号胶囊居中），
      新增 35 条必要覆盖全部集中在末段并已在 style_guard 同步分段预算；
      此前基线 4140（2026-12-19 专项导航盘错题标红 +6）。此后全站总量仍只许降。 */
-  /* 2027-01-02 基线 5344：全站非做题页「原风格升级（简洁蓝白）」覆盖层，详见 release-hygiene 注释。 */
-  assert.ok(total <= 5344, `!important 只许降不许升：当前 ${total}，基线 5344`);
+  /* 2027-01-02 基线 5344：全站非做题页「原风格升级（简洁蓝白）」覆盖层，详见 release-hygiene 注释。
+     2027-01-02 基线 5351：专项训练末题「Check your work」按钮自适应宽不折行（+7），详见 release-hygiene 注释。 */
+  assert.ok(total <= 5351, `!important 只许降不许升：当前 ${total}，基线 5351`);
   assert.ok(skin.includes('html body.shell-wrong.wrong-ready .wrong-hero-sub{margin:6px 0 0;color:var(--wb-sub)!important'));
   assert.ok(!skin.includes('.wrong-card::before'), '去掉卡片左侧渐变色条');
 });
