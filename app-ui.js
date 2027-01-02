@@ -241,7 +241,7 @@
      （2026-12-23 改回公开的 /calculator 与 /scientific；离线兜底计算器不变）。
      Only mounted for the caller that opts in (mock exam).
      ------------------------------------------------------------------ */
-  /* 2026-12-31：nobranding 去水印；面板 445px(<450 窄版)不出登录提示 */
+  /* 2026-12-31：nobranding 去水印。2027-01-02 Tim：取消 445 宽度上限，计算器大小不设限 */
   var DESMOS = {
     graphing: 'https://www.desmos.com/calculator?lang=en&nobranding',
     scientific: 'https://www.desmos.com/scientific?lang=en&nobranding'
@@ -586,7 +586,7 @@
     });
     head.addEventListener('pointerup', function () { drag = null; });
     // Bluebook 允许拖拽右下角手柄调整计算器窗口大小。
-    // 上限 445：超过 Desmos 窄版断点 450 会弹登录提示
+    // 2027-01-02 Tim：不限制计算器大小 —— 不按 445 封顶，上限只留「不超出视口」。
     var grip = p.querySelector('.bb-calc-grip');
     grip.addEventListener('pointerdown', function (e) {
       e.preventDefault();
@@ -594,10 +594,15 @@
       var r = p.getBoundingClientRect();
       var startW = r.width, startH = r.height;
       var sx = e.clientX, sy = e.clientY;
+      /* 默认 right:20px 钉在右边，变宽是往左长，右缘不动；被拖过头设了 left 的则往右长。
+         两种锚法分别算视口内能放到多大，右下都留 8px，不让面板长到屏幕外。 */
+      var anchoredLeft = p.style.left && p.style.left !== 'auto';
+      var maxW = Math.max(280, anchoredLeft ? window.innerWidth - r.left - 8 : r.right - 8);
+      var maxH = Math.max(220, window.innerHeight - r.top - 8);
       grip.setPointerCapture(e.pointerId);
       function onMove(ev) {
-        var w = Math.max(280, Math.min(445, startW + ev.clientX - sx));
-        var h = Math.max(220, Math.min(window.innerHeight - 8, startH + ev.clientY - sy));
+        var w = Math.max(280, Math.min(maxW, startW + ev.clientX - sx));
+        var h = Math.max(220, Math.min(maxH, startH + ev.clientY - sy));
         p.style.width = w + 'px';
         p.style.height = h + 'px';
         calcPush();
