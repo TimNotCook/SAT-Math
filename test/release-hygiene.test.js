@@ -71,9 +71,8 @@ test('styles.css 的 !important 只降不升', () => {
   const n = (css.match(/!important/g) || []).length;
   /* 2026-12-23 官方 Bluebook 整洁皮 v3（㉔）：新增 599 条覆盖，全段集中在 styles.css 末段；基线钉到实测 4804。
      2026-12-31 蒲公英 NSAT 做题面 v2（㉔）：顶栏三工具/流式 70% 列/填空左右分栏/Element-UI 题号盘，重写末段后基线对齐实测 5105。
-     2027-01-02 ㉕ 全站去 AI 味（仅非做题页：纸墨印刷风覆盖层 + 三轮补齐，作用域 body.site-shell:not(.bb-answering):not(.jy-quiz-open)，
-     做题页官方卷面零改动，不改 DOM/JS/逻辑，只重定义 token 与组件外观）；新增 299 条集中在 styles.css 末尾 ㉕，基线对齐实测 5404。 */
-  assert.ok(n <= 5404, `styles.css 的 !important 从 5404 涨到 ${n}；要加压级联请先降，别再加`);
+     2027-01-02 ㉕ 原风格升级（简洁蓝白，非做题页作用域）：平铺细线卡 + 8/12px 方角 + 实蓝主按钮，新增 239 条集中在 styles.css 末段，基线对齐实测 5344。 */
+  assert.ok(n <= 5344, `styles.css 的 !important 从 5344 涨到 ${n}；要加压级联请先降，别再加`);
 });
 
 test('源码字符串断言型测试只降不升（禁止用假绿堆数量）', () => {
